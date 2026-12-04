@@ -16,8 +16,9 @@ const DIST = process.argv[2] ?? "dist";
 const CONTENT = process.argv[3] ?? "src/content/article";
 
 // 期望值随内容仓走：改内容时同步改这里，或通过环境变量覆盖（CI 里就是常量）
-const EXPECT_ARTICLES = Number(process.env.EXPECT_ARTICLES ?? 85);
-const EXPECT_CONTENT = Number(process.env.EXPECT_CONTENT ?? 89);
+// 2026-12-04 内容仓快照：90 个 md（其中 4 篇 draft: true）→ 86 篇产物
+const EXPECT_ARTICLES = Number(process.env.EXPECT_ARTICLES ?? 86);
+const EXPECT_CONTENT = Number(process.env.EXPECT_CONTENT ?? 90);
 
 let failed = 0;
 const pass = (msg) => console.log(`  ✓ ${msg}`);
