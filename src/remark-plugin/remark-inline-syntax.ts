@@ -95,7 +95,7 @@ export function remarkInlineSyntax() {
             if (parent.type === "inlineCode" || parent.type === "code") return;
 
             // Step 1: CJK spacing + deruntify (in-place, no node splitting)
-            let text = pangu.spacingText(node.value);
+            let text = pangu.spaceText(node.value);
             if (text.split(" ").length >= 4) {
                 text = text.replace(/ ([^ ]*)$/, " $1");
             }
