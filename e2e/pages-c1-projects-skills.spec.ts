@@ -396,6 +396,68 @@ test("C21 筛选：选项来自数据，选中后只留对应分类，计数与 
     );
 });
 
+/* C27：技能接线 icon/highlight，并按熟练度筛选。 */
+test("C27 技能：图标与「主线」标记渲染，按分档筛选后计数与区块同步", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(SKILLS.url, { waitUntil: "load" });
+
+    const shell = page.locator(SKILLS.shell);
+    const total = Number(await shell.getAttribute("data-skills-total"));
+
+    // 图标是装饰，不能让读屏把工具名再读一遍。
+    const icons = page.locator(".skill__icon");
+    expect(await icons.count(), "数据里的 icon 应至少渲染一个").toBeGreaterThan(0);
+    const hiddenIcons = await icons.evaluateAll((nodes) =>
+        nodes.every((node) => node.getAttribute("aria-hidden") === "true"),
+    );
+    expect(hiddenIcons, "技能图标必须 aria-hidden").toBe(true);
+
+    // 高亮项有可见文字标记，不是只换颜色。
+    const badges = page.locator(".skill__badge");
+    expect(await badges.count(), "数据里的 highlight 应至少渲染一个").toBeGreaterThan(0);
+    const badgeTexts = await badges.allTextContents();
+    expect(badgeTexts.every((text) => text.trim().length > 0)).toBe(true);
+
+    const filter = page.locator(".entity-filter");
+    await expect(filter).toHaveCount(1);
+    const options = await filter
+        .locator("[data-filter-value]")
+        .evaluateAll((nodes) =>
+            nodes.map((node) => (node as HTMLElement).dataset.filterValue ?? ""),
+        );
+    expect(options).toEqual(["all", "exploring", "working", "solid", "deep"]);
+
+    for (const level of options.slice(1)) {
+        await filter.locator(`[data-filter-value="${level}"]`).click();
+        const expected = await page.locator(`[data-skill-level="${level}"]`).count();
+        await expect(page.locator(".skill:not([hidden])")).toHaveCount(expected);
+        await expect(filter.locator("[data-filter-count]")).toHaveText(String(expected));
+        // 可见区块的计数之和 == 可见条目数；空区块整块隐藏。
+        const sectionSum = await page
+            .locator("[data-filter-section]:not([hidden]) [data-section-count]")
+            .evaluateAll((nodes) =>
+                nodes.reduce((sum, node) => sum + Number((node.textContent ?? "0").trim()), 0),
+            );
+        expect(sectionSum, `${level}: 区块计数之和`).toBe(expected);
+        const emptyGroups = await page
+            .locator("[data-filter-section]:not([hidden])")
+            .evaluateAll(
+                (nodes) =>
+                    nodes.filter(
+                        (node) =>
+                            node.querySelectorAll("[data-filter-item]:not([hidden])").length === 0,
+                    ).length,
+            );
+        expect(emptyGroups, `${level}: 不应留下空区块`).toBe(0);
+    }
+
+    await filter.locator('[data-filter-value="all"]').click();
+    await expect(page.locator(".skill:not([hidden])")).toHaveCount(total);
+    console.log(
+        `[C27] ${total} 项技能 · ${badges ? await badges.count() : 0} 个主线标记 · 分档筛选同步`,
+    );
+});
+
 test("契约：技能组数/条数 = 数据，每行有文字分档与装饰刻度", async ({ page }) => {
     await page.goto(SKILLS.url, { waitUntil: "load" });
     const shell = page.locator(".entities--skills");

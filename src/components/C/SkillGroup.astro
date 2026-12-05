@@ -3,11 +3,15 @@
  * SkillGroup — C 层（M2-7a）一组技能
  *
  * 契约：只吃 `SkillGroup`（src/types/entities.ts）+ locale。
- * 结构：组标题 / 一句说明 / 条目数 → 技能行（名称 · 分档 · 刻度 · 备注）。
+ * 结构：组标题 / 一句说明 / 条目数 → 技能行（图标 · 名称 · 分档 · 刻度 · 备注）。
+ *
+ * v2 接线（C27）：`icon` 渲染在名称前（装饰，名称才是语义）；`highlight` 置顶并加
+ * 「主线」标记。标记文案由页面传入，组件不内置第二份词典。
  *
  * a11y：分档既给文字（探索中 / 常用 / 熟练 / 深耕）也给 4 段刻度；刻度是纯装饰
  * （aria-hidden），文字标签才是语义 —— 只靠颜色/长度表达等级会被读屏吞掉。
  */
+import Icon from "~/components/UI/atom/Icon.astro";
 import {
     SKILL_LEVEL_RANK,
     pick,
@@ -21,13 +25,19 @@ interface Props {
     locale: EntityLocale;
     /** 组序号（从 1 起），用于视觉编号。 */
     index: number;
+    /** 「主线」标记文案（页面给，组件不查词典）。 */
+    highlightLabel: string;
 }
 
-const { group, locale, index } = Astro.props;
+const { group, locale, index, highlightLabel } = Astro.props;
 
 const title = pick(group.title, locale);
 const summary = pick(group.summary, locale);
-const countLabel = locale === "en" ? `${group.items.length} skills` : `${group.items.length} 项`;
+const countUnit = locale === "en" ? "skills" : "项";
+// 主线技能置顶；sort 是稳定的，同一档内保持数据原顺序。
+const skills = [...group.items].sort(
+    (a, b) => Number(Boolean(b.highlight)) - Number(Boolean(a.highlight)),
+);
 const ordinal = String(index).padStart(2, "0");
 const segments = [1, 2, 3, 4] as const;
 ---
@@ -35,6 +45,7 @@ const segments = [1, 2, 3, 4] as const;
 <section
     class="skill-group"
     data-skill-group={group.id}
+    data-filter-section
     aria-labelledby={`skill-group-${group.id}`}
 >
     <header class="skill-group__head">
@@ -43,19 +54,36 @@ const segments = [1, 2, 3, 4] as const;
             <h2 class="skill-group__title" id={`skill-group-${group.id}`}>{title}</h2>
             {summary && <p class="skill-group__summary">{summary}</p>}
         </div>
-        <p class="skill-group__count">{countLabel}</p>
+        <p class="skill-group__count">
+            <span data-section-count>{group.items.length}</span>
+            {countUnit}
+        </p>
     </header>
 
     <ul class="skill-group__list">
         {
-            group.items.map((skill) => {
+            skills.map((skill) => {
                 const note = pick(skill.note, locale);
                 const rank = SKILL_LEVEL_RANK[skill.level] ?? 1;
                 const level = skillLevelLabel(skill.level, locale);
                 return (
-                    <li class="skill" data-skill={skill.name}>
+                    <li
+                        class:list={["skill", skill.highlight && "skill--highlight"]}
+                        data-skill={skill.name}
+                        data-skill-level={skill.level}
+                        data-filter-item
+                        data-filter-tags={skill.level}
+                    >
                         <div class="skill__main">
-                            <h3 class="skill__name">{skill.name}</h3>
+                            <h3 class="skill__name">
+                                {skill.icon && (
+                                    <Icon name={skill.icon} size="xs" class="skill__icon" />
+                                )}
+                                {skill.name}
+                                {skill.highlight && (
+                                    <span class="skill__badge">{highlightLabel}</span>
+                                )}
+                            </h3>
                             <span class="skill__level" data-level={skill.level}>
                                 {level}
                             </span>
