@@ -182,6 +182,16 @@
 
 ---
 
+### 5.3 本地重出 Linux 视觉基线：宿主 locale 与内容缓存会让「没改的页面」也变红
+
+**现象**：在 `mcr.microsoft.com/playwright:v1.65.0-noble` 里重出 `pages-linux` 基线，只有 `/projects/` 有预期改动，`/archives/` 的 6 张却也报 diff。把 `.astro` 内容缓存删掉重跑，归档仍然红；diff 集中在「热门标签云」，标签顺序变了（同计数标签的相对次序不同）。
+
+**根因**：两件事叠加。① 标签云的同计数排序用 `a[0].localeCompare(b[0])`，结果依赖构建进程的 locale：本机 `LANG=zh_CN.UTF-8`，CI 容器是 `C.UTF-8`，于是同一份数据排出两种顺序；② `node_modules/.astro/data-store.json` 跨 `CONTENT_ARTICLE_BASE` 切换会残留条目，夹具构建与全量构建互相污染（实测全量构建曾掉到 481 页、tag 桩为 0）。
+
+**解法**：本地出基线必须两步都做——先 `rm -f node_modules/.astro/data-store.json`，再用 `LANG=C.UTF-8 LC_ALL=C.UTF-8 pnpm visual:build:pages` 构建夹具；容器里也带同样的 `LANG/LC_ALL`。改完检查 `git status`：只有目标页面的 PNG 应该变动，归档/首页等无关页面必须逐字节一致。跑完全量构建前再删一次 data-store，否则夹具内容会漏进 `dist/`。（D-0144 的 `git add` 前置与 D-0173 的平台规则不变）
+
+---
+
 ## 6. 部署与域名
 
 ### 6.1 `SITE_URL` 只设给 IndexNow 不设给 Build，canonical/sitemap 会静默指向旧站
