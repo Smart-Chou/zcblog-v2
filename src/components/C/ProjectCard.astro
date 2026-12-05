@@ -4,6 +4,8 @@
  *
  * 契约：只吃 `Project`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
  * 结构：序号 / 标题 / 周期·角色 / 状态 → 摘要 → 要点 → 技术栈 → 外链。
+ * `variant="featured"` 时多一块封面（C20）：有 `coverImage` 用图，没有就用
+ * 「序号 + 起始年 + 状态」的纸面拼版，不为了特写去造一张假截图。
  * 样式在 `src/styles/pages/entities.css`（`.project-card*`），本组件不带 <style>：
  * C 层卡片将来要在列表里排布，样式散在组件里会让网格节奏无从统一。
  *
@@ -25,9 +27,14 @@ interface Props {
     /** 列表序号（从 1 起），只做视觉编号。 */
     index: number;
     locale: EntityLocale;
+    /** `featured` 只改版式（封面 + 双栏特写），不参与取数。 */
+    variant?: "default" | "featured";
+    /** 分类的人话标签由页面给（`category` 是开放集合，组件不查词典）。 */
+    categoryLabel?: string;
 }
 
-const { project, index, locale } = Astro.props;
+const { project, index, locale, variant = "default", categoryLabel } = Astro.props;
+const isFeatured = variant === "featured";
 
 const title = pick(project.title, locale);
 const summary = pick(project.summary, locale);
@@ -39,72 +46,113 @@ const stackLabel = locale === "en" ? "Stack" : "技术栈";
 const highlightsLabel = locale === "en" ? "What it does" : "在做什么";
 const linksLabel = locale === "en" ? "Links" : "链接";
 const ordinal = String(index).padStart(2, "0");
+const startedYear = project.started.slice(0, 4);
+const coverTag = locale === "en" ? "Project" : "项目";
 ---
 
-<article class="project-card" data-project-id={project.id} data-project-status={project.status}>
-    <header class="project-card__head">
-        <span class="project-card__index" aria-hidden="true">{ordinal}</span>
-        <div class="project-card__id">
-            <h3 class="project-card__title">{title}</h3>
-            <p class="project-card__meta">
-                <span class="project-card__period">{formatPeriod(project, locale)}</span>
-                {
-                    role && (
-                        <>
-                            <span class="project-card__sep" aria-hidden="true">
-                                ·
+<article
+    class:list={["project-card", isFeatured && "project-card--featured"]}
+    data-project-id={project.id}
+    data-project-status={project.status}
+    data-project-featured={String(isFeatured)}
+>
+    {
+        isFeatured && (
+            <div
+                class="project-card__cover"
+                data-cover={project.coverImage ? "image" : "generated"}
+            >
+                {project.coverImage ? (
+                    <img
+                        class="project-card__cover-img"
+                        src={project.coverImage}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                    />
+                ) : (
+                    <div class="project-card__cover-panel" aria-hidden="true">
+                        <span class="project-card__cover-kicker">{coverTag}</span>
+                        <span class="project-card__cover-ordinal">{ordinal}</span>
+                        <span class="project-card__cover-rule" />
+                        <span class="project-card__cover-foot">
+                            <span>{startedYear}</span>
+                            <span class="project-card__cover-status" data-status={project.status}>
+                                {statusLabel}
                             </span>
-                            <span class="project-card__role">{role}</span>
-                        </>
-                    )
-                }
+                        </span>
+                    </div>
+                )}
+            </div>
+        )
+    }
+
+    <div class="project-card__body">
+        <header class="project-card__head">
+            <span class="project-card__index" aria-hidden="true">{ordinal}</span>
+            <div class="project-card__id">
+                {categoryLabel && <p class="project-card__category">{categoryLabel}</p>}
+                <h3 class="project-card__title">{title}</h3>
+                <p class="project-card__meta">
+                    <span class="project-card__period">{formatPeriod(project, locale)}</span>
+                    {
+                        role && (
+                            <>
+                                <span class="project-card__sep" aria-hidden="true">
+                                    ·
+                                </span>
+                                <span class="project-card__role">{role}</span>
+                            </>
+                        )
+                    }
+                </p>
+            </div>
+            <p class="project-card__status" data-status={project.status}>
+                <span class="project-card__status-dot" aria-hidden="true"></span>
+                {statusLabel}
             </p>
-        </div>
-        <p class="project-card__status" data-status={project.status}>
-            <span class="project-card__status-dot" aria-hidden="true"></span>
-            {statusLabel}
-        </p>
-    </header>
+        </header>
 
-    <p class="project-card__summary">{summary}</p>
+        <p class="project-card__summary">{summary}</p>
 
-    {
-        highlights.length > 0 && (
-            <ul class="project-card__highlights" aria-label={highlightsLabel}>
-                {highlights.map((item) => (
-                    <li class="project-card__highlight">{item}</li>
-                ))}
-            </ul>
-        )
-    }
-
-    <ul class="project-card__stack" aria-label={stackLabel}>
         {
-            project.stack.map((tech) => (
-                <li class="project-card__stack-item">
-                    <Tag tone="neutral" size="sm">
-                        {tech}
-                    </Tag>
-                </li>
-            ))
+            highlights.length > 0 && (
+                <ul class="project-card__highlights" aria-label={highlightsLabel}>
+                    {highlights.map((item) => (
+                        <li class="project-card__highlight">{item}</li>
+                    ))}
+                </ul>
+            )
         }
-    </ul>
 
-    {
-        links.length > 0 && (
-            <footer class="project-card__links" aria-label={linksLabel}>
-                {links.map((link) => (
-                    <a
-                        class="project-card__link"
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {link.label}
-                        <Icon name="tabler:arrow-up-right" size="xs" />
-                    </a>
-                ))}
-            </footer>
-        )
-    }
+        <ul class="project-card__stack" aria-label={stackLabel}>
+            {
+                project.stack.map((tech) => (
+                    <li class="project-card__stack-item">
+                        <Tag tone="neutral" size="sm">
+                            {tech}
+                        </Tag>
+                    </li>
+                ))
+            }
+        </ul>
+
+        {
+            links.length > 0 && (
+                <footer class="project-card__links" aria-label={linksLabel}>
+                    {links.map((link) => (
+                        <a
+                            class="project-card__link"
+                            href={link.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {link.label}
+                            <Icon name="tabler:arrow-up-right" size="xs" />
+                        </a>
+                    ))}
+                </footer>
+            )
+        }
+    </div>
 </article>

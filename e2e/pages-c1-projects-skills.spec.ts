@@ -311,6 +311,91 @@ test("契约：项目卡片数 = 数据条数，卡片含标题/周期/技术栈
     console.log(`[projects] ${total} 张卡 · ${count} 条外链 · id 唯一`);
 });
 
+/* C20：featured 项目单独做特写。数据里没有 featured 时整区不渲染，网格数量仍等于总数。 */
+test("C20 特写：featured 项目独立成区且有封面，其余项目仍在网格", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(PROJECTS.url, { waitUntil: "load" });
+
+    const shell = page.locator(PROJECTS.shell);
+    const total = Number(await shell.getAttribute("data-projects-total"));
+    const hasFeatured = (await shell.getAttribute("data-projects-featured")) === "true";
+
+    const featuredCards = page.locator(".project-grid--featured .project-card");
+    const gridCards = page.locator(".project-grid:not(.project-grid--featured) .project-card");
+
+    if (!hasFeatured) {
+        await expect(featuredCards).toHaveCount(0);
+        await expect(gridCards).toHaveCount(total);
+        return;
+    }
+
+    await expect(featuredCards).toHaveCount(1);
+    await expect(gridCards).toHaveCount(total - 1);
+    const card = featuredCards.first();
+    await expect(card).toHaveAttribute("data-project-featured", "true");
+
+    const cover = card.locator(".project-card__cover");
+    await expect(cover).toHaveCount(1);
+    const kind = await cover.getAttribute("data-cover");
+    expect(["image", "generated"]).toContain(kind);
+    if (kind === "image") {
+        // 封面是版式装饰，标题就在旁边：alt 必须为空，避免读屏重复同一信息。
+        await expect(cover.locator("img")).toHaveAttribute("alt", "");
+    } else {
+        await expect(cover.locator(".project-card__cover-panel")).toHaveCount(1);
+    }
+
+    // 整页卡片数仍等于数据条数（特写不是复制一份）。
+    await expect(page.locator(".project-card")).toHaveCount(total);
+    console.log(`[C20] ${total} 个项目：1 张特写（${kind}）+ ${total - 1} 张网格卡`);
+});
+
+/* C21：分类筛选只改 hidden。选项来自数据，所以断言也按数据算，不写死分类数。 */
+test("C21 筛选：选项来自数据，选中后只留对应分类，计数与 aria-pressed 同步", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(PROJECTS.url, { waitUntil: "load" });
+
+    const filter = page.locator(".entity-filter");
+    await expect(filter).toHaveCount(1);
+    const buttons = filter.locator("[data-filter-value]");
+    const options = await buttons.evaluateAll((nodes) =>
+        nodes.map((node) => (node as HTMLElement).dataset.filterValue ?? ""),
+    );
+    expect(options[0], "第一个选项必须是「全部」").toBe("all");
+    expect(options.length, "除「全部」外至少还有一个分类").toBeGreaterThan(1);
+
+    const counts = await page
+        .locator("[data-filter-item]")
+        .evaluateAll((nodes) =>
+            nodes.map((node) => (node as HTMLElement).dataset.filterTags ?? ""),
+        );
+
+    // 逐个分类点一遍：可见条目恰好等于带该标签的条目数。
+    for (const value of options.slice(1)) {
+        await filter.locator(`[data-filter-value="${value}"]`).click();
+        const expected = counts.filter((tags) => tags.split(",").includes(value)).length;
+        await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(expected);
+        await expect(filter.locator("[data-filter-count]")).toHaveText(String(expected));
+        await expect(filter.locator(`[data-filter-value="${value}"]`)).toHaveAttribute(
+            "aria-pressed",
+            "true",
+        );
+        await expect(filter.locator('[data-filter-value="all"]')).toHaveAttribute(
+            "aria-pressed",
+            "false",
+        );
+        // 选中的分类必须至少有一条；否则选项就不该出现。
+        expect(expected, `${value} 的选项不应是空分类`).toBeGreaterThan(0);
+    }
+
+    await filter.locator('[data-filter-value="all"]').click();
+    await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(counts.length);
+    await expect(filter.locator("[data-filter-count]")).toHaveText(String(counts.length));
+    console.log(
+        `[C21] ${options.length - 1} 个分类 · ${counts.length} 个项目 · 计数与 aria-pressed 同步`,
+    );
+});
+
 test("契约：技能组数/条数 = 数据，每行有文字分档与装饰刻度", async ({ page }) => {
     await page.goto(SKILLS.url, { waitUntil: "load" });
     const shell = page.locator(".entities--skills");
