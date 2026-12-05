@@ -163,6 +163,82 @@
     min-inline-size: 0;
 }
 
+/* 特写区永远单列：它是「一张卡」，不是网格里的一格。 */
+.project-grid--featured {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* ── 分类筛选条（C21 / C27 / C28 共用）────────────────────── */
+
+.entity-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-inline-size: 0;
+}
+
+.entity-filter__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+.entity-filter__btn {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-surface);
+    color: var(--color-fg-default);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    cursor: pointer;
+    transition:
+        background-color var(--duration-base) var(--ease-standard),
+        color var(--duration-base) var(--ease-standard),
+        border-color var(--duration-base) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .entity-filter__btn:hover {
+        border-color: var(--color-accent-solid);
+    }
+}
+
+/* 选中态用语义色对（底 + 其上文字），不是「accent 上放白字」的巧合组合。 */
+.entity-filter__btn.is-active {
+    background-color: var(--color-accent-solid);
+    border-color: var(--color-accent-solid);
+    color: var(--color-fg-on-accent);
+}
+
+.entity-filter__btn:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
+.entity-filter__count {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 条目自身的 display 会盖过 UA 的 [hidden]{display:none}，这里用双属性选择器
+   提高特异性，不写 !important。 */
+[data-filter-item][hidden],
+[data-filter-section][hidden] {
+    display: none;
+}
+
 .project-card {
     display: flex;
     flex-direction: column;
@@ -178,6 +254,123 @@
 @media (hover: hover) {
     .project-card:hover {
         border-color: var(--color-border-default);
+    }
+}
+
+/* 卡片主体：封面（仅 featured）与文字区是并列的两块，内部节奏仍由这里统一。 */
+.project-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+}
+
+/* ── 特写封面（C20）───────────────────────────────────────── */
+
+.project-card__cover {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background-color: var(--color-bg-sunken);
+}
+
+.project-card__cover-img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+}
+
+/* 无封面时的纸面拼版：大号序号 + 起始年 + 状态，不假装是一张截图。
+   这里刻意用实底而不是纹理渐变：axe 对「文字压在渐变上」只能报
+   color-contrast incomplete，而 incomplete 不算通过。 */
+.project-card__cover-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-4);
+    block-size: 100%;
+    min-block-size: 100%;
+    aspect-ratio: 16 / 10;
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-subtle);
+}
+
+.project-card__cover-kicker {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    /* sunken 底上的 12px 小字：fg-muted 不足 4.5，用默认前景色 */
+    color: var(--color-fg-default);
+}
+
+.project-card__cover-ordinal {
+    font-family: var(--font-serif);
+    font-size: var(--text-4xl);
+    line-height: 1;
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-fg-heading);
+    font-variant-numeric: tabular-nums;
+}
+
+.project-card__cover-rule {
+    display: block;
+    block-size: 1px;
+    background-color: var(--color-border-strong);
+}
+
+.project-card__cover-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+    font-variant-numeric: tabular-nums;
+}
+
+.project-card__cover-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.project-card__cover-status::before {
+    content: "";
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
+}
+
+.project-card__cover-status[data-status="maintained"]::before {
+    background-color: var(--color-status-success-solid);
+}
+
+.project-card__cover-status[data-status="archived"]::before {
+    background-color: var(--color-fg-disabled);
+}
+
+/* 特写：≥1024 封面与文字并排；窄屏保持上下堆叠，封面在上。 */
+@media (min-width: 1024px) {
+    .project-card--featured {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        align-items: stretch;
+        gap: var(--space-6) var(--space-10);
+    }
+
+    .project-card--featured .project-card__cover {
+        block-size: 100%;
+    }
+
+    .project-card--featured .project-card__cover-img,
+    .project-card--featured .project-card__cover-panel {
+        aspect-ratio: auto;
     }
 }
 
@@ -204,6 +397,15 @@
     flex-direction: column;
     gap: var(--space-1);
     min-inline-size: 0;
+}
+
+.project-card__category {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-default);
 }
 
 .project-card__title {
@@ -346,7 +548,7 @@
         grid-column: 1 / -1;
     }
 
-    .project-grid__item:last-child:nth-child(odd) .project-card {
+    .project-grid__item:last-child:nth-child(odd) .project-card__body {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-areas:
@@ -701,7 +903,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .project-card,
-    .project-card__link {
+    .project-card__link,
+    .entity-filter__btn {
         transition: none;
     }
 }
