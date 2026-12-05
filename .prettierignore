@@ -5,6 +5,10 @@
 # 不格式化 JSON 数据文件
 src/data/*.json
 
+# 生成物：a11y 审计（e2e/export-audit.spec.ts）自己写的机器数据，2 空格缩进，
+# 格式化会被下一次审计覆写 → 永远红
+docs/_reviews/**/audit-data/*.json
+
 # 生成物：由 packages/tokens/scripts/build-tokens.mjs 输出，格式化会让 G-T1（逐字节一致）永远红
 packages/tokens/tokens.css
 

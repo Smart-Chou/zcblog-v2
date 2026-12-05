@@ -106,6 +106,8 @@ async function armPlayer(page: Page): Promise<void> {
         localStorage.setItem("dogeared-radio-armed", "1");
         localStorage.setItem("dogeared-radio-station", "radioparadise");
         localStorage.setItem("dogeared-radio-volume", "0.72");
+        // Site-config notice, not theme layout: keep it out of the player baselines.
+        localStorage.setItem("notice-ai-writing", "1");
     });
 }
 

@@ -133,6 +133,15 @@ async function openStatePage(
     const url = `${server.origin}${spec.path}`;
 
     await stubThirdParty(page);
+    // Same reason as pages.visual.spec.ts: the AI-disclosure notice is site config, not
+    // theme layout. Keep it out of every page-level baseline; e2e/notice.spec.ts covers it.
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem("notice-ai-writing", "1");
+        } catch {
+            /* storage unavailable: the page still renders */
+        }
+    });
 
     const response = await page.goto(url, { waitUntil: "load" });
     expect(response?.status(), `GET ${url}`).toBe(200);

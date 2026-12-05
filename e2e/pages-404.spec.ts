@@ -98,6 +98,32 @@ test.describe("404 · 结构与可读性", () => {
         await context.close();
     });
 
+    test("热门电波：最多 3 条、不重复，且都指向真实文章", async ({ page }) => {
+        await open404(page, "light", VIEWPORTS[0]);
+
+        // 数据源是 popular.json（与首页 Popular 同源）：有可匹配文章时该区必须渲染。
+        const section = page.locator(".nf-popular");
+        await expect(section, "popular.json 有匹配文章时热门区必须渲染").toHaveCount(1);
+
+        const links = section.locator(".nf-popular__link");
+        const count = await links.count();
+        expect(count, "热门区至少 1 条").toBeGreaterThan(0);
+        expect(count, "最多 3 条").toBeLessThanOrEqual(3);
+
+        const hrefs = await links.evaluateAll((nodes) =>
+            nodes.map((node) => (node as HTMLAnchorElement).getAttribute("href") ?? ""),
+        );
+        expect(new Set(hrefs).size, "同一篇文章不得重复上榜").toBe(hrefs.length);
+
+        for (const href of hrefs) {
+            expect(href, "热门条目只能是文章页").toMatch(/^\/(?:en\/)?article\//);
+            const response = await page.request.get(new URL(href, page.url()).toString());
+            expect(response.status(), `${href} 必须可访问`).toBe(200);
+        }
+
+        await expect(section.locator(".nf-popular__all")).toHaveAttribute("href", "/blog/1/");
+    });
+
     test("断点分形态：桌面 3 列航标 / 移动 404 水印", async ({ page }) => {
         await open404(page, "light", { width: 1440, height: 900 });
         const desktop = await page.evaluate(() => {
