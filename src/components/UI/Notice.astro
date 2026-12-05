@@ -41,7 +41,9 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         const storage = el.dataset.storageType === "localStorage" ? localStorage : sessionStorage;
 
         if (storage.getItem(key)) return;
-        el.style.display = "";
+        // 组件样式默认 display:none；清空行内样式会回落到样式表，导致公告条永不显示。
+        // 必须显式置为 block 才能覆盖 scoped 的 display:none。
+        el.style.display = "block";
 
         const root = document.documentElement;
         const updateNoticeHeight = () => {
@@ -124,7 +126,9 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         z-index: 101;
         width: 100%;
         background: var(--color-accent);
-        color: #fff;
+        /* 深色下 --color-accent 是浅珊瑚色，白字只有 2.96:1（axe serious）。
+           --color-on-accent 在两套主题里都给出 ≥4.5:1（亮 4.99 / 暗 6.0）。 */
+        color: var(--color-on-accent);
         font-size: 0.9rem;
         border-bottom: 1px solid var(--color-border);
     }
@@ -161,7 +165,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
     }
 
     .notice-banner-content a {
-        color: #fff;
+        color: inherit;
         text-decoration: underline;
     }
 
@@ -192,7 +196,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
 
     .notice-btn--close {
         background: none;
-        color: #fff;
+        color: var(--color-on-accent);
         padding: var(--space-2xs);
         opacity: 0.7;
     }
@@ -204,15 +208,12 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
     }
 
     .notice-btn--primary {
-        background: rgba(255, 255, 255, 0.2);
-        color: #fff;
+        /* 白色 20% 叠加在亮色 accent 上会把底提亮到 3.58:1，白字不过 AA；
+           改成 on-accent 实底 + accent 字，两套主题都 ≥4.99:1。
+           hover 只走通用 .notice-btn:hover 的 opacity，不再覆盖背景色。 */
+        background: var(--color-on-accent);
+        color: var(--color-accent);
         padding: var(--space-2xs) var(--space-sm);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-    }
-
-    @media (hover: hover) {
-        .notice-btn--primary:hover {
-            background: rgba(255, 255, 255, 0.3);
-        }
+        border: 1px solid var(--color-on-accent);
     }
 </style>
