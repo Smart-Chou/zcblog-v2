@@ -750,6 +750,35 @@
     color: var(--color-fg-heading);
 }
 
+/* 图标是装饰：名称紧跟其后，读屏不重复读一遍工具名。 */
+.skill__icon {
+    margin-inline-end: var(--space-2);
+    color: var(--color-fg-default);
+    vertical-align: text-bottom;
+}
+
+/* 「主线」标记：文字 + 边线，不靠颜色单独传达。 */
+.skill__badge {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-bg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    /* bg-muted 上的 12px 小字：默认前景色 */
+    color: var(--color-fg-default);
+    vertical-align: middle;
+}
+
+.skill--highlight {
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-accent-solid);
+}
+
 .skill__level {
     display: inline-flex;
     align-items: center;
