@@ -3,7 +3,9 @@
  * DeviceCard — C 层（M2-7b）单台设备
  *
  * 契约：只吃 `Device`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
- * 结构：序号 / 名称 · 分类·时间跨度 / 状态 → 规格短标签 → 一句话交代 → 外链。
+ * 结构：序号 / 名称 · 分类·时间跨度 / 状态 → 规格（短标签或键值对）→ 一句话交代 → 外链。
+ * v2 接线（C28）：`featured` 加版式与文字标记；`specPairs` 优先于 `specs` 渲染成
+ * 键值规格表；`rating` 渲染成「刻度 + 数字」，刻度是装饰、数字才是语义。
  * 样式在 `src/styles/pages/entities-b.css`（`.device-card*`），本组件不带 <style>：
  * 与 ProjectCard 同一判据 —— C 层卡片要在一页里排成网格，样式散进组件会让网格节奏无从统一。
  *
@@ -25,29 +27,43 @@ interface Props {
     /** 列表序号（从 1 起），只做视觉编号。 */
     index: number;
     locale: EntityLocale;
+    /** 「主力」标记文案（页面给，组件不查词典）。 */
+    featuredLabel?: string;
+    /** 评分前缀（如「评分」），只在有 rating 时渲染。 */
+    ratingLabel?: string;
 }
 
-const { device, index, locale } = Astro.props;
+const { device, index, locale, featuredLabel, ratingLabel } = Astro.props;
 
 const span = formatSpan(device.since, device.until, locale);
 const category = deviceCategoryLabel(device.category, locale);
 const statusLabel = deviceStatusLabel(device.status, locale);
 const note = pick(device.note, locale);
 const links = device.links ?? [];
+const pairs = device.specPairs ?? [];
 const specsLabel = locale === "en" ? "Specs" : "规格";
 const linksLabel = locale === "en" ? "Links" : "链接";
 const ordinal = String(index).padStart(2, "0");
+const ratingValue =
+    device.rating === undefined
+        ? ""
+        : Number.isInteger(device.rating)
+          ? String(device.rating)
+          : device.rating.toFixed(1);
+const ratingPercent = device.rating === undefined ? 0 : (device.rating / 5) * 100;
 ---
 
 <article
-    class="device-card"
+    class:list={["device-card", device.featured && "device-card--featured"]}
     data-device-id={device.id}
     data-device-status={device.status}
     data-device-category={device.category}
+    data-device-featured={String(Boolean(device.featured))}
 >
     <header class="device-card__head">
         <span class="device-card__index" aria-hidden="true">{ordinal}</span>
         <div class="device-card__id">
+            {device.featured && featuredLabel && <p class="device-card__badge">{featuredLabel}</p>}
             <h3 class="device-card__name">{device.name}</h3>
             <p class="device-card__meta">
                 <span class="device-card__category">{category}</span>
@@ -69,9 +85,39 @@ const ordinal = String(index).padStart(2, "0");
         </p>
     </header>
 
-    <ul class="device-card__specs" aria-label={specsLabel}>
-        {device.specs.map((spec) => <li class="device-card__spec">{spec}</li>)}
-    </ul>
+    {
+        pairs.length > 0 ? (
+            <dl class="device-card__pairs" data-spec-pairs aria-label={specsLabel}>
+                {pairs.map((pair) => (
+                    <div class="device-card__pair">
+                        <dt class="device-card__pair-label">{pair.label}</dt>
+                        <dd class="device-card__pair-value">{pair.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        ) : (
+            <ul class="device-card__specs" aria-label={specsLabel}>
+                {device.specs.map((spec) => (
+                    <li class="device-card__spec">{spec}</li>
+                ))}
+            </ul>
+        )
+    }
+
+    {
+        device.rating !== undefined && ratingLabel && (
+            <p class="device-card__rating" data-rating={ratingValue}>
+                <span class="device-card__rating-label">{ratingLabel}</span>
+                <span class="device-card__rating-meter" aria-hidden="true">
+                    <span
+                        class="device-card__rating-fill"
+                        style={`inline-size: ${ratingPercent}%`}
+                    />
+                </span>
+                <span class="device-card__rating-value">{ratingValue} / 5</span>
+            </p>
+        )
+    }
 
     <p class="device-card__note">{note}</p>
 

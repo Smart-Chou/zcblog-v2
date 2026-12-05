@@ -42,6 +42,10 @@ const copy = isEn
           groupOne: "groups",
           skillOne: "skills",
           legendTitle: "How to read the levels",
+          filterLabel: "Filter by level",
+          allLabel: "All skills",
+          shownLabel: "Showing",
+          highlightLabel: "Main line",
           emptyTitle: "No skills yet",
           emptyText:
               "This site has not filled in its skill data yet. The empty state is part of the page: the route still resolves.",
@@ -59,6 +63,10 @@ const copy = isEn
           groupOne: "个领域",
           skillOne: "项技能",
           legendTitle: "分档怎么读",
+          filterLabel: "按熟练度筛选",
+          allLabel: "全部技能",
+          shownLabel: "显示",
+          highlightLabel: "主线",
           emptyTitle: "还没有技能条目",
           emptyText: "这个站点还没填技能数据。空态也是页面的一部分：路由照常可访问。",
           errorTitle: "技能数据读取失败",
@@ -88,6 +96,7 @@ const segments = [1, 2, 3, 4] as const;
         data-skills-groups={items.length}
         data-skills-total={skillCount}
         data-skills-stale={String(feed.stale)}
+        data-filter-scope
         aria-labelledby="skills-title"
     >
         <header class="entities-hero">
@@ -105,6 +114,43 @@ const segments = [1, 2, 3, 4] as const;
                 </span>
             </div>
         </header>
+
+        {
+            feed.status === "ok" && skillCount > 1 && (
+                <div
+                    class="entity-filter"
+                    data-entity-filter
+                    role="group"
+                    aria-label={copy.filterLabel}
+                >
+                    <div class="entity-filter__chips">
+                        <button
+                            type="button"
+                            class="entity-filter__btn is-active"
+                            data-filter-value="all"
+                            aria-pressed="true"
+                        >
+                            {copy.allLabel}
+                        </button>
+                        {levels.map((entry) => (
+                            <button
+                                type="button"
+                                class="entity-filter__btn"
+                                data-filter-value={entry.level}
+                                aria-pressed="false"
+                            >
+                                {entry.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p class="entity-filter__count" aria-live="polite">
+                        {copy.shownLabel} <span data-filter-count>{skillCount}</span>
+                        <span aria-hidden="true"> / </span>
+                        {skillCount}
+                    </p>
+                </div>
+            )
+        }
 
         <section class="entities-section" aria-labelledby="skills-list-title">
             <div class="entities-section__head">
@@ -148,7 +194,12 @@ const segments = [1, 2, 3, 4] as const;
 
                         <div class="skill-groups">
                             {items.map((group, index) => (
-                                <SkillGroup group={group} index={index + 1} locale={loc} />
+                                <SkillGroup
+                                    group={group}
+                                    index={index + 1}
+                                    locale={loc}
+                                    highlightLabel={copy.highlightLabel}
+                                />
                             ))}
                         </div>
                     </>
@@ -184,4 +235,10 @@ const segments = [1, 2, 3, 4] as const;
             }
         </section>
     </article>
+
+    <script>
+        import { initEntityFilter } from "~/scripts/entity-filter";
+
+        initEntityFilter();
+    </script>
 </BaseLayout>
