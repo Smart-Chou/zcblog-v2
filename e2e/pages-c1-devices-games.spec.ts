@@ -282,7 +282,10 @@ test("契约：设备卡片数 = 数据条数，名称/规格/状态齐全且 id
             status: node.getAttribute("data-device-status"),
             category: node.getAttribute("data-device-category"),
             name: (node.querySelector(".device-card__name")?.textContent ?? "").trim(),
-            specs: node.querySelectorAll(".device-card__spec").length,
+            // specPairs 优先于 specs（C28）：两种版式都算「有规格」。
+            specs:
+                node.querySelectorAll(".device-card__spec").length +
+                node.querySelectorAll(".device-card__pair").length,
             statusText: (node.querySelector(".device-card__status")?.textContent ?? "").trim(),
         })),
     );
@@ -301,6 +304,95 @@ test("契约：设备卡片数 = 数据条数，名称/规格/状态齐全且 id
         );
     }
     console.log(`[devices] ${total} 台 · ${groups} 个分类 · id 唯一 · 规格与状态齐全`);
+});
+
+/* C28：featured / specPairs / rating 接线，以及分类筛选。 */
+test("C28 设备：主力标记、键值规格、评分与分类筛选", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(DEVICES.url, { waitUntil: "load" });
+
+    const shell = page.locator(DEVICES.shell);
+    const total = Number(await shell.getAttribute(DEVICES.total));
+    const groupCount = Number(await shell.getAttribute(DEVICES.groups));
+
+    // featured：有数据就必须渲染标记，且卡片整行（版式由 CSS 负责，这里只查属性）。
+    const featured = page.locator('.device-card[data-device-featured="true"]');
+    const featuredCount = await featured.count();
+    if (featuredCount > 0) {
+        await expect(featured.first().locator(".device-card__badge")).not.toBeEmpty();
+        const box = await featured.first().boundingBox();
+        const grid = await page.locator(".device-grid").first().boundingBox();
+        expect(box, "主力卡有布局盒").not.toBeNull();
+        expect(grid, "设备网格有布局盒").not.toBeNull();
+        expect(
+            Math.abs(box!.width - (grid!.width - 2)), // 去掉容器左右各 1px 边框
+            "主力卡应占满整行",
+        ).toBeLessThanOrEqual(2);
+    }
+
+    // specPairs：有 data-spec-pairs 的卡片，标签与值都不能为空。
+    const pairsCards = page.locator(".device-card:has([data-spec-pairs])");
+    const pairsCount = await pairsCards.count();
+    if (pairsCount > 0) {
+        const pairs = await pairsCards.first().evaluate((node) =>
+            [...node.querySelectorAll(".device-card__pair")].map((pair) => ({
+                label: (pair.querySelector("dt")?.textContent ?? "").trim(),
+                value: (pair.querySelector("dd")?.textContent ?? "").trim(),
+            })),
+        );
+        expect(pairs.length, "specPairs 卡片至少有 1 条").toBeGreaterThan(0);
+        for (const pair of pairs) {
+            expect(pair.label.length, "规格键不能为空").toBeGreaterThan(0);
+            expect(pair.value.length, "规格值不能为空").toBeGreaterThan(0);
+        }
+    }
+
+    // rating：数据里没有评分时整块不渲染；有则刻度必须 aria-hidden、数字带 / 5。
+    const ratings = page.locator(".device-card__rating");
+    const ratingCount = await ratings.count();
+    for (let i = 0; i < ratingCount; i += 1) {
+        const rating = ratings.nth(i);
+        await expect(rating.locator(".device-card__rating-meter")).toHaveAttribute(
+            "aria-hidden",
+            "true",
+        );
+        await expect(rating.locator(".device-card__rating-value")).toHaveText(/^\d(?:\.\d)? \/ 5$/);
+    }
+
+    // 分类筛选：选项来自分组，选中后只留该分类，区块计数同步。
+    const filter = page.locator(".entity-filter");
+    await expect(filter).toHaveCount(1);
+    const options = await filter
+        .locator("[data-filter-value]")
+        .evaluateAll((nodes) =>
+            nodes.map((node) => (node as HTMLElement).dataset.filterValue ?? ""),
+        );
+    expect(options[0]).toBe("all");
+    expect(options.length, "除全部外应覆盖所有非空分类").toBe(groupCount + 1);
+
+    const tags = await page
+        .locator("[data-filter-item]")
+        .evaluateAll((nodes) =>
+            nodes.map((node) => (node as HTMLElement).dataset.filterTags ?? ""),
+        );
+    for (const value of options.slice(1)) {
+        await filter.locator(`[data-filter-value="${value}"]`).click();
+        const expected = tags.filter((tag) => tag.split(",").includes(value)).length;
+        await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(expected);
+        await expect(filter.locator("[data-filter-count]")).toHaveText(String(expected));
+        const sectionSum = await page
+            .locator("[data-filter-section]:not([hidden]) [data-section-count]")
+            .evaluateAll((nodes) =>
+                nodes.reduce((sum, node) => sum + Number((node.textContent ?? "0").trim()), 0),
+            );
+        expect(sectionSum, `${value}: 区块计数之和`).toBe(expected);
+    }
+
+    await filter.locator('[data-filter-value="all"]').click();
+    await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(total);
+    console.log(
+        `[C28] ${total} 台 · featured=${featuredCount} · specPairs=${pairsCount} · rating=${ratingCount} · 筛选同步`,
+    );
 });
 
 test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽", async ({ page }) => {

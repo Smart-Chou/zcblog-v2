@@ -44,7 +44,10 @@ const items = [...feed.items].sort(
 const groups = DEVICE_CATEGORY_ORDER.map((category) => ({
     category,
     label: deviceCategoryLabel(category, loc),
-    items: items.filter((device) => device.category === category),
+    // 主力设备排本组第一：它要占满整行，先放进去才不会在首行留半列空位。
+    items: items
+        .filter((device) => device.category === category)
+        .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))),
 })).filter((group) => group.items.length > 0);
 
 // 序号按**视觉顺序**编（分组之后再编号）：先按 items 编会让「网络」那一台拿到 04
@@ -62,6 +65,11 @@ const copy = isEn
           title: "Devices",
           lede: "The machines this site is written and served from — a small server, a desk hub, a laptop that travels, and the router all of it hangs off.",
           listMeta: "Grouped by role · in-use first",
+          filterLabel: "Filter by category",
+          allLabel: "All devices",
+          shownLabel: "Showing",
+          featuredLabel: "Daily driver",
+          ratingLabel: "Rating",
           deviceOne: "devices",
           inUseOne: "in use",
           specOne: "distinct specs",
@@ -79,6 +87,11 @@ const copy = isEn
           title: "设备",
           lede: "这个站点从哪几台机器上写出来、跑起来：一台小服务器、一个桌面中枢、一台随身笔电，还有撑着它们的路由器。",
           listMeta: "按角色分组 · 在用的排在前面",
+          filterLabel: "按分类筛选",
+          allLabel: "全部设备",
+          shownLabel: "显示",
+          featuredLabel: "主力工位",
+          ratingLabel: "评分",
           deviceOne: "台设备",
           inUseOne: "台在用",
           specOne: "项规格",
@@ -109,6 +122,7 @@ const specLabel = `${specCount} ${copy.specOne}`;
         data-devices-groups={groups.length}
         data-devices-stale={String(feed.stale)}
         data-devices-updated={feed.updated ?? ""}
+        data-filter-scope
         aria-labelledby="devices-title"
     >
         <header class="entities-hero">
@@ -147,6 +161,43 @@ const specLabel = `${specCount} ${copy.specOne}`;
         </header>
 
         {
+            feed.status === "ok" && items.length > 1 && groups.length > 1 && (
+                <div
+                    class="entity-filter"
+                    data-entity-filter
+                    role="group"
+                    aria-label={copy.filterLabel}
+                >
+                    <div class="entity-filter__chips">
+                        <button
+                            type="button"
+                            class="entity-filter__btn is-active"
+                            data-filter-value="all"
+                            aria-pressed="true"
+                        >
+                            {copy.allLabel}
+                        </button>
+                        {groups.map((group) => (
+                            <button
+                                type="button"
+                                class="entity-filter__btn"
+                                data-filter-value={group.category}
+                                aria-pressed="false"
+                            >
+                                {group.label}
+                            </button>
+                        ))}
+                    </div>
+                    <p class="entity-filter__count" aria-live="polite">
+                        {copy.shownLabel} <span data-filter-count>{items.length}</span>
+                        <span aria-hidden="true"> / </span>
+                        {items.length}
+                    </p>
+                </div>
+            )
+        }
+
+        {
             feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                 <p class="entities-notice" data-devices-dropped={feed.dropped}>
                     {isEn
@@ -162,6 +213,7 @@ const specLabel = `${specCount} ${copy.specOne}`;
                     groups.map((group) => (
                         <section
                             class="entities-section"
+                            data-filter-section
                             aria-labelledby={`device-cat-${group.category}`}
                         >
                             <div class="entities-section__head">
@@ -172,16 +224,26 @@ const specLabel = `${specCount} ${copy.specOne}`;
                                     {group.label}
                                 </h2>
                                 <p class="entities-section__meta">
-                                    {group.items.length} {copy.deviceOne}
+                                    <span data-section-count>{group.items.length}</span>{" "}
+                                    {copy.deviceOne}
                                 </p>
                             </div>
                             <ol class="device-grid" role="list">
                                 {group.items.map((device) => (
-                                    <li class="device-grid__item">
+                                    <li
+                                        class:list={[
+                                            "device-grid__item",
+                                            device.featured && "device-grid__item--featured",
+                                        ]}
+                                        data-filter-item
+                                        data-filter-tags={group.category}
+                                    >
                                         <DeviceCard
                                             device={device}
                                             index={ordinalOf.get(device.id) ?? 1}
                                             locale={loc}
+                                            featuredLabel={copy.featuredLabel}
+                                            ratingLabel={copy.ratingLabel}
                                         />
                                     </li>
                                 ))}
@@ -219,4 +281,10 @@ const specLabel = `${specCount} ${copy.specOne}`;
             }
         </div>
     </article>
+
+    <script>
+        import { initEntityFilter } from "~/scripts/entity-filter";
+
+        initEntityFilter();
+    </script>
 </BaseLayout>
