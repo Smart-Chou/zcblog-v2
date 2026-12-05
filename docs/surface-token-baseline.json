@@ -7,11 +7,11 @@
     },
     "frozen_total": 84,
     "totals": {
-        "files": 13,
-        "literals": 41,
+        "files": 12,
+        "literals": 34,
         "hex6": 16,
-        "hex3": 7,
-        "color_function": 18
+        "hex3": 3,
+        "color_function": 15
     },
     "components": {
         "src/components/Bangumi/Card.astro": [
@@ -38,15 +38,6 @@
         "src/components/UI/Card.astro": ["#f0f0f0", "rgba(0,0,0,0.8)"],
         "src/components/UI/CardGrid.astro": ["#ffd700", "rgba(0,0,0,0.6)"],
         "src/components/UI/Hitokoto.astro": ["#6b6762"],
-        "src/components/UI/Notice.astro": [
-            "#fff",
-            "#fff",
-            "#fff",
-            "#fff",
-            "rgba(255,255,255,0.2)",
-            "rgba(255,255,255,0.3)",
-            "rgba(255,255,255,0.3)"
-        ],
         "src/components/UI/Watermark.astro": ["#000000"]
     },
     "pages_exempt": {
