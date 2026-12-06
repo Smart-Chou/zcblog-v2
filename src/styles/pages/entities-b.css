@@ -46,6 +46,11 @@
     grid-column: 1 / -1;
 }
 
+/* 主力设备（C28）：占满整行，规格表才有空间铺开 */
+.device-grid__item--featured {
+    grid-column: 1 / -1;
+}
+
 /* ── 设备：规格单 ─────────────────────────────────────────── */
 
 .device-card {
@@ -70,6 +75,20 @@
 
 .device-card[data-device-status="retired"] {
     background-color: var(--color-bg-sunken);
+}
+
+.device-card--featured {
+    border-block-start-color: var(--color-accent-solid);
+}
+
+/* 「主力」是文字标记，不是只靠顶部那条线。 */
+.device-card__badge {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-accent-solid);
 }
 
 .device-card__head {
@@ -176,6 +195,67 @@
     /* bg-muted 上的 12px 小字：默认前景色 */
     color: var(--color-fg-default);
     white-space: nowrap;
+}
+
+/* 键值规格表（specPairs 优先于 specs）：标签在上、值在下，窄屏自动折列。 */
+.device-card__pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-3) var(--space-5);
+    margin: 0;
+    padding-block: var(--space-3);
+    border-block: 1px solid var(--color-border-subtle);
+}
+
+.device-card__pair {
+    margin: 0;
+    min-inline-size: 0;
+}
+
+.device-card__pair-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-fg-default);
+}
+
+.device-card__pair-value {
+    margin: var(--space-1) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-fg-heading);
+    overflow-wrap: anywhere;
+}
+
+/* 评分：刻度纯装饰，数字才是语义（4.5 / 5）。 */
+.device-card__rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-fg-default);
+}
+
+.device-card__rating-meter {
+    position: relative;
+    inline-size: var(--space-16);
+    block-size: var(--space-1);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-border-subtle);
+    overflow: hidden;
+}
+
+.device-card__rating-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-accent-solid);
 }
 
 .device-card__note {
