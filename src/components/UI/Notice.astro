@@ -83,6 +83,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
 >
     <div class="notice-banner-inner">
         <div class="notice-banner-body">
+            <span class="notice-banner-badge" aria-hidden="true">AI NOTICE</span>
             {notice.title && <strong class="notice-banner-title">{noticeTitle}</strong>}
             <span class="notice-banner-content">
                 {noticeContent}
@@ -91,8 +92,20 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         <div class="notice-banner-actions">
             {
                 notice.confirm ? (
-                    <button data-notice-confirm class="notice-btn notice-btn--primary">
-                        {noticeConfirmText}
+                    <button data-notice-confirm class="notice-btn notice-btn--confirm">
+                        <span>{noticeConfirmText}</span>
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
                     </button>
                 ) : (
                     <button
@@ -108,6 +121,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
                             stroke="currentColor"
                             stroke-width="2"
                             stroke-linecap="round"
+                            aria-hidden="true"
                         >
                             <path d="M18 6 6 18M6 6l12 12" />
                         </svg>
@@ -125,43 +139,63 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         top: 0;
         z-index: 101;
         width: 100%;
-        background: var(--color-accent);
-        /* 深色下 --color-accent 是浅珊瑚色，白字只有 2.96:1（axe serious）。
-           --color-on-accent 在两套主题里都给出 ≥4.5:1（亮 4.99 / 暗 6.0）。 */
-        color: var(--color-on-accent);
-        font-size: 0.9rem;
-        border-bottom: 1px solid var(--color-border);
-    }
-
-    html[data-theme="dark"] .notice-banner {
-        background: var(--color-accent);
+        /* 设计稿的公告是页头下的一条浅色细带，不是整屏红条。
+           沿用外壳 sunken / accent-subtle 语义层，两套主题都不需要单独兜底。 */
+        background: var(--shell-sunken);
+        color: var(--shell-fg);
+        font-size: var(--text-sm, 0.875rem);
+        border-bottom: 1px solid var(--shell-border);
     }
 
     .notice-banner-inner {
         display: flex;
         align-items: center;
-        max-width: 100%;
+        justify-content: space-between;
+        gap: var(--space-3, 12px);
+        max-width: var(--layout-content-wide, var(--content-width-max));
         margin: 0 auto;
-        padding: var(--space-xs) 0 var(--space-xs) var(--space);
+        padding: var(--space-2, 8px) var(--shell-gutter);
     }
 
     .notice-banner-body {
         display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: var(--space-xs);
+        align-items: center;
+        justify-content: flex-start;
+        gap: var(--space-2, 8px);
         flex-wrap: wrap;
         flex: 1;
         min-width: 0;
-        padding-right: -8px;
+        line-height: 1.45;
+    }
+
+    .notice-banner-badge {
+        flex-shrink: 0;
+        padding: 2px var(--space-2, 8px);
+        border-radius: var(--shell-radius-pill);
+        /* 实底强调色：浅色 8% 混色底上的 accent 字在暗色下只有 3.52:1。
+           实底 + on-accent 两套主题都 ≥4.5:1，也不必再为主题写例外。 */
+        background: var(--shell-accent);
+        color: var(--shell-accent-fg);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 600;
+        letter-spacing: var(--tracking-wide);
+        line-height: 1.3;
+        white-space: nowrap;
     }
 
     .notice-banner-title {
         font-weight: 600;
+        color: var(--shell-fg-strong);
+        white-space: nowrap;
+    }
+
+    .notice-banner-title::after {
+        content: "：";
     }
 
     .notice-banner-content {
-        opacity: 0.95;
+        color: var(--shell-fg);
     }
 
     .notice-banner-content a {
@@ -174,46 +208,66 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         align-items: center;
         gap: var(--space-xs);
         flex-shrink: 0;
-        padding-right: 8px;
     }
 
     .notice-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: var(--space-1, 4px);
         border: none;
         cursor: pointer;
-        border-radius: var(--radius-sm);
-        font-size: 0.85rem;
-        transition: opacity var(--duration-fast);
+        border-radius: var(--shell-radius-sm);
+        font-family: var(--font-body);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 500;
+        line-height: 1.3;
+        color: var(--shell-fg);
+        background: transparent;
+        padding: var(--space-1, 4px) var(--space-2, 8px);
+        transition:
+            color var(--duration-fast) var(--ease-out),
+            background-color var(--duration-fast) var(--ease-out);
     }
 
     @media (hover: hover) {
         .notice-btn:hover {
-            opacity: 0.8;
+            background: var(--shell-accent-subtle);
+            color: var(--shell-accent);
         }
     }
 
     .notice-btn--close {
-        background: none;
-        color: var(--color-on-accent);
-        padding: var(--space-2xs);
-        opacity: 0.7;
+        padding: var(--space-1, 4px);
+        color: var(--shell-fg);
     }
 
-    @media (hover: hover) {
-        .notice-btn--close:hover {
-            opacity: 1;
+    .notice-btn:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 2px;
+    }
+
+    @media screen and (max-width: 768px) {
+        .notice-banner-inner {
+            padding-inline: var(--space-3, 12px);
+            align-items: flex-start;
+        }
+
+        .notice-banner-body {
+            gap: var(--space-1, 4px) var(--space-2, 8px);
         }
     }
 
-    .notice-btn--primary {
-        /* 白色 20% 叠加在亮色 accent 上会把底提亮到 3.58:1，白字不过 AA；
-           改成 on-accent 实底 + accent 字，两套主题都 ≥4.99:1。
-           hover 只走通用 .notice-btn:hover 的 opacity，不再覆盖背景色。 */
-        background: var(--color-on-accent);
-        color: var(--color-accent);
-        padding: var(--space-2xs) var(--space-sm);
-        border: 1px solid var(--color-on-accent);
+    @media screen and (max-width: 450px) {
+        .notice-banner-inner {
+            padding-inline: var(--space-2, 8px);
+        }
+
+        /* 390 宽下 badge + 标题 + 正文会占三行；正文本身已说明「AI 辅助写作」，
+           标题让位给阅读内容，公告仍保留完整语义（role=status + 正文）。 */
+        .notice-banner-badge,
+        .notice-banner-title {
+            display: none;
+        }
     }
 </style>
