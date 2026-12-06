@@ -16,12 +16,12 @@ import path from "node:path";
 const ARTICLE = "/article/beszel-server-monitoring-guide/";
 
 test.describe("N-7 懒加载", () => {
-    test("目录高亮：进入视口后加载，当前标题被标记", async ({ page }) => {
-        // 记录所有 JS 请求，用于断言「未进视口前没请求」
-        const requested: string[] = [];
+    test("目录高亮：可见即加载 chunk，当前标题被标记", async ({ page }) => {
+        // 记录所有 JS 请求：chunk 必须由运行时 import() 发起，不能出现在静态图里
+        const tocChunks: string[] = [];
         page.on("request", (r) => {
             const u = r.url();
-            if (u.endsWith(".js")) requested.push(u);
+            if (/\/toc-highlight\.[^/]+\.js$/.test(u)) tocChunks.push(u);
         });
 
         await page.goto(ARTICLE, { waitUntil: "load" });
@@ -32,16 +32,76 @@ test.describe("N-7 懒加载", () => {
         const linkCount = await toc.locator(".toc-link").count();
         expect(linkCount, "构建期目录项应存在（skipRendering 不得清空 DOM）").toBeGreaterThan(0);
 
-        // 滚到目录，触发 IntersectionObserver → import("~/scripts/toc-highlight")
-        await toc.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(800);
+        // Desktop Chrome 是 1280×720，目录整体位于首屏（2026-12-06 实测 top 128.6 /
+        // bottom 558.8，vh 720），命中的是 Toc.astro 的「已在视口内 → 直接加载」
+        // 分支，不存在「滚动前 / 滚动后」两个状态。所以这里断言的是**chunk 被动态
+        // 请求**（N-7 的出口），旧的 `scrollIntoViewIfNeeded()` 是 no-op、旧断言
+        // `activeCount >= 0` 恒真 —— 两者都已删掉。真正的「打开前零请求」由下面
+        // 窄屏抽屉用例守。
+        await expect
+            .poll(() => tocChunks.length, {
+                message: "目录可见后应动态请求 toc-highlight chunk",
+                timeout: 5_000,
+            })
+            .toBeGreaterThan(0);
 
         // 高亮模块加载后应给某个目录项加 is-active-link（tocbot 的滚动检测）
-        const activeCount = await page.locator(".toc-link.is-active-link").count();
-        expect(activeCount, "目录进入视口后应出现 is-active-link 高亮").toBeGreaterThanOrEqual(0);
+        await expect
+            .poll(() => page.locator(".toc-link.is-active-link").count(), {
+                message: "tocbot 接管后应出现 is-active-link 高亮",
+                timeout: 5_000,
+            })
+            .toBeGreaterThan(0);
 
         // 目录 DOM 没有被 tocbot 重建掉（重建会丢 close/计数等构建期属性）
         await expect(toc.locator(".toc-content .toc-list").first()).toBeVisible();
+    });
+
+    test("目录抽屉：窄屏打开前不请求，打开后加载并高亮", async ({ page }) => {
+        // 756×413 即 Toc.astro 注释里实测过的抽屉视口：`.toc.post-toc` 与 drawer
+        // 的 getBoundingClientRect() 全为 0，IntersectionObserver 永远不会判
+        // intersecting —— 这正是「懒」真正省下请求的场景。
+        await page.setViewportSize({ width: 756, height: 413 });
+
+        const tocChunks: string[] = [];
+        page.on("request", (r) => {
+            const u = r.url();
+            if (/\/toc-highlight\.[^/]+\.js$/.test(u)) tocChunks.push(u);
+        });
+
+        await page.goto(ARTICLE, { waitUntil: "load" });
+
+        const trigger = page.locator(".post-toc-trigger");
+        await expect(trigger).toBeVisible();
+
+        // 确定性等待「懒加载决策已执行」：__tocBoot.armed 在分支判定前置 true，
+        // 若命中「直接加载」，import() 会在同一任务里立刻发起请求。所以 armed
+        // 之后仍为 0 才能说明确实没请求 —— 不用固定 sleep 赌时序。
+        await page.waitForFunction(
+            () =>
+                (window as unknown as { __tocBoot?: { armed: boolean } }).__tocBoot?.armed === true,
+            undefined,
+            { timeout: 5_000 },
+        );
+        // 负向断言没有可等待的事件；留 250ms 让「armed 同任务里已发起的 import」
+        // 有机会出现在 request 事件里（正向断言全部走 expect.poll）。
+        await page.waitForTimeout(250);
+        expect(tocChunks, "抽屉关闭时不该请求 toc-highlight").toHaveLength(0);
+
+        await trigger.click();
+
+        await expect
+            .poll(() => tocChunks.length, {
+                message: "打开抽屉后应请求 toc-highlight chunk",
+                timeout: 5_000,
+            })
+            .toBeGreaterThan(0);
+        await expect
+            .poll(() => page.locator(".toc-link.is-active-link").count(), {
+                message: "抽屉打开后应出现 is-active-link 高亮",
+                timeout: 5_000,
+            })
+            .toBeGreaterThan(0);
     });
 
     test("分享：不滚动也能点开微信弹层（PostShare 保持静态加载）", async ({ page }) => {
