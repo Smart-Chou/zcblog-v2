@@ -85,6 +85,52 @@ test("恰好 1 个 h1", async ({ page }) => {
     expect(skips, "heading levels must not skip").toEqual([]);
 });
 
+/* ───────────────────────── 2b. 移动首屏（marx_s_blog_mobile_home） ───────── */
+
+test("移动首屏：作者行 + 3 格指标，大字 h1 只留给读屏", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openHome(page, "light");
+
+    await expect(page.locator(".home-hero .hero-title")).toHaveCount(1);
+    await expect(page.locator(".home-hero .hero-stat")).toHaveCount(3);
+    await expect(page.locator(".home-hero .hero-stat--words")).toBeVisible();
+    await expect(page.locator(".home-hero__motto")).toBeHidden();
+
+    const layout = await page.evaluate(() => {
+        const top = (selector: string) => {
+            const el = document.querySelector(selector);
+            return el ? el.getBoundingClientRect().top : Number.POSITIVE_INFINITY;
+        };
+        const h1 = document.querySelector(".home-hero .hero-title")?.getBoundingClientRect();
+        return {
+            avatar: top(".home-hero__author .author-image"),
+            name: top(".home-hero__author .author-site-title"),
+            stats: top(".home-hero .hero-stats"),
+            primary: top(".home-hero__author .author-links--primary"),
+            h1Width: h1?.width ?? Number.POSITIVE_INFINITY,
+            statTops: [...document.querySelectorAll(".home-hero .hero-stat")].map(
+                (el) => el.getBoundingClientRect().top,
+            ),
+        };
+    });
+
+    // 首屏顺序：头像 / 姓名 → 指标 → 入口（移动稿压掉了居中 masthead）
+    expect(layout.avatar).toBeLessThan(layout.stats);
+    expect(layout.name).toBeLessThan(layout.stats);
+    expect(layout.stats).toBeLessThan(layout.primary);
+
+    // h1 仍在 DOM 里，但视觉上只有 1×1（与 .sr-only 同一判据）
+    expect(layout.h1Width).toBeLessThanOrEqual(1);
+
+    // 三格指标必须在同一行
+    expect(new Set(layout.statTops.map((value) => Math.round(value))).size).toBe(1);
+
+    // 桌面稿保持原样：两项指标、大字标题回来
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(page.locator(".home-hero .hero-stat--words")).toBeHidden();
+    await expect(page.locator(".home-hero .hero-title")).toBeVisible();
+});
+
 /* ───────────────────────── 3. 横向溢出 ───────────────────────── */
 
 test.describe("no horizontal overflow", () => {

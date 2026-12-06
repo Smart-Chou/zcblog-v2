@@ -122,6 +122,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* 字数指标只进移动端的三宫格；桌面稿的 hero 仍保持两项（marx_s_blog_2） */
+.home-hero .hero-stat--words {
+    display: none;
+}
+
 /* 打字机 slogan（保留 TypewriterText，LCP 文案随 HTML 到达，见 D-0087） */
 .home-hero__motto {
     margin: var(--space-4) auto 0;
@@ -980,17 +985,128 @@
         gap: var(--space-8);
     }
 
+    /* 移动首屏按移动稿压成「作者行 → 3 格指标 → 两排入口」，不再顶一块居中的大字 masthead。
+       做法是只在移动端把 masthead / 作者卡的盒子拆平（display: contents）：
+       头像、姓名、副标题、简介、指标、入口于是成为同一网格的成员，可以按设计稿
+       的顺序摆放；桌面 DOM 与外观完全不变。 */
     .home-hero {
-        padding-block: var(--space-5) var(--space-8);
+        position: relative;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: var(--space-3);
+        row-gap: var(--space-2);
+        align-items: start;
+        text-align: start;
+        padding-block: var(--space-4) var(--space-6);
+    }
+
+    .home-hero .hero-masthead,
+    .home-hero__author,
+    .home-hero__author .author {
+        display: contents;
+    }
+
+    /* 拆平后 text-align 仍会从 .author 继承；移动稿的姓名 / 简介是左对齐 */
+    .home-hero__author .author {
+        text-align: start;
     }
 
     .home-hero .hero-masthead::before {
-        margin-bottom: var(--space-4);
+        display: none;
     }
 
-    .home-hero__author {
-        margin-top: var(--space-6);
-        padding: var(--space-6) var(--space-5) var(--space-5);
+    /* 站点名由固定页头承载；h1 在移动端只留给读屏（与 base.css 的 .sr-only 同一写法），
+       保证每页仍有且只有一个主标题，同时不占首屏高度。 */
+    .home-hero .hero-title {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .home-hero__author .author-image {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        inline-size: var(--space-14);
+        block-size: var(--space-14);
+    }
+
+    .home-hero__author .author-site-title {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: end;
+        font-size: var(--text-lg);
+    }
+
+    /* 副标题挪到姓名右侧（移动稿的 tagline），不再单独占一行居中 */
+    .home-hero .hero-subtitle {
+        grid-column: 2;
+        grid-row: 2;
+        margin: 0;
+        font-size: var(--text-sm);
+        line-height: var(--leading-snug);
+    }
+
+    .home-hero__author .author-intro {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        margin-top: var(--space-1);
+        max-inline-size: none;
+    }
+
+    /* 3 格指标瓦片：每格一列，数字在上、标签在下 */
+    .home-hero .hero-stats {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2);
+        margin-top: var(--space-4);
+    }
+
+    .home-hero .hero-stat {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-1);
+        padding: var(--space-3) var(--space-2);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-md);
+        background-color: var(--color-bg-surface);
+        text-align: center;
+        line-height: var(--leading-none);
+    }
+
+    .home-hero .hero-stat--words {
+        display: flex;
+    }
+
+    .home-hero .hero-stat + .hero-stat::before {
+        content: none;
+    }
+
+    .home-hero__author .author-links--primary {
+        grid-column: 1 / -1;
+        grid-row: 5;
+        justify-content: flex-start;
+        margin-top: var(--space-2);
+    }
+
+    .home-hero__author .author-links:not(.author-links--primary) {
+        grid-column: 1 / -1;
+        grid-row: 6;
+        justify-content: flex-start;
+        margin-top: 0;
+    }
+
+    /* 移动稿首屏没有打字机 slogan：让位给作者行 + 指标 */
+    .home-hero__motto {
+        display: none;
     }
 
     .post-featured__body,
@@ -1008,18 +1124,6 @@
        这里补足到 16（首页没有宽表格，不会碰 pages.visual 的 article 冻结值）。 */
     .home-shell {
         padding-inline: calc(var(--space-3) / 2);
-    }
-
-    .home-hero .hero-stats {
-        gap: var(--space-1);
-    }
-
-    .home-hero .hero-stat + .hero-stat::before {
-        margin-inline-end: var(--space-1);
-    }
-
-    .home-hero__motto {
-        font-size: var(--text-xs);
     }
 
     .post-featured__title {

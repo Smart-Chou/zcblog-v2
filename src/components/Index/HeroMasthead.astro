@@ -5,9 +5,18 @@ interface Props {
     subtitle: string;
     totalArticles: number;
     tagsCount: number;
+    /** 当前语言的总字数；只在移动端三宫格里出现（桌面稿仍是两项指标） */
+    totalWords: number;
 }
 
-const { subtitle, totalArticles, tagsCount } = Astro.props;
+const { subtitle, totalArticles, tagsCount, totalWords } = Astro.props;
+
+/** 与页脚统计同一口径的紧凑数字（134.4k / 1.2m） */
+const formatCompact = (value: number): string => {
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}m`;
+    if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+    return String(value);
+};
 
 // 标题为 "X's Y" 结构时拆分为 强调词 + 's + 其余（如 Marx's Blog → Marx / Blog）；
 // 无该结构的标题（如 "Dogeared"）整体作为强调词显示，不再补 "'s"
@@ -39,6 +48,10 @@ const [titleAccent, titleRest] = hasPossessive ? site.title.split("'s ") : [site
         <div class="hero-stat">
             <span class="hero-stat-value">{tagsCount}+</span>
             Tags
+        </div>
+        <div class="hero-stat hero-stat--words">
+            <span class="hero-stat-value">{formatCompact(totalWords)}</span>
+            Words
         </div>
     </div>
 </header>

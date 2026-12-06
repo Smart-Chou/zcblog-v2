@@ -13,6 +13,7 @@ import BaseLayout from "~/layouts/BaseLayout.astro";
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/home.css";
 import { getCollection } from "astro:content";
+import getReadingTime from "reading-time";
 import HeroMasthead from "~/components/Index/HeroMasthead.astro";
 import TypewriterText from "~/components/UI/TypewriterText.astro";
 import Talk from "~/components/Index/Talk.astro";
@@ -57,6 +58,11 @@ const latestModified =
 const recentPosts = sortedArticles.slice(0, 5);
 const totalArticles = allArticles.length;
 const tagsCount = new Set(getAllTags(allArticles).map(normalizeTag)).size;
+// 移动稿的第三格指标：与页脚 / 文章页同一口径（reading-time），只统计当前语言
+const totalWords = allArticles.reduce(
+    (sum, post) => sum + getReadingTime(post.body || "").words,
+    0,
+);
 
 const doubanUrl = isEn ? "/en/douban/" : "/douban/";
 // 「文化生活」在 i18n JSON 里还没有键（zh/en 两份不在本卡文件边界内，M2-11 统一收口）
@@ -80,6 +86,7 @@ const cultureTitle = isEn ? "Culture" : "文化生活";
                     subtitle={t(loc, "site.subtitle")}
                     totalArticles={totalArticles}
                     tagsCount={tagsCount}
+                    totalWords={totalWords}
                 />
 
                 {
