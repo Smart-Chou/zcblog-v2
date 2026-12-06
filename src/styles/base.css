@@ -38,6 +38,9 @@
     --shell-radius-pill: var(--radius-pill, 9999px);
     --shell-gutter: var(--space-6, 24px);
     --shell-header-h: var(--layout-header-height, var(--header-height));
+    /* 页头控件统一高度：搜索 / 菜单 / 语言 / 主题 / 头像同高。
+       32 来自 `--space-8`，与头像一致；改这一条即整排控件一起变。 */
+    --shell-control-h: var(--space-8, 32px);
 }
 
 /* M6-3：外壳 muted 文字在暗色半透明 header 上只有 4.24:1（#8c867a on #22252c），

@@ -1,7 +1,6 @@
 ---
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
-import Logo from "~/components/Layout/Logo.astro";
 import Nav from "~/components/Layout/Nav.astro";
 import Search from "~/components/UI/Search.astro";
 import ToggleTheme from "~/components/Layout/ToggleTheme.astro";
@@ -33,11 +32,10 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 <header id="progress-container" role="banner">
     <div class="nav-shell">
         <div class="header-left">
-            <Logo />
-            <span class="header-brand">
+            <a class="header-brand" href="/">
                 <span class="header-brand-title">{site.title}</span>
                 <span class="header-brand-sub">{site.subtitle}</span>
-            </span>
+            </a>
         </div>
 
         <div class="header-actions">
@@ -154,16 +152,24 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 
     .header-left {
         min-width: 0;
-        gap: var(--space-3, 12px);
     }
 
-    /* 字标：Logo 图 + 站名/副标题（设计稿 header 左侧是 wordmark 而不是单独一枚头像） */
+    /* 字标：站名 + 副标题。左侧不再放 Logo 图 —— 它与右侧头像读的是同一个
+       `logo.webp`，同一屏出现两枚相同头像；身份只保留右侧一枚。 */
     .header-brand {
         display: flex;
         flex-direction: column;
         justify-content: center;
         min-width: 0;
         line-height: 1.15;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .header-brand:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 3px;
+        border-radius: var(--shell-radius-sm);
     }
 
     .header-brand-title {
@@ -194,8 +200,15 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 
     /* ---- 搜索触发器：面片胶囊（surface-container-low + 1px 描边），
        宽度/快捷键角标全由 pagefind 自己的变量控制，这里只换皮。 ---- */
+    /* 触发器是 inline-flex：外层若是 block，会多出一段行盒基线空隙（容器被撑到
+       43.8px），整颗搜索框比同排控件高 5px。收成 flex 后与其它控件同一条中心线。 */
+    .header-search {
+        display: flex;
+        align-items: center;
+    }
+
     .header-search :global(pagefind-modal-trigger) {
-        --pf-input-height: 34px;
+        --pf-input-height: var(--shell-control-h);
         --pf-border-radius: var(--shell-radius-md);
         --pf-background: var(--shell-sunken);
         --pf-border: var(--shell-border);
@@ -220,7 +233,8 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 
     /* ---- 工具组：语言 / 主题 / 头像 ---- */
     .header-tools :global(.language-switcher-button) {
-        min-height: 34px;
+        min-width: var(--shell-control-h);
+        min-height: var(--shell-control-h);
         border: 0;
         background: transparent;
         padding: 0 var(--space-2, 8px);
@@ -242,16 +256,20 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
     }
 
     .header-tools :global(.toggle-theme) {
-        min-width: 34px;
-        min-height: 34px;
-        padding: 6px;
+        width: var(--shell-control-h);
+        height: var(--shell-control-h);
+        min-width: var(--shell-control-h);
+        min-height: var(--shell-control-h);
+        padding: 0;
         border-radius: var(--shell-radius-md);
         color: var(--shell-fg-muted);
     }
 
-    /* 主题图标自带固定的琥珀 / 蓝色（ToggleTheme.astro 未在 M6-1 边界内），
-       在外壳里统一收成静音色，只有 hover 才回到正文色。 */
+    /* 主题图标源文件里是 30×30 / 30×24，收进 32px 面片后统一到 18px，
+       与菜单条（16）和语言地球（18）同一档。 */
     .header-tools :global(.toggle-theme .feather) {
+        width: 18px;
+        height: 18px;
         color: var(--shell-fg-muted);
         transition: color var(--duration-fast) var(--ease-out);
     }
@@ -266,8 +284,8 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 32px;
-        height: 32px;
+        width: var(--shell-control-h);
+        height: var(--shell-control-h);
         margin-left: var(--space-1, 4px);
         border-radius: var(--shell-radius-pill);
         overflow: hidden;
@@ -313,11 +331,18 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
             gap: var(--space-1, 4px);
         }
 
-        /* 搜索只剩图标：文字与 ⌘K 角标由 search-global.css 在 ≤768 收起，
-           这里只把触发器收成 34×34。 */
+        /* 搜索只剩图标：≤640 文字与 ⌘K 角标由 search-global.css 隐藏；
+           641–768 靠 max-width + overflow 裁掉，这里只统一成同高的方块。 */
         .header-search :global(pagefind-modal-trigger) {
-            max-width: 34px;
+            max-width: var(--shell-control-h);
             overflow: hidden;
+        }
+
+        /* ≤768 语言切换只剩地球图标（.language-label 由组件自己隐藏），
+           去掉横向 padding 才不会把面片撑到 40px。 */
+        .header-tools :global(.language-switcher-button) {
+            padding: 0;
+            justify-content: center;
         }
     }
 
@@ -326,14 +351,7 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
             padding-inline: var(--space-4, 16px);
         }
 
-        /* 390 下只留 Logo 图，字标让位给操作组 */
-        .header-brand {
-            display: none;
-        }
-
-        .header-avatar {
-            width: 28px;
-            height: 28px;
-        }
+        /* 左侧 Logo 图已去重，字标在 390 下保留站名（副标题在 ≤1280 已隐藏），
+           不再整块隐藏。 */
     }
 </style>
