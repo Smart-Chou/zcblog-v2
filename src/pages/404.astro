@@ -20,7 +20,8 @@
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/404.css";
-import { site } from "~/config";
+import { site, popular as popularConfig } from "~/config";
+import popularData from "~/data/popular.json";
 import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
 import { getAllArticles, normalizeTag } from "~/utils/article-stats";
 import { filterByLang, articleUrl } from "~/utils/article-url";
@@ -31,7 +32,9 @@ const isEn = loc === "en";
 
 const tagPrefix = isEn ? "/en/tags" : "/tags";
 
-const recent = sortByPubDate(filterByLang(await getAllArticles(), contentLocaleOf(loc)))
+const allArticles = await getAllArticles();
+
+const recent = sortByPubDate(filterByLang(allArticles, contentLocaleOf(loc)))
     .slice(0, 3)
     .map((post, index) => ({
         title: post.data.title,
@@ -40,6 +43,35 @@ const recent = sortByPubDate(filterByLang(await getAllArticles(), contentLocaleO
         route: String(index + 1).padStart(2, "0"),
         tag: post.data.tags && post.data.tags.length > 0 ? normalizeTag(post.data.tags[0]) : null,
     }));
+
+interface PopularEntry {
+    slug: string;
+    pv: number;
+    lang?: string;
+}
+
+const popularRaw: PopularEntry[] = Array.isArray((popularData as { items?: PopularEntry[] }).items)
+    ? (popularData as { items: PopularEntry[] }).items
+    : [];
+const articleById = new Map(allArticles.map((post) => [post.id, post]));
+
+// 「近期热门电波」：复用 popular.json（首页同名数据源），仅渲染仍在库中的文章。
+// 已删除/草稿的条目会被跳过；与首页 Popular 保持同一口径（按 lang 归类、取前 3）。
+const popularPosts =
+    popularConfig.enable && popularRaw.length > 0
+        ? popularRaw
+              .filter((item) => (item.lang === "en") === isEn)
+              .map((item) => articleById.get(item.slug))
+              .filter((post): post is NonNullable<typeof post> => Boolean(post))
+              .slice(0, 3)
+              .map((post, index) => ({
+                  title: post.data.title,
+                  url: articleUrl(post),
+                  date: new Date(post.data.pubDate),
+                  desc: post.data.description,
+                  route: String(index + 1).padStart(2, "0"),
+              }))
+        : [];
 
 const fmt = (date: Date) =>
     date.toLocaleDateString(isEn ? "en-US" : "zh-CN", { month: "2-digit", day: "2-digit" });
@@ -198,6 +230,45 @@ const terminalLines = isEn
                                     <span class="nf-beacons__name">{post.title}</span>
                                     <span class="nf-beacons__cta" aria-hidden="true">
                                         {isEn ? "jump →" : "立即跃迁 →"}
+                                    </span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )
+        }
+
+        {
+            popularPosts.length > 0 && (
+                <section class="nf-popular" aria-labelledby="nf-popular-title">
+                    <div class="nf-beacons__head">
+                        <h2 id="nf-popular-title" class="nf-beacons__title">
+                            <span class="nf-beacons__mark" aria-hidden="true" />
+                            {isEn ? "Popular transmissions" : "近期热门电波"}
+                        </h2>
+                        <span class="nf-beacons__meta">
+                            <a class="nf-popular__all" href={paths.posts}>
+                                {isEn ? "All posts →" : "全部文章 →"}
+                            </a>
+                        </span>
+                    </div>
+                    <ul class="nf-popular__list">
+                        {popularPosts.map((post) => (
+                            <li class="nf-popular__item">
+                                <a class="nf-popular__link" href={post.url}>
+                                    <span class="nf-popular__rank" aria-hidden="true">
+                                        {post.route}
+                                    </span>
+                                    <span class="nf-popular__body">
+                                        <span class="nf-popular__name">{post.title}</span>
+                                        <span class="nf-popular__desc">{post.desc}</span>
+                                        <time
+                                            class="nf-popular__date"
+                                            datetime={post.date.toISOString()}
+                                        >
+                                            {fmt(post.date)}
+                                        </time>
                                     </span>
                                 </a>
                             </li>

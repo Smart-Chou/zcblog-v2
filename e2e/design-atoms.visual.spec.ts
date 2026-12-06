@@ -51,6 +51,15 @@ type Theme = (typeof THEMES)[number];
 
 /** Load the fixture, force the theme, and settle fonts + layout before any screenshot. */
 async function openFixture(page: Page, theme: Theme): Promise<void> {
+    // The AI-disclosure notice is site config, not theme layout; keep it out of atom shots.
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem("notice-ai-writing", "1");
+        } catch {
+            /* storage unavailable: the page still renders */
+        }
+    });
+
     const response = await page.goto("/design/atoms/", { waitUntil: "load" });
     expect(response?.status(), "GET /design/atoms/").toBe(200);
 

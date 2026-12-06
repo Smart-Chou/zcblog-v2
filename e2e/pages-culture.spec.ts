@@ -619,11 +619,17 @@ test("M8-6-2 热力图口径：只吃 douban.json 的 date，标题写「豆瓣�
     expect(footnote).toContain("date");
     expect(footnote, "脚注要说明为什么不用 bangumi 抓取时间").toContain("updated_at");
 
-    // 色阶 0–4 全在（图例 5 个），且没有任何格子在 aria 树里冒充文本
+    // 色阶 0–4 全在（图例 5 个）；M8-9 起逐格 aria-hidden 已省略（HTML 预算），
+    // 可访问性改由祖先 role="img" + aria-label 整块承担：格子本身不得暴露可读文本。
     expect(await heatmap.locator(".culture-heatmap__swatch").count()).toBe(5);
-    expect(await heatmap.locator('.culture-heatmap__grid [aria-hidden="true"]').count()).toBe(
-        cells,
-    );
+    const body = heatmap.locator(".culture-heatmap__body");
+    expect(await body.getAttribute("role")).toBe("img");
+    expect(((await body.getAttribute("aria-label")) ?? "").trim().length).toBeGreaterThan(0);
+    expect(
+        await heatmap
+            .locator(".culture-heatmap__cell")
+            .evaluateAll((nodes) => nodes.every((node) => (node.textContent ?? "").trim() === "")),
+    ).toBe(true);
 
     console.log(`[heatmap] ${HEAT_DAYS} 个入账日 / ${HEAT_TOTAL} 条 · ${cells} 格 · 「${title}」`);
 });
