@@ -1,56 +1,12 @@
 ---
-import { navLinks } from "~/config";
-import { t, getLocale, hasLocaleRoute, defaultLocale } from "~/utils/i18n";
+import { getLocale } from "~/utils/i18n";
+import { getNavItems } from "~/utils/nav";
 
 const loc = getLocale(Astro.currentLocale || "zh");
 const isEn = loc === "en";
-const isDefault = loc === defaultLocale;
 
 const currentPath = Astro.url.pathname;
-
-// href → i18n key 映射（href 以中文路径为准，en 页面统一加 /en 前缀）
-const navKeyMap: Record<string, string> = {
-    "/": "nav.home",
-    "/blog/1/": "nav.blog",
-    "/talks/": "nav.talks",
-    "/albums/": "nav.albums",
-    "/bangumi/": "nav.bangumi",
-    "/friends/": "nav.friends",
-    "/archives/": "nav.archives",
-    "/tags/": "nav.tags",
-    "/services/": "nav.services",
-    "/radio/": "nav.radio",
-};
-
-/**
- * 按当前语言解析导航链接（M2-11a）。
- * - zh：原样；
- * - en：一律加 `/en` 前缀（既有手写路由，全站都有英文页）；
- * - 其余语言：只给 `[locale]` 模板真的建过的 5 个路由加前缀，其余（相册 /
- *   友人 / 番剧 …）该语言没有页面，**保持在中文路由** —— 宁可语言不一致，
- *   也不把人送进 404。
- */
-const navHref = (href: string): string => {
-    if (isDefault) return href;
-    if (isEn) return href === "/" ? "/en/" : `/en${href}`;
-    if (!hasLocaleRoute(href)) return href;
-    return href === "/" ? `/${loc}/` : `/${loc}${href}`;
-};
-
-// 分页路由匹配：/blog/1/ → base=/blog/，匹配 /blog/2/、/blog/3/ 等
-function isActive(href: string) {
-    // 单段链接（"/"、"/en/"、"/ja/" …）必须精确匹配：否则 "/ja/" 会把
-    // /ja/blog/1/ 也算成首页高亮（M2-11a）
-    //
-    // M6-1 修正：旧写法 `/^\/[^/]*\/$/.test("/")` 是 **false**（"只有 1 个斜杠"），
-    // 于是 "/" 掉进下面的前缀分支 `currentPath.startsWith("/")` —— 全站每一页都把
-    // 「首页」算成当前页。以前只表现为颜色多亮一项；M6-1 把导航做成胶囊后当前页是
-    // 整颗填色 + aria-current="page"，同一屏会出现两颗"当前页"，读屏也会播报两次。
-    const isSingleSegment = href === "/" || /^\/[^/]*\/$/.test(href);
-    if (isSingleSegment && !href.startsWith("/blog/")) return currentPath === href;
-    const base = href.replace(/\/\d+\/$/, "/");
-    return currentPath.startsWith(base);
-}
+const navItems = getNavItems(loc, currentPath);
 ---
 
 <button
@@ -76,10 +32,7 @@ function isActive(href: string) {
 >
     <ul class="nav-dropdown-list" role="list">
         {
-            navLinks.map((link) => {
-                const label = navKeyMap[link.href] ? t(loc, navKeyMap[link.href]) : link.label;
-                const href = navHref(link.href);
-                const active = isActive(href);
+            navItems.map(({ label, href, active }) => {
                 return (
                     <li>
                         <a
@@ -130,21 +83,24 @@ function isActive(href: string) {
      */
     function markActiveNav(): void {
         const path = location.pathname;
-        document.querySelectorAll<HTMLAnchorElement>(".nav-dropdown-link").forEach((link) => {
-            const href = link.getAttribute("href") || "";
-            if (!href) return;
-            const base = href.replace(/\/\d+\/$/, "/");
-            // 与构建期同口径：单段链接（含 "/"）精确匹配，其余按 base 前缀匹配。
-            // M6-1："/" 必须显式算作单段，否则 startsWith("/") 会把每一页都点亮。
-            const isSingleSegment = href === "/" || /^\/[^/]*\/$/.test(href);
-            const active =
-                isSingleSegment && !href.startsWith("/blog/")
-                    ? path === href
-                    : path.startsWith(base);
-            link.classList.toggle("active", active);
-            if (active) link.setAttribute("aria-current", "page");
-            else link.removeAttribute("aria-current");
-        });
+        // 下拉菜单与页头内联导航共用同一套高亮口径（判据见 src/utils/nav.ts）。
+        document
+            .querySelectorAll<HTMLAnchorElement>(".nav-dropdown-link, .header-nav-link")
+            .forEach((link) => {
+                const href = link.getAttribute("href") || "";
+                if (!href) return;
+                const base = href.replace(/\/\d+\/$/, "/");
+                // 与构建期同口径：单段链接（含 "/"）精确匹配，其余按 base 前缀匹配。
+                // M6-1："/" 必须显式算作单段，否则 startsWith("/") 会把每一页都点亮。
+                const isSingleSegment = href === "/" || /^\/[^/]*\/$/.test(href);
+                const active =
+                    isSingleSegment && !href.startsWith("/blog/")
+                        ? path === href
+                        : path.startsWith(base);
+                link.classList.toggle("active", active);
+                if (active) link.setAttribute("aria-current", "page");
+                else link.removeAttribute("aria-current");
+            });
     }
 
     markActiveNav();
