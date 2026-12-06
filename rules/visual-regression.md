@@ -22,31 +22,31 @@
 - 平台由 `PLAYWRIGHT_BASELINE_PLATFORM` 决定；不设时按 `process.platform` 推。**不要同时跑两个 project**——拿这台的像素和另一台的 PNG 比，结论没有意义。
 - 页面级不共用原子的 1% 阈值：整页图大得多，1% 足以让一整张卡片位移而不报警，所以 macOS 收到 0.1%；播放器元素只有 336×46 这种小盒子，比例阈值是**每个盒子**的容许量，0 像素会把滑块的亚像素边判红 4/12。<!-- playwright.config.ts:40-70 -->
 
-## 2. 目录与总量（324 张 PNG）
+## 2. 目录与总量（330 张 PNG）
 
 ```
 e2e/__screenshots__/
 ├── design-atoms/            72   macOS 原子
 ├── design-atoms-linux/      72   Linux 原子（CI 判据）
-├── pages/                   42   macOS 页面级
-├── pages-linux/             42   Linux 页面级（CI 判据）
+├── pages/                   42   macOS 页面级（自 H-11 起非门禁，不含第二段）
+├── pages-linux/             48   Linux 页面级（CI 判据，含 /culture/ 第二段 6 张）
 ├── pages-states/            36   macOS 状态级
 ├── pages-states-linux/      36   Linux 状态级（CI 判据）
 ├── design-organism/         12   macOS 播放器
 └── design-organism-linux/   12   Linux 播放器（CI 判据）
 ```
 
-合计 162 张/平台 × 2 = **324 张**。命名规则 `<页面>-<主题>-<宽度>.png`（原子是 `<组件>-<主题>-<宽度>.png`，状态级是 `<页面>-<态>-<主题>-<宽度>.png`，播放器是 `player-<态>-<主题>-<宽度>.png`），由 `snapshotPathTemplate` 固定到对应 project 的目录。
+合计 Linux 168 + macOS 162 = **330 张**。命名规则 `<页面>-<主题>-<宽度>.png`（原子是 `<组件>-<主题>-<宽度>.png`，状态级是 `<页面>-<态>-<主题>-<宽度>.png`，播放器是 `player-<态>-<主题>-<宽度>.png`），由 `snapshotPathTemplate` 固定到对应 project 的目录。页面级超过 3600px 封顶且需要保住页尾的页面（当前仅 `/culture/`）追加续段 `<页面>-<主题>-<宽度>-2.png`；续段在同一条 test 内截图，**测试条数不变**。macOS 页面集自 H-11 起不再作为门禁（CI 只跑 Linux，本机 macOS 也跑不绿），因此不补第二段。
 **四套各自计数，不合并成一个数字**：`ci.yml` 里 `atoms 72` / `pages 42` / `states 36` / `player 12` 是四条独立硬断言；合成一个总数时，某一套整体被 skip 或少跑仍然是绿的。
 
 ## 3. 截图必须可复现：六条硬前提
 
-1. **固定内容**。页面级与状态级都跑在 `e2e/fixtures/pages-visual/content/article` 上（`CONTENT_ARTICLE_BASE` 指过去），不碰私有内容仓——否则内容仓加一篇文章，首页/归档/热门整体位移，门禁红在与主题无关的地方。
+1. **固定内容**。页面级与状态级都跑在 `e2e/fixtures/pages-visual/content/article` 上（`CONTENT_ARTICLE_BASE` 指过去），不碰私有内容仓——否则内容仓加一篇文章，首页/归档/热门整体位移，门禁红在与主题无关的地方。构建必须与截图同在 CI 镜像内：Node 的 `localeCompare` 默认排序随 `LANG` 变化（宿主 `zh_CN.UTF-8` 把中文标签排在前，容器 `C.UTF-8` 排在后），宿主构建会让 `/archives/` 标签云整块假红。
 2. **每篇 fixture 必须带 `upDate`**。缺了就回落到 `new Date()`，基线会把「生成那一天」编码进像素；`build-pages-baseline.mjs` 会直接报错退出。
 3. **`ARTICLE_REPO_PATH` 指向不存在的路径**。否则 `src/utils/git-date.ts` 在开发机会读 `git log`、在 CI 跳过，同一份源码在两平台渲染出不同日期。
 4. **第三方流量全部打桩或拦断**：任何离开 localhost 的请求，图片用 1×1 PNG 应答（R2/CF 图片缩放、随机封面、友链头像），脚本与服务一律 abort（umami、Waline API、hitokoto、CDN 上的 mermaid）。
 5. **自跑 JS 要冻结**：首页 hero 的 `TypewriterText` 是 JS 定时轮换，`animations: "disabled"` 停不住它——spec 会销毁实例并恢复构建期第一句。状态级构建再加 `scripts/visual/freeze-clock.cjs`，让「N 天前」不进入像素。
-6. **懒加载强制可见、截图高度封顶 3600 CSS px**：否则首屏外的 `loading="lazy"` 图按滚动时序时有时无；长文 19k px 全截既不可评审也抓不到新回归。
+6. **懒加载强制可见、截图高度封顶 3600 CSS px**：否则首屏外的 `loading="lazy"` 图按滚动时序时有时无；长文 19k px 全截既不可评审也抓不到新回归。需要保住页尾的页面（`SEGMENTED_PAGES`，当前仅 `/culture/` 的热力图）按 3600px 分段截图：第一段沿用原名，续段 `-2`，测试条数不变。
 
 <!-- e2e/pages.visual.spec.ts 头注释 · scripts/visual/build-pages-baseline.mjs · build-state-baseline.mjs -->
 
@@ -77,7 +77,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts
 
 - **人工看 diff 才允许提交**：CI 永不自动更新基线。
 - **Linux 集不能复用宿主 `node_modules`**：`rolldown` 是原生二进制，macOS 版在 Linux 容器里直接崩（症状是 `✗ empty 构建失败`）。用命名卷 `-v zcblog-linux-nm:/work/node_modules` 在容器内 `pnpm install --frozen-lockfile`。corepack 下 pnpm 偶发 TLS `ECONNRESET` 时改 `npm i -g pnpm@10`。<!-- D-0173 -->
-- 新增/删除基线页面：改 `e2e/pages.visual.spec.ts` 的 `PAGES`，**两平台都重出**，并在 PR 里贴 diff 截图。
+- 新增/删除基线页面：改 `e2e/pages.visual.spec.ts` 的 `PAGES`，**两平台都重出**，并在 PR 里贴 diff 截图。`SEGMENTED_PAGES` 的续段只补 Linux 集（macOS 页面集自 H-11 起非门禁）。
 - `loading` 与 `filtered-empty` 两态**当前不在矩阵里**（`EntityStatus` 只有 `ok|empty|error`，筛选 UI 未合并）。对 `main` 生成那两态只会把 `ok` 版式录成假状态——宁缺勿假。<!-- D-0156 未决 · scripts/visual/build-state-baseline.mjs -->
 
 ## 4.1 浏览器版本一变，整套基线必然全红（不是回归）

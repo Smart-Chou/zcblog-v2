@@ -86,14 +86,14 @@ pnpm dev
 
 ## 6. 改外观：基线要你自己重生
 
-仓库有 **324 张** PNG 基线，按平台分账（macOS / Linux 各 162 张）。**CI 只认 Linux 那四套，判据是 `maxDiffPixels: 0`**，所以在 macOS 上重出的基线不会让 CI 变绿；Linux 集必须在 CI 用的同一个 Playwright 镜像（`mcr.microsoft.com/playwright:v1.63.0-noble`）里生成，命令写在 `README.md` 的「视觉基线（截图回归）」一节。
+仓库有 **330 张** PNG 基线：Linux 168 张（CI 判据，含 `/culture/` 的第二段 6 张）、macOS 162 张（页面集自 H-11 起非门禁）。**CI 只认 Linux 那四套，判据是 `maxDiffPixels: 0`**，所以在 macOS 上重出的基线不会让 CI 变绿；Linux 集必须在 CI 用的同一个 Playwright 镜像（`mcr.microsoft.com/playwright:v1.65.2-noble`）里生成，命令写在 `README.md` 的「视觉基线（截图回归）」一节。
 
 四条底线：
 
 - 只在**你真的改了外观**时重出基线。为了让一次运行变绿而 `--update-snapshots`，会把缺陷固化成「正确」—— 这个坑踩过，旧基线曾把一个图标缺陷编码成基准。
 - CI 永不自动更新基线，`--update-snapshots` 只能人工跑，且跑完要逐张看 diff。
 - 重出后**连跑两遍**，两遍都过才算稳定；重试会把 flake 藏起来。
-- 新增/删除基线页面时，`e2e/pages.visual.spec.ts` 的 `PAGES` 与两平台基线要一起改。
+- 新增/删除基线页面时，`e2e/pages.visual.spec.ts` 的 `PAGES` 与两平台基线要一起改（`SEGMENTED_PAGES` 的续段只补 Linux 集）。
 
 PR 里请说明：改了什么、重出了哪几套、各多少张、Linux 那一套是否在同一镜像里生成。逐条判据与假红排查见 `rules/visual-regression.md`。
 

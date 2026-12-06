@@ -3,7 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 /**
  * Page-level visual baselines — M5-11 (V-0).
  *
- * 6 pages × 2 themes × 3 viewports = 36 shots per platform (M6-6a adds `/404/` → 42):
+ * 7 pages × 2 themes × 3 viewports = 42 tests per platform (Linux set: 48 shots —
+ * `/culture/` adds a second segment so its heatmap stays inside the gate):
  *   /                                     home
  *   /article/beszel-server-monitoring-guide/  long-form representative
  *   /archives/  /albums/  /culture/  /projects/  /404/
@@ -29,9 +30,12 @@ import { test, expect, type Page } from "@playwright/test";
  *    the instance and restores the build-time first sentence.
  * 4. **Lazy images are forced.** `loading="lazy"` below the fold would otherwise render as
  *    blank boxes depending on scroll timing; the spec flips them to eager and waits.
- * 5. **Shot height is capped** at 3600 CSS px. The long article is ~19k px tall; beyond a
- *    few screens it is the same prose stack repeated, so the cap keeps the baseline set
- *    reviewable without losing the regions where layout/typography regressions show.
+ * 5. **Shot height is capped** at 3600 CSS px, and the same value is the segment size for
+ *    pages that need full-height coverage (`SEGMENTED_PAGES`). The long article is ~19k px
+ *    tall; beyond a few screens it is the same prose stack repeated, so it stays a single
+ *    capped shot. `/culture/` is only ~4–4.4k px and its contribution heatmap sits at the
+ *    very bottom — it is captured as `<name>.png` + `<name>-2.png` so no region falls
+ *    outside the pixel gate.
  *
  * Thresholds live in `playwright.config.ts` per project (macOS 0.1% ratio, Linux 0 px).
  * Regenerate with:
@@ -69,9 +73,14 @@ const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 type PageSpec = (typeof PAGES)[number];
 
-/** Same reasoning as the article `max-height: 60vh` cap: after ~3 screens the page is a
- *  repeating stack. Keep this in sync with the README recipe. */
+/** Segment size and cap. The article stays capped (repeating prose after ~3 screens);
+ *  `SEGMENTED_PAGES` get continuation shots instead of losing their bottom. */
 const MAX_SHOT_HEIGHT = 3600;
+
+/** Pages whose bottom must stay inside the pixel gate (currently `/culture/`, whose
+ *  heatmap is the last block). Their shot is split into 3600px segments; the first one
+ *  keeps the original filename, so existing baselines stay byte-identical. */
+const SEGMENTED_PAGES = new Set(["culture"]);
 
 /**
  * The archives/albums/projects heatmap derives its 52/26-week window from `new Date()`.
@@ -258,22 +267,33 @@ test.describe("page-level visual baseline", () => {
                             const height = await page.evaluate(
                                 () => document.documentElement.scrollHeight,
                             );
-                            const shotHeight = Math.min(height, MAX_SHOT_HEIGHT);
+                            // One test per page/theme/viewport keeps the CI `42 passed`
+                            // assertion intact; a segmented page just makes more than one
+                            // `toHaveScreenshot` call (`-2`, `-3`, … snapshots).
+                            const segments = SEGMENTED_PAGES.has(spec.name)
+                                ? Math.ceil(height / MAX_SHOT_HEIGHT)
+                                : 1;
 
-                            // Threshold comes from playwright.config.ts (per project):
-                            // macOS 0.1% ratio, Linux CI 0 diff pixels.
-                            await expect(page).toHaveScreenshot(
-                                `${spec.name}-${theme}-${width}.png`,
-                                {
-                                    // `clip` needs `fullPage` to be able to reach below the fold;
-                                    // without it Playwright silently caps the clip at the viewport.
-                                    fullPage: true,
-                                    clip: { x: 0, y: 0, width, height: shotHeight },
-                                    animations: "disabled",
-                                    caret: "hide",
-                                    timeout: 60000,
-                                },
-                            );
+                            for (let index = 0; index < segments; index += 1) {
+                                const offset = index * MAX_SHOT_HEIGHT;
+                                const shotHeight = Math.min(MAX_SHOT_HEIGHT, height - offset);
+                                const suffix = index === 0 ? "" : `-${index + 1}`;
+
+                                // Threshold comes from playwright.config.ts (per project):
+                                // macOS 0.1% ratio, Linux CI 0 diff pixels.
+                                await expect(page).toHaveScreenshot(
+                                    `${spec.name}-${theme}-${width}${suffix}.png`,
+                                    {
+                                        // `clip` needs `fullPage` to be able to reach below the fold;
+                                        // without it Playwright silently caps the clip at the viewport.
+                                        fullPage: true,
+                                        clip: { x: 0, y: offset, width, height: shotHeight },
+                                        animations: "disabled",
+                                        caret: "hide",
+                                        timeout: 60000,
+                                    },
+                                );
+                            }
                         });
                     }
                 });
