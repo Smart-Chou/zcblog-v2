@@ -42,8 +42,8 @@
     },
     "sideEffects": false,
     "dependencies": {
-        "satori": "^0.63.2",
-        "sharp": "^0.35.5"
+        "satori": "^0.64.3",
+        "sharp": "^0.35.6"
     },
     "peerDependencies": {
         "astro": "^7.3.6"

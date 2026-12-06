@@ -45,6 +45,18 @@
      cycle and resolves to empty. */
     /* --font-mono is already in variables.css — pass-through */
 
+    /* 统一标题字体到 --font-serif（Newsreader 优先、DM Serif Display 兜底），
+       避免 --font-heading 与 --font-serif 两套栈分裂。Newsreader 尚未自托管时渲染不变；
+       未引入 tokens 包的路由由字面兜底接管。 */
+    --font-heading: var(
+        --font-serif,
+        "DM Serif Display",
+        Georgia,
+        "Source Han Serif SC",
+        "Noto Serif CJK SC",
+        serif
+    );
+
     /* Semantic type scale — maps numbered scale to semantic roles */
     --text-body: var(--base-font-size);
     --text-body-sm: var(--text-sm);

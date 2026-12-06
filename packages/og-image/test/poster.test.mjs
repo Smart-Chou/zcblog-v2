@@ -54,10 +54,10 @@ const SMOKE_POST = {
     description: "这条摘要是固定输入，用来验证 satori 排版与 sharp 出图在干净消费者里一致。",
 };
 
-/** smoke 里的 golden（`test/smoke.test.mjs` 的 GOLDEN 常量，保持同源）。 */
+/** smoke 里的 golden（`test/smoke.test.mjs` 的 GOLDEN 常量，保持同源；satori 0.64.3 重定标）。 */
 const GOLDEN = {
-    bytes: 49574,
-    sha256: "6b9d876220aa74daa856580e668ba1ed10f397df386752a5cba000d733f38329",
+    bytes: 49706,
+    sha256: "73c4a74b006c0212e7454b6c064e3dda8d49f050f80b3e7c295ce9acbd0f9f31",
 };
 
 /**

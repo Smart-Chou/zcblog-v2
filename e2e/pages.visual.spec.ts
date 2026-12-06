@@ -133,10 +133,29 @@ async function stubThirdParty(page: Page): Promise<void> {
     });
 }
 
+/**
+ * Seed the AI-disclosure notice as already dismissed.
+ *
+ * The notice is **site config** (`notice` in `src/config`), not theme layout: it is a
+ * first-visit banner whose copy belongs to the site owner. Capturing it would make every
+ * copy edit churn all 42 theme baselines — the same coupling the fixture build above
+ * exists to avoid. C01's show/dismiss behaviour is covered by `e2e/notice.spec.ts`.
+ */
+async function dismissNoticeForBaseline(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        try {
+            localStorage.setItem("notice-ai-writing", "1");
+        } catch {
+            /* storage unavailable: the page still renders */
+        }
+    });
+}
+
 /** Load the page, pin the theme, settle every async render, and return to the top. */
 async function openPage(page: Page, spec: PageSpec, theme: Theme): Promise<void> {
     await stubThirdParty(page);
     await freezePageClock(page);
+    await dismissNoticeForBaseline(page);
 
     const response = await page.goto(spec.path, { waitUntil: "load" });
     expect(response?.status(), `GET ${spec.path}`).toBe(200);

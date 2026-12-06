@@ -921,6 +921,12 @@
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     }
 
+    /* 无封面文章不渲染 .post-featured__media：若仍保留 5fr/7fr 双列，
+       body 会落在 5fr 列、右半 7fr 留空。单列铺满。 */
+    .post-featured--text-only {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     .post-featured__media {
         block-size: 100%;
         aspect-ratio: auto;

@@ -56,7 +56,7 @@ const featuredAlt = featured?.data.image?.alt || featured?.data.title || "";
                 </a>
             </div>
 
-            <article class="post-featured">
+            <article class:list={["post-featured", !featuredCover && "post-featured--text-only"]}>
                 {featuredCover && (
                     <div class="post-featured__media">
                         <img
