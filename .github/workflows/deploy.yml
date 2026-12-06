@@ -226,6 +226,10 @@ jobs:
             # 靠事后告警补救等于把回归交给用户发现。
             #
             # 耗时实测（本机 86 篇产物，4 spec / 53 用例）：**71 秒**，可接受。
+            #
+            # 2026-12-06 补 lazy-load-n7（3 用例；本机 86 篇产物单跑 15.8 秒）：目录高亮
+            # 懒加载与分享按钮可用性此前不在任何 workflow，退化只能靠人工发现。它也读
+            # dist/article/…/index.html 做静态 JS 图棘轮，只能挂在有完整内容仓的这里。
             - name: Install Playwright Chromium
               run: pnpm exec playwright install --with-deps chromium
 
@@ -249,6 +253,7 @@ jobs:
                     e2e/quote-selection.spec.ts \
                     e2e/annotations-article.spec.ts \
                     e2e/annotations-hud.spec.ts \
+                    e2e/lazy-load-n7.spec.ts \
                     --reporter=list --retries=1
 
             # ---- 系列路由 e2e：**不在此 job 内跑** ----
