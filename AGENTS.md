@@ -5,7 +5,7 @@
 zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`）；首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev（`push main` 自动部署，D-0175）。
 技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`，D-0100），**不是** Svelte（无 `.svelte`、无框架 `client:*` 组件）。
 双仓 + 仓外治理：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理仓 `blog2.0` 在代码仓外，仓内 `docs/` 是它的可移植快照。
-指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.agents/skills/`（按任务触发的入口，不重复下层内容）。
+指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.claude/agents/` 是执行这些入口的角色。
 
 ## Must-follow rules
 
@@ -22,6 +22,14 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - 新增主题文件（新组件、新 sprite、新 public 资源）先 `git add` 再跑 `gates:all` —— `verify-overlay` 的 O1 只扫 `git ls-files`，未 tracked 的文件既不分类也不算违规，等你 commit 后才 `unclassified=N` 红。 <!-- D-0144 -->
 - 新决策写进 `decision-log.md`（D-xxxx，只增不改）；数字必须来自命令输出或 CI run，不接受「我本地试过」。 <!-- 12-product-charter.md §5 -->
 
+## 会话续命与多代理
+
+- 会话开始、压缩后、每张卡换手前，先读 `.claude/state/CURRENT.md`（本机现场状态，已 gitignore）；模板在 `.claude/skills/zcblog-orchestration/references/state.md`。
+- 拆卡、派活、验收走 `.claude/skills/zcblog-orchestration/SKILL.md`；一张卡一个 worker + 一个 worktree，worker 只 commit 不 push。
+- 角色定义在 `.claude/agents/`：`zcblog-card-builder` / `zcblog-card-reviewer` / `zcblog-gate-runner`。
+- 关键结论写 `decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
+- 本文件目标 <200 行；新增内容先判断该进 `rules/`、`docs/` 还是技能，别把总纲写成手册。
+
 ## Required documents
 
 仓内（clone 到任何机器都有效，优先读这些）：
@@ -34,6 +42,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - `rules/visual-regression.md` — 基线的平台 / 阈值 / 更新与复验流程。required before 动视觉基线或改影响外观的 token。
 - `rules/content-contract.md` — 内容模型契约 v6（`.strict()`）与 normalize 规则。required before 改 `src/content.config.ts` 或处理文章。
 - `rules/pitfalls.md` — 已踩过的坑（缓存、假红、平台差异）。required before 把一次失败当新问题排查。
+- `.claude/skills/zcblog-orchestration/SKILL.md` — 多代理拆卡、派活、独立审查、门禁复跑与压缩续命协议。required before 把一张卡交给子代理、Orca 或 codex。
 - `docs/DESIGN.md` — 视觉与组件契约真源快照（v1.2.0，2974 行；§3 token / §4 分层 / §5 组件规格 / §6 禁止项 / §7 预算）。required before 改 token / 组件 / 层级 / 动效。它是仓外真源的逐字节快照，md5 记在 `docs/DESIGN.vendor.json`，G-S6 校验该指针 —— 改一处必须同步另一处。
 - `docs/overlay-contract.md` — T（主题可覆盖）/ O（站点身份，一字不动）/ X（缓存不入清单）的路径归属。required before 动 `site.manifest.json` 或 `theme-sync`。
 - `docs/package-boundary.md` — `packages/*` 三包边界 B1–B4 与判据。required before 动 `packages/*` 或跨包 import。
@@ -46,9 +55,9 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 
 仓外（治理仓 `blog2.0`；**仅在本机有效**，clone 到别处时以仓内 `rules/` 与 `docs/` 为准）：
 
-- `~/Documents/hermes-desktop-files/blog2.0/docs/decision-log.md` — 2,500+ 行只增不改的决策记录。required before 任何「我要改个规矩」的动作：先搜你的改动是否已有 D-xxxx。
-- `~/Documents/hermes-desktop-files/blog2.0/docs/12-product-charter.md` — 产品边界、技术栈禁令、许可证（代码 MIT + NOTICE）。required before 引入依赖或扩大范围。
-- `~/Documents/hermes-desktop-files/blog2.0/docs/挂起事项登记-20261113.md` — 已知缺口登记（H-01…H-10，含已完成与已作废项）。required before 把一个现象当「新 bug」修。
+- `~/agent-workspace/projects/blog2.0/docs/decision-log.md` — 3,300+ 行只增不改的决策记录。required before 任何「我要改个规矩」的动作：先搜你的改动是否已有 D-xxxx。
+- `~/agent-workspace/projects/blog2.0/docs/12-product-charter.md` — 产品边界、技术栈禁令、许可证（代码 MIT + NOTICE）。required before 引入依赖或扩大范围。
+- `~/agent-workspace/projects/blog2.0/docs/挂起事项登记-20261113.md` — 已知缺口登记（H-01…H-10，含已完成与已作废项）。required before 把一个现象当「新 bug」修。
 
 ## Validation
 
@@ -61,3 +70,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - 内容：`python3 scripts/gates/check-content-contract.py src/content/article` —— 必须在 normalize **之前**跑（normalize 会吃掉 v1 布尔键，之后跑就看不见那类违规，D-0179）。
 - 视觉：`pnpm test:visual:pages` / `pnpm test:visual:states`；重出基线只在该平台跑 `pnpm visual:build:pages` / `pnpm visual:build:states`。
 - 新增主题文件：先 `git add` 再跑 `gates:all`（见 Must-follow rules 第 11 条，D-0144）。
+
+# Compact instructions
+
+压缩时保留：当前卡的目标与验收命令、已改/待改文件、跑过的门禁及 exit code、失败的原始报错、未决问题与下一步；丢弃重复探索日志和已通过门禁的完整输出。代码路径、命令名、报错原文保留原样。

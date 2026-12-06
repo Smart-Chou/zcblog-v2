@@ -1,0 +1,41 @@
+# Worker 交付格式
+
+> builder / Orca worker / 外部 agent 完成任务后按此格式回传；主线程只读这份摘要，不读完整日志。
+
+```markdown
+# Handoff: <card-slug>
+
+- backend：Claude subagent / Orca(codex) / Orca(claude) / 其它
+- 分支：card/<slug>
+- commit：<sha>
+- 变更统计：`git diff --stat main...HEAD` 的输出（原样）
+- 改动文件：逐条列出；规格白名单外的文件必须单独标红
+
+## 验收证据
+
+| 命令 | exit | 关键输出（≤10 行） |
+|---|---|---|
+| `pnpm build` | 0 | ... |
+| `pnpm gates:all` | 0 | RESULT PASS ... |
+| ... | ... | ... |
+
+- 失败过又修好的命令也要列出，附第一次失败的原文。
+- 没有跑的命令写「未跑」并说明原因；不要写「应该能过」。
+
+## 风险 / 未决
+
+- 需要主线程确认的视觉差异：
+- 规格歧义或实现取舍：
+- 已知未覆盖的边界：
+
+## 下一步建议
+
+- （可选）下一张卡 / 需要补的测试 / 需要更新的文档。
+```
+
+## 主线程收到后
+
+1. 先跑 `git diff --stat` 与 `git diff` 核对白名单，再信 handoff。
+2. 交 `zcblog-card-reviewer` 做独立审查。
+3. 交 `zcblog-gate-runner` 复跑，或主线程亲自复跑。
+4. 合入后更新 `.claude/state/CURRENT.md`。
