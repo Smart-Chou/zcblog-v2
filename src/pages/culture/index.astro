@@ -62,7 +62,7 @@ interface BangumiItem {
     subject?: { date?: string };
 }
 
-/** douban.json 的形状（只取本页要用的三栏）。 */
+/** douban.json 的形状（只取本页要用的四栏）。 */
 interface DoubanItem {
     title?: string;
     url?: string;
@@ -70,6 +70,8 @@ interface DoubanItem {
     date?: string;
     rating?: number;
     status?: string;
+    /** 站内封面（`/images/douban/*.webp`）；缺了就用占位层。 */
+    cover?: string;
 }
 
 const BANGUMI_KEYS = ["anime", "book", "music", "game", "tv"] as const;
@@ -256,6 +258,14 @@ interface BangumiSubject {
     name_cn?: string;
     eps?: number;
     volumes?: number;
+    /** 官方图床的五个尺寸；本页只取 `common`（海报）与 `grid`（缩略图）。 */
+    images?: {
+        small?: string;
+        grid?: string;
+        large?: string;
+        medium?: string;
+        common?: string;
+    };
 }
 
 interface BangumiCollection {
@@ -271,9 +281,20 @@ const yearOf = (value?: string | null) =>
 
 const pickTag = (tags?: string[]) => (tags ?? []).find((tag) => tag.trim().length > 0);
 
+/** Bangumi 官方图床：只收 https；`common` 做海报、`grid` 做缩略图。 */
+const bgmCover = (images: BangumiSubject["images"], size: "common" | "grid"): string => {
+    const url = images?.[size] ?? images?.common ?? images?.large ?? images?.grid ?? "";
+    return /^https:\/\//.test(url) ? url : "";
+};
+
+/** 豆瓣封面只认站内 `/images/...`（与实体契约同一判据），别的值退回占位。 */
+const doubanCover = (cover?: string): string =>
+    /^\/images\/[^"']+\.(?:webp|jpe?g|png)$/i.test(cover ?? "") ? String(cover) : "";
+
 const bangumiMedia = (
     key: "anime" | "book" | "tv" | "music",
     unit: "话" | "卷" | "",
+    coverSize: "common" | "grid",
 ): CultureMedia[] =>
     [...(bgmCollection[key] ?? [])]
         .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0))
@@ -304,6 +325,7 @@ const bangumiMedia = (
                     tag: pickTag(item.tags),
                     href,
                     source: "Bangumi",
+                    cover: bgmCover(subject.images, coverSize),
                 } satisfies CultureMedia,
             ];
         });
@@ -345,6 +367,7 @@ const doubanMedia = (type: "book" | "movie" | "music"): CultureMedia[] =>
                     tag: isEn ? "Douban" : "豆瓣",
                     href,
                     source: isEn ? "Douban" : "豆瓣",
+                    cover: doubanCover(item.cover),
                 } satisfies CultureMedia,
             ];
         });
@@ -360,6 +383,7 @@ const musicMedia: CultureMedia[] = musicTracks.flatMap((track) => {
             tag: track.format === "single" ? (isEn ? "Single" : "单曲") : isEn ? "Album" : "专辑",
             href,
             source: isEn ? "Playlist" : "歌单",
+            cover: doubanCover(track.cover),
         } satisfies CultureMedia,
     ];
 });
@@ -376,25 +400,25 @@ const cultureRails: CultureRailData[] = [
         id: "anime",
         title: isEn ? "Anime" : "番剧",
         meta: isEn ? "Bangumi collection · by my rating" : "Bangumi 收藏 · 按我的评分",
-        items: bangumiMedia("anime", "话"),
+        items: bangumiMedia("anime", "话", "common"),
     },
     {
         id: "bookshelf",
         title: isEn ? "Bookshelf" : "书架",
         meta: isEn ? "Bangumi manga + Douban books" : "Bangumi 漫画/小说 + 豆瓣图书",
-        items: [...bangumiMedia("book", "卷"), ...doubanMedia("book")],
+        items: [...bangumiMedia("book", "卷", "grid"), ...doubanMedia("book")],
     },
     {
         id: "cinema",
         title: isEn ? "Cinema" : "电影",
         meta: isEn ? "Douban films + Bangumi series" : "豆瓣影视 + Bangumi 剧集",
-        items: [...doubanMedia("movie"), ...bangumiMedia("tv", "话")],
+        items: [...doubanMedia("movie"), ...bangumiMedia("tv", "话", "common")],
     },
     {
         id: "music",
         title: isEn ? "Music" : "音乐",
         meta: isEn ? "Playlist + Bangumi soundtracks" : "歌单 + Bangumi 原声",
-        items: [...musicMedia, ...bangumiMedia("music", "")],
+        items: [...musicMedia, ...bangumiMedia("music", "", "grid")],
     },
 ].filter((rail) => rail.items.length > 0);
 

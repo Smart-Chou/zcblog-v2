@@ -351,6 +351,83 @@
     }
 }
 
+/* 封面层：占位层始终在底层；有图时图片盖上去，加载失败就露出占位（0 JS） */
+.culture-media__cover {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-sunken);
+}
+
+/* 占位层用 CSS 画（不占 HTML 字节）：图片加载中或失败时露出这块底图 */
+.culture-media__cover::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    inline-size: var(--space-6);
+    block-size: var(--space-5);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-xs);
+    background-image: radial-gradient(
+        circle at 72% 28%,
+        currentColor 0 var(--space-1),
+        transparent var(--space-1)
+    );
+    transform: translate(-50%, -50%);
+    color: var(--color-fg-subtle);
+}
+
+.culture-media__cover-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+
+.culture-media__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+}
+
+/* 海报轨（番剧 / 电影）：整幅海报在上、文字在下，卡更窄 */
+@media (min-width: 769px) {
+    .culture-rail[data-culture-rail="anime"] .culture-media__cell,
+    .culture-rail[data-culture-rail="cinema"] .culture-media__cell {
+        flex-basis: clamp(10rem, 14vw, 12.5rem);
+    }
+}
+
+.culture-rail[data-culture-rail="anime"] .culture-media__cover,
+.culture-rail[data-culture-rail="cinema"] .culture-media__cover {
+    aspect-ratio: 2 / 3;
+}
+
+/* 缩略图轨（书架 / 音乐）：小封面在左、文字在右，一屏能看到更多条目 */
+.culture-rail[data-culture-rail="bookshelf"] .culture-media,
+.culture-rail[data-culture-rail="music"] .culture-media {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.culture-rail[data-culture-rail="bookshelf"] .culture-media__cover {
+    flex: none;
+    inline-size: var(--space-14);
+    aspect-ratio: 2 / 3;
+}
+
+.culture-rail[data-culture-rail="music"] .culture-media__cover {
+    flex: none;
+    inline-size: var(--space-14);
+    aspect-ratio: 1;
+}
+
 .culture-media__source {
     display: flex;
     flex-wrap: wrap;
@@ -404,9 +481,16 @@
     border-radius: var(--radius-xs);
 }
 
+/* 箭头也用 CSS 画：每张卡一个 sprite 图标，35 张会吃掉 ~8KB HTML 预算 */
 .culture-media__arrow {
-    display: inline-flex;
+    display: inline-block;
+    flex: none;
     align-self: center;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-block-start: 1px solid currentColor;
+    border-inline-end: 1px solid currentColor;
+    transform: rotate(45deg);
     color: var(--color-fg-muted);
 }
 
@@ -613,6 +697,12 @@
     /* 卡宽 78% + 4px 间隙：滑到头不会留半张卡（P2-06「不裁半张卡」） */
     .culture-media__cell {
         flex-basis: 78%;
+    }
+
+    /* 海报轨不跟文字卡同宽：2:3 海报铺满 78% 会一张占满一屏，改成 ~2–3 张可见 */
+    .culture-rail[data-culture-rail="anime"] .culture-media__cell,
+    .culture-rail[data-culture-rail="cinema"] .culture-media__cell {
+        flex-basis: clamp(9.5rem, 34vw, 11rem);
     }
 
     .culture-heatmap {

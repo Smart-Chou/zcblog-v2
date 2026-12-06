@@ -589,6 +589,77 @@ test("M8-6-2 四段轨：anime/bookshelf/cinema/music 四段在场、每段有�
     expect(await page.locator(".culture-media__cell progress").count()).toBe(0);
 });
 
+test("M8-6-2 封面：海报/缩略图两种形态、占位层常驻、站内封面都在 dist、外链只走官方图床", async ({
+    page,
+}) => {
+    await page.goto(CULTURE.url, { waitUntil: "load" });
+
+    let total = 0;
+    const localCovers = new Set<string>();
+
+    for (const id of RAIL_ORDER) {
+        const cards = page.locator(
+            `section.culture-rail[data-culture-rail="${id}"] .culture-media`,
+        );
+        const state = await cards.evaluateAll((nodes) =>
+            nodes.map((node) => {
+                const cover = node.querySelector<HTMLElement>(".culture-media__cover");
+                const img = node.querySelector<HTMLImageElement>(".culture-media__cover-img");
+                return {
+                    kind: img ? "image" : "placeholder",
+                    src: img?.getAttribute("src") ?? "",
+                    alt: img?.getAttribute("alt") ?? null,
+                    loading: img?.getAttribute("loading") ?? null,
+                    // 占位层是 cover 的 ::before（CSS 画，不占 HTML 字节），常驻在图片下方
+                    fallback: cover ? getComputedStyle(cover, "::before").content : "none",
+                    ratio: (cover ? getComputedStyle(cover).aspectRatio : "").replace(/\s/g, ""),
+                    direction: getComputedStyle(node).flexDirection,
+                };
+            }),
+        );
+
+        expect(state.length, `${id}: 轨道没有卡片`).toBeGreaterThan(0);
+        total += state.length;
+
+        for (const [index, card] of state.entries()) {
+            const at = `${id}#${index + 1}`;
+            // 图片 404 / 加载失败时 :before 留在下面兜底（0 JS），不是破图白框
+            expect(card.fallback, `${at}: 占位层被删了，图片失败时没有兜底`).not.toBe("none");
+            if (card.kind === "image") {
+                expect(card.alt, `${at}: 装饰封面 alt 必须为空`).toBe("");
+                expect(card.loading, `${at}: 封面必须懒加载`).toBe("lazy");
+                expect(
+                    card.src.startsWith("https://lain.bgm.tv/") ||
+                        card.src.startsWith("/images/douban/"),
+                    `${at}: 封面来源越界 ${card.src}`,
+                ).toBe(true);
+                if (card.src.startsWith("/images/")) localCovers.add(card.src);
+            } else {
+                expect(card.src, `${at}: 占位卡不该有 img`).toBe("");
+            }
+        }
+
+        // 两种形态：番剧/电影 = 海报（2:3 + 竖排），书架/音乐 = 缩略图（左图右文）
+        const row = id === "bookshelf" || id === "music";
+        expect(
+            state.every((card) => card.direction === (row ? "row" : "column")),
+            `${id}: 卡方向`,
+        ).toBe(true);
+        const ratio = id === "music" ? "1/1" : "2/3";
+        expect(
+            state.every((card) => card.ratio === ratio),
+            `${id}: 封面比例 ${state[0]?.ratio} ≠ ${ratio}`,
+        ).toBe(true);
+    }
+
+    // 站内封面必须真的进了产物：数据里有路径、dist 里没文件，占位层就顶不上
+    for (const src of localCovers) {
+        expect(existsSync(path.join(ROOT, "dist", src)), `${src} 不在 dist 里`).toBe(true);
+    }
+
+    console.log(`[covers] ${total} 张卡 · ${localCovers.size} 张站内封面文件均在 dist`);
+});
+
 test("M8-6-2 热力图口径：只吃 douban.json 的 date，标题写「豆瓣入账日期」，计数与数据文件对账", async ({
     page,
 }) => {
