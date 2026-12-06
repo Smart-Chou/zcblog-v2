@@ -118,13 +118,25 @@ function offsetIn(block: HTMLElement, node: Node, offset: number): number {
 
 /* ───────────────────────── 选区 → 批注 ───────────────────────── */
 
+/**
+ * 当前 `Selection` 里的第一段 range。
+ *
+ * `Selection` 对象存在不代表有 range：浮层/抽屉打开、`removeAllRanges()` 之后
+ * `rangeCount` 会是 0，此时 `getRangeAt(0)` 抛 `IndexSizeError`。`?.` 只挡 `null`，
+ * 挡不住空 range —— 所有读取点统一走这里（H-13 / M7-4c 的 pageerror）。
+ */
+export function firstRange(selection: Selection | null): Range | null {
+    if (!selection || selection.rangeCount === 0) return null;
+    return selection.getRangeAt(0);
+}
+
 function currentSelection(ui: Roots): Pending | null {
     const selection = document.getSelection();
-    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
+    const range = firstRange(selection);
+    if (!selection || !range || selection.isCollapsed) return null;
 
     const body = bodyRoot();
     if (!body) return null;
-    const range = selection.getRangeAt(0);
     if (!body.contains(range.commonAncestorContainer)) return null;
 
     const block = elementOf(range.startContainer)?.closest<HTMLElement>(BLOCK_SELECTOR) ?? null;
@@ -328,7 +340,7 @@ function update(ui: Roots): void {
         hide(ui);
         return;
     }
-    const range = document.getSelection()?.getRangeAt(0);
+    const range = firstRange(document.getSelection());
     if (!range) {
         ui.root.dataset.annotationDebug = "norange";
         hide(ui);
@@ -461,7 +473,7 @@ function onViewportChange(): void {
     // 滚动时选区仍然有效：把工具条重新贴到选区，而不是直接收掉。
     // 这既避免程序化滚动把工具条误收，也符合「选区在那儿，工具条就在那儿」。
     const info = currentSelection(ui);
-    const range = document.getSelection()?.getRangeAt(0);
+    const range = firstRange(document.getSelection());
     if (info && range) {
         pending = info;
         place(ui, range);
