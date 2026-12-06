@@ -47,7 +47,7 @@ const BASELINE_PROJECTS = {
             // macOS 本地跑这个 project 稳定 18 failed（home / archives / 404 ×
             // 3 视口 × 2 主题），diff 实测 **1%–17%**，而阈值是 0.1%。
             //
-            // 根因不是抗锯齿：CI 容器（`…/playwright:v1.65.0-noble`）没装
+            // 根因不是抗锯齿：CI 容器（`…/playwright:v1.65.2-noble`）没装
             // PingFang SC / Microsoft YaHei，中文全部 fallback 到 Noto Serif CJK，
             // 整页高度实测 expected 3270px vs actual 3296px（差 26px），
             // 内容流整体位移。**两边渲染的是不同字体，不是同一字体的不同栅格化。**
