@@ -13,7 +13,7 @@ import { defineConfig, devices } from "@playwright/test";
  *   Linux → e2e/__screenshots__/design-atoms-linux/ (maxDiffPixels 0, CI gate)
  *           e2e/__screenshots__/pages-linux/        (maxDiffPixels 0, CI gate)
  *
- * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.63.0-noble` — the
+ * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.65.2-noble` — the
  * exact image `.github/workflows/ci.yml` (`visual` job) runs — so the gate is
  * deterministic instead of "close enough".
  *

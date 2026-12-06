@@ -52,7 +52,7 @@ pnpm preview        # 预览 dist/，e2e 与视觉比对用的就是它
 
 - `net::ERR_CONNECTION_REFUSED` 或比对到旧页面：本机残留的 `astro preview` 占了 4321 端口。`playwright.config.ts` 已设 `reuseExistingServer: false`，仍建议先 `pkill -f "astro preview"`。
 - 视觉 diff 尺寸完全一致、差异只落在动态区（导航图标、chips、页脚）：先判断是否 intentional，不要直接 `--update-snapshots`。D-0173 的教训是旧基线把图标缺失固化成「正确」。
-- 平台跑错：用 macOS 图对 Linux CI 必然红；Linux 基线只在 `mcr.microsoft.com/playwright:v1.63.0-noble` 里生成。
+- 平台跑错：用 macOS 图对 Linux CI 必然红；Linux 基线只在 `mcr.microsoft.com/playwright:v1.65.2-noble` 里生成。
 - `gates:all` 报 `unclassified=1`：新文件没 `git add`（见上表）。
 - 内容门禁「突然全绿」：先确认它在 normalize 之前跑的 —— normalize 删掉 v1 布尔键后，A2b 就看不见那类违规。
 - `pnpm lint` 红但文件没动：它扫全仓 `.`（含 markdown），用 `pnpm exec prettier --check <路径>` 定位。

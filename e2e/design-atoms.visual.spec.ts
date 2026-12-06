@@ -21,10 +21,10 @@ import { test, expect, type Page } from "@playwright/test";
  *
  *   macOS → e2e/__screenshots__/design-atoms/*.png       (project `chromium`, generated locally)
  *   Linux → e2e/__screenshots__/design-atoms-linux/*.png (project `chromium-linux`, generated
- *           inside mcr.microsoft.com/playwright:v1.63.0-noble — the same image CI uses)
+ *           inside mcr.microsoft.com/playwright:v1.65.2-noble — the same image CI uses)
  *
  * Regenerate the Linux set only inside that image:
- *   docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.63.0-noble \
+ *   docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.65.2-noble \
  *     bash -lc 'corepack pnpm i --frozen-lockfile && corepack pnpm exec astro build && \
  *               corepack pnpm exec playwright test e2e/design-atoms.visual.spec.ts --update-snapshots'
  */

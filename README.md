@@ -430,7 +430,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 # 3. Linux 基线（必须在这个镜像里跑，和 CI visual job 同一个 tag）
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.63.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   bash -lc 'corepack enable && corepack pnpm install --frozen-lockfile && \
             node scripts/visual/build-pages-baseline.mjs && \
             corepack pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
@@ -460,7 +460,7 @@ pnpm exec playwright test e2e/pages-states.visual.spec.ts --update-snapshots
 # 3. Linux 基线（同一个镜像）
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.63.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   bash -lc 'corepack enable && corepack pnpm install --frozen-lockfile && \
             node scripts/visual/build-state-baseline.mjs && \
             PW_SKIP_PREVIEW=1 corepack pnpm exec playwright test \
