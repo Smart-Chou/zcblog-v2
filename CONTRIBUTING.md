@@ -62,7 +62,7 @@ pnpm dev
 | --- | --- | --- |
 | `pnpm lint` | `prettier --check .`，**只读** | 末尾 `All matched files use Prettier code style!` |
 | `pnpm type-check` | `tsc --noEmit` | 无输出即通过 |
-| `pnpm test:unit` | vitest，14 文件 / 163 用例，约 3 秒 | `Tests 163 passed (163)` |
+| `pnpm test:unit` | vitest，17 文件 / 186 用例通过；另 4 例因缺加密产物 skip；约 1 秒 | `Tests 186 passed \| 4 skipped (190)` |
 | `pnpm gates:all` | 串行 10 个门禁脚本，任一红即停 | 末尾 `RESULT PASS` 与各脚本的 `N/N PASS` |
 
 **不要拿 `pnpm format` 当检查。** 它是 `prettier -w .`，会直接改写文件（包括你没打算动的）。要检查用 `pnpm lint`；确实要统一格式时才跑 `pnpm format`，之后逐项 review `git diff` 再提交。
@@ -77,7 +77,7 @@ pnpm dev
 | 你改了什么 | 加跑 | 为什么 |
 | --- | --- | --- |
 | 任何源码 | `pnpm build` | 构建才是最终判据，`astro build` 会暴露类型以外的模板错误 |
-| 页面 / 组件 / 布局 | `pnpm test:e2e` | Playwright 49 个 spec；它读 `dist/`，**所以先 `pnpm build`** |
+| 页面 / 组件 / 布局 | `pnpm test:e2e` | Playwright 52 个 spec；它读 `dist/`，**所以先 `pnpm build`** |
 | token / 样式 | `pnpm gates:tokens`、`pnpm gates:surfaces` | token 契约 10 条；P5 表面 token 棘轮（颜色只减不增） |
 | 外观可见变化 | `pnpm test:visual:pages`（必要时加 `test:visual:states`） | 见第 6 节 |
 | 组件新增或改名 | `pnpm gates:inventory`、`pnpm gates:docs` | 组件清单是唯一分母，文档要与规格对齐 |
@@ -115,7 +115,7 @@ docs(rules): 在 ci-gates 补 P5 棘轮的失败含义与修法
 PR 模板会逐项问你，这里说判据：
 
 - **单个目的**。一个 PR 只解决一件事。重构 + 新功能 + 顺手格式化，会被要求拆开。
-- **附验证输出**。不是「我跑过了」，而是把命令和末尾汇总行贴进 PR（例如 `Tests 163 passed (163)`、`RESULT PASS`、`All matched files use Prettier code style!`）。
+- **附验证输出**。不是「我跑过了」，而是把命令和末尾汇总行贴进 PR（例如 `Tests 186 passed | 4 skipped (190)`、`RESULT PASS`、`All matched files use Prettier code style!`）。
 - **改外观附截图**，明/暗两个主题各一张，并说明是否重生基线。
 - **改 token 说明棘轮影响**：`gates:surfaces` 的基线是只减不增的，新增一处颜色用法要解释为什么不能复用现有语义 token。
 - **不混入无关改动**。不要 `git add -A`：仓库里有大量 `dist-*` / `.scratch-*` / `playwright-report/` 之类的本地产物，误提交会让 review 无从下手。

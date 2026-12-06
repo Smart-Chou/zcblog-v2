@@ -61,9 +61,9 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 
 ## Validation
 
-- 改源码：`pnpm build`（`normalize:content` → `fetch:all` → `fetch:verify` → `astro build` → 压缩 HTML；当前 `dist/` 765 个 `index.html`）。
-- 改 TS / 工具函数：`pnpm test:unit`（vitest，**14 文件 / 163 用例**，约 3s）。
-- 改页面 / 组件：`pnpm test:e2e`（Playwright，**49 个 spec**；它自带 `astro preview` 服务 `dist/`，所以先 `pnpm build`）。
+- 改源码：`pnpm build`（`normalize:content` → `fetch:all` → `fetch:verify` → `astro build` → 压缩 HTML；当前 `dist/` 766 个 `index.html`）。
+- 改 TS / 工具函数：`pnpm test:unit`（vitest，**17 文件 / 186 用例**，另 4 例因缺加密产物 skip，约 1s）。
+- 改页面 / 组件：`pnpm test:e2e`（Playwright，**52 个 spec**；它自带 `astro preview` 服务 `dist/`，所以先 `pnpm build`）。
 - 改 token / 样式：`pnpm gates:tokens`（10 条 token 契约，实测 10/10 PASS）与 `pnpm gates:surfaces`（P5 棘轮，颜色只减不增）。
 - 提交前：`pnpm gates:all`（串 10 个常驻门禁；`scripts/gates/` 下共 20 个脚本，其余按改动类型单跑，逐条见 `rules/ci-gates.md`）+ `pnpm lint`（= `prettier --check .`，只读）+ `pnpm type-check`（`tsc --noEmit`）。`pnpm format` 带 `-w`，别拿它当检查。
 - 部署前额外：`node scripts/verify-build.mjs`（A1/A11/A13 + pagefind）与 `python3 scripts/gates/perf-budget.py dist`。
