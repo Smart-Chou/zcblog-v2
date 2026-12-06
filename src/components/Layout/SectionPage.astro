@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro";
-import PageHeader from "~/components/UI/PageHeader.astro";
+import PageHero from "~/components/UI/molecule/PageHero.astro";
 import EmptyState from "~/components/UI/EmptyState.astro";
 import { site } from "~/config";
 
@@ -51,8 +51,14 @@ const pageTitle = `${title} - ${site.title}`;
 const pageDescription = description || pageTitle;
 const defaultEmptyTitle = locale === "en" ? "No data" : "暂无数据";
 const showEmpty = empty !== undefined ? empty : false;
-const hasIcon = Astro.slots.has("icon");
 const hasEmptyIcon = Astro.slots.has("empty-icon");
+/**
+ * h1 的 id 由路由末段派生（bangumi / douban / services / albums）。
+ * PageHero 要求 id 或 slug 至少给一个，这里页面不必各自传。
+ * 旧的居中图标块（slot="icon"）不再渲染：它属于 Stitch 模板遗迹，
+ * 与全站左对齐的 PageHero 体系冲突；调用方的死 slot 由 P3-a 统一清。
+ */
+const slug = Astro.url.pathname.split("/").filter(Boolean).pop() || "section";
 ---
 
 <BaseLayout
@@ -67,35 +73,29 @@ const hasEmptyIcon = Astro.slots.has("empty-icon");
     noindex={noindex}
     locale={locale}
 >
-    <div class:list={["section-container", { "section-container--full": fullWidth }]}>
-        <PageHeader title={title} subtitle={subtitle} buildTime={buildTime} showIcon={hasIcon}>
-            {hasIcon && <slot name="icon" slot="icon" />}
-        </PageHeader>
+    {
+        /* 栏目页与 home / archives / projects 共用同一套页头（PageHero）：
+        左对齐、桌面 h1 44 / ≤768 32、1140 外壳。旧的 PageHeader 是居中
+        32px 小标题 + 1440 容器，换页时标题的位置和尺度都会跳。 */
+    }
+    <PageHero
+        title={title}
+        lede={subtitle}
+        slug={slug}
+        meta={buildTime ? [{ label: buildTime, quiet: true }] : []}
+    />
 
-        {
-            showEmpty ? (
-                <EmptyState
-                    title={emptyTitle || defaultEmptyTitle}
-                    message={emptyMessage}
-                    emoji={emptyEmoji || "📭"}
-                >
-                    {hasEmptyIcon && <slot name="empty-icon" slot="icon" />}
-                </EmptyState>
-            ) : (
-                <slot />
-            )
-        }
-    </div>
+    {
+        showEmpty ? (
+            <EmptyState
+                title={emptyTitle || defaultEmptyTitle}
+                message={emptyMessage}
+                emoji={emptyEmoji || "📭"}
+            >
+                {hasEmptyIcon && <slot name="empty-icon" slot="icon" />}
+            </EmptyState>
+        ) : (
+            <slot />
+        )
+    }
 </BaseLayout>
-
-<style>
-    .section-container {
-        max-width: var(--content-width-max);
-        margin: 0 auto;
-        padding: 2rem 1.5rem;
-    }
-
-    .section-container--full {
-        max-width: none;
-    }
-</style>
