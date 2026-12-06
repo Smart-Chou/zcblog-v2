@@ -6,6 +6,8 @@ import Search from "~/components/UI/Search.astro";
 import ToggleTheme from "~/components/Layout/ToggleTheme.astro";
 import LanguageSwitcher from "~/components/Layout/LanguageSwitcher.astro";
 import { search, site, author } from "~/config";
+import { getLocale } from "~/utils/i18n";
+import { getPrimaryNavItems } from "~/utils/nav";
 
 interface Props {
     searchEnable?: boolean;
@@ -13,6 +15,11 @@ interface Props {
 }
 
 const { searchEnable = search.enable, locale = "zh" } = Astro.props as Props;
+
+// 页头内联导航（≥1280）：与 Stitch 稿同一组 8 条高频入口；<1280 仍走 Nav 的
+// 下拉菜单，全部 17 条不丢。高亮口径与下拉菜单共用 src/utils/nav.ts。
+const loc = getLocale(locale);
+const primaryNav = getPrimaryNavItems(loc, Astro.url.pathname);
 
 /**
  * M6-1：头像组。清单（`selection.md` §9.2 #8）要求 header 右侧有「主题 / 语言 / 头像」组。
@@ -36,6 +43,24 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
                 <span class="header-brand-title">{site.title}</span>
                 <span class="header-brand-sub">{site.subtitle}</span>
             </a>
+
+            <nav class="header-nav" aria-label={loc === "en" ? "Primary navigation" : "主要导航"}>
+                <ul class="header-nav-list" role="list">
+                    {
+                        primaryNav.map(({ href, label, active }) => (
+                            <li>
+                                <a
+                                    href={href}
+                                    class:list={["header-nav-link", { active }]}
+                                    aria-current={active ? "page" : undefined}
+                                >
+                                    {label}
+                                </a>
+                            </li>
+                        ))
+                    }
+                </ul>
+            </nav>
         </div>
 
         <div class="header-actions">
@@ -152,6 +177,61 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 
     .header-left {
         min-width: 0;
+        gap: var(--space-4, 16px);
+    }
+
+    /* ---- 内联主导航（≥1280）----
+       设计稿在 xl 断点展示 8 条高频入口；<1280 收进 Nav 的下拉菜单。
+       当前页用强调色 + 600 字重，不填底色（与下拉菜单的胶囊态区分，
+       同一屏不会出现两种「当前页」样式）。 */
+    .header-nav {
+        display: none;
+    }
+
+    .header-nav-list {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3, 12px);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .header-nav-link {
+        display: inline-flex;
+        align-items: center;
+        padding-block: var(--space-2, 8px);
+        font-size: var(--text-sm, 0.875rem);
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--shell-fg-muted);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color var(--duration-fast) var(--ease-out);
+    }
+
+    @media (hover: hover) {
+        .header-nav-link:hover {
+            color: var(--shell-fg);
+        }
+    }
+
+    .header-nav-link.active,
+    .header-nav-link[aria-current="page"] {
+        color: var(--shell-accent);
+        font-weight: 600;
+    }
+
+    .header-nav-link:focus-visible {
+        outline: 2px solid var(--shell-ring);
+        outline-offset: 2px;
+        border-radius: var(--shell-radius-sm);
+    }
+
+    @media screen and (min-width: 1280px) {
+        .header-nav {
+            display: flex;
+        }
     }
 
     /* 字标：站名 + 副标题。左侧不再放 Logo 图 —— 它与右侧头像读的是同一个
