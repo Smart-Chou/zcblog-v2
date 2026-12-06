@@ -128,6 +128,32 @@ test("route 200 album detail（zh + en）", async ({ page }) => {
     }
 });
 
+test("最新一卷：数据顺序第一本、3 张拼图、整本链接", async ({ page }) => {
+    await openPage(page, ALBUMS.url, "light");
+    const spotlight = page.locator("[data-albums-spotlight]");
+    await expect(spotlight).toHaveCount(1);
+
+    // 与相册墙同一本：数据顺序第一本（页面不排序、不另选）
+    const firstId = await page.locator(ALBUMS.item).first().getAttribute("data-album-item");
+    expect(firstId, "相册墙第一本应有 id").toBeTruthy();
+    await expect(spotlight).toHaveAttribute("data-albums-spotlight", firstId!);
+
+    // 拼图恰好 3 张；两张缩略图 + 一张主图都走站点缩略图地址（不是图床原图）
+    const images = spotlight.locator(".albums-spotlight__image");
+    await expect(images).toHaveCount(3);
+    for (const src of await images.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("src") ?? ""),
+    )) {
+        expect(src, "拼图必须是缩略图而不是原图").toMatch(THUMB);
+    }
+
+    await expect(spotlight.locator(".albums-spotlight__mosaic")).toHaveAttribute(
+        "href",
+        `/albums/${firstId}/`,
+    );
+    await expect(spotlight.locator(`a[href="/albums/${firstId}/"]`)).toHaveCount(2);
+});
+
 /* ───────────────────────── 2. 中英同源 ───────────────────────── */
 
 test("中英两页同源：状态 / 相册数 / 张数 / 地点数一致，en 页 h1 是英文", async ({ page }) => {

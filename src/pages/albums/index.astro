@@ -50,6 +50,8 @@ const copy = isEn
           lede: "Trips kept as photo sets: the count, the place and the shooting date of each album come straight from the image-host manifest — the page does not retouch or reorder them.",
           listTitle: "Album wall",
           listMeta: "By collection order",
+          spotlightKicker: "LATEST ROLL",
+          spotlightLink: "Open the album",
           allPlaces: "All",
           countOne: "albums",
           photoOne: "photos",
@@ -69,6 +71,8 @@ const copy = isEn
           lede: "一次出行一本相册：张数、地点、拍摄日期全部来自图床清单本身，页面不补拍、不改写、不重排。",
           listTitle: "相册墙",
           listMeta: "按收录顺序",
+          spotlightKicker: "最新一卷",
+          spotlightLink: "查看整本",
           allPlaces: "全部",
           countOne: "本相册",
           photoOne: "张照片",
@@ -82,6 +86,18 @@ const copy = isEn
       };
 
 const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+
+/**
+ * 最新一卷（列表页编辑位）：数据顺序第一本、且至少有 3 张照片的相册。
+ * 拼图只取前 3 张，不读额外字段 —— 与相册墙的封面/张数同源，页面仍然「不补拍、不改写」。
+ */
+const spotlight =
+    feed.status === "ok" ? (feed.items.find((album) => album.photos.length >= 3) ?? null) : null;
+const spotlightName = spotlight ? spotlight.name[isEn ? "en" : "zh"] : "";
+const spotlightPlace = spotlight ? albumPlaceLabel(spotlight.place, isEn ? "en" : "zh") : "";
+const spotlightSpan = spotlight ? albumSpan(spotlight) : "";
+const spotlightHref = spotlight ? `/albums/${spotlight.id}/` : "";
+const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
 ---
 
 <BaseLayout
@@ -134,6 +150,61 @@ const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh
                 }
             </div>
         </header>
+
+        {
+            spotlight && (
+                <section
+                    class="albums-spotlight"
+                    data-albums-spotlight={spotlight.id}
+                    aria-labelledby="albums-spotlight-title"
+                >
+                    <div class="albums-spotlight__copy">
+                        <p class="entities-kicker">{copy.spotlightKicker}</p>
+                        <h2 class="albums-spotlight__title" id="albums-spotlight-title">
+                            {spotlightName}
+                        </h2>
+                        <p class="albums-spotlight__meta">
+                            <span>{spotlightSpan}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{spotlightPlace}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                                {spotlight.photos.length} {copy.photoOne}
+                            </span>
+                        </p>
+                        <a class="albums-spotlight__link" href={spotlightHref}>
+                            {copy.spotlightLink}
+                        </a>
+                    </div>
+                    <a
+                        class="albums-spotlight__mosaic"
+                        href={spotlightHref}
+                        aria-label={
+                            isEn
+                                ? `Open the album ${spotlightName} (${spotlight.photos.length} photos)`
+                                : `查看《${spotlightName}》整本（${spotlight.photos.length} 张）`
+                        }
+                    >
+                        {spotlightPhotos.map((photo, index) => (
+                            <span
+                                class:list={[
+                                    "albums-spotlight__shot",
+                                    { "albums-spotlight__shot--lead": index === 0 },
+                                ]}
+                            >
+                                <img
+                                    class="albums-spotlight__image"
+                                    src={getPicImageUrl(photo, index === 0 ? 960 : 640)}
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </span>
+                        ))}
+                    </a>
+                </section>
+            )
+        }
 
         <section class="entities-section" aria-labelledby="albums-list-title">
             <div class="entities-section__head">
