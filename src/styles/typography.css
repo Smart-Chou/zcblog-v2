@@ -164,6 +164,7 @@ code {
 :not(pre) > code {
     color: var(--color-code-accent);
     white-space: normal;
+    overflow-wrap: anywhere;
 
     &:before,
     &:after {

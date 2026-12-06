@@ -616,15 +616,15 @@ pagefind-modal-header pagefind-input {
     }
 
     pagefind-modal-trigger {
-        --pf-input-height: 36px;
+        --pf-input-height: var(--shell-control-h, 32px);
         --pf-border-radius: 9999px;
-        max-width: 36px;
+        max-width: var(--shell-control-h, 32px);
         overflow: hidden;
     }
 
     .pf-trigger-btn,
     pagefind-modal-trigger::part(button) {
-        width: 36px !important;
+        width: var(--shell-control-h, 32px) !important;
         padding: 0 !important;
         display: inline-flex !important;
         align-items: center !important;

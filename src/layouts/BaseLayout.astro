@@ -1,5 +1,10 @@
 ---
 import "~/styles/global.css";
+// 生成的设计 token 是全站唯一尺度（圆角 / 字阶 / 语义色 / 1140 外框）。
+// 以前靠各页面自行 import，22 个真实路由漏掉后静默退回 packages/tokens/variables.css
+// 的旧尺度（2/4px 圆角、30/36px 字阶、全宽外壳）。这里一次加载；
+// 生成物未分层，优先于 global.css 里 @layer(variables) 的旧值。
+import "~/styles/tokens/tokens.css";
 // 页面级样式统一进全局样式链（D-0083 / D-0085）：
 // 换页时不再新拉一份 CSS —— 慢链路上那一次请求就是「内容出来了、样式还没到」的根因。
 // home.css 的规则已全部收进 .home-page 作用域；article.css 放最后，组件规则仍排在基础样式之后。
