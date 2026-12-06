@@ -25,7 +25,7 @@ const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
     />
     <p class="author-site-title">{author.type}</p>
     <p class="author-intro">{authorBio}</p>
-    <p class="author-links">
+    <p class="author-links author-links--primary">
         {
             categories.map((categorie) => (
                 <a
@@ -35,6 +35,7 @@ const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
                             : `${Astro.url.pathname.startsWith("/en/") ? "/en" : ""}${categorie.url}`
                     }
                     title={categorie.title}
+                    data-label={categorie.title.replace(/^\W+/, "").trim()}
                     rel="noopener noreferrer"
                     class="has-tooltip"
                     style={categorie.style}

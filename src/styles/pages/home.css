@@ -225,6 +225,25 @@
     block-size: 17px;
 }
 
+/* 首页第一排入口（Feed / Albums / Friends / Archives / Tags）走设计稿的
+   「带文字胶囊」；文章页等其它位置仍保持图标方块，不受影响。 */
+.home-hero__author .author-links--primary a {
+    inline-size: auto;
+    block-size: 34px;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+}
+
+.home-hero__author .author-links--primary a::after {
+    content: attr(data-label);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: 1;
+    text-transform: capitalize;
+    color: var(--color-fg-muted);
+}
+
 @media (hover: hover) {
     .home-hero__author .author-links a:hover {
         border-color: var(--color-border-default);
