@@ -32,6 +32,12 @@ async function localeBuilt(page: Page, code: string): Promise<boolean> {
     return res.ok();
 }
 
+function absolute(path: string): string {
+    const baseURL = test.info().project.use.baseURL;
+    if (!baseURL) throw new Error("Playwright baseURL 未配置");
+    return new URL(path, baseURL).href;
+}
+
 test("中文首页使用默认语言", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
@@ -64,7 +70,7 @@ test("英文页面切换到中文", async ({ page }) => {
     const zhLink = page.locator('.language-switcher-link[hreflang="zh"]');
     await expect(zhLink).toBeVisible();
     await zhLink.click();
-    await expect(page).toHaveURL("http://localhost:4321/");
+    await expect(page).toHaveURL(absolute("/"));
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
@@ -145,7 +151,7 @@ test("从新语言切回中文", async ({ page }) => {
     await page.goto("/ja/archives/");
     await page.locator(".language-switcher").hover();
     await page.locator('.language-switcher-link[hreflang="zh"]').click();
-    await expect(page).toHaveURL("http://localhost:4321/archives/");
+    await expect(page).toHaveURL(absolute("/archives/"));
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
