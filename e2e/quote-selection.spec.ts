@@ -119,6 +119,26 @@ async function openCard(page: Page): Promise<void> {
 
 async function axeIn(page: Page, selector: string) {
     await page.addScriptTag({ content: AXE_SOURCE });
+    // 等入场动画结束再采样：`.ovl__panel` 的 ovl-rise 与工具条的 quote-toolbar-in
+    // 都是 fill-mode: both 的有限动画，动画中途 opacity < 1 会让 axe 把文字和遮罩
+    // 混色，偶发误报 color-contrast（本机实测 axe @dark 弹层约 1/10）。settle()
+    // 只等字体与两帧，等不到 CSS 动画。
+    await page.evaluate(async (sel) => {
+        const root = document.querySelector(sel);
+        if (!root) throw new Error(`axeIn: 找不到 ${sel}`);
+        // 过滤无限 / 暂停动画：当前两处都是有限入场动画，但弹层将来若加 loading
+        // 微光，`finished` 永不 resolve，会挂满 120s 的 test timeout。
+        await Promise.all(
+            root
+                .getAnimations({ subtree: true })
+                .filter(
+                    (a) =>
+                        a.playState !== "paused" &&
+                        a.effect?.getComputedTiming().iterations !== Infinity,
+                )
+                .map((a) => a.finished.catch(() => {})),
+        );
+    }, selector);
     return page.evaluate(
         async ([sel, tags]) => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
