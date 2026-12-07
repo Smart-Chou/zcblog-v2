@@ -61,7 +61,7 @@ pnpm dev
 | 命令 | 实际做什么 | 通过的判据 |
 | --- | --- | --- |
 | `pnpm lint` | `prettier --check .`，**只读** | 末尾 `All matched files use Prettier code style!` |
-| `pnpm type-check` | `tsc --noEmit` | 无输出即通过 |
+| `pnpm type-check` | `tsc --noEmit`（`src/` + `e2e/` + `playwright.config.ts` / `vitest.config.ts`） | 无输出即通过 |
 | `pnpm test:unit` | vitest，17 文件 / 186 用例通过；另 4 例因缺加密产物 skip；约 1 秒 | `Tests 186 passed \| 4 skipped (190)` |
 | `pnpm gates:all` | 串行 10 个门禁脚本，任一红即停 | 末尾 `RESULT PASS` 与各脚本的 `N/N PASS` |
 

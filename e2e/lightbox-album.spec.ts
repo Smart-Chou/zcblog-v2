@@ -139,9 +139,8 @@ test("reduced-motion：打开态 0 个运行中动画", async ({ page }) => {
 
     const running = await page.evaluate(
         () =>
-            document
-                .getAnimations({ subtree: true })
-                .filter((animation) => animation.playState === "running").length,
+            document.getAnimations().filter((animation) => animation.playState === "running")
+                .length,
     );
     expect(running).toBe(0);
 });
