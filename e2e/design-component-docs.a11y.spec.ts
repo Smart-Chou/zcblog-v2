@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + 结构门禁 for the 23 legacy UI docs pages — M2-10a（12 页）+ M2-10b（11 页）。
+ * a11y + 结构门禁 for the 22 legacy UI docs pages — M2-10a（12 页）+ M2-10b（10 页）。
  *
  * 与 `design-atom-docs.a11y.spec.ts` 同一套判据，但**示例区例外**：
  *
@@ -11,7 +11,7 @@ import path from "node:path";
  *   2. 没有空表（`<tr>` < 2 视为空），且每页 5 张表（props/slots/states/对比度/尺寸）
  *   3. 示例区至少有一个画框（真实组件实例）
  *   4. 文档版式 0 运行时 JS：没有 hydration island；内联 `<script>` 只允许来自被展示的组件
- *      （23 个里有 6 个自带脚本：TypewriterText / Notice / Watermark / WalineComment /
+ *      （22 个里有 6 个自带脚本：TypewriterText / Notice / Watermark / WalineComment /
  *      Search / Hitokoto / Donate 中实际产出脚本的那些，见 COMPONENTS_WITH_SCRIPT）
  *   5. light + dark 两个主题各跑一次 axe：
  *      · **`#example` 之外**（文档版式本身）＝ 0 serious/critical，且 0 条 color-contrast incomplete
@@ -28,7 +28,6 @@ const DOCS = [
     "badge",
     "ui-button",
     "ui-card",
-    "ui-pagination",
     "archive",
     "pageheader",
     "typewritertext",
@@ -74,14 +73,7 @@ const COMPONENTS_WITH_SCRIPT = new Map<string, number>([
  * 组件修好之后这里必须同步收紧（多了红，少了也红）。对比度债不在此列：那是本组组件的
  * 真实债务，逐条写在文档正文的对比度表里，`#example` 内一律放行。
  */
-const DEMO_EXCEPTIONS: Record<string, Record<string, { count: number; why: string }>> = {
-    "ui-pagination": {
-        "aria-prohibited-attr": {
-            count: 1,
-            why: "边界箭头是没有 href 的 <a>（不可点击），`aria-disabled` 在这种 generic 锚点上被 ARIA-in-HTML 判为禁止属性。组件在 M2-10a 的文件边界之外；修法是改成 <span aria-disabled> 或 <button disabled>。",
-        },
-    },
-};
+const DEMO_EXCEPTIONS: Record<string, Record<string, { count: number; why: string }>> = {};
 
 const SECTIONS = ["purpose", "props", "slots", "states", "a11y", "tokens", "example"] as const;
 const THEMES = ["light", "dark"] as const;
@@ -197,7 +189,7 @@ test.describe("legacy UI docs · structure", () => {
             ).toBeGreaterThanOrEqual(5);
             expect(structure.exampleFrames, "示例画框数量").toBeGreaterThan(0);
             expect(structure.islands, "文档页没有 hydration island").toBe(0);
-            expect(structure.indexLinks, "页脚索引列出全部 23 个文档").toBe(DOCS.length);
+            expect(structure.indexLinks, "页脚索引列出全部 22 个文档").toBe(DOCS.length);
             for (const heading of structure.headings) {
                 expect(heading, "每个 section 都有 h2").not.toBe("");
             }
@@ -327,7 +319,7 @@ test.describe("legacy UI docs · 390px", () => {
 test.describe("legacy UI docs · 互链", () => {
     test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-    test("23 页的页脚索引 + prev/next + 返回链接全部指向已存在页面", async ({ page, request }) => {
+    test("22 页的页脚索引 + prev/next + 返回链接全部指向已存在页面", async ({ page, request }) => {
         const seen = new Set<string>();
         for (const slug of DOCS) {
             await page.goto(`/design/components/${slug}/`, { waitUntil: "load" });
@@ -344,7 +336,7 @@ test.describe("legacy UI docs · 互链", () => {
                 expect(response.status(), `GET ${href}（来自 ${slug}）`).toBe(200);
             }
         }
-        // 23 个同级文档 + 1 个「← atom 文档」返回链接。
+        // 22 个同级文档 + 1 个「← atom 文档」返回链接。
         expect(seen.size, "去重后的导航目标数").toBe(DOCS.length + 1);
     });
 });
@@ -387,7 +379,7 @@ test.describe("design docs · 首页与教程结构", () => {
         });
     }
 
-    test("首页索引覆盖 35 份组件文档 + 3 篇教程，且每条内链都 200", async ({ page, request }) => {
+    test("首页索引覆盖 37 份组件文档 + 3 篇教程，且每条内链都 200", async ({ page, request }) => {
         await page.goto("/design/", { waitUntil: "load" });
         const counts = await page.evaluate(() => ({
             rows: document.querySelectorAll("tbody tr[data-kind]").length,
@@ -396,8 +388,8 @@ test.describe("design docs · 首页与教程结构", () => {
                 (anchor) => anchor.getAttribute("href") ?? "",
             ),
         }));
-        // 12 atom + 23 legacy UI = 35 行；3 张教程卡
-        expect(counts.rows, "索引行数（35 份组件文档）").toBe(35);
+        // 15 atom/molecule + 22 legacy UI = 37 行；3 张教程卡
+        expect(counts.rows, "索引行数（37 份组件文档）").toBe(37);
         expect(counts.cards, "教程卡数量").toBe(3);
 
         const unique = [...new Set(counts.hrefs)].filter((href) => href !== "/design/");
@@ -423,9 +415,9 @@ test.describe("design docs · 首页与教程结构", () => {
                     (row) => !(row as HTMLElement).hidden,
                 ).length,
         );
-        // 23 个 legacy UI 条目（表格行）可见，atom 行与教程卡被隐藏
-        expect(visible).toBe(23);
-        await expect(page.locator("#filter-status")).toContainText("23");
+        // 22 个 legacy UI 条目（表格行）可见，atom 行与教程卡被隐藏
+        expect(visible).toBe(22);
+        await expect(page.locator("#filter-status")).toContainText("22");
     });
 });
 

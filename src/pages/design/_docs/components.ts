@@ -20,7 +20,6 @@ import type { DocEntry } from "./types";
 import badge from "./data/components/badge.json";
 import uiButton from "./data/components/ui-button.json";
 import uiCard from "./data/components/ui-card.json";
-import uiPagination from "./data/components/ui-pagination.json";
 import archive from "./data/components/archive.json";
 import pageHeader from "./data/components/pageheader.json";
 import typewriterText from "./data/components/typewritertext.json";
@@ -47,7 +46,6 @@ export const COMPONENT_DOCS: DocEntry[] = [
     badge,
     uiButton,
     uiCard,
-    uiPagination,
     archive,
     pageHeader,
     typewriterText,

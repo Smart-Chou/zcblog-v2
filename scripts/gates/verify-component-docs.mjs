@@ -55,7 +55,6 @@ const LEGACY_SLUGS = [
     "badge",
     "ui-button",
     "ui-card",
-    "ui-pagination",
     "archive",
     "pageheader",
     "typewritertext",
