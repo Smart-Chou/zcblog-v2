@@ -15,7 +15,7 @@
 | 2 | `verify-atoms.mjs` | 源码 | 18（P1–P10 + A1–A8） | **18/18 PASS** |
 | 3 | `verify-atom-docs.mjs` | 源码（`--dist` 加 D8） | 8 | **8/8 PASS** |
 | 4 | `verify-component-docs.mjs` | 源码（`--dist` 加 D8） | 10 | **10/10 PASS**（38 份文档） |
-| 5 | `verify-component-inventory.mjs` | 源码 + git | 7（I1–I7） | PASS `total=51` |
+| 5 | `verify-component-inventory.mjs` | 源码 + git | 8（I1–I8） | PASS `total=53` |
 | 6 | `verify-doc-drift.mjs` | 源码 | 4（D1–D4） | PASS `mismatch=0` |
 | 7 | `verify-surface-tokens.mjs` | 源码 | 5（P1–P3 + C1–C2） | PASS `baseline=41/84` |
 | 8 | `verify-entities.mjs` | 源码 | 14（E1–E11） | **14/14 PASS** |
@@ -76,11 +76,11 @@
 - `verify-component-docs.mjs`（10 项，D0–D9）：23 个 legacy UI 各一份七章节文档，外加 registry 可解析（D0）、示例区有画框（D8）、与 `docs/component-inventory.json` 对账（D9）。**D5 的特殊口径**：数据 JSON 里的字面值与尺寸必须能在组件源码逐字找到——legacy 组件本来就有硬编码值，文档只能引用、不许发明。
 - `verify-doc-drift.mjs`（4 项，D1–D4）：改了 `DESIGN §5.6` 的 props/states/对比度却没同步 `_docs/data/*.json` 即红；只校验可机器判定的部分（对比度数字、token 名），文案语义靠评审。已知缺口冻结在 `FROZEN_TOKEN_GAPS`，**新增缺口即红**。
 
-### 3.4 `verify-component-inventory.mjs` — P9 的分母（I1–I7）
+### 3.4 `verify-component-inventory.mjs` — P9 的分母（I1–I8）
 
-I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一致；I3 `src/components/UI/*.astro` 25 个文件都在清单（24 `ui` + 1 个 `layout` 壳 `PostCardShell`）；I4 `src/components/Pages/*.astro` 每个文件都必须登记（`status=debt`，不写文档）；I5 slug 全局唯一、与 atom 同名必须 `ui-` 前缀；I6 **三方一致**（`FROZEN_COUNTS` = 清单自报 = 源码实测）；I7 `usage_count` 是快照，0 引用且非 `dead` 即红（过期只告警）。
+I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一致；I3 `src/components/UI/*.astro` 27 个文件都在清单（26 `ui` + 1 个 `layout` 壳 `PostCardShell`）；I4 `src/components/Pages/*.astro` 每个文件都必须登记（`status=debt`，不写文档）；I5 slug 全局唯一、与 atom 同名必须 `ui-` 前缀；I6 **三方一致**（`FROZEN_COUNTS` = 清单自报 = 源码实测）；I7 `usage_count` 是快照，0 引用且非 `dead` 即红（过期只告警）；I8 每条记录必须有 `design_layer` / `design_layer_basis`（DESIGN §4.2 四问），新增 `UI/*.astro` / `Pages/*.astro` 未在 `DESIGN_LAYERS` 归层即红。
 
-**修法**：加组件就同批改清单与 `FROZEN_COUNTS`；清理死组件要显式标 `status: dead`，不能靠删记录；`usage` 漂移跑 `--update` 重写。<!-- D-0168 第 3 项 -->
+**修法**：加组件就同批改清单与 `FROZEN_COUNTS`；清理死组件要显式标 `status: dead`，不能靠删记录；`usage` 漂移跑 `--update` 重写；新文件先在 `DESIGN_LAYERS` 补归层与判据。<!-- D-0168 第 3 项 -->
 
 ### 3.5 `verify-surface-tokens.mjs` — P5 棘轮
 

@@ -17,6 +17,8 @@
  *   I5 slug：全局唯一；与 atom 同名的 legacy UI 必须加 `ui-` 前缀（ui-button / ui-card / ui-pagination）
  *   I6 counts：清单自报的计数 = 门禁冻结的分母 = 源码实测
  *   I7 usage：usage_count / usage_tags 是快照；0 引用且 status 不是 dead 即红
+ *   I8 设计层级：每条记录必须有 design_layer / design_layer_basis（§4.2 四问），
+ *      新增 UI/Pages 文件未归层即 FAIL；map 多出文件也 FAIL
  *
  * 用法
  *   node scripts/gates/verify-component-inventory.mjs            # 校验
@@ -73,6 +75,60 @@ const FROZEN_COUNTS = { atom: 11, molecule: 4, ui: 26, layout: 1, "page-organism
 const LAYOUT_SHELLS = {
     "src/components/UI/PostCardShell.astro":
         "纯 slot 容器（post-card 外壳），无 props / 状态 / 样式，不构成可文档化的 UI 组件（M2-1 记账）",
+};
+
+/**
+ * 设计层级（DESIGN §4.2 归层四问），2026-12-07 补。
+ *
+ * 与 `layer` 的区别：`layer` 是 P9 的冻结分母桶（atom/molecule/ui/layout/page-organism），
+ * `design_layer` 回答「它应该属于哪一层」，供补规格与换 token 排序。
+ * 已文档化的 15 个 atom/molecule 直接取 `data.layer`，不进本表；其余 38 个必须在这里
+ * 显式归层，新增 `UI/*.astro` 或 `Pages/*.astro` 时漏写 I8 即红。
+ */
+const DESIGN_LAYERS = {
+    "src/components/UI/Archive.astro": ["atom", "单行日期+标题（Q4）"],
+    "src/components/UI/Author.astro": ["organism", "~/config + Icon；D4 待 props"],
+    "src/components/UI/Badge.astro": ["atom", "单 span + slot（Q4）"],
+    "src/components/UI/Button.astro": ["atom", "单 a + slot；与 atom 重复"],
+    "src/components/UI/Card.astro": ["atom", "单卡 surface；与 atom 重复"],
+    "src/components/UI/CardGrid.astro": ["molecule", "组合 Card（Q3）"],
+    "src/components/UI/Comments.astro": ["organism", "选路 + 两实现；D4"],
+    "src/components/UI/Donate.astro": ["organism", "script + ~/config；D4"],
+    "src/components/UI/DonatorsList.astro": ["organism", "~/data 适配器；D4"],
+    "src/components/UI/EmptyState.astro": ["atom", "纯 props 渲染（Q4）"],
+    "src/components/UI/EssayItem.astro": ["organism", "~/data 适配器；D4"],
+    "src/components/UI/FriendApply.astro": ["organism", "表单 script + config；D4"],
+    "src/components/UI/FriendCard.astro": ["atom", "纯 props 渲染（Q4）"],
+    "src/components/UI/FriendPill.astro": ["atom", "单卡 + Icon（Q3）"],
+    "src/components/UI/Heatmap.astro": ["atom", "容器；行为在页面层"],
+    "src/components/UI/Hitokoto.astro": ["organism", "script 拉取（Q2）"],
+    "src/components/UI/Notice.astro": ["organism", "script + ~/config；D4"],
+    "src/components/UI/PageHeader.astro": ["atom", "标题/副标题（Q4）"],
+    "src/components/UI/Pagination.astro": ["molecule", "Icon + 链接；并入 molecule"],
+    "src/components/UI/QrCard.astro": ["atom", "单卡 + Icon（Q3）"],
+    "src/components/UI/Search.astro": ["organism", "script 弹窗（Q2）"],
+    "src/components/UI/ServiceCard.astro": ["organism", "config + Icon；D4"],
+    "src/components/UI/TwikooComment.astro": ["organism", "评论 script + config；D4"],
+    "src/components/UI/TypewriterText.astro": ["organism", "script 动画（Q2）"],
+    "src/components/UI/WalineComment.astro": ["organism", "评论 script + config；D4"],
+    "src/components/UI/Watermark.astro": ["organism", "canvas script + config；D4"],
+    "src/components/UI/PostCardShell.astro": ["layout", "纯 slot 容器"],
+    "src/components/Pages/AlbumsContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/ArchivesContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/BangumiContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/BlogContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/DonateContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/DoubanContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/FriendsContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/ServicesContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/TagPostsContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/TagsIndexContent.astro": ["page", "路由名＝组件名，待消解"],
+    "src/components/Pages/TalksContent.astro": ["page", "路由名＝组件名，待消解"],
+};
+const DESIGN_LAYER_VALUES = new Set(["atom", "molecule", "organism", "page", "layout"]);
+const designFor = (file) => {
+    const entry = DESIGN_LAYERS[file];
+    return entry ? { layer: entry[0], basis: entry[1] } : null;
 };
 
 const SKIP_DIRS = new Set([
@@ -241,6 +297,8 @@ function buildInventory(registry) {
             layer: data.layer,
             file,
             spec: data.spec,
+            design_layer: data.layer,
+            design_layer_basis: `${data.spec.replace(/^DESIGN\.md /, "")} · §4.5 归层表`,
             doc_url: `/design/atoms/${slug}/`,
             doc_page: `${ATOM_PAGE_DIR_REL}/${slug}.astro`,
             status: "documented",
@@ -257,12 +315,15 @@ function buildInventory(registry) {
         if (LAYOUT_SHELLS[file]) continue;
         const name = componentName(file);
         const slug = slugFor(name, atomSlugs);
+        const design = designFor(file);
         components.push({
             slug,
             name,
             kind: "ui",
             layer: "ui",
             file,
+            design_layer: design?.layer ?? null,
+            design_layer_basis: design?.basis ?? null,
             doc_url: `/design/components/${slug}/`,
             doc_page: null,
             status: "pending",
@@ -272,12 +333,15 @@ function buildInventory(registry) {
 
     for (const file of Object.keys(LAYOUT_SHELLS).sort()) {
         const name = componentName(file);
+        const design = designFor(file);
         components.push({
             slug: slugFor(name, atomSlugs),
             name,
             kind: null,
             layer: "layout",
             file,
+            design_layer: design?.layer ?? null,
+            design_layer_basis: design?.basis ?? null,
             doc_url: null,
             doc_page: null,
             status: "excluded",
@@ -293,12 +357,15 @@ function buildInventory(registry) {
 
     for (const file of organismFiles) {
         const name = componentName(file);
+        const design = designFor(file);
         components.push({
             slug: slugFor(name, atomSlugs),
             name,
             kind: null,
             layer: "page-organism",
             file,
+            design_layer: design?.layer ?? null,
+            design_layer_basis: design?.basis ?? null,
             doc_url: null,
             doc_page: null,
             status: "debt",
@@ -314,7 +381,7 @@ function buildInventory(registry) {
     return {
         version: 1,
         generated_by: "node scripts/gates/verify-component-inventory.mjs --update",
-        note: "P9 的唯一分母。组件集合、slug、doc_url 由 verify-component-inventory.mjs 冻结；usage_count/usage_tags 是快照，只允许 --update 重写。",
+        note: "P9 的唯一分母。组件集合、slug、doc_url、design_layer 由 verify-component-inventory.mjs 冻结；usage_count/usage_tags 是快照，只允许 --update 重写。",
         counts,
         slug_rules: {
             atom: "atom/molecule 保持短名：button / card / pagination（15 条 = M1-6 的 12 条 + M8-6-0 的 3 条）",
@@ -625,6 +692,47 @@ addCheck(
     usageProblems.length === 0,
     `0 引用=${usageProblems.length} 快照过期=${staleUsage.length}${staleUsage.length ? "（跑 --update）" : ""}`,
     [...usageProblems, ...staleUsage.map((item) => `快照过期 ${item}`)],
+);
+
+/* ───────────────────────── I8 设计层级（§4.2 四问） ───────────────────────── */
+
+const designProblems = [];
+const designCounts = {};
+const registeredFiles = new Set(components.map((component) => component.file));
+for (const file of Object.keys(DESIGN_LAYERS)) {
+    if (!registeredFiles.has(file)) designProblems.push(`归层表多出未登记的组件：${file}`);
+}
+for (const component of components) {
+    const designLayer = component.design_layer;
+    if (!designLayer || !DESIGN_LAYER_VALUES.has(designLayer)) {
+        designProblems.push(
+            `${component.slug}: design_layer 缺失或非法（${designLayer ?? "null"}）——在 DESIGN_LAYERS 补一行`,
+        );
+        continue;
+    }
+    if (!component.design_layer_basis?.trim())
+        designProblems.push(`${component.slug}: 缺 design_layer_basis（归层判据）`);
+    designCounts[designLayer] = (designCounts[designLayer] ?? 0) + 1;
+    if (component.layer === "atom" || component.layer === "molecule") {
+        if (designLayer !== component.kind)
+            designProblems.push(
+                `${component.slug}: design_layer=${designLayer}，文档登记的层级=${component.kind}`,
+            );
+    }
+    if (component.layer === "page-organism" && designLayer !== "page")
+        designProblems.push(`${component.slug}: page-organism 的设计层级必须是 page`);
+    if (component.layer === "layout" && designLayer !== "layout")
+        designProblems.push(`${component.slug}: layout 壳的设计层级必须是 layout`);
+}
+const designDetail = ["atom", "molecule", "organism", "page", "layout"]
+    .map((layer) => `${layer}=${designCounts[layer] ?? 0}`)
+    .join(" ");
+addCheck(
+    "I8",
+    "设计层级已覆盖（§4.2 四问）",
+    designProblems.length === 0,
+    designDetail,
+    designProblems,
 );
 
 /* ───────────────────────── 输出 ───────────────────────── */
