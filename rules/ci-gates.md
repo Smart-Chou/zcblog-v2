@@ -153,7 +153,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 | `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y |
 | `gates` | 真实内容构建 → `verify-build.mjs` → `verify-atom-docs --dist` → `check-legacy-keys` + `check-relative-assets --expect 22` → `perf-budget` |
 
-其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint → **内容级 e2e（显式列 12 spec / 143 用例，依赖真实文章与完整 `dist/`，`--retries=1`）** → `wrangler pages deploy`，全绿才发版；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
+其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint → **内容级 e2e（显式列 12 spec / 143 用例，依赖真实文章与完整 `dist/`，`--retries=1`）** → `wrangler pages deploy`，`build-and-deploy` 全绿才发版；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
 
 **为什么内容级 e2e 只挂 deploy**：`ci.yml` 的 `visual` job 跑在 fixture（6 篇）上，`dist/article/` 只有 6 篇，而 `pages-article` / `overlays` / `quote-selection` 等 spec 依赖真实文章 slug；`gates` job 虽然也 checkout 私有内容仓并构建真实内容，但不跑这 12 个 spec。deploy 因此是**唯一在完整内容构建上跑这批 e2e** 的地方。它必须在部署**之前**跑：坏产物推上 pages.dev 就已经是「已发布」。
 

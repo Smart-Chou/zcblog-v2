@@ -18,7 +18,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - 视觉改动必须过 screenshot baseline，新功能不得突破 JS/CSS 预算；两者冲突时砍功能，不砍预算。 <!-- D-0133 · DESIGN §7 -->
 - 卡粒度 = 一个路由或一个组件族 + 一条 e2e spec；源文件 ≤4 个、净新增 ≤300 行、只碰一个子系统。地基卡（`base.css` / `components.css` / tokens / shell）先做，叶卡再并行。 <!-- D-0149 -->
 - frontmatter 归一化只走脚本：内容仓的 v1 布尔键由 `pnpm normalize:content` 转成 `features[]`。手改成 v2 键是绕过契约；增量同步文章后必须重跑一次 build。 <!-- D-0167 · D-0174 -->
-- 门禁失败即中断部署：`deploy.yml` 的步骤不许注释、不许加 `|| true` 绕过；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。 <!-- D-0175 -->
+- `build-and-deploy` 里的门禁失败即中断部署：该 job 的步骤不许注释、不许加 `|| true` 绕过；并行的 `e2e-series` 不挡部署，但同样不得注释步骤制造假绿；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。 <!-- D-0175 -->
 - 新增主题文件（新组件、新 sprite、新 public 资源）先 `git add` 再跑 `gates:all` —— `verify-overlay` 的 O1 只扫 `git ls-files`，未 tracked 的文件既不分类也不算违规，等你 commit 后才 `unclassified=N` 红。 <!-- D-0144 -->
 - 新决策写进 `decision-log.md`（D-xxxx，只增不改）；数字必须来自命令输出或 CI run，不接受「我本地试过」。 <!-- 12-product-charter.md §5 -->
 
