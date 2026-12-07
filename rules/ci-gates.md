@@ -161,7 +161,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 
 ## 5. 哪些是阻断性的
 
-- **阻断部署**（`deploy.yml` 任一红即中断，不许注释、不许加 `|| true`）：A2b 内容契约、token 契约、P5 棘轮、实体契约、build、`verify-build.mjs`、A2、A3、性能预算、lint、内容级 e2e（12 spec）。只有两个 `fetch:*` 步骤被显式容忍。<!-- D-0175 -->
+- **阻断部署**（`deploy.yml` 的 `build-and-deploy` job 任一红即中断，不许注释、不许加 `|| true`；并行的 `e2e-series` 是独立 job、无 `needs`，红了不挡部署）：A2b 内容契约、token 契约、P5 棘轮、实体契约、build、`verify-build.mjs`、A2、A3、性能预算、lint、内容级 e2e（12 spec）。只有两个 `fetch:*` 步骤被显式容忍。<!-- D-0175 -->
 - **阻断合并**（PR 上红）：`test` / `contract` / `visual` / `gates` **四个 job 的全部步骤**（`gates` job 要 checkout 私有内容仓，需要 `ARTICLES_PAT`）。
 - **只报告不阻断**：`report-data-freshness.mjs`（数据新鲜度）、实体 E7 的 180 天 WARN、inventory 的过期快照告警、`perf-budget` 的 `TARGET` 列。
 - **里程碑门禁**：`verify-m3-exit` 五项。
