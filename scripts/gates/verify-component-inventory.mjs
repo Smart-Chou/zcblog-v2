@@ -11,10 +11,10 @@
  *   I1 registry 可解析：`src/pages/design/_docs/index.ts` 的 DOCS 与 15 份 data/*.json 一一对应
  *   I2 atoms：清单里的 atom/molecule 记录 = registry 15 条；file 与 data.source 一致；
  *      doc_url = /design/atoms/<slug>/ 且页面存在
- *   I3 legacy UI：src/components/UI/*.astro 的每个文件都在清单里（23 个 ui + 1 个 layout 壳），
+ *   I3 legacy UI：src/components/UI/*.astro 的每个文件都在清单里（22 个 ui + 1 个 layout 壳），
  *      ui 记录必须有 slug/file/layer/usage_count/doc_url/status，doc_url = /design/components/<slug>/
  *   I4 page-organism：src/components/Pages/*.astro 12 个全部登记（status=debt，不写文档）
- *   I5 slug：全局唯一；与 atom 同名的 legacy UI 必须加 `ui-` 前缀（ui-button / ui-card / ui-pagination）
+ *   I5 slug：全局唯一；与 atom 同名的 legacy UI 必须加 `ui-` 前缀（ui-button / ui-card）
  *   I6 counts：清单自报的计数 = 门禁冻结的分母 = 源码实测
  *   I7 usage：usage_count / usage_tags 是快照；0 引用且 status 不是 dead 即红
  *   I8 设计层级：每条记录必须有 design_layer / design_layer_basis（§4.2 四问），
@@ -69,7 +69,7 @@ const LEGACY_UI_SLUG_PREFIX = "ui-";
  *   · `UI/TwikooComment.astro` —— Twikoo 评论区实现（N-2b）
  * 两者都是**运行时装配壳**而不是视觉组件，故 status=pending、无 atom 归属。
  */
-const FROZEN_COUNTS = { atom: 11, molecule: 4, ui: 26, layout: 1, "page-organism": 11, total: 53 };
+const FROZEN_COUNTS = { atom: 11, molecule: 4, ui: 25, layout: 1, "page-organism": 11, total: 52 };
 
 /** 唯一一个不进 UI 文档分母的 UI 文件：纯 slot 容器，无 props / 状态 / 样式。 */
 const LAYOUT_SHELLS = {
@@ -104,7 +104,6 @@ const DESIGN_LAYERS = {
     "src/components/UI/Hitokoto.astro": ["organism", "script 拉取（Q2）"],
     "src/components/UI/Notice.astro": ["organism", "script + ~/config；D4"],
     "src/components/UI/PageHeader.astro": ["atom", "标题/副标题（Q4）"],
-    "src/components/UI/Pagination.astro": ["molecule", "Icon + 链接；并入 molecule"],
     "src/components/UI/QrCard.astro": ["atom", "单卡 + Icon（Q3）"],
     "src/components/UI/Search.astro": ["organism", "script 弹窗（Q2）"],
     "src/components/UI/ServiceCard.astro": ["organism", "config + Icon；D4"],
@@ -385,7 +384,7 @@ function buildInventory(registry) {
         counts,
         slug_rules: {
             atom: "atom/molecule 保持短名：button / card / pagination（15 条 = M1-6 的 12 条 + M8-6-0 的 3 条）",
-            ui: "legacy UI 与 atom 同名时加 `ui-` 前缀：ui-button / ui-card / ui-pagination；其余同 atom 规则",
+            ui: "legacy UI 与 atom 同名时加 `ui-` 前缀：ui-button / ui-card；其余同 atom 规则",
             layout: "UI/ 下无 props / 状态 / 样式的纯 slot 容器不进 UI 文档分母，status=excluded 并写 reason",
             doc_url: { atom: "/design/atoms/<slug>/", ui: "/design/components/<slug>/" },
         },
@@ -583,7 +582,7 @@ for (const component of components.filter((entry) => entry.layer === "ui")) {
         );
     }
 }
-for (const slug of ["ui-button", "ui-card", "ui-pagination"]) {
+for (const slug of ["ui-button", "ui-card"]) {
     if (!components.some((component) => component.slug === slug))
         slugProblems.push(`缺冲突规则样例 ${slug}`);
 }
@@ -597,7 +596,7 @@ for (const slug of ["button", "card", "pagination"]) {
 }
 addCheck(
     "I5",
-    "slug 唯一 + 同名冲突规则（ui-button / ui-card / ui-pagination）",
+    "slug 唯一 + 同名冲突规则（ui-button / ui-card）",
     slugProblems.length === 0,
     `slug 总数=${seenSlugs.size} 重复=${seenSlugs.size === components.length ? 0 : components.length - seenSlugs.size}`,
     slugProblems,

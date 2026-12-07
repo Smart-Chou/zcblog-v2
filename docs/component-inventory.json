@@ -5,14 +5,14 @@
     "counts": {
         "atom": 11,
         "molecule": 4,
-        "ui": 26,
+        "ui": 25,
         "layout": 1,
         "page-organism": 11,
-        "total": 53
+        "total": 52
     },
     "slug_rules": {
         "atom": "atom/molecule 保持短名：button / card / pagination（15 条 = M1-6 的 12 条 + M8-6-0 的 3 条）",
-        "ui": "legacy UI 与 atom 同名时加 `ui-` 前缀：ui-button / ui-card / ui-pagination；其余同 atom 规则",
+        "ui": "legacy UI 与 atom 同名时加 `ui-` 前缀：ui-button / ui-card；其余同 atom 规则",
         "layout": "UI/ 下无 props / 状态 / 样式的纯 slot 容器不进 UI 文档分母，status=excluded 并写 reason",
         "doc_url": {
             "atom": "/design/atoms/<slug>/",
@@ -167,8 +167,8 @@
             "doc_url": "/design/atoms/pagination/",
             "doc_page": "src/pages/design/atoms/pagination.astro",
             "status": "documented",
-            "usage_count": 2,
-            "usage_tags": 8
+            "usage_count": 3,
+            "usage_tags": 9
         },
         {
             "slug": "alert",
@@ -496,20 +496,6 @@
             "status": "pending",
             "usage_count": 1,
             "usage_tags": 3
-        },
-        {
-            "slug": "ui-pagination",
-            "name": "Pagination",
-            "kind": "ui",
-            "layer": "ui",
-            "file": "src/components/UI/Pagination.astro",
-            "design_layer": "molecule",
-            "design_layer_basis": "Icon + 链接；并入 molecule",
-            "doc_url": "/design/components/ui-pagination/",
-            "doc_page": null,
-            "status": "pending",
-            "usage_count": 2,
-            "usage_tags": 2
         },
         {
             "slug": "qrcard",
