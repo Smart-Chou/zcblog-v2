@@ -62,6 +62,24 @@ test.describe("routes", () => {
     }
 });
 
+test("首页字数指标：英文显示数字而非 undefined", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openHome(page, "light", "/en/");
+
+    const words = await page.locator(".home-hero .hero-stat--words").innerText();
+    expect(words).not.toContain("undefined");
+    expect(words).toMatch(/\d[\d,]*/);
+});
+
+test("首页字数指标：中文仍显示数字而非 undefined", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await openHome(page, "light", "/");
+
+    const words = await page.locator(".home-hero .hero-stat--words").innerText();
+    expect(words).not.toContain("undefined");
+    expect(words).toMatch(/\d[\d,]*/);
+});
+
 /* ───────────────────────── 2. h1 ───────────────────────── */
 
 test("恰好 1 个 h1", async ({ page }) => {

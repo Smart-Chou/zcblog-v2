@@ -11,6 +11,7 @@ import BaseLayout from "~/layouts/BaseLayout.astro";
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/home.css";
 import { getCollection } from "astro:content";
+import getReadingTime from "reading-time";
 import HeroMasthead from "~/components/Index/HeroMasthead.astro";
 import Talk from "~/components/Index/Talk.astro";
 import Posts from "~/components/Index/Posts.astro";
@@ -48,6 +49,10 @@ const latestModified =
 const recentPosts = sortedArticles.slice(0, 5);
 const totalArticles = allArticles.length;
 const tagsCount = new Set(getAllTags(allArticles).map(normalizeTag)).size;
+const totalWords = allArticles.reduce(
+    (sum, post) => sum + getReadingTime(post.body || "").words,
+    0,
+);
 
 const doubanUrl = "/en/douban/";
 // 「Culture」在 i18n JSON 里还没有键（不在本卡文件边界内，M2-11 统一收口）
@@ -71,6 +76,7 @@ const cultureTitle = "Culture";
                     subtitle={t(loc, "site.subtitle")}
                     totalArticles={totalArticles}
                     tagsCount={tagsCount}
+                    totalWords={totalWords}
                 />
 
                 <div class="home-hero__author">
