@@ -251,13 +251,51 @@ section("A4 astro.config.redirects 的 meta-refresh 桩");
 for (const [file, target] of [
     ["blog/index.html", "/blog/1/"],
     ["en/blog/index.html", "/en/blog/1/"],
+    ["design/components/ui-pagination/index.html", "/design/atoms/pagination/"],
 ]) {
+    const targetFile = distFile(join(target.slice(1), "index.html"));
+    const targetExists = existsSync(targetFile);
     if (!existsSync(distFile(file))) {
         bad(`缺少 ${file}`);
-        continue;
+    } else {
+        const html = read(distFile(file));
+        const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(([tag]) => tag);
+        const getAttribute = (tag, name) =>
+            tag
+                .match(
+                    new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"),
+                )
+                ?.slice(1)
+                .find((value) => value !== undefined) ?? null;
+        const refreshTag = metaTags.find(
+            (tag) => getAttribute(tag, "http-equiv")?.toLowerCase() === "refresh",
+        );
+        const robotsTag = metaTags.find(
+            (tag) => getAttribute(tag, "name")?.toLowerCase() === "robots",
+        );
+        const canonicalTag = [...html.matchAll(/<link\b[^>]*>/gi)]
+            .map(([tag]) => tag)
+            .find((tag) => getAttribute(tag, "rel")?.toLowerCase() === "canonical");
+        const refreshOk = getAttribute(refreshTag ?? "", "content")?.includes(`url=${target}`);
+        const robotsOk = getAttribute(robotsTag ?? "", "content") === "noindex";
+        const canonicalHref = getAttribute(canonicalTag ?? "", "href");
+        const canonicalOk = canonicalHref?.endsWith(target);
+        let stubOk = true;
+        if (!refreshOk) {
+            bad(`${file} 未指向 ${target}`);
+            stubOk = false;
+        }
+        if (!robotsOk) {
+            bad(`${file} 缺少 robots noindex`);
+            stubOk = false;
+        }
+        if (!canonicalOk) {
+            bad(`${file} canonical 未以 ${target} 结尾`);
+            stubOk = false;
+        }
+        if (stubOk) ok(`${file} → ${target}`);
     }
-    const html = read(distFile(file));
-    html.includes(`url=${target}`) ? ok(`${file} → ${target}`) : bad(`${file} 未指向 ${target}`);
+    if (!targetExists) bad(`规则目标不存在：${target}index.html`);
 }
 
 // ────────────────────────────────────────────────────── 5. 缓存头
