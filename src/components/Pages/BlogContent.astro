@@ -2,7 +2,7 @@
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import Author from "~/components/UI/Author.astro";
 import PostCard from "~/components/Article/PostCard.astro";
-import Pagination from "~/components/UI/Pagination.astro";
+import Pagination from "~/components/UI/molecule/Pagination.astro";
 import BackToTop from "~/components/Layout/BackToTop.astro";
 import Hitokoto from "~/components/UI/Hitokoto.astro";
 import { site, pageView } from "~/config";
@@ -92,7 +92,20 @@ const nextUrl = page.url.next ? new URL(page.url.next, Astro.site).toString() : 
             ))
         }
     </div>
-    {page.lastPage > 1 && <Pagination page={page} blogPath={blogPath} />}
+    {
+        page.lastPage > 1 && (
+            <Pagination
+                current={page.currentPage}
+                total={page.lastPage}
+                baseHref={`${blogPath}/1/`}
+                hrefTemplate={`${blogPath}/{page}/`}
+                navLabel={t(loc, "common.of").replace("{total}", String(page.lastPage))}
+                prevLabel={t(loc, "common.prev")}
+                nextLabel={t(loc, "common.next")}
+                pageLabel={t(loc, "common.page")}
+            />
+        )
+    }
     {pageView.backtotop && <BackToTop />}
 </BaseLayout>
 
