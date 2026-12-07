@@ -81,12 +81,6 @@ const DEMO_EXCEPTIONS: Record<string, Record<string, { count: number; why: strin
             why: "边界箭头是没有 href 的 <a>（不可点击），`aria-disabled` 在这种 generic 锚点上被 ARIA-in-HTML 判为禁止属性。组件在 M2-10a 的文件边界之外；修法是改成 <span aria-disabled> 或 <button disabled>。",
         },
     },
-    author: {
-        "target-size": {
-            count: 9,
-            why: "图标链接 34×34 的命中区来自 `src/styles/article.css` 的 `.author` 规则，而文档页不加载页面级 CSS —— 这个环境里命中区就是图标本身。生产页面上 34px ≥ 24px（WCAG 2.2 AA 达标），属环境差异而不是组件缺陷。",
-        },
-    },
 };
 
 const SECTIONS = ["purpose", "props", "slots", "states", "a11y", "tokens", "example"] as const;

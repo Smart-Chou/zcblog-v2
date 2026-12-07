@@ -34,13 +34,13 @@
         {
             "state": "default",
             "trigger": "—",
-            "visual": "头像 `border-radius: 100%`（90×90）；标题取旧键 `color-title`、简介取旧键 `color-text-muted`、链接取旧键 `color-accent`——三个都不存在 → 全部继承正文色",
+            "visual": "头像 90×90、`border-radius: 100%`；标题取 `--color-fg-heading`、简介取 `--color-fg-muted`、链接默认取 `--color-fg-link`（多数链接由 `~/config` 的 inline `style` 覆盖成品牌色）",
             "aria": "—"
         },
         {
             "state": "hover",
             "trigger": "`@media (hover: hover)` 悬停任一图标链接",
-            "visual": "底色取旧键 `color-hover`（缺失 → 无底色）+ `translateY(-1px)`",
+            "visual": "底色取 `--color-bg-hover` + `translateY(-1px)`；`prefers-reduced-motion: reduce` 下保留底色、去掉位移与过渡",
             "aria": "无"
         },
         {
@@ -52,7 +52,7 @@
         {
             "state": "focus-visible",
             "trigger": "键盘聚焦图标链接",
-            "visual": "没有自定义焦点环 → 浏览器默认（§5.4 要求 G4）",
+            "visual": "`outline: 2px solid var(--color-ring-focus)` + `outline-offset: 2px`（G4）",
             "aria": "无（原生）"
         },
         {
@@ -69,58 +69,69 @@
         }
     ],
     "a11y": {
-        "semantics": "`<div>` + `<p>`（三个段落）+ 两排 `<p>` 里各若干 `<a>`。标题是 `<p class=\"author-site-title\">` 而不是 `<h2>`——在文章页里这是**跳级**：h1 之后直接没有 h2 就出现视觉标题。",
+        "semantics": "`<div>` + `<h2 class=\"author-site-title\">` + `<p>`（简介）+ 两排 `<p>` 里各若干 `<a>`。标题是 `<h2>`，接在页面唯一的 h1 之后，不再跳级。",
         "keyboard": "每个图标链接各自进 Tab（分类 4 个 + 社交若干）；Enter 打开。",
-        "aria": "图标链接靠 `aria-label={title}` 给名字（图标本身没有文本）；头像 `alt=\"Author\"`（英文、且不描述具体是谁）。两处都是债：`alt` 应当有意义或留空。",
+        "aria": "图标链接靠 `aria-label={title}` 给名字（图标本身没有文本）；头像 `alt=\"\"`（装饰性，作者名由相邻 `<h2>` 给出）。",
         "contrast": [
             {
-                "pair": "站点标题（旧键失效 → 继承正文色）/ 画布底",
+                "pair": "站点标题（`--color-fg-heading`）/ 画布底",
                 "light": "16.29",
                 "dark": "15.89",
-                "threshold": "≥ 4.5（继承读数）"
+                "threshold": "≥ 4.5"
             },
             {
-                "pair": "简介（旧键失效 → 继承正文色）/ 画布底",
-                "light": "8.95",
-                "dark": "10.57",
-                "threshold": "≥ 4.5（继承读数）"
+                "pair": "简介（`--color-fg-muted`）/ 画布底",
+                "light": "4.64",
+                "dark": "5.14",
+                "threshold": "≥ 4.5"
             },
             {
-                "pair": "图标链接（旧键失效 → 继承正文色）/ 画布底",
-                "light": "8.95",
-                "dark": "10.57",
-                "threshold": "非文字图标 ≥ 3（继承读数）"
+                "pair": "图标链接默认色（`--color-fg-link`；未设 inline style 的 tags）/ 画布底",
+                "light": "8.02",
+                "dark": "5.15",
+                "threshold": "非文字图标 ≥ 3"
             }
         ],
-        "focusRing": "**没有接入 G4**（`:focus-visible` 缺失）。",
+        "focusRing": "已接入 G4：`.author-links a:focus-visible` → `outline: 2px solid var(--color-ring-focus)`，`outline-offset: 2px`。",
         "target": "图标链接 `min-width/min-height: 34px`（≥ 24px 达标，< 44px 触摸建议值）。",
-        "reducedMotion": "**未处理**：hover 的 `translateY(-1px)` 没有 `prefers-reduced-motion` 分支（债）。",
+        "reducedMotion": "hover 位移只在 `prefers-reduced-motion: no-preference` 下生效；reduce 下 `transition: none`，底色反馈保留。",
         "notes": [
-            "三个旧键（`color-title` / `color-text-muted` / `color-accent`）与 `font-heading` 在 tokens.json 里都不存在，所以这一块的颜色实际全是「继承正文」——看起来正常纯属巧合。",
-            "样式不在组件里：`Author.astro` 末尾只有一行注释「样式已移到 src/styles/article.css（D-0085）」。所以组件在文章页之外（例如本文档示例区）是裸排版：头像圆角有（`article.css` 里的规则带 `.author` 前缀，但文档页没加载它）→ 实测示例区无圆角。",
+            "颜色原先消费 `variables.css` 的旧键（`color-title` / `color-text-muted` / `color-accent` / `color-hover`），现改为 tokens.json 的语义键；旧键仍由其它组件消费，本卡只收敛 `.author` 块。",
+            "`categories` / `socialLinks` 的多数条目在 `src/config/ui.ts` 里带 inline `style`（品牌色），会覆盖 `.author-links a` 的默认 `color`；默认色实际只作用于未设 style 的 tags 一条。",
+            "样式不在组件里：`Author.astro` 末尾只有一行注释「样式已移到 src/styles/article.css（D-0085）」。头像圆角规则也在那份表里，但文档页不加载它 → 示例区无圆角。",
             "`categories` / `socialLinks` 的 URL 若以 `/` 开头，组件会自动加 `/en` 前缀（按当前路径判断）——这是全站唯一一处「组件自己猜语言」的逻辑。",
-            "axe 在文档页对本组件报 1 条 `target-size`（9 个图标链接）：34px 的命中区来自 `src/styles/article.css` 的 `.author` 规则，而文档页不加载页面级 CSS → 这个环境里命中区就是图标本身（16px）。生产页面上 34px ≥ 24px（WCAG 2.2 AA 达标），属环境差异。这条已登记进 e2e 的 `DEMO_EXCEPTIONS`（数量精确，样式进组件后必须收紧）。"
+            "文档页不加载 `article.css`，但 `DemoFrame` 给示例区的图标链接 24×24 命中区兜底，axe 的 `target-size` 已不再报违规；原先登记在 e2e `DEMO_EXCEPTIONS` 的条目已删除。生产页面仍由 `.author` 的 34px 命中区兜底。"
         ]
     },
     "tokens": {
-        "color": [],
-        "metric": ["--text-sm"],
-        "none": "颜色：0 个 token（`color-title` / `color-text-muted` / `color-accent` / `color-hover` / `font-heading` 全部缺失，实际全部继承）。度量：头像 90px、`margin-top: 2rem`、`1.6em` / `1.2em` 字号、`34px` 命中区、`9px` 圆角都是 `article.css` 里的字面量。"
+        "color": [
+            "--color-fg-heading",
+            "--color-fg-muted",
+            "--color-fg-link",
+            "--color-bg-hover",
+            "--color-ring-focus"
+        ],
+        "metric": ["--text-sm", "--space-8", "--space-10"],
+        "none": "颜色已全部走 tokens.json 语义 token。度量：头像 90px、`1.6em` / `1.2em` 字号、`34px` 命中区、`9px` 圆角仍是 `article.css` 字面量（无对应 token）。"
     },
     "sizes": {
         "title": "尺寸（全部来自 article.css，不在组件里）",
         "columns": ["元素", "值", "出处"],
         "rows": [
             ["头像", "90×90 px · 圆形", "article.css（字面量）"],
-            ["站点标题", "`1.6em` / 字重 400", "article.css"],
-            ["简介", "`--text-sm` · `max-width: 36em`", "token + 字面量"],
+            [
+                "站点标题",
+                "`1.6em` / 字重 400 / `--font-serif` / `line-height: inherit`",
+                "article.css"
+            ],
+            ["简介", "`--text-sm` · `max-width: 36em` · `--color-fg-muted`", "token + 字面量"],
             ["图标链接", "`min-width/min-height: 34px` · 圆角 9px", "article.css"]
         ]
     },
     "forbidden": [
         "在文章页之外指望它有样式（样式在 `article.css` 的 `.author` 作用下，D-0085）。",
         "传 props 定制（组件不接 props，改它就得改 `~/config`）。",
-        "把 `alt=\"Author\"` 当可访问名称的范本（英文且不含具体人名）。",
+        "把头像 `alt` 当可访问名称（相邻标题已给出作者名，头像保持装饰性 `alt=\"\"`）。",
         "在同一页放两个 Author（两排重复的社交链接）。",
         "让这排图标链接承担唯一入口（它们没有可见文本，纯图标）。"
     ],

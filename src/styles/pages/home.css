@@ -253,7 +253,18 @@
     .home-hero__author .author-links a:hover {
         border-color: var(--color-border-default);
         background-color: var(--color-bg-muted);
+    }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .home-hero__author .author-links a:hover {
         transform: translateY(-1px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-hero__author .author-links a {
+        transition: none;
     }
 }
 

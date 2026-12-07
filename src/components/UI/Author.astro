@@ -15,7 +15,7 @@ const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
 <div class="author">
     <Image
         src={authorImg}
-        alt="Author"
+        alt=""
         class="author-image"
         width={90}
         height={90}
@@ -23,7 +23,7 @@ const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
         fetchpriority="high"
         decoding="async"
     />
-    <p class="author-site-title">{author.type}</p>
+    <h2 class="author-site-title">{author.type}</h2>
     <p class="author-intro">{authorBio}</p>
     <p class="author-links author-links--primary">
         {
