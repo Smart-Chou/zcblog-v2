@@ -34,19 +34,19 @@
         {
             "state": "default",
             "trigger": "存储里没有对应 key，脚本在首帧后把 `display` 打开",
-            "visual": "底色取旧键 `color-accent`（tokens.json 无此键 → 声明失效，实际透明），字色是写死的 `#fff`；`color-border` 同样缺失，边框退回 `currentColor`",
+            "visual": "公告条底色 shell-sunken、正文 shell-fg、底边 shell-border；徽标 shell-accent 实底 + shell-accent-fg 字色",
             "aria": "容器 `role=\"status\"` + `aria-live=\"polite\"`"
         },
         {
             "state": "hover",
             "trigger": "指针悬停在关闭 / 确认按钮上（仅 `hover: hover` 设备）",
-            "visual": "关闭按钮 `opacity` 0.7 → 1；确认按钮底色 `rgba(255, 255, 255, 0.2)` → `rgba(255, 255, 255, 0.3)`",
+            "visual": "关闭 / 确认按钮底色 shell-accent-subtle、字色 shell-accent（仅 `hover: hover` 设备）",
             "aria": "无变化"
         },
         {
             "state": "focus-visible",
             "trigger": "Tab 到关闭 / 确认按钮",
-            "visual": "没有自定义焦点环，走浏览器默认 outline",
+            "visual": "G4 焦点环 `outline: 2px solid` shell-ring，`outline-offset: 2px`",
             "aria": "原生 `<button>`，无需补 ARIA"
         },
         {
@@ -68,52 +68,66 @@
         "aria": "`role=\"status\"` + `aria-live=\"polite\"`：出现时不打断当前朗读。关闭图标按钮带 `aria-label=\"关闭公告\"`（写死中文，不跟 locale 走）。确认按钮的可读名称就是文案「知道了」。",
         "contrast": [
             {
-                "pair": "正文 `#fff` / 公告条底色（旧键 color-accent 失效后的实际底色）",
-                "light": "1.05",
-                "dark": "18.58",
+                "pair": "正文 fg-default / 公告条底色 bg-sunken",
+                "light": "8.49",
+                "dark": "8.73",
                 "threshold": "≥ 4.5（正文）"
             },
             {
-                "pair": "关闭按钮图标 `#fff`（opacity 0.7）/ 实际底色",
-                "light": "1.03",
-                "dark": "9.39",
-                "threshold": "≥ 3（图标）"
+                "pair": "徽标 fg-on-accent / accent-solid",
+                "light": "6.75",
+                "dark": "5.15",
+                "threshold": "≥ 4.5（正文）"
             },
             {
-                "pair": "确认按钮文字 `#fff` / `rgba(255, 255, 255, 0.2)` 叠实际底色",
-                "light": "1.04",
-                "dark": "10.02",
+                "pair": "按钮 hover 字 accent-solid / accent-subtle",
+                "light": "5.99",
+                "dark": "3.53",
                 "threshold": "≥ 4.5（按钮文字）"
             }
         ],
-        "focusRing": "没有自定义焦点环（旧键 `color-ring-focus` 未被使用），Tab 到按钮时只有浏览器默认 outline。G4 未接。",
-        "target": "关闭按钮的命中区是 `var(space-2xs)` 内边距 + 16×16 图标；旧键缺失 → 实际命中区就是图标本身 16×16，低于 WCAG 2.2 的 24×24 最低值。",
-        "reducedMotion": "组件没有动画，只过渡 `opacity`；`prefers-reduced-motion` 不参与——严格说这条 transition 也该在减少动效时关掉，列为债。",
+        "focusRing": "G4 已接：按钮使用 2px solid shell-ring 焦点环，offset 2px。",
+        "target": "关闭按钮图标 16×16 + 每侧 4px 内边距 = 24×24，达到 WCAG 2.2 的 24×24 最低值；确认按钮高度约 23.6px（文字行高 15.6px + 上下内边距 8px），未达到 24×24，属于实现侧待修债务，不符合最低值。",
+        "reducedMotion": "只过渡 color / background-color；`prefers-reduced-motion` 未参与，列为债。",
         "notes": [
-            "实测口径：底色取浏览器计算值（`background-color` / `background` 的合成结果），字色取计算后的 `color`；半透明底先与页面底色合成再算比值，2 位小数。light 与 dark 各测一次。",
-            "本组件最大的事实是**颜色一个 token 都没接上**：`color-accent`、`color-border` 在 tokens.json 里不存在（现存键是 `color-accent-solid`），于是 `#fff` 的字落在了透明底上。light 主题下这条公告条基本不可读，这不是设计选择，是旧键失配。",
-            "`html[data-theme=\"dark\"]` 那一条规则把背景又写了一遍同样的旧键，所以深色主题同样失效——两套主题共用同一个坏值。",
+            "颜色统一走外壳别名（shell-sunken / shell-fg / shell-fg-strong / shell-border / shell-accent / shell-accent-fg / shell-accent-subtle / shell-ring），由 base.css 落到 color-* 语义层。",
+            "按钮 hover 在深色主题下对比度为 3.53:1，未达到正文 4.5:1；这是实现侧对比度债，本卡只如实记录。",
             "`notice-height` 由脚本写到 `<html>` 上，供顶部导航让位；文档页没有导航，所以这里只观察到值被写入，看不到布局效果。"
         ]
     },
     "tokens": {
         "color": [],
         "metric": ["--radius-sm", "--duration-fast"],
-        "none": "颜色：0 个 token。背景与边框用的 `color-accent` / `color-border` 在 tokens.json 里不存在（`color-accent-solid` 才是现键），字色是字面量 `#fff` 与两档白色 alpha。度量上 `radius-sm` 与 `duration-fast` 是全组件唯二解析得到的键；`space-xs` / `space-sm` / `space-2xs` / `space` 四个旧间距键全部缺失，内边距实际是 0。"
+        "none": "颜色不直接声明 color-* 变量，统一读取 shell-sunken、shell-fg、shell-border、shell-accent、shell-accent-fg、shell-accent-subtle、shell-ring 等外壳别名，由 base.css 映射到 color-* 语义层；度量仍使用 radius-sm 与 duration-fast。"
     },
     "sizes": {
         "title": "尺寸（实现实测）",
         "columns": ["部位", "字号", "内边距", "其它"],
         "rows": [
-            ["公告条本体", "0.9rem（字面量）", "0（space-xs 缺失）", "sticky top 0，z-index 101"],
-            ["关闭图标", "—", "0（space-2xs 缺失）", "SVG 16×16，stroke-width 2"],
+            [
+                "公告条本体",
+                "text-sm（fallback 0.875rem）",
+                "space-2 / shell-gutter",
+                "sticky top 0，z-index 101"
+            ],
+            [
+                "徽标 AI NOTICE",
+                "text-xs（fallback 0.75rem）",
+                "2px + space-2（fallback 8px）",
+                "radius pill，mono，tracking-wide"
+            ],
+            [
+                "关闭按钮",
+                "text-xs（fallback 0.75rem）",
+                "space-1（fallback 4px）",
+                "SVG 16×16，stroke-width 2"
+            ],
             [
                 "确认按钮",
-                "0.85rem（字面量）",
-                "0 / 0（space-2xs、space-sm 缺失）",
-                "圆角取 radius-sm"
-            ],
-            ["右侧留白", "—", "右侧 8px（写死）", "`padding-right: -8px` 是无效值，浏览器忽略"]
+                "text-xs（fallback 0.75rem）",
+                "space-1 / space-2（fallback 4px / 8px）",
+                "SVG 14×14，radius-sm"
+            ]
         ]
     },
     "forbidden": [
