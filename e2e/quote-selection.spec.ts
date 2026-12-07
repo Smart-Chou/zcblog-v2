@@ -316,8 +316,24 @@ test("懒加载：选中前 0 请求、打开前不拉 quote-card、0 第三方�
     const requests: string[] = [];
     const errors: string[] = [];
     page.on("request", (req) => requests.push(req.url()));
+    // 只收本页脚本的 error：第三方 CDN / 统计端点的网络失败（mermaid CDN、
+    // umami /api/share 的 CORS）与金句卡边界无关；请求侧已由下面的 foreignOf /
+    // baseline 排除，console 侧保持同一口径。CORS 报错的 location 是页面本身，
+    // 靠文本里的域名兜住。
+    const thirdPartyNoise = (text: string, url: string) => {
+        // 无来源 URL 的 console 消息无法归因，宁可保留，避免静默漏报。
+        if (!url) return false;
+        return (
+            /umami|mermaid|bootcdn/u.test(text) ||
+            !/^(http:\/\/127\.0\.0\.1|http:\/\/localhost|data:|blob:)/u.test(url)
+        );
+    };
     page.on("console", (msg) => {
-        if (msg.type() === "error") errors.push(msg.text());
+        if (msg.type() !== "error") return;
+        const { url } = msg.location();
+        const text = msg.text();
+        if (thirdPartyNoise(text, url)) return;
+        errors.push(`${text} @ ${url}`);
     });
     page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
 
@@ -337,6 +353,8 @@ test("懒加载：选中前 0 请求、打开前不拉 quote-card、0 第三方�
         );
     /** 文章页本来就有 umami / waline / gtag；金句卡只许多出同源 chunk，不许多出任何域 */
     const baseline = new Set(foreignOf(requests));
+    // 存量 error（字体、分析脚本等）同样不属于金句卡边界；从基线起只记新增。
+    errors.length = 0;
 
     const quoteRequests = () => requests.filter((url) => /quote-(selection|card)[.-]/u.test(url));
     expect(quoteRequests(), "没选过字之前不许请求金句卡相关脚本").toEqual([]);
@@ -370,7 +388,7 @@ test("懒加载：选中前 0 请求、打开前不拉 quote-card、0 第三方�
 
     const added = foreignOf(requests).filter((url) => !baseline.has(url));
     expect(added, "金句卡不许带来任何新的第三方请求").toEqual([]);
-    expect(errors, "控制台不允许有 error").toEqual([]);
+    expect(errors, "金句卡交互不应新增 console error").toEqual([]);
 });
 
 /* ───────────── 6. axe：工具条态 + 打开态 ───────────── */
