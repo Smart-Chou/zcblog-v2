@@ -508,6 +508,22 @@ test("随笔契约：卡片数 = adapter total / 外链安全属性 / 配图带�
     );
 });
 
+test("随笔日期：合法时间仍格式化显示", async ({ page }) => {
+    await page.goto(TALKS.url, { waitUntil: "load" });
+    const dates = page.locator(`${TALKS.shell} .talks-timeline time[datetime]`);
+    await expect(dates.first()).toBeVisible();
+
+    const { datetime, text } = await dates.first().evaluate((element) => ({
+        datetime: element.getAttribute("datetime"),
+        text: element.textContent?.trim() ?? "",
+    }));
+    expect(datetime).toBeTruthy();
+    expect(Number.isNaN(Date.parse(datetime ?? ""))).toBe(false);
+    expect(text).not.toBe("");
+    expect(text).not.toBe("Invalid Date");
+    expect(text).not.toBe(datetime);
+});
+
 /* ───────────────────────── 9. 赞赏契约（含「不渲染空图」） ───────────────────────── */
 
 test("赞赏契约：收款方式 = 注入数，每张码图有 src+alt，页面 0 个空 src", async ({ page }) => {
