@@ -91,6 +91,19 @@ test("导航入口真的可点：跟随链接后 200 且落地页有播放器唤
     await expect(page.locator("[data-radio-open]")).toBeVisible();
 });
 
+test("SPA 从其他页面直达 `/radio/` 后播放器仍会挂载", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(async () => {
+        const swup = (window as unknown as { swup?: { navigate: (url: string) => Promise<void> } })
+            .swup;
+        if (!swup) throw new Error("swup is unavailable");
+        await swup.navigate("/radio/");
+    });
+    await page.waitForURL("**/radio/");
+    await expect(page.locator("[data-radio-open]")).toBeVisible();
+    await expect(page.locator(PLAYER)).toHaveCount(1);
+});
+
 /* ─────────────────── 2. arm-on-play：冷访客零节点零请求 ─────────────────── */
 
 test("冷访客在首页：0 个播放器节点、0 条 media 请求、不加载播放器 chunk", async ({ page }) => {
@@ -117,6 +130,18 @@ test("`/radio/` 页自带唤起按钮 → 该页挂载播放器（折叠态）",
     await page.goto("/radio/");
     await expect(page.locator(PLAYER)).toHaveCount(1);
     await expect(page.locator(PLAYER)).toHaveAttribute("data-state", "idle");
+});
+
+test("冷启动保留默认音量，已保存的静音音量仍被尊重", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("dogeared-radio-volume"));
+    await page.goto("/radio/");
+    const audio = page.locator(`${PLAYER} audio`);
+    await expect(audio).toHaveJSProperty("volume", 1);
+
+    await page.evaluate(() => localStorage.setItem("dogeared-radio-volume", "0"));
+    await page.reload();
+    await expect(page.locator(`${PLAYER} audio`)).toHaveJSProperty("volume", 0);
 });
 
 /* ─────────────────── 3. 交互契约（不需要真出声） ─────────────────── */

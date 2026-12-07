@@ -480,10 +480,13 @@ function dispose(player: Player): void {
 function bind(player: Player): void {
     const { audio } = player;
 
-    const stored = Number(read(VOLUME_KEY));
-    if (player.volumeWritable && Number.isFinite(stored) && stored >= 0 && stored <= 1) {
-        audio.volume = stored;
-        if (player.volumeInput) player.volumeInput.value = String(Math.round(stored * 100));
+    const rawVolume = read(VOLUME_KEY);
+    if (player.volumeWritable && rawVolume !== null) {
+        const stored = Number(rawVolume);
+        if (Number.isFinite(stored) && stored >= 0 && stored <= 1) {
+            audio.volume = stored;
+            if (player.volumeInput) player.volumeInput.value = String(Math.round(stored * 100));
+        }
     }
 
     player.playButton.addEventListener("click", () => {

@@ -16,7 +16,7 @@
 <script>
     import { radioPersistMode, radioArmedKey } from "~/config/radio-flags";
 
-    const armed = (() => {
+    const armIfNeeded = () => {
         if (radioPersistMode === "always") return true;
         try {
             if (localStorage.getItem(radioArmedKey) === "1") return true;
@@ -25,9 +25,13 @@
         }
         // `/radio/` 页自带唤起按钮：这一页必须挂载，否则按钮点了没反应
         return Boolean(document.querySelector("[data-radio-open]"));
-    })();
+    };
 
-    if (armed) {
+    if (armIfNeeded()) {
         void import("~/scripts/site-player");
     }
+
+    document.addEventListener("astro:page-load", () => {
+        if (armIfNeeded()) void import("~/scripts/site-player");
+    });
 </script>
