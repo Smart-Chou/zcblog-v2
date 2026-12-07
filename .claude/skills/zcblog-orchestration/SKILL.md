@@ -25,11 +25,15 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 | 角色 | 职责 | 不做什么 |
 |---|---|---|
-| 主线程（编排者） | 查决策、写规格、派活、审阅结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 | 不把整段探索日志塞进自己的上下文 |
+| 主管（主线程，你对话的会话） | 接任务、定优先级与 backlog、派活、审结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 | 不把 worker 完整日志读回自己上下文 |
+| `zcblog-lead`（规划） | 查决策、读契约、拆卡、写卡规格、排调度 | 不实现、不审查、不跑门禁、不改源码 |
 | `zcblog-card-builder` | 在独立 worktree 实现**一张卡**，按验收命令自测，提交一个 commit | 不 push、不切 main、不改视觉基线、不扩范围 |
+| `zcblog-content-ops` | 内容仓改文章、frontmatter 契约、normalize、A2b / 数据新鲜度 | 不碰代码、不自行 dispatch 部署 |
 | `zcblog-card-reviewer` | 用干净上下文只读审查 diff，对照规格与硬规则给结论 | 不改代码、不跑 build |
 | `zcblog-gate-runner` | 跑指定门禁 / 测试，只回「命令 → exit code → 关键输出」 | 不修改文件、不加 `|| true`、不跳过步骤 |
 | 外部 worker（Orca / codex / dsh / Antigravity） | 照同一份规格执行；每张卡一个 worktree | 不与其他卡并发改同一批文件 |
+
+团队全景与「你只跟主管说话」的对接约定见 `references/team-roster.md`；已接未排期的任务队列走 `.claude/state/backlog.md`。
 
 外部 worker 没有 Claude 的 subagent 定义，但仍读 `AGENTS.md`；把本页和卡片规格一起给它即可。
 
@@ -131,6 +135,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 ## 参考
 
+- [`references/team-roster.md`](references/team-roster.md) — 团队花名册：角色全景、对接约定、升级线、持久化载体
 - [`references/card-spec.md`](references/card-spec.md) — 卡片规格模板
 - [`references/handoff.md`](references/handoff.md) — worker 交付格式
 - [`references/state.md`](references/state.md) — `CURRENT.md` 模板与更新时机
