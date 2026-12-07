@@ -1881,7 +1881,7 @@ label 与 input 间距 `--space-2`；hint/error 与 input 间距 `--space-1`；l
 5. 内联 `<style>` 写 px 宽高（现状 `UI/Pagination.astro` 的圆按钮即此类，M1-3 换 token）。
 6. 把 `total` 全量渲染（1000 页 = 1000 个链接）。
 
-**依赖**：atom `Link`、`Icons/DynamicIcon`（左右箭头）。**JS 0 字节**（窗口算法在构建期算完）。
+**依赖**：atom `Icon`（内部经 `Icons/DynamicIcon`；上一页/下一页与页码为原生 `<a>`，不 import `Link`）。**JS 0 字节**（窗口算法在构建期算完）。
 
 **视觉基线**：`.../pagination-{light,dark}-{390,768,1440}.png`；用例 = total=1 / 5 / 12 三组 × current 在首/中/尾 × states（default/hover/active/focus-visible/disabled/selected）。
 
