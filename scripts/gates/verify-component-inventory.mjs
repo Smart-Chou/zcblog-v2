@@ -518,9 +518,9 @@ const uiCount = registeredUi.filter((entry) => entry.layer === "ui").length;
 const layoutCount = registeredUi.filter((entry) => entry.layer === "layout").length;
 addCheck(
     "I3",
-    "legacy UI 26 条 + layout 壳 1 条，UI/ 文件 100% 登记",
+    `legacy UI ${FROZEN_COUNTS.ui} 条 + layout 壳 1 条，UI/ 文件 100% 登记`,
     uiProblems.length === 0 &&
-        uiCount === 26 &&
+        uiCount === FROZEN_COUNTS.ui &&
         layoutCount === 1 &&
         registeredUiFiles.size === uiFiles.length,
     `ui=${uiCount} layout=${layoutCount} 文件=${uiFiles.length}`,
