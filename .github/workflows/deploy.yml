@@ -220,14 +220,17 @@ jobs:
             #
             # 为什么挂在 deploy 而不是 ci.yml：ci.yml 的 visual job 跑在 fixture（6 篇）
             # 上，实测 dist/article/ 只有 6 篇、/article/bitwarden/ 直接 404，而这批 spec
-            # 全依赖真实文章 slug。deploy 是本仓唯一拿到完整内容仓并构建 86 篇的地方。
+            # 全依赖真实文章 slug。ci.yml 的 gates job 虽也构建真实内容，但不跑这批
+            # spec —— deploy 是唯一在完整内容构建上跑它们的地方。
             #
             # 为什么在 Deploy 之前：坏产物一旦推上 pages.dev 就已经是「已发布」，
             # 靠事后告警补救等于把回归交给用户发现。
             #
-            # 耗时实测（本机 86 篇产物，4 spec / 53 用例）：**71 秒**，可接受。
+            # 耗时实测（本机 86 篇产物，12 spec / 143 用例）：**2.8 分钟**
+            # （2026-12-07，`--reporter=list --retries=1`）；CI 上一次 139 用例
+            # 的 run（47630028278）2.2 分钟，加入 lazy-load 的 4 条后同为分钟级。
             #
-            # 2026-12-06 补 lazy-load-n7（3 用例；本机 86 篇产物单跑 15.8 秒）：目录高亮
+            # 2026-12-06 补 lazy-load-n7（4 用例；本机 86 篇产物单跑 29.1 秒）：目录高亮
             # 懒加载与分享按钮可用性此前不在任何 workflow，退化只能靠人工发现。它也读
             # dist/article/…/index.html 做静态 JS 图棘轮，只能挂在有完整内容仓的这里。
             - name: Install Playwright Chromium

@@ -153,13 +153,15 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 | `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y |
 | `gates` | 真实内容构建 → `verify-build.mjs` → `verify-atom-docs --dist` → `check-legacy-keys` + `check-relative-assets --expect 22` → `perf-budget` |
 
-其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint，全绿才 `wrangler pages deploy`；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
+其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint → **内容级 e2e（显式列 12 spec / 143 用例，依赖真实文章与完整 `dist/`，`--retries=1`）** → `wrangler pages deploy`，全绿才发版；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
+
+**为什么内容级 e2e 只挂 deploy**：`ci.yml` 的 `visual` job 跑在 fixture（6 篇）上，`dist/article/` 只有 6 篇，而 `pages-article` / `overlays` / `quote-selection` 等 spec 依赖真实文章 slug；`gates` job 虽然也 checkout 私有内容仓并构建真实内容，但不跑这 12 个 spec。deploy 因此是**唯一在完整内容构建上跑这批 e2e** 的地方。它必须在部署**之前**跑：坏产物推上 pages.dev 就已经是「已发布」。
 
 **没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-m3-exit`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。<!-- grep .github/workflows + package.json -->
 
 ## 5. 哪些是阻断性的
 
-- **阻断部署**（`deploy.yml` 任一红即中断，不许注释、不许加 `|| true`）：A2b 内容契约、token 契约、P5 棘轮、实体契约、build、`verify-build.mjs`、A2、A3、性能预算、lint。只有两个 `fetch:*` 步骤被显式容忍。<!-- D-0175 -->
+- **阻断部署**（`deploy.yml` 任一红即中断，不许注释、不许加 `|| true`）：A2b 内容契约、token 契约、P5 棘轮、实体契约、build、`verify-build.mjs`、A2、A3、性能预算、lint、内容级 e2e（12 spec）。只有两个 `fetch:*` 步骤被显式容忍。<!-- D-0175 -->
 - **阻断合并**（PR 上红）：`test` / `contract` / `visual` / `gates` **四个 job 的全部步骤**（`gates` job 要 checkout 私有内容仓，需要 `ARTICLES_PAT`）。
 - **只报告不阻断**：`report-data-freshness.mjs`（数据新鲜度）、实体 E7 的 180 天 WARN、inventory 的过期快照告警、`perf-budget` 的 `TARGET` 列。
 - **里程碑门禁**：`verify-m3-exit` 五项。
