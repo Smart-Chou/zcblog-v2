@@ -388,6 +388,53 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
     });
 });
 
+test("unlock next 拒绝反斜杠出站路径", async ({ page }) => {
+    let redeemCount = 0;
+    let externalNavigationAttempted = false;
+    await page.route("**/api/pay/redeem", async (route) => {
+        redeemCount += 1;
+        if (redeemCount === 1) {
+            await route.fulfill({
+                status: 400,
+                contentType: "application/json",
+                body: JSON.stringify({ error: "invalid_code" }),
+            });
+            return;
+        }
+        await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: true }),
+        });
+    });
+    await page.route("**://evil.com/**", async (route) => {
+        externalNavigationAttempted = true;
+        await route.abort();
+    });
+
+    await page.goto("/unlock/?next=/%5Cevil.com");
+    const origin = new URL(page.url()).origin;
+    await expect(page.locator("[data-paid-unlock-page]")).toBeVisible();
+    await expect(page.locator(".paid-note code")).toHaveCount(0);
+
+    await page.locator("[data-paid-unlock-input]").fill("invalid");
+    await page.locator("[data-paid-unlock-submit]").click();
+    await expect(page.locator("[data-paid-unlock-status]")).toContainText("激活码无效");
+    expect(new URL(page.url()).origin).toBe(origin);
+    expect(new URL(page.url()).hostname).not.toBe("evil.com");
+
+    await page.locator("[data-paid-unlock-input]").fill("valid");
+    await page.locator("[data-paid-unlock-submit]").click();
+    await page.waitForURL((url) => url.origin === origin && url.pathname === "/", {
+        timeout: 5000,
+    });
+    await page.waitForTimeout(250);
+    expect(redeemCount).toBe(2);
+    expect(externalNavigationAttempted).toBe(false);
+    expect(new URL(page.url()).origin).toBe(origin);
+    expect(new URL(page.url()).hostname).not.toBe("evil.com");
+});
+
 test("M7-5b 夹具自检：插件仍能编译加密块（buildEncryptedFixture 与 rehype 插件同源）", () => {
     expect(typeof rehypeEncrypted).toBe("function");
     expect(fixture.css).toContain(".enc-dialog");

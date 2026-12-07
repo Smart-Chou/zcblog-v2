@@ -304,6 +304,14 @@ const scriptTexts = JSON.stringify({
             const blacklist = ["*.taobao.com", "*.jd.com"];
             const texts = JSON.parse(scriptTexts);
 
+            const matchesHost = (host, pattern) => {
+                if (pattern.startsWith("*.")) {
+                    const base = pattern.slice(2);
+                    return host === base || host.endsWith("." + base);
+                }
+                return host === pattern;
+            };
+
             // ── 元素 ─────────────────────────────────────────────────────
             const root =
                 document.querySelector('[data-overlay="redirect"]') ||
@@ -390,6 +398,9 @@ const scriptTexts = JSON.stringify({
 
                     // 先验证 URL 合法性，再设置文本内容（用 textContent 防 XSS）
                     const parsed = new URL(jumpLink);
+                    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+                        throw new Error("协议不在白名单");
+                    }
                     const urlHostname = parsed.hostname;
 
                     if (urlDom) {
@@ -413,8 +424,7 @@ const scriptTexts = JSON.stringify({
 
                     // 黑名单优先（原判定顺序：先黑后白）
                     for (let i = 0; i < blacklist.length; i++) {
-                        const blackPattern = blacklist[i].replace(/\*/g, ".*");
-                        if (urlHostname.match(blackPattern)) {
+                        if (matchesHost(urlHostname, blacklist[i])) {
                             if (statusDom) statusDom.textContent = texts.blacklistedSite;
                             cta.disabled = true;
                             if (ctaLabel) ctaLabel.textContent = texts.blockedButton;
@@ -426,8 +436,7 @@ const scriptTexts = JSON.stringify({
 
                     // 白名单：显示信任态并启动倒计时
                     for (let i = 0; i < whitelist.length; i++) {
-                        const whitePattern = whitelist[i].replace(/\*/g, ".*");
-                        if (urlHostname.match(whitePattern)) {
+                        if (matchesHost(urlHostname, whitelist[i])) {
                             if (statusDom) statusDom.textContent = texts.trustedSite;
                             setVerdict(texts.verdictVerified, "safe");
                             autoJump();

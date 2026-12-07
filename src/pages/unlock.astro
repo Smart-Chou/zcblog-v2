@@ -4,7 +4,7 @@ import { site } from "~/config";
 import "~/styles/paid.css";
 
 const next = Astro.url.searchParams.get("next") || "";
-const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "";
 ---
 
 <BaseLayout
@@ -90,7 +90,10 @@ const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
             const params = new URLSearchParams(location.search);
             const nextPath = params.get("next") || "/";
             /* 只允许站内相对路径，防止开放重定向 */
-            location.href = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+            location.href =
+                nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("\\")
+                    ? nextPath
+                    : "/";
         } catch {
             say("网络错误，请稍后重试", "error");
         } finally {

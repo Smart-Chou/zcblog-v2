@@ -29,6 +29,11 @@ const TRUSTED = `/redirect/?url=${b64("https://github.com/Smart-Chou/zcblog")}`;
 const BLACKLISTED = `/redirect/?url=${b64("https://item.taobao.com/item.htm?id=1")}`;
 const UNLISTED = `/redirect/?url=${b64("https://example.com/some/path")}`;
 const BROKEN = "/redirect/?url=bbb";
+const JAVASCRIPT = `/redirect/?url=${b64("javascript:alert(document.domain)")}`;
+const EVIL_DOMAIN = `/redirect/?url=${b64("https://evilmarxchou.com/")}`;
+const EVIL_SUBDOMAIN = `/redirect/?url=${b64("https://github.com.evil.net/")}`;
+const EVIL_TAOBAO = `/redirect/?url=${b64("https://eviltaobao.com/")}`;
+const TAOBAO_ROOT = `/redirect/?url=${b64("https://taobao.com/")}`;
 
 const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [
@@ -143,6 +148,34 @@ test.describe("redirect · 结构与协议", () => {
         await expect(page.locator("#jump-button")).toBeHidden();
         // 页面不是白的：主体仍有可读文本
         expect((await page.locator(".rg").innerText()).length).toBeGreaterThan(80);
+    });
+
+    test("javascript: 目标解析失败且不触发 dialog", async ({ page }) => {
+        let dialogTriggered = false;
+        page.on("dialog", () => {
+            dialogTriggered = true;
+        });
+        await open(page, JAVASCRIPT, "light", VIEWPORTS[0]);
+        await expect(page.locator("#rg-verdict")).toHaveText("解析失败");
+        await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(0);
+        expect(dialogTriggered).toBe(false);
+    });
+
+    test("域名白名单精确匹配，不接受伪造后缀", async ({ page }) => {
+        await open(page, EVIL_DOMAIN, "light", VIEWPORTS[0]);
+        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-count")).toBeHidden();
+
+        await open(page, EVIL_SUBDOMAIN, "light", VIEWPORTS[0]);
+        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-count")).toBeHidden();
+
+        await open(page, EVIL_TAOBAO, "light", VIEWPORTS[0]);
+        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-count")).toBeHidden();
+
+        await open(page, TAOBAO_ROOT, "light", VIEWPORTS[0]);
+        await expect(page.locator("#rg-verdict")).toHaveText("黑名单");
     });
 
     test("零 JS：标题 / 留在本站 / noscript 说明可读，CTA 不出场", async ({ browser }) => {
