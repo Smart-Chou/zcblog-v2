@@ -38,6 +38,21 @@ function absolute(path: string): string {
     return new URL(path, baseURL).href;
 }
 
+async function expectShellLocale(page: Page, locale: "zh" | "en"): Promise<void> {
+    const isEnglish = locale === "en";
+    await expect(page.locator(".header-nav .header-nav-link").first()).toHaveText(
+        isEnglish ? "Home" : "首页",
+    );
+    await expect(
+        page.locator(`.footer-stats a[href="${isEnglish ? "/en/rss.xml" : "/rss.xml"}"]`),
+    ).toHaveCount(1);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator(".bottom-tabs__label").first()).toHaveText(
+        isEnglish ? "Essays" : "博客",
+    );
+}
+
 test("中文首页使用默认语言", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
@@ -54,24 +69,44 @@ test("语言切换器存在", async ({ page }) => {
 });
 
 test("切换到英文后跳转到 /en/", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto("/");
     // hover 展开下拉
     await page.locator(".language-switcher").hover();
     const enLink = page.locator('.language-switcher-link[hreflang="en"]');
     await expect(enLink).toBeVisible();
+    const load = page.waitForEvent("load");
     await enLink.click();
+    await load;
     await expect(page).toHaveURL(/\/en\//);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expectShellLocale(page, "en");
 });
 
 test("英文页面切换到中文", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto("/en/");
     await page.locator(".language-switcher").hover();
     const zhLink = page.locator('.language-switcher-link[hreflang="zh"]');
     await expect(zhLink).toBeVisible();
+    const load = page.waitForEvent("load");
     await zhLink.click();
+    await load;
     await expect(page).toHaveURL(absolute("/"));
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await expectShellLocale(page, "zh");
+});
+
+test("同语言页面导航仍通过 SPA 保留页面壳", async ({ page }) => {
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.goto("/en/");
+    await page
+        .locator(".footer")
+        .evaluate((footer) => footer.setAttribute("data-spa-sentinel", "preserved"));
+    await page.locator('.header-nav-link[href="/en/blog/1/"]').click();
+    await expect(page).toHaveURL(absolute("/en/blog/1/"));
+    await expect(page.locator(".footer")).toHaveAttribute("data-spa-sentinel", "preserved");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 for (const locale of LOCALES) {

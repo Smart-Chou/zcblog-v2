@@ -137,6 +137,7 @@ const currentLabel = localeLabelOf(currentLocale);
                         class:list={["language-switcher-link", { active: item.active }]}
                         hreflang={item.locale}
                         lang={item.locale}
+                        data-no-swup
                         data-hreflang={item.hreflang === item.locale ? undefined : item.hreflang}
                         aria-label={item.name}
                     >
