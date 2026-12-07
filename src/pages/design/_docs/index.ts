@@ -54,7 +54,7 @@ export function bySlug(slug: string): DocEntry {
  * legacy UI 组件与 atom/molecule 同名时的前缀。
  *
  * 规则：atom 保持短名（`button` / `card` / `pagination`），legacy UI 用 `ui-` 前缀
- * （`ui-button` / `ui-card` / `ui-pagination`）。路由分别是 `/design/atoms/<slug>/`
+ * （`ui-button` / `ui-card`）。路由分别是 `/design/atoms/<slug>/`
  * 与 `/design/components/<slug>/`，M3 合并后再加 301。
  * 门禁：`scripts/gates/verify-component-inventory.mjs` 按同一条规则核对清单。
  */

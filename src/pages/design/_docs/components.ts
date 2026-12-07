@@ -12,7 +12,7 @@
  * legacy UI 没有 §5.6 契约）。平铺会让这三道门禁同时变红，而它们不在本卡的文件边界内。
  *
  * slug 规则来自 M2-1 / D-0108（`index.ts` 的 `legacyUiSlug`）：与 atom 同名的 legacy UI
- * 加 `ui-` 前缀（`ui-button` / `ui-card` / `ui-pagination`），其余取组件名小写。
+ * 加 `ui-` 前缀（`ui-button` / `ui-card`），其余取组件名小写。
  * 这一组 slug 必须与 `docs/component-inventory.json` 的 ui 记录逐条一致。
  */
 import type { DocEntry } from "./types";

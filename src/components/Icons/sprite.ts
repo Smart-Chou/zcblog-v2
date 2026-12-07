@@ -9,7 +9,7 @@
 
 export const SPRITE_URL = "/icons.svg";
 
-export const SPRITE_VERSION = "ecc1283f";
+export const SPRITE_VERSION = "f949bc91";
 
 /** 图标名 → viewBox；键集合同时是「这个图标存在」的闭集。 */
 export const ICON_VIEWBOXES: Record<string, string> = {
@@ -50,7 +50,6 @@ export const ICON_VIEWBOXES: Record<string, string> = {
     "tabler:chevron-left": "0 0 24 24",
     "tabler:chevron-right": "0 0 24 24",
     "tabler:chevrons-left": "0 0 24 24",
-    "tabler:chevrons-right": "0 0 24 24",
     "tabler:circle-check": "0 0 24 24",
     "tabler:clock": "0 0 24 24",
     "tabler:copy": "0 0 24 24",
