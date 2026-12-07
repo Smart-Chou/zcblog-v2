@@ -160,7 +160,7 @@ export const skills: SkillGroup[] = [
                 },
                 icon: "tabler:server",
                 relatedProjects: ["selfhost-stack", "arch-deploy-image"],
-                relatedArticles: ["custom-arch-deploy-image", "migrate-arch-to-lightsail"],
+                relatedArticles: ["migrate-arch-to-lightsail"],
             },
             {
                 name: "Cloudflare",
