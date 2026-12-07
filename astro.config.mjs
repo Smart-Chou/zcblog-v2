@@ -259,6 +259,7 @@ export default defineConfig({
     redirects: {
         "/blog": "/blog/1/",
         "/en/blog": "/en/blog/1/",
+        "/design/components/ui-pagination": "/design/atoms/pagination/",
     },
     prefetch: {
         defaultStrategy: "hover",
