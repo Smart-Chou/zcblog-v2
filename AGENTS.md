@@ -5,7 +5,7 @@
 zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`）；首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev（`push main` 自动部署，D-0175）。
 技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`，D-0100），**不是** Svelte（无 `.svelte`、无框架 `client:*` 组件）。
 双仓 + 仓外治理：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理仓 `blog2.0` 在代码仓外，仓内 `docs/` 是它的可移植快照。
-指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.claude/agents/` 是执行这些入口的角色。
+指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.team/` 是执行这些入口的 Orca bot 团队（本机 gitignored）。
 
 ## Must-follow rules
 
@@ -26,7 +26,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 
 - 会话开始、压缩后、每张卡换手前，先读 `.claude/state/CURRENT.md`（本机现场状态，已 gitignore）；模板在 `.claude/skills/zcblog-orchestration/references/state.md`。
 - 拆卡、派活、验收走 `.claude/skills/zcblog-orchestration/SKILL.md`；一张卡一个 worker + 一个 worktree，worker 只 commit 不 push。
-- 角色定义在 `.claude/agents/`：`zcblog-card-builder` / `zcblog-card-reviewer` / `zcblog-gate-runner`。
+- 角色定义在 `.team/`（Orca bot 团队真源，本机 gitignored）：`team.json` + `specs/<role>.md` + `SOUL.md` + `playbook.md`。
 - 关键结论写 `decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
 - 本文件目标 <200 行；新增内容先判断该进 `rules/`、`docs/` 还是技能，别把总纲写成手册。
 

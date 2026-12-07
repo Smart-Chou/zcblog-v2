@@ -36,6 +36,6 @@
 ## 主线程收到后
 
 1. 先跑 `git diff --stat` 与 `git diff` 核对白名单，再信 handoff。
-2. 交 `zcblog-card-reviewer` 做独立审查。
-3. 交 `zcblog-gate-runner` 复跑，或主线程亲自复跑。
+2. 交 reviewer（`.team/bin/start.py reviewer`）做独立审查。
+3. 交 gate-runner 复跑，或主线程亲自复跑。
 4. 合入后更新 `.claude/state/CURRENT.md`。

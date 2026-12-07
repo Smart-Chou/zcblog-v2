@@ -39,6 +39,9 @@ test-results/
 .superpowers/
 .codegraph/
 
+# Orca 团队（长期驻留 worker 定义：team.json + specs + SOUL + playbook + bin，本机有效不入库）
+.team/
+
 # impeccable
 .impeccable/
 
