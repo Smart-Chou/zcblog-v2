@@ -1,6 +1,8 @@
 ---
 import { getCollection } from "astro:content";
-import { articleLang, articleSlug } from "~/utils/article-url";
+import { getAllArticles, getAllTags, normalizeTag } from "~/utils/article-stats";
+import { articleLang, articleSlug, filterByLang } from "~/utils/article-url";
+import { config } from "~/config";
 import {
     defaultLocale,
     enabledLocales,
@@ -21,8 +23,8 @@ import {
  * 等于把新语言用户送进 404。
  *
  * 现在：① 前缀剥离走 registry（`stripLocalePrefix`）；② 只给「本语言真的有
- * 这一页」的输出 alternate（新语言目前只有 5 个模板路由，`hasLocaleRoute`）；
- * ③ 只在 `enabledLocales()` 内输出，默认构建（zh/en）的 head 输出逐字节不变。
+ * 这一页」的输出 alternate（en 使用手写路由清单，其它新语言使用 5 个模板路由）；
+ * ③ 只在 `enabledLocales()` 内输出。
  */
 interface Props {
     prevUrl?: string | null;
@@ -38,6 +40,49 @@ interface Props {
 
 const { prevUrl, nextUrl, noEnAlternate = false, noZhAlternate = false } = Astro.props;
 
+const EN_STATIC_INDEX = new Set([
+    "/",
+    "/albums/",
+    "/archives/",
+    "/bangumi/",
+    "/culture/",
+    "/devices/",
+    "/donate/",
+    "/douban/",
+    "/friends/",
+    "/games/",
+    "/music/",
+    "/projects/",
+    "/radio/",
+    "/services/",
+    "/skills/",
+    "/tags/",
+    "/talks/",
+    "/timeline/",
+]);
+
+const enPosts = filterByLang(await getAllArticles(), "en");
+const enLastPage = Math.max(1, Math.ceil(enPosts.length / (config.PageSize || 10)));
+const enTags = new Set(getAllTags(enPosts).map(normalizeTag));
+
+const hasEnRoute = (path: string): boolean => {
+    const clean = (path.split(/[?#]/)[0] || "/").replace(/\/{2,}/g, "/");
+    if (EN_STATIC_INDEX.has(clean)) return true;
+    if (/^\/albums\/[^/]+\/$/.test(clean)) return true;
+    if (clean === "/blog/") return true;
+    const blogMatch = clean.match(/^\/blog\/(\d+)\/$/);
+    if (blogMatch) {
+        const page = Number(blogMatch[1]);
+        return page >= 1 && page <= enLastPage;
+    }
+    const tagMatch = clean.match(/^\/tags\/([^/]+)\/$/);
+    if (tagMatch) {
+        const tag = decodeURIComponent(tagMatch[1]);
+        return enTags.has(tag);
+    }
+    return false;
+};
+
 const siteUrl = (Astro.site?.toString() || "").replace(/\/$/, "");
 const currentPath = Astro.url.pathname;
 const currentLocale = getLocale(Astro.currentLocale);
@@ -47,12 +92,13 @@ const basePath = stripLocalePrefix(currentPath) || "/";
 
 /**
  * 某语言下这一页的地址；null = 该语言没有这一页（不输出误导性 alternate）。
- * `en` 不做存在性判断：它是既有手写路由，历史上就按路径直接加前缀。
  */
 const hrefOf = (locale: Locale): string | null => {
     if (locale === defaultLocale) return noZhAlternate ? null : siteUrl + basePath;
     if (locale === "en") {
-        return noEnAlternate ? null : siteUrl + "/en" + basePath;
+        if (noEnAlternate) return null;
+        if (!hasEnRoute(basePath)) return null;
+        return siteUrl + "/en" + basePath;
     }
     if (!hasLocaleRoute(basePath)) return null;
     return siteUrl + `/${locale}` + basePath;

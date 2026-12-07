@@ -63,6 +63,26 @@ test("英文首页有 lang=en", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
+test("中文首页输出英文 hreflang alternate", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+});
+
+test("talks 页面输出英文 hreflang alternate", async ({ page }) => {
+    await page.goto("/talks/");
+    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+});
+
+test("超出英文分页范围时不输出英文 hreflang alternate", async ({ page }) => {
+    await page.goto("/blog/2/");
+    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
+});
+
+test("仅中文存在的标签页不输出英文 hreflang alternate", async ({ page }) => {
+    await page.goto("/tags/DOCKER/");
+    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
+});
+
 test("语言切换器存在", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".language-switcher-button")).toBeVisible();
