@@ -23,15 +23,14 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 ## 1. 角色
 
-| 角色 | 职责 | 不做什么 |
-|---|---|---|
-| 主管（主线程，你对话的会话） | 接任务、定优先级与 backlog、派活、审结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 | 不把 worker 完整日志读回自己上下文 |
-| `zcblog-lead`（规划） | 查决策、读契约、拆卡、写卡规格、排调度 | 不实现、不审查、不跑门禁、不改源码 |
-| `zcblog-card-builder` | 在独立 worktree 实现**一张卡**，按验收命令自测，提交一个 commit | 不 push、不切 main、不改视觉基线、不扩范围 |
-| `zcblog-content-ops` | 内容仓改文章、frontmatter 契约、normalize、A2b / 数据新鲜度 | 不碰代码、不自行 dispatch 部署 |
-| `zcblog-card-reviewer` | 用干净上下文只读审查 diff，对照规格与硬规则给结论 | 不改代码、不跑 build |
-| `zcblog-gate-runner` | 跑指定门禁 / 测试，只回「命令 → exit code → 关键输出」 | 不修改文件、不加 `|| true`、不跳过步骤 |
-| 外部 worker（Orca / codex / dsh / Antigravity） | 照同一份规格执行；每张卡一个 worktree | 不与其他卡并发改同一批文件 |
+| 角色 | 载体 | 职责 | 不做什么 |
+|---|---|---|---|
+| 主管 | 主线程（你对话的会话，Orca coordinator） | 接任务、定优先级与 backlog、写规格、派 bot、收 `worker_done`、审结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 | 不把 worker 完整日志读回自己上下文 |
+| builder（实现） | Orca bot（`worker-start --agent codex\|claude`） | 在 worktree 实现**一张卡**，按验收命令自测，提交一个 commit | 不 push、不切 main、不改视觉基线、不扩范围 |
+| content-ops（内容） | Orca bot（`--agent claude`） | 内容仓改文章、frontmatter 契约、normalize、A2b / 数据新鲜度 | 不碰代码、不自行 dispatch 部署 |
+| `zcblog-lead`（规划） | Claude subagent | 查决策、读契约、拆卡、写卡规格、排调度 | 不实现、不审查、不跑门禁、不改源码 |
+| `zcblog-card-reviewer` | Claude subagent（只读） | 用干净上下文只读审查 diff，对照规格与硬规则给结论 | 不改代码、不跑 build |
+| `zcblog-gate-runner` | Claude subagent（只读） | 跑指定门禁 / 测试，只回「命令 → exit code → 关键输出」 | 不修改文件、不加 `|| true`、不跳过步骤 |
 
 团队全景与「你只跟主管说话」的对接约定见 `references/team-roster.md`；已接未排期的任务队列走 `.claude/state/backlog.md`。
 
@@ -60,25 +59,34 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 规格里有歧义就停下问，不要让 worker 猜。
 
-## 4. 派活
+## 4. 派活（执行 = Orca bot，只读 / 规划 = subagent）
 
-### Claude 原生 subagent
+实现与内容类 worker 一律派 Orca bot；只读审查 / 门禁 / 规划用 Claude subagent。
 
+### Orca bot（builder / content-ops）
+
+1. 角色前置语（`references/worker-roles/builder.md` 或 `content-ops.md`）与本卡规格（`card-spec.md` 填好的目标 / 白名单 / 验收命令）合并成一份自包含 spec，写到 `.claude/state/cards/<slug>.md`。
+2. 派发：
+
+```text
+ORCA orchestration worker-start --environment local --spec "<spec 全文>" --worktree new-child --name card-<slug> --agent <codex|claude>
 ```
-用一个 zcblog-card-builder 执行 .claude/state/cards/<slug>.md 这张卡。
-验收命令按规格原样跑；只 commit 不 push；返回 handoff。
-```
 
-- builder 默认 `isolation: worktree`。worktree 里没有 `node_modules` 与文章缓存，规格里要写 bootstrap（见卡片模板）。
-- 需要并行时，**一个 worker 一张卡**；不要把两张卡塞给同一个 agent。
-- 主线程不要把 worker 的完整日志读回来；让它按 handoff 模板只回摘要。
+3. 一个 worker 一张卡；互不相交的独立卡可并行 start（一次 shell 起最多约 4 个，见 `references/parallel-start.md`），然后**结束回合**，等 Orca 唤醒你。
+4. 收 `worker_done` 后核对白名单、交 reviewer、复跑门禁，再合入。
 
-### Orca / 外部 worker
-
-- 规格写到 `/tmp/orca-specs/<slug>.md` 或 `.claude/state/cards/<slug>.md`。
-- 每个 worker 独立 worktree；只 commit 不 push。
 - 合入用 `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`。
-- 外部 worker 的模型/工具差异不改变验收口径。
+- 换 `--agent` 后端不改变验收口径。
+
+### Claude subagent（只读 / 规划）
+
+```
+用一个 zcblog-lead 把新任务拆成卡、写好 .claude/state/cards/<slug>.md 与调度方案。
+让 zcblog-card-reviewer 审 diff，再让 zcblog-gate-runner 按规格复跑。
+```
+
+- reviewer / gate-runner 只读，不写文件；lead 只写 `.claude/state/cards/*.md` 与 backlog，不碰源码。
+- 主线程不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
 
 ## 5. 验收（顺序不能省）
 
@@ -136,6 +144,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 ## 参考
 
 - [`references/team-roster.md`](references/team-roster.md) — 团队花名册：角色全景、对接约定、升级线、持久化载体
-- [`references/card-spec.md`](references/card-spec.md) — 卡片规格模板
+- [`references/card-spec.md`](references/card-spec.md) — 卡片规格模板（与角色前置语合并成 Orca spec）
+- [`references/worker-roles/builder.md`](references/worker-roles/builder.md) — builder Orca bot 角色前置语
+- [`references/worker-roles/content-ops.md`](references/worker-roles/content-ops.md) — content-ops Orca bot 角色前置语
 - [`references/handoff.md`](references/handoff.md) — worker 交付格式
 - [`references/state.md`](references/state.md) — `CURRENT.md` 模板与更新时机
