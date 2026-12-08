@@ -97,7 +97,11 @@ const hrefOf = (locale: Locale): string | null => {
     if (locale === defaultLocale) return noZhAlternate ? null : siteUrl + basePath;
     if (locale === "en") {
         if (noEnAlternate) return null;
-        if (!hasEnRoute(basePath)) return null;
+        // series 页（索引 + 详情）的 en 存在性由 noEnAlternate（series 页传入的 hasEn）
+        // 显式决定，不由路径式 hasEnRoute 判断——series 集合随内容动态变化，
+        // 无法用固定路径枚举（`/series/` 与 `/series/<slug>/` 都不在 hasEnRoute 覆盖内）。
+        const isSeriesPath = /^\/series\//.test(basePath);
+        if (!isSeriesPath && !hasEnRoute(basePath)) return null;
         return siteUrl + "/en" + basePath;
     }
     if (!hasLocaleRoute(basePath)) return null;
