@@ -20,6 +20,7 @@ const buildTime = formatDateI18nWithTime(new Date());
     title={t(loc, "bangumi.title")}
     subtitle={t(loc, "bangumi.subtitle")}
     buildTime={`${t(loc, "bangumi.buildTimePrefix")}${buildTime}`}
+    locale={locale}
 >
     <DynamicIcon name="tabler:movie" slot="icon" />
     <BangumiLoader locale={locale} />

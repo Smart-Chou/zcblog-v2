@@ -281,3 +281,28 @@ for (const code of ["de", "ru"]) {
         }
     });
 }
+
+/**
+ * 栏目页（Bangumi / Douban）i18n（P1 #2 + #7）：
+ * 这两个页面的 SectionPage 曾漏传 locale，导致 `/en/bangumi/`、`/en/douban/`
+ * 整页 `<html lang>`、skip-link、Header 导航落回中文。修好后中英各断一次，
+ * 并堵住 `douban.status.` 空值泄漏成徽标文字。
+ */
+test("英文栏目页 /en/bangumi/ /en/douban/ 整页语言与导航走英文", async ({ page }) => {
+    for (const path of ["/en/bangumi/", "/en/douban/"]) {
+        await page.goto(path);
+        await expect(page.locator("html"), path).toHaveAttribute("lang", "en");
+        await expectShellLocale(page, "en");
+    }
+});
+
+test("中文栏目页 /douban/ 语言与导航保持中文（回归）", async ({ page }) => {
+    await page.goto("/douban/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await expectShellLocale(page, "zh");
+});
+
+test("douban 页不泄漏 douban.status. 字面量（空值兜底）", async ({ page }) => {
+    await page.goto("/douban/");
+    await expect(page.locator("body")).not.toContainText("douban.status.");
+});

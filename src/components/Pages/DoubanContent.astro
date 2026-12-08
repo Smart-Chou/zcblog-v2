@@ -49,6 +49,7 @@ const hasData = tabs.length > 0;
     subtitle={t(loc, "douban.description")}
     description={description}
     fullWidth
+    locale={locale}
 >
     <DynamicIcon name="mingcute:book-3-line" slot="icon" />
 
@@ -93,7 +94,9 @@ const hasData = tabs.length > 0;
                             {tab.items.map((item) => (
                                 <DoubanCard
                                     item={item}
-                                    statusLabel={t(loc, `douban.status.${item.status}`)}
+                                    statusLabel={
+                                        item.status ? t(loc, `douban.status.${item.status}`) : ""
+                                    }
                                 />
                             ))}
                         </div>
