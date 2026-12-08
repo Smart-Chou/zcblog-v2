@@ -205,6 +205,10 @@ test("关闭按钮与静音键都有可读名称（button-name）", async ({ pag
 test("文案随页面语言：en 页播放器全部英文，zh 页全部中文", async ({ page }) => {
     const read = async (url: string) => {
         await page.goto(url);
+        // 播放器由门控脚本动态 import 后才创建 DOM，page.goto（load 事件）返回时
+        // 未必已挂载。这里显式等播放键出现再取属性——否则慢机上会读到 null，
+        // 变成「未挂载」的假红（728c477 run 曾偶发）。
+        await page.locator("[data-player-play]").waitFor({ state: "attached" });
         return page.evaluate(() => {
             const player = document.querySelector(".site-player");
             const pick = (selector: string) =>
