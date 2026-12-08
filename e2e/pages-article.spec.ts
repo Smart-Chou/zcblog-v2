@@ -931,3 +931,29 @@ test.describe("evidence screenshots", () => {
         }
     }
 });
+
+test("features[] 驱动 chart / markmap / plantuml 渲染器挂载", async ({ page }) => {
+    await page.goto("/article/blog-feature-demo/", { waitUntil: "load" });
+    expect(await page.locator(".plantuml-diagram").count()).toBeGreaterThan(0);
+
+    const chart = page.locator(".chart-container").first();
+    await chart.waitFor({ state: "attached" });
+    await expect
+        .poll(() => chart.evaluate((el) => Boolean((el as any).__chartInit)), { timeout: 15000 })
+        .toBe(true);
+
+    const markmap = page.locator(".markmap-container").first();
+    await markmap.waitFor({ state: "attached" });
+    await expect
+        .poll(() => markmap.evaluate((el) => Boolean((el as any).__markmapInit)), {
+            timeout: 15000,
+        })
+        .toBe(true);
+});
+
+test("普通文章页不挂 chart / markmap / reveal 渲染器（回归）", async ({ page }) => {
+    await page.goto("/article/bitwarden/", { waitUntil: "load" });
+    await expect(page.locator(".chart-container")).toHaveCount(0);
+    await expect(page.locator(".markmap-container")).toHaveCount(0);
+    await expect(page.locator(".reveal-wrapper")).toHaveCount(0);
+});

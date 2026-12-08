@@ -70,13 +70,16 @@ const articlePrefix = isEnPage ? "/en/article" : "/article";
 
 /**
  * features[] → 渲染开关（G4 / A13）
- * v4 契约把 6 个 render 布尔键合并成 features[]，模板这里做一次映射。
+ * v4 契约把 7 个 render 布尔键合并成 features[]，模板这里做一次映射。
  * 89 篇已全部迁移，故不再回退旧的 mathjax/mermaid 布尔键（D-0045）。
  */
 const features: string[] = frontmatter.features ?? [];
 const hasMathjax = features.includes("mathjax");
 const hasKatex = features.includes("katex");
 const hasMermaid = features.includes("mermaid");
+const hasMarkmap = features.includes("markmap");
+const hasChart = features.includes("chart");
+const hasReveal = features.includes("reveal");
 
 const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, isEnPage ? "en" : "zh");
 const toArticleUrl = (id: string) => `${articlePrefix}/${isEnPage ? id.replace(/-en$/, "") : id}/`;
@@ -289,7 +292,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
 
 <!-- 样式已移到 src/styles/article.css（D-0085：并入全局样式链，避免文章页单独拉一份 CSS） -->
 
-{frontmatter.markmap && <script>import "~/scripts/markmap-renderer.ts";</script>}
-{frontmatter.chart && <script>import "~/scripts/chart-renderer.ts";</script>}
-{frontmatter.reveal && <script>import "~/scripts/reveal-renderer.ts";</script>}
+{hasMarkmap && <script>import "~/scripts/markmap-renderer.ts";</script>}
+{hasChart && <script>import "~/scripts/chart-renderer.ts";</script>}
+{hasReveal && <script>import "~/scripts/reveal-renderer.ts";</script>}
 {frontmatter.tabs !== false && <script>import "~/scripts/tabs-lazy";</script>}

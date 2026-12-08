@@ -3,13 +3,13 @@
  * 把 v1 遗留的前置字段归一成 v2 schema 的写法（构建期一次性，不动内容仓）。
  *
  * 背景：内容仓 `Smart-Chou/zcblog-articles` 里 78/86 篇还带着 v1 的布尔开关
- * （`mathjax` / `mermaid` / `plantuml` / `katex` / `chart` / `markmap`）和 `sticky`。
+ * （`mathjax` / `mermaid` / `plantuml` / `katex` / `chart` / `markmap` / `reveal`）和 `sticky`。
  * v2 的 content schema 是 `.strict()`（D-0020），这些键会被判为未知字段直接构建失败；
  * 而其中少数 `true` 是有含义的 —— 丢掉就等于「该渲染 mermaid 的文章静默不再渲染」（D-0045）。
  *
  * 做法：
  *   - `xxx: true` → 合并进 `features: [...]`（去重、按 v2 的固定顺序）
- *   - 六个布尔键一律删除
+ *   - 七个布尔键一律删除
  *   - `sticky` 保留（schema 里已有同名字段，用于置顶排序）
  * 幂等：跑两遍结果一致。
  *
@@ -18,10 +18,10 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const FEATURE_KEYS = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap"];
+const FEATURE_KEYS = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", "reveal"];
 const DIR = process.argv[2];
 // --add-only：只把布尔键补成 features，不删除任何遗留键。
-// 用于「内容仓迁移」场景：旧站 schema 仍声明了这六个布尔键，删了会让旧站丢特性，
+// 用于「内容仓迁移」场景：旧站 schema 仍声明了这七个布尔键，删了会让旧站丢特性，
 // 而旧站对未知键是「strip」而不是报错，所以两边可以共存（先加 features，切流后再删布尔键）。
 const ADD_ONLY = process.argv.includes("--add-only");
 
@@ -63,7 +63,7 @@ function normalizeFile(path) {
         if (m && FEATURE_KEYS.includes(m[1])) {
             if (m[2] === "true") enabled.push(m[1]);
             if (ADD_ONLY) kept.push(line); // 迁移模式：保留原键，旧站还要用
-            continue; // 默认（CI 拷贝）六个布尔键全部删除
+            continue; // 默认（CI 拷贝）七个布尔键全部删除
         }
         // v1 的单值分类：v2 从 M8-7a 起把 `category` 收进 schema（可选 kebab slug）。
         // 合法的 v2 slug 原样保留；旧站的中文值（如 `日常`）在 v2 构建里丢弃 ——

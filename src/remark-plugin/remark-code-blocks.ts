@@ -75,7 +75,8 @@ function wrapSvg(svgContent: string, isFallback: boolean): string {
 export function remarkCodeBlocks() {
     return async (tree: any, vfile?: any) => {
         const frontmatter = vfile?.data?.astro?.frontmatter ?? {};
-        const plantumlEnabled = frontmatter.plantuml === true;
+        const plantumlEnabled =
+            Array.isArray(frontmatter.features) && frontmatter.features.includes("plantuml");
 
         const plantumlNodes: { node: any; encoded: string }[] = [];
 
@@ -155,7 +156,7 @@ export function remarkCodeBlocks() {
                 return;
             }
 
-            // PlantUML — 仅当 frontmatter.plantuml 为 true 时处理
+            // PlantUML — 仅当 frontmatter.features 含 "plantuml" 时处理
             if (lang === "plantuml") {
                 if (plantumlEnabled && node.value && node.value.trim()) {
                     plantumlNodes.push({ node, encoded: encodePlantUML(node.value) });

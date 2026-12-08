@@ -1,12 +1,13 @@
 /**
- * 内容模型契约 v6（G2 定稿 v4 → M5-12 增补 `series` / `seriesOrder`，D-0145；
- * M8-7a 增补可选 `category`，D-0162；来源：blog2.0/docs/schema/article.schema.ts，D-0045）
+ * 内容模型契约 v7（G2 定稿 v4 → M5-12 增补 `series` / `seriesOrder`，D-0145；
+ * M8-7a 增补可选 `category`，D-0162；v7 增补 `features` 的 `reveal` 枚举值，D-0211 真修、
+ * 兼容性加法、不要求回填；来源：blog2.0/docs/schema/article.schema.ts，D-0045）
  */
 import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
 import { glob } from "astro/loaders";
 
-const FEATURE = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap"] as const;
+const FEATURE = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", "reveal"] as const;
 
 /**
  * 内容目录可覆盖（M5-11）：页面级视觉基线必须跑在**固定内容**上，
