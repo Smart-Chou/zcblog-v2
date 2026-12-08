@@ -67,7 +67,7 @@ const filters = [
                             data-item-section={sectionId}
                             data-item-status={statusMap[item.type] || "unknown"}
                         >
-                            <Card item={item} loadImage={isActive} />
+                            <Card item={item} loadImage={isActive} locale={locale} />
                         </div>
                     ))}
                 </div>

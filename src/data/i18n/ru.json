@@ -155,6 +155,23 @@
         "emptyTitleNoData": "Нет данных",
         "emptyMessageNoData": "Ваша коллекция пуста",
         "emptySection": "Нет данных",
+        "status": {
+            "wish": "Хочу посмотреть",
+            "wishBook": "Хочу почитать",
+            "wishMusic": "Хочу послушать",
+            "wishGame": "Хочу поиграть",
+            "watched": "Просмотрено",
+            "watchedBook": "Прочитано",
+            "watchedMusic": "Прослушано",
+            "watchedGame": "Пройдено",
+            "watching": "Смотрю",
+            "watchingBook": "Читаю",
+            "watchingMusic": "Слушаю",
+            "watchingGame": "Играю",
+            "onHold": "Отложено",
+            "dropped": "Брошено",
+            "unknown": "Неизвестно"
+        },
         "filters": {
             "all": "Все",
             "collect": "Собрано",

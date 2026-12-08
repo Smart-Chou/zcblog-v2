@@ -247,6 +247,23 @@
         "emptyTitleNoData": "No data available",
         "emptyMessageNoData": "Your collection is empty",
         "emptySection": "No data",
+        "status": {
+            "wish": "Want to watch",
+            "wishBook": "Want to read",
+            "wishMusic": "Want to listen",
+            "wishGame": "Want to play",
+            "watched": "Watched",
+            "watchedBook": "Read",
+            "watchedMusic": "Listened",
+            "watchedGame": "Played",
+            "watching": "Watching",
+            "watchingBook": "Reading",
+            "watchingMusic": "Listening",
+            "watchingGame": "Playing",
+            "onHold": "On hold",
+            "dropped": "Dropped",
+            "unknown": "Unknown"
+        },
         "filters": {
             "all": "All",
             "collect": "Collected",

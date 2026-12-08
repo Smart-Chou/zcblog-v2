@@ -155,6 +155,23 @@
         "emptyTitleNoData": "データがありません",
         "emptyMessageNoData": "コレクションは空です",
         "emptySection": "データがありません",
+        "status": {
+            "wish": "観たい",
+            "wishBook": "読みたい",
+            "wishMusic": "聴きたい",
+            "wishGame": "プレイしたい",
+            "watched": "観た",
+            "watchedBook": "読んだ",
+            "watchedMusic": "聴いた",
+            "watchedGame": "プレイした",
+            "watching": "観てる",
+            "watchingBook": "読んでる",
+            "watchingMusic": "聴いてる",
+            "watchingGame": "プレイ中",
+            "onHold": "保留",
+            "dropped": "中止",
+            "unknown": "不明"
+        },
         "filters": {
             "all": "すべて",
             "collect": "コレクション済み",

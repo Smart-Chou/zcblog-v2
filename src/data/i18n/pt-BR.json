@@ -155,6 +155,23 @@
         "emptyTitleNoData": "Sem dados",
         "emptyMessageNoData": "Sua coleção está vazia",
         "emptySection": "Sem dados",
+        "status": {
+            "wish": "Para ver",
+            "wishBook": "Para ler",
+            "wishMusic": "Para ouvir",
+            "wishGame": "Para jogar",
+            "watched": "Visto",
+            "watchedBook": "Lido",
+            "watchedMusic": "Ouvido",
+            "watchedGame": "Jogado",
+            "watching": "Assistindo",
+            "watchingBook": "Lendo",
+            "watchingMusic": "Ouvindo",
+            "watchingGame": "Jogando",
+            "onHold": "Em espera",
+            "dropped": "Abandonado",
+            "unknown": "Desconhecido"
+        },
         "filters": {
             "all": "Tudo",
             "collect": "Coletado",

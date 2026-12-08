@@ -274,6 +274,23 @@
         "emptyTitleNoData": "暂无数据",
         "emptyMessageNoData": "你的收藏列表是空的",
         "emptySection": "暂无数据",
+        "status": {
+            "wish": "想看",
+            "wishBook": "想读",
+            "wishMusic": "想听",
+            "wishGame": "想玩",
+            "watched": "看过",
+            "watchedBook": "读过",
+            "watchedMusic": "听过",
+            "watchedGame": "玩过",
+            "watching": "在看",
+            "watchingBook": "在读",
+            "watchingMusic": "在听",
+            "watchingGame": "在玩",
+            "onHold": "搁置",
+            "dropped": "抛弃",
+            "unknown": "未知"
+        },
         "filters": {
             "all": "全部",
             "collect": "已收藏",
