@@ -538,10 +538,14 @@ const matrixViewLabel = isEn ? "Matrix" : "标签图谱";
         </div>
 
         <Author />
+        <script>
+            import { registerHeatmap } from "~/scripts/heatmap";
+            const boundKey = Symbol.for("archives-heatmap");
+
+            if (!Reflect.get(window, boundKey)) {
+                Reflect.set(window, boundKey, true);
+                registerHeatmap();
+            }
+        </script>
     </div>
 </BaseLayout>
-
-<script>
-    import { registerHeatmap } from "~/scripts/heatmap";
-    registerHeatmap();
-</script>

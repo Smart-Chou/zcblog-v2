@@ -460,6 +460,14 @@ for (const width of [1440, 390] as const) {
 
 /* ───────────────────────── 专项：热力图 DOM ───────────────────────── */
 
+test("SPA 首页进入归档后热力图渲染", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await page.locator('a[href="/archives/"]').first().click();
+    await expect(page).toHaveURL(/\/archives\/$/);
+    await expect(page.locator("#heatmap-container .heatmap-grid")).toBeVisible();
+    await expect(page.locator("#heatmap-container .heatmap-day").first()).toBeAttached();
+});
+
 test("热力图 DOM 不恶化（3 子节点 / ≤420 节点 / ≤24KB）", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/archives/", { waitUntil: "load" });

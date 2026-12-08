@@ -376,37 +376,42 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
     <FriendApply locale={loc} />
 
     {comments.provider !== "none" && <Comments locale={loc} />}
+    <script>
+        /**
+         * 复制按钮：事件委托 → swup 换页后无需重新绑定。
+         * 非安全上下文（http）下 clipboard 不可用：静默降级，按钮本身仍可聚焦、可读。
+         */
+        const FEEDBACK_MS = 1500;
+        const boundKey = Symbol.for("friends-copy");
+
+        if (!Reflect.get(window, boundKey)) {
+            Reflect.set(window, boundKey, true);
+
+            document.addEventListener("click", async (event) => {
+                const target = event.target;
+                const button = target instanceof Element ? target.closest("[data-copy]") : null;
+                if (!button) return;
+                if (!(button instanceof HTMLButtonElement)) return;
+
+                const text = button.dataset.copy ?? "";
+                if (!text) return;
+
+                const originalLabel = button.getAttribute("aria-label");
+                try {
+                    await navigator.clipboard.writeText(text);
+                } catch {
+                    return;
+                }
+
+                button.classList.add("is-copied");
+                if (button.dataset.copiedLabel) {
+                    button.setAttribute("aria-label", button.dataset.copiedLabel);
+                }
+                window.setTimeout(() => {
+                    button.classList.remove("is-copied");
+                    if (originalLabel) button.setAttribute("aria-label", originalLabel);
+                }, FEEDBACK_MS);
+            });
+        }
+    </script>
 </BaseLayout>
-
-<script>
-    /**
-     * 复制按钮：事件委托 → swup 换页后无需重新绑定。
-     * 非安全上下文（http）下 clipboard 不可用：静默降级，按钮本身仍可聚焦、可读。
-     */
-    const FEEDBACK_MS = 1500;
-
-    document.addEventListener("click", async (event) => {
-        const target = event.target as HTMLElement | null;
-        const button = target?.closest<HTMLButtonElement>("[data-copy]");
-        if (!button) return;
-
-        const text = button.dataset.copy ?? "";
-        if (!text) return;
-
-        const originalLabel = button.getAttribute("aria-label");
-        try {
-            await navigator.clipboard.writeText(text);
-        } catch {
-            return;
-        }
-
-        button.classList.add("is-copied");
-        if (button.dataset.copiedLabel) {
-            button.setAttribute("aria-label", button.dataset.copiedLabel);
-        }
-        window.setTimeout(() => {
-            button.classList.remove("is-copied");
-            if (originalLabel) button.setAttribute("aria-label", originalLabel);
-        }, FEEDBACK_MS);
-    });
-</script>

@@ -454,6 +454,21 @@ test("卡片契约：外链 http(s) / target=_blank / rel noopener / 头像装�
 test.describe("copy buttons", () => {
     test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
+    test("SPA 首页进入好友页后复制按钮生效", async ({ page }) => {
+        await page.goto("/", { waitUntil: "load" });
+        await page.locator('a[href="/friends/"]').first().click();
+        await expect(page).toHaveURL(/\/friends\/$/);
+
+        const button = page.locator(`${SHELL} .friends-copy`).first();
+        const before = await button.getAttribute("aria-label");
+        await button.click();
+        await expect(button).toHaveClass(/is-copied/);
+        await expect(button).not.toHaveAttribute("aria-label", before ?? "");
+
+        const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+        expect(clipboard.trim()).not.toBe("");
+    });
+
     test("5 个复制按钮：有 aria-label，点击后切换成「已复制」", async ({ page }) => {
         await page.goto("/friends/", { waitUntil: "load" });
         const buttons = page.locator(`${SHELL} .friends-copy`);
