@@ -1,11 +1,10 @@
 ---
 /**
- * P-01 首页（中文）
+ * P-01 首页（canonical）
  *
  * M2-2 / D-0110：marx_s_blog_2 的 8/4 双栏版式（桌面），移动单栏。
- * 本文件只做「取数 + 版式编排」；样式在 src/styles/pages/home.css，
- * 视觉值全部来自 tokens.css（页面内 0 硬编码设计值）。
- * Pages/HomeContent.astro 已消解（模板壳），page-organism 债 -1。
+ * `en/index.astro` 与 `[locale]/index.astro` 只负责路由，渲染本文件；
+ * locale 统一由 `Astro.currentLocale` 取得。
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 // 设计 token 表（M1 生成物）此前只挂在 /design/atoms；生产页首次消费 atom 需要自带。
@@ -31,10 +30,9 @@ import { sortByPubDate } from "~/utils";
 import { enrichPost } from "~/utils/get-posts-with-meta";
 import { getAllTags, normalizeTag } from "~/utils/article-stats";
 import { filterByLang } from "~/utils/article-url";
-import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+import { t, getLocale, contentLocaleOf, isFallbackContent, type Locale } from "~/utils/i18n";
 
 const loc: Locale = getLocale(Astro.currentLocale || "zh");
-const isEn = loc === "en";
 
 const toMediaItem = (item: (typeof doubanData)[number]) => ({
     url: item.cover || "",
@@ -64,9 +62,8 @@ const totalWords = allArticles.reduce(
     0,
 );
 
-const doubanUrl = isEn ? "/en/douban/" : "/douban/";
-// 「文化生活」在 i18n JSON 里还没有键（zh/en 两份不在本卡文件边界内，M2-11 统一收口）
-const cultureTitle = isEn ? "Culture" : "文化生活";
+const doubanUrl = loc === "en" ? "/en/douban/" : "/douban/";
+const cultureTitle = t(loc, "home.cultureTitle");
 ---
 
 <BaseLayout
@@ -78,6 +75,7 @@ const cultureTitle = isEn ? "Culture" : "文化生活";
     publishedTime={new Date()}
     modifiedTime={latestModified}
     locale={loc}
+    noindex={isFallbackContent(loc)}
 >
     <div class="home">
         <div class="home-shell">
@@ -90,7 +88,7 @@ const cultureTitle = isEn ? "Culture" : "文化生活";
                 />
 
                 {
-                    !isEn && typewriterTexts.length > 0 && (
+                    loc === "zh" && typewriterTexts.length > 0 && (
                         <p class="home-hero__motto">
                             <TypewriterText text={typewriterTexts} speed={80} pauseTime={2500} />
                         </p>
