@@ -16,7 +16,8 @@
  */
 import albums from "~/data/albums.json";
 import { getPicImageUrl } from "~/utils";
-import { t, defaultLocale, type Locale } from "~/utils/i18n";
+import { t, type Locale } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 import Icon from "~/components/UI/atom/Icon.astro";
 
 interface Props {
@@ -65,7 +66,7 @@ const photos = albums
     .sort((a, b) => b.captured.getTime() - a.captured.getTime())
     .slice(0, MAX_PHOTOS);
 
-const albumsUrl = locale === defaultLocale ? "/albums/" : "/en/albums/";
+const albumsUrl = navHref("/albums/", locale);
 ---
 
 {

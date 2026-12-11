@@ -7,7 +7,7 @@
  */
 import { getCollection } from "astro:content";
 import { popular as popularConfig } from "~/config";
-import { t, type Locale } from "~/utils/i18n";
+import { getLocalePath, t, type Locale } from "~/utils/i18n";
 import { articleUrl } from "~/utils/article-url";
 import Card from "~/components/UI/atom/Card.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
@@ -46,7 +46,7 @@ if (popularConfig.enable && items.length > 0) {
         }));
 }
 
-const viewAllUrl = locale === "en" ? "/en/blog/1/" : "/blog/1/";
+const viewAllUrl = getLocalePath(locale, "/blog/1/");
 
 function formatDate(date: Date): string {
     return date.toLocaleDateString(locale === "en" ? "en-US" : "zh-CN", {

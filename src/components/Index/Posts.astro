@@ -6,7 +6,7 @@
  * 颜色 / 尺寸全部走 token，样式在 src/styles/pages/home.css。
  * 组件保持 Astro 静态输出，JS 0 字节。
  */
-import { t, defaultLocale, type Locale } from "~/utils/i18n";
+import { t, defaultLocale, getLocalePath, type Locale } from "~/utils/i18n";
 import { articleUrl } from "~/utils/article-url";
 import Tag from "~/components/UI/atom/Tag.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
@@ -28,7 +28,7 @@ function imageUrl(image: PostEntry["data"]["image"]): string {
     return typeof image.url === "string" ? image.url : image.url.src;
 }
 
-const archiveUrl = locale === defaultLocale ? "/archives/" : "/en/archives/";
+const archiveUrl = getLocalePath(locale, "/archives/");
 
 function formatDate(date: Date): string {
     return date.toLocaleDateString(locale === "en" ? "en-US" : "zh-CN", {
