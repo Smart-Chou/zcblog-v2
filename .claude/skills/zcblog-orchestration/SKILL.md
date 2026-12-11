@@ -33,8 +33,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 | planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度 |
 | builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
 | content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
-| reviewer（评审） | Orca bot（claude） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
-| gate-runner（验证） | Orca bot（claude） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
+| reviewer（评审） | Orca bot（kimi） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
+| gate-runner（验证） | Orca bot（dsh） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
 
 派发命令与 DAG 建法见 `.team/playbook.md`；此处只记 zcblog 专属规则。
 

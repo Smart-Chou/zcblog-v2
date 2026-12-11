@@ -16,8 +16,8 @@
    ├─ planner     拆卡 / 写规格 / 排调度（claude）
    ├─ builder     实现一张卡（codex，worktree new-child）
    ├─ content-ops 文章 / frontmatter / 内容仓（claude）
-   ├─ reviewer    独立评审 diff（claude）
-   └─ gate-runner 门禁复跑 / 验证（claude）
+   ├─ reviewer    独立评审 diff（kimi）
+   └─ gate-runner 门禁复跑 / 验证（dsh）
 ```
 
 ## 角色表（详情见 `.team/specs/<role>.md`，此处只列职责一句话）
@@ -28,8 +28,8 @@
 | planner | claude | 查决策 → 拆卡 → 写规格 → 排调度 | 不实现、不审查、不跑门禁、不改源码 |
 | builder | codex | worktree 实现一张卡，自测，交 commit | 不 push、不切 main、不改基线、不扩范围 |
 | content-ops | claude | 内容仓改文章 / frontmatter / normalize | 不碰代码、不自行 dispatch 部署 |
-| reviewer | claude | 干净上下文审 diff，对照规格与硬规则 | 不改代码、不跑 build |
-| gate-runner | claude | 跑命令，回 exit code 与关键输出 | 不改文件、不加 `|| true`、不跳步骤 |
+| reviewer | kimi | 干净上下文审 diff，对照规格与硬规则 | 不改代码、不跑 build |
+| gate-runner | dsh | 跑命令，回 exit code 与关键输出 | 不改文件、不加 `|| true`、不跳步骤 |
 
 ## 对接约定（用户侧）
 
