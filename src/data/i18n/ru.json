@@ -77,7 +77,11 @@
             "browseArchives": "Смотреть архив"
         },
         "skipToContent": "Перейти к содержимому",
-        "reasonCode": "Код причины"
+        "reasonCode": "Код причины",
+        "themeToggle": "Переключить тему",
+        "themeSwitchToLight": "Переключить на светлую тему",
+        "themeSwitchToDark": "Переключить на тёмную тему",
+        "languageSwitcherPrefix": "Сменить язык, текущий: "
     },
     "footer": {
         "copyright": "Copyright",

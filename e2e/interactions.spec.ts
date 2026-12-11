@@ -225,3 +225,42 @@ test("英文首页 Talk 暂停按钮使用英文标签", async ({ page }) => {
     expect(label).toMatch(/[A-Za-z]/);
     expect(label).not.toMatch(/[\u3400-\u9fff]/);
 });
+
+// ── 主题 / 语言切换按钮 aria 本地化（本卡新增） ──
+
+const ARIA_CJK = /[\u3400-\u9fff]/;
+
+test("英文首页主题与语言切换按钮 aria 使用英文", async ({ page }) => {
+    await page.goto("/en/");
+
+    const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
+    const langLabel =
+        (await page.locator(".language-switcher-button").getAttribute("aria-label")) ?? "";
+    expect(themeLabel).toMatch(/[A-Za-z]/);
+    expect(themeLabel).not.toMatch(ARIA_CJK);
+    expect(langLabel).toMatch(/[A-Za-z]/);
+    expect(langLabel).not.toMatch(ARIA_CJK);
+});
+
+test("中文首页主题与语言切换按钮 aria 仍为中文", async ({ page }) => {
+    await page.goto("/");
+
+    const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
+    const langLabel =
+        (await page.locator(".language-switcher-button").getAttribute("aria-label")) ?? "";
+    expect(themeLabel).toMatch(/[一-鿿]/);
+    expect(langLabel).toMatch(/[一-鿿]/);
+});
+
+test("模板语言 /ja/ 主题与语言切换按钮 aria 已本地化", async ({ page }) => {
+    const res = await page.request.get("/ja/");
+    test.skip(!res.ok(), "ja 未构建（需 I18N_LOCALES=all）");
+    await page.goto("/ja/");
+
+    const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
+    const langLabel =
+        (await page.locator(".language-switcher-button").getAttribute("aria-label")) ?? "";
+    // 假名可证明走的是日文直译，而不是中文回退（日文汉字与中文同属 CJK 区）
+    expect(themeLabel).toMatch(/[\u3040-\u30ff]/);
+    expect(langLabel).toMatch(/[\u3040-\u30ff]/);
+});

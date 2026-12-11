@@ -77,7 +77,11 @@
             "browseArchives": "Browse Archives"
         },
         "skipToContent": "Skip to content",
-        "reasonCode": "Reason code"
+        "reasonCode": "Reason code",
+        "themeToggle": "Toggle theme",
+        "themeSwitchToLight": "Switch to light mode",
+        "themeSwitchToDark": "Switch to dark mode",
+        "languageSwitcherPrefix": "Switch language, current: "
     },
     "footer": {
         "copyright": "Copyright",

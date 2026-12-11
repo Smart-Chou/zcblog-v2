@@ -77,7 +77,11 @@
             "browseArchives": "浏览归档"
         },
         "skipToContent": "跳至内容",
-        "reasonCode": "原因代码"
+        "reasonCode": "原因代码",
+        "themeToggle": "切换主题",
+        "themeSwitchToLight": "切换为浅色模式",
+        "themeSwitchToDark": "切换为深色模式",
+        "languageSwitcherPrefix": "切换语言，当前："
     },
     "footer": {
         "copyright": "版权所有",

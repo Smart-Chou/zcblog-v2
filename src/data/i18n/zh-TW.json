@@ -77,7 +77,11 @@
             "browseArchives": "瀏覽歸檔"
         },
         "skipToContent": "跳至內容",
-        "reasonCode": "原因代碼"
+        "reasonCode": "原因代碼",
+        "themeToggle": "切換主題",
+        "themeSwitchToLight": "切換為淺色模式",
+        "themeSwitchToDark": "切換為深色模式",
+        "languageSwitcherPrefix": "切換語言，目前："
     },
     "footer": {
         "copyright": "版權所有",

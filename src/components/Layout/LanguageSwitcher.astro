@@ -11,6 +11,7 @@ import {
     localeLabelOf,
     localeMeta,
     stripLocalePrefix,
+    t,
     type Locale,
 } from "~/utils/i18n";
 import { articleLang, articleSlug } from "~/utils/article-url";
@@ -115,13 +116,15 @@ const items = enabled.map((locale) => ({
     active: locale === currentLocale,
 }));
 const currentLabel = localeLabelOf(currentLocale);
+const languageSwitcherPrefix = t(currentLocale, "common.languageSwitcherPrefix");
 ---
 
 <div class="language-switcher">
     <button
         class="language-switcher-button"
-        aria-label={`切换语言，当前：${currentLabel}`}
+        aria-label={`${languageSwitcherPrefix}${currentLabel}`}
         aria-expanded="false"
+        data-aria-prefix={languageSwitcherPrefix}
     >
         <span class="language-icon">
             <DynamicIcon name="tabler:world" width="18" height="18" />
@@ -320,7 +323,7 @@ const currentLabel = localeLabelOf(currentLocale);
         const btn = root.querySelector<HTMLButtonElement>(".language-switcher-button");
         const labelEl = root.querySelector<HTMLElement>(".language-label");
         if (label && labelEl && labelEl.textContent !== label) labelEl.textContent = label;
-        if (btn && label) btn.setAttribute("aria-label", `切换语言，当前：${label}`);
+        if (btn && label) btn.setAttribute("aria-label", `${btn.dataset.ariaPrefix ?? ""}${label}`);
     }
 
     const w = window as unknown as { __languageSwitcherBound?: boolean };

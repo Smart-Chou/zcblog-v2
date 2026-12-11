@@ -77,7 +77,11 @@
             "browseArchives": "アーカイブを見る"
         },
         "skipToContent": "コンテンツへスキップ",
-        "reasonCode": "理由コード"
+        "reasonCode": "理由コード",
+        "themeToggle": "テーマを切り替え",
+        "themeSwitchToLight": "ライトモードに切り替え",
+        "themeSwitchToDark": "ダークモードに切り替え",
+        "languageSwitcherPrefix": "言語を切り替え、現在："
     },
     "footer": {
         "copyright": "著作権",

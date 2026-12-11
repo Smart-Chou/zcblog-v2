@@ -1,8 +1,18 @@
 ---
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, t } from "~/utils/i18n";
+
+const loc = getLocale(Astro.currentLocale || "zh");
 ---
 
-<button id="theme-btn" aria-label="切换主题" aria-pressed="false" class="toggle-theme">
+<button
+    id="theme-btn"
+    aria-label={t(loc, "common.themeToggle")}
+    aria-pressed="false"
+    data-label-light={t(loc, "common.themeSwitchToLight")}
+    data-label-dark={t(loc, "common.themeSwitchToDark")}
+    class="toggle-theme"
+>
     <DynamicIcon name="tabler:sun" class="feather feather-sun" />
     <DynamicIcon name="tabler:moon-stars" class="feather feather-moon" />
 </button>
@@ -67,7 +77,7 @@ import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 
             const isDark = theme === "dark";
             btn.setAttribute("data-theme", theme);
-            btn.setAttribute("aria-label", isDark ? "切换为浅色模式" : "切换为深色模式");
+            btn.setAttribute("aria-label", isDark ? btn.dataset.labelLight : btn.dataset.labelDark);
             btn.setAttribute("aria-pressed", isDark.toString());
         };
 

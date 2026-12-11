@@ -77,7 +77,11 @@
             "browseArchives": "Voir les archives"
         },
         "skipToContent": "Aller au contenu",
-        "reasonCode": "Code de raison"
+        "reasonCode": "Code de raison",
+        "themeToggle": "Changer de thème",
+        "themeSwitchToLight": "Passer au mode clair",
+        "themeSwitchToDark": "Passer au mode sombre",
+        "languageSwitcherPrefix": "Changer de langue, langue actuelle : "
     },
     "footer": {
         "copyright": "Copyright",

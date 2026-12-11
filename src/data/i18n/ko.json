@@ -77,7 +77,11 @@
             "browseArchives": "아카이브 보기"
         },
         "skipToContent": "콘텐츠로 건너뛰기",
-        "reasonCode": "사유 코드"
+        "reasonCode": "사유 코드",
+        "themeToggle": "테마 전환",
+        "themeSwitchToLight": "라이트 모드로 전환",
+        "themeSwitchToDark": "다크 모드로 전환",
+        "languageSwitcherPrefix": "언어 전환, 현재: "
     },
     "footer": {
         "copyright": "저작권",
