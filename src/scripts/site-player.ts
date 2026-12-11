@@ -301,11 +301,12 @@ function build(
     extras.append(volumeWrap);
 
     const live = document.createElement("p");
-    live.className = "site-player__live";
+    live.className = "site-player__live sr-only";
     live.dataset.playerLive = "";
     live.setAttribute("role", "status");
     live.setAttribute("aria-live", "polite");
-    live.hidden = true;
+    // 不要用 hidden：它等价 display:none，会把节点移出无障碍树，aria-live 收不到
+    // 更新；改用既有 .sr-only 做视觉隐藏，节点仍在无障碍树里。
 
     root.append(audio, row, extras, live);
 

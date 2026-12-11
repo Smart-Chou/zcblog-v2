@@ -195,6 +195,28 @@ test("关闭按钮与静音键都有可读名称（button-name）", async ({ pag
 });
 
 /**
+ * F-100 · 播报节点必须留在无障碍树里。
+ *
+ * 只定位具体 `[data-player-live]` 节点，不做 `getByRole("status")` 全局计数——
+ * 页面上还可能有 notice / toast 等其它 live region。`hidden` 等价 display:none，
+ * 会把节点移出无障碍树；`.sr-only` 只是 1px 裁剪，节点仍可见于 Playwright 的
+ * visibility 判据（非 hidden、有 bounding box）。
+ */
+test("播报节点在无障碍树内（sr-only，不是 hidden）", async ({ page }) => {
+    await page.goto("/radio/");
+    await page.locator("[data-player-play]").waitFor({ state: "attached" });
+
+    const live = page.locator("[data-player-live]");
+    await expect(live).toHaveCount(1);
+    await expect(live).toHaveAttribute("role", "status");
+    await expect(live).toHaveAttribute("aria-live", "polite");
+    await expect(live).not.toHaveAttribute("hidden");
+    await expect(live).toBeVisible();
+    const display = await live.evaluate((el) => getComputedStyle(el).display);
+    expect(display).not.toBe("none");
+});
+
+/**
  * M8-4 后续 · 文案 10-locale（DESIGN §5.7.1 禁止第 11 条 G1）。
  *
  * 播放器的 UI 文案由 `BaseHead/SitePlayerCopy.astro` 按页 locale 服务端输出到
