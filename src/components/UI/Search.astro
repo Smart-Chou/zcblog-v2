@@ -204,6 +204,59 @@ const hintClose = isEn ? "close" : "关闭";
             },
             true,
         );
+        // 3c) 键盘聚焦即升级（WCAG 2.1.1）：占位按钮在 Tab 序里，但真身要等模块加载。
+        //     focus 不冒泡，所以用 focusin 委托；升级时 pagefind 会清空占位（innerHTML=""），
+        //     因此模块就绪后必须把焦点交给真身按钮，否则键盘用户的焦点会掉到 body。
+        var pendingFocusFallback = null;
+        document.addEventListener(
+            "focusin",
+            function (e) {
+                var t = e.target;
+                var fallback = t && t.closest && t.closest(".search-trigger-fallback");
+                if (!fallback) {
+                    // 用户已经继续 Tab 到别处：升级完成后不要再把焦点抢回来
+                    if (
+                        pendingFocusFallback &&
+                        !(t && t.closest && t.closest("pagefind-modal-trigger"))
+                    ) {
+                        pendingFocusFallback = null;
+                    }
+                    return;
+                }
+                if (customElements.get("pagefind-modal-trigger")) return;
+                pendingFocusFallback = fallback;
+                loadPagefind()
+                    .then(function () {
+                        return customElements.whenDefined("pagefind-modal-trigger");
+                    })
+                    .then(function () {
+                        if (pendingFocusFallback !== fallback) return;
+                        pendingFocusFallback = null;
+                        // 已经点开搜索（模态会自己把焦点放到输入框）时不要再抢回来
+                        if (modalIsOpen()) return;
+                        var trigger = document.querySelector("pagefind-modal-trigger");
+                        var real = trigger && trigger.querySelector(".pf-trigger-btn");
+                        if (real) real.focus();
+                    });
+            },
+            true,
+        );
+        // 鼠标改去点别处时同样取消待转移焦点（focusin 只覆盖键盘移动）
+        document.addEventListener(
+            "pointerdown",
+            function (e) {
+                var t = e.target;
+                if (
+                    pendingFocusFallback &&
+                    t &&
+                    t.closest &&
+                    !t.closest("pagefind-modal-trigger")
+                ) {
+                    pendingFocusFallback = null;
+                }
+            },
+            true,
+        );
         // 4) SPA 换页后 head 会被 swup 的 head 插件重写，已注入的 CSS 可能被移除
         //    注意：本段是 is:inline，拿不到 import，不能调 utils 里的 onPageReady
         //    （之前那一版在这里抛 ReferenceError，换页后 CSS 就再没补回来）。
@@ -222,6 +275,18 @@ const hintClose = isEn ? "close" : "关闭";
                 "pagefind-modal-trigger .pf-trigger-key[data-mod-key]",
             );
             for (var i = 0; i < keys.length; i++) keys[i].textContent = isMac ? "⌘" : "Ctrl";
+            // WCAG 2.5.3（Label in Name）：可见的快捷键角标也属于可见标签，
+            // aria-label 必须覆盖它，否则 axe 的 label-content-name-mismatch 判 serious。
+            var fallbacks = document.querySelectorAll(
+                "pagefind-modal-trigger .search-trigger-fallback",
+            );
+            for (var j = 0; j < fallbacks.length; j++) {
+                var btn = fallbacks[j];
+                // 直接用按钮完整可见文本（占位文案 + 快捷键角标）作名字，
+                // 避免分词差异导致 axe 仍判 mismatch。
+                var label = (btn.textContent || "").trim();
+                if (label) btn.setAttribute("aria-label", label);
+            }
         }
         pageReady(function () {
             syncModKey();
@@ -244,8 +309,7 @@ const hintClose = isEn ? "close" : "关闭";
     <button
         class="pf-trigger-btn search-trigger-fallback"
         type="button"
-        tabindex="-1"
-        aria-hidden="true"
+        aria-label={searchPlaceholder}
     >
         <span class="pf-trigger-icon" aria-hidden="true"></span>
         <span class="pf-trigger-text">{searchPlaceholder}</span>

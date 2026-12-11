@@ -115,6 +115,30 @@ test("首页关键可交互元素可通过 Tab 键聚焦", async ({ page }) => {
     expect(foundSearch).toBe(true);
 });
 
+test("键盘聚焦搜索占位后升级，焦点转到真身按钮", async ({ page }) => {
+    await page.goto("/");
+
+    const fallback = page.locator("pagefind-modal-trigger .search-trigger-fallback");
+    await expect(fallback).toBeVisible();
+    await fallback.focus();
+
+    // pagefind 升级会清空占位；焦点必须落到真身按钮，而不是 body
+    await expect
+        .poll(
+            () =>
+                page.evaluate(() => {
+                    const el = document.activeElement as HTMLElement | null;
+                    return Boolean(
+                        el &&
+                        el !== document.body &&
+                        el.matches("pagefind-modal-trigger .pf-trigger-btn"),
+                    );
+                }),
+            { timeout: 5000 },
+        )
+        .toBe(true);
+});
+
 test("键盘 Tab 可到达主题切换和语言切换", async ({ page }) => {
     await page.goto("/");
 

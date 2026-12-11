@@ -707,6 +707,13 @@ pagefind-modal-trigger:defined .search-trigger-fallback {
     display: none;
 }
 
+/* 占位按钮进入 Tab 序（WCAG 2.1.1）：补焦点环，颜色统一走 --color-ring-focus。
+   前缀沿用 pagefind 同款 :is() 链，压过它自带的 .pf-trigger-btn:focus-visible。 */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .search-trigger-fallback:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .custom-result-item,
     .custom-icon,
