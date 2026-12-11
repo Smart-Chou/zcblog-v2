@@ -250,7 +250,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
                     />
                     <PostNavigation slug={slug} />
                     {/* M6-3：相关阅读回到正文末尾，改用竖排条目（toc 稿右栏卡的版式） */}
-                    <RelatedPosts relatedPosts={relatedPosts} variant="rail" />
+                    <RelatedPosts relatedPosts={relatedPosts} locale={locale} />
                     {/* M6-3：评论只挪位（主栏底部，与 toc 稿一致），交互仍归 M7-2 */}
                     {
                         frontmatter.waline && (

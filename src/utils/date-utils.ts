@@ -23,10 +23,41 @@ export function formatDateToYYYYMMDD(date: Date): string {
     return date.toISOString().substring(0, 10);
 }
 
+/** locale（注册表语言或 Intl 标签）→ Intl 格式化用的 BCP-47 标签。 */
+const localeMap: Record<string, string> = {
+    zh: "zh-CN",
+    zh_cn: "zh-CN",
+    "zh-tw": "zh-TW",
+    zh_tw: "zh-TW",
+    en: "en-US",
+    ja: "ja-JP",
+    ko: "ko-KR",
+    fr: "fr-FR",
+    de: "de-DE",
+    es: "es-ES",
+    "pt-br": "pt-BR",
+    ru: "ru-RU",
+};
+
+function resolveIntlLocale(locale: string): string {
+    return localeMap[locale.trim().toLowerCase()] || "zh-CN";
+}
+
 // 国际化日期格式化函数
-export function formatDateI18n(dateInput: Date | string, includeTime?: boolean): string {
+export function formatDateI18n(
+    dateInput: Date | string,
+    includeTime?: boolean,
+    locale?: string,
+): string;
+export function formatDateI18n(dateInput: Date | string, locale?: string): string;
+export function formatDateI18n(
+    dateInput: Date | string,
+    includeTimeOrLocale: boolean | string = false,
+    locale = "zh",
+): string {
     const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
-    const lang = "zh_CN";
+    const includeTime = typeof includeTimeOrLocale === "boolean" ? includeTimeOrLocale : false;
+    const resolvedLocale = typeof includeTimeOrLocale === "string" ? includeTimeOrLocale : locale;
 
     const options: Intl.DateTimeFormatOptions = {
         year: "numeric",
@@ -40,21 +71,13 @@ export function formatDateI18n(dateInput: Date | string, includeTime?: boolean):
         options.second = "2-digit";
     }
 
-    const localeMap: Record<string, string> = {
-        zh_CN: "zh-CN",
-        zh_TW: "zh-TW",
-        en: "en-US",
-        ja: "ja-JP",
-        ko: "ko-KR",
-    };
-
-    const locale = localeMap[lang] || "en-US";
+    const intlLocale = resolveIntlLocale(resolvedLocale);
     return includeTime
-        ? date.toLocaleString(locale, options)
-        : date.toLocaleDateString(locale, options);
+        ? date.toLocaleString(intlLocale, options)
+        : date.toLocaleDateString(intlLocale, options);
 }
 
 // 国际化日期时间格式化函数（带时分秒）
-export function formatDateI18nWithTime(dateInput: Date | string): string {
-    return formatDateI18n(dateInput, true);
+export function formatDateI18nWithTime(dateInput: Date | string, locale = "zh"): string {
+    return formatDateI18n(dateInput, true, locale);
 }

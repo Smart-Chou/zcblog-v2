@@ -11,9 +11,9 @@ interface Props {
 }
 
 const { locale = "zh" } = Astro.props;
-const loc: Locale = getLocale(locale);
+const loc: Locale = getLocale(Astro.currentLocale || locale);
 
-const buildTime = formatDateI18nWithTime(new Date());
+const buildTime = formatDateI18nWithTime(new Date(), loc);
 ---
 
 <SectionPage
