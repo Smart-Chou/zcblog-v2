@@ -48,8 +48,18 @@ export function remarkEncrypted() {
                 return;
             }
 
-            let password = null;
+            let password: string | null = null;
             let hint = "";
+
+            // 属性语法 :::encrypted{password="..." hint="..."}
+            // remark-directive 把 {} 键值存在 node.attributes，[label] 文本才走 directiveLabel child。
+            const attrs = node.attributes as Record<string, unknown> | undefined;
+            if (attrs) {
+                if (typeof attrs.password === "string" && attrs.password) {
+                    password = attrs.password;
+                }
+                if (typeof attrs.hint === "string" && attrs.hint) hint = attrs.hint;
+            }
 
             // Extract label and/or attributes from directive
             remove(node, (child) => {
@@ -68,11 +78,11 @@ export function remarkEncrypted() {
 
                         if (pwMatch || hintMatch) {
                             // Old syntax: parse key="val" pairs
-                            if (pwMatch) password = pwMatch[1];
-                            if (hintMatch) hint = hintMatch[1];
+                            if (!password && pwMatch) password = pwMatch[1];
+                            if (!hint && hintMatch) hint = hintMatch[1];
                         } else {
                             // New syntax: entire label text is the hint
-                            hint = raw.trim();
+                            if (!hint) hint = raw.trim();
                         }
                     }
                     return true;

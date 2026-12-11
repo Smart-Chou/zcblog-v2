@@ -60,9 +60,16 @@ export function remarkInclude() {
                 const range = includePath.slice(hashIdx + 2);
                 includePath = includePath.slice(0, hashIdx);
                 const parts = range.split("-");
-                lineStart = Math.max(0, (parseInt(parts[0], 10) || 1) - 1);
-                if (parts[1]) {
-                    lineEnd = parseInt(parts[1], 10);
+                // 两段都可能带 L 前缀（#L1-L10 切出来是 ["1", "L10"]），先剥掉再取数字
+                const parse = (raw: string) => {
+                    const m = /^L?(\d+)/.exec(raw.trim());
+                    return m ? parseInt(m[1], 10) : NaN;
+                };
+                const start = parse(parts[0]);
+                if (!Number.isNaN(start)) lineStart = Math.max(0, start - 1);
+                if (parts[1] !== undefined) {
+                    const end = parse(parts[1]);
+                    if (!Number.isNaN(end)) lineEnd = end;
                 }
             }
 
