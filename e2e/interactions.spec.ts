@@ -131,7 +131,8 @@ test("键盘聚焦搜索占位后升级，焦点转到真身按钮", async ({ pa
                     return Boolean(
                         el &&
                         el !== document.body &&
-                        el.matches("pagefind-modal-trigger .pf-trigger-btn"),
+                        el.matches("pagefind-modal-trigger .pf-trigger-btn") &&
+                        !el.classList.contains("search-trigger-fallback"),
                     );
                 }),
             { timeout: 5000 },
