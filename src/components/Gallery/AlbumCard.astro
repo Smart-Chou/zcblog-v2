@@ -11,7 +11,7 @@
  * `data-tags` 保留给 `GalleryFilter`：相册按地点筛，不是在按相册名筛自己。
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
-import { getLocale, getLocalePath } from "~/utils/i18n";
+import { getLocale, getLocalePath, t } from "~/utils/i18n";
 
 interface Props {
     id: string;
@@ -36,27 +36,24 @@ const {
     tags,
     photoCount,
 } = Astro.props;
-const href = getLocalePath(getLocale(locale), `/albums/${id}/`);
+const loc = getLocale(locale);
+const href = getLocalePath(loc, `/albums/${id}/`);
 ---
 
 <a class="album-card" href={href} data-tags={tags?.join(",") || ""} data-album-item={id}>
     <span class="album-card__cover">
         {
             cover ? (
-                <img
-                    class="album-card__image"
-                    src={cover}
-                    alt={name}
-                    loading="lazy"
-                    decoding="async"
-                />
+                <img class="album-card__image" src={cover} alt="" loading="lazy" decoding="async" />
             ) : (
                 <span class="album-card__placeholder" aria-hidden="true">
                     📷
                 </span>
             )
         }
-        <span class="album-card__count">{photoCount || 0} 张</span>
+        <span class="album-card__count"
+            >{t(loc, "albums.photoCount", { count: photoCount || 0 })}</span
+        >
     </span>
     <span class="album-card__body">
         <h3 class="album-card__name">{name}</h3>

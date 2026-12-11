@@ -4,6 +4,8 @@
  *
  * 只是按钮组 + 事件委托：点一个地点，把 `.album-card` 里 `data-tags` 不含它的隐藏掉。
  * 标签串由页面用 `albumPlaceLabel()` 算，与卡片 `data-tags` 同源，两边不会漂。
+ * 筛选组有自己的 `filterLabel`，不再复用首个按钮「全部」的文案 —— 否则读屏会把
+ * 组名和按钮名播报成同一句，听起来像重复。
  *
  * M2-8c 的两处修正（都是实测出来的，不是审美偏好）：
  * - 选中态原本是 `var(--color-accent)` + `white`，深色主题下 axe 判 `color-contrast`
@@ -13,12 +15,13 @@
 interface Props {
     tags: string[];
     allLabel: string;
+    filterLabel: string;
 }
 
-const { tags, allLabel } = Astro.props;
+const { tags, allLabel, filterLabel } = Astro.props;
 ---
 
-<div class="gallery-filter" role="group" aria-label={allLabel}>
+<div class="gallery-filter" role="group" aria-label={filterLabel}>
     <button type="button" class="filter-tag active" data-tag="all" aria-pressed="true">
         {allLabel}
     </button>

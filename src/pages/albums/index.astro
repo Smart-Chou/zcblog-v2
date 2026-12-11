@@ -53,6 +53,7 @@ const copy = isEn
           spotlightKicker: "LATEST ROLL",
           spotlightLink: "Open the album",
           allPlaces: "All",
+          filterLabel: "Filter by place",
           countOne: "albums",
           photoOne: "photos",
           placeOne: "places",
@@ -74,6 +75,7 @@ const copy = isEn
           spotlightKicker: "最新一卷",
           spotlightLink: "查看整本",
           allPlaces: "全部",
+          filterLabel: "按地点筛选",
           countOne: "本相册",
           photoOne: "张照片",
           placeOne: "个地点",
@@ -225,7 +227,11 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
             {
                 feed.status === "ok" && (
                     <>
-                        <GalleryFilter tags={placeTags} allLabel={copy.allPlaces} />
+                        <GalleryFilter
+                            tags={placeTags}
+                            allLabel={copy.allPlaces}
+                            filterLabel={copy.filterLabel}
+                        />
                         <div class="albums-wall" data-albums-wall>
                             {feed.items.map((album) => {
                                 const name = album.name[isEn ? "en" : "zh"];
