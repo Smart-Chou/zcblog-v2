@@ -13,8 +13,9 @@
  *    这里额外写死 `role="dialog" aria-modal="true"` 与 `aria-labelledby`，
  *    并补 Tab 循环陷阱（部分浏览器模态态不自动循环）；
  *  · 关闭态 0 请求：脚本内联在 HTML 里，未解锁时没有任何额外 chunk / fetch；
- *  · 焦点：打开 → 输入框；失败 → 错误提示（role=alert）并留在输入框；
- *    成功 → 关闭 dialog、聚焦解密后的内容块（tabindex="-1"）；Esc/关闭键 → 回触发按钮；
+ *  · 焦点：用户打开 → 输入框；失败 → 错误提示（role=alert）并留在输入框；
+ *    手动解锁成功 → 关闭 dialog、聚焦解密后的内容块（tabindex="-1"）；
+ *    缓存自动解锁 → 不移动焦点；Esc/关闭键 → 回触发按钮；
  *  · 样式来自 `src/styles/pages/encrypted.css`（构建期读入并随第一个加密块内联一次，
  *    这样内容页不需要改 `MarkdownLayout` 也不依赖全局样式表是否引入）；
  *  · **算法与密钥格式一行不动**：PBKDF2-SHA256 / AES-GCM / 100k 迭代 / 同一 blob 布局。
@@ -27,6 +28,29 @@ import { join } from "node:path";
 import { toHtml } from "hast-util-to-html";
 import { encryptContent, VERSION_V2 } from "../utils/encrypt";
 import { visit } from "unist-util-visit";
+
+/**
+ * rehype 阶段拿不到文章 frontmatter.lang，因此把 zh/en 的 plugin 文案内联进
+ * 每个加密块的脚本，浏览器按 `<html lang>` 选择；其余模板语言按既有
+ * `contentLocaleOf()` 语义回退中文。
+ */
+type PluginMessages = {
+    encrypted: Record<string, string>;
+    taskListFallback: string;
+};
+
+function readPluginMessages(locale: "zh" | "en"): PluginMessages {
+    const file = join(process.cwd(), "src/data/i18n", `${locale}.json`);
+    return JSON.parse(readFileSync(file, "utf8")).plugin as PluginMessages;
+}
+
+const PLUGIN_COPY = { zh: readPluginMessages("zh"), en: readPluginMessages("en") } as const;
+const PLUGIN_COPY_JSON = JSON.stringify(PLUGIN_COPY).replace(/</g, "\\u003c");
+const DEFAULT_COPY = PLUGIN_COPY.zh.encrypted;
+
+function formatHint(template: string, hint: string): string {
+    return template.replace("{hint}", hint);
+}
 
 function childrenToHtml(nodes: any) {
     return toHtml({ type: "root", children: nodes || [] });
@@ -126,12 +150,12 @@ function buildEncryptedBlock(encryptedData: string, context: string, hint: strin
 
 function buildGate(hint: string, uid: string) {
     const children: any[] = [
-        el("p", ["enc-gate__badge"], [txt("Encrypted")]),
-        el("h2", ["enc-gate__title"], [txt("此段内容已加密")]),
-        el("p", ["enc-gate__desc"], [txt("输入密码后在本浏览器内解密，密码不会上传。")]),
+        i18nEl("p", ["enc-gate__badge"], "badge", DEFAULT_COPY.badge),
+        i18nEl("h2", ["enc-gate__title"], "title", DEFAULT_COPY.title),
+        i18nEl("p", ["enc-gate__desc"], "desc", DEFAULT_COPY.desc),
     ];
 
-    if (hint) children.push(el("p", ["enc-gate__hint"], [txt(`提示：${hint}`)]));
+    if (hint) children.push(i18nHintEl("gate", hint));
 
     children.push({
         type: "element",
@@ -142,8 +166,9 @@ function buildGate(hint: string, uid: string) {
             className: ["enc-gate__open"],
             "aria-haspopup": "dialog",
             "aria-controls": `encrypted-dialog-${uid}`,
+            "data-enc-i18n": "open",
         },
-        children: [txt("输入密码解锁")],
+        children: [txt(DEFAULT_COPY.open)],
     });
 
     return {
@@ -160,7 +185,7 @@ function buildDialog(hint: string, uid: string) {
     const errorId = `password-error-${uid}`;
 
     const inner: any[] = [
-        el("h2", ["enc-dialog__title"], [txt("解锁加密内容")], titleId),
+        i18nEl("h2", ["enc-dialog__title"], "dialogTitle", DEFAULT_COPY.dialogTitle, titleId),
         {
             type: "element",
             tagName: "button",
@@ -174,16 +199,11 @@ function buildDialog(hint: string, uid: string) {
                 { type: "raw", value: CLOSE_ICON },
                 // 可读名来自这段视觉隐藏文本：「关闭」；不写 aria-label，避免
                 // axe label-content-name-mismatch（图标 aria-hidden 后无可读文本）
-                el("span", ["enc-dialog__close-text"], [txt("关闭")]),
+                i18nEl("span", ["enc-dialog__close-text"], "close", DEFAULT_COPY.close),
             ],
         },
-        el(
-            "p",
-            ["enc-dialog__desc"],
-            [txt("密码只在本机浏览器里用于解密，不会发送到服务器。")],
-            descId,
-        ),
-        hint ? el("p", ["enc-dialog__hint"], [txt(`提示：${hint}`)]) : null,
+        i18nEl("p", ["enc-dialog__desc"], "dialogDesc", DEFAULT_COPY.dialogDesc, descId),
+        hint ? i18nHintEl("dialog", hint) : null,
         {
             type: "element",
             tagName: "form",
@@ -196,8 +216,12 @@ function buildDialog(hint: string, uid: string) {
                 {
                     type: "element",
                     tagName: "label",
-                    properties: { for: `password-input-${uid}`, className: ["enc-dialog__label"] },
-                    children: [txt("密码")],
+                    properties: {
+                        for: `password-input-${uid}`,
+                        className: ["enc-dialog__label"],
+                        "data-enc-i18n": "passwordLabel",
+                    },
+                    children: [txt(DEFAULT_COPY.passwordLabel)],
                 },
                 {
                     type: "element",
@@ -206,12 +230,13 @@ function buildDialog(hint: string, uid: string) {
                         id: `password-input-${uid}`,
                         type: "password",
                         name: "password",
-                        placeholder: "输入密码",
+                        placeholder: DEFAULT_COPY.passwordPlaceholder,
                         autocomplete: "current-password",
                         autocapitalize: "off",
                         spellcheck: false,
                         required: true,
                         className: ["enc-dialog__input"],
+                        "data-enc-i18n-placeholder": "passwordPlaceholder",
                     },
                     children: [],
                 },
@@ -229,8 +254,12 @@ function buildDialog(hint: string, uid: string) {
                 {
                     type: "element",
                     tagName: "button",
-                    properties: { type: "submit", className: ["enc-dialog__submit"] },
-                    children: [txt("解锁")],
+                    properties: {
+                        type: "submit",
+                        className: ["enc-dialog__submit"],
+                        "data-enc-i18n": "unlock",
+                    },
+                    children: [txt(DEFAULT_COPY.unlock)],
                 },
             ],
         },
@@ -287,6 +316,12 @@ function buildScript(uid: string): string {
     return `(function(){
 var id="${uid}";
 var c=document.getElementById("encrypted-container-"+id);if(!c)return;
+var pack=(document.documentElement.lang||"").toLowerCase().indexOf("en")===0?${PLUGIN_COPY_JSON}.en:${PLUGIN_COPY_JSON}.zh;
+var copy=pack.encrypted;
+var tx=c.querySelectorAll("[data-enc-i18n]");
+for(var n=0;n<tx.length;n++){var key=tx[n].getAttribute("data-enc-i18n"),val=copy[key];if(typeof val!=="string")continue;if(key==="hint"){var hv=tx[n].getAttribute("data-enc-hint")||"";val=val.split("{hint}").join(hv)}tx[n].textContent=val}
+var ps=c.querySelectorAll("[data-enc-i18n-placeholder]");
+for(var p=0;p<ps.length;p++){var pk=ps[p].getAttribute("data-enc-i18n-placeholder"),pv=copy[pk];if(typeof pv==="string")ps[p].setAttribute("placeholder",pv)}
 var d=c.getAttribute("data-encrypted"),s=c.getAttribute("data-slug");
 var ver=c.getAttribute("data-version")||"2";
 var gate=document.getElementById("encrypted-gate-"+id);
@@ -322,11 +357,11 @@ for(var j=0;j<st.length;j++){var sc=st[j],ns=document.createElement("script");
 for(var k=0;k<sc.attributes.length;k++)ns.setAttribute(sc.attributes[k].name,sc.attributes[k].value);
 ns.textContent=sc.textContent;sc.parentNode.replaceChild(ns,sc)}
 }
-function unlock(html){
+function unlock(html,focus){
 t.innerHTML=html;t.hidden=false;gate.hidden=true;
 hydrate();
 if(dlg.open)dlg.close();
-t.focus();
+if(focus)t.focus();
 }
 function fail(msg){
 e.textContent=msg;e.hidden=false;i.setAttribute("aria-invalid","true");
@@ -352,15 +387,15 @@ i.addEventListener("input",function(){if(!e.hidden)reset()});
 f.addEventListener("submit",function(ev){
 ev.preventDefault();
 var pwd=i.value.trim();
-if(!pwd){fail("请输入密码");return}
+if(!pwd){fail(copy.emptyError);return}
 reset();
 var btn=f.querySelector('button[type="submit"]');
 if(btn)btn.disabled=true;
-dec(pwd).then(function(html){cacheSet(pwd);if(btn)btn.disabled=false;unlock(html)})
-.catch(function(){if(btn)btn.disabled=false;fail("密码不对，请再试一次。")});
+dec(pwd).then(function(html){cacheSet(pwd);if(btn)btn.disabled=false;unlock(html,true)})
+.catch(function(){if(btn)btn.disabled=false;fail(copy.wrongError)});
 });
 var cached=cacheGet();
-if(cached){dec(cached).then(unlock).catch(function(){cacheDel()})}
+if(cached){dec(cached).then(function(html){unlock(html,false)}).catch(function(){cacheDel()})}
 })();`;
 }
 
@@ -392,6 +427,25 @@ function el(tag: any, cls: any, children: any, id?: any) {
     const props: Record<string, any> = { className: cls };
     if (id) props.id = id;
     return { type: "element", tagName: tag, properties: props, children };
+}
+
+function i18nEl(tag: any, cls: any, key: string, value: string, id?: any) {
+    const node = el(tag, cls, [txt(value)], id);
+    node.properties["data-enc-i18n"] = key;
+    return node;
+}
+
+function i18nHintEl(scope: "gate" | "dialog", hint: string) {
+    return {
+        type: "element",
+        tagName: "p",
+        properties: {
+            className: [`enc-${scope}__hint`],
+            "data-enc-i18n": "hint",
+            "data-enc-hint": hint,
+        },
+        children: [txt(formatHint(DEFAULT_COPY.hint, hint))],
+    };
 }
 
 function txt(value: any) {

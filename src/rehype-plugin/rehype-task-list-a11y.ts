@@ -9,6 +9,8 @@
  * 这里只在 AST 上补一个 aria-label = 该列表项的文本（压空白 + 截断），
  * 不改结构、不改样式、不改 checked/disabled 状态，也不影响任何构建产物里的视觉。
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 interface HastNode {
     type: string;
@@ -20,8 +22,18 @@ interface HastNode {
 
 /** 读屏念完整段长文本没有意义，取前 80 个字符足够识别「哪一项」。 */
 const MAX_LABEL_LENGTH = 80;
-/** 列表项没有任何文本（例如只有图片）时的兜底名。 */
-const FALLBACK_LABEL = "任务列表项";
+/**
+ * 列表项没有任何文本（例如只有图片）时的兜底名。
+ * rehype 阶段拿不到 frontmatter.lang：先写 zh 兜底，再由内联脚本按
+ * `<html lang>` 改为 zh/en；其余模板语言与 `contentLocaleOf()` 一样回退 zh。
+ */
+function readTaskListFallback(locale: "zh" | "en"): string {
+    const file = join(process.cwd(), "src/data/i18n", `${locale}.json`);
+    return JSON.parse(readFileSync(file, "utf8")).plugin.taskListFallback as string;
+}
+
+const FALLBACK_LABEL = readTaskListFallback("zh");
+const FALLBACK_SCRIPT = `(function(){var l=(document.documentElement.lang||"").toLowerCase();var v=l.indexOf("en")===0?${JSON.stringify(readTaskListFallback("en"))}:${JSON.stringify(FALLBACK_LABEL)};var n=document.querySelectorAll("[data-task-list-fallback]");for(var i=0;i<n.length;i++)n[i].setAttribute("aria-label",v)})();`;
 
 function classNames(node: HastNode): string[] {
     const raw = node.properties?.className;
@@ -44,13 +56,16 @@ function textOf(node: HastNode, out: string[] = []): string[] {
     return out;
 }
 
-function labelOf(item: HastNode): string {
+function labelOf(item: HastNode): { value: string; fallback: boolean } {
     const text = textOf(item)
         .join("")
         .replace(/[\s\u00a0]+/g, " ")
         .trim();
-    if (!text) return FALLBACK_LABEL;
-    return text.length > MAX_LABEL_LENGTH ? `${text.slice(0, MAX_LABEL_LENGTH - 1)}…` : text;
+    if (!text) return { value: FALLBACK_LABEL, fallback: true };
+    return {
+        value: text.length > MAX_LABEL_LENGTH ? `${text.slice(0, MAX_LABEL_LENGTH - 1)}…` : text,
+        fallback: false,
+    };
 }
 
 function findCheckbox(node: HastNode): HastNode | undefined {
@@ -67,7 +82,8 @@ function findCheckbox(node: HastNode): HastNode | undefined {
     return undefined;
 }
 
-function walk(node: HastNode): void {
+function walk(node: HastNode): boolean {
+    let hasFallback = false;
     if (
         node.type === "element" &&
         node.tagName === "li" &&
@@ -76,13 +92,24 @@ function walk(node: HastNode): void {
         const input = findCheckbox(node);
         const props = input?.properties;
         if (input && props && !props["aria-label"] && !props["aria-labelledby"]) {
-            input.properties = { ...props, "aria-label": labelOf(node) };
+            const label = labelOf(node);
+            input.properties = {
+                ...props,
+                "aria-label": label.value,
+                ...(label.fallback ? { "data-task-list-fallback": "" } : {}),
+            };
+            hasFallback ||= label.fallback;
         }
     }
-    for (const child of node.children ?? []) walk(child);
+    for (const child of node.children ?? []) hasFallback = walk(child) || hasFallback;
+    return hasFallback;
 }
 
 /** Astro `markdown.processor` 的 rehype 插件（unified attacher）。 */
 export function rehypeTaskListA11y() {
-    return (tree: HastNode): void => walk(tree);
+    return (tree: HastNode): void => {
+        if (!walk(tree)) return;
+        tree.children = tree.children ?? [];
+        tree.children.push({ type: "raw", value: `<script>${FALLBACK_SCRIPT}</script>` });
+    };
 }

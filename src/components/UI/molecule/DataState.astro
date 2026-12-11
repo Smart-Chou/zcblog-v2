@@ -18,6 +18,7 @@
  */
 import Alert from "../atom/Alert.astro";
 import Icon from "../atom/Icon.astro";
+import { getLocale, t } from "~/utils/i18n";
 
 export interface Props {
     /** 必填：empty / error 互斥。 */
@@ -35,10 +36,13 @@ export interface Props {
     class?: string;
 }
 
-const { kind, title, message, icon, code, codeLabel = "原因代码", class: className } = Astro.props;
+const { kind, title, message, icon, code, codeLabel, class: className } = Astro.props;
 
 const hasAction = Astro.slots.has("default");
 const isError = kind === "error";
+const loc = getLocale(Astro.currentLocale || "zh");
+const resolvedCodeLabel = codeLabel ?? t(loc, "common.reasonCode");
+const codeSeparator = loc === "en" ? ": " : "：";
 ---
 
 {
@@ -63,7 +67,9 @@ const isError = kind === "error";
                 <p class="data-state__message">{message}</p>
                 {code && (
                     <p class="data-state__code">
-                        {codeLabel}：<span class="data-state__code-value">{code}</span>
+                        {resolvedCodeLabel}
+                        {codeSeparator}
+                        <span class="data-state__code-value">{code}</span>
                     </p>
                 )}
                 {hasAction && (
