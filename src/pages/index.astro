@@ -31,6 +31,7 @@ import { enrichPost } from "~/utils/get-posts-with-meta";
 import { getAllTags, normalizeTag } from "~/utils/article-stats";
 import { filterByLang } from "~/utils/article-url";
 import { t, getLocale, contentLocaleOf, isFallbackContent, type Locale } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 
 const loc: Locale = getLocale(Astro.currentLocale || "zh");
 
@@ -62,7 +63,7 @@ const totalWords = allArticles.reduce(
     0,
 );
 
-const doubanUrl = loc === "en" ? "/en/douban/" : "/douban/";
+const doubanUrl = navHref("/douban/", loc);
 const cultureTitle = t(loc, "home.cultureTitle");
 ---
 
