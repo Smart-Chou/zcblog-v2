@@ -154,6 +154,45 @@ test("最新一卷：数据顺序第一本、3 张拼图、整本链接", async 
     await expect(spotlight.locator(`a[href="/albums/${firstId}/"]`)).toHaveCount(2);
 });
 
+test("详情链接按页面语言生成：英文页不落回中文，中文页不回退", async ({ page }) => {
+    const readLinks = async (url: string) => {
+        await stubImages(page);
+        const response = await page.goto(url, { waitUntil: "load" });
+        expect(response?.status(), `GET ${url}`).toBe(200);
+        return {
+            cards: await page.locator(ALBUMS.item).evaluateAll((nodes) =>
+                nodes.map((node) => ({
+                    id: node.getAttribute("data-album-item") ?? "",
+                    href: node.getAttribute("href") ?? "",
+                })),
+            ),
+            spotlight: await page
+                .locator("[data-albums-spotlight] .albums-spotlight__mosaic")
+                .getAttribute("href"),
+        };
+    };
+
+    const en = await readLinks(ALBUMS.en);
+    expect(en.cards.length, "英文相册墙不该为空").toBeGreaterThan(0);
+    for (const card of en.cards) {
+        expect(card.href, `${card.id}: 英文页相册卡必须指向 /en/albums/`).toMatch(
+            /^\/en\/albums\//,
+        );
+        expect(card.href, `${card.id}: 英文页相册卡不该落回 /albums/`).not.toMatch(/^\/albums\//);
+    }
+    expect(en.spotlight, "英文页 spotlight 必须指向 /en/albums/").toMatch(/^\/en\/albums\//);
+    expect(en.spotlight, "英文页 spotlight 不该落回 /albums/").not.toMatch(/^\/albums\//);
+
+    const zh = await readLinks(ALBUMS.url);
+    expect(zh.cards.length, "中文相册墙不该为空").toBeGreaterThan(0);
+    for (const card of zh.cards) {
+        expect(card.href, `${card.id}: 中文页相册卡必须指向 /albums/`).toMatch(/^\/albums\//);
+        expect(card.href, `${card.id}: 中文页相册卡不该带 /en/`).not.toContain("/en/");
+    }
+    expect(zh.spotlight, "中文页 spotlight 必须指向 /albums/").toMatch(/^\/albums\//);
+    expect(zh.spotlight, "中文页 spotlight 不该带 /en/").not.toContain("/en/");
+});
+
 /* ───────────────────────── 2. 中英同源 ───────────────────────── */
 
 test("中英两页同源：状态 / 相册数 / 张数 / 地点数一致，en 页 h1 是英文", async ({ page }) => {

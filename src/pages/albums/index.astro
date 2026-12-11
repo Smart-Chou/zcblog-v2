@@ -28,7 +28,7 @@ import {
     normalizeCollection,
 } from "~/types/entities";
 import { getPicImageUrl } from "~/utils";
-import { getLocale } from "~/utils/i18n";
+import { getLocale, getLocalePath } from "~/utils/i18n";
 import { site } from "~/config";
 
 const loc = getLocale(Astro.currentLocale || "zh");
@@ -96,7 +96,7 @@ const spotlight =
 const spotlightName = spotlight ? spotlight.name[isEn ? "en" : "zh"] : "";
 const spotlightPlace = spotlight ? albumPlaceLabel(spotlight.place, isEn ? "en" : "zh") : "";
 const spotlightSpan = spotlight ? albumSpan(spotlight) : "";
-const spotlightHref = spotlight ? `/albums/${spotlight.id}/` : "";
+const spotlightHref = spotlight ? getLocalePath(loc, `/albums/${spotlight.id}/`) : "";
 const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
 ---
 
@@ -235,6 +235,7 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
                                     <AlbumCard
                                         id={album.id}
                                         name={name}
+                                        locale={loc}
                                         cover={getPicImageUrl(album.photos[0], 640)}
                                         photoCount={album.photos.length}
                                         date={span}
