@@ -14,35 +14,41 @@
  * 渲染时机与 Header/Footer 一致（`!isSplash` 才出），避免 splash 模板被挂一条导航。
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, stripLocalePrefix, t } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 
 interface Props {
     locale?: string;
 }
 
 const { locale = "zh" } = Astro.props;
+const loc = getLocale(locale);
 
 /**
- * 当前路径：去掉 `/en` 前缀再比（en 树是 `/en/talks/` 这种同构路由）。
+ * 当前路径：剥掉任一已知语言前缀再比（`/en/talks/`、`/ja/culture/` 这类同构路由）。
  * 尾斜杠由构建产物保证（trailingSlash: "always"），这里再兜一次。
  */
-const path = (Astro.url.pathname.replace(/^\/en(?=\/|$)/, "") || "/").replace(/\/+$/, "") || "/";
+const path = stripLocalePrefix(Astro.url.pathname).replace(/\/+$/, "") || "/";
 
 const items = [
     {
         key: "blog",
         href: "/",
         icon: "mingcute:book-3-line",
-        zh: "博客",
-        en: "Essays",
         /** 首页只在根路径命中；否则 `/` 会吃掉所有路由 */
         exact: true,
     },
-    { key: "talks", href: "/talks/", icon: "tabler:message-chatbot", zh: "随笔", en: "Memos" },
-    { key: "culture", href: "/culture/", icon: "tabler:movie", zh: "媒体生活", en: "Media" },
-    { key: "albums", href: "/albums/", icon: "tabler:library-photo", zh: "相册", en: "Albums" },
+    { key: "talks", href: "/talks/", icon: "tabler:message-chatbot" },
+    { key: "culture", href: "/culture/", icon: "tabler:movie" },
+    { key: "albums", href: "/albums/", icon: "tabler:library-photo" },
 ] as const;
 
-const labelOf = (item: (typeof items)[number]) => (locale === "en" ? item.en : item.zh);
+/**
+ * 文案与 Header 共用 `nav.*` 词典，`item.key` 即键后缀。
+ * 底栏首项是博客入口，不能取 `navKeyMap["/"]`（那是 nav.home）；navKeyMap 也还没有
+ * `/culture/` —— 这里按底栏自己的语义取键，仍与 Header 同一套词典。
+ */
+const labelOf = (item: (typeof items)[number]) => t(loc, `nav.${item.key}`);
 const isActive = (item: (typeof items)[number]) => {
     if ("exact" in item && item.exact) return path === "/";
     const base = item.href.replace(/\/$/, "");
@@ -50,14 +56,14 @@ const isActive = (item: (typeof items)[number]) => {
 };
 ---
 
-<nav class="bottom-tabs" aria-label={locale === "en" ? "Mobile navigation" : "移动端导航"}>
+<nav class="bottom-tabs" aria-label={t(loc, "nav.mobileNavigation")}>
     <ul class="bottom-tabs__list">
         {
             items.map((item) => (
                 <li class="bottom-tabs__item">
                     <a
                         class="bottom-tabs__link"
-                        href={item.href}
+                        href={navHref(item.href, loc)}
                         aria-current={isActive(item) ? "page" : undefined}
                         data-tab={item.key}
                     >
