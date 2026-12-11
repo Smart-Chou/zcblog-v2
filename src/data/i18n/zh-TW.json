@@ -19,7 +19,16 @@
         "talks": "隨筆",
         "gallery": "畫廊",
         "services": "服務",
-        "radio": "電台"
+        "radio": "電台",
+        "projects": "專案",
+        "skills": "技能",
+        "devices": "裝置",
+        "games": "遊戲",
+        "timeline": "時間軸",
+        "music": "音樂",
+        "culture": "文化",
+        "mobileNavigation": "行動版導覽",
+        "primaryNavigation": "主要導覽"
     },
     "player": {
         "player": "電台播放器",
@@ -66,14 +75,20 @@
             "description": "抱歉，頁面載入時發生問題。我們正在努力修復。",
             "backHome": "返回首頁",
             "browseArchives": "瀏覽歸檔"
-        }
+        },
+        "skipToContent": "跳至內容",
+        "reasonCode": "原因代碼"
     },
     "footer": {
         "copyright": "版權所有",
         "allRightsReserved": "保留所有權利",
         "icp": "ICP 備案",
         "rss": "RSS 訂閱",
-        "sitemap": "網站地圖"
+        "sitemap": "網站地圖",
+        "statsPosts": "文章",
+        "statsTags": "標籤",
+        "statsWords": "字數",
+        "statsAriaLabel": "網站統計"
     },
     "article": {
         "published": "發佈於",
@@ -91,7 +106,10 @@
             "native": "系統分享",
             "wechatHelper": "微信裡開啟後，點右上角 ··· 分享",
             "inWechatHint": "點右上角 ··· 分享給朋友或朋友圈"
-        }
+        },
+        "staleWarning": "本頁面距今已有 {days} 天未更新，年久失修，內容可能有所偏頗，還請仔細甄別！",
+        "related": "相關閱讀",
+        "relatedPosts": "相關文章"
     },
     "blog": {
         "title": "部落格",
@@ -125,7 +143,11 @@
         "moviesTitle": "近期觀影",
         "booksTitle": "近期閱讀",
         "talkPause": "暫停輪播",
-        "talkResume": "繼續輪播"
+        "talkResume": "繼續輪播",
+        "cultureTitle": "文化生活",
+        "articlesLabel": "文章",
+        "tagsLabel": "標籤",
+        "wordsLabel": "字數"
     },
     "douban": {
         "title": "豆瓣",

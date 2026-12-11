@@ -19,7 +19,16 @@
         "talks": "Talks",
         "gallery": "Gallery",
         "services": "Services",
-        "radio": "Radio"
+        "radio": "Radio",
+        "projects": "Projects",
+        "skills": "Skills",
+        "devices": "Devices",
+        "games": "Games",
+        "timeline": "Timeline",
+        "music": "Music",
+        "culture": "Culture",
+        "mobileNavigation": "Mobile navigation",
+        "primaryNavigation": "Primary navigation"
     },
     "player": {
         "player": "Radio player",
@@ -66,14 +75,20 @@
             "description": "Sorry, something went wrong while loading the page. We're working on fixing it.",
             "backHome": "Back to Home",
             "browseArchives": "Browse Archives"
-        }
+        },
+        "skipToContent": "Skip to content",
+        "reasonCode": "Reason code"
     },
     "footer": {
         "copyright": "Copyright",
         "allRightsReserved": "All rights reserved",
         "icp": "ICP License",
         "rss": "RSS Feed",
-        "sitemap": "Sitemap"
+        "sitemap": "Sitemap",
+        "statsPosts": "Posts",
+        "statsTags": "Tags",
+        "statsWords": "Words",
+        "statsAriaLabel": "Site statistics"
     },
     "article": {
         "published": "Published",
@@ -91,7 +106,10 @@
             "native": "Share…",
             "wechatHelper": "Open in WeChat, tap ··· to share",
             "inWechatHint": "Tap ··· at the top right to share"
-        }
+        },
+        "staleWarning": "This page was last updated {days} days ago and may be outdated — please read with care.",
+        "related": "Related",
+        "relatedPosts": "Related posts"
     },
     "blog": {
         "title": "Blog",
@@ -225,7 +243,26 @@
         "description": "Photo collections",
         "subtitle": "Capturing beautiful moments in life",
         "emptyTitle": "No albums yet",
-        "allLabel": "All"
+        "allLabel": "All",
+        "photoCount": "{count} photos"
+    },
+    "plugin": {
+        "encrypted": {
+            "badge": "Encrypted",
+            "title": "This section is encrypted",
+            "desc": "Decrypts in your browser after you enter the password — it is never uploaded.",
+            "hint": "Hint: {hint}",
+            "open": "Enter password to unlock",
+            "dialogTitle": "Unlock encrypted content",
+            "close": "Close",
+            "dialogDesc": "The password is only used to decrypt in your browser — it is never sent to a server.",
+            "passwordLabel": "Password",
+            "passwordPlaceholder": "Enter password",
+            "unlock": "Unlock",
+            "emptyError": "Please enter a password",
+            "wrongError": "Wrong password, please try again."
+        },
+        "taskListFallback": "Task list item"
     },
     "gallery": {
         "title": "Gallery",
@@ -287,7 +324,11 @@
         "moviesTitle": "Recent Movies",
         "booksTitle": "Recent Books",
         "talkPause": "Pause carousel",
-        "talkResume": "Resume carousel"
+        "talkResume": "Resume carousel",
+        "cultureTitle": "Culture",
+        "articlesLabel": "Articles",
+        "tagsLabel": "Tags",
+        "wordsLabel": "Words"
     },
     "douban": {
         "title": "Douban",

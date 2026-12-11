@@ -19,7 +19,16 @@
         "talks": "つぶやき",
         "gallery": "ギャラリー",
         "services": "サービス",
-        "radio": "ラジオ"
+        "radio": "ラジオ",
+        "projects": "プロジェクト",
+        "skills": "スキル",
+        "devices": "デバイス",
+        "games": "ゲーム",
+        "timeline": "タイムライン",
+        "music": "音楽",
+        "culture": "文化",
+        "mobileNavigation": "モバイルナビゲーション",
+        "primaryNavigation": "メインナビゲーション"
     },
     "player": {
         "player": "ラジオプレーヤー",
@@ -66,14 +75,20 @@
             "description": "ページの読み込み中に問題が発生しました。現在修正を進めています。",
             "backHome": "ホームへ戻る",
             "browseArchives": "アーカイブを見る"
-        }
+        },
+        "skipToContent": "コンテンツへスキップ",
+        "reasonCode": "理由コード"
     },
     "footer": {
         "copyright": "著作権",
         "allRightsReserved": "無断転載を禁じます",
         "icp": "ICP 登録",
         "rss": "RSS 購読",
-        "sitemap": "サイトマップ"
+        "sitemap": "サイトマップ",
+        "statsPosts": "記事",
+        "statsTags": "タグ",
+        "statsWords": "文字数",
+        "statsAriaLabel": "サイト統計"
     },
     "article": {
         "published": "公開日",
@@ -91,7 +106,10 @@
             "native": "端末でシェア",
             "wechatHelper": "WeChat で開いた場合は右上の ··· からシェア",
             "inWechatHint": "右上の ··· から友だちやモーメンツにシェア"
-        }
+        },
+        "staleWarning": "このページは最後の更新から {days} 日が経過しており、内容が古くなっている可能性があります。ご注意ください。",
+        "related": "関連記事",
+        "relatedPosts": "関連する記事"
     },
     "blog": {
         "title": "ブログ",
@@ -125,7 +143,11 @@
         "moviesTitle": "最近観た作品",
         "booksTitle": "最近読んだ本",
         "talkPause": "カルーセルを一時停止",
-        "talkResume": "カルーセルを再開"
+        "talkResume": "カルーセルを再開",
+        "cultureTitle": "カルチャー",
+        "articlesLabel": "記事",
+        "tagsLabel": "タグ",
+        "wordsLabel": "文字数"
     },
     "douban": {
         "title": "Douban",

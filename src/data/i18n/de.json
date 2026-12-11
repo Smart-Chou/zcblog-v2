@@ -19,7 +19,16 @@
         "talks": "Notizen",
         "gallery": "Galerie",
         "services": "Dienste",
-        "radio": "Radio"
+        "radio": "Radio",
+        "projects": "Projekte",
+        "skills": "Fähigkeiten",
+        "devices": "Geräte",
+        "games": "Spiele",
+        "timeline": "Zeitleiste",
+        "music": "Musik",
+        "culture": "Kultur",
+        "mobileNavigation": "Mobile Navigation",
+        "primaryNavigation": "Hauptnavigation"
     },
     "player": {
         "player": "Radio-Player",
@@ -66,14 +75,20 @@
             "description": "Beim Laden der Seite ist ein Fehler aufgetreten. Wir arbeiten an einer Lösung.",
             "backHome": "Zurück zur Startseite",
             "browseArchives": "Archiv ansehen"
-        }
+        },
+        "skipToContent": "Zum Inhalt springen",
+        "reasonCode": "Ursachencode"
     },
     "footer": {
         "copyright": "Copyright",
         "allRightsReserved": "Alle Rechte vorbehalten",
         "icp": "ICP-Registrierung",
         "rss": "RSS-Feed",
-        "sitemap": "Sitemap"
+        "sitemap": "Sitemap",
+        "statsPosts": "Beiträge",
+        "statsTags": "Schlagwörter",
+        "statsWords": "Wörter",
+        "statsAriaLabel": "Website-Statistiken"
     },
     "article": {
         "published": "Veröffentlicht",
@@ -91,7 +106,10 @@
             "native": "Teilen…",
             "wechatHelper": "In WeChat geöffnet? Tippe oben rechts auf ···",
             "inWechatHint": "Tippe oben rechts auf ···, um zu teilen"
-        }
+        },
+        "staleWarning": "Diese Seite wurde seit {days} Tagen nicht mehr aktualisiert und ist möglicherweise veraltet — bitte mit Vorsicht lesen.",
+        "related": "Ähnliche Artikel",
+        "relatedPosts": "Verwandte Beiträge"
     },
     "blog": {
         "title": "Blog",
@@ -125,7 +143,11 @@
         "moviesTitle": "Neueste Filme",
         "booksTitle": "Neueste Bücher",
         "talkPause": "Karussell pausieren",
-        "talkResume": "Karussell fortsetzen"
+        "talkResume": "Karussell fortsetzen",
+        "cultureTitle": "Kultur",
+        "articlesLabel": "Beiträge",
+        "tagsLabel": "Schlagwörter",
+        "wordsLabel": "Wörter"
     },
     "douban": {
         "title": "Douban",

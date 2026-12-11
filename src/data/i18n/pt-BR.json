@@ -19,7 +19,16 @@
         "talks": "Notas",
         "gallery": "Galeria",
         "services": "Serviços",
-        "radio": "Rádio"
+        "radio": "Rádio",
+        "projects": "Projetos",
+        "skills": "Habilidades",
+        "devices": "Dispositivos",
+        "games": "Jogos",
+        "timeline": "Linha do tempo",
+        "music": "Música",
+        "culture": "Cultura",
+        "mobileNavigation": "Navegação móvel",
+        "primaryNavigation": "Navegação principal"
     },
     "player": {
         "player": "Player de rádio",
@@ -66,14 +75,20 @@
             "description": "Algo deu errado ao carregar a página. Estamos corrigindo.",
             "backHome": "Voltar ao início",
             "browseArchives": "Ver o arquivo"
-        }
+        },
+        "skipToContent": "Pular para o conteúdo",
+        "reasonCode": "Código do motivo"
     },
     "footer": {
         "copyright": "Copyright",
         "allRightsReserved": "Todos os direitos reservados",
         "icp": "Registro ICP",
         "rss": "Feed RSS",
-        "sitemap": "Mapa do site"
+        "sitemap": "Mapa do site",
+        "statsPosts": "Artigos",
+        "statsTags": "Tags",
+        "statsWords": "Palavras",
+        "statsAriaLabel": "Estatísticas do site"
     },
     "article": {
         "published": "Publicado",
@@ -91,7 +106,10 @@
             "native": "Compartilhar…",
             "wechatHelper": "Aberto no WeChat? Toque em ··· no canto superior direito.",
             "inWechatHint": "Toque em ··· no canto superior direito para compartilhar"
-        }
+        },
+        "staleWarning": "Esta página não é atualizada há {days} dias e pode estar desatualizada — leia com atenção.",
+        "related": "Leia também",
+        "relatedPosts": "Artigos relacionados"
     },
     "blog": {
         "title": "Blog",
@@ -125,7 +143,11 @@
         "moviesTitle": "Filmes recentes",
         "booksTitle": "Livros recentes",
         "talkPause": "Pausar o carrossel",
-        "talkResume": "Retomar o carrossel"
+        "talkResume": "Retomar o carrossel",
+        "cultureTitle": "Cultura",
+        "articlesLabel": "Artigos",
+        "tagsLabel": "Tags",
+        "wordsLabel": "Palavras"
     },
     "douban": {
         "title": "Douban",

@@ -19,7 +19,16 @@
         "talks": "随笔",
         "gallery": "画廊",
         "services": "服务",
-        "radio": "电台"
+        "radio": "电台",
+        "projects": "项目",
+        "skills": "技能",
+        "devices": "设备",
+        "games": "游戏",
+        "timeline": "时间线",
+        "music": "音乐",
+        "culture": "文化",
+        "mobileNavigation": "移动端导航",
+        "primaryNavigation": "主要导航"
     },
     "player": {
         "player": "电台播放器",
@@ -66,14 +75,20 @@
             "description": "抱歉，页面加载时出现了问题。我们正在努力修复。",
             "backHome": "返回首页",
             "browseArchives": "浏览归档"
-        }
+        },
+        "skipToContent": "跳至内容",
+        "reasonCode": "原因代码"
     },
     "footer": {
         "copyright": "版权所有",
         "allRightsReserved": "保留所有权利",
         "icp": "ICP 备案",
         "rss": "RSS 订阅",
-        "sitemap": "网站地图"
+        "sitemap": "网站地图",
+        "statsPosts": "文章",
+        "statsTags": "标签",
+        "statsWords": "字数",
+        "statsAriaLabel": "站点统计"
     },
     "article": {
         "published": "发布于",
@@ -91,7 +106,10 @@
             "native": "系统分享",
             "wechatHelper": "微信里打开后，点右上角 ··· 分享",
             "inWechatHint": "点右上角 ··· 分享给朋友或朋友圈"
-        }
+        },
+        "staleWarning": "本页面距今已有 {days} 天未更新，年久失修，内容可能有所偏颇，还请仔细甄别！",
+        "related": "相关阅读",
+        "relatedPosts": "相关文章"
     },
     "blog": {
         "title": "博客",
@@ -225,7 +243,26 @@
         "description": "照片集",
         "subtitle": "记录生活中的美好瞬间",
         "emptyTitle": "暂无相册",
-        "allLabel": "全部"
+        "allLabel": "全部",
+        "photoCount": "{count} 张"
+    },
+    "plugin": {
+        "encrypted": {
+            "badge": "Encrypted",
+            "title": "此段内容已加密",
+            "desc": "输入密码后在本浏览器内解密，密码不会上传。",
+            "hint": "提示：{hint}",
+            "open": "输入密码解锁",
+            "dialogTitle": "解锁加密内容",
+            "close": "关闭",
+            "dialogDesc": "密码只在本机浏览器里用于解密，不会发送到服务器。",
+            "passwordLabel": "密码",
+            "passwordPlaceholder": "输入密码",
+            "unlock": "解锁",
+            "emptyError": "请输入密码",
+            "wrongError": "密码不对，请再试一次。"
+        },
+        "taskListFallback": "任务列表项"
     },
     "gallery": {
         "title": "画廊",
@@ -244,7 +281,11 @@
         "moviesTitle": "近期观影",
         "booksTitle": "近期阅读",
         "talkPause": "暂停轮播",
-        "talkResume": "继续轮播"
+        "talkResume": "继续轮播",
+        "cultureTitle": "文化生活",
+        "articlesLabel": "文章",
+        "tagsLabel": "标签",
+        "wordsLabel": "字数"
     },
     "douban": {
         "title": "豆瓣",

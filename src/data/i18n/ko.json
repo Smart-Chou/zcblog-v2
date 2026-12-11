@@ -19,7 +19,16 @@
         "talks": "단상",
         "gallery": "갤러리",
         "services": "서비스",
-        "radio": "라디오"
+        "radio": "라디오",
+        "projects": "프로젝트",
+        "skills": "기술",
+        "devices": "기기",
+        "games": "게임",
+        "timeline": "타임라인",
+        "music": "음악",
+        "culture": "문화",
+        "mobileNavigation": "모바일 내비게이션",
+        "primaryNavigation": "기본 내비게이션"
     },
     "player": {
         "player": "라디오 플레이어",
@@ -66,14 +75,20 @@
             "description": "죄송합니다. 페이지를 불러오는 중 문제가 발생했습니다. 수정 중입니다.",
             "backHome": "홈으로",
             "browseArchives": "아카이브 보기"
-        }
+        },
+        "skipToContent": "콘텐츠로 건너뛰기",
+        "reasonCode": "사유 코드"
     },
     "footer": {
         "copyright": "저작권",
         "allRightsReserved": "모든 권리 보유",
         "icp": "ICP 등록",
         "rss": "RSS 구독",
-        "sitemap": "사이트맵"
+        "sitemap": "사이트맵",
+        "statsPosts": "글",
+        "statsTags": "태그",
+        "statsWords": "글자 수",
+        "statsAriaLabel": "사이트 통계"
     },
     "article": {
         "published": "게시일",
@@ -91,7 +106,10 @@
             "native": "시스템 공유",
             "wechatHelper": "WeChat에서 열었다면 오른쪽 위 ··· 로 공유하세요",
             "inWechatHint": "오른쪽 위 ··· 로 친구나 모멘트에 공유하세요"
-        }
+        },
+        "staleWarning": "이 페이지는 마지막 업데이트 이후 {days}일이 지나 내용이 오래되었을 수 있으니 주의해서 읽어 주세요.",
+        "related": "관련 읽기",
+        "relatedPosts": "관련 글"
     },
     "blog": {
         "title": "블로그",
@@ -125,7 +143,11 @@
         "moviesTitle": "최근 본 작품",
         "booksTitle": "최근 읽은 책",
         "talkPause": "캐러셀 일시정지",
-        "talkResume": "캐러셀 재개"
+        "talkResume": "캐러셀 재개",
+        "cultureTitle": "문화 생활",
+        "articlesLabel": "글",
+        "tagsLabel": "태그",
+        "wordsLabel": "글자 수"
     },
     "douban": {
         "title": "Douban",

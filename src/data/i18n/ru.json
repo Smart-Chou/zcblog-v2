@@ -19,7 +19,16 @@
         "talks": "Заметки",
         "gallery": "Галерея",
         "services": "Сервисы",
-        "radio": "Радио"
+        "radio": "Радио",
+        "projects": "Проекты",
+        "skills": "Навыки",
+        "devices": "Устройства",
+        "games": "Игры",
+        "timeline": "Хронология",
+        "music": "Музыка",
+        "culture": "Культура",
+        "mobileNavigation": "Мобильная навигация",
+        "primaryNavigation": "Основная навигация"
     },
     "player": {
         "player": "Радиоплеер",
@@ -66,14 +75,20 @@
             "description": "Что-то пошло не так при загрузке страницы. Мы уже исправляем.",
             "backHome": "Вернуться на главную",
             "browseArchives": "Смотреть архив"
-        }
+        },
+        "skipToContent": "Перейти к содержимому",
+        "reasonCode": "Код причины"
     },
     "footer": {
         "copyright": "Copyright",
         "allRightsReserved": "Все права защищены",
         "icp": "Регистрация ICP",
         "rss": "RSS-лента",
-        "sitemap": "Карта сайта"
+        "sitemap": "Карта сайта",
+        "statsPosts": "Статьи",
+        "statsTags": "Теги",
+        "statsWords": "Слова",
+        "statsAriaLabel": "Статистика сайта"
     },
     "article": {
         "published": "Опубликовано",
@@ -91,7 +106,10 @@
             "native": "Поделиться…",
             "wechatHelper": "Открыто в WeChat? Нажмите ··· справа сверху.",
             "inWechatHint": "Нажмите ··· справа сверху, чтобы поделиться"
-        }
+        },
+        "staleWarning": "Эта страница не обновлялась {days} дней и может быть устаревшей — читайте с осторожностью.",
+        "related": "Читайте также",
+        "relatedPosts": "Похожие статьи"
     },
     "blog": {
         "title": "Блог",
@@ -125,7 +143,11 @@
         "moviesTitle": "Новые фильмы",
         "booksTitle": "Новые книги",
         "talkPause": "Приостановить карусель",
-        "talkResume": "Возобновить карусель"
+        "talkResume": "Возобновить карусель",
+        "cultureTitle": "Культура",
+        "articlesLabel": "Статьи",
+        "tagsLabel": "Теги",
+        "wordsLabel": "Слова"
     },
     "douban": {
         "title": "Douban",
