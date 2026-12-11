@@ -30,6 +30,13 @@ export const navKeyMap: Record<string, string> = {
     "/tags/": "nav.tags",
     "/services/": "nav.services",
     "/radio/": "nav.radio",
+    "/projects/": "nav.projects",
+    "/skills/": "nav.skills",
+    "/devices/": "nav.devices",
+    "/games/": "nav.games",
+    "/timeline/": "nav.timeline",
+    "/music/": "nav.music",
+    "/culture/": "nav.culture",
 };
 
 /**

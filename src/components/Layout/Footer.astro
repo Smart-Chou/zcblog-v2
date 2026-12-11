@@ -1,17 +1,49 @@
 ---
 import { site, footerList, umami } from "~/config";
 import DynamicIcon from "../Icons/DynamicIcon.astro";
-import { getArticleStats } from "~/utils/article-stats";
+import { getAllArticles, getAllTags, normalizeTag } from "~/utils/article-stats";
+import { filterByLang } from "~/utils/article-url";
+import getReadingTime from "reading-time";
 import siteStats from "~/data/site-stats.json";
+import { contentLocaleOf, getLocale, t } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 
 const currentYear = new Date().getFullYear();
 
-// 英文页面：统计/RSS 链接指向英文版
-const isEn = Astro.url.pathname.startsWith("/en/");
-const prefix = isEn ? "/en" : "";
+// 自行从 URL 推语言，不依赖调用方传 prop（与 Header 同口径）。
+const loc = getLocale(Astro.currentLocale || "zh");
+const isEn = contentLocaleOf(loc) === "en";
 const rssUrl = isEn ? "/en/rss.xml" : "/rss.xml";
 
-const { totalPosts, totalTags, totalWords } = await getArticleStats();
+// D-0224 拍板②：统计取「当前语言」口径，与 /en/archives/ 的数字一致。
+// Astro frontmatter 每页都会重跑，而 Footer 全站每页渲染；逐页重算 reading-time
+// 会把构建拖到几十分钟。这里用 globalThis 按正文语言缓存一次（构建期单进程），
+// 与 getArticleStats 的模块级缓存同思路。
+interface LocaleArticleStats {
+    posts: number;
+    tags: number;
+    words: number;
+}
+const STATS_CACHE_KEY = "__dogearedFooterLocaleStats";
+const globalCache = globalThis as unknown as Record<string, unknown>;
+const statsCache = (globalCache[STATS_CACHE_KEY] ??= new Map()) as Map<
+    string,
+    Promise<LocaleArticleStats>
+>;
+const contentLang = contentLocaleOf(loc);
+let statsPromise = statsCache.get(contentLang);
+if (!statsPromise) {
+    statsPromise = (async () => {
+        const articles = filterByLang(await getAllArticles(), contentLang);
+        return {
+            posts: articles.length,
+            tags: new Set(getAllTags(articles).map(normalizeTag)).size,
+            words: articles.reduce((sum, post) => sum + getReadingTime(post.body || "").words, 0),
+        };
+    })();
+    statsCache.set(contentLang, statsPromise);
+}
+const { posts: totalPosts, tags: totalTags, words: totalWords } = await statsPromise;
 
 function formatNumber(num: number): string {
     if (num >= 1000000) return `${(num / 1000000).toFixed(1)}m`;
@@ -20,9 +52,21 @@ function formatNumber(num: number): string {
 }
 
 const stats = [
-    { label: "文章", value: formatNumber(totalPosts), url: `${prefix}/archives/` },
-    { label: "标签", value: formatNumber(totalTags), url: `${prefix}/tags/` },
-    { label: "字数", value: formatNumber(totalWords), url: `${prefix}/archives/` },
+    {
+        label: t(loc, "footer.statsPosts"),
+        value: formatNumber(totalPosts),
+        url: navHref("/archives/", loc),
+    },
+    {
+        label: t(loc, "footer.statsTags"),
+        value: formatNumber(totalTags),
+        url: navHref("/tags/", loc),
+    },
+    {
+        label: t(loc, "footer.statsWords"),
+        value: formatNumber(totalWords),
+        url: navHref("/archives/", loc),
+    },
 ];
 
 // 页脚 Umami 计数：构建期静态数字（site-stats.json）+ 访问时实时追平（scripts/umami-counter.ts）
@@ -37,7 +81,7 @@ const umamiViews =
     <!-- Stats bar — custom crafted, no external images -->
     <!-- role="group"：aria-label 挂在无 role 的 div 上不受支持（axe 记 incomplete，全站 546 页），
          group 是最贴近「一组统计入口」的容器角色，不改变布局与读屏顺序。 -->
-    <div class="footer-stats" role="group" aria-label="站点统计">
+    <div class="footer-stats" role="group" aria-label={t(loc, "footer.statsAriaLabel")}>
         {
             stats.map((stat) => (
                 <a href={stat.url} class="stat-item">
@@ -49,11 +93,11 @@ const umamiViews =
         <span class="stat-divider" aria-hidden="true"></span>
         <a href={rssUrl} class="stat-item stat-item--icon">
             <DynamicIcon name="tabler:rss" />
-            <span class="stat-label">RSS</span>
+            <span class="stat-label">{t(loc, "footer.rss")}</span>
         </a>
         <a href="/sitemap-0.xml" class="stat-item stat-item--icon">
             <DynamicIcon name="tabler:focus-centered" />
-            <span class="stat-label">Sitemap</span>
+            <span class="stat-label">{t(loc, "footer.sitemap")}</span>
         </a>
     </div>
 

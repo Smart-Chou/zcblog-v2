@@ -6,19 +6,21 @@ import Search from "~/components/UI/Search.astro";
 import ToggleTheme from "~/components/Layout/ToggleTheme.astro";
 import LanguageSwitcher from "~/components/Layout/LanguageSwitcher.astro";
 import { search, site, author } from "~/config";
-import { getLocale } from "~/utils/i18n";
-import { getPrimaryNavItems } from "~/utils/nav";
+import { getLocale, t } from "~/utils/i18n";
+import { getPrimaryNavItems, navHref } from "~/utils/nav";
 
 interface Props {
     searchEnable?: boolean;
     locale?: string;
 }
 
-const { searchEnable = search.enable, locale = "zh" } = Astro.props as Props;
+const { searchEnable = search.enable } = Astro.props as Props;
 
 // 页头内联导航（≥1280）：与 Stitch 稿同一组 8 条高频入口；<1280 仍走 Nav 的
 // 下拉菜单，全部 17 条不丢。高亮口径与下拉菜单共用 src/utils/nav.ts。
-const loc = getLocale(locale);
+// 自行从 URL 推语言（404/culture 同款），不依赖调用方传 prop：
+// 避免与 bottom-tabs 卡在 BaseLayout 上撞文件。
+const loc = getLocale(Astro.currentLocale || "zh");
 const primaryNav = getPrimaryNavItems(loc, Astro.url.pathname);
 
 /**
@@ -39,12 +41,12 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 <header id="progress-container" role="banner">
     <div class="nav-shell">
         <div class="header-left">
-            <a class="header-brand" href="/">
+            <a class="header-brand" href={navHref("/", loc)}>
                 <span class="header-brand-title">{site.title}</span>
-                <span class="header-brand-sub">{site.subtitle}</span>
+                <span class="header-brand-sub">{t(loc, "site.subtitle")}</span>
             </a>
 
-            <nav class="header-nav" aria-label={loc === "en" ? "Primary navigation" : "主要导航"}>
+            <nav class="header-nav" aria-label={t(loc, "nav.primaryNavigation")}>
                 <ul class="header-nav-list" role="list">
                     {
                         primaryNav.map(({ href, label, active }) => (
@@ -67,7 +69,7 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
             {
                 searchEnable && (
                     <div class="header-search">
-                        <Search locale={locale} />
+                        <Search locale={loc} />
                     </div>
                 )
             }
