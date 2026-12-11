@@ -48,8 +48,8 @@ async function expectShellLocale(page: Page, locale: "zh" | "en"): Promise<void>
     ).toHaveCount(1);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator(".bottom-tabs__label").first()).toHaveText(
-        isEnglish ? "Essays" : "博客",
+    await expect(page.locator(".bottom-tabs__label")).toHaveText(
+        isEnglish ? ["Blog", "Talks", "Culture", "Albums"] : ["博客", "随笔", "文化", "相册"],
     );
 }
 
