@@ -43,6 +43,7 @@ import doubanJson from "~/data/douban.json";
 import { music, musicMeta } from "~/data/entities/music";
 import { musicArtistCount, musicSpec, musicYearSpan, normalizeCollection } from "~/types/entities";
 import { getLocale, t } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 
 const loc = getLocale(Astro.currentLocale || "zh");
 const isEn = loc === "en";
@@ -159,7 +160,7 @@ const stat = (label: string, value: string): CultureStat => ({ label, value });
 const candidates: Candidate[] = [
     {
         id: "bangumi",
-        href: isEn ? "/en/bangumi/" : "/bangumi/",
+        href: navHref("/bangumi/", loc),
         count: bangumiTotal,
         kicker: isEn ? "BANGUMI · ACCOUNT EXPORT" : "BANGUMI · 账号导出",
         title: isEn ? "Bangumi" : "番剧",
@@ -173,7 +174,7 @@ const candidates: Candidate[] = [
     },
     {
         id: "douban",
-        href: isEn ? "/en/douban/" : "/douban/",
+        href: navHref("/douban/", loc),
         count: doubanTotal,
         kicker: isEn ? "DOUBAN · FETCHED SNAPSHOT" : "DOUBAN · 抓取快照",
         title: isEn ? "Douban" : "豆瓣书影音",
@@ -187,7 +188,7 @@ const candidates: Candidate[] = [
     },
     {
         id: "music",
-        href: isEn ? "/en/music/" : "/music/",
+        href: navHref("/music/", loc),
         count: musicTracks.length,
         kicker: isEn ? "DOUBAN MUSIC · HAND-PICKED" : "DOUBAN MUSIC · 人工挑选",
         title: isEn ? "Playlist" : "歌单",

@@ -25,6 +25,7 @@ import { site } from "~/config";
 import { enrichPost } from "~/utils/get-posts-with-meta";
 import { sortByPubDate, formatDateToYYYYMMDD } from "~/utils";
 import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 import type { CollectionEntry } from "astro:content";
 
 interface Props {
@@ -78,7 +79,7 @@ const tagCounts = getAllTags(allPosts).reduce<Record<string, number>>((acc, tag)
     return acc;
 }, {});
 const tagEntries = Object.entries(tagCounts).sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], loc),
 );
 const totalTags = tagEntries.length;
 const tagReferences = tagEntries.reduce((sum, [, count]) => sum + count, 0);
@@ -172,12 +173,12 @@ const peak = postsWithMeta.reduce<{ label: string; count: number }>(
     { label: "—", count: 0 },
 );
 
-const tagPrefix = isEn ? "/en/tags" : "/tags";
-const allPostsHref = isEn ? "/en/blog/1/" : "/blog/1/";
-const tagsHref = isEn ? "/en/tags/" : "/tags/";
-const archivesHref = isEn ? "/en/archives/" : "/archives/";
-const rssHref = isEn ? "/en/rss.xml" : "/rss.xml";
-const atomHref = isEn ? "/en/atom.xml" : "/atom.xml";
+const tagPrefix = navHref("/tags/", loc).replace(/\/$/, "");
+const allPostsHref = navHref("/blog/1/", loc);
+const tagsHref = navHref("/tags/", loc);
+const archivesHref = navHref("/archives/", loc);
+const rssHref = navHref("/rss.xml", loc);
+const atomHref = navHref("/atom.xml", loc);
 
 const postsData = postsWithMeta.map((post) => ({
     date: post.data.pubDate ? formatDateToYYYYMMDD(new Date(post.data.pubDate)) : "",

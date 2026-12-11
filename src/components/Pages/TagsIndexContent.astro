@@ -19,6 +19,7 @@ import Author from "~/components/UI/Author.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
 import { site } from "~/config";
 import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+import { navHref } from "~/utils/nav";
 
 interface Props {
     locale?: string;
@@ -40,7 +41,7 @@ const tagCounts = allTags.reduce<Record<string, number>>((acc, tag) => {
 
 const sortedTags = Object.entries(tagCounts)
     .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, loc));
 
 const totalTags = sortedTags.length;
 const totalCount = allPosts.length;
@@ -48,10 +49,10 @@ const references = sortedTags.reduce((sum, tag) => sum + tag.count, 0);
 const singleUse = sortedTags.filter((tag) => tag.count === 1).length;
 const topCount = sortedTags[0]?.count ?? 0;
 
-const tagPrefix = isEn ? "/en/tags" : "/tags";
-const allPostsHref = isEn ? "/en/blog/1/" : "/blog/1/";
-const archivesHref = isEn ? "/en/archives/" : "/archives/";
-const tagsHref = isEn ? "/en/tags/" : "/tags/";
+const tagPrefix = navHref("/tags/", loc).replace(/\/$/, "");
+const allPostsHref = navHref("/blog/1/", loc);
+const archivesHref = navHref("/archives/", loc);
+const tagsHref = navHref("/tags/", loc);
 
 /** 权重分级：featured 行 = 前 12 高，长尾里前 36 个中号、其余小号（纯展示，不改排序）。 */
 const viewSwitchLabel = isEn ? "Archives and tags views" : "归档与标签视图";
@@ -150,7 +151,7 @@ const stats = [
                 }
             </ul>
 
-            <ul class="tag-cloud tag-cloud--tail" data-count={totalTags - 12}>
+            <ul class="tag-cloud tag-cloud--tail" data-count={Math.max(totalTags - 12, 0)}>
                 {
                     sortedTags.slice(12).map(({ name, count }, index) => (
                         <li class="tag-cloud__item" data-weight={index < 36 ? 2 : 1}>
