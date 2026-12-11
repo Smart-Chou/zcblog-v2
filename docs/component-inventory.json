@@ -92,8 +92,8 @@
             "doc_url": "/design/atoms/card/",
             "doc_page": "src/pages/design/atoms/card.astro",
             "status": "documented",
-            "usage_count": 10,
-            "usage_tags": 20
+            "usage_count": 9,
+            "usage_tags": 19
         },
         {
             "slug": "icon",
