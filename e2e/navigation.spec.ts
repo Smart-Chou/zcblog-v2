@@ -91,3 +91,34 @@ test("Header 滚动监听只挂一次（F-03）", async ({ page }) => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.locator(".nav-shell")).toHaveClass(/scrolled/);
 });
+
+test("英文页 Header 副标题与桌面导航 aria 走英文（F-01/F-02）", async ({ page }) => {
+    await page.goto("/en/");
+    await expect(page.locator(".header-brand-sub")).toHaveText(
+        "No answers here, just fellow travelers.",
+    );
+    await expect(page.locator(".header-nav")).toHaveAttribute("aria-label", "Primary navigation");
+});
+
+test("英文页 Footer 统计 aria/标签/链接走英文（F-05）", async ({ page }) => {
+    await page.goto("/en/");
+    await expect(page.locator(".footer-stats")).toHaveAttribute("aria-label", "Site statistics");
+    await expect(
+        page.locator(".footer-stats .stat-item:not(.stat-item--icon) .stat-label"),
+    ).toHaveText(["Posts", "Tags", "Words"]);
+
+    const statLinks = page.locator(".footer-stats a.stat-item:not(.stat-item--icon)");
+    await expect(statLinks.nth(0)).toHaveAttribute("href", "/en/archives/");
+    await expect(statLinks.nth(1)).toHaveAttribute("href", "/en/tags/");
+    await expect(statLinks.nth(2)).toHaveAttribute("href", "/en/archives/");
+    await expect(page.locator('.footer-stats a[href="/en/rss.xml"]')).toHaveCount(1);
+});
+
+test("中文页导航 aria 与 Footer 统计标签保持中文（回退回归）", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".header-nav")).toHaveAttribute("aria-label", "主要导航");
+    await expect(page.locator(".footer-stats")).toHaveAttribute("aria-label", "站点统计");
+    await expect(
+        page.locator(".footer-stats .stat-item:not(.stat-item--icon) .stat-label"),
+    ).toHaveText(["文章", "标签", "字数"]);
+});
