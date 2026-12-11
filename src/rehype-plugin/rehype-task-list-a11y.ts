@@ -33,7 +33,7 @@ function readTaskListFallback(locale: "zh" | "en"): string {
 }
 
 const FALLBACK_LABEL = readTaskListFallback("zh");
-const FALLBACK_SCRIPT = `(function(){var l=(document.documentElement.lang||"").toLowerCase();var v=l.indexOf("en")===0?${JSON.stringify(readTaskListFallback("en"))}:${JSON.stringify(FALLBACK_LABEL)};var n=document.querySelectorAll("[data-task-list-fallback]");for(var i=0;i<n.length;i++)n[i].setAttribute("aria-label",v)})();`;
+const FALLBACK_SCRIPT = `(function(){var l=(document.documentElement.lang||"").toLowerCase();var v=l.indexOf("en")===0?${JSON.stringify(readTaskListFallback("en")).replace(/</g, "\\u003c")}:${JSON.stringify(FALLBACK_LABEL).replace(/</g, "\\u003c")};var n=document.querySelectorAll("[data-task-list-fallback]");for(var i=0;i<n.length;i++)n[i].setAttribute("aria-label",v)})();`;
 
 function classNames(node: HastNode): string[] {
     const raw = node.properties?.className;
