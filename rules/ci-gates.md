@@ -19,14 +19,14 @@
 | 6 | `verify-doc-drift.mjs` | 源码 | 4（D1–D4） | PASS `mismatch=0` |
 | 7 | `verify-surface-tokens.mjs` | 源码 | 5（P1–P3 + C1–C2） | PASS `baseline=34/84` |
 | 8 | `verify-entities.mjs` | 源码 | 14（E1–E11） | **14/14 PASS** |
-| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 241 键） |
+| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 258 键） |
 | 10 | `verify-icon-sprite.mjs` | 生成物 | 9（S1–S8） | **9/9 PASS**（引用 58 个） |
 | 11 | `verify-package-boundary.mjs` | 源码 + 包 | 5（W0 + B1–B4） | PASS `packages=3 violations=0` |
 | 12 | `verify-overlay.mjs` | git + 清单 | 8（O0–O7） | **当前红**：`unclassified=2`（`docs/licenses/*` 未登记，先于本文件存在） |
 | 13 | `verify-og.mjs` | dist + 行为探针 | 7（O1–O7） | 5/7：O6/O7 因探针模块加载失败而红 |
 | 14 | `verify-deploy-artifacts.mjs` | dist | 8 组（A0–A7） | PASS `stubs=276/276` |
 | 15 | `verify-m3-exit.mjs` | 装配 + 真实安装 | 5（P1/P2/P3/P7/P10） | 未在本机跑（需 `pnpm`/`git`，单项墙钟 ≤30:00） |
-| 16 | `check-content-contract.py` | 内容（A2b） | 24 个允许键 | PASS（90 篇 0 未知键） |
+| 16 | `check-content-contract.py` | 内容（A2b） | 25 个允许键 | PASS（90 篇 0 未知键） |
 | 17 | `check-legacy-keys.py` | 内容（A2） | 14 个旧键 | PASS（90 篇 0 遗留键） |
 | 18 | `check-relative-assets.py` | 内容（A3） | 1 类判据 | PASS（22/22 可解析） |
 | 19 | `perf-budget.py` | dist | 3 个页面类型 | PASS（765 页 0 超支） |
@@ -98,7 +98,7 @@ I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一�
 
 I1 registry ↔ 词典双向一致 / I2 `astro.config.mjs` 的 i18n 段与 registry 一致 / I3 词典形状（键 ⊆ zh 基准、叶子是字符串、空串只在 zh 也为空时）/ **I4 路由关键键 100% 直译** / I5 任何键在任何语言下都能取到值 / I6 覆盖率 ≥45% 棘轮 / I7 5 个 `[locale]` 模板路由存在且不与静态语言目录撞名 / I8 `I18N_LOCALES` 开关语义 / I9·I10（`VERIFY_I18N_DIST=1`）dist 里 8 语言路由落盘、且产物无原始 key。
 **为什么跑真代码**：它把 `src/utils/i18n.ts` 复制成临时模块后真 import，纯正则扫描会在「改了逻辑但文本一样」时假绿。
-**现状**：10 locale / 241 基准键；zh、en 100%，其余 55.6%。加文案只加 zh+en 不会红，但 I4 的 120 个路由键必须直译。
+**现状**：10 locale / 258 基准键；zh、en 100%，其余 58.5%（151/258）。加文案只加 zh+en 不会红，但 I4 的 137 个路由键必须直译。
 
 ### 3.8 `verify-icon-sprite.mjs` — sprite 与清单漂移（S1–S8）
 
@@ -133,7 +133,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 
 ### 3.12 内容三道（详见 `rules/content-contract.md`）
 
-- `check-content-contract.py`（**A2b 未知键**）：允许键 = `content.config.ts` 的 18 个 schema 键 ∪ `normalize-frontmatter.mjs` 消费的 6 个 = 24；两份清单都从源文件解析，不手抄。退出码 `0` 全认识 / `1` 有未知键（部署必须中断）/ `2` 门禁自身故障（含**空内容目录**）。**必须在 normalize 之前跑**，否则 v1 旧键已被删掉、看不见。<!-- D-0166 · D-0167 · D-0179 -->
+- `check-content-contract.py`（**A2b 未知键**）：允许键 = `content.config.ts` 的 18 个 schema 键 ∪ `normalize-frontmatter.mjs` 消费的 7 个 = 25；两份清单都从源文件解析，不手抄。退出码 `0` 全认识 / `1` 有未知键（部署必须中断）/ `2` 门禁自身故障（含**空内容目录**）。**必须在 normalize 之前跑**，否则 v1 旧键已被删掉、看不见。<!-- D-0166 · D-0167 · D-0179 -->
 - `check-legacy-keys.py`（A2 已知旧键）：`LEGACY` 手抄清单（`mermaid mathjax katex plantuml chart markmap tabs fancybox reveal paid type palette rendering references`），只查有 `pubDate` 的真实文章。退出码 `0`/`1`。它是 A2b 的前身，**对没见过的新字段天生失明**——别把它当契约门禁。
 - `check-relative-assets.py`（A3 相对图）：三种形态（Markdown `![]()`、HTML `<img src>`、frontmatter `image.url`）都查，非 `http(s)://`、非 `/` 开头、非 `#`/`data:` 即命中；`--verify <code-repo>` 解析能否找到文件；`--expect 22` 锁处数。退出码 `0`/`1`。
 
