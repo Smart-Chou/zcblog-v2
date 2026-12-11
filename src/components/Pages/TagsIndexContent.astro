@@ -49,7 +49,9 @@ const references = sortedTags.reduce((sum, tag) => sum + tag.count, 0);
 const singleUse = sortedTags.filter((tag) => tag.count === 1).length;
 const topCount = sortedTags[0]?.count ?? 0;
 
-const tagPrefix = navHref("/tags/", loc).replace(/\/$/, "");
+// 标签详情路由只有 zh/en；`hasLocaleRoute("/tags/")` 只覆盖索引，模板语言没有
+// `[locale]/tags/[tag].astro`。详情链接宁可语言不一致也不送 404，与 nav.ts 一致。
+const tagPrefix = loc === "en" ? "/en/tags" : "/tags";
 const allPostsHref = navHref("/blog/1/", loc);
 const archivesHref = navHref("/archives/", loc);
 const tagsHref = navHref("/tags/", loc);
