@@ -313,6 +313,11 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
         .catch(() => undefined);
     await page.waitForTimeout(300);
 
+    // #back-to-top 是滚动过阈值后才进入可聚焦集合的按钮：先在底部枚举，
+    // 否则 Tab 走到它时它才出现，会变成枚举之外的落点。枚举后回顶再开始 Tab。
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(300);
+
     const expected = await page.evaluate(() => {
         // summary 是浏览器原生 tab stop（<details> 的展开开关），不在 a/button/input 里，
         // 漏掉它会让后面每一步的序号整体错位。
@@ -338,6 +343,8 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
             text: (node.getAttribute("aria-label") ?? node.textContent ?? "").trim().slice(0, 40),
         }));
     });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
     expect(expected.length, "focusable elements").toBeGreaterThan(30);
 
     const visited: string[] = [];
@@ -420,6 +427,62 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
         ),
         contentType: "application/json",
     });
+});
+
+/* ───────────────────────── 5b. 返回顶部（F-27） ───────────────────────── */
+
+test("返回顶部：原生 button、可聚焦、aria-label 来自 i18n", async ({ page }) => {
+    await page.goto(ARTICLE, { waitUntil: "load" });
+    const button = page.locator("#back-to-top");
+    await expect(button).toHaveCount(1);
+
+    // 按钮在阈值之前是 visibility:hidden，先滚到页面深处让它进入可聚焦状态
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(button).toHaveClass(/active/);
+    await expect(button).toBeVisible();
+
+    const meta = await button.evaluate((el) => ({
+        tag: el.tagName,
+        type: el.getAttribute("type"),
+        label: el.getAttribute("aria-label"),
+    }));
+    expect(meta.tag).toBe("BUTTON");
+    expect(meta.type).toBe("button");
+    expect(meta.label).toBe("返回顶部");
+
+    await button.focus();
+    await expect(button).toBeFocused();
+});
+
+test("返回顶部：键盘 Enter / Space 可触发回顶", async ({ page }) => {
+    await page.goto(ARTICLE, { waitUntil: "load" });
+    const button = page.locator("#back-to-top");
+
+    for (const key of ["Enter", "Space"] as const) {
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await expect(button).toHaveClass(/active/);
+        await expect(button).toBeVisible();
+        await button.focus();
+        await expect(button).toBeFocused();
+
+        await page.keyboard.press(key);
+        await expect
+            .poll(() => page.evaluate(() => window.scrollY), {
+                timeout: 8_000,
+                message: `${key} 应触发平滑回顶`,
+            })
+            .toBeLessThan(2);
+    }
+});
+
+test("返回顶部：英文页 aria-label 为英文", async ({ page }) => {
+    // 内容仓目前没有 lang: en 的文章，/en/article/* 为空；英文博客列表同样渲染 BackToTop，
+    // 用 /en/blog/1/ 验证同一组件的路径推语言逻辑。
+    await page.goto("/en/blog/1/", { waitUntil: "load" });
+    const label = (await page.locator("#back-to-top").getAttribute("aria-label")) ?? "";
+    expect(label).toBe("Back to top");
+    expect(label).toMatch(/[A-Za-z]/);
+    expect(label).not.toMatch(/[一-鿿]/);
 });
 
 /* ───────────────────────── 6. reduced-motion ───────────────────────── */

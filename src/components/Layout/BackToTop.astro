@@ -1,17 +1,21 @@
 ---
-import { onPageReady } from "~/utils/page-lifecycle";
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
+import { getLocale, t } from "~/utils/i18n";
 
 interface Props {
     threshold?: number;
 }
 
 const { threshold = 300 } = Astro.props;
+// 只出现在文章页 / 博客列表页（仅 zh / en），按路径推语言即可，不扩调用方白名单。
+// 与 Toc.astro 的既有写法一致；将来加第三语言再由 i18n 批统一传 prop。
+const locale = Astro.url.pathname.startsWith("/en/") ? "en" : "zh";
+const label = t(getLocale(locale), "common.backToTop");
 ---
 
-<div id="back-to-top" data-threshold={threshold}>
+<button id="back-to-top" type="button" data-threshold={threshold} aria-label={label}>
     <DynamicIcon name="mingcute:arrow-up-circle-fill" width="2rem" height="2rem" />
-</div>
+</button>
 
 <script>
     // 首屏不背返回顶部逻辑；首次滚动/指针交互时再加载。

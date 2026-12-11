@@ -500,6 +500,12 @@
 
 /* ---------- 来自 src/components/Layout/BackToTop.astro ---------- */
 #back-to-top {
+    /* div→button：清掉 UA 默认外观，保持原 div 观感（D-0149 视觉 intentional） */
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
     position: fixed;
     bottom: 40px;
     right: 30px;
@@ -512,6 +518,12 @@
         opacity var(--duration-normal) var(--ease-out),
         transform var(--duration-normal) var(--ease-out),
         visibility var(--duration-normal);
+}
+
+#back-to-top:focus-visible {
+    outline: 2px solid var(--color-ring-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-pill);
 }
 
 #back-to-top.active {
