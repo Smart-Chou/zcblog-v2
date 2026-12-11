@@ -117,7 +117,7 @@ const drawerId = "post-toc-drawer";
      */
     import { onPageReady } from "~/utils/page-lifecycle";
 
-    type TocBoot = { load: () => Promise<unknown>; armed: boolean };
+    type TocBoot = { load: () => Promise<unknown>; armed: boolean; loaded: boolean };
     const w = window as unknown as { __tocBoot?: TocBoot };
 
     onPageReady(() => {
@@ -127,14 +127,24 @@ const drawerId = "post-toc-drawer";
         const boot: TocBoot = (w.__tocBoot ??= {
             load: () => import("~/scripts/toc-highlight").then((m) => m.initTocHighlight()),
             armed: false,
+            loaded: false,
         });
 
-        if (boot.armed) return;
+        // e2e 同步点：本页的懒加载决策即将执行完。`armed` 必须**每页**重新置位，
+        // 且放在布局分支之前 —— 它表达的是「本页决策已跑过」，不是「模块已加载」。
         boot.armed = true;
+
+        // `loaded` 才是会话级的「toc-highlight 已 import 过」。模块只 import 一次；
+        // 换页后的 tocbot re-init 由 `toc-highlight.ts` 自己的 onPageReady 负责。
+        const loadOnce = () => {
+            if (boot.loaded) return;
+            boot.loaded = true;
+            void boot.load();
+        };
 
         // 兜底一：没有 IntersectionObserver（老 UA / 部分爬虫）→ 立即加载。
         if (typeof IntersectionObserver !== "function") {
-            void boot.load();
+            loadOnce();
             return;
         }
 
@@ -154,13 +164,14 @@ const drawerId = "post-toc-drawer";
 
         if (!hasLayout()) {
             // 抽屉模式：高亮只有在抽屉打开后才有意义。监听 popover 的 toggle。
+            // 换页会换掉整个抽屉节点，所以**每页**都要重新挂；不能用 loaded 拦这里。
             const drawer = tocRoot.closest<HTMLElement>(".post-toc-drawer");
             if (!drawer) return;
 
             const onToggle = () => {
                 if (!hasLayout()) return;
                 drawer.removeEventListener("toggle", onToggle);
-                ARM_AND_LOAD();
+                armAndLoad();
             };
             drawer.addEventListener("toggle", onToggle);
             // 视口变化（旋转/拖宽）后抽屉可能变成 rail，再试一次
@@ -168,21 +179,25 @@ const drawerId = "post-toc-drawer";
             return;
         }
 
-        ARM_AND_LOAD();
+        armAndLoad();
 
-        function ARM_AND_LOAD() {
+        function armAndLoad() {
+            // 已 import 过：本页无需重复决策（tocbot 已随换页自行 re-init）。
+            // 注意 guard 只能放这里，不能放 `boot.armed` —— 否则「视口外 + 换页」
+            // 会让后续页面永不武装。
+            if (boot.loaded) return;
             const r = tocRoot.getBoundingClientRect();
             const vh = window.innerHeight || document.documentElement.clientHeight;
             // 已经在视口内（含 200px 预取带）→ 直接加载，不必等 IO
             if (r.top < vh + 200 && r.bottom > -200) {
-                void boot.load();
+                loadOnce();
                 return;
             }
             const io = new IntersectionObserver(
                 (entries) => {
                     if (!entries.some((e) => e.isIntersecting)) return;
                     io.disconnect();
-                    void boot.load();
+                    loadOnce();
                 },
                 { rootMargin: "200px" },
             );

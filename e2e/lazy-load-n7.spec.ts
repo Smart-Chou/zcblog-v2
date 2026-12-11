@@ -104,6 +104,71 @@ test.describe("N-7 懒加载", () => {
             .toBeGreaterThan(0);
     });
 
+    test("目录抽屉：换页后仍能加载高亮（F-12）", async ({ page }) => {
+        // F-12 的触发路径不是「先开抽屉再换页」（那样模块已 import，换页后自然能用），
+        // 而是「首屏抽屉一直没打开就换页」：旧代码把 armed 当 loaded 用，新页在布局
+        // 判定前就 return，toggle 再也挂不上，chunk 整会话不再请求。
+        await page.setViewportSize({ width: 756, height: 413 });
+
+        const tocChunks: string[] = [];
+        page.on("request", (r) => {
+            const u = r.url();
+            if (/\/toc-highlight\.[^/]+\.js$/.test(u)) tocChunks.push(u);
+        });
+
+        await page.goto(ARTICLE, { waitUntil: "load" });
+
+        // 首屏抽屉保持关闭：armed 已置位，但模块尚未 import。
+        await page.waitForFunction(
+            () =>
+                (window as unknown as { __tocBoot?: { armed: boolean } }).__tocBoot?.armed === true,
+            undefined,
+            { timeout: 5_000 },
+        );
+        await page.waitForTimeout(250);
+        expect(tocChunks, "首屏抽屉关闭时不该请求 toc-highlight").toHaveLength(0);
+
+        // 记录换页事件。page-lifecycle 的 dispatch 先于本监听器注册，所以计数到 1
+        // 即可确定新页的 Toc 决策已经跑完（armed 是会话级残留值，不能当每页同步点）。
+        await page.evaluate(() => {
+            const state = window as unknown as { __tocPageLoads?: number };
+            state.__tocPageLoads = 0;
+            document.addEventListener("astro:page-load", () => {
+                state.__tocPageLoads = (state.__tocPageLoads ?? 0) + 1;
+            });
+        });
+
+        await page.evaluate(async () => {
+            const swup = (
+                window as unknown as { swup?: { navigate: (url: string) => Promise<void> } }
+            ).swup;
+            if (!swup) throw new Error("swup is unavailable");
+            await swup.navigate("/article/bitwarden/");
+        });
+        await page.waitForURL("**/article/bitwarden/");
+        await page.waitForFunction(
+            () => ((window as unknown as { __tocPageLoads?: number }).__tocPageLoads ?? 0) >= 1,
+            undefined,
+            { timeout: 5_000 },
+        );
+        expect(tocChunks, "换页本身不该请求 toc-highlight").toHaveLength(0);
+
+        // 新抽屉节点：旧代码这里不会再挂 toggle，点击后 chunk 永远不来。
+        await page.locator(".post-toc-trigger").first().click();
+        await expect
+            .poll(() => tocChunks.length, {
+                message: "换页后打开抽屉应请求 toc-highlight chunk",
+                timeout: 5_000,
+            })
+            .toBeGreaterThan(0);
+        await expect
+            .poll(() => page.locator(".toc-link.is-active-link").count(), {
+                message: "换页后打开抽屉应出现 is-active-link 高亮",
+                timeout: 5_000,
+            })
+            .toBeGreaterThan(0);
+    });
+
     test("分享：不滚动也能点开微信弹层（PostShare 保持静态加载）", async ({ page }) => {
         /**
          * 这条**曾经断言的是反面**（「未滚动不发 share chunk，滚到后才可用」），
