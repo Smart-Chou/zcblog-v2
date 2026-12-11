@@ -92,13 +92,22 @@ interface Player {
     copy: Copy;
     /** 标记原文：换页后与新页面比对，语种变了才重贴文案（避免无谓 DOM 写） */
     copyRaw: string;
+    onDocPlay: (event: Event) => void;
+    onDocKeydown: (event: KeyboardEvent) => void;
+    onRadioOpen: () => void;
+    onRadioStation: (event: Event) => void;
+    heightObserver: ResizeObserver | null;
 }
 
 interface PlayerWindow extends Window {
     __sitePlayer?: Player;
+    __sitePlayerDebug?: { listeners: number; observers: number };
 }
 
 const w = window as PlayerWindow;
+
+// `??=`：swup 重跑本模块时沿用同一个对象，计数不会被重置成 0 而让断言假绿。
+const debug = (w.__sitePlayerDebug ??= { listeners: 0, observers: 0 });
 
 const stationById = (id: string | null): Station | null => {
     const byId = id ? radioStations.find((station) => station.id === id) : undefined;
@@ -330,11 +339,16 @@ function build(
         volumeWritable,
         copy,
         copyRaw: loaded.raw,
+        onDocPlay: () => {},
+        onDocKeydown: () => {},
+        onRadioOpen: () => {},
+        onRadioStation: () => {},
+        heightObserver: null,
     };
 }
 
 /** ResizeObserver 写真实高度，避免把 132 / 100 这类算式值硬编码进避让规则。 */
-function trackHeight(player: Player): void {
+function trackHeight(player: Player): ResizeObserver {
     const apply = () => {
         document.body.style.setProperty(
             "--site-player-block-size",
@@ -344,6 +358,8 @@ function trackHeight(player: Player): void {
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(player.root);
+    debug.observers += 1;
+    return observer;
 }
 
 /**
@@ -404,7 +420,7 @@ function mount(): void {
     else document.body.append(player.root);
 
     bind(player);
-    trackHeight(player);
+    player.heightObserver = trackHeight(player);
     render(player);
 }
 
@@ -472,6 +488,17 @@ function dispose(player: Player): void {
     player.audio.pause();
     player.audio.removeAttribute("src");
     player.audio.load();
+    document.removeEventListener("play", player.onDocPlay, true);
+    debug.listeners -= 1;
+    document.removeEventListener("keydown", player.onDocKeydown);
+    debug.listeners -= 1;
+    window.removeEventListener("radio-open", player.onRadioOpen);
+    debug.listeners -= 1;
+    window.removeEventListener("radio-station", player.onRadioStation);
+    debug.listeners -= 1;
+    player.heightObserver?.disconnect();
+    if (player.heightObserver) debug.observers -= 1;
+    player.heightObserver = null;
     player.root.remove();
     document.body.style.removeProperty("--site-player-block-size");
     write(ARMED_KEY, null);
@@ -551,36 +578,38 @@ function bind(player: Player): void {
     // 全站只有一路声音（spec §6.2 第 12 条：不允许与 /music/ 页内播放器同时出声）。
     // 页内播放器（`music-player.ts`）不在本组件控制范围内，所以这里监听**任意**其他
     // 媒体元素的 play 事件（capture，跨 shadow/子树都能收到），自己先停。
-    document.addEventListener(
-        "play",
-        (event) => {
-            const target = event.target;
-            if (!(target instanceof HTMLMediaElement)) return;
-            if (target === audio) return;
-            if (!player.playing) return;
-            audio.pause();
-            announce(player, player.copy.paused);
-        },
-        true,
-    );
+    player.onDocPlay = (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLMediaElement)) return;
+        if (target === audio) return;
+        if (!player.playing) return;
+        audio.pause();
+        announce(player, player.copy.paused);
+    };
+    document.addEventListener("play", player.onDocPlay, true);
+    debug.listeners += 1;
 
-    document.addEventListener("keydown", (event) => {
+    player.onDocKeydown = (event) => {
         if (event.key !== "Escape") return;
         if (player.state !== "expanded") return;
         setState(player, "idle");
         player.toggleButton.focus({ preventScroll: true });
-    });
+    };
+    document.addEventListener("keydown", player.onDocKeydown);
+    debug.listeners += 1;
 
     // `/radio/` 页的显式唤起与选台（页面与播放器解耦，靠事件通信）
-    window.addEventListener("radio-open", () => {
+    player.onRadioOpen = () => {
         setState(player, "expanded");
         if (player.playing) return;
         arm();
         setBusy(player, true);
         void audio.play().catch(() => setError(player));
-    });
+    };
+    window.addEventListener("radio-open", player.onRadioOpen);
+    debug.listeners += 1;
 
-    window.addEventListener("radio-station", (event) => {
+    player.onRadioStation = (event) => {
         const id = (event as CustomEvent<string>).detail;
         const next = radioStations.find((entry) => entry.id === id);
         if (!next || next.id === player.station.id) return;
@@ -598,7 +627,17 @@ function bind(player: Player): void {
         arm();
         setBusy(player, true);
         void audio.play().catch(() => setError(player));
-    });
+    };
+    window.addEventListener("radio-station", player.onRadioStation);
+    debug.listeners += 1;
+}
+
+/** 与 SitePlayerGate.astro:19-28 的 armIfNeeded() 同义。两处必须同步改。 */
+function shouldMount(): boolean {
+    if (radioPersistMode === "always") return true;
+    if (read(ARMED_KEY) === "1") return true;
+    // `/radio/` 页自带唤起按钮：该页必须挂载，否则按钮点了没反应
+    return Boolean(document.querySelector("[data-radio-open]"));
 }
 
 /** 站级单例：脚本被 swup 重跑时，只要 DOM 里已有节点就直接复用。 */
@@ -618,6 +657,7 @@ function boot(): void {
         return;
     }
     if (document.querySelector(".site-player")) return;
+    if (!shouldMount()) return;
     mount();
 }
 

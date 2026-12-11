@@ -395,3 +395,75 @@ test.describe("真·出声（RADIO_LIVE=1 才跑）", () => {
         await expect(page.locator(PLAYER)).toHaveCount(0);
     });
 });
+
+/* ─────────────────── 5. SPA 生命周期（F-101 / F-102） ─────────────────── */
+
+const swupNavigate = async (page: Page, url: string) => {
+    await page.evaluate(async (target) => {
+        const swup = (window as unknown as { swup?: { navigate: (u: string) => Promise<void> } })
+            .swup;
+        if (!swup) throw new Error("swup is unavailable");
+        await swup.navigate(target);
+    }, url);
+    await page.waitForURL(`**${url}`);
+};
+
+test("关闭播放器后连续 astro:page-load 不再重新挂载（F-101）", async ({ page }) => {
+    await page.goto("/radio/");
+    await page.waitForSelector(PLAYER, { state: "attached" });
+    // 借 armed 标记把播放器带到非 /radio/ 页：那里没有 [data-radio-open]，门控不会放行
+    await page.evaluate(() => localStorage.setItem("dogeared-radio-armed", "1"));
+    await swupNavigate(page, "/");
+    await expect(page.locator(PLAYER)).toHaveCount(1);
+
+    await page.locator("[data-player-close]").click();
+    await expect(page.locator(PLAYER)).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("dogeared-radio-armed"))).toBeNull();
+
+    // 连续两次换页事件：修复前 boot() 会 mount()，节点数变 1
+    for (let i = 0; i < 2; i += 1) {
+        await page.evaluate(() => document.dispatchEvent(new Event("astro:page-load")));
+        await expect(page.locator(PLAYER)).toHaveCount(0);
+    }
+});
+
+test("关闭后 document/window 监听与 ResizeObserver 归零，且重挂不叠加（F-102）", async ({
+    page,
+}) => {
+    await page.goto("/radio/");
+    await page.waitForSelector(PLAYER, { state: "attached" });
+    const debug = () =>
+        page.evaluate(
+            () =>
+                (
+                    window as unknown as {
+                        __sitePlayerDebug?: { listeners: number; observers: number };
+                    }
+                ).__sitePlayerDebug,
+        );
+
+    await expect.poll(debug, { timeout: 10_000 }).toEqual({ listeners: 4, observers: 1 });
+
+    // 3 轮「挂载 → 关闭」：每轮结束都必须归零，计数不得累积
+    for (let round = 0; round < 3; round += 1) {
+        await page.locator("[data-player-close]").click();
+        await expect(page.locator(PLAYER)).toHaveCount(0);
+        await expect.poll(debug, { timeout: 10_000 }).toEqual({ listeners: 0, observers: 0 });
+
+        await page.evaluate(() => localStorage.setItem("dogeared-radio-armed", "1"));
+        await page.evaluate(() => document.dispatchEvent(new Event("astro:page-load")));
+        await expect(page.locator(PLAYER)).toHaveCount(1);
+        await expect.poll(debug, { timeout: 10_000 }).toEqual({ listeners: 4, observers: 1 });
+    }
+});
+
+test("/radio/ 页关闭后 SPA 回到 /radio/ 仍能挂载（防过修）", async ({ page }) => {
+    await page.goto("/radio/");
+    await page.waitForSelector(PLAYER, { state: "attached" });
+    await page.locator("[data-player-close]").click();
+    await expect(page.locator(PLAYER)).toHaveCount(0);
+
+    await swupNavigate(page, "/en/radio/");
+    // 该页有 [data-radio-open] → shouldMount() 必须放行，否则播放器的 CTA 变死按钮
+    await expect(page.locator(PLAYER)).toHaveCount(1);
+});
