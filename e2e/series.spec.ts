@@ -111,7 +111,7 @@ test.describe("系列目录 /series/<slug>/", () => {
             nodes.map((node) => ({
                 marker: (node.querySelector(".series-step__marker")?.textContent ?? "").trim(),
                 title: (node.querySelector(".post-card-link")?.getAttribute("aria-label") ?? "")
-                    .replace("Read more: ", "")
+                    .replace(/^(?:Read more|阅读全文): /, "")
                     .trim(),
                 href: node.querySelector(".post-card-link")?.getAttribute("href") ?? "",
             })),
@@ -131,7 +131,7 @@ test.describe("系列目录 /series/<slug>/", () => {
         await expect(page.locator(".series-step__marker")).toHaveText("01");
         await expect(page.locator(".post-card-link")).toHaveAttribute(
             "aria-label",
-            `Read more: ${TITLES.astroNotes}`,
+            `阅读全文: ${TITLES.astroNotes}`,
         );
     });
 });

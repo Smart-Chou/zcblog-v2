@@ -14,6 +14,7 @@ import EmptyState from "~/components/UI/EmptyState.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
 import { site } from "~/config";
 import { enrichPost } from "~/utils/get-posts-with-meta";
+import { articleUrl } from "~/utils/article-url";
 import { t, getLocale, type Locale } from "~/utils/i18n";
 
 interface Props {
@@ -30,9 +31,7 @@ const tag = (Astro.params.tag as string) || "";
 const postsWithMeta = articles.map((post: CollectionEntry<"article">) => enrichPost(post));
 const latestModified = postsWithMeta[0]?.modifiedTime || new Date();
 const tagsHref = isEn ? "/en/tags/" : "/tags/";
-const countLabel = isEn
-    ? `${postsWithMeta.length} ${postsWithMeta.length === 1 ? "post" : "posts"} tagged “${tag}”`
-    : `${postsWithMeta.length} 篇文章标签为 “${tag}”`;
+const countLabel = t(loc, "tags.taggedCount", { count: postsWithMeta.length, tag });
 ---
 
 <BaseLayout
@@ -70,8 +69,8 @@ const countLabel = isEn
                         <TagsPostCard
                             title={post.data.title}
                             description={post.data.description || post.excerpt}
-                            tags={post.data.tags || []}
-                            postUrl={`${isEn ? "/en/article" : "/article"}/${isEn ? (post.slug || post.id).replace(/-en$/, "") : post.slug || post.id}/`}
+                            locale={loc}
+                            postUrl={articleUrl(post)}
                             publishedTime={post.data.pubDate}
                             modifiedTime={post.modifiedTime}
                             wordCount={post.wordCount}

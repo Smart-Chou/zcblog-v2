@@ -15,7 +15,7 @@ import PageHero from "~/components/UI/molecule/PageHero.astro";
 import Link from "~/components/UI/atom/Link.astro";
 import Author from "~/components/UI/Author.astro";
 import { enrichPost } from "~/utils/get-posts-with-meta";
-import { articleSlug } from "~/utils/article-url";
+import { articleSlug, articleUrl } from "~/utils/article-url";
 import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
 
 interface Props {
@@ -25,7 +25,6 @@ interface Props {
 
 const { group, locale = "zh" } = Astro.props;
 const loc: Locale = getLocale(locale);
-const isEn = loc === "en";
 const lang = contentLocaleOf(loc);
 
 const posts = group.posts.map((post) => enrichPost(post));
@@ -55,8 +54,8 @@ const posts = group.posts.map((post) => enrichPost(post));
                         <TagsPostCard
                             title={post.data.title}
                             description={post.data.description || post.excerpt}
-                            tags={post.data.tags || []}
-                            postUrl={`${isEn ? "/en/article" : "/article"}/${articleSlug(post)}/`}
+                            locale={loc}
+                            postUrl={articleUrl(post)}
                             publishedTime={post.data.pubDate}
                             modifiedTime={post.modifiedTime}
                             wordCount={post.wordCount}

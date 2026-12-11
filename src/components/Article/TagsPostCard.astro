@@ -1,6 +1,7 @@
 ---
 import PostCardShell from "~/components/UI/PostCardShell.astro";
 import PostMeta from "~/components/Article/PostMeta.astro";
+import { getLocale, t } from "~/utils/i18n";
 
 interface Props {
     title: string;
@@ -11,7 +12,7 @@ interface Props {
     wordCount: number;
     readTime: string;
     currentSlug: string;
-    tags?: string[];
+    locale?: string;
 }
 
 const {
@@ -23,7 +24,10 @@ const {
     wordCount,
     readTime,
     currentSlug,
+    locale,
 } = Astro.props;
+
+const loc = getLocale(locale ?? Astro.currentLocale ?? "zh");
 ---
 
 <PostCardShell>
@@ -36,5 +40,7 @@ const {
         readTime={readTime}
         currentSlug={currentSlug}
     />
-    <a href={postUrl} class="post-card-link" aria-label={`Read more: ${title}`}>Read More</a>
+    <a href={postUrl} class="post-card-link" aria-label={`${t(loc, "common.readMore")}: ${title}`}>
+        {t(loc, "common.readMore")}
+    </a>
 </PostCardShell>
