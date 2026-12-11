@@ -92,8 +92,8 @@
             "doc_url": "/design/atoms/card/",
             "doc_page": "src/pages/design/atoms/card.astro",
             "status": "documented",
-            "usage_count": 9,
-            "usage_tags": 19
+            "usage_count": 7,
+            "usage_tags": 17
         },
         {
             "slug": "icon",
@@ -270,8 +270,8 @@
             "doc_url": "/design/components/author/",
             "doc_page": null,
             "status": "pending",
-            "usage_count": 12,
-            "usage_tags": 12
+            "usage_count": 10,
+            "usage_tags": 10
         },
         {
             "slug": "badge",
