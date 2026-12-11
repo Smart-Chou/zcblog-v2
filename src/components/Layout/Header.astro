@@ -117,17 +117,21 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 
 <script>
     // 滚动超过阈值时给外壳加一层更实的投影。
-    // View Transitions 会替换 DOM，必须在 handler 内实时 querySelector。
-    // 模块脚本每页只执行一次（swup 只换 #app 内容，模块缓存不会重跑），所以这里
-    // 不存在重复绑定；换页后靠 astro:after-swap 重新取一次状态。
+    // @swup/scripts-plugin 在 reloadScripts:true 下每次换页会重跑 document 上的
+    // <script>（模块作用域随之重置），所以 document 监听必须用 window 标记只绑一次。
+    // 换页后靠 astro:after-swap 重新取一次状态（监听本身不重复挂）。
     const SCROLL_THRESHOLD = 8;
+    const w = window as unknown as { __headerNavBound?: boolean };
     function updateNav() {
         const nav = document.querySelector(".nav-shell");
         if (nav) nav.classList.toggle("scrolled", window.scrollY > SCROLL_THRESHOLD);
     }
     updateNav();
-    document.addEventListener("scroll", updateNav, { passive: true });
-    document.addEventListener("astro:after-swap", updateNav);
+    if (!w.__headerNavBound) {
+        w.__headerNavBound = true;
+        document.addEventListener("scroll", updateNav, { passive: true });
+        document.addEventListener("astro:after-swap", updateNav);
+    }
 </script>
 
 <style>

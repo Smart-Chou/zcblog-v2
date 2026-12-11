@@ -323,28 +323,32 @@ const currentLabel = localeLabelOf(currentLocale);
         if (btn && label) btn.setAttribute("aria-label", `切换语言，当前：${label}`);
     }
 
-    (function () {
-        const btn = document.querySelector<HTMLButtonElement>(".language-switcher-button");
+    const w = window as unknown as { __languageSwitcherBound?: boolean };
 
-        syncLanguageSwitcher();
+    // 每次执行都同步一次当前语言标签（换页后 header 文案要对）
+    syncLanguageSwitcher();
+
+    if (!w.__languageSwitcherBound) {
+        w.__languageSwitcherBound = true;
         document.addEventListener("astro:page-load", syncLanguageSwitcher);
 
-        if (!btn) return;
+        const btn = document.querySelector<HTMLButtonElement>(".language-switcher-button");
+        if (btn) {
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const expanded = btn.getAttribute("aria-expanded") === "true";
+                btn.setAttribute("aria-expanded", String(!expanded));
+            });
 
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const expanded = btn.getAttribute("aria-expanded") === "true";
-            btn.setAttribute("aria-expanded", String(!expanded));
-        });
+            // 点击外部关闭
+            document.addEventListener("click", () => {
+                btn.setAttribute("aria-expanded", "false");
+            });
 
-        // 点击外部关闭
-        document.addEventListener("click", () => {
-            btn.setAttribute("aria-expanded", "false");
-        });
-
-        // SPA 导航后重置
-        document.addEventListener("astro:after-swap", () => {
-            btn.setAttribute("aria-expanded", "false");
-        });
-    })();
+            // SPA 导航后重置
+            document.addEventListener("astro:after-swap", () => {
+                btn.setAttribute("aria-expanded", "false");
+            });
+        }
+    }
 </script>
