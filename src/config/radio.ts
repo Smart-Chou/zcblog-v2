@@ -26,6 +26,8 @@ export interface RadioStation {
     detail: string;
     /** 说明文案（示于 /radio/ 页面）。 */
     note: string;
+    /** 说明文案的英文版本；模板语言没有自己的正文时回退 zh 的 `note`。 */
+    noteEn?: string;
     /** 直播流地址，必须是 https 绝对地址（CSP 白名单同步）。 */
     url: string;
     /** 电台自己的页面，供「官方站点」外链降级。 */
@@ -41,6 +43,7 @@ const ALL_STATIONS: RadioStation[] = [
         name: "Radio Paradise",
         detail: "Human-curated · Main Mix",
         note: "人工策展、无广告，公开的 128 kbps 流本来就是给这类播放器用的。",
+        noteEn: "Human-curated and ad-free; the public 128 kbps stream is meant for players like this one.",
         url: "https://stream.radioparadise.com/mp3-128",
         home: "https://radioparadise.com/music/what-is-playing",
         live: true,

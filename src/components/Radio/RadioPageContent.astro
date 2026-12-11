@@ -14,6 +14,7 @@ import PageHero from "~/components/UI/molecule/PageHero.astro";
 import SectionHead from "~/components/UI/atom/SectionHead.astro";
 import DataState from "~/components/UI/molecule/DataState.astro";
 import { radioStations } from "~/config/radio";
+import { contentLocaleOf, getLocale } from "~/utils/i18n";
 
 export interface Props {
     locale?: string;
@@ -21,7 +22,9 @@ export interface Props {
 
 const { locale = "zh" } = Astro.props;
 const isEn = locale === "en";
+const contentLocale = contentLocaleOf(getLocale(locale));
 const hasStations = radioStations.length > 0;
+const leadStation = radioStations[0];
 
 const copy = isEn
     ? {
@@ -91,10 +94,12 @@ const copy = isEn
                 <div>
                     <p class="radio-page__eyebrow">SIGNAL 01 · ON AIR</p>
                     <h2 class="radio-page__headline" id="radio-signal-title">
-                        {isEn ? "Leave a little room for the radio." : "给电台留一点位置。"}
+                        {contentLocale === "en"
+                            ? "Leave a little room for the radio."
+                            : "给电台留一点位置。"}
                     </h2>
                     <p class="radio-page__copy">
-                        {isEn
+                        {contentLocale === "en"
                             ? "The player is deliberately quiet: one play button, a station name, a volume slider, and a link back to the station's own page. It keeps playing while you read other pages."
                             : "播放器刻意做得很安静：一个播放键、一个电台名、一个音量条，以及回到电台自己页面的链接。你翻到别的页面时它不会停。"}
                     </p>
@@ -133,7 +138,11 @@ const copy = isEn
                             >
                                 <span class="radio-page__station-name">{station.name}</span>
                                 <span class="radio-page__station-meta">{station.detail}</span>
-                                <span class="radio-page__station-note">{station.note}</span>
+                                <span class="radio-page__station-note">
+                                    {contentLocale === "en" && station.noteEn
+                                        ? station.noteEn
+                                        : station.note}
+                                </span>
                                 <span class="radio-page__station-action">
                                     {copy.play} <span aria-hidden="true">↗</span>
                                 </span>
@@ -164,11 +173,7 @@ const copy = isEn
                     <p>{paragraph}</p>
                 ))}
                 <p>
-                    <a
-                        href="https://radioparadise.com/listen/stream-links"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
+                    <a href={leadStation?.home} target="_blank" rel="noopener noreferrer">
                         {copy.streamLinks}
                         <span aria-hidden="true">↗</span>
                     </a>
