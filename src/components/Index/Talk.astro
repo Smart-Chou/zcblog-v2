@@ -33,6 +33,16 @@ const firstTalk = items[0];
                     {t(locale, "common.viewAll")}
                     <Icon name="tabler:chevron-right" size="xs" />
                 </a>
+                <button
+                    id="talk-pause"
+                    type="button"
+                    class="talk-pause"
+                    data-label-pause={t(locale, "home.talkPause")}
+                    data-label-resume={t(locale, "home.talkResume")}
+                    aria-label={t(locale, "home.talkPause")}
+                >
+                    <span class="talk-pause__glyph" aria-hidden="true" />
+                </button>
             </div>
             <div class="talk-card">
                 <div class="talk-wrap">
@@ -54,77 +64,158 @@ const firstTalk = items[0];
 
 <script>
     const DURATION = 6000;
-    let intervalId: ReturnType<typeof setInterval> | null = null;
-    let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-    function initTalk() {
-        const list = document.querySelector(".talk-list") as HTMLElement | null;
-        if (!list) return;
+    type TalkItem = { datetime: string; display: string; url: string; content: string };
+    type TalkState = {
+        list: HTMLElement | null;
+        items: TalkItem[];
+        index: number;
+        intervalId: ReturnType<typeof setInterval> | null;
+        timeoutId: ReturnType<typeof setTimeout> | null;
+        paused: boolean;
+        bound: boolean;
+    };
+    const w = window as unknown as { __talk?: TalkState };
+    const state: TalkState = (w.__talk ??= {
+        list: null,
+        items: [],
+        index: 0,
+        intervalId: null,
+        timeoutId: null,
+        paused: false,
+        bound: false,
+    });
 
-        destroyTalk();
-
-        let items: Array<{ datetime: string; display: string; url: string; content: string }> = [];
-        try {
-            items = JSON.parse(list.dataset.items || "[]");
-        } catch {
-            items = [];
+    /**
+     * 暂停只停 interval，**不要**清在途的 timeoutId。
+     * tick 会先把列表置 opacity:0，250ms 后才 render + 复原；若在这 250ms 内把
+     * timeout 一并清掉，列表就永久停在不可见的空白态（Reviewer 发现，v2 修正）。
+     */
+    function stopRotation() {
+        if (state.intervalId != null) {
+            clearInterval(state.intervalId);
+            state.intervalId = null;
         }
-        if (!items.length) return;
+    }
 
-        let index = 0;
-
-        function render() {
-            const item = items[index];
-            // 用 DOM API 替代 innerHTML，防止 XSS
-            const li = document.createElement("li");
-            li.className = "item";
-
-            const span = document.createElement("span");
-            span.className = "datetime";
-            span.title = item.datetime;
-            span.textContent = item.display;
-
-            const a = document.createElement("a");
-            a.href = item.url;
-            a.textContent = item.content;
-
-            li.appendChild(span);
-            li.appendChild(a);
-
-            list!.replaceChildren(li);
-        }
-
+    /** 在途淡出落地：换内容 + 复原透明度/位移，与 timeout 回调共用。 */
+    function settleFade() {
+        const list = state.list;
         render();
+        if (list) {
+            list.style.opacity = "1";
+            list.style.transform = "translateY(0)";
+        }
+    }
 
-        // 减弱动效：只显示最新一条，不做 6s 轮换（位移 0）
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    /** 换页 / 重建前彻底清空：在途淡出先落地再清，否则列表留在不可见状态。 */
+    function clearTimers() {
+        stopRotation();
+        if (state.timeoutId != null) {
+            clearTimeout(state.timeoutId);
+            state.timeoutId = null;
+            settleFade();
+        }
+    }
 
-        intervalId = setInterval(() => {
-            index = (index + 1) % items.length;
-            list!.style.opacity = "0";
-            list!.style.transform = "translateY(-8px)";
-            timeoutId = setTimeout(() => {
-                render();
-                list!.style.opacity = "1";
-                list!.style.transform = "translateY(0)";
+    function render() {
+        const list = state.list;
+        const item = state.items[state.index];
+        if (!list || !item) return;
+        const li = document.createElement("li");
+        li.className = "item";
+        const span = document.createElement("span");
+        span.className = "datetime";
+        span.title = item.datetime;
+        span.textContent = item.display;
+        const a = document.createElement("a");
+        a.href = item.url;
+        a.textContent = item.content;
+        li.appendChild(span);
+        li.appendChild(a);
+        list.replaceChildren(li);
+    }
+
+    function start() {
+        if (state.paused || state.intervalId != null || state.items.length === 0) return;
+        state.intervalId = setInterval(() => {
+            const list = state.list;
+            if (!list) return;
+            state.index = (state.index + 1) % state.items.length;
+            list.style.opacity = "0";
+            list.style.transform = "translateY(-8px)";
+            state.timeoutId = setTimeout(() => {
+                state.timeoutId = null;
+                settleFade();
             }, 250);
         }, DURATION);
     }
 
-    function destroyTalk() {
-        if (intervalId != null) {
-            clearInterval(intervalId);
-            intervalId = null;
+    function initTalk() {
+        const list = document.querySelector(".talk-list") as HTMLElement | null;
+        clearTimers();
+        state.list = list;
+        state.index = 0;
+        if (!list) return;
+
+        try {
+            state.items = JSON.parse(list.dataset.items || "[]");
+        } catch {
+            state.items = [];
         }
-        if (timeoutId != null) {
-            clearTimeout(timeoutId);
-            timeoutId = null;
+        if (state.items.length === 0) return;
+
+        render();
+
+        // 减弱动效：只显示最新一条，不启动轮换（按钮仍渲染，但点了也无变化）
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        start();
+
+        const btn = document.querySelector<HTMLButtonElement>("#talk-pause");
+        if (!btn) return;
+
+        const sync = () => {
+            btn.setAttribute(
+                "aria-label",
+                state.paused ? btn.dataset.labelResume! : btn.dataset.labelPause!,
+            );
+            btn.classList.toggle("is-paused", state.paused);
+        };
+        sync();
+
+        // 按钮节点随 <main> 每次换页重建 → 每次 initTalk 绑一次即可；
+        // dataset 标记只防「同一节点被重复 init」这一极端情形。
+        if (btn.dataset.bound !== "1") {
+            btn.dataset.bound = "1";
+            btn.addEventListener("click", () => {
+                state.paused = !state.paused;
+                // 暂停只停 interval，在途淡出让它落地（见 stopRotation 注释）
+                if (state.paused) stopRotation();
+                else start();
+                sync();
+            });
+            // hover / focus 软暂停：只停表，不改 paused，移开即恢复
+            const softPause = () => {
+                if (!state.paused) stopRotation();
+            };
+            const softResume = () => {
+                if (!state.paused) start();
+            };
+            const wrap = list.closest(".talk-card") ?? list;
+            wrap.addEventListener("mouseenter", softPause);
+            wrap.addEventListener("mouseleave", softResume);
+            wrap.addEventListener("focusin", softPause);
+            wrap.addEventListener("focusout", softResume);
         }
     }
 
-    document.addEventListener("astro:before-swap", destroyTalk);
-    document.addEventListener("astro:page-load", initTalk);
-
-    // initial call (fires before astro:page-load on first visit)
+    // document 监听只挂一次；由于全部状态在 window.__talk，用哪个模块实例的
+    // initTalk 都一样（都读写同一份 state），不会出现旧闭包错位。
+    if (!state.bound) {
+        state.bound = true;
+        document.addEventListener("astro:before-swap", clearTimers);
+        document.addEventListener("astro:page-load", initTalk);
+    }
     initTalk();
 </script>

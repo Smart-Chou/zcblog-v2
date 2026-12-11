@@ -123,7 +123,9 @@
         "popularTitle": "近期熱門",
         "photosTitle": "近期光影",
         "moviesTitle": "近期觀影",
-        "booksTitle": "近期閱讀"
+        "booksTitle": "近期閱讀",
+        "talkPause": "暫停輪播",
+        "talkResume": "繼續輪播"
     },
     "douban": {
         "title": "豆瓣",

@@ -144,3 +144,84 @@ test("键盘 Tab 可到达主题切换和语言切换", async ({ page }) => {
     // 至少能找到其中一个
     expect(foundTheme || foundLang).toBe(true);
 });
+
+// ── Talk 暂停 / 恢复（本卡新增） ──
+
+test("Talk 暂停按钮存在、可访问且可聚焦", async ({ page }) => {
+    await page.goto("/");
+
+    const btn = page.locator("#talk-pause");
+    await expect(btn).toBeVisible();
+    expect(await btn.evaluate((el) => el.tagName)).toBe("BUTTON");
+    await expect(btn).toHaveAttribute("aria-label", /.+/);
+    await btn.focus();
+    await expect(btn).toBeFocused();
+});
+
+test("点击暂停后 Talk 不再切换，再次点击恢复", async ({ page }) => {
+    await page.goto("/");
+
+    const link = page.locator(".talk-list a");
+    const btn = page.locator("#talk-pause");
+    const initialHref = await link.getAttribute("href");
+
+    await btn.click();
+    await expect(btn).toHaveClass(/is-paused/);
+    await expect(btn).toHaveAttribute("aria-label", (await btn.getAttribute("data-label-resume"))!);
+
+    await page.waitForTimeout(7000);
+    expect(await link.getAttribute("href")).toBe(initialHref);
+
+    await btn.click();
+    await expect(btn).not.toHaveClass(/is-paused/);
+    await expect(btn).toHaveAttribute("aria-label", (await btn.getAttribute("data-label-pause"))!);
+    await expect
+        .poll(async () => link.getAttribute("href"), { timeout: 9000 })
+        .not.toBe(initialHref);
+});
+
+test("hover Talk 卡片软暂停，移开后恢复", async ({ page }) => {
+    await page.goto("/");
+
+    const link = page.locator(".talk-list a");
+    const btn = page.locator("#talk-pause");
+    const initialHref = await link.getAttribute("href");
+
+    await page.locator(".talk-card").hover();
+    await page.waitForTimeout(7000);
+    expect(await link.getAttribute("href")).toBe(initialHref);
+    await expect(btn).not.toHaveClass(/is-paused/);
+
+    await page.mouse.move(0, 0);
+    await expect
+        .poll(async () => link.getAttribute("href"), { timeout: 9000 })
+        .not.toBe(initialHref);
+});
+
+test("淡出窗口内暂停不会把轮播留在空白态", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/");
+    // 第 1 个 tick 先把 inline opacity 置 0，250ms 后才换内容并复原。
+    // clock.install() 不会暂停时间，必须检出淡出开始后立刻 pauseAt 冻结，
+    // 否则 250ms 超时会照常落地，插入不进淡出窗口。
+    await page.waitForFunction(
+        () => document.querySelector<HTMLElement>(".talk-list")?.style.opacity === "0",
+        undefined,
+        { timeout: 8000, polling: 10 },
+    );
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 50);
+    await expect(page.locator(".talk-list")).toHaveCSS("opacity", "0");
+    await page.locator("#talk-pause").click(); // 此刻暂停，在途淡出必须仍能落地
+    await page.clock.runFor(300);
+    await expect(page.locator(".talk-list")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".talk-list")).toBeVisible();
+});
+
+test("英文首页 Talk 暂停按钮使用英文标签", async ({ page }) => {
+    await page.goto("/en/");
+
+    const label = (await page.locator("#talk-pause").getAttribute("aria-label")) ?? "";
+    expect(label).toMatch(/[A-Za-z]/);
+    expect(label).not.toMatch(/[\u3400-\u9fff]/);
+});

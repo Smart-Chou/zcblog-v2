@@ -123,7 +123,9 @@
         "popularTitle": "Tendencias",
         "photosTitle": "Fotos recientes",
         "moviesTitle": "Películas recientes",
-        "booksTitle": "Libros recientes"
+        "booksTitle": "Libros recientes",
+        "talkPause": "Pausar el carrusel",
+        "talkResume": "Reanudar el carrusel"
     },
     "douban": {
         "title": "Douban",

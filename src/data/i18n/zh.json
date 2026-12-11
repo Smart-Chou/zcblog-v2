@@ -242,7 +242,9 @@
         "popularTitle": "近期热门",
         "photosTitle": "近期光影",
         "moviesTitle": "近期观影",
-        "booksTitle": "近期阅读"
+        "booksTitle": "近期阅读",
+        "talkPause": "暂停轮播",
+        "talkResume": "继续轮播"
     },
     "douban": {
         "title": "豆瓣",

@@ -285,7 +285,9 @@
         "popularTitle": "Trending",
         "photosTitle": "Recent Photos",
         "moviesTitle": "Recent Movies",
-        "booksTitle": "Recent Books"
+        "booksTitle": "Recent Books",
+        "talkPause": "Pause carousel",
+        "talkResume": "Resume carousel"
     },
     "douban": {
         "title": "Douban",

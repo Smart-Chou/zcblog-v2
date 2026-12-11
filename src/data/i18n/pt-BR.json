@@ -123,7 +123,9 @@
         "popularTitle": "Em alta",
         "photosTitle": "Fotos recentes",
         "moviesTitle": "Filmes recentes",
-        "booksTitle": "Livros recentes"
+        "booksTitle": "Livros recentes",
+        "talkPause": "Pausar o carrossel",
+        "talkResume": "Retomar o carrossel"
     },
     "douban": {
         "title": "Douban",

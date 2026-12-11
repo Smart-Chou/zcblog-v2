@@ -123,7 +123,9 @@
         "popularTitle": "Im Trend",
         "photosTitle": "Neueste Fotos",
         "moviesTitle": "Neueste Filme",
-        "booksTitle": "Neueste Bücher"
+        "booksTitle": "Neueste Bücher",
+        "talkPause": "Karussell pausieren",
+        "talkResume": "Karussell fortsetzen"
     },
     "douban": {
         "title": "Douban",

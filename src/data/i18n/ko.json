@@ -123,7 +123,9 @@
         "popularTitle": "최근 인기",
         "photosTitle": "최근 사진",
         "moviesTitle": "최근 본 작품",
-        "booksTitle": "최근 읽은 책"
+        "booksTitle": "최근 읽은 책",
+        "talkPause": "캐러셀 일시정지",
+        "talkResume": "캐러셀 재개"
     },
     "douban": {
         "title": "Douban",

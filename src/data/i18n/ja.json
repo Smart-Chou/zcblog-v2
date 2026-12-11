@@ -123,7 +123,9 @@
         "popularTitle": "最近の人気記事",
         "photosTitle": "最近の写真",
         "moviesTitle": "最近観た作品",
-        "booksTitle": "最近読んだ本"
+        "booksTitle": "最近読んだ本",
+        "talkPause": "カルーセルを一時停止",
+        "talkResume": "カルーセルを再開"
     },
     "douban": {
         "title": "Douban",
