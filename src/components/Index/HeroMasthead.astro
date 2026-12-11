@@ -1,19 +1,22 @@
 ---
 import { site } from "~/config";
+import { getLocale, t } from "~/utils/i18n";
 
 interface Props {
     subtitle: string;
     totalArticles: number;
     tagsCount: number;
     /** 当前语言的总字数；只在移动端三宫格里出现（桌面稿仍是两项指标） */
-    totalWords: number;
+    totalWords?: number;
 }
 
-const { subtitle, totalArticles, tagsCount, totalWords } = Astro.props;
+const { subtitle, totalArticles, tagsCount, totalWords = 0 } = Astro.props;
+const loc = getLocale(Astro.currentLocale || "zh");
 
 /** 与页脚统计同一口径的紧凑数字（134.4k / 1.2m） */
 const formatCompact = (value: number): string => {
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}m`;
+    // 999950~999999 按 k 展示会四舍五入成 "1000.0k"，提前落到 m 分支
+    if (value >= 999_950) return `${(value / 1_000_000).toFixed(1)}m`;
     if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
     return String(value);
 };
@@ -43,15 +46,15 @@ const [titleAccent, titleRest] = hasPossessive ? site.title.split("'s ") : [site
     <div class="hero-stats">
         <div class="hero-stat">
             <span class="hero-stat-value">{totalArticles}</span>
-            Articles
+            {t(loc, "home.articlesLabel")}
         </div>
         <div class="hero-stat">
             <span class="hero-stat-value">{tagsCount}+</span>
-            Tags
+            {t(loc, "home.tagsLabel")}
         </div>
         <div class="hero-stat hero-stat--words">
             <span class="hero-stat-value">{formatCompact(totalWords)}</span>
-            Words
+            {t(loc, "home.wordsLabel")}
         </div>
     </div>
 </header>

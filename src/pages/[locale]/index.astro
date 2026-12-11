@@ -16,6 +16,7 @@ import BaseLayout from "~/layouts/BaseLayout.astro";
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/home.css";
 import { getCollection } from "astro:content";
+import getReadingTime from "reading-time";
 import HeroMasthead from "~/components/Index/HeroMasthead.astro";
 import Talk from "~/components/Index/Talk.astro";
 import Posts from "~/components/Index/Posts.astro";
@@ -83,6 +84,10 @@ const latestModified =
 const recentPosts = sortedArticles.slice(0, 5);
 const totalArticles = allArticles.length;
 const tagsCount = new Set(getAllTags(allArticles).map(normalizeTag)).size;
+const totalWords = allArticles.reduce(
+    (sum, post) => sum + getReadingTime(post.body || "").words,
+    0,
+);
 
 /** 豆瓣没有该语言页面 → 回中文路由（只有 5 个模板路由，不造死链） */
 const doubanUrl = hasLocaleRoute("/douban/") ? getLocalePath(loc, "/douban/") : "/douban/";
@@ -106,6 +111,7 @@ const doubanUrl = hasLocaleRoute("/douban/") ? getLocalePath(loc, "/douban/") : 
                     subtitle={t(loc, "site.subtitle")}
                     totalArticles={totalArticles}
                     tagsCount={tagsCount}
+                    totalWords={totalWords}
                 />
 
                 <div class="home-hero__author">
