@@ -302,6 +302,8 @@ const hintClose = isEn ? "close" : "关闭";
     // View Transition 的 DOM morphing 会破坏 Pagefind 内部创建的 <dialog> 元素。
     // 导航后完全销毁旧实例并创建新实例，确保 clean state。
     document.addEventListener("astro:after-swap", () => {
+        // 换页期间不要再把焦点抢回新页面：清空上一页遗留的待转移焦点
+        searchA11yWindow.__searchA11y!.pendingFocusFallback = null;
         const oldTrigger = document.querySelector("pagefind-modal-trigger");
         const oldModal = document.querySelector("pagefind-modal");
         if (!oldTrigger || !oldModal) return;
