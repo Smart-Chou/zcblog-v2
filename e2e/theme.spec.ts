@@ -45,3 +45,57 @@ test("英文页面主题切换正常", async ({ page }) => {
     await btn.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", /dark|light/);
 });
+
+test("系统主题变化只应用不落盘，且之后仍跟随系统（F-30）", async ({ page }) => {
+    const stored = () => page.evaluate(() => localStorage.getItem("preferredTheme"));
+
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await page.evaluate(() => localStorage.removeItem("preferredTheme"));
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    expect(await stored()).toBeNull();
+
+    // ① 系统切深色：主题跟随，但不得写入偏好
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await stored(), "系统变化不得固化为显式选择").toBeNull();
+
+    // ② 再切回浅色仍要跟随（修复前这一步停在 dark）
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    expect(await stored()).toBeNull();
+
+    // ③ 用户显式点击后，系统变化不再覆盖
+    await page.locator("#theme-btn").click();
+    expect(await stored(), "用户显式切换必须落盘").not.toBeNull();
+
+    // ④ 显式选择后，系统变化不得覆盖（防「守卫被删」仍绿）
+    const chosen = await stored();
+    expect(chosen).not.toBeNull();
+    const installChangeWaiter = () =>
+        page.evaluate(() => {
+            (window as unknown as { __themeChangeSeen: Promise<void> }).__themeChangeSeen =
+                new Promise<void>((resolve) => {
+                    matchMedia("(prefers-color-scheme: dark)").addEventListener(
+                        "change",
+                        () => resolve(),
+                        { once: true },
+                    );
+                });
+        });
+    const waitForChange = () =>
+        page.evaluate(
+            () => (window as unknown as { __themeChangeSeen: Promise<void> }).__themeChangeSeen,
+        );
+    // 当前系统已是 light；先切到显式选择同侧，保证下一行一定产生 matchMedia change
+    await installChangeWaiter();
+    await page.emulateMedia({ colorScheme: chosen === "dark" ? "dark" : "light" });
+    await waitForChange();
+    // change 事件是异步派发的；等最终事件真正送达后再断言
+    await installChangeWaiter();
+    await page.emulateMedia({ colorScheme: chosen === "dark" ? "light" : "dark" });
+    await waitForChange();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", chosen!);
+    expect(await stored()).toBe(chosen);
+});

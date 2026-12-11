@@ -40,7 +40,7 @@ const loc = getLocale(Astro.currentLocale || "zh");
 
         let themeTransitionTimer = null;
 
-        const setTheme = (theme) => {
+        const setTheme = (theme, { persist = true } = {}) => {
             const root = document.documentElement;
 
             // 启用主题过渡，滚动时不触发
@@ -55,12 +55,14 @@ const loc = getLocale(Astro.currentLocale || "zh");
                 root.setAttribute("data-theme", "light");
             }
 
-            try {
-                if (typeof localStorage !== "undefined") {
-                    localStorage.setItem(STORAGE_KEY, theme);
+            if (persist) {
+                try {
+                    if (typeof localStorage !== "undefined") {
+                        localStorage.setItem(STORAGE_KEY, theme);
+                    }
+                } catch (e) {
+                    // localStorage 不可用时静默失败，主题切换仍生效
                 }
-            } catch (e) {
-                // localStorage 不可用时静默失败，主题切换仍生效
             }
 
             updateButton(theme);
@@ -132,9 +134,8 @@ const loc = getLocale(Astro.currentLocale || "zh");
         // 使用 window 属性跨页面持久化，防止 View Transitions 导致重复注册监听器
         if (!window.__themeInitialized) {
             window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-                if (!getStoredTheme()) {
-                    setTheme(e.matches ? "dark" : "light");
-                }
+                if (getStoredTheme()) return; // 已显式选择：系统变化不干扰
+                setTheme(e.matches ? "dark" : "light", { persist: false });
             });
             window.__themeInitialized = true;
         }

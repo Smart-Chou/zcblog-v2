@@ -30,23 +30,28 @@
 
     async function renderMermaid() {
         const allNodes = Array.from(document.querySelectorAll<HTMLElement>("pre.mermaid")).filter(
-            (el) => !el.querySelector("svg"),
+            (el) => !el.querySelector("svg") && !el.dataset.mermaidPending,
         );
         if (allNodes.length === 0) return; // 没有图表的页面，绝不下载 3.3MB
 
+        for (const el of allNodes) el.dataset.mermaidPending = "1";
         try {
             const m = await loadMermaid();
-            if (!m) return;
+            if (!m) {
+                for (const el of allNodes) delete el.dataset.mermaidPending;
+                return;
+            }
             if (!m.__zcInited) {
                 m.initialize({ startOnLoad: false });
                 m.__zcInited = true;
             }
-            m.run({ nodes: allNodes });
+            await m.run({ nodes: allNodes });
+            for (const el of allNodes) delete el.dataset.mermaidPending;
         } catch (error) {
+            for (const el of allNodes) delete el.dataset.mermaidPending;
             console.error("[mermaid] 渲染失败:", error);
         }
     }
 
-    renderMermaid();
     onPageReady(renderMermaid);
 </script>
