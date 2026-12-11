@@ -293,22 +293,23 @@ jobs:
             # preview 由上面 step 的 fixture 构建产出，这里**不再起第二个** ——
             # 复用同一个 4321 preview，零额外构建成本。
             #
-            # 15 passed / 1 skipped 是硬断言，不是退出码：`RADIO_LIVE` 默认关闭（真出声
+            # 16 passed / 1 skipped 是硬断言，不是退出码：`RADIO_LIVE` 默认关闭（真出声
             # 要连外部广播流，CI 不确定），那条用例被 skip 时 Playwright 仍返回 0。
-            # 所以既断言 15 passed，也断言 skipped=1 —— 哪天 skip 被误删成实跑（或反过来
+            # 所以既断言 16 passed，也断言 skipped=1 —— 哪天 skip 被误删成实跑（或反过来
             # 全绿但一条没跑），条数会立刻对不上。
             #
-            # 注意：15 这个数字随 spec 增长（t_5b6b853d 加两条 locale 断言 11→13；
-            # site-player 卡新增 SPA 直达挂载 + 冷启动音量两条 → 13→15）。
+            # 注意：16 这个数字随 spec 增长（t_5b6b853d 加两条 locale 断言 11→13；
+            # site-player 卡新增 SPA 直达挂载 + 冷启动音量两条 → 13→15；
+            # site-player-live-region 新增「播报节点在无障碍树内」一条 → 15→16）。
             # 加断言是好事，但必须同步改这里，否则门禁红在「条数不对」而不是真实回归上。
-            - name: Player e2e · pages-radio 15 (pass 1/2)
+            - name: Player e2e · pages-radio 16 (pass 1/2)
               shell: bash
               run: |
                   set -o pipefail
                   pnpm exec playwright test e2e/pages-radio.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/pages-radio-1.log"
-                  if ! grep -qE "^ +15 passed" "$RUNNER_TEMP/pages-radio-1.log"; then
-                    echo "::error::pages-radio 用例数不是 15（RADIO_LIVE 默认关闭时必须是 15 passed / 1 skipped）"
+                  if ! grep -qE "^ +16 passed" "$RUNNER_TEMP/pages-radio-1.log"; then
+                    echo "::error::pages-radio 用例数不是 16（RADIO_LIVE 默认关闭时必须是 16 passed / 1 skipped）"
                     tail -40 "$RUNNER_TEMP/pages-radio-1.log"
                     exit 1
                   fi
@@ -318,13 +319,13 @@ jobs:
                     exit 1
                   fi
 
-            - name: Player e2e · pages-radio 15 (pass 2/2 · stability)
+            - name: Player e2e · pages-radio 16 (pass 2/2 · stability)
               shell: bash
               run: |
                   set -o pipefail
                   pnpm exec playwright test e2e/pages-radio.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/pages-radio-2.log"
-                  if ! grep -qE "^ +15 passed" "$RUNNER_TEMP/pages-radio-2.log"; then
+                  if ! grep -qE "^ +16 passed" "$RUNNER_TEMP/pages-radio-2.log"; then
                     echo "::error::pages-radio 第二遍未全绿（不稳定）"
                     tail -40 "$RUNNER_TEMP/pages-radio-2.log"
                     exit 1
