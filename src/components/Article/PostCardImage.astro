@@ -1,4 +1,9 @@
 ---
+/**
+ * 远程/CDN 封面由 getDisplayImageUrl() 直接返回 URL，不经过 sharp；因此
+ * <Image> 的 format/quality 只对本地图生效。astro.config.mjs 的 image.domains
+ * 仅放行 GitHub 头像，本组件不扩大远程转换范围。
+ */
 import { Image } from "astro:assets";
 import { getRandomImageUrl, hasImageService, getDisplayImageUrl } from "~/utils";
 import { imageService } from "~/config";

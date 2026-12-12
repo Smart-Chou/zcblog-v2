@@ -30,11 +30,6 @@ export function spriteHref(iconName: string): string {
     return `${spriteDocUrl}#${spriteId(iconName)}`;
 }
 
-/** 这个图标名是否在闭集里（决定渲染图标还是 `?` 兜底） */
-export function hasIcon(iconName: string): boolean {
-    return Object.prototype.hasOwnProperty.call(ICON_VIEWBOXES, iconName);
-}
-
 export interface IconMarkupOptions {
     class?: string;
     width?: number | string;
