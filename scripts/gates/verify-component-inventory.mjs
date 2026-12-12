@@ -13,7 +13,7 @@
  *      doc_url = /design/atoms/<slug>/ 且页面存在
  *   I3 legacy UI：src/components/UI/*.astro 的每个文件都在清单里（25 个 ui + 1 个 layout 壳），
  *      ui 记录必须有 slug/file/layer/usage_count/doc_url/status，doc_url = /design/components/<slug>/；
- *      src/components/Content/*.astro 同样必须 100% 登记（目录为空时通过）
+ *      src/components/Content/ 必须为空（目录缺失或为空时通过）
  *   I4 page-organism：src/components/Pages/*.astro 10 个全部登记（status=debt，不写文档）
  *   I5 slug：全局唯一；与 atom 同名的 legacy UI 必须加 `ui-` 前缀（ui-button / ui-card）
  *   I6 counts：清单自报的计数 = 门禁冻结的分母 = 源码实测
@@ -73,7 +73,7 @@ const LEGACY_UI_SLUG_PREFIX = "ui-";
  * 两者都是**运行时装配壳**而不是视觉组件，故 status=pending、无 atom 归属。
  */
 /**
- * dead-code-inventory（2026-12-12）：删除 0 引用的 `Pages/AlbumsContent.astro`，
+ * dead-code-inventory（2026-12-12，D-0250）：删除 0 引用的 `Pages/AlbumsContent.astro`，
  * page-organism 11 → 10、total 52 → 51。同卡删除的 `Content/TableOfContents.astro`
  * 从未进入扫描面与分母，不影响计数。
  */
@@ -96,7 +96,7 @@ const LAYOUT_SHELLS = {
  *
  * 与 `layer` 的区别：`layer` 是 P9 的冻结分母桶（atom/molecule/ui/layout/page-organism），
  * `design_layer` 回答「它应该属于哪一层」，供补规格与换 token 排序。
- * 已文档化的 15 个 atom/molecule 直接取 `data.layer`，不进本表；其余 38 个必须在这里
+ * 已文档化的 15 个 atom/molecule 直接取 `data.layer`，不进本表；其余 36 个必须在这里
  * 显式归层，新增 `UI/*.astro` 或 `Pages/*.astro` 时漏写 I8 即红。
  */
 const DESIGN_LAYERS = {
@@ -538,20 +538,16 @@ for (const component of registeredUi.filter((entry) => entry.layer === "layout")
         uiProblems.push(`${component.file}: layout 不写文档，doc_url 必须为 null`);
 }
 const contentFiles = astroFilesIn(CONTENT_DIR_REL);
-const allRegisteredFiles = new Set(components.map((component) => component.file));
 for (const file of contentFiles) {
-    if (!allRegisteredFiles.has(file))
-        uiProblems.push(`未登记的 Content 文件：${file}（新增组件必须进清单，P9 分母同步）`);
-}
-for (const component of components) {
-    if (component.file.startsWith(`${CONTENT_DIR_REL}/`) && !contentFiles.includes(component.file))
-        uiProblems.push(`清单里的文件已不存在：${component.file}`);
+    uiProblems.push(
+        `src/components/Content/ 已停止接收组件：${file}（改放 src/components/UI/ 或 Pages/，并同步 P9 分母）`,
+    );
 }
 const uiCount = registeredUi.filter((entry) => entry.layer === "ui").length;
 const layoutCount = registeredUi.filter((entry) => entry.layer === "layout").length;
 addCheck(
     "I3",
-    `legacy UI ${FROZEN_COUNTS.ui} 条 + layout 壳 1 条，UI/ + Content/ 文件 100% 登记`,
+    `legacy UI ${FROZEN_COUNTS.ui} 条 + layout 壳 1 条，UI/ 文件 100% 登记，Content/ 必须为空`,
     uiProblems.length === 0 &&
         uiCount === FROZEN_COUNTS.ui &&
         layoutCount === 1 &&
@@ -711,9 +707,11 @@ for (const component of generated.components) {
     // 暂时未接线的壳必须显式写进白名单；0 引用且不在白名单里一律判红。
     if (component.layer === "page-organism" && PENDING_PAGE_ORGANISMS.has(component.slug)) continue;
     if (component.usage_count === 0 && component.status !== "dead") {
-        usageProblems.push(
-            `${component.slug}: 0 引用（${component.file}）——删掉或把 status 标成 dead 再登记`,
-        );
+        const fix =
+            component.layer === "page-organism"
+                ? "删掉，或加进 PENDING_PAGE_ORGANISMS 白名单"
+                : "删掉或把 status 标成 dead 再登记";
+        usageProblems.push(`${component.slug}: 0 引用（${component.file}）——${fix}`);
     }
 }
 addCheck(
