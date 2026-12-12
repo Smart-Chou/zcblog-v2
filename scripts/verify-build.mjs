@@ -27,13 +27,27 @@ const fail = (msg) => {
     console.log(`  ✗ ${msg}`);
 };
 
-/** A13 抽样：页面 → 必须出现的渲染标记（出现次数下限） */
+/**
+ * A13 抽样。两类判据必须分开，不能混成「子串出现次数」：
+ *   render — 产物里真实的渲染容器（class 由 collapse 脚本保留引号）
+ *   asset  — 该页声明的特性对应的脚本/样式资源（证明消费方存在，不证明渲染）
+ * 用 render 的地方不要退回成特性名子串：正文、标题、TOC 锚点、chunk 文件名都会命中。
+ */
 const FEATURE_SAMPLES = [
-    ["beszel-server-monitoring-guide", { mermaid: 1 }],
-    // expressive-code 声明的是 [mermaid, mathjax]；此前这里的 katex:1 靠旧的
-    // `(mathjax || katex)` 误加载才成立，把缺陷固化成了期望（D-0173）。
-    ["expressive-code", { mermaid: 1, mathjax: 1 }],
-    ["blog-feature-demo", { mermaid: 1, katex: 1, plantuml: 1, chart: 1, markmap: 1 }],
+    { slug: "beszel-server-monitoring-guide", render: { 'class="mermaid"': 1 } },
+    // expressive-code 声明了 [mermaid, mathjax]，但正文无图无公式，render 判据不成立；
+    // asset 只证明脚本标签在，不证明 MathJax 已挂载（渲染正确性由 e2e 覆盖）。
+    { slug: "expressive-code", asset: { "tex-chtml.min.js": 1 } },
+    {
+        slug: "blog-feature-demo",
+        render: {
+            'class="mermaid"': 2,
+            'class="katex-display"': 2,
+            'class="plantuml-diagram"': 2,
+            'class="chart-container"': 2,
+            'class="markmap-container"': 1,
+        },
+    },
 ];
 
 function count(haystack, needle) {
@@ -88,7 +102,7 @@ console.log(
     `A13 features 渲染等价（抽样 ${FEATURE_SAMPLES.length} 篇${REQUIRE_ALL ? "，要求全在" : ""}）`,
 );
 let sampled = 0;
-for (const [slug, markers] of FEATURE_SAMPLES) {
+for (const { slug, render = {}, asset = {} } of FEATURE_SAMPLES) {
     const file = join(DIST, "article", slug, "index.html");
     if (!existsSync(file)) {
         if (REQUIRE_ALL) fail(`${slug}: 产物缺失（生产构建要求全在）`);
@@ -97,20 +111,26 @@ for (const [slug, markers] of FEATURE_SAMPLES) {
     }
     sampled += 1;
     const html = readFileSync(file, "utf-8").toLowerCase();
-    const missing = Object.entries(markers)
-        .filter(([marker, min]) => count(html, marker) < min)
-        .map(([marker]) => marker);
+    const checks = [
+        ...Object.entries(render).map(([marker, min]) => ({ kind: "render", marker, min })),
+        ...Object.entries(asset).map(([marker, min]) => ({ kind: "asset", marker, min })),
+    ];
+    const missing = checks.filter(({ marker, min }) => count(html, marker) < min);
     if (missing.length === 0) {
-        pass(`${slug}: ${Object.keys(markers).join(" / ")} 均在`);
+        pass(`${slug}: ${checks.map(({ marker }) => marker).join(" / ")} 均在`);
     } else {
-        fail(`${slug}: 缺 ${missing.join(" / ")}`);
+        fail(
+            `${slug}: 缺 ${missing
+                .map(({ kind, marker, min }) => `${kind} ${marker}（需 ≥${min}）`)
+                .join(" / ")}`,
+        );
     }
 }
 if (REQUIRE_ALL && sampled < FEATURE_SAMPLES.length) {
     fail(`A13 只抽到 ${sampled}/${FEATURE_SAMPLES.length} 篇，生产构建要求全部到位`);
 } else if (sampled === 0) {
     fail(
-        `A13 抽样全部缺席（${FEATURE_SAMPLES.map(([s]) => s).join(" / ")}）——一篇都没抽到，A13 未被真正验证`,
+        `A13 抽样全部缺席（${FEATURE_SAMPLES.map(({ slug }) => slug).join(" / ")}）——一篇都没抽到，A13 未被真正验证`,
     );
 } else {
     pass(`A13 实际抽到 ${sampled} 篇`);
