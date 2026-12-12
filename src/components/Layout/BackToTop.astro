@@ -7,10 +7,8 @@ interface Props {
 }
 
 const { threshold = 300 } = Astro.props;
-// 只出现在文章页 / 博客列表页（仅 zh / en），按路径推语言即可，不扩调用方白名单。
-// 与 Toc.astro 的既有写法一致；将来加第三语言再由 i18n 批统一传 prop。
-const locale = Astro.url.pathname.startsWith("/en/") ? "en" : "zh";
-const label = t(getLocale(locale), "common.backToTop");
+const loc = getLocale(Astro.currentLocale || "zh");
+const label = t(loc, "common.backToTop");
 ---
 
 <button id="back-to-top" type="button" data-threshold={threshold} aria-label={label}>

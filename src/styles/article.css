@@ -532,6 +532,15 @@
     transform: translateY(0);
 }
 
+@media (prefers-reduced-motion: reduce) {
+    /* .active 的 specificity 更高，必须一并覆盖，否则计算值仍是 translateY(0) 的 matrix。 */
+    #back-to-top,
+    #back-to-top.active {
+        transform: none;
+        transition: none;
+    }
+}
+
 #back-to-top svg {
     font-size: 1.2em;
     color: var(--color-text);

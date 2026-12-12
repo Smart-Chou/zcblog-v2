@@ -23,7 +23,9 @@ onPageReady(() => {
         (event) => {
             const target = event.target as HTMLElement | null;
             if (!target?.closest("#back-to-top")) return;
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            const prefersReduced =
+                window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+            window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
         },
         { signal: controller.signal },
     );
