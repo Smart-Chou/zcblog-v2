@@ -4,19 +4,21 @@
  *
  * 判定 `blog2.0/docs/19-m2-plan.md` §3 M2-1 的前两件事：
  *   ① 从源码反推组件清单，冻结 P9 的分母：15 atoms（11 atom + 4 molecule）
- *      + 23 legacy UI + 11 page-organism 债（另有 1 个 layout 壳，见 I3）；
+ *      + 25 legacy UI + 10 page-organism 债（另有 1 个 layout 壳，见 I3）；
  *   ② `docs/component-inventory.json` 是唯一分母，清单与源码不一致即红。
  *
  * 判据
  *   I1 registry 可解析：`src/pages/design/_docs/index.ts` 的 DOCS 与 15 份 data/*.json 一一对应
  *   I2 atoms：清单里的 atom/molecule 记录 = registry 15 条；file 与 data.source 一致；
  *      doc_url = /design/atoms/<slug>/ 且页面存在
- *   I3 legacy UI：src/components/UI/*.astro 的每个文件都在清单里（22 个 ui + 1 个 layout 壳），
- *      ui 记录必须有 slug/file/layer/usage_count/doc_url/status，doc_url = /design/components/<slug>/
- *   I4 page-organism：src/components/Pages/*.astro 12 个全部登记（status=debt，不写文档）
+ *   I3 legacy UI：src/components/UI/*.astro 的每个文件都在清单里（25 个 ui + 1 个 layout 壳），
+ *      ui 记录必须有 slug/file/layer/usage_count/doc_url/status，doc_url = /design/components/<slug>/；
+ *      src/components/Content/*.astro 同样必须 100% 登记（目录为空时通过）
+ *   I4 page-organism：src/components/Pages/*.astro 10 个全部登记（status=debt，不写文档）
  *   I5 slug：全局唯一；与 atom 同名的 legacy UI 必须加 `ui-` 前缀（ui-button / ui-card）
  *   I6 counts：清单自报的计数 = 门禁冻结的分母 = 源码实测
- *   I7 usage：usage_count / usage_tags 是快照；0 引用且 status 不是 dead 即红
+ *   I7 usage：usage_count / usage_tags 是快照；0 引用且 status 不是 dead 即红，
+ *      page-organism 仅 PENDING_PAGE_ORGANISMS 白名单可豁免
  *   I8 设计层级：每条记录必须有 design_layer / design_layer_basis（§4.2 四问），
  *      新增 UI/Pages 文件未归层即 FAIL；map 多出文件也 FAIL
  *
@@ -51,6 +53,7 @@ const DATA_DIR_REL = "src/pages/design/_docs/data";
 const ATOM_PAGE_DIR_REL = "src/pages/design/atoms";
 const UI_DIR_REL = "src/components/UI";
 const PAGES_DIR_REL = "src/components/Pages";
+const CONTENT_DIR_REL = "src/components/Content";
 const LEGACY_UI_SLUG_PREFIX = "ui-";
 
 /** 冻结的分母：改这里 = 改 P9 的口径，必须走 decision-log。 */
@@ -69,7 +72,18 @@ const LEGACY_UI_SLUG_PREFIX = "ui-";
  *   · `UI/TwikooComment.astro` —— Twikoo 评论区实现（N-2b）
  * 两者都是**运行时装配壳**而不是视觉组件，故 status=pending、无 atom 归属。
  */
-const FROZEN_COUNTS = { atom: 11, molecule: 4, ui: 25, layout: 1, "page-organism": 11, total: 52 };
+/**
+ * dead-code-inventory（2026-12-12）：删除 0 引用的 `Pages/AlbumsContent.astro`，
+ * page-organism 11 → 10、total 52 → 51。同卡删除的 `Content/TableOfContents.astro`
+ * 从未进入扫描面与分母，不影响计数。
+ */
+const FROZEN_COUNTS = { atom: 11, molecule: 4, ui: 25, layout: 1, "page-organism": 10, total: 51 };
+
+/**
+ * 允许 0 引用但仍登记为 page-organism 的显式白名单。
+ * 加一条 = 一次显式记账；不在表里的 0 引用 page-organism 一律判红。
+ */
+const PENDING_PAGE_ORGANISMS = new Set();
 
 /** 唯一一个不进 UI 文档分母的 UI 文件：纯 slot 容器，无 props / 状态 / 样式。 */
 const LAYOUT_SHELLS = {
@@ -112,7 +126,6 @@ const DESIGN_LAYERS = {
     "src/components/UI/WalineComment.astro": ["organism", "评论 script + config；D4"],
     "src/components/UI/Watermark.astro": ["organism", "canvas script + config；D4"],
     "src/components/UI/PostCardShell.astro": ["layout", "纯 slot 容器"],
-    "src/components/Pages/AlbumsContent.astro": ["page", "路由名＝组件名，待消解"],
     "src/components/Pages/ArchivesContent.astro": ["page", "路由名＝组件名，待消解"],
     "src/components/Pages/BangumiContent.astro": ["page", "路由名＝组件名，待消解"],
     "src/components/Pages/BlogContent.astro": ["page", "路由名＝组件名，待消解"],
@@ -159,6 +172,16 @@ function walk(dir, out = []) {
         else out.push(full);
     }
     return out;
+}
+
+/** 目录下的 .astro 文件（仓库相对路径）；目录不存在或为空时返回空数组。 */
+function astroFilesIn(dirRel) {
+    const dir = path.join(repoRoot, dirRel);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+        .filter((name) => name.endsWith(".astro"))
+        .map((name) => `${dirRel}/${name}`)
+        .sort();
 }
 
 const toPosix = (p) => p.split(path.sep).join("/");
@@ -514,16 +537,26 @@ for (const component of registeredUi.filter((entry) => entry.layer === "layout")
     if (component.doc_url !== null)
         uiProblems.push(`${component.file}: layout 不写文档，doc_url 必须为 null`);
 }
+const contentFiles = astroFilesIn(CONTENT_DIR_REL);
+const allRegisteredFiles = new Set(components.map((component) => component.file));
+for (const file of contentFiles) {
+    if (!allRegisteredFiles.has(file))
+        uiProblems.push(`未登记的 Content 文件：${file}（新增组件必须进清单，P9 分母同步）`);
+}
+for (const component of components) {
+    if (component.file.startsWith(`${CONTENT_DIR_REL}/`) && !contentFiles.includes(component.file))
+        uiProblems.push(`清单里的文件已不存在：${component.file}`);
+}
 const uiCount = registeredUi.filter((entry) => entry.layer === "ui").length;
 const layoutCount = registeredUi.filter((entry) => entry.layer === "layout").length;
 addCheck(
     "I3",
-    `legacy UI ${FROZEN_COUNTS.ui} 条 + layout 壳 1 条，UI/ 文件 100% 登记`,
+    `legacy UI ${FROZEN_COUNTS.ui} 条 + layout 壳 1 条，UI/ + Content/ 文件 100% 登记`,
     uiProblems.length === 0 &&
         uiCount === FROZEN_COUNTS.ui &&
         layoutCount === 1 &&
         registeredUiFiles.size === uiFiles.length,
-    `ui=${uiCount} layout=${layoutCount} 文件=${uiFiles.length}`,
+    `ui=${uiCount} layout=${layoutCount} 文件=${uiFiles.length} content=${contentFiles.length}`,
     uiProblems,
 );
 
@@ -550,8 +583,8 @@ for (const component of organisms) {
 }
 addCheck(
     "I4",
-    "page-organism 债 11 条全部登记（只统计，不写文档）",
-    organismProblems.length === 0 && organisms.length === 11,
+    `page-organism 债 ${FROZEN_COUNTS["page-organism"]} 条全部登记（只统计，不写文档）`,
+    organismProblems.length === 0 && organisms.length === FROZEN_COUNTS["page-organism"],
     `page-organism=${organisms.length}`,
     organismProblems,
 );
@@ -674,11 +707,9 @@ for (const component of generated.components) {
             `${component.slug}: ${stored.usage_count}/${stored.usage_tags} → ${component.usage_count}/${component.usage_tags}`,
         );
     }
-    // page-organism 是「债清单」不是使用率清单：I4 已要求 11 条全部登记，
-    // 其中允许存在暂时未接线的壳（M2-11b 的 albumscontent 即此类）。
-    // 0 引用只对 UI / layout 组件判红，否则 I4（必须 status=debt）与 I7b
-    // （0 引用必须 status=dead）互相矛盾，门禁会永远红。
-    if (component.layer === "page-organism") continue;
+    // page-organism 是「债清单」不是使用率清单，status=debt 只描述没有文档。
+    // 暂时未接线的壳必须显式写进白名单；0 引用且不在白名单里一律判红。
+    if (component.layer === "page-organism" && PENDING_PAGE_ORGANISMS.has(component.slug)) continue;
     if (component.usage_count === 0 && component.status !== "dead") {
         usageProblems.push(
             `${component.slug}: 0 引用（${component.file}）——删掉或把 status 标成 dead 再登记`,

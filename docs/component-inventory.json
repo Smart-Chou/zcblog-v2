@@ -7,8 +7,8 @@
         "molecule": 4,
         "ui": 25,
         "layout": 1,
-        "page-organism": 11,
-        "total": 52
+        "page-organism": 10,
+        "total": 51
     },
     "slug_rules": {
         "atom": "atom/molecule 保持短名：button / card / pagination（15 条 = M1-6 的 12 条 + M8-6-0 的 3 条）",
@@ -609,20 +609,6 @@
             "reason": "纯 slot 容器（post-card 外壳），无 props / 状态 / 样式，不构成可文档化的 UI 组件（M2-1 记账）",
             "usage_count": 3,
             "usage_tags": 3
-        },
-        {
-            "slug": "albumscontent",
-            "name": "AlbumsContent",
-            "kind": null,
-            "layer": "page-organism",
-            "file": "src/components/Pages/AlbumsContent.astro",
-            "design_layer": "page",
-            "design_layer_basis": "路由名＝组件名，待消解",
-            "doc_url": null,
-            "doc_page": null,
-            "status": "debt",
-            "usage_count": 0,
-            "usage_tags": 0
         },
         {
             "slug": "archivescontent",
