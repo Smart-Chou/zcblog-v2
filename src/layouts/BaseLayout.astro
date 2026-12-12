@@ -44,7 +44,7 @@ interface Props {
     noZhAlternate?: boolean;
     template?: "default" | "splash" | "doc";
     /**
-     * M6-1：shell 分栏。`auto`（默认）= 沿用旧行为（有侧栏才分栏）；
+     * M6-1：shell 分栏。`auto`（默认）= 只有 `template="doc"` 或显式传 `columns` 才进 wrapper；
      * `8-4` / `4-8` = 1140 shell 的 12 栅格可选列（主栏 8 / 侧栏 4），
      * 供 M6-2 起的页面重做直接使用；不传 props 的页面输出逐字节不变。
      */
