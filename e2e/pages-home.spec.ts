@@ -314,19 +314,24 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await openHome(page, "light");
-    // pagefind 的搜索触发器是懒加载的：首屏是 tabindex="-1" 的静态占位，
-    // 模块到位后被 <pagefind-modal-trigger> 升级。等它落定再快照，
-    // 否则「快照后被撤掉」会让 Tab 少一格，断言假红。
-    await page
-        .waitForFunction(
-            () => {
-                const el = document.querySelector("pagefind-modal-trigger");
-                return !el || el.matches(":defined");
-            },
-            undefined,
-            { timeout: 5000 },
-        )
-        .catch(() => undefined);
+    // pagefind 搜索触发器是懒加载的：首屏 <pagefind-modal-trigger> 里只有
+    // tabindex="-1" 的静态占位，模块定义后 CSS 撤掉占位、生成真身按钮。
+    // 必须在快照前把模块升级完：否则快照包含占位按钮，Tab 走到它时 focusin
+    // 才触发升级，焦点被转给快照之后才生成的真身（没有 data-kbd），
+    // activeElement 取不到序号，就会误报「Tab 落在页面外」。
+    // 直接调用 Search.astro 暴露的加载钩子，不移动焦点、不改变 Tab 起点；
+    // 模块加载失败时这里会抛错，让用例红，而不是静默跳过真实回归。
+    await page.evaluate(async () => {
+        const load = (window as Window & { __loadPagefindUI?: () => Promise<unknown> })
+            .__loadPagefindUI;
+        if (!load) throw new Error("Search.astro 未暴露 __loadPagefindUI");
+        await load();
+        await customElements.whenDefined("pagefind-modal-trigger");
+    });
+    await page.waitForFunction(() => {
+        const el = document.querySelector("pagefind-modal-trigger");
+        return el?.matches(":defined") === true;
+    });
     await page.waitForTimeout(300);
 
     const expected = await page.evaluate(() => {
