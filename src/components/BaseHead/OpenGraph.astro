@@ -13,23 +13,14 @@ const { title, description, image, imageAlt, modifiedTime } = Astro.props;
 
 const fullUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
-// 安全地处理 modifiedTime，确保它是有效的 Date 对象
-const getSafeModifiedTime = (time: Date | string | null | undefined) => {
-    if (time instanceof Date && !isNaN(time.getTime())) {
-        return time.toISOString();
-    }
+/** 无有效时间 → null（不输出该 meta）。不要用构建时刻兜底：那会让产物不可复现。 */
+const getSafeModifiedTime = (time: Date | string | null | undefined): string | null => {
+    if (time instanceof Date) return Number.isNaN(time.getTime()) ? null : time.toISOString();
     if (typeof time === "string") {
-        const date = new Date(time);
-        if (!isNaN(date.getTime())) {
-            return date.toISOString();
-        }
+        const d = new Date(time);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
     }
-    // 处理 null 或 undefined 情况
-    if (time === null || time === undefined) {
-        return new Date().toISOString();
-    }
-    // 如果没有有效的 modifiedTime，使用当前时间
-    return new Date().toISOString();
+    return null;
 };
 
 const safeModifiedTime = getSafeModifiedTime(modifiedTime);
@@ -38,14 +29,20 @@ const safeModifiedTime = getSafeModifiedTime(modifiedTime);
 <!-- Open Graph -->
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:image" content={image} />
-<meta property="og:image:alt" content={imageAlt} />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:type" content="image/png" />
+{
+    image && (
+        <>
+            <meta property="og:image" content={image} />
+            {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:type" content="image/png" />
+        </>
+    )
+}
 <meta property="og:url" content={fullUrl} />
 <meta property="og:site_name" content={site.title} />
 <meta
     property="og:locale"
     content={Astro.url.pathname.startsWith("/en/") ? "en-US" : config.lang}
 />
-<meta property="og:updated_time" content={safeModifiedTime} />
+{safeModifiedTime && <meta property="og:updated_time" content={safeModifiedTime} />}

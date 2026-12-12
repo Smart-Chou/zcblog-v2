@@ -56,9 +56,13 @@ const {
     noZhAlternate = false,
     locale = "zh",
 } = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.split("/").length > 3;
 ---
 
 <head>
+    <meta charset="UTF-8" />
     <!-- 关键主题 CSS，防止闪烁 - 放在脚本之前确保立即应用 -->
     <style>
         /* 内联关键主题变量，防止外部CSS加载延迟导致的闪烁 */
@@ -136,13 +140,22 @@ const {
         description={description}
         image={image}
         imageAlt={imageAlt}
-        modifiedTime={modifiedTime}
+        modifiedTime={isArticleRoute ? modifiedTime : undefined}
     />
-    <Article keywords={keywords} publishedTime={publishedTime} modifiedTime={modifiedTime} />
+    <Article
+        keywords={keywords}
+        publishedTime={publishedTime}
+        modifiedTime={isArticleRoute ? modifiedTime : undefined}
+    />
     <Twitter title={title} description={description} image={image} imageAlt={imageAlt} />
     <Robots noindex={noindex} />
     <Favicon />
-    <JsonLd title={title} description={description} image={image} modifiedTime={modifiedTime} />
+    <JsonLd
+        title={title}
+        description={description}
+        image={image}
+        modifiedTime={isArticleRoute ? modifiedTime : undefined}
+    />
 
     <Analytics />
     <KatexManager mathjax={mathjax} katex={katex} />
