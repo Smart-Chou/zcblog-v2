@@ -64,12 +64,9 @@ function activate(btn: HTMLElement): void {
     else if (root.querySelector(".tab-section[data-section]")) doubanActivate(root, id);
 }
 
-/** 首屏 / 换页后：把「当前 active 的按钮」与实际显示同步一次（番组页初始靠内联 display） */
+/** 首屏 / 换页后：按 URL 提示或当前 active 同步显示；豆瓣页与番组页共用同一套分派。 */
 function sync(): void {
     document.querySelectorAll<HTMLElement>(".tab-nav").forEach((nav) => {
-        const root = nav.closest("main") ?? document.body;
-        if (!nav.querySelector(".bangumi-section") && !root.querySelector(".bangumi-section"))
-            return;
         const requestedId = initialTabId();
         const requested = requestedId
             ? Array.from(nav.querySelectorAll<HTMLElement>(".tab-btn[data-tab]")).find(
@@ -80,8 +77,8 @@ function sync(): void {
             requested ??
             nav.querySelector<HTMLElement>(".tab-btn[data-tab].active") ??
             nav.querySelector<HTMLElement>(".tab-btn[data-tab]");
-        const id = active?.getAttribute("data-tab");
-        if (id) bangumiActivate(root, id);
+        // activate() 自己区分 .bangumi-section / .tab-section；两者都不存在的容器直接返回。
+        if (active) activate(active);
         syncTabIndex(document);
     });
 }

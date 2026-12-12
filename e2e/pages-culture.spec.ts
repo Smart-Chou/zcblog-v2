@@ -936,14 +936,22 @@ test("M8-6-2 证据：1440 light/dark、390/375 light、四段起终截图", asy
 
 /* ───────────────────────── 豆瓣 tablist 键盘模型 ───────────────────────── */
 
-test("豆瓣 tablist：首屏 roving tabindex，方向键切换 tab/面板并同步选中态", async ({ page }) => {
+const readDoubanTabIds = async (page: Page): Promise<string[]> => {
     await page.goto("/douban/", { waitUntil: "load" });
-
     const tabs = page.locator('.tab-nav [role="tab"]');
     // 数据为空时 tablist 不渲染，先确认至少两个 tab，避免方向键用例假绿。
     expect(await tabs.count()).toBeGreaterThan(1);
+    return tabs.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-tab") ?? ""));
+};
 
-    const first = page.locator("#tab-book");
+test("豆瓣 tablist：首屏 roving tabindex，方向键 / Home / End 切换并同步选中态", async ({
+    page,
+}) => {
+    const [firstId, secondId, ...rest] = await readDoubanTabIds(page);
+    const lastId = rest.length > 0 ? rest[rest.length - 1] : secondId;
+    const tabs = page.locator('.tab-nav [role="tab"]');
+
+    const first = page.locator(`#tab-${firstId}`);
     await expect(first).toHaveAttribute("tabindex", "0");
     const restIndexes = await tabs.evaluateAll((nodes) =>
         nodes.slice(1).map((node) => node.getAttribute("tabindex")),
@@ -955,14 +963,12 @@ test("豆瓣 tablist：首屏 roving tabindex，方向键切换 tab/面板并同
     await expect(first).toBeFocused();
     await page.keyboard.press("ArrowRight");
 
-    const secondId = await tabs.nth(1).getAttribute("data-tab");
-    expect(secondId).toBeTruthy();
     const second = page.locator(`#tab-${secondId}`);
     await expect(second).toBeFocused();
     await expect(second).toHaveAttribute("aria-selected", "true");
     await expect(second).toHaveAttribute("tabindex", "0");
     await expect(page.locator(`#panel-${secondId}`)).toBeVisible();
-    await expect(page.locator("#panel-book")).toBeHidden();
+    await expect(page.locator(`#panel-${firstId}`)).toBeHidden();
     await expect(first).toHaveAttribute("aria-selected", "false");
     await expect(first).toHaveAttribute("tabindex", "-1");
 
@@ -970,19 +976,73 @@ test("豆瓣 tablist：首屏 roving tabindex，方向键切换 tab/面板并同
     await expect(first).toBeFocused();
     await expect(first).toHaveAttribute("aria-selected", "true");
     await expect(first).toHaveAttribute("tabindex", "0");
-    await expect(page.locator("#panel-book")).toBeVisible();
+    await expect(page.locator(`#panel-${firstId}`)).toBeVisible();
     await expect(page.locator(`#panel-${secondId}`)).toBeHidden();
 
-    console.log(`[douban-tabs] ArrowRight → ${secondId}，ArrowLeft → book，roving 跟随选中态`);
+    // 首尾环绕：第一个 tab 再向左应落到最后一个。
+    await page.keyboard.press("ArrowLeft");
+    const last = page.locator(`#tab-${lastId}`);
+    await expect(last).toBeFocused();
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(`#panel-${lastId}`)).toBeVisible();
+    await expect(first).toHaveAttribute("aria-selected", "false");
+    await expect(first).toHaveAttribute("tabindex", "-1");
+
+    // End / Home：焦点在第二个 tab 时跳到最后一个，再回到第一个。
+    await second.focus();
+    await page.keyboard.press("End");
+    await expect(last).toBeFocused();
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(`#panel-${lastId}`)).toBeVisible();
+
+    await page.keyboard.press("Home");
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute("aria-selected", "true");
+    await expect(first).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(`#panel-${firstId}`)).toBeVisible();
+    await expect(page.locator(`#panel-${lastId}`)).toBeHidden();
+
+    console.log(`[douban-tabs] Arrow/Home/End 均生效：${firstId} → ${secondId} → ${lastId}`);
+});
+
+test("豆瓣 tablist：?tab= 指定第二个 tab 时初始激活", async ({ page }) => {
+    const [, secondId] = await readDoubanTabIds(page);
+    await page.goto(`/douban/?tab=${secondId}`, { waitUntil: "load" });
+
+    const second = page.locator(`#tab-${secondId}`);
+    await expect(second).toHaveAttribute("aria-selected", "true");
+    await expect(second).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(`#panel-${secondId}`)).toBeVisible();
+
+    console.log(`[douban-tabs] ?tab=${secondId} 初始激活`);
+});
+
+test("豆瓣 tablist：#tab- 指定最后一个 tab 时初始激活", async ({ page }) => {
+    const ids = await readDoubanTabIds(page);
+    const lastId = ids[ids.length - 1];
+    // 仅 hash 变化是同一文档导航，不会重新加载页面；先清空文档模拟直开链接。
+    await page.goto("about:blank");
+    await page.goto(`/douban/#tab-${lastId}`, { waitUntil: "load" });
+
+    const last = page.locator(`#tab-${lastId}`);
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await expect(last).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(`#panel-${lastId}`)).toBeVisible();
+
+    console.log(`[douban-tabs] #tab-${lastId} 初始激活`);
 });
 
 test("豆瓣 tablist axe：serious+critical=0，aria-controls 指向真实面板", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/douban/", { waitUntil: "load" });
 
-    // 页头搜索占位（.pf-trigger-text）有既有 color-contrast 违规，不属本卡；
-    // 扫描 main 以聚焦豆瓣主体与 tablist 的 aria 关系。
-    const { violations } = await runAxe(page, "#main-content");
+    // 全页 axe：light 下 3 条 serious color-contrast（.pf-trigger-text、
+    // span[data-mod-key]、.nav-menu-btn-label，均在页头搜索区），dark 下 0 条。
+    // dark 下 export-audit 覆盖 /douban/；light 下这条债全站未被跟踪，登记 H-18。
+    // 本卡扫描 #main-content，聚焦豆瓣主体与 tablist 的 aria 关系。
+    const { violations, incomplete } = await runAxe(page, "#main-content");
     const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(
         serious.map((v) => `${v.id} (${v.impact}) ${v.nodes[0]?.target ?? ""}`),
@@ -995,5 +1055,19 @@ test("豆瓣 tablist axe：serious+critical=0，aria-controls 指向真实面板
         "douban: aria-controls 目标必须存在",
     ).toEqual([]);
 
-    console.log(`[douban-axe] violations=${violations.length}`);
+    // 唯一允许的 incomplete：豆瓣卡的 .status-badge 叠在封面图上，axe 无法判定背景色。
+    // 登记在挂起事项 H-18；出现其它任何 incomplete 即判红。
+    const unexplained = incomplete.filter(
+        (v) =>
+            !(
+                v.id === "color-contrast" &&
+                v.nodes.every((n) => n.target.join(" ").includes(".status-badge"))
+            ),
+    );
+    expect(
+        unexplained.map((v) => `${v.id} ${v.nodes[0]?.target ?? ""}`),
+        "douban: 未解释的 incomplete",
+    ).toEqual([]);
+
+    console.log(`[douban-axe] violations=${violations.length} incomplete=${incomplete.length}`);
 });
