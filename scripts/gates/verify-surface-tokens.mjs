@@ -12,6 +12,7 @@
  * 八键：px / rem / em / vh / vw / line-height / colors / named-colors。
  * 长度排除 @media 行、整行注释、var() 与 calc() 内；生成物三文件只排除长度。
  * colors 为行级 hex / rgb() / hsl()；named-colors 只认 CSS 颜色声明位置。
+ * config / remark-plugin / theme-template：colors 与 named-colors 只认 style: / style= 引号内的声明位置。
  *
  * 用法
  *   node scripts/gates/verify-surface-tokens.mjs            # 校验
@@ -71,6 +72,8 @@ const GENERATED_LENGTH_FILES = new Set([
     "src/components/Icons/sprite.ts",
     "src/components/Icons/icon-markup.ts",
 ]);
+/** 这三个 scope 的颜色字面量只认 style: / style= 引号内的 CSS 声明位置。 */
+const STYLE_ONLY_SCOPES = new Set(["config", "remark-plugin", "theme-template"]);
 
 const SCOPES = {
     pages: { dir: "src/pages" },
@@ -182,17 +185,39 @@ function functionRanges(line) {
 
 const insideRanges = (index, ranges) => ranges.some(([start, end]) => index > start && index < end);
 
+/** `style: "…"` / `style="…"` 引号内的区间，供只认 CSS 声明位置的 scope 使用。 */
+function styleRanges(line) {
+    const out = [];
+    const re = /\bstyle\s*[:=]\s*(["'])/g;
+    let match;
+    while ((match = re.exec(line)) !== null) {
+        const quote = match[1];
+        const open = match.index + match[0].length;
+        const close = line.indexOf(quote, open);
+        if (close > open) out.push([open, close]);
+    }
+    return out;
+}
+
 const emptyLiterals = () => Object.fromEntries(LITERAL_KEYS.map((key) => [key, []]));
 
-function scanFile(file, { skipLength = false } = {}) {
+function scanFile(file, { skipLength = false, scopeName } = {}) {
     const source = readFileSync(file, "utf8");
     const literals = emptyLiterals();
     const tailwind = [];
+    const styleOnly = STYLE_ONLY_SCOPES.has(scopeName);
     source.split(/\r?\n/).forEach((line, index) => {
         const where = `${toPosix(rel(file))}:${index + 1}`;
-        for (const hit of scanColorHits(line)) literals.colors.push(`${where}:${hit.text}`);
-        for (const match of line.matchAll(NAMED_COLOR_RE))
+        const sRanges = styleOnly ? styleRanges(line) : null;
+        for (const hit of scanColorHits(line)) {
+            if (sRanges && !insideRanges(hit.start, sRanges)) continue;
+            literals.colors.push(`${where}:${hit.text}`);
+        }
+        for (const match of line.matchAll(NAMED_COLOR_RE)) {
+            const namedStart = match.index + match[0].lastIndexOf(match[1]);
+            if (sRanges && !insideRanges(namedStart, sRanges)) continue;
             literals["named-colors"].push(`${where}:${match[1].toLowerCase()}`);
+        }
         if (TAILWIND_RE.test(line)) tailwind.push(`${where}: ${line.trim().slice(0, 90)}`);
         if (/@media/.test(line)) return;
         if (isCommentLine(line)) return;
@@ -242,7 +267,7 @@ for (const [name, definition] of Object.entries(SCOPES)) {
     const tailwind = [];
     for (const file of files) {
         const skipLength = name === "components" && GENERATED_LENGTH_FILES.has(toPosix(rel(file)));
-        const scan = scanFile(file, { skipLength });
+        const scan = scanFile(file, { skipLength, scopeName: name });
         for (const key of LITERAL_KEYS) literals[key].push(...scan.literals[key]);
         tailwind.push(...scan.tailwind);
     }

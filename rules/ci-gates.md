@@ -88,10 +88,10 @@ I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一�
 
 - **五个 scope**：`pages`（`src/pages/**`）、`components`（`src/components/**`，排除 atom/molecule）、`config`（`src/config/**`）、`remark-plugin`（`src/remark-plugin/**`）、`theme-template`（`theme-template/src/**`）。每个 scope 的 `literals` 都出现八个键：`px` / `rem` / `em` / `vh` / `vw` / `line-height` / `colors` / `named-colors`；没有命中写 `[]`，计数从数组长度派生。
 - **判据**：所有条目写在 `docs/surface-token-baseline.json` 的 `scopes.<scope>.literals`，**只减不增**；`--update` 逐 scope、逐键比较，任一键变长即拒绝。`frozen_total=84` 是 v1 组件颜色历史上限（`FROZEN_COMPONENT_TOTAL`，不参与长度求和）；pages 不再有总数常量。Tailwind / `@apply` / `@theme` 在 pages 与 components 中恒为 0。
-- **当前实测（2026-12-12）**：`pages` px=2 rem=40 em=7 vh=1 vw=0 line-height=3 colors=0 named-colors=0；`components` px=156 rem=95 em=22 vh=0 vw=2 line-height=15 colors=34 named-colors=4；`config` colors=5 named-colors=1；`remark-plugin` px=3 rem=1 colors=6；`theme-template` colors=5。`components` 的 px 比扩范围基准 158 少 2，是 F-09a 把 `44px` 换成 `var(--space-11)` 的结果。
+- **当前实测（2026-12-12）**：`pages` px=2 rem=40 em=7 vh=1 vw=0 line-height=3 colors=0 named-colors=0；`components` px=156 rem=95 em=22 vh=0 vw=2 line-height=15 colors=34 named-colors=4；`config` colors=4 named-colors=1；`remark-plugin` px=3 rem=1 colors=2；`theme-template` colors=4。`components` 的 px 比扩范围基准 158 少 2，是 F-09a 把 `44px` 换成 `var(--space-11)` 的结果。
 - **排除口径**：`@media` 行与整行注释（`//` / `/*` / `*` / `<!--` 开头）整行跳过；`var()` / `calc()` 内按括号配平的位置排除（不整行跳过）；`src/components/Icons/{index,sprite,icon-markup}.ts` 只排除长度，颜色仍扫。px 白名单按绝对值 `0/1/2`（`-1px` / `-2px` 放过，`-4px` 计入），rem/em/vh/vw 只放过数值零。
 - **`line-height` 两种桶**：`line-height: 14px` 进 `px` 桶；无单位 `line-height: 1.4` 进 `line-height` 桶。后者 `= 1` 不算、`= 0` 算（`PostCard.astro:102`）、`var(...)` 不算。
-- **口径登记**：`src/config` 的命名色只算 CSS 声明位置，`color: "Lime"` 这类对象字段登记为已知缺口（行级 hex 仍按既有口径计入，含 `feature.ts` 的 `#000000`）；`src/remark-plugin` 只认 `style="…"` 与 CSS 块，SVG `fill` / `stroke` 属性登记为已知缺口。px/长度正则是文本匹配，components 里 `sizes=`、`rootMargin`、JS 字符串中的 12 处属已登记假阳性，已含在基线内；要治需另开按 CSS 声明位置解析的卡。
+- **口径登记**：`config` / `remark-plugin` / `theme-template` 三个 scope 的颜色字面量只认 `style:` / `style=` 引号内的声明位置；`src/config/feature.ts` 的对象字段 `color: "#000000"` 与 `src/remark-plugin/remark-code-blocks.ts` 的 SVG `fill` / `stroke` **不在扫描面内**，登记为已知缺口。px/长度正则是文本匹配，components 里有 9 条 / 6 行非 CSS 上下文假阳性（`PostCardImage.astro:42` 的 `768px` / `860px` / `100vw`、`Toc.astro:202`、`Talk.astro:146`、`TwikooComment.astro:274`、`WalineComment.astro:184`、`BackToTop.astro:15` 的 `2rem` ×2）；块注释内不以 `*` 开头的续行仍被计入，另有 8 条 px（`AnnotationHud.astro:121`、`CultureHeatmap.astro:94`、`Header.astro:290` ×2、`Header.astro:428`、`SectionPage.astro:79`、`Hitokoto.astro:37` ×2），按整行注释的字面判法属预期。两类别合计 17 条 / 12 行，已含在基线内；要治需另开按 CSS 声明位置解析的卡。
 - **冻结流程（D-0247，2026-12-12 起）**：一次性 `--update` 冻结存量，之后沿用「只减不增」；不采用只对 diff 报新违规。卡内 finding 直接点名的违规必须当场修掉，不许写进 baseline。`src/styles/**` 仍按 D-0200 排除。冻结前逐项人工确认 intentional（D-0173）。
 
 ### 3.6 `verify-entities.mjs` — C 层实体契约（E1–E11）
@@ -221,7 +221,7 @@ glob 的 PR 都拿不到这四个 check-run**，卡死在 `BLOCKED`。踩过三�
 1. **看 exit code，不看日志末尾**：管道会吞状态；`RESULT FAIL` 之后紧跟 `exit=0` 的现场是假的。
 2. **确认你跑的是同一条命令**：CI 用 `node scripts/gates/<脚本名>.mjs`，本地别加包装，也别只跑 `pnpm gates:all` 就以为覆盖了内容层。
 3. **区分「门禁抓对了」与「门禁自己坏了」**：A2b 的退出码 `2`、`verify-og` 的探针加载失败、`verify-overlay` 的 `unclassified` 都属于「先修门禁/清单，不是先改业务」。
-4. **别为了让门禁变绿而放宽判据**：`FROZEN_COUNTS`、`FROZEN_COMPONENT_TOTAL`、`pages_exempt`、`FROZEN_TOKEN_GAPS` 都是棘轮；动它们等于改契约，必须走 review 并在 `decision-log.md` 记账。
+4. **别为了让门禁变绿而放宽判据**：`FROZEN_COUNTS`、`FROZEN_COMPONENT_TOTAL`、`scopes.pages.literals.px`、`FROZEN_TOKEN_GAPS` 都是棘轮；动它们等于改契约，必须走 review 并在 `decision-log.md` 记账。
 5. **`webServer` 起不来时先看 node 版本**：任何 e2e / 视觉用例报
    `Error: Process from config.webServer was not able to start. Exit code: 1`，
    真实原因写在 `[WebServer]` 前缀的行里，通常是：
