@@ -82,7 +82,7 @@ const separator = "·";
 
     <div class="music-track__actions">
         <button type="button" class="music-track__play" data-music-play>
-            {playLabel}
+            {playLabel}{track.title.trim() !== "" && <span class="sr-only"> · {track.title}</span>}
         </button>
         {!hasAudio && <p class="music-track__hint">{noSourceLabel}</p>}
         {

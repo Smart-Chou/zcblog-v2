@@ -388,6 +388,16 @@ test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Es
     const firstTrack = page.locator(".music-track").first();
     const playButton = firstTrack.locator("[data-music-play]");
     await expect(playButton).toBeVisible();
+
+    const tracks = page.locator(".music-track");
+    for (let index = 0; index < (await tracks.count()); index += 1) {
+        const track = tracks.nth(index);
+        const trackTitle = (await track.locator(".music-track__title").innerText()).trim();
+        await expect(track.locator("[data-music-play]")).toHaveAccessibleName(
+            `试听 · ${trackTitle}`,
+        );
+    }
+
     expect(
         requests.filter((entry) => isPlayerChunk(entry.url)),
         "点击之前不该有播放器 chunk",
