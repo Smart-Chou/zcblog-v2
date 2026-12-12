@@ -17,12 +17,10 @@ import Header from "~/components/Layout/Header.astro";
 import Footer from "~/components/Layout/Footer.astro";
 import Notice from "~/components/UI/Notice.astro";
 import Watermark from "~/components/UI/Watermark.astro";
-import Sidebar from "~/components/Layout/Sidebar.astro";
 import ShortcutHelp from "~/components/Layout/ShortcutHelp.astro";
 import BottomTabs from "~/components/Layout/BottomTabs.astro";
 import SitePlayer from "~/components/UI/organism/SitePlayer.astro";
 import { config } from "~/config";
-import { sidebarConfig } from "~/config/ui";
 import { getLocale, htmlLangOf, t } from "~/utils/i18n";
 
 interface Props {
@@ -44,7 +42,6 @@ interface Props {
     noEnAlternate?: boolean;
     /** M5-12：这一页没有中文对照（英文系列页专用，见 BaseHead/SeoLinks） */
     noZhAlternate?: boolean;
-    showSidebar?: boolean;
     template?: "default" | "splash" | "doc";
     /**
      * M6-1：shell 分栏。`auto`（默认）= 沿用旧行为（有侧栏才分栏）；
@@ -72,7 +69,6 @@ const {
     noindex = false,
     noEnAlternate = false,
     noZhAlternate = false,
-    showSidebar = false,
     template = "default",
     columns = "auto",
 } = Astro.props;
@@ -82,7 +78,7 @@ const isDoc = template === "doc";
 const loc = getLocale(locale);
 /** 有列定义才进 page-wrapper（8/4 需要栅格容器；旧页面没有 props → 行为不变） */
 const hasColumns = columns === "8-4" || columns === "4-8";
-const useWrapper = showSidebar || isDoc || hasColumns;
+const useWrapper = isDoc || hasColumns;
 
 /**
  * `<html lang>` 只从 i18n 注册表取（M2-11a）：以前是 `locale === "en" ? "en" : "zh-CN"`，
@@ -118,11 +114,7 @@ const lang = htmlLangOf(loc);
         <Notice />
         <div
             id="app"
-            class:list={[
-                "full-width",
-                `template-${template}`,
-                { "with-sidebar": showSidebar || isDoc },
-            ]}
+            class:list={["full-width", `template-${template}`, { "with-sidebar": isDoc }]}
         >
             {!isSplash && <Header locale={locale} />}
             {
@@ -131,15 +123,12 @@ const lang = htmlLangOf(loc);
                         class:list={[
                             "page-wrapper",
                             {
-                                "page-wrapper--sidebar": showSidebar || isDoc,
+                                "page-wrapper--sidebar": isDoc,
                                 "page-wrapper--8-4": columns === "8-4",
                                 "page-wrapper--4-8": columns === "4-8",
                             },
                         ]}
                     >
-                        {(showSidebar || isDoc) && (
-                            <Sidebar items={sidebarConfig} currentPath={Astro.url.pathname} />
-                        )}
                         <main id="main-content" class="main">
                             <div class:list={["content", { "content--full": fullWidth }]}>
                                 <slot />
