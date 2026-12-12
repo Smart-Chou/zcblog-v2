@@ -319,8 +319,10 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
     // 必须在快照前把模块升级完：否则快照包含占位按钮，Tab 走到它时 focusin
     // 才触发升级，焦点被转给快照之后才生成的真身（没有 data-kbd），
     // activeElement 取不到序号，就会误报「Tab 落在页面外」。
-    // 直接调用 Search.astro 暴露的加载钩子，不移动焦点、不改变 Tab 起点；
-    // 模块加载失败时这里会抛错，让用例红，而不是静默跳过真实回归。
+    // 直接调用 Search.astro 暴露的加载钩子，不移动焦点、不改变 Tab 起点。
+    // pagefind 脚本加载失败时 load() 仍 resolve（Search.astro 在 script error
+    // 里 resolve），但 whenDefined 等不到定义，用例会在 90s 超时后红；
+    // 这是红不是假绿，排查时不要误判为 hang。
     await page.evaluate(async () => {
         const load = (window as Window & { __loadPagefindUI?: () => Promise<unknown> })
             .__loadPagefindUI;
