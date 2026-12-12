@@ -376,7 +376,9 @@ var i=document.getElementById("password-input-"+id);
 var e=document.getElementById("password-error-"+id);
 var t=document.getElementById("decrypted-content-"+id);
 if(!d||!gate||!dlg||!openBtn||!f||!i||!e||!t)return;
-var ck="pw:"+s;
+/* 缓存键与文章无关：全站共用一个 ENCRYPTION_PASSWORD，缓存的就是这个口令。
+   键跟 slug 走会让用户逐篇重输。AAD 仍然用 s（文章级），两者不可混用。 */
+var ck="pw:"+location.host;
 function b64toBuf(b){var a=atob(b),u=new Uint8Array(a.length);for(var k=0;k<a.length;k++)u[k]=a.charCodeAt(k);return u}
 async function dec(pwd){
 var r=b64toBuf(d),salt=r.slice(0,16),iv=r.slice(16,28),tag=r.slice(28,44),ct=r.slice(44);

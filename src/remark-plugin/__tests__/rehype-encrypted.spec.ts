@@ -127,6 +127,24 @@ describe("rehype-encrypted", () => {
         expect(json).not.toContain(process.cwd());
     });
 
+    it("缓存键与文章无关，AAD 仍按文章级 slug", () => {
+        const scripts = ["src/content/article/a.md", "src/content/article/b.md"].map((p) => {
+            const tree: any = treeWithWrapper("same-pw");
+            run(tree, `${process.cwd()}/${p}`);
+            return findAll(tree, (n) => n.type === "raw" && String(n.value).includes("cacheGet"))
+                .map((n) => String(n.value))
+                .join("\n");
+        });
+
+        // 缓存的是全站共用的口令，键不能跟着 slug 走，否则用户逐篇重输
+        const keys = scripts.map((script) => script.match(/var ck=[^;]+;/)?.[0]);
+        expect(keys).toEqual(['var ck="pw:"+location.host;', 'var ck="pw:"+location.host;']);
+        // 解密仍绑定文章
+        for (const script of scripts) {
+            expect(script).toContain("gp.additionalData=enc.encode(s)");
+        }
+    });
+
     it("同一密码、不同文章产出不同的 data-slug（密文不能跨文章搬运）", () => {
         const slugs = ["src/content/article/a.md", "src/content/article/b.md"].map((p) => {
             const tree: any = treeWithWrapper("same-pw");
