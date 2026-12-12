@@ -15,9 +15,9 @@
 | 2 | `verify-atoms.mjs` | 源码 | 18（P1–P10 + A1–A8） | **18/18 PASS** |
 | 3 | `verify-atom-docs.mjs` | 源码（`--dist` 加 D8） | 8 | **8/8 PASS** |
 | 4 | `verify-component-docs.mjs` | 源码（`--dist` 加 D8） | 10 | **10/10 PASS**（38 份文档） |
-| 5 | `verify-component-inventory.mjs` | 源码 + git | 8（I1–I8） | PASS `total=53` |
+| 5 | `verify-component-inventory.mjs` | 源码 + git | 8（I1–I8） | PASS `page-organism=10 total=51` |
 | 6 | `verify-doc-drift.mjs` | 源码 | 4（D1–D4） | PASS `mismatch=0` |
-| 7 | `verify-surface-tokens.mjs` | 源码 | 5（P1–P3 + C1–C2） | PASS `baseline=34/84` |
+| 7 | `verify-surface-tokens.mjs` | 源码 | 9（P1–P3 + C1–C3 + X1–X3） | PASS `components_colors=34/84` |
 | 8 | `verify-entities.mjs` | 源码 | 14（E1–E11） | **14/14 PASS** |
 | 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 258 键） |
 | 10 | `verify-icon-sprite.mjs` | 生成物 | 9（S1–S8） | **9/9 PASS**（引用 58 个） |
@@ -61,6 +61,8 @@
 
 **红的意义**：token 是唯一的颜色/尺寸真源，这一门红说明「代码与契约已经分叉」，不是格式问题。
 
+本门只判 `--palette-` 泄漏、生成物一致性与文档指针；字面 hex / rgb() / 命名色 / 尺寸 / 无单位 `line-height` 由 §3.5 的 `verify-surface-tokens.mjs` 判，两类失败信息不混。
+
 ### 3.2 `verify-atoms.mjs` — DESIGN §5.6 自检（18 项）
 
 文档侧 P1–P10：12 个小节都在 / 五个字段各 12 次 / 本节无字面颜色 / 无 palette / token 名都来自 `tokens.json` / 尺寸只剩 `1px`·`2px` / 状态词在 §5.4 八词闭集内 / 无 Tailwind / 无 utility 类名 / 白名单自洽。<!-- DESIGN §5.6.13-C -->
@@ -78,16 +80,19 @@
 
 ### 3.4 `verify-component-inventory.mjs` — P9 的分母（I1–I8）
 
-I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一致；I3 `src/components/UI/*.astro` 27 个文件都在清单（26 `ui` + 1 个 `layout` 壳 `PostCardShell`）；I4 `src/components/Pages/*.astro` 每个文件都必须登记（`status=debt`，不写文档）；I5 slug 全局唯一、与 atom 同名必须 `ui-` 前缀；I6 **三方一致**（`FROZEN_COUNTS` = 清单自报 = 源码实测）；I7 `usage_count` 是快照，0 引用且非 `dead` 即红（过期只告警）；I8 每条记录必须有 `design_layer` / `design_layer_basis`（DESIGN §4.2 四问），新增 `UI/*.astro` / `Pages/*.astro` 未在 `DESIGN_LAYERS` 归层即红。
+I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一致；I3 `src/components/UI/*.astro` 26 个文件都在清单（25 `ui` + 1 个 `layout` 壳 `PostCardShell`）；I4 `src/components/Pages/*.astro` 每个文件都必须登记（`status=debt`，不写文档）；I5 slug 全局唯一、与 atom 同名必须 `ui-` 前缀；I6 **三方一致**（`FROZEN_COUNTS` = 清单自报 = 源码实测，当前 `page-organism=10 / total=51`）；I7 `usage_count` 是快照，0 引用且非 `dead` 即红（过期只告警）；I8 每条记录必须有 `design_layer` / `design_layer_basis`（DESIGN §4.2 四问），新增 `UI/*.astro` / `Pages/*.astro` 未在 `DESIGN_LAYERS` 归层即红。
 
 **修法**：加组件就同批改清单与 `FROZEN_COUNTS`；清理死组件要显式标 `status: dead`，不能靠删记录；`usage` 漂移跑 `--update` 重写；新文件先在 `DESIGN_LAYERS` 补归层与判据。<!-- D-0168 第 3 项 -->
 
-### 3.5 `verify-surface-tokens.mjs` — P5 棘轮
+### 3.5 `verify-surface-tokens.mjs` — P5 棘轮（五 scope 分账）
 
-- `src/pages/**`：hex/rgb/hsl = 0；Tailwind = 0；px 只 `0·1px·2px` + `@media` 断点（存量冻结在 `pages_exempt`，**新增一条即红**）。
-- `src/components/**`（非 atom/molecule）：颜色字面量必须已在 `docs/surface-token-baseline.json`，**只减不增**（`--update` 拒绝变长）。
-- 现状 `baseline=34/84`：84 是冻结上限，34 是当前实际条数。**改 `FROZEN_COMPONENT_TOTAL` = 放宽棘轮**，必须走 review 并记账。<!-- verify-surface-tokens.mjs 常量区 -->
-- **扩范围的口径（D-0247，2026-12-12 起）**：把扫描扩到命名色、rem/vh/line-height、`src/config`、`src/remark-plugin`、`theme-template/src` 时，**一次性 `--update` 冻结存量**，之后沿用「只减不增」；不采用只对 diff 报新违规。基线按 scope 分账、计数从逐条清单派生，四类 scope 不合并成一个数字。卡内 finding 直接点名的违规必须当场修掉，不许写进 baseline。`src/styles/**` 仍按 D-0200 排除。冻结前逐项人工确认 intentional（D-0173）。
+- **五个 scope**：`pages`（`src/pages/**`）、`components`（`src/components/**`，排除 atom/molecule）、`config`（`src/config/**`）、`remark-plugin`（`src/remark-plugin/**`）、`theme-template`（`theme-template/src/**`）。每个 scope 的 `literals` 都出现八个键：`px` / `rem` / `em` / `vh` / `vw` / `line-height` / `colors` / `named-colors`；没有命中写 `[]`，计数从数组长度派生。
+- **判据**：所有条目写在 `docs/surface-token-baseline.json` 的 `scopes.<scope>.literals`，**只减不增**；`--update` 逐 scope、逐键比较，任一键变长即拒绝。`frozen_total=84` 是 v1 组件颜色历史上限（`FROZEN_COMPONENT_TOTAL`，不参与长度求和）；pages 不再有总数常量。Tailwind / `@apply` / `@theme` 在 pages 与 components 中恒为 0。
+- **当前实测（2026-12-12）**：`pages` px=2 rem=40 em=7 vh=1 vw=0 line-height=3 colors=0 named-colors=0；`components` px=156 rem=95 em=22 vh=0 vw=2 line-height=15 colors=34 named-colors=4；`config` colors=5 named-colors=1；`remark-plugin` px=3 rem=1 colors=6；`theme-template` colors=5。`components` 的 px 比扩范围基准 158 少 2，是 F-09a 把 `44px` 换成 `var(--space-11)` 的结果。
+- **排除口径**：`@media` 行与整行注释（`//` / `/*` / `*` / `<!--` 开头）整行跳过；`var()` / `calc()` 内按括号配平的位置排除（不整行跳过）；`src/components/Icons/{index,sprite,icon-markup}.ts` 只排除长度，颜色仍扫。px 白名单按绝对值 `0/1/2`（`-1px` / `-2px` 放过，`-4px` 计入），rem/em/vh/vw 只放过数值零。
+- **`line-height` 两种桶**：`line-height: 14px` 进 `px` 桶；无单位 `line-height: 1.4` 进 `line-height` 桶。后者 `= 1` 不算、`= 0` 算（`PostCard.astro:102`）、`var(...)` 不算。
+- **口径登记**：`src/config` 的命名色只算 CSS 声明位置，`color: "Lime"` 这类对象字段登记为已知缺口（行级 hex 仍按既有口径计入，含 `feature.ts` 的 `#000000`）；`src/remark-plugin` 只认 `style="…"` 与 CSS 块，SVG `fill` / `stroke` 属性登记为已知缺口。px/长度正则是文本匹配，components 里 `sizes=`、`rootMargin`、JS 字符串中的 12 处属已登记假阳性，已含在基线内；要治需另开按 CSS 声明位置解析的卡。
+- **冻结流程（D-0247，2026-12-12 起）**：一次性 `--update` 冻结存量，之后沿用「只减不增」；不采用只对 diff 报新违规。卡内 finding 直接点名的违规必须当场修掉，不许写进 baseline。`src/styles/**` 仍按 D-0200 排除。冻结前逐项人工确认 intentional（D-0173）。
 
 ### 3.6 `verify-entities.mjs` — C 层实体契约（E1–E11）
 

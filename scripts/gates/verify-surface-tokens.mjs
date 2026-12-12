@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 /**
- * verify-surface-tokens.mjs — P5 棘轮（页面严格 0 / 组件只减不增）
+ * verify-surface-tokens.mjs — P5 棘轮（按 scope 分账，基线只减不增）
  *
- * 判定 `blog2.0/docs/19-m2-plan.md` §3 M2-1 的两级判据（「先量再定，不许凭空写 0」）：
+ * 扫描面（每个 scope 的 literals 均按八个种类键分账）：
+ *   pages          src/pages/**
+ *   components     src/components/**（UI/atom、UI/molecule 由 verify-atoms 的 A2/A7 判）
+ *   config         src/config/**
+ *   remark-plugin  src/remark-plugin/**
+ *   theme-template theme-template/src/**
  *
- *   P1–P3  `src/pages/**`：hex / rgb() / hsl() = 0；Tailwind 语法（tailwind / @apply / @theme）= 0；
- *          px 只允许 0 / 1px / 2px 与 @media 断点。
- *          2026-11-04 实测不是 0：3 个文件 7 条存量（albums / 500 / [...custom]），
- *          本卡文件边界不许改 `src/pages/**`，因此登记在 `pages_exempt` 里冻结；新增一条即 FAIL。
- *   C1     `src/components/**`（UI/atom、UI/molecule 由 verify-atoms 的 A2/A7 判）：
- *          颜色字面量必须出现在 `docs/surface-token-baseline.json`；新增一条即 FAIL；
- *          基线只减不增（清理后用 --update 收紧）。
- *   C2     组件里的 Tailwind 语法（P8）：= 0。
+ * 八键：px / rem / em / vh / vw / line-height / colors / named-colors。
+ * 长度排除 @media 行、整行注释、var() 与 calc() 内；生成物三文件只排除长度。
+ * colors 为行级 hex / rgb() / hsl()；named-colors 只认 CSS 颜色声明位置。
  *
  * 用法
  *   node scripts/gates/verify-surface-tokens.mjs            # 校验
- *   node scripts/gates/verify-surface-tokens.mjs --update   # 重写基线（拒绝变长）
+ *   node scripts/gates/verify-surface-tokens.mjs --update   # 重写基线（逐 scope 拒绝变长）
  *   node scripts/gates/verify-surface-tokens.mjs --root <dir>  # 对临时副本跑（负向测试用）
  *
  * 退出码：0 = 全 PASS；1 = 有 FAIL
@@ -41,8 +41,7 @@ const rel = (p) => path.relative(repoRoot, p);
 const BASELINE_REL = "docs/surface-token-baseline.json";
 /** 2026-11-04 冻结的组件颜色字面量总数。改这里 = 放宽棘轮，必须写进卡评论并走 review。 */
 const FROZEN_COMPONENT_TOTAL = 84;
-/** 2026-11-04 实测的页面存量条数（计划称 0，实测非 0）。 */
-const FROZEN_PAGES_TOTAL = 7;
+// pages 的存量在 scopes.pages.literals 里逐条登记，不再有总数常量。
 
 const SKIP_DIRS = new Set([
     "node_modules",
@@ -60,7 +59,26 @@ const PX_WHITELIST = new Set(["0px", "1px", "2px"]);
 const HEX_RE = /(?<![-\w&])#[0-9a-fA-F]{3,8}\b/g;
 const COLOR_FN_RE = /\b(?:rgba?|hsla?)\(/g;
 const TAILWIND_RE = /\b(?:tailwind|@apply|@theme)\b/;
-const PX_RE = /(?<![\w-])(\d+(?:\.\d+)?)px\b/g;
+const PX_RE = /(?<![\w-])-?(\d+(?:\.\d+)?)px\b/g;
+const LENGTH_RE = /(?<![\w.-])-?(\d+(?:\.\d+)?)(rem|em|vh|vw)\b/g;
+const LINE_HEIGHT_RE = /line-height\s*:\s*([^;}]+)/gi;
+const NAMED_COLOR_RE =
+    /(?:^|[;{\s"'])(?:color|background(?:-color)?|border(?:-[a-z]+)?-color|fill|stroke|outline-color)\s*:\s*(white|black|red|orange|blue|green|gray|grey|yellow|purple|pink|lime|cyan)\b/gi;
+
+const LITERAL_KEYS = ["px", "rem", "em", "vh", "vw", "line-height", "colors", "named-colors"];
+const GENERATED_LENGTH_FILES = new Set([
+    "src/components/Icons/index.ts",
+    "src/components/Icons/sprite.ts",
+    "src/components/Icons/icon-markup.ts",
+]);
+
+const SCOPES = {
+    pages: { dir: "src/pages" },
+    components: { dir: "src/components", excludeAtoms: true },
+    config: { dir: "src/config" },
+    "remark-plugin": { dir: "src/remark-plugin" },
+    "theme-template": { dir: "theme-template/src" },
+};
 
 /* ───────────────────────── 工具 ───────────────────────── */
 
@@ -106,7 +124,7 @@ function normalizeColor(literal) {
 }
 
 /** 抓一行里的颜色字面量；rgb()/hsl() 允许嵌套 var()，按括号配平截取。 */
-function scanColors(line) {
+function scanColorHits(line) {
     const hits = [];
     for (const match of line.matchAll(HEX_RE)) hits.push({ start: match.index, text: match[0] });
     COLOR_FN_RE.lastIndex = 0;
@@ -127,195 +145,232 @@ function scanColors(line) {
         if (end > match.index)
             hits.push({ start: match.index, text: line.slice(match.index, end) });
     }
-    return hits.map((hit) => normalizeColor(hit.text));
+    return hits.map((hit) => ({ ...hit, text: normalizeColor(hit.text) }));
 }
 
-function scanFile(file) {
+const isCommentLine = (line) => {
+    const trimmed = line.trim();
+    return (
+        trimmed.startsWith("//") ||
+        trimmed.startsWith("/*") ||
+        trimmed.startsWith("*") ||
+        trimmed.startsWith("<!--")
+    );
+};
+
+/** 找出本行所有 var( … ) / calc( … ) 的括号区间，供「按位置」排除。 */
+function functionRanges(line) {
+    const ranges = [];
+    const re = /\b(?:var|calc)\(/g;
+    let match;
+    while ((match = re.exec(line)) !== null) {
+        const open = line.indexOf("(", match.index);
+        let depth = 0;
+        for (let i = open; i < line.length; i++) {
+            if (line[i] === "(") depth++;
+            else if (line[i] === ")") {
+                depth--;
+                if (depth === 0) {
+                    ranges.push([open, i]);
+                    break;
+                }
+            }
+        }
+    }
+    return ranges;
+}
+
+const insideRanges = (index, ranges) => ranges.some(([start, end]) => index > start && index < end);
+
+const emptyLiterals = () => Object.fromEntries(LITERAL_KEYS.map((key) => [key, []]));
+
+function scanFile(file, { skipLength = false } = {}) {
     const source = readFileSync(file, "utf8");
-    const colors = [];
+    const literals = emptyLiterals();
     const tailwind = [];
-    const px = [];
     source.split(/\r?\n/).forEach((line, index) => {
-        for (const literal of scanColors(line)) colors.push(literal);
-        if (TAILWIND_RE.test(line))
-            tailwind.push(`${rel(file)}:${index + 1}: ${line.trim().slice(0, 90)}`);
+        const where = `${toPosix(rel(file))}:${index + 1}`;
+        for (const hit of scanColorHits(line)) literals.colors.push(`${where}:${hit.text}`);
+        for (const match of line.matchAll(NAMED_COLOR_RE))
+            literals["named-colors"].push(`${where}:${match[1].toLowerCase()}`);
+        if (TAILWIND_RE.test(line)) tailwind.push(`${where}: ${line.trim().slice(0, 90)}`);
         if (/@media/.test(line)) return;
+        if (isCommentLine(line)) return;
+        if (skipLength) return;
+
+        const ranges = functionRanges(line);
         for (const match of line.matchAll(PX_RE)) {
-            const literal = `${match[1]}px`;
-            if (PX_WHITELIST.has(literal)) continue;
-            px.push({
-                literal,
-                where: `${rel(file)}:${index + 1}`,
-                line: line.trim().slice(0, 90),
-            });
+            if (insideRanges(match.index, ranges)) continue;
+            if (PX_WHITELIST.has(`${match[1]}px`)) continue;
+            literals.px.push(`${where}:${match[0]}`);
+        }
+        for (const match of line.matchAll(LENGTH_RE)) {
+            if (insideRanges(match.index, ranges)) continue;
+            if (Number(match[1]) === 0) continue;
+            literals[match[2]].push(`${where}:${match[0]}`);
+        }
+        for (const match of line.matchAll(LINE_HEIGHT_RE)) {
+            const value = match[1].trim().replace(/\s*!important$/i, "");
+            if (/^var\(/i.test(value)) continue;
+            if (!/^-?\d+(?:\.\d+)?$/.test(value)) continue;
+            if (Number(value) === 1) continue;
+            literals["line-height"].push(`${where}:${value}`);
         }
     });
-    return { colors, tailwind, px };
+    return { literals, tailwind };
 }
 
-const sortObject = (object) =>
-    Object.fromEntries(
-        Object.keys(object)
-            .sort()
-            .map((key) => [key, [...object[key]].sort()]),
-    );
+const sortLiterals = (literals) =>
+    Object.fromEntries(LITERAL_KEYS.map((key) => [key, [...literals[key]].sort()]));
 
 /* ───────────────────────── 扫描 ───────────────────────── */
 
-const pagesDir = path.join(repoRoot, "src/pages");
-const componentsDir = path.join(repoRoot, "src/components");
-if (!existsSync(pagesDir) || !existsSync(componentsDir)) {
-    console.error(`FATAL 找不到 src/pages 或 src/components（root=${repoRoot}）`);
-    process.exit(1);
+const scopeData = {};
+for (const [name, definition] of Object.entries(SCOPES)) {
+    const dir = path.join(repoRoot, definition.dir);
+    if (!existsSync(dir)) {
+        console.error(`FATAL 找不到 ${definition.dir}（root=${repoRoot}）`);
+        process.exit(1);
+    }
+    let files = walk(dir);
+    if (definition.excludeAtoms)
+        files = files.filter(
+            (file) =>
+                !toPosix(file).includes("/UI/atom/") && !toPosix(file).includes("/UI/molecule/"),
+        );
+    const literals = emptyLiterals();
+    const tailwind = [];
+    for (const file of files) {
+        const skipLength = name === "components" && GENERATED_LENGTH_FILES.has(toPosix(rel(file)));
+        const scan = scanFile(file, { skipLength });
+        for (const key of LITERAL_KEYS) literals[key].push(...scan.literals[key]);
+        tailwind.push(...scan.tailwind);
+    }
+    scopeData[name] = { files, literals, tailwind };
 }
-
-const pageFiles = walk(pagesDir);
-const componentFiles = walk(componentsDir).filter(
-    (file) => !toPosix(file).includes("/UI/atom/") && !toPosix(file).includes("/UI/molecule/"),
-);
-
-const pageColors = [];
-const pageTailwind = [];
-const pagePx = [];
-for (const file of pageFiles) {
-    const scan = scanFile(file);
-    pageColors.push(...scan.colors.map((value) => ({ file: toPosix(rel(file)), value })));
-    pageTailwind.push(...scan.tailwind);
-    pagePx.push(
-        ...scan.px.map((hit) => ({
-            file: toPosix(rel(file)),
-            value: hit.literal,
-            where: hit.where,
-            line: hit.line,
-        })),
-    );
-}
-
-const componentColors = {};
-for (const file of componentFiles) {
-    const scan = scanFile(file);
-    if (scan.colors.length === 0) continue;
-    componentColors[toPosix(rel(file))] = scan.colors;
-}
-const componentTailwind = [];
-for (const file of componentFiles) componentTailwind.push(...scanFile(file).tailwind);
 
 /* ───────────────────────── 基线 ───────────────────────── */
 
 const baselinePath = path.join(repoRoot, BASELINE_REL);
+const previous = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : null;
+
+function legacyTotals() {
+    if (previous?.legacy_totals) return previous.legacy_totals;
+    if (previous?.totals) return previous.totals;
+    const files = new Set();
+    let literals = 0;
+    let hex6 = 0;
+    let hex3 = 0;
+    let colorFunction = 0;
+    for (const entry of scopeData.components.literals.colors) {
+        const match = entry.match(/^(.*?):\d+:(.*)$/);
+        files.add(match[1]);
+        literals++;
+        if (/^#[0-9a-f]{6}$/.test(match[2])) hex6++;
+        else if (/^#[0-9a-f]{3}$/.test(match[2])) hex3++;
+        else colorFunction++;
+    }
+    return { files: files.size, literals, hex6, hex3, color_function: colorFunction };
+}
 
 function buildBaseline() {
-    const totals = {
-        files: Object.keys(componentColors).length,
-        literals: Object.values(componentColors).reduce((sum, list) => sum + list.length, 0),
-        hex6: Object.values(componentColors)
-            .flat()
-            .filter((value) => /^#[0-9a-f]{6}$/.test(value)).length,
-        hex3: Object.values(componentColors)
-            .flat()
-            .filter((value) => /^#[0-9a-f]{3}$/.test(value)).length,
-        color_function: Object.values(componentColors)
-            .flat()
-            .filter((value) => !value.startsWith("#")).length,
-    };
-    const pagesExempt = {};
-    for (const file of new Set([
-        ...pageColors.map((hit) => hit.file),
-        ...pagePx.map((hit) => hit.file),
-    ])) {
-        pagesExempt[file] = [
-            ...pageColors.filter((hit) => hit.file === file).map((hit) => `color:${hit.value}`),
-            ...pagePx.filter((hit) => hit.file === file).map((hit) => `px:${hit.value}`),
-        ].sort();
+    const scopes = {};
+    for (const [name, data] of Object.entries(scopeData)) {
+        scopes[name] = { files: data.files.length, literals: sortLiterals(data.literals) };
     }
     return {
-        version: 1,
+        version: 2,
         generated_by: "node scripts/gates/verify-surface-tokens.mjs --update",
         rules: {
-            pages: "src/pages/**：hex / rgb() / hsl() = 0，Tailwind = 0，px 只允许 0/1px/2px 与 @media 断点。存量登记在 pages_exempt，只减不增；新增即 FAIL。",
+            pages: "src/pages/**：八键字面量逐条登记在 scopes.pages.literals，只减不增；Tailwind = 0。",
             components:
-                "src/components/**（UI/atom、UI/molecule 由 verify-atoms 判）：颜色字面量必须在 components 基线内，新增即 FAIL；基线只减不增（清理后用 --update 收紧）。",
+                "src/components/**（UI/atom、UI/molecule 由 verify-atoms 判）：八键字面量逐条登记在 scopes.components.literals；frozen_total=84 是 v1 颜色历史上限，不参与长度求和。",
+            config: "src/config/**：八键字面量逐条登记；命名色只认 CSS 颜色声明位置，对象字段登记为已知缺口。",
+            "remark-plugin":
+                "src/remark-plugin/**：八键字面量逐条登记；SVG fill/stroke 属性登记为已知缺口。",
+            "theme-template":
+                "theme-template/src/**：模板副本与站点同口径，单独分账；八键均须出现。",
         },
-        frozen_total: FROZEN_COMPONENT_TOTAL,
-        totals,
-        components: sortObject(componentColors),
-        pages_exempt: sortObject(pagesExempt),
+        frozen_total: previous?.frozen_total ?? FROZEN_COMPONENT_TOTAL,
+        legacy_totals: legacyTotals(),
+        scopes,
     };
 }
 
 const measured = buildBaseline();
 
+const counts = (name, keys = LITERAL_KEYS) =>
+    keys.map((key) => `${key}=${scopeData[name].literals[key].length}`).join(" ");
+
 if (update) {
-    const previous = existsSync(baselinePath)
-        ? JSON.parse(readFileSync(baselinePath, "utf8"))
-        : null;
-    const before = previous?.totals?.literals ?? 0;
-    if (previous && measured.totals.literals > before) {
-        console.error(
-            `拒绝放宽基线：组件颜色字面量 ${before} → ${measured.totals.literals}。先清掉新增的字面量（用 token），再收紧基线。`,
-        );
-        process.exit(1);
-    }
-    const beforePages = previous ? Object.values(previous.pages_exempt ?? {}).flat().length : 0;
-    const afterPages = Object.values(measured.pages_exempt).flat().length;
-    if (previous && afterPages > beforePages) {
-        console.error(`拒绝放宽页面基线：${beforePages} → ${afterPages}。pages 只许变短。`);
-        process.exit(1);
+    if (previous?.scopes) {
+        for (const name of Object.keys(SCOPES)) {
+            const beforeScope = previous.scopes[name]?.literals;
+            if (!beforeScope) continue;
+            for (const key of LITERAL_KEYS) {
+                const before = (beforeScope[key] ?? []).length;
+                const after = measured.scopes[name].literals[key].length;
+                if (after > before) {
+                    console.error(
+                        `拒绝放宽基线：${name}.${key} ${before} → ${after}。先清掉新增的字面量（用 token），再收紧基线。`,
+                    );
+                    process.exit(1);
+                }
+            }
+        }
     }
     writeFileSync(baselinePath, `${JSON.stringify(measured, null, 4)}\n`, "utf8");
     formatWithPrettier(baselinePath);
     console.log(`更新 ${BASELINE_REL}`);
-    console.log(`  components: ${measured.totals.files} 文件 / ${measured.totals.literals} 条`);
+    for (const name of Object.keys(SCOPES))
+        console.log(`  ${name}: files=${scopeData[name].files.length} ${counts(name)}`);
     console.log(
-        `  pages_exempt: ${afterPages} 条（${Object.keys(measured.pages_exempt).length} 文件）`,
+        `  legacy_totals: ${measured.legacy_totals.files} 文件 / ${measured.legacy_totals.literals} 条（v1 口径）`,
     );
     process.exit(0);
 }
 
-if (!existsSync(baselinePath)) {
+if (!previous) {
     console.error(
         `FATAL 缺 ${BASELINE_REL}；先跑 node scripts/gates/verify-surface-tokens.mjs --update`,
     );
     process.exit(1);
 }
+if (!previous.scopes) {
+    console.error(`FATAL ${BASELINE_REL} 不是 v2（缺 scopes）；先跑 --update 迁移`);
+    process.exit(1);
+}
 
-const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
-const baselineComponents = baseline.components ?? {};
-const baselinePages = baseline.pages_exempt ?? {};
+function compareScope(name, keys) {
+    const result = [];
+    const allowed = previous.scopes[name]?.literals;
+    if (!allowed) return [`${name}: 基线缺 scopes.${name}.literals`];
+    for (const key of keys) {
+        if (!Array.isArray(allowed[key])) {
+            result.push(`${name}: 基线缺 ${key} 键`);
+            continue;
+        }
+        const pool = [...allowed[key]];
+        for (const entry of scopeData[name].literals[key]) {
+            const index = pool.indexOf(entry);
+            if (index === -1) result.push(`${entry}: 新增 ${key} 字面量`);
+            else pool.splice(index, 1);
+        }
+        for (const leftover of pool)
+            result.push(`${leftover}: 基线里的 ${key} 已不存在（用 --update 收紧）`);
+    }
+    return result;
+}
 
 /* ───────────────────────── P1 页面颜色 ───────────────────────── */
 
-const allowedPageColors = new Map();
-for (const [file, values] of Object.entries(baselinePages)) {
-    allowedPageColors.set(
-        file,
-        values
-            .filter((value) => value.startsWith("color:"))
-            .map((value) => value.slice("color:".length)),
-    );
-}
-const pageColorProblems = [];
-const usedPageColors = new Map();
-for (const hit of pageColors) {
-    const allowed = allowedPageColors.get(hit.file) ?? [];
-    const pool = usedPageColors.get(hit.file) ?? [...allowed];
-    const index = pool.indexOf(hit.value);
-    if (index === -1) pageColorProblems.push(`${hit.file}: 新增字面颜色 ${hit.value}`);
-    else {
-        pool.splice(index, 1);
-        usedPageColors.set(hit.file, pool);
-    }
-}
-for (const [file, values] of allowedPageColors) {
-    const left = usedPageColors.get(file) ?? [...values];
-    for (const value of left)
-        pageColorProblems.push(`${file}: 基线里的 ${value} 已不存在（收紧 pages_exempt）`);
-}
+const pageColorKeys = ["colors", "named-colors"];
+const pageColorProblems = compareScope("pages", pageColorKeys);
 addCheck(
     "P1",
-    "src/pages/** 颜色字面量 = 0（存量冻结）",
+    "src/pages/** 颜色字面量只减不增（含命名色）",
     pageColorProblems.length === 0,
-    `新增 ${pageColorProblems.filter((problem) => problem.includes("新增字面颜色")).length} · 基线存量 ${[...allowedPageColors.values()].flat().length}`,
+    counts("pages", pageColorKeys),
     pageColorProblems,
 );
 
@@ -324,72 +379,38 @@ addCheck(
 addCheck(
     "P2",
     "src/pages/** Tailwind / @apply / @theme = 0",
-    pageTailwind.length === 0,
-    `命中 ${pageTailwind.length}`,
-    pageTailwind,
+    scopeData.pages.tailwind.length === 0,
+    `命中 ${scopeData.pages.tailwind.length}`,
+    scopeData.pages.tailwind,
 );
 
-/* ───────────────────────── P3 页面 px ───────────────────────── */
+/* ───────────────────────── P3 页面尺寸与行高 ───────────────────────── */
 
-const allowedPagePx = new Map();
-for (const [file, values] of Object.entries(baselinePages)) {
-    allowedPagePx.set(
-        file,
-        values.filter((value) => value.startsWith("px:")).map((value) => value.slice("px:".length)),
-    );
-}
-const pagePxProblems = [];
-const usedPagePx = new Map();
-for (const hit of pagePx) {
-    const pool = usedPagePx.get(hit.file) ?? [...(allowedPagePx.get(hit.file) ?? [])];
-    const index = pool.indexOf(hit.value);
-    if (index === -1) pagePxProblems.push(`${hit.where}: 白名单外尺寸 ${hit.value} :: ${hit.line}`);
-    else {
-        pool.splice(index, 1);
-        usedPagePx.set(hit.file, pool);
-    }
-}
-for (const [file, values] of allowedPagePx) {
-    for (const value of usedPagePx.get(file) ?? values)
-        pagePxProblems.push(`${file}: 基线里的 ${value} 已不存在（收紧 pages_exempt）`);
-}
+const sizeKeys = ["px", "rem", "em", "vh", "vw", "line-height"];
+const pageSizeProblems = compareScope("pages", sizeKeys);
 addCheck(
     "P3",
-    "src/pages/** px 只允许 0/1px/2px（存量冻结）",
-    pagePxProblems.length === 0,
-    `新增 ${pagePxProblems.filter((problem) => problem.includes("白名单外尺寸")).length} · 基线存量 ${[...allowedPagePx.values()].flat().length}`,
-    pagePxProblems,
+    "src/pages/** 尺寸与无单位 line-height 只减不增",
+    pageSizeProblems.length === 0,
+    counts("pages", sizeKeys),
+    pageSizeProblems,
 );
 
-/* ───────────────────────── C1 组件颜色棘轮 ───────────────────────── */
+/* ───────────────────────── C1 组件颜色 ───────────────────────── */
 
-const componentProblems = [];
-const currentFiles = Object.keys(componentColors);
-for (const file of currentFiles) {
-    const allowed = [...(baselineComponents[file] ?? [])];
-    for (const value of componentColors[file]) {
-        const index = allowed.indexOf(value);
-        if (index === -1) componentProblems.push(`${file}: 新增字面颜色 ${value}`);
-        else allowed.splice(index, 1);
-    }
-    for (const value of allowed)
-        componentProblems.push(`${file}: 基线里的 ${value} 已不存在（用 --update 收紧）`);
-}
-for (const file of Object.keys(baselineComponents)) {
-    if (!currentFiles.includes(file))
-        componentProblems.push(`${file}: 基线文件已不存在（用 --update 收紧）`);
-}
-const currentTotal = measured.totals.literals;
-if (currentTotal > FROZEN_COMPONENT_TOTAL) {
-    componentProblems.push(`组件字面量总数 ${currentTotal} > 冻结上限 ${FROZEN_COMPONENT_TOTAL}`);
-}
-const baselineTotal = Object.values(baselineComponents).reduce((sum, list) => sum + list.length, 0);
+const componentColorProblems = compareScope("components", pageColorKeys);
+const componentsColorTotal = scopeData.components.literals.colors.length;
+if (componentsColorTotal > FROZEN_COMPONENT_TOTAL)
+    componentColorProblems.push(
+        `组件字面量总数 ${componentsColorTotal} > 冻结上限 ${FROZEN_COMPONENT_TOTAL}`,
+    );
+const baselineColorTotal = previous.scopes.components.literals.colors.length;
 addCheck(
     "C1",
     "src/components/** 颜色只减不增（基线棘轮）",
-    componentProblems.length === 0,
-    `${currentFiles.length} 文件 ${currentTotal} 条 · 基线 ${Object.keys(baselineComponents).length} 文件 ${baselineTotal} 条 · 上限 ${FROZEN_COMPONENT_TOTAL}`,
-    componentProblems,
+    componentColorProblems.length === 0,
+    `${counts("components", pageColorKeys)} · 上限 ${FROZEN_COMPONENT_TOTAL} · 基线颜色 ${baselineColorTotal} 条`,
+    componentColorProblems,
 );
 
 /* ───────────────────────── C2 组件 Tailwind ───────────────────────── */
@@ -397,10 +418,32 @@ addCheck(
 addCheck(
     "C2",
     "src/components/** Tailwind / @apply / @theme = 0",
-    componentTailwind.length === 0,
-    `命中 ${componentTailwind.length}`,
-    componentTailwind,
+    scopeData.components.tailwind.length === 0,
+    `命中 ${scopeData.components.tailwind.length}`,
+    scopeData.components.tailwind,
 );
+
+/* ───────────────────────── C3 组件尺寸与行高 ───────────────────────── */
+
+const componentSizeProblems = compareScope("components", sizeKeys);
+addCheck(
+    "C3",
+    "src/components/** 尺寸与无单位 line-height 只减不增",
+    componentSizeProblems.length === 0,
+    counts("components", sizeKeys),
+    componentSizeProblems,
+);
+
+/* ───────────────────────── X1–X3 新 scope ───────────────────────── */
+
+for (const [id, name, title] of [
+    ["X1", "config", "src/config/** 八键字面量只减不增"],
+    ["X2", "remark-plugin", "src/remark-plugin/** 八键字面量只减不增"],
+    ["X3", "theme-template", "theme-template/src/** 八键字面量只减不增"],
+]) {
+    const scopeProblems = compareScope(name, LITERAL_KEYS);
+    addCheck(id, title, scopeProblems.length === 0, counts(name), scopeProblems);
+}
 
 /* ───────────────────────── 输出 ───────────────────────── */
 
@@ -419,14 +462,15 @@ for (const row of rows) {
     for (const problem of row.problems) console.log(`     - ${problem}`);
 }
 
+console.log("");
+for (const name of Object.keys(SCOPES)) console.log(`${name}: ${counts(name)}`);
+
 const failed = rows.filter((row) => !row.ok);
-const pagesHits = pageColors.length + pagePx.length;
-const newPagesHits = pageColorProblems.length + pagePxProblems.length;
 console.log("");
 if (failed.length) {
     console.log(`RESULT FAIL  ${failed.length}/${rows.length} 项不通过`);
     process.exit(1);
 }
 console.log(
-    `RESULT PASS  pages_hits=${pagesHits}(legacy frozen, new=0) new_hits=0 baseline=${currentTotal}/${FROZEN_COMPONENT_TOTAL}`,
+    `RESULT PASS  ${rows.length}/${rows.length} 项通过  components_colors=${componentsColorTotal}/${FROZEN_COMPONENT_TOTAL} frozen_total=${previous.frozen_total ?? FROZEN_COMPONENT_TOTAL}`,
 );

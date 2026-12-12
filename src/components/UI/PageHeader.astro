@@ -32,12 +32,12 @@ const { title, subtitle, buildTime, showIcon = false } = Astro.props;
         width: 64px;
         height: 64px;
         margin: 0 auto 1rem;
-        background: var(--color-accent);
+        background: var(--color-accent-solid);
         border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: white;
+        color: var(--color-fg-on-accent);
     }
 
     .header-icon :global(svg) {

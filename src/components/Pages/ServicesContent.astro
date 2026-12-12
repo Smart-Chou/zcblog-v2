@@ -130,8 +130,10 @@ const t = locale === "zh" ? zhI18n.services : enI18n.services;
         color: inherit;
     }
 
-    .contact-method--link:hover {
-        background-color: var(--color-surface-hover);
+    @media (hover: hover) {
+        .contact-method--link:hover {
+            background-color: var(--color-surface-hover);
+        }
     }
 
     .contact-icon {
