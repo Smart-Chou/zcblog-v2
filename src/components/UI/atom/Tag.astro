@@ -57,7 +57,7 @@ const classes = [
             )}
         </span>
     ) : (
-        <span class:list={classes}>
+        <span class:list={classes} aria-current={selected ? "true" : undefined}>
             <slot name="icon-start" />
             <slot />
             {removable && (

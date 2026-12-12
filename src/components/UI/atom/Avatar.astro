@@ -33,6 +33,10 @@ const {
     class: className,
 } = Astro.props;
 
+if (src && !decorative && !alt?.trim()) {
+    throw new Error("Avatar: 有 src 时必须给 alt 或设 decorative（DESIGN §5.6.7）");
+}
+
 const SIZE_TOKEN: Record<Size, string> = {
     xs: "--space-6",
     sm: "--space-8",
