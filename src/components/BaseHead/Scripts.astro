@@ -9,7 +9,11 @@ const { mathjax, katex, mermaid } = Astro.props;
 ---
 
 <!-- Style / Scripts -->{
-    (mathjax || katex) && (
+    /* MathJax 只在显式声明 mathjax 时加载。KaTeX 走构建期 rehype-katex，
+       不需要这份客户端脚本（KaTeX CSS 由 KatexManager 按 katex 单独 gate）。 */
+}
+{
+    mathjax && (
         <script
             is:inline
             src="https://cdn.bootcdn.net/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"

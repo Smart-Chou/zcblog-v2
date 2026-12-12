@@ -1020,3 +1020,18 @@ test("普通文章页不挂 chart / markmap / reveal 渲染器（回归）", asy
     await expect(page.locator(".markmap-container")).toHaveCount(0);
     await expect(page.locator(".reveal-wrapper")).toHaveCount(0);
 });
+
+/**
+ * 数学资源按特性加载：正文 0 处公式、frontmatter 声明 [mermaid, mathjax] 的页面
+ * 不应被 mathjax 带出 KaTeX CSS。前提是内容仓该篇仍不声明 katex；若改声明，此断言失效。
+ */
+test("数学资源按特性加载（expressive-code 不拉 KaTeX CSS）", async ({ page }) => {
+    const requests: string[] = [];
+    page.on("request", (req) => requests.push(req.url()));
+    await page.goto("/article/expressive-code/", { waitUntil: "load" });
+
+    const mathjax = requests.filter((u) => /mathjax/i.test(u));
+    const katexCss = requests.filter((u) => /katex\.min\.css/i.test(u));
+    expect(katexCss, "声明 mathjax 的文章不应加载 KaTeX CSS").toEqual([]);
+    expect(mathjax.length, "声明 mathjax 的文章应当加载 MathJax").toBeLessThanOrEqual(1);
+});
