@@ -1028,10 +1028,11 @@ test("普通文章页不挂 chart / markmap / reveal 渲染器（回归）", asy
 test("数学资源按特性加载（expressive-code 不拉 KaTeX CSS）", async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (req) => requests.push(req.url()));
-    await page.goto("/article/expressive-code/", { waitUntil: "load" });
+    const response = await page.goto("/article/expressive-code/", { waitUntil: "load" });
+    expect(response?.status(), "GET /article/expressive-code/").toBe(200);
 
     const mathjax = requests.filter((u) => /mathjax/i.test(u));
     const katexCss = requests.filter((u) => /katex\.min\.css/i.test(u));
     expect(katexCss, "声明 mathjax 的文章不应加载 KaTeX CSS").toEqual([]);
-    expect(mathjax.length, "声明 mathjax 的文章应当加载 MathJax").toBeLessThanOrEqual(1);
+    expect(mathjax, "声明 mathjax 的文章应当加载 MathJax").toHaveLength(1);
 });
