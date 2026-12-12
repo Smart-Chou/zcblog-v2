@@ -143,6 +143,12 @@ test("全局 keydown 不劫持筛选按钮与搜索框", async ({ page }) => {
     await page.keyboard.press("ArrowRight");
     await expectSelectedTab(page, "anime");
     expect(await input.evaluate((el) => el === document.activeElement)).toBe(true);
+
+    await tab(page, "anime").focus();
+    await page.keyboard.press("Alt+ArrowRight");
+    await expectSelectedTab(page, "anime");
+    await expect(tab(page, "book")).toHaveAttribute("aria-selected", "false");
+    await expect(tab(page, "book")).toHaveAttribute("tabindex", "-1");
 });
 
 test("豆瓣页 .tab-section 点击切换行为不变", async ({ page }) => {

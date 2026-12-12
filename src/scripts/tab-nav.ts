@@ -98,6 +98,7 @@ const KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
 
 document.addEventListener("keydown", (event) => {
     if (!KEYS.has(event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const btn = (event.target as HTMLElement | null)?.closest<HTMLElement>(".tab-btn[data-tab]");
     if (!btn) return;
     const nav = btn.closest(".tab-nav");
