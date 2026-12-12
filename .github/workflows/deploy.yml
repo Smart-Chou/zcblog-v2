@@ -260,6 +260,21 @@ jobs:
                     e2e/lazy-load-n7.spec.ts \
                     --reporter=list --retries=1
 
+            # D-0246：Mermaid 单例（F-32）之前只在本地跑；它读真实文章页，只能挂在
+            # 有完整内容仓的这里。条数硬断言同 D-0220。
+            - name: E2E · Mermaid singleton (spa-singletons · 2)
+              env:
+                  PW_PREVIEW_PORT: "4399"
+              run: |
+                  set -o pipefail
+                  pnpm exec playwright test e2e/spa-singletons.spec.ts \
+                    --reporter=list --retries=1 | tee "$RUNNER_TEMP/spa-singletons.log"
+                  if ! grep -qE "^ +2 passed" "$RUNNER_TEMP/spa-singletons.log"; then
+                    echo "::error::spa-singletons 用例数不是 2"
+                    tail -40 "$RUNNER_TEMP/spa-singletons.log"
+                    exit 1
+                  fi
+
             # ---- 系列路由 e2e：**不在此 job 内跑** ----
             # `series:build:e2e` 会跑 `astro build` 并**覆盖 dist/**（5 篇夹具）。
             # 本 job 的 `wrangler pages deploy dist` 部署的就是这个目录 —— 一旦插在

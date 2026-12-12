@@ -145,7 +145,7 @@ jobs:
     #     文章不该让视觉门禁红。因此这里**不** checkout 私有文章仓，构建命令也换成该脚本。
     visual:
         # 四套分账，不合并成一个数字：任一套整体跳过时，合并计数仍然是绿的。
-        name: visual (atoms 72 + pages 42 + states 36 + player 12 · + pages-radio e2e · linux)
+        name: visual (atoms 72 + pages 42 + states 36 + player 12 · + pages-radio / spa-ui e2e · linux)
         runs-on: ubuntu-latest
         timeout-minutes: 35
         container:
@@ -329,6 +329,34 @@ jobs:
                   if ! grep -qE "^ +19 passed" "$RUNNER_TEMP/pages-radio-2.log"; then
                     echo "::error::pages-radio 第二遍未全绿（不稳定）"
                     tail -40 "$RUNNER_TEMP/pages-radio-2.log"
+                    exit 1
+                  fi
+
+            # D-0246：7 个核心 spec 之前只在本地跑，任何回归都不会让门禁变红。
+            # 它们只依赖 dist/ + preview，fixture 构建已含 pagefind 索引，复用同一个
+            # 4321 preview，零额外构建成本。条数是硬断言（D-0220）：Playwright 对
+            # skip 仍返回 0，只跑几条也会「绿」。
+            - name: SPA/UI e2e · 7 specs (93 cases)
+              shell: bash
+              run: |
+                  set -o pipefail
+                  pnpm exec playwright test \
+                    e2e/theme.spec.ts \
+                    e2e/navigation.spec.ts \
+                    e2e/interactions.spec.ts \
+                    e2e/search.spec.ts \
+                    e2e/pages-redirect.spec.ts \
+                    e2e/notice.spec.ts \
+                    e2e/pages-home.spec.ts \
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/spa-ui-e2e.log"
+                  if ! grep -qE "^ +77 passed" "$RUNNER_TEMP/spa-ui-e2e.log"; then
+                    echo "::error::SPA/UI e2e passed 不是 77"
+                    tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
+                    exit 1
+                  fi
+                  if ! grep -qE "^ +16 skipped" "$RUNNER_TEMP/spa-ui-e2e.log"; then
+                    echo "::error::SPA/UI e2e skipped 不是 16（证据截图与 ja 用例应保持 skip）"
+                    tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
                     exit 1
                   fi
 
