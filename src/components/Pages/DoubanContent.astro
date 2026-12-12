@@ -74,6 +74,7 @@ const hasData = tabs.length > 0;
                                 role="tab"
                                 aria-selected={tab.id === tabs[0].id}
                                 aria-controls={`panel-${tab.id}`}
+                                tabindex={tab.id === tabs[0].id ? 0 : -1}
                             >
                                 {tab.name}
                                 <span class="count">({tab.items.length})</span>

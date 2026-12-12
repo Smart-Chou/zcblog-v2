@@ -933,3 +933,67 @@ test("M8-6-2 证据：1440 light/dark、390/375 light、四段起终截图", asy
 
     console.log(`[evidence] 4 张页级 + 8 张四段起终 → ${dir}`);
 });
+
+/* ───────────────────────── 豆瓣 tablist 键盘模型 ───────────────────────── */
+
+test("豆瓣 tablist：首屏 roving tabindex，方向键切换 tab/面板并同步选中态", async ({ page }) => {
+    await page.goto("/douban/", { waitUntil: "load" });
+
+    const tabs = page.locator('.tab-nav [role="tab"]');
+    // 数据为空时 tablist 不渲染，先确认至少两个 tab，避免方向键用例假绿。
+    expect(await tabs.count()).toBeGreaterThan(1);
+
+    const first = page.locator("#tab-book");
+    await expect(first).toHaveAttribute("tabindex", "0");
+    const restIndexes = await tabs.evaluateAll((nodes) =>
+        nodes.slice(1).map((node) => node.getAttribute("tabindex")),
+    );
+    expect(restIndexes.length).toBeGreaterThan(0);
+    expect(restIndexes.every((value) => value === "-1")).toBe(true);
+
+    await first.focus();
+    await expect(first).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+
+    const secondId = await tabs.nth(1).getAttribute("data-tab");
+    expect(secondId).toBeTruthy();
+    const second = page.locator(`#tab-${secondId}`);
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAttribute("aria-selected", "true");
+    await expect(second).toHaveAttribute("tabindex", "0");
+    await expect(page.locator(`#panel-${secondId}`)).toBeVisible();
+    await expect(page.locator("#panel-book")).toBeHidden();
+    await expect(first).toHaveAttribute("aria-selected", "false");
+    await expect(first).toHaveAttribute("tabindex", "-1");
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute("aria-selected", "true");
+    await expect(first).toHaveAttribute("tabindex", "0");
+    await expect(page.locator("#panel-book")).toBeVisible();
+    await expect(page.locator(`#panel-${secondId}`)).toBeHidden();
+
+    console.log(`[douban-tabs] ArrowRight → ${secondId}，ArrowLeft → book，roving 跟随选中态`);
+});
+
+test("豆瓣 tablist axe：serious+critical=0，aria-controls 指向真实面板", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/douban/", { waitUntil: "load" });
+
+    // 页头搜索占位（.pf-trigger-text）有既有 color-contrast 违规，不属本卡；
+    // 扫描 main 以聚焦豆瓣主体与 tablist 的 aria 关系。
+    const { violations } = await runAxe(page, "#main-content");
+    const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(
+        serious.map((v) => `${v.id} (${v.impact}) ${v.nodes[0]?.target ?? ""}`),
+        "douban: serious/critical",
+    ).toEqual([]);
+    expect(
+        violations
+            .filter((v) => v.id === "aria-valid-attr-value")
+            .map((v) => `${v.nodes[0]?.target ?? ""}`),
+        "douban: aria-controls 目标必须存在",
+    ).toEqual([]);
+
+    console.log(`[douban-axe] violations=${violations.length}`);
+});
