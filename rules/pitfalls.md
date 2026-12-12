@@ -210,6 +210,14 @@
 
 **解法**：站点验收三问——① 能不能访问（状态码）② 页面对不对（DOM/文本特征）③ **内容新不新（`src/data/*.json` 的 git 日期/时间戳 vs 上游）**。第三个不看，前两个全绿也可能是烂站；同时把「区块空着」与「区块有内容但陈旧」分开记录，二者修复优先级完全不同。（D-0175 补记）
 
+### 6.3 生产站只构建 zh/en，拿 8 个语种的 404 当故障会误判
+
+**现象**：`https://zcblog-v2.pages.dev/ko/`、`/ja/`、`/de/` 等 8 个语种路径全部返回 404，看起来像部署缺产物。
+
+**根因**：`deploy.yml` 不设 `I18N_LOCALES`，`src/utils/i18n.ts:49` 的 `defaultBuildLocales = ["zh","en"]` 决定生产只构建这两个语种的路由；`I18N_LOCALES=all` 只在 `a11y-nightly.yml:95` 出现。三处证据互相印证：生产 sitemap 115 条 `<loc>` 中 en 36 条、其余语种 0 条；首页 `<link rel="alternate">` 只有 zh / en / x-default；`/` 与 `/en/` 的响应体 md5 与本次部署 alias 一致。
+
+**解法**：部署验收只探 `/` 与 `/en/`；其余语种 404 属预期。要验全语种，用 `I18N_LOCALES=all pnpm build:ci` 本地构建或看 a11y-nightly 的产物，不要以生产 404 判缺陷。
+
 ---
 
 ## 7. macOS/BSD 与 Git 工具链
