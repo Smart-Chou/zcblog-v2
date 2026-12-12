@@ -482,7 +482,12 @@ test("M7-5b 插件端到端：::encrypted wrapper → 输出含样式 + dialog +
             },
         ],
     };
-    rehypeEncrypted()(tree as never);
+    rehypeEncrypted()(
+        tree as never,
+        {
+            path: `${process.cwd()}/src/content/article/plugin-e2e.md`,
+        } as never,
+    );
     const html = toHtml(tree as never, { allowDangerousHtml: true });
 
     // 两块都编译，样式只注入一次（per-tree）
