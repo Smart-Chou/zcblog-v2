@@ -30,7 +30,9 @@ const fail = (msg) => {
 /** A13 抽样：页面 → 必须出现的渲染标记（出现次数下限） */
 const FEATURE_SAMPLES = [
     ["beszel-server-monitoring-guide", { mermaid: 1 }],
-    ["expressive-code", { mermaid: 1, katex: 1 }],
+    // expressive-code 声明的是 [mermaid, mathjax]；此前这里的 katex:1 靠旧的
+    // `(mathjax || katex)` 误加载才成立，把缺陷固化成了期望（D-0173）。
+    ["expressive-code", { mermaid: 1, mathjax: 1 }],
     ["blog-feature-demo", { mermaid: 1, katex: 1, plantuml: 1, chart: 1, markmap: 1 }],
 ];
 
