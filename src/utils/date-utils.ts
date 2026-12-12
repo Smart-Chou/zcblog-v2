@@ -3,8 +3,14 @@ export function sortByPubDate<T extends { data: { pubDate: Date | string } }>(po
     return [...posts].sort(compareByPubDate);
 }
 
+/** 字节序比较（不用 localeCompare：后者依赖运行环境的 LANG，跨平台会换位）。 */
+function compareCodeUnit(a: string, b: string): number {
+    if (a === b) return 0;
+    return a < b ? -1 : 1;
+}
+
 /** pubDate 降序比较器，用于自定义排序中作为回退。支持 Date 和 string 类型。 */
-export function compareByPubDate<T extends { data: { pubDate: Date | string } }>(
+export function compareByPubDate<T extends { data: { pubDate: Date | string }; id?: string }>(
     a: T,
     b: T,
 ): number {
@@ -16,7 +22,12 @@ export function compareByPubDate<T extends { data: { pubDate: Date | string } }>
         typeof b.data.pubDate === "string"
             ? new Date(b.data.pubDate).getTime()
             : b.data.pubDate.getTime();
-    return bTime - aTime;
+    const byTime = bTime - aTime;
+    // 同日期必须唯一确定顺序：否则两次构建里同一天的文章会换位，截图与 e2e 都不可复现。
+    // 先例：src/types/entities.ts 的 groupTimeline（「同一天按 id 升序兜底」）。
+    if (byTime !== 0) return byTime;
+    if (typeof a.id !== "string" || typeof b.id !== "string") return 0;
+    return compareCodeUnit(a.id, b.id);
 }
 
 export function formatDateToYYYYMMDD(date: Date): string {

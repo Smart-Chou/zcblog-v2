@@ -54,6 +54,34 @@ describe("compareByPubDate", () => {
     });
 });
 
+describe("compareByPubDate · 同日期次级比较", () => {
+    const same = { data: { pubDate: new Date("2026-09-24") } };
+
+    it("同日期按 id 升序，且与入参顺序无关", () => {
+        const a = { ...same, id: "aaa" };
+        const b = { ...same, id: "bbb" };
+        expect(compareByPubDate(a, b)).toBeLessThan(0);
+        expect(compareByPubDate(b, a)).toBeGreaterThan(0);
+    });
+
+    it("同日期同 id → 0", () => {
+        const a = { ...same, id: "same" };
+        expect(compareByPubDate(a, { ...same, id: "same" })).toBe(0);
+    });
+
+    it("无 id 的两条同日期 → 0（不抛错，与现状等价）", () => {
+        expect(compareByPubDate(same, { data: { pubDate: new Date("2026-09-24") } })).toBe(0);
+    });
+
+    it("sortByPubDate 对同一组同日期输入给出与输入顺序无关的结果", () => {
+        const mk = (id: string) => ({ id, data: { pubDate: new Date("2026-09-24") } });
+        const forward = [mk("c"), mk("a"), mk("b")];
+        const backward = [mk("b"), mk("c"), mk("a")];
+        expect(sortByPubDate(forward).map((p) => p.id)).toEqual(["a", "b", "c"]);
+        expect(sortByPubDate(backward).map((p) => p.id)).toEqual(["a", "b", "c"]);
+    });
+});
+
 describe("formatDateToYYYYMMDD", () => {
     it("formats date to YYYY-MM-DD", () => {
         const result = formatDateToYYYYMMDD(new Date("2025-06-15"));

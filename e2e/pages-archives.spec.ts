@@ -97,6 +97,18 @@ test.describe("routes", () => {
     });
 });
 
+test("同日期文章在归档页的顺序跨两次加载一致", async ({ page }) => {
+    const read = async () => {
+        await page.goto("/archives/", { waitUntil: "load" });
+        return page.locator(".archive-title").allTextContents();
+    };
+    const first = await read();
+    await page.reload({ waitUntil: "load" });
+    const second = await read();
+    expect(first.length).toBeGreaterThan(0);
+    expect(second).toEqual(first);
+});
+
 /* ───────────────────────── 2. h1 / 标题层级 ───────────────────────── */
 
 test("恰好 1 个 h1，标题层级不跳级（四页）", async ({ page }) => {
