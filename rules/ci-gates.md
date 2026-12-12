@@ -87,6 +87,7 @@ I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一�
 - `src/pages/**`：hex/rgb/hsl = 0；Tailwind = 0；px 只 `0·1px·2px` + `@media` 断点（存量冻结在 `pages_exempt`，**新增一条即红**）。
 - `src/components/**`（非 atom/molecule）：颜色字面量必须已在 `docs/surface-token-baseline.json`，**只减不增**（`--update` 拒绝变长）。
 - 现状 `baseline=34/84`：84 是冻结上限，34 是当前实际条数。**改 `FROZEN_COMPONENT_TOTAL` = 放宽棘轮**，必须走 review 并记账。<!-- verify-surface-tokens.mjs 常量区 -->
+- **扩范围的口径（D-0247，2026-12-12 起）**：把扫描扩到命名色、rem/vh/line-height、`src/config`、`src/remark-plugin`、`theme-template/src` 时，**一次性 `--update` 冻结存量**，之后沿用「只减不增」；不采用只对 diff 报新违规。基线按 scope 分账、计数从逐条清单派生，四类 scope 不合并成一个数字。卡内 finding 直接点名的违规必须当场修掉，不许写进 baseline。`src/styles/**` 仍按 D-0200 排除。冻结前逐项人工确认 intentional（D-0173）。
 
 ### 3.6 `verify-entities.mjs` — C 层实体契约（E1–E11）
 
