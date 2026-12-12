@@ -432,13 +432,14 @@ const doubanDayCounts = doubanItems.reduce<Record<string, number>>((acc, item) =
     acc[day] = (acc[day] ?? 0) + 1;
     return acc;
 }, {});
-const heatmapDays = Object.entries(doubanDayCounts)
+const allHeatmapDays = Object.entries(doubanDayCounts)
     .map(([date, count]) => ({ date, count }))
     .sort((a, b) => a.date.localeCompare(b.date));
 const heatmapYear =
-    heatmapDays.length > 0
-        ? Number(heatmapDays.at(-1)!.date.slice(0, 4))
+    allHeatmapDays.length > 0
+        ? Number(allHeatmapDays.at(-1)!.date.slice(0, 4))
         : new Date().getFullYear();
+const heatmapDays = allHeatmapDays.filter((day) => day.date.startsWith(`${heatmapYear}-`));
 const heatmapActiveDays = heatmapDays.filter((day) => day.count > 0).length;
 const heatmapTotal = heatmapDays.reduce((sum, day) => sum + day.count, 0);
 

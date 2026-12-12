@@ -33,9 +33,11 @@ const { items, imageBaseUrl = "" } = Astro.props;
                         target="_blank"
                         rel="noreferrer"
                     >
-                        <span slot="badges" class="rating-badge">
-                            {item.ratingNum || (item.rating / 10).toFixed(1)}
-                        </span>
+                        {(item.ratingNum || item.rating > 0) && (
+                            <span slot="badges" class="rating-badge">
+                                {item.ratingNum || (item.rating / 10).toFixed(1)}
+                            </span>
+                        )}
                         <div slot="overlay">
                             <span class="media-item-title">{item.title}</span>
                         </div>

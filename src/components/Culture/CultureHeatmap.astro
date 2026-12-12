@@ -57,8 +57,9 @@ const {
 
 /** 行标签：只标周一/三/五/日（与稿一致，密度够读、不塞满）。 */
 
-const countByDay = new Map(days.map((day) => [day.date, day.count]));
-const total = days.reduce((sum, day) => sum + day.count, 0);
+const inYear = days.filter((day) => day.date.startsWith(`${year}-`));
+const countByDay = new Map(inYear.map((day) => [day.date, day.count]));
+const total = inYear.reduce((sum, day) => sum + day.count, 0);
 
 /** 档位：1 / 2–3 / 4–6 / ≥7 条 —— 阈值写死，保证同一份数据每次构建同一张图。 */
 const levelOf = (count: number): number => {
@@ -104,7 +105,7 @@ const monthColumns = months
         span: (list[index + 1]?.column ?? weeks + 1) - entry.column,
     }));
 
-const activeDays = days.filter((day) => day.count > 0).length;
+const activeDays = inYear.filter((day) => day.count > 0).length;
 ---
 
 <section

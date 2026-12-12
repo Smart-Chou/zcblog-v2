@@ -42,7 +42,13 @@ const stars = item.rating > 0 ? "★".repeat(item.rating) + "☆".repeat(5 - ite
     </div>
     <div class="meta">
         <h3 class="title">{item.title}</h3>
-        {stars && <div class="rating">{stars}</div>}
+        {
+            stars && (
+                <div class="rating" role="img" aria-label={`${item.rating} / 5`}>
+                    <span aria-hidden="true">{stars}</span>
+                </div>
+            )
+        }
         {item.comment && <p class="comment">{item.comment}</p>}
         {
             item.tags.length > 0 && (
