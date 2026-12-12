@@ -20,6 +20,7 @@ const { filters, activeFilter, sectionId } = Astro.props;
                 data-filter={filter.value}
                 data-section={sectionId}
                 type="button"
+                aria-pressed={filter.value === activeFilter}
             >
                 {filter.label}
                 {filter.count !== undefined && <span class="filter-count">({filter.count})</span>}
@@ -53,8 +54,12 @@ const { filters, activeFilter, sectionId } = Astro.props;
                 button
                     .closest(".filter-controls")
                     ?.querySelectorAll(".filter-btn")
-                    .forEach((btn) => btn.classList.remove("active"));
+                    .forEach((btn) => {
+                        btn.classList.remove("active");
+                        btn.setAttribute("aria-pressed", "false");
+                    });
                 button.classList.add("active");
+                button.setAttribute("aria-pressed", "true");
 
                 document.querySelectorAll(`[data-item-section="${sectionId}"]`).forEach((item) => {
                     const status = item.getAttribute("data-item-status");

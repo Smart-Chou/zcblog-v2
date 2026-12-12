@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 /**
  * Bangumi 状态徽标 i18n（D-0211 P1 #7）
@@ -36,4 +36,124 @@ test("/bangumi/ 状态徽标保持中文（回归）", async ({ page }) => {
     for (const text of texts) {
         expect(text, `中文页徽标应属于既有中文集合：${text}`).toMatch(ZH_BADGE);
     }
+});
+
+const tab = (page: Page, id: string) => page.locator(`#tab-${id}`);
+const panel = (page: Page, id: string) => page.locator(`#panel-${id}`);
+
+async function expectSelectedTab(page: Page, id: string) {
+    await expect(tab(page, id)).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, id)).toHaveAttribute("tabindex", "0");
+    await expect(panel(page, id)).toBeVisible();
+}
+
+test("/bangumi/ tablist 为 roving tabindex，方向键循环切换", async ({ page }) => {
+    await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
+    const tabs = page.locator(".tab-nav .tab-btn[data-tab]");
+    await expect(tabs.first()).toBeVisible();
+    expect(await tabs.count()).toBeGreaterThan(2);
+
+    await expectSelectedTab(page, "anime");
+    for (const id of ["book", "music", "game", "tv"]) {
+        await expect(tab(page, id)).toHaveAttribute("aria-selected", "false");
+        await expect(tab(page, id)).toHaveAttribute("tabindex", "-1");
+    }
+
+    await tab(page, "anime").focus();
+    await page.keyboard.press("Tab");
+    expect(
+        await page.evaluate(
+            () => document.activeElement?.closest(".tab-nav .tab-btn[data-tab]") !== null,
+        ),
+        "Tab 离开当前 tab 后不得停在其它 tab 上",
+    ).toBe(false);
+
+    await tab(page, "anime").focus();
+    await page.keyboard.press("ArrowRight");
+    await expectSelectedTab(page, "book");
+    await expect(tab(page, "anime")).toHaveAttribute("aria-selected", "false");
+    await expect(tab(page, "anime")).toHaveAttribute("tabindex", "-1");
+    await expect(panel(page, "anime")).toBeHidden();
+
+    await page.keyboard.press("ArrowLeft");
+    await expectSelectedTab(page, "anime");
+    await page.keyboard.press("ArrowLeft");
+    await expectSelectedTab(page, "tv");
+    await expect(panel(page, "anime")).toBeHidden();
+    await page.keyboard.press("ArrowRight");
+    await expectSelectedTab(page, "anime");
+});
+
+test("/bangumi/ Home / End 跳到首尾 tab", async ({ page }) => {
+    await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
+    await tab(page, "anime").focus();
+    await page.keyboard.press("ArrowRight");
+    await expectSelectedTab(page, "book");
+
+    await page.keyboard.press("End");
+    await expectSelectedTab(page, "tv");
+
+    await page.keyboard.press("Home");
+    await expectSelectedTab(page, "anime");
+});
+
+test("/bangumi/ 支持 ?tab=game 与 #tab-game 初始 tab", async ({ page }) => {
+    await page.goto("/bangumi/?tab=game", { waitUntil: "domcontentloaded" });
+    await expectSelectedTab(page, "game");
+    await expect(panel(page, "anime")).toBeHidden();
+
+    await page.goto("/bangumi/#tab-game", { waitUntil: "domcontentloaded" });
+    await expectSelectedTab(page, "game");
+
+    await page.goto("/bangumi/?tab=not-a-tab", { waitUntil: "domcontentloaded" });
+    await expectSelectedTab(page, "anime");
+});
+
+test("/bangumi/ 筛选按钮的 aria-pressed 首屏与点击后一致", async ({ page }) => {
+    await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
+    const filters = panel(page, "anime").locator(".filter-btn");
+    const all = panel(page, "anime").locator('.filter-btn[data-filter="all"]');
+    const collect = panel(page, "anime").locator('.filter-btn[data-filter="collect"]');
+
+    await expect(all).toHaveAttribute("aria-pressed", "true");
+    await expect(collect).toHaveAttribute("aria-pressed", "false");
+    expect(
+        await filters.evaluateAll(
+            (btns) => btns.filter((btn) => btn.getAttribute("aria-pressed") === "true").length,
+        ),
+    ).toBe(1);
+
+    await collect.click();
+    await expect(collect).toHaveAttribute("aria-pressed", "true");
+    await expect(all).toHaveAttribute("aria-pressed", "false");
+});
+
+test("全局 keydown 不劫持筛选按钮与搜索框", async ({ page }) => {
+    await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
+    const filter = panel(page, "anime").locator(".filter-btn").first();
+    await filter.focus();
+    await page.keyboard.press("ArrowRight");
+    await expectSelectedTab(page, "anime");
+    expect(await filter.evaluate((el) => el === document.activeElement)).toBe(true);
+
+    await page.locator("pagefind-modal-trigger").click();
+    const input = page.locator("pagefind-modal input").first();
+    await expect(input).toBeVisible({ timeout: 10000 });
+    await input.focus();
+    await page.keyboard.press("ArrowRight");
+    await expectSelectedTab(page, "anime");
+    expect(await input.evaluate((el) => el === document.activeElement)).toBe(true);
+});
+
+test("豆瓣页 .tab-section 点击切换行为不变", async ({ page }) => {
+    await page.goto("/douban/", { waitUntil: "domcontentloaded" });
+    const tabs = page.locator(".tab-nav .tab-btn[data-tab]");
+    await expect(tabs.first()).toBeVisible();
+    expect(await tabs.count()).toBeGreaterThan(1);
+
+    await expect(panel(page, "book")).toBeVisible();
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".tab-section").nth(1)).toBeVisible();
+    await expect(panel(page, "book")).toBeHidden();
 });

@@ -11,6 +11,13 @@
 
 const BTN = "[data-tab]";
 
+/** roving tabindex：进入 tablist 时只有当前选中的 tab 可 Tab 到。 */
+function syncTabIndex(root: ParentNode): void {
+    root.querySelectorAll<HTMLElement>(".tab-nav .tab-btn[data-tab]").forEach((btn) => {
+        btn.tabIndex = btn.getAttribute("aria-selected") === "true" ? 0 : -1;
+    });
+}
+
 function doubanActivate(root: ParentNode, id: string): void {
     root.querySelectorAll<HTMLElement>(".tab-btn[data-tab]").forEach((btn) => {
         const on = btn.getAttribute("data-tab") === id;
@@ -20,6 +27,8 @@ function doubanActivate(root: ParentNode, id: string): void {
     root.querySelectorAll<HTMLElement>(".tab-section[data-section]").forEach((sec) => {
         sec.classList.toggle("hidden", sec.getAttribute("data-section") !== id);
     });
+    // 为 douban-tabs-keyboard 铺路：豆瓣页与番组页共用同一套 roving tabindex 约定。
+    syncTabIndex(root);
 }
 
 function bangumiActivate(root: ParentNode, id: string): void {
@@ -43,6 +52,7 @@ function bangumiActivate(root: ParentNode, id: string): void {
     });
     const paginate = (window as unknown as { initPagination?: () => void }).initPagination;
     if (typeof paginate === "function") paginate();
+    syncTabIndex(root);
 }
 
 function activate(btn: HTMLElement): void {
@@ -60,13 +70,56 @@ function sync(): void {
         const root = nav.closest("main") ?? document.body;
         if (!nav.querySelector(".bangumi-section") && !root.querySelector(".bangumi-section"))
             return;
+        const requestedId = initialTabId();
+        const requested = requestedId
+            ? Array.from(nav.querySelectorAll<HTMLElement>(".tab-btn[data-tab]")).find(
+                  (btn) => btn.getAttribute("data-tab") === requestedId,
+              )
+            : undefined;
         const active =
+            requested ??
             nav.querySelector<HTMLElement>(".tab-btn[data-tab].active") ??
             nav.querySelector<HTMLElement>(".tab-btn[data-tab]");
         const id = active?.getAttribute("data-tab");
         if (id) bangumiActivate(root, id);
+        syncTabIndex(document);
     });
 }
+
+/** `#tab-<id>` / `?tab=<id>` 只作为初始选中提示；切 tab 不写回 URL。 */
+function initialTabId(): string | null {
+    const hash = location.hash.replace(/^#/, "");
+    const fromHash = hash.startsWith("tab-") ? hash.slice(4) : "";
+    const fromQuery = new URLSearchParams(location.search).get("tab") ?? "";
+    return fromHash || fromQuery || null;
+}
+
+const KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
+
+document.addEventListener("keydown", (event) => {
+    if (!KEYS.has(event.key)) return;
+    const btn = (event.target as HTMLElement | null)?.closest<HTMLElement>(".tab-btn[data-tab]");
+    if (!btn) return;
+    const nav = btn.closest(".tab-nav");
+    if (!nav) return;
+    const tabs = Array.from(nav.querySelectorAll<HTMLElement>(".tab-btn[data-tab]"));
+    if (tabs.length < 2) return;
+    event.preventDefault();
+
+    const index = tabs.indexOf(btn);
+    const next =
+        event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? tabs.length - 1
+              : event.key === "ArrowRight"
+                ? (index + 1) % tabs.length
+                : (index - 1 + tabs.length) % tabs.length;
+
+    const target = tabs[next];
+    activate(target);
+    target.focus({ preventScroll: false });
+});
 
 // 委托：按钮随 <main> 被替换，绑在 document 上永远有效，且只绑一次
 document.addEventListener("click", (event) => {

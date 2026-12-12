@@ -28,6 +28,7 @@ const { tabs, activeTab } = Astro.props;
                     role="tab"
                     aria-selected={tab.id === activeTab}
                     aria-controls={`panel-${tab.id}`}
+                    tabindex={tab.id === activeTab ? 0 : -1}
                 >
                     {tab.name}
                     {tab.count !== undefined && <span class="count">({tab.count})</span>}
