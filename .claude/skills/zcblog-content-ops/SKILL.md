@@ -5,7 +5,9 @@ description: Content operations for zcblog-v2 - editing articles in the private 
 
 # 内容运营：文章、frontmatter 与构建期数据
 
-本仓是**代码**仓；文章的真源在私有仓 `Smart-Chou/zcblog-articles`（本机 sibling checkout：`~/Documents/WebSiteCode/zcblog-articles`，平铺 `*.md` + `article/` + `assets/`）。本仓 `src/content/article/` 被 `.gitignore` 忽略，是构建缓存：`deploy.yml` 从 `_articles/` 检出后 `cp` 进来，手工改动下次部署即被覆盖。
+本仓是**代码**仓；文章的真源在私有仓 `Smart-Chou/zcblog-articles`（本机 checkout：`~/agent-workspace/code/own/zcblog-articles`，平铺 `*.md` + `article/` + `assets/`）。
+
+**部署只认 `_articles` 检出**：`deploy.yml`（以及 `deploy-matrix.yml`、`ci.yml`）用 `actions/checkout` 把 `Smart-Chou/zcblog-articles` 拉进 `_articles/`（token 为 `secrets.ARTICLES_PAT`），再 `cp _articles/*.md src/content/article/`、`cp -r _articles/assets/* src/assets/`，构建时 `ARTICLE_REPO_PATH: _articles`。本仓 `src/content/article/` 被 `.gitignore` 忽略，只是本地构建缓存/预览副本，**部署不读它**；手工改动下次部署即被覆盖。`deploy.yml` 拿不到文章（0 篇）会直接失败，不会回退本地缓存或 fixture。
 
 ## 改一篇文章的正确路径
 
