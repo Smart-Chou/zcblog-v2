@@ -113,7 +113,7 @@
                 "threshold": "≥ 4.5（正文）"
             }
         ],
-        "focusRing": "原文入口接上了 G4：`outline: 2px solid color-ring-focus` + 2px 偏移。全组 23 个 legacy UI 里能做到这一点的只有它和 QrCard / FriendPill。",
+        "focusRing": "原文入口接上了 G4：`outline: 2px solid color-ring-focus` + 2px 偏移。全组 22 个 legacy UI 里能做到这一点的只有它和 QrCard / FriendPill。",
         "target": "原文入口 32×32（`space-8`）——低于 44 的舒适值，高于 WCAG 2.2 的 24 最低值。头像与标签不是交互目标。",
         "reducedMotion": "有：`@media (prefers-reduced-motion: reduce)` 把原文入口的 transition 关掉。这是本组里唯一写了 reduced-motion 分支的组件。",
         "notes": [
@@ -160,7 +160,7 @@
             "--text-xs",
             "--tracking-wide"
         ],
-        "none": "没有缺口：颜色 9 个、度量 23 个，全部解析成功。这是 23 个 legacy UI 组件里唯一一份「白名单 = 全集」的组件。"
+        "none": "没有缺口：颜色 9 个、度量 23 个，全部解析成功。这是 22 个 legacy UI 组件里唯一一份「白名单 = 全集」的组件。"
     },
     "sizes": {
         "title": "尺寸（实现实测，全部走 token）",
