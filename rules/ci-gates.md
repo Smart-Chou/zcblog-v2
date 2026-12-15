@@ -14,15 +14,15 @@
 | 1 | `check-tokens.mjs` | 源码 | 10 | **10/10 PASS** |
 | 2 | `verify-atoms.mjs` | 源码 | 18（P1–P10 + A1–A8） | **18/18 PASS** |
 | 3 | `verify-atom-docs.mjs` | 源码（`--dist` 加 D8） | 8 | **8/8 PASS** |
-| 4 | `verify-component-docs.mjs` | 源码（`--dist` 加 D8） | 10 | **10/10 PASS**（38 份文档） |
+| 4 | `verify-component-docs.mjs` | 源码（`--dist` 加 D8） | 10 | **10/10 PASS**（37 份文档 = 22 UI + 15 atom） |
 | 5 | `verify-component-inventory.mjs` | 源码 + git | 8（I1–I8） | PASS `page-organism=10 total=51` |
 | 6 | `verify-doc-drift.mjs` | 源码 | 4（D1–D4） | PASS `mismatch=0` |
 | 7 | `verify-surface-tokens.mjs` | 源码 | 9（P1–P3 + C1–C3 + X1–X3） | PASS `components_colors=34/84` |
 | 8 | `verify-entities.mjs` | 源码 | 14（E1–E11） | **14/14 PASS** |
-| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 258 键） |
+| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 299 键） |
 | 10 | `verify-icon-sprite.mjs` | 生成物 | 9（S1–S8） | **9/9 PASS**（引用 58 个） |
 | 11 | `verify-package-boundary.mjs` | 源码 + 包 | 5（W0 + B1–B4） | PASS `packages=3 violations=0` |
-| 12 | `verify-overlay.mjs` | git + 清单 | 8（O0–O7） | **当前红**：`unclassified=2`（`docs/licenses/*` 未登记，先于本文件存在） |
+| 12 | `verify-overlay.mjs` | git + 清单 | 8（O0–O7） | **PASS** `unclassified=0` |
 | 13 | `verify-og.mjs` | dist + 行为探针 | 7（O1–O7） | 5/7：O6/O7 因探针模块加载失败而红 |
 | 14 | `verify-deploy-artifacts.mjs` | dist | 8 组（A0–A7） | PASS `stubs=276/276` |
 | 15 | `verify-m3-exit.mjs` | 装配 + 真实安装 | 5（P1/P2/P3/P7/P10） | 未在本机跑（需 `pnpm`/`git`，单项墙钟 ≤30:00） |
@@ -75,7 +75,7 @@
 ### 3.3 文档三件套
 
 - `verify-atom-docs.mjs`（8 项）：15 份数据都在 / 七项字段非空 / 15 个页面都在且用 `<AtomDoc>`+`<DemoFrame>` / token 可解析 / 文档层 0 字面色 / 0 Tailwind / px 只 `0·1px·2px` /（`--dist`）7 section 无空表。**红 = 文档与组件不同批交付**。
-- `verify-component-docs.mjs`（10 项，D0–D9）：23 个 legacy UI 各一份七章节文档，外加 registry 可解析（D0）、示例区有画框（D8）、与 `docs/component-inventory.json` 对账（D9）。**D5 的特殊口径**：数据 JSON 里的字面值与尺寸必须能在组件源码逐字找到——legacy 组件本来就有硬编码值，文档只能引用、不许发明。
+- `verify-component-docs.mjs`（10 项，D0–D9）：22 个 legacy UI 各一份七章节文档，外加 registry 可解析（D0）、示例区有画框（D8）、与 `docs/component-inventory.json` 对账（D9）。**D5 的特殊口径**：数据 JSON 里的字面值与尺寸必须能在组件源码逐字找到——legacy 组件本来就有硬编码值，文档只能引用、不许发明。
 - `verify-doc-drift.mjs`（4 项，D1–D4）：改了 `DESIGN §5.6` 的 props/states/对比度却没同步 `_docs/data/*.json` 即红；只校验可机器判定的部分（对比度数字、token 名），文案语义靠评审。已知缺口冻结在 `FROZEN_TOKEN_GAPS`，**新增缺口即红**。
 
 ### 3.4 `verify-component-inventory.mjs` — P9 的分母（I1–I8）
@@ -104,7 +104,7 @@ I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一�
 
 I1 registry ↔ 词典双向一致 / I2 `astro.config.mjs` 的 i18n 段与 registry 一致 / I3 词典形状（键 ⊆ zh 基准、叶子是字符串、空串只在 zh 也为空时）/ **I4 路由关键键 100% 直译** / I5 任何键在任何语言下都能取到值 / I6 覆盖率 ≥45% 棘轮 / I7 5 个 `[locale]` 模板路由存在且不与静态语言目录撞名 / I8 `I18N_LOCALES` 开关语义 / I9·I10（`VERIFY_I18N_DIST=1`）dist 里 8 语言路由落盘、且产物无原始 key。
 **为什么跑真代码**：它把 `src/utils/i18n.ts` 复制成临时模块后真 import，纯正则扫描会在「改了逻辑但文本一样」时假绿。
-**现状**：10 locale / 258 基准键；zh、en 100%，其余 58.5%（151/258）。加文案只加 zh+en 不会红，但 I4 的 137 个路由键必须直译。
+**现状**：10 locale / 299 基准键；zh、en 100%，其余 59.2%（177/299）。加文案只加 zh+en 不会红，但 I4 的 163 个路由键必须直译。
 
 ### 3.8 `verify-icon-sprite.mjs` — sprite 与清单漂移（S1–S8）
 
@@ -155,11 +155,11 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 | job | 步骤里的门禁 |
 |---|---|
 | `test` | `pnpm lint` → `type-check` → `test:unit` → `verify-atoms` + `verify-atom-docs` → `verify-component-inventory` + `verify-doc-drift` |
-| `contract` | `check-tokens` → `verify-surface-tokens` → `verify-package-boundary` → `verify-entities --json` → `verify-overlay`（`continue-on-error`）→ `verify-icon-sprite` + `generate-icons.js --check` |
+| `contract` | `check-tokens` → `verify-surface-tokens` → `verify-package-boundary` → `verify-entities --json` → `verify-overlay` → `verify-icon-sprite` + `generate-icons.js --check` |
 | `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y + pages-radio e2e 19 + SPA/UI e2e 7 spec（failed 为 0、passed 非零、skipped 为 16） |
 | `gates` | 真实内容构建 → `verify-build.mjs` → `verify-atom-docs --dist` → `check-legacy-keys` + `check-relative-assets --expect 22` → `perf-budget` |
 
-其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint → **内容级 e2e（显式列 12 spec / 151 用例，依赖真实文章与完整 `dist/`，`--retries=1`；另有 `spa-singletons` 独立 step（2 用例））** → `wrangler pages deploy`，`build-and-deploy` 全绿才发版；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
+其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint → **内容级 e2e（显式列 12 spec / 152 用例，依赖真实文章与完整 `dist/`，`--retries=1`；另有 `spa-singletons` 独立 step（2 用例））** → `wrangler pages deploy`，`build-and-deploy` 全绿才发版；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
 
 **为什么内容级 e2e 只挂 deploy**：`ci.yml` 的 `visual` job 跑在 fixture（6 篇）上，`dist/article/` 只有 6 篇，而 `pages-article` / `overlays` / `quote-selection` 等 spec 依赖真实文章 slug；`gates` job 虽然也 checkout 私有内容仓并构建真实内容，但不跑这 12 个 spec。deploy 因此是**唯一在完整内容构建上跑这批 e2e** 的地方。它必须在部署**之前**跑：坏产物推上 pages.dev 就已经是「已发布」。
 

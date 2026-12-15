@@ -3,14 +3,14 @@
  * verify-component-docs.mjs — legacy UI 组件文档门禁（M2-10a）
  *
  * 判定 `blog2.0/docs/19-m2-plan.md` §3 M2-10 的文档条款在本卡范围内的那一半：
- * 23 个 legacy UI 组件（`src/components/UI/*.astro`）各一份七章节文档（M2-10a 12 个 +
+ * 22 个 legacy UI 组件（`src/components/UI/*.astro`）各一份七章节文档（M2-10a 11 个 +
  * M2-10b 11 个，判据不改）。
  *
  *   D0  registry 可解析：components.ts 的 import / COMPONENT_DOCS 顺序 / data 文件三者一致
- *   D1  23 份文档数据都在 `_docs/data/components/<slug>.json`
+ *   D1  22 份文档数据都在 `_docs/data/components/<slug>.json`
  *   D2  七项字段齐全且非空（用途/何时不用、Props、Slots、States、a11y、token 白名单、示例），
  *       且 `layer` 必须是 `ui`
- *   D3  23 个文档页都在 `src/pages/design/components/<slug>.astro`，都用 <ComponentDoc>、
+ *   D3  22 个文档页都在 `src/pages/design/components/<slug>.astro`，都用 <ComponentDoc>、
  *       至少一个 <DemoFrame>、经 byComponentSlug("<slug>") 读数据，并 import 真实组件文件
  *   D4  token 名全部能在 tokens.json 解析（数据 + 页面 + 版式 + registry）
  *   D5  文档层不许自造视觉值：页面/版式里 hex / rgb() / hsl() = 0；**数据 JSON 里出现的
@@ -47,7 +47,7 @@ const TOKENS_REL = "src/styles/tokens/tokens.json";
 const INVENTORY_REL = "docs/component-inventory.json";
 
 /**
- * 本卡覆盖的 23 个（M2-10a 的 12 个 + M2-10b 的 11 个）。
+ * 本卡覆盖的 22 个（M2-10a 的 11 个 + M2-10b 的 11 个）。
  * 顺序 = 文档页 prev/next 顺序 = registry 顺序。
  * slug 规则见 `_docs/index.ts` 的 `legacyUiSlug()`：与 atom 同名才加 `ui-` 前缀。
  */
@@ -76,7 +76,7 @@ const LEGACY_SLUGS = [
     "emptystate",
 ];
 
-/** M1-6 的 12 份 + M8-6-0 的 3 份 atom 文档页（dist 侧一起数，合计 38 份）。 */
+/** M1-6 的 12 份 + M8-6-0 的 3 份 atom 文档页（dist 侧一起数，合计 37 份）。 */
 const ATOM_PAGES = [
     "button",
     "link",
@@ -568,7 +568,7 @@ if (wantDist && existsSync(distDir)) {
         );
     }
 
-    // 35 份 = 23 份 legacy UI + 12 份 M1-6 atom（atom 页不归本卡写，但要在总数里对得上）
+    // 37 份 = 22 份 legacy UI + 12 份 M1-6 atom + 3 份 M8-6-0 atom（atom 页不归本卡写，但要在总数里对得上）
     const missingAtoms = [];
     for (const slug of ATOM_PAGES) {
         const htmlFile = path.join(distDir, "design/atoms", slug, "index.html");
