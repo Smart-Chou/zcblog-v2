@@ -90,7 +90,7 @@
         "@fancyapps/ui": "^6.1.15",
         "@pagefind/component-ui": "^1.6.0",
         "@swup/astro": "^1.8.0",
-        "@waline/client": "^3.16.3",
+        "@waline/client": "^3.17.0",
         "astro": "^7.5.0",
         "astro-expressive-code": "^0.44.4",
         "astro-icon": "^1.2.0",
