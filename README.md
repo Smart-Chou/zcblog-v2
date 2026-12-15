@@ -135,7 +135,7 @@ SITE_URL="https://your-site.example.com" \
 │   │   ├── feature.ts         # 功能开关（评论、搜索、分析、捐赠、水印、公告栏、分享）
 │   │   └── ui.ts              # 导航、社交链接、页脚配置
 │   ├── content/               # Astro 内容集合
-│   │   ├── article/           # 文章 Markdown/MDX（本地开发副本，当前 85 篇）
+│   │   ├── article/           # 文章 Markdown/MDX（本地开发副本，当前 87 篇）
 │   │   └── pages/             # 独立页面（cookies、copyright、privacy-policy）
 │   ├── content.config.ts      # 内容集合 Zod Schema 定义
 │   ├── data/                  # JSON 数据源
@@ -212,7 +212,7 @@ SITE_URL="https://your-site.example.com" \
 │   │   ├── remark-aside.css   # 提示框（callout）双主题样式
 │   │   └── ...                # 其他覆盖/扩展样式
 │   ├── types/                 # TypeScript 类型定义
-│   └── utils/                 # 工具函数（16 个文件）
+│   └── utils/                 # 工具函数（23 个文件）
 │       ├── article-stats.ts   # 文章统计
 │       ├── adjacent-posts.ts  # 相邻文章
 │       ├── date-utils.ts      # 日期处理
@@ -267,8 +267,8 @@ SITE_URL="https://your-site.example.com" \
 ### 治理三层，按这个顺序读
 
 1. [`AGENTS.md`](AGENTS.md) —— 总纲：必遵规则、必读文档清单、验证命令。AI 编码工具进仓先读这份。
-2. [`rules/`](rules/)（6 篇）+ [`docs/`](docs/)（7 篇）—— 硬约束与契约正文：组件分层、token、内容契约、门禁、视觉基线、部署矩阵。
-3. [`.agents/skills/`](.agents/skills/README.md)（3 篇）—— 任务化入口（日常开发 / 加功能 / 内容运营），只回答「这次任务该读什么、跑哪些命令」。
+2. [`rules/`](rules/)（8 篇）+ [`docs/`](docs/)（8 篇）—— 硬约束与契约正文：组件分层、token、内容契约、门禁、视觉基线、部署矩阵。
+3. [`.agents/skills/`](.agents/skills/README.md)（4 篇）—— 任务化入口（`zcblog-dev-workflow` / `zcblog-new-feature` / `zcblog-content-ops` / `zcblog-orchestration`），只回答「这次任务该读什么、跑哪些命令」。
 4. 仓外还有治理仓 `blog2.0`（决策记录 `decision-log.md`，只增不改）——**只在作者本机有效**；clone 到别处时以仓内 `rules/` + `docs/` 为准。
 
 ### 双仓 + 三站，别搞混
@@ -336,8 +336,6 @@ pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
 ```
 
 **用 `pnpm lint`（只读），不要用 `pnpm format`。** 后者是 `prettier -w .`，会把全库改成它喜欢的样子——你的 diff 里会混进几十个无关文件，review 的人看不出你到底改了什么。确实要统一格式时才跑 `format`，跑完逐项 review `git diff`。
-
-`pnpm gates:all` 目前会因为两处**既有**的 overlay 未分类项而红（`docs/licenses/AUDIO-SOURCES.md`、`docs/licenses/CC0-1.0-legalcode.txt`，见 `rules/ci-gates.md` §1）。这不是你弄坏的；除这两项外其余 9 个门禁应当全绿。
 
 ### 改之前先读
 
@@ -414,7 +412,7 @@ pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
 
 页面级覆盖的 7 页：`/`、`/article/beszel-server-monitoring-guide/`、`/archives/`、`/albums/`、`/culture/`、`/projects/`、`/404/`。状态级覆盖 `/projects/`、`/devices/`、`/skills/` 的 empty 与 error 分支。Linux 集必须在 CI 用的同一个镜像里生成，与 macOS 集互不比较。
 
-**三套基线各自计数，不要把数字合并**：`ci.yml` 里 `atoms 72` / `pages 42` / `states 36` 是三条独立硬断言。合成一个总数时，某一套整体被 skip 或少跑仍然会是绿的。
+**三套基线各自计数，不要把数字合并**：`ci.yml` 里 `pages 42` / `states 36` 有 `grep -qE` 条数硬断言；`atoms 72` 只靠退出码、没有条数断言。合成一个总数时，某一套整体被 skip 或少跑仍然会是绿的。
 
 **为什么页面级基线要先单独构建**：页面内容来自私有内容仓，多加一篇文章就会让首页/归档/热门列表整体位移。所以页面级基线跑在 `e2e/fixtures/pages-visual/` 的固定文章上，由 `CONTENT_ARTICLE_BASE` 指向该目录构建（常规构建/部署不设置此变量，行为不变）。所有 fixture 文章必须带 `upDate`，否则构建时间会进入像素。
 
@@ -430,10 +428,10 @@ pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 # 3. Linux 基线（必须在这个镜像里跑，和 CI visual job 同一个 tag）
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.65.2-noble \
-  bash -lc 'corepack enable && corepack pnpm install --frozen-lockfile && \
+  mcr.microsoft.com/playwright:v1.66.0-noble \
+  bash -lc 'npm i -g pnpm@10 && pnpm install --frozen-lockfile && \
             node scripts/visual/build-pages-baseline.mjs && \
-            corepack pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
+            pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
 
 # 4. 复核：连跑两遍必须都过（Linux 集为 0 像素）
 pnpm exec playwright test e2e/pages.visual.spec.ts
@@ -460,10 +458,10 @@ pnpm exec playwright test e2e/pages-states.visual.spec.ts --update-snapshots
 # 3. Linux 基线（同一个镜像）
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.65.2-noble \
-  bash -lc 'corepack enable && corepack pnpm install --frozen-lockfile && \
+  mcr.microsoft.com/playwright:v1.66.0-noble \
+  bash -lc 'npm i -g pnpm@10 && pnpm install --frozen-lockfile && \
             node scripts/visual/build-state-baseline.mjs && \
-            PW_SKIP_PREVIEW=1 corepack pnpm exec playwright test \
+            PW_SKIP_PREVIEW=1 pnpm exec playwright test \
               e2e/pages-states.visual.spec.ts --update-snapshots'
 
 # 4. 复核：两遍都必须 36 passed

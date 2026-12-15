@@ -18,7 +18,7 @@ zcblog-v2 = 可发布的 Astro 博客主题「Dogeared（折角）」，包名 `
 
 | 允许 | 版本锚点 |
 |---|---|
-| Astro | `astro ^7.3.6`（`package.json`） |
+| Astro | `astro ^7.5.0`（`package.json`） |
 | CSS | 原生 CSS + CSS 自定义属性，分层在 `src/styles/` |
 | 包管理 | `pnpm`，`packageManager: pnpm@12.10.1`，`preinstall` 用 `only-allow pnpm` 硬挡 npm/yarn |
 | 语言 | TypeScript（`pnpm type-check` = `tsc --noEmit`） |
@@ -79,15 +79,15 @@ infra     src/components/BaseHead/      非视觉（meta/JSON-LD/CSP），不许
 | `pnpm lint` | prettier --check | 每次提交前 |
 | `pnpm type-check` | `tsc --noEmit` | 改 TS / 工具函数 |
 | `pnpm test:unit` | vitest | 改 TS / 纯函数 |
-| `pnpm gates:all` | 10 个门禁脚本串行 | 每次提交前（见下） |
+| `pnpm gates:all` | 11 个门禁脚本串行 | 每次提交前（见下） |
 | `pnpm build` | normalize → fetch → astro build → 压 HTML | 改任何源码 |
 | `pnpm test:e2e` | Playwright（自带 `astro preview`，**先 build**） | 改页面或组件 |
 | `pnpm gates:tokens` / `gates:surfaces` | token 契约 / P5 棘轮 | 改 token 或组件样式 |
 | `node scripts/verify-build.mjs` | A1/A11/A13 + pagefind | 部署前额外 |
 | `python3 scripts/gates/perf-budget.py dist` | A6 性能预算 | 部署前额外 |
 
-`pnpm gates:all` 恰好包含 10 个（顺序即执行顺序）：
-`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `verify-overlay` → `verify-icon-sprite`。<!-- package.json scripts.gates:all -->
+`pnpm gates:all` 恰好包含 11 个（顺序即执行顺序）：
+`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay`。<!-- package.json scripts.gates:all -->
 
 - 新增主题文件要**先 `git add` 再跑 `gates:all`**：`verify-overlay` 的 O1 只扫 `git ls-files`，未 tracked 的新文件既不算分类也不算违规，跑完才发现 `unclassified=1`。<!-- D-0144 -->
 - 新增目录（如 `rules/`）同样要在 `site.manifest.json` 里落一条 T/O/X 规则，否则 O1 会红。<!-- site.manifest.json classes · verify-overlay O1 -->

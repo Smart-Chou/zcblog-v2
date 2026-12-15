@@ -55,17 +55,17 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 
 仓外（治理仓 `blog2.0`；**仅在本机有效**，clone 到别处时以仓内 `rules/` 与 `docs/` 为准）：
 
-- `~/agent-workspace/projects/blog2.0/docs/decision-log.md` — 3,300+ 行只增不改的决策记录。required before 任何「我要改个规矩」的动作：先搜你的改动是否已有 D-xxxx。
+- `~/agent-workspace/projects/blog2.0/docs/decision-log.md` — 4,200+ 行只增不改的决策记录。required before 任何「我要改个规矩」的动作：先搜你的改动是否已有 D-xxxx。
 - `~/agent-workspace/projects/blog2.0/docs/12-product-charter.md` — 产品边界、技术栈禁令、许可证（代码 MIT + NOTICE）。required before 引入依赖或扩大范围。
-- `~/agent-workspace/projects/blog2.0/docs/挂起事项登记-20261113.md` — 已知缺口登记（H-01…H-10，含已完成与已作废项）。required before 把一个现象当「新 bug」修。
+- `~/agent-workspace/projects/blog2.0/docs/挂起事项登记-20261113.md` — 已知缺口登记（H-01…H-22，含已完成与已作废项）。required before 把一个现象当「新 bug」修。
 
 ## Validation
 
 - 改源码：`pnpm build`（`normalize:content` → `fetch:all` → `fetch:verify` → `astro build` → 压缩 HTML；当前 `dist/` 766 个 `index.html`）。
-- 改 TS / 工具函数：`pnpm test:unit`（vitest，**17 文件 / 186 用例**，另 4 例因缺加密产物 skip，约 1s）。
-- 改页面 / 组件：`pnpm test:e2e`（Playwright，**52 个 spec**；它自带 `astro preview` 服务 `dist/`，所以先 `pnpm build`）。
+- 改 TS / 工具函数：`pnpm test:unit`（vitest，**21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip，缺加密产物）**，约 1s）。
+- 改页面 / 组件：`pnpm test:e2e`（Playwright，**56 个 spec**；它自带 `astro preview` 服务 `dist/`，所以先 `pnpm build`）。
 - 改 token / 样式：`pnpm gates:tokens`（10 条 token 契约，实测 10/10 PASS）与 `pnpm gates:surfaces`（P5 棘轮，颜色只减不增）。
-- 提交前：`pnpm gates:all`（串 10 个常驻门禁；`scripts/gates/` 下共 20 个脚本，其余按改动类型单跑，逐条见 `rules/ci-gates.md`）+ `pnpm lint`（= `prettier --check .`，只读）+ `pnpm type-check`（`tsc --noEmit`，覆盖 `src/` + `e2e/` + 两份 config）。`pnpm format` 带 `-w`，别拿它当检查。
+- 提交前：`pnpm gates:all`（串 11 个常驻门禁；`scripts/gates/` 下共 20 个脚本，其余按改动类型单跑，逐条见 `rules/ci-gates.md`）+ `pnpm lint`（= `prettier --check .`，只读）+ `pnpm type-check`（`tsc --noEmit`，覆盖 `src/` + `e2e/` + 两份 config）。`pnpm format` 带 `-w`，别拿它当检查。
 - 部署前额外：`node scripts/verify-build.mjs`（A1/A11/A13 + pagefind）与 `python3 scripts/gates/perf-budget.py dist`。
 - 内容：`python3 scripts/gates/check-content-contract.py src/content/article` —— 必须在 normalize **之前**跑（normalize 会吃掉 v1 布尔键，之后跑就看不见那类违规，D-0179）。
 - 视觉：`pnpm test:visual:pages` / `pnpm test:visual:states`；重出基线只在该平台跑 `pnpm visual:build:pages` / `pnpm visual:build:states`。

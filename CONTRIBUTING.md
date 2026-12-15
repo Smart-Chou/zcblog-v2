@@ -62,22 +62,21 @@ pnpm dev
 | --- | --- | --- |
 | `pnpm lint` | `prettier --check .`，**只读** | 末尾 `All matched files use Prettier code style!` |
 | `pnpm type-check` | `tsc --noEmit`（`src/` + `e2e/` + `playwright.config.ts` / `vitest.config.ts`） | 无输出即通过 |
-| `pnpm test:unit` | vitest，17 文件 / 186 用例通过；另 4 例因缺加密产物 skip；约 1 秒 | `Tests 186 passed \| 4 skipped (190)` |
-| `pnpm gates:all` | 串行 10 个门禁脚本，任一红即停 | 末尾 `RESULT PASS` 与各脚本的 `N/N PASS` |
+| `pnpm test:unit` | vitest，21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip，缺加密产物）；约 1 秒 | `Tests 221 passed \| 4 skipped (225)` |
+| `pnpm gates:all` | 串行 11 个门禁脚本，任一红即停 | 末尾 `RESULT PASS` 与各脚本的 `N/N PASS` |
 
 **不要拿 `pnpm format` 当检查。** 它是 `prettier -w .`，会直接改写文件（包括你没打算动的）。要检查用 `pnpm lint`；确实要统一格式时才跑 `pnpm format`，之后逐项 review `git diff` 再提交。
 
 **注意 `pnpm lint` 不覆盖 Markdown。** `.prettierignore` 里有 `*.md` / `*.mdx`（这是有意的：格式化会吃掉中日韩字间的空格，也会打断手写的表格对齐），所以 `prettier --check .` 对 md 文件是空转——它报「All matched files use Prettier code style!」**不代表你的 md 格式被检查过**。判断某个文件是否真被检查：`pnpm exec prettier --file-info <file>`，返回 `{"ignored": true}` 就是没检查。
 
 看门禁结论只看 exit code 与末尾汇总行，不看日志里有没有 FAIL 字样 —— `pnpm gates:all | tail` 会把退出码吞掉，请用 `; echo exit=$?`。
-已知红项：`verify-overlay` 的 O1 目前因 `docs/licenses/*` 未登记为 T 类而红（记录在 `rules/ci-gates.md` §1）。你的改动没碰这些文件时，在 PR 里说明一句即可，不要去改 `site.manifest.json` 里与本次无关的行。
 
 ### 5.2 按改动类型加跑
 
 | 你改了什么 | 加跑 | 为什么 |
 | --- | --- | --- |
 | 任何源码 | `pnpm build` | 构建才是最终判据，`astro build` 会暴露类型以外的模板错误 |
-| 页面 / 组件 / 布局 | `pnpm test:e2e` | Playwright 52 个 spec；它读 `dist/`，**所以先 `pnpm build`** |
+| 页面 / 组件 / 布局 | `pnpm test:e2e` | Playwright 56 个 spec；它读 `dist/`，**所以先 `pnpm build`** |
 | token / 样式 | `pnpm gates:tokens`、`pnpm gates:surfaces` | token 契约 10 条；P5 表面 token 棘轮（颜色只减不增） |
 | 外观可见变化 | `pnpm test:visual:pages`（必要时加 `test:visual:states`） | 见第 6 节 |
 | 组件新增或改名 | `pnpm gates:inventory`、`pnpm gates:docs` | 组件清单是唯一分母，文档要与规格对齐 |
@@ -86,7 +85,7 @@ pnpm dev
 
 ## 6. 改外观：基线要你自己重生
 
-仓库有 **330 张** PNG 基线：Linux 168 张（CI 判据，含 `/culture/` 的第二段 6 张）、macOS 162 张（页面集自 H-11 起非门禁）。**CI 只认 Linux 那四套，判据是 `maxDiffPixels: 0`**，所以在 macOS 上重出的基线不会让 CI 变绿；Linux 集必须在 CI 用的同一个 Playwright 镜像（`mcr.microsoft.com/playwright:v1.65.2-noble`）里生成，命令写在 `README.md` 的「视觉基线（截图回归）」一节。
+仓库有 **330 张** PNG 基线：Linux 168 张（CI 判据，含 `/culture/` 的第二段 6 张）、macOS 162 张（页面集自 H-11 起非门禁）。**CI 只认 Linux 那四套，判据是 `maxDiffPixels: 0`**，所以在 macOS 上重出的基线不会让 CI 变绿；Linux 集必须在 CI 用的同一个 Playwright 镜像（`mcr.microsoft.com/playwright:v1.66.0-noble`）里生成，命令写在 `README.md` 的「视觉基线（截图回归）」一节。
 
 四条底线：
 
@@ -115,7 +114,7 @@ docs(rules): 在 ci-gates 补 P5 棘轮的失败含义与修法
 PR 模板会逐项问你，这里说判据：
 
 - **单个目的**。一个 PR 只解决一件事。重构 + 新功能 + 顺手格式化，会被要求拆开。
-- **附验证输出**。不是「我跑过了」，而是把命令和末尾汇总行贴进 PR（例如 `Tests 186 passed | 4 skipped (190)`、`RESULT PASS`、`All matched files use Prettier code style!`）。
+- **附验证输出**。不是「我跑过了」，而是把命令和末尾汇总行贴进 PR（例如 `Tests 221 passed | 4 skipped (225)`、`RESULT PASS`、`All matched files use Prettier code style!`）。
 - **改外观附截图**，明/暗两个主题各一张，并说明是否重生基线。
 - **改 token 说明棘轮影响**：`gates:surfaces` 的基线是只减不增的，新增一处颜色用法要解释为什么不能复用现有语义 token。
 - **不混入无关改动**。不要 `git add -A`：仓库里有大量 `dist-*` / `.scratch-*` / `playwright-report/` 之类的本地产物，误提交会让 review 无从下手。
