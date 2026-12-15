@@ -450,6 +450,38 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
     console.log(`[kbd] ${visited.length} 个可聚焦元素，页面内容焦点环样本 ${ringSamples.length}`);
 });
 
+test("语言切换器：按钮聚焦不展开，Enter 后 Tab 可达", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openHome(page, "light");
+
+    const button = page.locator(".language-switcher-button");
+    const dropdown = page.locator(".language-switcher-dropdown");
+    const links = page.locator(".language-switcher-link");
+
+    // 按钮被 Tab 聚焦时下拉必须保持收起：否则隐藏链接进入 Tab 序列，
+    // 「Tab 顺序 + 焦点环」用例会误判焦点落在页面外。
+    await button.focus();
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await page.waitForTimeout(300);
+    await expect(dropdown).toBeHidden();
+    await expect(links.first()).toBeHidden();
+
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".toggle-theme")).toBeFocused();
+
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    await expect(links.first()).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(links.first()).toBeFocused();
+
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+});
+
 /* ───────────────────────── 6. reduced-motion ───────────────────────── */
 
 test.describe("prefers-reduced-motion", () => {
