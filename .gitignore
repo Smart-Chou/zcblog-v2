@@ -85,3 +85,7 @@ playwright.baseline.config.ts
 
 # N-2b: 构建期从 npm 包拷入的第三方 CSS（scripts/copy-vendor-css.mjs）
 public/assets/vendor/
+
+# 本地付费网关密钥与开发 KV（不入库）
+paid-keys/
+workers/paid-gateway/dev-kv.json
