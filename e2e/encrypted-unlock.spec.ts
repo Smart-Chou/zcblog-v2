@@ -59,6 +59,18 @@ const fixture = buildEncryptedFixture({
     hint: HINT,
 });
 
+/* 第二个加密块：文章级标识不同，用来验缓存键与 AAD 没有混用 */
+const CONTEXT2 = "ctx-fixture2";
+const PLAIN2 = '<p id="fx2-plain">第二篇的正文。</p>';
+const fixture2 = buildEncryptedFixture({
+    encryptedData: encryptContent(PLAIN2, PASSWORD, CONTEXT2),
+    context: CONTEXT2,
+    hint: HINT,
+    uid: "fx2",
+});
+const OPEN_BTN2 = "#encrypted-open-fx2";
+const OUTPUT2 = "#decrypted-content-fx2";
+
 async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
     await page.evaluate(
         (value) => document.documentElement.setAttribute("data-theme", value),
@@ -67,7 +79,11 @@ async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
 }
 
 /** 把夹具（真标记 / 真 CSS / 真脚本）挂进真实文章页 */
-async function mount(page: Page): Promise<void> {
+async function mountFixture(
+    page: Page,
+    data: { html: string; css: string; script: string },
+    openBtn: string,
+): Promise<void> {
     const res = await page.goto(ARTICLE);
     // 宿主页必须是真文章页：曾经因为 4326 上残留的 http.server 拿到 404 页 → 全套用例假绿
     expect(res?.status(), "宿主文章页应 200").toBe(200);
@@ -100,10 +116,12 @@ async function mount(page: Page): Promise<void> {
             s.textContent = script;
             document.body.append(s);
         },
-        { ...fixture, host: "enc-fixture-host" },
+        { ...data, host: "enc-fixture-host" },
     );
-    await expect(page.locator(OPEN_BTN)).toBeVisible();
+    await expect(page.locator(openBtn)).toBeVisible();
 }
+
+const mount = (page: Page) => mountFixture(page, fixture, OPEN_BTN);
 
 async function axe(page: Page, selector: string) {
     await page.addScriptTag({ content: AXE_SOURCE });
@@ -297,6 +315,23 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         await expect(page.locator(OUTPUT)).toBeVisible({ timeout: 5000 });
     });
 
+    test("E2. 缓存键与文章无关：解锁一篇后同 tab 的另一篇自动解锁，AAD 仍按文章校验", async ({
+        page,
+    }) => {
+        await mount(page);
+        await page.click(OPEN_BTN);
+        await page.fill(INPUT, PASSWORD);
+        await page.click(SUBMIT);
+        await expect(page.locator(OUTPUT)).toBeVisible();
+
+        // 第二块用不同 slug 加密（AAD 不同、密文不同），同口令：缓存键若跟着 slug 走，
+        // 这里会退回门禁态；缓存键与文章无关时直接命中，解密仍用各自的 slug 作 AAD。
+        await mountFixture(page, fixture2, OPEN_BTN2);
+        await expect(page.locator(OUTPUT2)).toBeVisible({ timeout: 5000 });
+        await expect(page.locator(OUTPUT2)).toContainText("第二篇的正文。");
+        await expect(page.locator("#encrypted-gate-fx2")).toBeHidden();
+    });
+
     test("F. 视觉：桌面居中 / 390 贴底 / reduced-motion 无动画", async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await mount(page);
@@ -482,7 +517,12 @@ test("M7-5b 插件端到端：::encrypted wrapper → 输出含样式 + dialog +
             },
         ],
     };
-    rehypeEncrypted()(tree as never);
+    rehypeEncrypted()(
+        tree as never,
+        {
+            path: `${process.cwd()}/src/content/article/plugin-e2e.md`,
+        } as never,
+    );
     const html = toHtml(tree as never, { allowDangerousHtml: true });
 
     // 两块都编译，样式只注入一次（per-tree）

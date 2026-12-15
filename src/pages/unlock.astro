@@ -1,10 +1,10 @@
 ---
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import { site } from "~/config";
+import { safeNextPath } from "~/utils/safe-next";
 import "~/styles/paid.css";
 
-const next = Astro.url.searchParams.get("next") || "";
-const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "";
+const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.origin);
 ---
 
 <BaseLayout
@@ -43,6 +43,8 @@ const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.include
 </BaseLayout>
 
 <script>
+    import { safeNextPath } from "~/utils/safe-next";
+
     /*
      * 只处理「兑换激活码」这一件事，所以就地写在页面里，不额外拉一个 chunk。
      * 兑换成功后网关种下会话 Cookie，文章页再取密钥解密（见 rehype-encrypted
@@ -87,12 +89,8 @@ const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.include
             }
             say("解锁成功，正在跳转…");
             const params = new URLSearchParams(location.search);
-            const nextPath = params.get("next") || "/";
-            /* 只允许站内相对路径，防止开放重定向 */
-            location.href =
-                nextPath.startsWith("/") && !nextPath.startsWith("//") && !nextPath.includes("\\")
-                    ? nextPath
-                    : "/";
+            /* 与 SSR 同一个判定：站内路径照跳，其余回落首页 */
+            location.href = safeNextPath(params.get("next"), location.origin) || "/";
         } catch {
             say("网络错误，请稍后重试", "error");
         } finally {

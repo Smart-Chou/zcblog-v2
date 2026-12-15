@@ -22,9 +22,8 @@
  *
  * 测试用 `buildEncryptedFixture()` 拿到同一套标记 + CSS + 脚本，不写真密码。
  */
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { toHtml } from "hast-util-to-html";
 import { encryptContent, VERSION_V2 } from "../utils/encrypt";
 import { visit } from "unist-util-visit";
@@ -69,8 +68,43 @@ const ENCRYPTED_CSS = readFileSync(
 const CLOSE_ICON =
     '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5 5 15M5 5l10 10"></path></svg>';
 
-export function rehypeEncrypted() {
-    return (tree: any) => {
+export type RehypeEncryptedOptions = {
+    /** 内容根，用来把构建机的绝对路径折成可发布的相对标识。 */
+    contentRoot?: string;
+};
+
+const DEFAULT_CONTENT_ROOT = process.env.CONTENT_ARTICLE_BASE || "src/content/article";
+
+/**
+ * 文章级 AAD 标识：相对内容根的路径（无扩展名、正斜杠）。
+ *
+ * 不能用 `file.path` 原文：那是构建机的绝对路径，写进公开 HTML 会连用户名一起发布，
+ * 换一台机器构建还会变，AAD 跟着变。也不能用密码的任何派生值：`sha256(密码)` 的
+ * 前缀会让离线字典攻击零成本，而且全站同值，密文可在文章间搬运。
+ */
+export function articleIdentifier(filePath: string, contentRoot = DEFAULT_CONTENT_ROOT): string {
+    const cwd = process.cwd();
+    const root = resolve(cwd, contentRoot);
+    const absolute = isAbsolute(filePath) ? filePath : resolve(cwd, filePath);
+    const posix = (value: string) =>
+        value
+            .split(/[\\/]/)
+            .join("/")
+            .replace(/\.(md|mdx)$/i, "");
+    const within = (base: string) => {
+        const rel = relative(base, absolute);
+        return rel.startsWith("..") || isAbsolute(rel) ? "" : posix(rel);
+    };
+
+    /* 内容根之外（例如 src/content/pages/*.md）退回仓库根相对路径；仓库外仍取文件名，
+       任何分支都不会把构建机的绝对路径带进产物。 */
+    return within(root) || within(cwd) || posix(basename(absolute));
+}
+
+export function rehypeEncrypted(options: RehypeEncryptedOptions = {}) {
+    const contentRoot = options.contentRoot || DEFAULT_CONTENT_ROOT;
+
+    return (tree: any, file: any) => {
         let styleInjected = false;
 
         visit(tree, "element", (node, index, parent) => {
@@ -108,15 +142,24 @@ export function rehypeEncrypted() {
 
             const innerHtml = childrenToHtml(node.children || []);
 
-            // Use SHA-256 hash for deterministic salt/IV derivation
-            const hash = createHash("sha256").update(password).digest("hex");
-            const context = "ctx-" + hash.slice(0, 8);
+            /*
+             * AAD 必须是文章级标识：全站同值（旧版是密码哈希前缀）会让密文可以在文章间
+             * 搬运，还把 `sha256(密码)` 的前缀印进公开 HTML，离线字典攻击变成零成本。
+             * 拿不到源文件路径时无从确定标识，构建必须失败，不能退回全站同值。
+             */
+            const slug = file?.path ? articleIdentifier(file.path, contentRoot) : "";
+            if (!slug) {
+                throw new Error(
+                    "[rehype-encrypted] 无法确定加密块所属文章：rehype 阶段没有拿到 vfile.path，" +
+                        "不能生成文章级 AAD",
+                );
+            }
 
-            const encryptedData = encryptContent(innerHtml, password, context);
+            const encryptedData = encryptContent(innerHtml, password, slug);
 
             const uid = "ec-" + Math.random().toString(36).slice(2, 8);
 
-            parent.children[index] = buildEncryptedBlock(encryptedData, context, hint, uid);
+            parent.children[index] = buildEncryptedBlock(encryptedData, slug, hint, uid);
 
             // 样式随本页第一个加密块内联一次（per-tree 标记：多页构建不能只注入第一页）
             if (!styleInjected) {
@@ -133,7 +176,7 @@ export function rehypeEncrypted() {
 }
 
 /** 一个加密块 = 门禁卡 + 解锁 dialog + 解密落点 + 内联脚本 */
-function buildEncryptedBlock(encryptedData: string, context: string, hint: string, uid: string) {
+function buildEncryptedBlock(encryptedData: string, slug: string, hint: string, uid: string) {
     return {
         type: "element",
         tagName: "div",
@@ -141,7 +184,7 @@ function buildEncryptedBlock(encryptedData: string, context: string, hint: strin
             id: `encrypted-container-${uid}`,
             className: ["enc-block"],
             "data-encrypted": encryptedData,
-            "data-slug": context,
+            "data-slug": slug,
             "data-version": VERSION_V2,
         },
         children: [buildGate(hint, uid), buildDialog(hint, uid), buildOutput(uid), scriptNode(uid)],
@@ -333,7 +376,9 @@ var i=document.getElementById("password-input-"+id);
 var e=document.getElementById("password-error-"+id);
 var t=document.getElementById("decrypted-content-"+id);
 if(!d||!gate||!dlg||!openBtn||!f||!i||!e||!t)return;
-var ck="pw:"+s;
+/* 缓存键与文章无关：全站共用一个 ENCRYPTION_PASSWORD，缓存的就是这个口令。
+   键跟 slug 走会让用户逐篇重输。AAD 仍然用 s（文章级），两者不可混用。 */
+var ck="pw:"+location.host;
 function b64toBuf(b){var a=atob(b),u=new Uint8Array(a.length);for(var k=0;k<a.length;k++)u[k]=a.charCodeAt(k);return u}
 async function dec(pwd){
 var r=b64toBuf(d),salt=r.slice(0,16),iv=r.slice(16,28),tag=r.slice(28,44),ct=r.slice(44);
