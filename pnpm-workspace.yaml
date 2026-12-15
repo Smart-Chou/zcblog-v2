@@ -13,6 +13,7 @@ minimumReleaseAgeExclude:
     - astro-expressive-code@0.44.0
     - expressive-code@0.44.0
     - rehype-expressive-code@0.44.0
+    - "@waline/client@3.17.0"
 
 overrides:
     yaml: ">=2.8.3"
