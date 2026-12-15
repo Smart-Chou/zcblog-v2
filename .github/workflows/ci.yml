@@ -336,7 +336,7 @@ jobs:
             # 它们只依赖 dist/ + preview，fixture 构建已含 pagefind 索引，复用同一个
             # 4321 preview，零额外构建成本。条数是硬断言（D-0220）：Playwright 对
             # skip 仍返回 0，只跑几条也会「绿」。
-            - name: SPA/UI e2e · 7 specs (93 cases)
+            - name: SPA/UI e2e · 7 specs (94 cases)
               shell: bash
               run: |
                   set -o pipefail
@@ -349,8 +349,8 @@ jobs:
                     e2e/notice.spec.ts \
                     e2e/pages-home.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/spa-ui-e2e.log"
-                  if ! grep -qE "^ +77 passed" "$RUNNER_TEMP/spa-ui-e2e.log"; then
-                    echo "::error::SPA/UI e2e passed 不是 77"
+                  if ! grep -qE "^ +78 passed" "$RUNNER_TEMP/spa-ui-e2e.log"; then
+                    echo "::error::SPA/UI e2e passed 不是 78"
                     tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
                     exit 1
                   fi
