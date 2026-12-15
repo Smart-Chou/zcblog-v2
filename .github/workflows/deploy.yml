@@ -79,6 +79,8 @@ jobs:
         steps:
             - name: Checkout zcblog
               uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
 
             # 外部 fork 的 PR 拿不到 secrets，无 PAT 时跳过（否则 Authentication failed 让 CI 全红）。
             # 内容落空由下面 Copy 步骤的 fixture 兜底。secrets 不能直接进 if，经 env 中转。
