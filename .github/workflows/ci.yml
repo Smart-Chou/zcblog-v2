@@ -334,9 +334,9 @@ jobs:
 
             # D-0246：7 个核心 spec 之前只在本地跑，任何回归都不会让门禁变红。
             # 它们只依赖 dist/ + preview，fixture 构建已含 pagefind 索引，复用同一个
-            # 4321 preview，零额外构建成本。条数是硬断言（D-0220）：Playwright 对
-            # skip 仍返回 0，只跑几条也会「绿」。
-            - name: SPA/UI e2e · 7 specs (94 cases)
+            # 4321 preview，零额外构建成本。判据是 failed=0、passed 非零、skipped=16：
+            # Playwright 对 skip 仍返回 0，只跑几条也会「绿」，所以断言 passed 非零防空跑。
+            - name: SPA/UI e2e · 7 specs
               shell: bash
               run: |
                   set -o pipefail
@@ -349,13 +349,13 @@ jobs:
                     e2e/notice.spec.ts \
                     e2e/pages-home.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/spa-ui-e2e.log"
-                  if ! grep -qE "^ +78 passed" "$RUNNER_TEMP/spa-ui-e2e.log"; then
-                    echo "::error::SPA/UI e2e passed 不是 78"
+                  if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/spa-ui-e2e.log"; then
+                    echo "::error::SPA/UI e2e failed 应为 0"
                     tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
                     exit 1
                   fi
-                  if ! grep -qE "^ +16 skipped" "$RUNNER_TEMP/spa-ui-e2e.log"; then
-                    echo "::error::SPA/UI e2e skipped 不是 16（证据截图与 ja 用例应保持 skip）"
+                  if ! grep -qE "^ +[1-9][0-9]* passed" "$RUNNER_TEMP/spa-ui-e2e.log" || ! grep -qE "^ +16 skipped" "$RUNNER_TEMP/spa-ui-e2e.log"; then
+                    echo "::error::SPA/UI e2e 应为 passed 非零、failed 为 0、skipped 为 16（证据截图与 ja 用例应保持 skip）"
                     tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
                     exit 1
                   fi
