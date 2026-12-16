@@ -80,6 +80,43 @@ test("首页字数指标：中文仍显示数字而非 undefined", async ({ page
     expect(words).toMatch(/\d[\d,]*/);
 });
 
+test("评分角标压在封面内且未被裁切", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openHome(page, "light");
+
+    const geometry = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>(".media-grid .rating-badge")].map((badge) => {
+            const cover = badge.closest(".media-cover");
+            const b = badge.getBoundingClientRect();
+            const c = cover?.getBoundingClientRect();
+            return {
+                text: badge.textContent?.trim() ?? "",
+                hasCover: c !== undefined,
+                inside:
+                    c !== undefined &&
+                    b.width > 0 &&
+                    b.height > 0 &&
+                    b.left >= c.left &&
+                    b.top >= c.top &&
+                    b.right <= c.right &&
+                    b.bottom <= c.bottom,
+            };
+        }),
+    );
+
+    expect(
+        geometry.length,
+        "首页应至少有一个带评分的条目（douban.json 前 3 部电影）",
+    ).toBeGreaterThan(0);
+    for (const item of geometry) {
+        expect(item.hasCover, `角标 ${item.text} 的祖先是 .media-cover`).toBe(true);
+        expect(
+            item.inside,
+            `角标 ${item.text} 必须完整落在封面内（被 overflow:hidden 裁掉即失败）`,
+        ).toBe(true);
+    }
+});
+
 /* ───────────────────────── 2. h1 ───────────────────────── */
 
 test("恰好 1 个 h1", async ({ page }) => {

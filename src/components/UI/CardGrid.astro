@@ -56,6 +56,9 @@ const { items, imageBaseUrl = "" } = Astro.props;
     }
 
     .rating-badge {
+        position: absolute;
+        inset-block-start: var(--space-2);
+        inset-inline-start: var(--space-2);
         display: inline-block;
         padding: 2px 8px;
         border-radius: 4px;
