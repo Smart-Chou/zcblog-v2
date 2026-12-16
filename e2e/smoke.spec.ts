@@ -34,3 +34,15 @@ test("RSS 正常返回", async ({ request }) => {
     const contentType = res.headers()["content-type"];
     expect(contentType).toMatch(/xml/);
 });
+
+test("Umami data-domains 覆盖生产站 zcblog-v2.pages.dev", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const raw = (await page.locator("script[data-website-id]").getAttribute("data-domains")) ?? "";
+    const hosts = raw
+        .split(",")
+        .map((host) => host.trim())
+        .filter(Boolean);
+    // D-0174 / D-0175：线上是 zcblog-v2.pages.dev；主机不在这个列表里，Umami 脚本会在客户端丢事件。
+    expect(hosts, "Umami 域名白名单必须包含生产站主机").toContain("zcblog-v2.pages.dev");
+    expect(hosts, "既有域名不能丢").toContain("marxchou.com");
+});

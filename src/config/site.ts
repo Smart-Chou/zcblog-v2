@@ -13,7 +13,7 @@ export interface SiteConfig {
     coverImage: string; // 网站封面
     coverImageAlt: string; // 网站封面Alt
     url: string; // 网站链接
-    domains: string[]; // 网站域名列表，用于重定向白名单和统计
+    domains: string[]; // 网站域名列表，用于重定向白名单和 Umami 客户端域名过滤
     startYear: string; // 网站开始年份
     beian: string; // 中国政策 / 萌 ICP
     beianURL: string; // ICP备案链接
@@ -76,7 +76,7 @@ export const site: SiteConfig = {
     coverImage: "cover.png",
     coverImageAlt: "Marx's Blog",
     url: "https://marxchou.com",
-    domains: ["marxchou.com", "mcc.im"],
+    domains: ["marxchou.com", "mcc.im", "zcblog-v2.pages.dev"],
     startYear: "2020",
     beian: "萌ICP备20249889号",
     beianURL: "https://icp.gov.moe/?keyword=20249889",
