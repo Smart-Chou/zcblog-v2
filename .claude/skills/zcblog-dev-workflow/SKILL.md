@@ -23,14 +23,14 @@ pnpm preview        # 预览 dist/，e2e 与视觉比对用的就是它
 | 你改了什么 | 必跑 | 说明 |
 |---|---|---|
 | `src/pages/**`、`src/layouts/**`、`src/components/**` | `pnpm build` → `pnpm test:e2e` | e2e 自带 `astro preview` 服务 `dist/`，不 build 等于拿旧产物测 |
-| `src/utils/**`、`src/scripts/**`、`*.test.ts` | `pnpm test:unit` | vitest，实测 14 文件 / 163 用例，约 3s |
+| `src/utils/**`、`src/scripts/**`、`*.test.ts` | `pnpm test:unit` | vitest，实测 21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip），约 1s |
 | `packages/tokens/tokens.json`、`packages/tokens/tokens.css`、影响颜色的 `src/styles/**` | `pnpm gates:tokens` + `pnpm gates:surfaces` | 10 条 token 契约（实测 10/10 PASS）+ P5 棘轮（颜色只减不增） |
 | 新增 / 删除 `src/components/**` 文件 | 先 `git add`，再 `pnpm gates:all` | `verify-overlay` 的 O1 只扫 `git ls-files`：未 tracked 的文件既不分类也不违规，commit 之后才 `unclassified=N` 红（D-0144）|
 | `site.manifest.json` | `node scripts/gates/verify-overlay.mjs --report` | T/O/X 归属判据；改清单必须留一条 D-NNNN，否则 O0 红 |
 | `src/content.config.ts`、`scripts/normalize-frontmatter.mjs`、文章 frontmatter | `python3 scripts/gates/check-content-contract.py src/content/article` | 必须在 normalize **之前**跑；schema 是 `.strict()`（D-0179）|
 | `docs/DESIGN.md` | 同步 `docs/DESIGN.vendor.json` 的 md5 / bytes / lines，再 `pnpm gates:tokens` | G-S6 只比指针，改一处漏一处即红 |
 | 影响外观的 token 值、布局、图标 | `pnpm test:visual:pages` / `pnpm test:visual:states` | 基线按平台生成，macOS 与 Linux 的图互不认 |
-| 任何准备提交的改动 | `pnpm gates:all` + `pnpm lint` + `pnpm type-check` | `gates:all` 串 10 个常驻门禁（`scripts/gates/` 共 20 个脚本，其余按类型单跑）；`lint` = `prettier --check .`（只读）|
+| 任何准备提交的改动 | `pnpm gates:all` + `pnpm lint` + `pnpm type-check` | `gates:all` 串 11 个常驻门禁（`scripts/gates/` 共 20 个脚本，其余按类型单跑）；`lint` = `prettier --check .`（只读）|
 
 ## 缓存清理
 
@@ -52,7 +52,7 @@ pnpm preview        # 预览 dist/，e2e 与视觉比对用的就是它
 
 - `net::ERR_CONNECTION_REFUSED` 或比对到旧页面：本机残留的 `astro preview` 占了 4321 端口。`playwright.config.ts` 已设 `reuseExistingServer: false`，仍建议先 `pkill -f "astro preview"`。
 - 视觉 diff 尺寸完全一致、差异只落在动态区（导航图标、chips、页脚）：先判断是否 intentional，不要直接 `--update-snapshots`。D-0173 的教训是旧基线把图标缺失固化成「正确」。
-- 平台跑错：用 macOS 图对 Linux CI 必然红；Linux 基线只在 `mcr.microsoft.com/playwright:v1.65.2-noble` 里生成。
+- 平台跑错：用 macOS 图对 Linux CI 必然红；Linux 基线只在 `mcr.microsoft.com/playwright:v1.66.0-noble` 里生成。
 - `gates:all` 报 `unclassified=1`：新文件没 `git add`（见上表）。
 - 内容门禁「突然全绿」：先确认它在 normalize 之前跑的 —— normalize 删掉 v1 布尔键后，A2b 就看不见那类违规。
 - `pnpm lint` 红但文件没动：它扫全仓 `.`（含 markdown），用 `pnpm exec prettier --check <路径>` 定位。

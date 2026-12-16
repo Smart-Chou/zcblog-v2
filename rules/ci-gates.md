@@ -38,7 +38,7 @@
 
 `verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay`。全是串行 `&&`，任一红即停。
 
-**顺序是有意的**：`verify-overlay` 排最后，因为它的 2 个 licenses 未分类 FAIL 是已知长期状态（见 §5.1）。它 FAIL 只影响自己，不再短路前面任何一步。<!-- D-0191 -->
+**顺序与 `package.json` 的 `gates:all` 一致**：`verify-overlay` 排最后来自 D-0191 的排序（图标门禁前移、清单层收尾）；它曾因 2 个 licenses 未分类长期 FAIL（见 §5.1），根因已由 D-0193 修掉，当前 `RESULT PASS unclassified=0`。<!-- D-0191 · D-0193 -->
 
 **不在这 11 个里的**：`verify-component-docs`、`verify-i18n`、`verify-og`、`verify-deploy-artifacts`、`verify-m3-exit`、三道内容门禁、`perf-budget`。所以「`gates:all` 绿」≠「全部门禁绿」——内容与 dist 层要另外跑。
 

@@ -13,7 +13,7 @@ import { defineConfig, devices } from "@playwright/test";
  *   Linux → e2e/__screenshots__/design-atoms-linux/ (maxDiffPixels 0, CI gate)
  *           e2e/__screenshots__/pages-linux/        (maxDiffPixels 0, CI gate)
  *
- * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.65.2-noble` — the
+ * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.66.0-noble` — the
  * exact image `.github/workflows/ci.yml` (`visual` job) runs — so the gate is
  * deterministic instead of "close enough".
  *
@@ -47,7 +47,7 @@ const BASELINE_PROJECTS = {
             // macOS 本地跑这个 project 稳定 18 failed（home / archives / 404 ×
             // 3 视口 × 2 主题），diff 实测 **1%–17%**，而阈值是 0.1%。
             //
-            // 根因不是抗锯齿：CI 容器（`…/playwright:v1.65.2-noble`）没装
+            // 根因不是抗锯齿：CI 容器（`…/playwright:v1.66.0-noble`）没装
             // PingFang SC / Microsoft YaHei，中文全部 fallback 到 Noto Serif CJK，
             // 整页高度实测 expected 3270px vs actual 3296px（差 26px），
             // 内容流整体位移。**两边渲染的是不同字体，不是同一字体的不同栅格化。**

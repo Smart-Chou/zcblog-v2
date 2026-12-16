@@ -37,7 +37,7 @@ e2e/__screenshots__/
 ```
 
 合计 Linux 168 + macOS 162 = **330 张**。命名规则 `<页面>-<主题>-<宽度>.png`（原子是 `<组件>-<主题>-<宽度>.png`，状态级是 `<页面>-<态>-<主题>-<宽度>.png`，播放器是 `player-<态>-<主题>-<宽度>.png`），由 `snapshotPathTemplate` 固定到对应 project 的目录。页面级超过 3600px 封顶且需要保住页尾的页面（当前仅 `/culture/`）追加续段 `<页面>-<主题>-<宽度>-2.png`；续段在同一条 test 内截图，**测试条数不变**。macOS 页面集自 H-11 起不再作为门禁（CI 只跑 Linux，本机 macOS 也跑不绿），因此不补第二段。
-**四套各自计数，不合并成一个数字**：`ci.yml` 里 `atoms 72` / `pages 42` / `states 36` / `player 12` 是四条独立硬断言；合成一个总数时，某一套整体被 skip 或少跑仍然是绿的。
+**四套各自计数，不合并成一个数字**：`ci.yml` 里 `pages 42` / `states 36` / `player 12` 各有 `grep -qE` 条数硬断言；`atoms 72` 只靠退出码、没有条数断言。合成一个总数时，某一套整体被 skip 或少跑仍然是绿的。
 
 ## 3. 截图必须可复现：六条硬前提
 
@@ -64,7 +64,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
   mcr.microsoft.com/playwright:v1.66.0-noble \
-  bash -lc 'npm i -g pnpm@10 && pnpm install --frozen-lockfile && \
+  bash -lc 'npm i -g pnpm@12.10.1 && pnpm install --frozen-lockfile && \
             pnpm exec playwright install --with-deps chromium && \
             node scripts/visual/build-pages-baseline.mjs && \
             pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
@@ -76,7 +76,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts
 状态级换成 `pnpm visual:build:states` + `e2e/pages-states.visual.spec.ts`（`PW_SKIP_PREVIEW=1`，它自己起静态服务、不读 `dist/`）。原子/播放器同理换成对应 spec。
 
 - **人工看 diff 才允许提交**：CI 永不自动更新基线。
-- **Linux 集不能复用宿主 `node_modules`**：`rolldown` 是原生二进制，macOS 版在 Linux 容器里直接崩（症状是 `✗ empty 构建失败`）。用命名卷 `-v zcblog-linux-nm:/work/node_modules` 在容器内 `pnpm install --frozen-lockfile`。corepack 下 pnpm 偶发 TLS `ECONNRESET` 时改 `npm i -g pnpm@10`。<!-- D-0173 -->
+- **Linux 集不能复用宿主 `node_modules`**：`rolldown` 是原生二进制，macOS 版在 Linux 容器里直接崩（症状是 `✗ empty 构建失败`）。用命名卷 `-v zcblog-linux-nm:/work/node_modules` 在容器内 `pnpm install --frozen-lockfile`。镜像不提供 corepack（`ci.yml` 自 v1.65.0 起实测 `corepack: not found`），容器内用 `npm i -g pnpm@12.10.1` 装 pnpm，与 `packageManager` 对齐；`npm` 偶发 TLS `ECONNRESET` 时重试。<!-- D-0173 -->
 - 新增/删除基线页面：改 `e2e/pages.visual.spec.ts` 的 `PAGES`，**两平台都重出**，并在 PR 里贴 diff 截图。`SEGMENTED_PAGES` 的续段只补 Linux 集（macOS 页面集自 H-11 起非门禁）。
 - `loading` 与 `filtered-empty` 两态**当前不在矩阵里**（`EntityStatus` 只有 `ok|empty|error`，筛选 UI 未合并）。对 `main` 生成那两态只会把 `ok` 版式录成假状态——宁缺勿假。<!-- D-0156 未决 · scripts/visual/build-state-baseline.mjs -->
 
@@ -105,7 +105,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts
 
 ```yaml
 - name: Install Playwright browsers (版本跟随 lockfile，不依赖镜像 tag)
-  run: corepack pnpm exec playwright install --with-deps chromium
+  run: pnpm exec playwright install --with-deps chromium
 ```
 
 `a11y-pr.yml` / `a11y-nightly.yml` 一直是这么做的；`ci.yml` 的 visual job 曾漏掉这步，导致 dependabot 升 playwright 时 12 个 atom docs 用例在 `browserType.launch` 就全挂。<!-- D-0190 -->

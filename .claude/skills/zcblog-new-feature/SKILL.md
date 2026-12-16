@@ -9,14 +9,14 @@ zcblog-v2 的改动单位是「卡」，不是「需求」。一张卡 = 一个�
 
 ## 0. 先查有没有决策
 
-在 `~/Documents/hermes-desktop-files/blog2.0/docs/decision-log.md` 里搜关键词（仓外文档，仅本机有效；clone 到别处时以仓内 `rules/` 与 `docs/` 为准）。已经拍过的事照旧执行，不要重新发明；要推翻旧决策就写新 D-xxxx 并显式引用被推翻的那条。产品边界与技术栈禁令查 `12-product-charter.md`，已知缺口查 `挂起事项登记-20261113.md` —— 登记过的缺口不要当新 bug 修。
+在 `~/agent-workspace/projects/blog2.0/docs/decision-log.md` 里搜关键词（仓外文档，仅本机有效；clone 到别处时以仓内 `rules/` 与 `docs/` 为准）。已经拍过的事照旧执行，不要重新发明；要推翻旧决策就写新 D-xxxx 并显式引用被推翻的那条。产品边界与技术栈禁令查 `12-product-charter.md`，已知缺口查 `挂起事项登记-20261113.md` —— 登记过的缺口不要当新 bug 修。
 
 ## 1. 读对应章节
 
 | 你要加的东西 | 先读 |
 |---|---|
 | 新 token / 改色值 / 改度量 | `docs/DESIGN.md` §3（§3.4 是 52 个语义键的表）|
-| 新组件 / 改组件 API | §5.6（12 个核心组件）或 §5.7（organism：有生命周期 / 跨页单例 / 第三方网络）|
+| 新组件 / 改组件 API | §5.6（15 个核心组件）或 §5.7（organism：有生命周期 / 跨页单例 / 第三方网络）|
 | 新页面 / 新路由 | §4（分层与归层表）、`docs/overlay-contract.md`（这页属于 T 还是 O）|
 | 交互 / 动效 / JS | §5.7、§7（JS/CSS 预算）、`12-product-charter.md` |
 | 新的包级能力 | `docs/package-boundary.md`（B1–B4）、`docs/release.md` |
@@ -41,12 +41,12 @@ zcblog-v2 的改动单位是「卡」，不是「需求」。一张卡 = 一个�
 
 ```bash
 pnpm type-check                                  # tsc --noEmit
-pnpm test:unit                                   # 14 文件 / 163 用例
+pnpm test:unit                                   # 21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip）
 pnpm build                                       # normalize → fetch → astro build → 压缩
 git add <新文件>                                  # 必须先 add，O1 只统计 tracked（D-0144）
-pnpm gates:all                                   # 10 个门禁脚本
+pnpm gates:all                                   # 11 个常驻门禁
 pnpm lint                                        # prettier --check .（只读）
-pnpm test:e2e                                    # 49 spec
+pnpm test:e2e                                    # 56 spec
 node scripts/verify-build.mjs                    # A1/A11/A13 + pagefind
 python3 scripts/gates/perf-budget.py dist        # 预算，只在部署前必须
 ```
@@ -55,7 +55,7 @@ python3 scripts/gates/perf-budget.py dist        # 预算，只在部署前必�
 
 ## 5. 更新视觉基线
 
-1. 先跑 `pnpm test:visual:pages`（六页 × 2 主题 × 3 视口）和 `pnpm test:visual:states`（状态级），确认差异列表。
+1. 先跑 `pnpm test:visual:pages`（7 页 × 2 主题 × 3 视口，42 条）和 `pnpm test:visual:states`（状态级），确认差异列表。
 2. **逐张**看差异是不是 intentional。D-0173 的教训：旧基线曾把「图标缺失导致整体右移 15px」编码成正确，任何人都不该用 `--update-snapshots` 一把梭。
 3. 确认后只在**当前平台**重出基线：`pnpm visual:build:pages` / `pnpm visual:build:states`。CI 只认 Linux 的 `maxDiffPixels: 0`，macOS 的图不替代 Linux 图。
 4. 新增页面/组件属于「视觉面扩大」，必须同时给出基线，否则等于永久失去回归保护。
