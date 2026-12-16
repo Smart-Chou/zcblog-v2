@@ -118,7 +118,7 @@
         "reducedMotion": "有：`@media (prefers-reduced-motion: reduce)` 把原文入口的 transition 关掉。这是本组里唯一写了 reduced-motion 分支的组件。",
         "notes": [
             "实测口径：四组色对全部来自 tokens.json 的语义键，按 WCAG 公式计算（light / dark 各一套值），2 位小数；文档页与生产页面同源（样式全在组件内），浏览器实测与这里一致。",
-            "**全组唯一全 token 化的组件**：32 个 token 引用全部能在 tokens.json 解析（颜色 10、度量 22），没有一处字面色值或裸尺寸。M2-10b 的 23 行计数表里它是 0 债的那一行。",
+            "**全组唯一全 token 化的组件**：32 个 token 引用全部能在 tokens.json 解析（颜色 9、度量 23），没有一处字面色值或裸尺寸。M2-10b 的 23 行计数表里它是 0 债的那一行。",
             "配图用 `astro:assets` 的 `<Image>`，固定 320×320 + `aspect-ratio: 1`；`data-count` 控制列数：1 张单列、2 张两列、3–4 张三列（≤640px 回到两列）。",
             "`item.text` 用 `set:text` 而非 `set:html`：正文里的尖括号按字面显示，不解析标记——这是本组件不做 XSS 防御就安全的原因。"
         ]

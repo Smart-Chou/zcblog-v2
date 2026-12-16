@@ -6,9 +6,9 @@
  * prev / next 顺序，也是页脚索引与 `/design/components/` 的路由顺序。
  *
  * 目录选择：legacy UI 的 22 份 JSON 放在 `./data/components/` 子目录，而不是与
- * M1-6 的 12 份 atom JSON 平铺。原因是技术性的——`verify-atom-docs.mjs`、
+ * M1-6 的 15 份 atom JSON 平铺。原因是技术性的——`verify-atom-docs.mjs`、
  * `verify-doc-drift.mjs`、`verify-component-inventory.mjs` 都按「`data/*.json` =
- * 恰好 12 份 atom 文档」做全量断言（drift 还要求每份的 `spec` 能解析到 §5.6.N，
+ * 恰好 15 份 atom 文档」做全量断言（drift 还要求每份的 `spec` 能解析到 §5.6.N，
  * legacy UI 没有 §5.6 契约）。平铺会让这三道门禁同时变红，而它们不在本卡的文件边界内。
  *
  * slug 规则来自 M2-1 / D-0108（`index.ts` 的 `legacyUiSlug`）：与 atom 同名的 legacy UI
@@ -81,5 +81,5 @@ export const COMPONENT_SECTION = {
     backLabel: "← atom 文档（M1-6）",
     indexTitle: "全部 22 个 legacy UI 组件文档",
     indexHint:
-        "这一组是 `src/components/UI/*.astro` 的 22 个旧组件（M2-10a 11 个 + M2-10b 11 个）；契约以小节事实为准，与 `DESIGN.md §5.6` 的 12 个核心组件不是同一套。",
+        "这一组是 `src/components/UI/*.astro` 的 22 个旧组件（M2-10a 11 个 + M2-10b 11 个）；契约以小节事实为准，与 `DESIGN.md §5.6` 的 15 个核心组件不是同一套。",
 };
