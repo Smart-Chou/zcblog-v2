@@ -21,7 +21,7 @@
 | `seriesOrder` | `int 0..999` | 无 | 缺省 = 排在已编号文章之后；重复编号不炸，回落 `pubDate`。 |
 | `category` | ASCII 小写 kebab，≤24 | 无 | 可选，默认不出现；零分类不生成 `/categories/` 路由。<!-- D-0162 --> |
 | `lang` | `"zh" \| "en"` | `"zh"` | 英文用 `<slug>-en.md`，**禁用** `.en.md`（内容层吞句点）。 |
-| `image` | `{ url?, alt }`，`url` 可为空串 | 无 | 空串由 `preprocess` 变 `undefined`（57 篇 `url: ""` 必须合法）；相对路径**合法**。<!-- D-0029 --> |
+| `image` | `{ url?, alt }`，`url` 可为空串 | 无 | 空串由 `preprocess` 变 `undefined`（58 篇 `url: ""` 必须合法）；相对路径**合法**。<!-- D-0029 --> |
 | `features` | `("mermaid"\|"mathjax"\|"katex"\|"plantuml"\|"chart"\|"markmap"\|"reveal")[]` | `[]` | 需要额外渲染器才写；空数组 = 全关。 |
 | `draft` | `boolean` | `false` | 草稿不计入文章数与产物期望值。 |
 | `sticky` | `int ≥0` | `0` | v1 遗留字段，收进 schema 供 `blog-paths` 排序，不在归一化里删。 |

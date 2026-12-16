@@ -23,11 +23,11 @@ node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_c
 
 | 类 | 含义 | 升级行为 | 今天实测文件数（`git ls-files` 口径） |
 |---|---|---|---|
-| **T · theme** | 主题代码与主题工具链 | `theme-sync --apply` 覆盖 | 723 |
+| **T · theme** | 主题代码与主题工具链 | `theme-sync --apply` 覆盖 | 1052 |
 | **O · overlay** | 站点身份 / 内容 / 数据 / 资产 / 部署适配 | 永不触碰（工具不写、门禁报红） | 302 |
-| **X · exclude** | 构建产物、缓存、评审档案、Agent 上下文 | 不动、不入任一清单 | 116 |
+| **X · exclude** | 构建产物、缓存、评审档案、Agent 上下文 | 不动、不入任一清单 | 450 |
 
-合计 **1141** = `git ls-files` 当前总数；`unclassified=0`、`ambiguous=0`。这三个数字不是手写的：`--report` 每次重新数，写进文档的是 M5-7b 收口时的那一次（`RESULT PASS classified=1141 unclassified=0 theme=723 overlay=302 exclude=116 plan_baseline=998 delta=+143`）。M3-5 收口时是 677 / 290 / 49 = 1016，M4-7 是 694 / 299 / 53 = 1046，差异见 §2.1、§2.2、§2.3。
+合计 **1804** = `git ls-files` 当前总数；`unclassified=0`、`ambiguous=0`。这三个数字不是手写的：`--report` 每次重新数，写进文档的是 docs-misc-sync 收口时的那一次（`RESULT PASS classified=1804 unclassified=0 theme=1052 overlay=302 exclude=450 plan_baseline=998 delta=+806`）。M5-7b 收口时是 723 / 302 / 116 = 1141。M3-5 收口时是 677 / 290 / 49 = 1016，M4-7 是 694 / 299 / 53 = 1046，差异见 §2.1、§2.2、§2.3。
 
 ### 2.1 计划基线 998 → 实测 1016（delta +18）
 
@@ -114,15 +114,15 @@ node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_c
 | `.github/workflows/release.yml` | T | 发布链本身就写在契约里：它是「`.github/workflows/**`（除站点专属）」的正例——里面**没有一行**站点身份（无 CF Pages 项目名、无站点域名、无 `ARTICLES_PAT`），只做三包 tag 一致性校验 → preflight → `changeset publish`。换个站点用同一份主题，这个文件不需要改一个字；改它也不会改任何站点的发布目标。对照 `deploy.yml`（O）：那个文件写死了本仓发布到哪 |
 | `.github/workflows/deploy.yml` | O | 唯一的「站点专属」workflow：它写死了本仓的发布目标（CF Pages 项目 / GitHub Pages / `ARTICLES_PAT`） |
 | `vercel.json`、`public/_headers` | O | §4.2「部署」行：平台配置属站点适配层（`deploy/<platform>/` 的同类物）。M3-7 新增 `public/_redirects` 时同样归 O（已写在 `reserved`） |
-| `packages/**`（13） | T | §4.1 原文；包内边界另由 M3-1 的 B1–B4 管 |
-| `e2e/**`（168） | T | §4.1 原文 |
+| `packages/**`（34） | T | §4.1 原文；包内边界另由 M3-1 的 B1–B4 管 |
+| `e2e/**`（398） | T | §4.1 原文 |
 | `theme-template/**`（40） | T | §4.1 原文 + D-E ①：它是示例 overlay 基线，但基线本身随主题版本走 |
 | `docs/{DESIGN.md,DESIGN.vendor.json,component-inventory.json,surface-token-baseline.json}` | T | §4.1 原文 |
 | `docs/package-boundary.md`、`docs/overlay-contract.md` | T | 主题的判据文档，随主题分发 |
 | `docs/release.md` | T | 与上一行同类：它是三包发布链的判据文档（preflight 各闸门、回滚四层、凭据要求），升级主题时该跟着 `scripts/release/**` 一起换。它**不**描述任何一个站点的发布目标——站点自己的部署写在 `docs/deploy-matrix.md`（也是 T，因为它记的是矩阵能力）与 `deploy.yml`（O）里 |
 | `.changeset/**`（`config.json`、`README.md`、将来的 changeset 词条） | T | 它声明的不是站点数据，而是**三包的版本机制**：`fixed` 组把 tokens/ui/og-image 锁成同一版本、`privatePackages.version=true` 让 private 期间也能 version。这三包是主题本体；站点下周换主题版本时用的是这套机器，不是自己另建一套。用目录通配而不是列举两个文件，是因为 `pnpm changeset` 每写一条建议就新增一个 `.changeset/<name>.md`——按文件列举会在下一条 changeset 出现时立刻漏判 |
-| `docs/_reviews/**`（51） | X | 卡纪律与 §4.1 原文：项目证据，不随主题分发 |
-| `.claude/**`（2） | X | Agent 上下文（PRODUCT/DESIGN 摘要），既不是主题代码也不是站点身份 |
+| `docs/_reviews/**`（429） | X | 卡纪律与 §4.1 原文：项目证据，不随主题分发 |
+| `.claude/**`（14） | X | Agent 上下文（PRODUCT/DESIGN 摘要），既不是主题代码也不是站点身份 |
 | 根 `package.json` / `pnpm-lock.yaml` / `pnpm-workspace.yaml` / `astro.config.mjs` / `tsconfig.json` / `playwright.config.ts` / `vitest.config.ts` / `.npmrc` / `.prettierrc.mjs` / `.prettierignore` / `.editorconfig` / `.gitignore` / `.env.example` / `README.md` / `CONTRIBUTING.md` / `LICENSE` / `NOTICE` | T | §4.4 目录树把它们列在主题侧（`package.json` 的 `name`/`version` 由 overlay 覆盖，见 §7） |
 | 根 `NOTICE`（M4-7 判定：**T**，不是 O） | T | 三条理由，从强到弱：①**它是主题的法务材料，不是站点的**——内容写的是「Dogeared 主题与配套包」的 MIT 许可、Shirone 机制借鉴声明、`astro`/`satori`/`sharp` 三依赖的许可，一个字都没提 MarxChou 这个站点的文章与图片归属；②**它与包内副本逐字节相同**（`shasum -a 256`：根 `NOTICE` 与 `packages/{tokens,ui,og-image}/NOTICE` 全是 `9ad03bd5f8aa9190…`，三个包的 `files` 白名单也都列了 `NOTICE`）——若把根文件判 O，主题升级时包内副本随 T 更新、根文件不动，两份法务文本就会分叉；③它与 `LICENSE` 成对，而 `LICENSE` 早已是 T（上一行）。反向的代价：判 O 意味着「站点可以改这份声明」——但站点无权改主题的第三方借鉴声明 |
 | `site.manifest.json` | O | 站点自己的清单（声明本站在跟哪个主题版本）。工具**不**代写它，见 §7 |

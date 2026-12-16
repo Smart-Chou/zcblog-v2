@@ -155,7 +155,7 @@ git status --porcelain     # 必须 0 行
 pnpm install --frozen-lockfile
 ```
 
-`dist/`、`node_modules/` 是 X 类，不在 git 里，重置后重新构建即可。**不要**用 `git clean -fd src` 收尾 —— `src/content/article/` 与 `src/assets/` 的部分目录在 `.gitignore` 里，`clean` 会把 92 篇文章（本地 overlay）当垃圾删掉。
+`dist/`、`node_modules/` 是 X 类，不在 git 里，重置后重新构建即可。**不要**用 `git clean -fd src` 收尾 —— `src/content/article/` 与 `src/assets/` 的部分目录在 `.gitignore` 里，`clean` 会把 87 篇文章（本地 overlay）当垃圾删掉。
 
 ---
 

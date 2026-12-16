@@ -63,11 +63,11 @@ pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 #    镜像 tag 与 @playwright/test 版本要匹配；换 playwright 版本时两处同步改。
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.65.2-noble \
-  bash -lc 'corepack enable && corepack pnpm install --frozen-lockfile && \
-            corepack pnpm exec playwright install --with-deps chromium && \
+  mcr.microsoft.com/playwright:v1.66.0-noble \
+  bash -lc 'npm i -g pnpm@10 && pnpm install --frozen-lockfile && \
+            pnpm exec playwright install --with-deps chromium && \
             node scripts/visual/build-pages-baseline.mjs && \
-            corepack pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
+            pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
 
 # 4. 复核：连跑两遍都必须过
 pnpm exec playwright test e2e/pages.visual.spec.ts
