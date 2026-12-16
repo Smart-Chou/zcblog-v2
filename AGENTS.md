@@ -43,7 +43,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - `rules/content-contract.md` — 内容模型契约 v6（`.strict()`）与 normalize 规则。required before 改 `src/content.config.ts` 或处理文章。
 - `rules/pitfalls.md` — 已踩过的坑（缓存、假红、平台差异）。required before 把一次失败当新问题排查。
 - `.claude/skills/zcblog-orchestration/SKILL.md` — 多代理拆卡、派活、独立审查、门禁复跑与压缩续命协议。required before 把一张卡交给子代理、Orca 或 codex。
-- `docs/DESIGN.md` — 视觉与组件契约真源快照（v1.2.0，2974 行；§3 token / §4 分层 / §5 组件规格 / §6 禁止项 / §7 预算）。required before 改 token / 组件 / 层级 / 动效。它是仓外真源的逐字节快照，md5 记在 `docs/DESIGN.vendor.json`，G-S6 校验该指针 —— 改一处必须同步另一处。
+- `docs/DESIGN.md` — 视觉与组件契约真源快照（v1.2.0，2973 行；§3 token / §4 分层 / §5 组件规格 / §6 禁止项 / §7 预算）。required before 改 token / 组件 / 层级 / 动效。它是仓外真源的逐字节快照，md5 记在 `docs/DESIGN.vendor.json`，G-S6 校验该指针 —— 改一处必须同步另一处。
 - `docs/overlay-contract.md` — T（主题可覆盖）/ O（站点身份，一字不动）/ X（缓存不入清单）的路径归属。required before 动 `site.manifest.json` 或 `theme-sync`。
 - `docs/package-boundary.md` — `packages/*` 三包边界 B1–B4 与判据。required before 动 `packages/*` 或跨包 import。
 - `docs/deploy-matrix.md` — GitHub Pages / Cloudflare Pages / Vercel 同一份产物的适配层。required before 改 `astro.config.mjs` 部署相关、`_redirects`、`vercel.json`。

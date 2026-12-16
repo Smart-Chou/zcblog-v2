@@ -749,7 +749,7 @@ src/styles/tokens/
 | `--color-border` | `--color-border-subtle` | 78 | **按用途分流**：装饰 1px → subtle；控件边界 → default |
 | `--color-accent` | `--color-accent-solid`（背景）/ `--color-fg-link`（文字） | 126 | **必须按属性分流**，见下方警告 |
 | `--color-bg-accent` | `--color-accent-solid` | 1 | 配 `fg-on-accent` |
-| `--color-text-invert` | `--color-fg-on-accent` | 1 | 仅 Sidebar 一处，配 accent 底 |
+| `--color-text-invert` | `--color-fg-on-accent` | 2 | `src/styles/pages/encrypted.css:74`（`.enc-gate__open`）、`:240`（`.enc-dialog__submit`），配 `--color-bg-accent` 底 |
 | `--color-success` / `--color-warning` / `--color-error` | `--color-status-{success\|warning\|danger}-solid` | 4/2/2 | 用作文字时改 `-fg`（否则浅色下 <4.5） |
 | `--status-*`（6 个） | `--color-viz-*` | 6 | Bangumi 分类色 |
 | `--font-body` / `--font-heading` | `--font-sans` / `--font-serif` | 24 | 值相同 |
@@ -919,10 +919,9 @@ page ──▶ organism ──▶ molecule ──▶ atom ──▶ token
 |---|---|---|---|
 | `UI/` | 24 | atom / molecule 为主 | `Search`、`WalineComment`、`Heatmap`、`Hitokoto` 有行为 → organism；`Donate`、`FriendCard`、`ServiceCard`、`EssayItem` 绑定数据实体 → ⛔ 留主题（`13` §3） |
 | `Article/` | 12 | molecule | `Toc` 有行为 → organism（tocbot 接管）；`PostCard` 已改 `PostCardShell`（`13` §2 修复记录） |
-| `Layout/` | 11 | organism | `Header`/`Nav`/`Footer`/`Sidebar`/`BackToTop`/`ToggleTheme`/`LanguageSwitcher`；`SectionPage` 更像 page 模板 |
+| `Layout/` | 11 | organism | `Header`/`Nav`/`Footer`/`BackToTop`/`ToggleTheme`/`LanguageSwitcher`；`SectionPage` 更像 page 模板 |
 | `Pages/` | 12 | **page 级 organism（待消解）** | 组件名＝路由名（`HomeContent`/`BlogContent`/`TagsIndexContent`…）是分层味道：它们应该变成 `src/pages/` 的模板。M2 处理 |
 | `Index/` | 7 | organism | 首页分区（`HeroMasthead`/`Posts`/`Popular`/`Photos`…） |
-| `Content/` | 1 | molecule | `TableOfContents`，纯渲染（高亮由 `Article/Toc` 接管） |
 | `Bangumi/` `Douban/` `Gallery/` | 5+1+2 | organism（数据绑定） | 属 C 层展示页，留主题（`13` §3） |
 | `BaseHead/` | 14 | infra | 非视觉，不参与 design token 消费 |
 | `Icons/` | 1 | atom | `DynamicIcon`，纯 SVG |
@@ -1321,7 +1320,7 @@ page ──▶ organism ──▶ molecule ──▶ atom ──▶ token
 | default | — | `neutral`：底 `--color-bg-muted` + 字 `--color-fg-default` + 描边 `--color-border-subtle`；`accent`：底 `--color-bg-surface` + 字 `--color-fg-link` + 描边 `--color-border-accent`；其余四档用 `--color-status-{success\|warning\|danger\|info}-{bg\|fg\|border}` | — |
 | hover | 仅 `href` 或 `removable` 时，`@media (hover: hover)` | 叠一层 `--color-overlay-hover`，描边转 `--color-border-default`；**不改 tone 色** | 无 |
 | focus-visible | 键盘聚焦（仅可交互 Tag） | G4 焦点环（环画在 Tag 外沿） | 无（原生） |
-| selected | `selected=true` | 底 `--color-bg-selected` + 字 `--color-fg-default` + 描边 `--color-border-accent`（**边框是第二通道**，不只靠底色） | `aria-current="true"`（`<a>`）或 `aria-pressed="true"`（`<button>` 形态） |
+| selected | `selected=true` | 底 `--color-bg-selected` + 字 `--color-fg-default` + 描边 `--color-border-accent`（**边框是第二通道**，不只靠底色） | `aria-current="true"`（`<a>`）；静态 `<span>`：`aria-current="true"`；`<button>` 形态本组件不提供 |
 
 其它（**非状态词**）：静态（无 `href`、无 `removable`）→ 不是可聚焦元素，无 hover/focus。
 
@@ -1329,7 +1328,7 @@ page ──▶ organism ──▶ molecule ──▶ atom ──▶ token
 
 - role / 语义元素：`<span>`（静态）/ `<a href>`（筛选项）/ 可移除时 `<span>` 内含 `<button>`。**HTML 不允许交互嵌套**：`href` + `removable` 同时存在时，移除按钮是 `<a>` 的**兄弟**，不是子元素。
 - 键盘：只有可交互 Tag 进 Tab 序列；移除按钮单独一次 Tab（不合并）。
-- ARIA：`aria-current` / `aria-pressed` 表达选中；移除按钮 `aria-label` 必须含标签文字（`{removeLabel}：{text}` 由页面拼，G1）。
+- ARIA：`aria-current="true"` 表达选中（`<a>` 或静态 `<span>`）；本组件不提供 `<button>` 形态的选中态；移除按钮 `aria-label` 必须含标签文字（`{removeLabel}：{text}` 由页面拼，G1）。
 - 对比度：`selected` `fg-default`/`bg-selected` **8.09 / 9.39**；`neutral` `fg-default`/`bg-muted` **8.05 / 8.94**；`accent` `fg-link`/`bg-surface` **6.04 / 4.72**；`info` **8.49 / 8.73**、`success` **4.60 / 5.62**、`warning` **4.58 / 4.97**、`danger` **6.21 / 5.63**（§3.14.4 + §5.6.16-B）。
 - **`accent` 档不用 `--color-accent-subtle` 做底**：`fg-link` 在其上只有 **5.47 / 3.53**（深色不达标），所以 accent Tag 的底是 `--color-bg-surface`，强调靠描边。
 - 指针目标：`sm` 24（`--space-6`）刚好达标；**移除按钮单独点按必须 ≥24**，`sm` 时用 padding 把热区补到 `--space-6`，不许压到相邻 Tag。
@@ -2463,7 +2462,7 @@ h1 **禁止** `clamp()` / `vw`（D-0149）：只允许上面两档字号的裸�
 
 - **≤ 640 的底部导航抬高 60px** —— BottomTabs 的既有固定高度（M8-6-6），它本身还没进 token 闭集；这里只引用同一数字，不新造。
 
-LIVE 徽标字号用 `calc(var(--text-xs) * 0.85)`：4 字全大写 mono 标记，`--text-xs` 整档会把 `--layout-sidebar` 宽的卡撑开一行；按比例缩，不新开第六个字号 token。避让高度用组件局部变量 `--site-player-block-size`（`ResizeObserver` 写真实像素）——它不是设计 token，不进 `tokens.json`。
+LIVE 徽标字号用 `calc(var(--text-xs) * 0.85)`：4 字全大写 mono 标记，按比例缩，不新开第六个字号 token（2026-12-16 实测：当前 Radio Paradise 下 `--text-xs` 整档不折行，标题容器 98px、单行截断，徽标宽 36.5 → 41.2px）。避让高度用组件局部变量 `--site-player-block-size`（`ResizeObserver` 写真实像素）——它不是设计 token，不进 `tokens.json`。
 
 **禁止（本组件专属）**
 
@@ -2633,7 +2632,7 @@ grep -rn -- "--palette-" src/components src/pages src/styles --include=*.css --i
 
 补充：**基线只能用 `--update-snapshots` 更新，且必须人工看 diff**（`16` §3.5）。CI 不许自动更新基线——自动更新的基线等于没有基线。
 
-页面级基线（`e2e/pages.visual.spec.ts`）必须先用 `pnpm visual:build:pages` 以固定内容构建——它跑在 `e2e/fixtures/pages-visual/` 的 6 篇冻结文章上，不是私有内容仓的最新快照；否则内容仓加一篇文章就会让首页/归档整体位移、视觉门禁红在与主题无关的地方。两平台基线各自生成（Linux 用 `mcr.microsoft.com/playwright:v1.65.2-noble`），流程见 README「视觉基线（截图回归）」。
+页面级基线（`e2e/pages.visual.spec.ts`）必须先用 `pnpm visual:build:pages` 以固定内容构建——它跑在 `e2e/fixtures/pages-visual/` 的 6 篇冻结文章上，不是私有内容仓的最新快照；否则内容仓加一篇文章就会让首页/归档整体位移、视觉门禁红在与主题无关的地方。两平台基线各自生成（Linux 用 `mcr.microsoft.com/playwright:v1.66.0-noble`），流程见 README「视觉基线（截图回归）」。
 
 ### 8.5 回滚
 
