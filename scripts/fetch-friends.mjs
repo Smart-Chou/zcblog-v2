@@ -62,16 +62,23 @@ function parseItem(itemXml) {
 
         if (!rawTitle || !url) return null;
 
-        // 标题格式: "作者名: 文章标题"
-        const sepIdx = rawTitle.search(/[：:]\s/);
+        // 作者名优先取 <dc:creator>（RSSHub 现行格式）；缺失时回退旧格式 "作者名: 文章标题"
+        const creator =
+            (itemXml.match(/<dc:creator>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/dc:creator>/) ||
+                [])[1]?.trim() ?? "";
         let name = "";
         let title = rawTitle;
-        if (sepIdx > 0) {
-            name = rawTitle.slice(0, sepIdx).trim();
-            title = rawTitle
-                .slice(sepIdx + 1)
-                .replace(/^[：:]\s*/, "")
-                .trim();
+        if (creator) {
+            name = creator;
+        } else {
+            const sepIdx = rawTitle.search(/[：:]\s/);
+            if (sepIdx > 0) {
+                name = rawTitle.slice(0, sepIdx).trim();
+                title = rawTitle
+                    .slice(sepIdx + 1)
+                    .replace(/^[：:]\s*/, "")
+                    .trim();
+            }
         }
 
         return { name, title, url, date };
