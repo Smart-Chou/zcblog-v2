@@ -418,7 +418,7 @@
                     "src/components/UI/Button.astro:53:#fff",
                     "src/components/UI/Card.astro:162:#f0f0f0",
                     "src/components/UI/Card.astro:172:rgba(0,0,0,0.8)",
-                    "src/components/UI/CardGrid.astro:65:rgba(0,0,0,0.6)",
+                    "src/components/UI/CardGrid.astro:65:#000",
                     "src/components/UI/CardGrid.astro:66:#ffd700",
                     "src/components/UI/Hitokoto.astro:65:#6b6762",
                     "src/components/UI/Watermark.astro:29:#000000"

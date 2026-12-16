@@ -276,7 +276,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             await openHome(page, theme);
 
             // 两次扫描：
-            //  · .home    = 本卡交付的页面内容 → §3.0 严格执行 serious/critical=0 且 incomplete 只剩已登记的 `.rating-badge` 窄例外
+            //  · .home    = 本卡交付的页面内容 → §3.0 严格执行 serious/critical=0 且 incomplete=0
             //  · document = 含共享 Header/Footer → 只要求 serious/critical=0（chrome 不在本卡边界内）
             const pageScope = await runAxe(page, ".home");
             const docScope = await runAxe(page);
@@ -311,20 +311,8 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 seriousOf(pageScope).map((v) => `${v.id} (${v.nodes.length} node(s))`),
                 `serious/critical axe violations in .home at ${theme}`,
             ).toEqual([]);
-            // 唯一允许的 incomplete：评分角标 .rating-badge 是单字符文本（"4"），axe 的
-            // color-contrast 对单字符内容按 shortTextContent 只报 incomplete 不报 violation；
-            // 角标压在封面图上，背景对比度由 cardgrid.json 记录。只放行这一种节点组合，
-            // 出现其它 incomplete 或节点目标不是 .rating-badge 的 color-contrast 即判红。
-            const unexplained = pageScope.incomplete.filter(
-                (v) =>
-                    !(
-                        v.id === "color-contrast" &&
-                        v.nodes.length > 0 &&
-                        v.nodes.every((n) => n.target.join(" ").includes(".rating-badge"))
-                    ),
-            );
             expect(
-                unexplained.map((v) => `${v.id} (${v.nodes.length} node(s))`),
+                pageScope.incomplete.map((v) => `${v.id} (${v.nodes.length} node(s))`),
                 `axe could not finish on .home at ${theme}`,
             ).toEqual([]);
             // 整页扫描只做记录：共享 Header/Footer 有 2 条既有问题（不在本卡文件边界内，
