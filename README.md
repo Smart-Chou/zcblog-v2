@@ -121,7 +121,6 @@ SITE_URL="https://your-site.example.com" \
 │   │   ├── Article/           # 文章组件（PostCard、Toc、Breadcrumb、PostMeta、PostShare 等）
 │   │   ├── Bangumi/           # 番剧追踪 UI
 │   │   ├── BaseHead/          # SEO Head 组件
-│   │   ├── Content/           # 目录组件（TableOfContents）
 │   │   ├── Douban/            # 豆瓣书影音
 │   │   ├── Gallery/           # 相册组件（Fancybox 灯箱）
 │   │   ├── Icons/             # 自定义图标

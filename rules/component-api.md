@@ -74,7 +74,7 @@
 
 ## 7. P9 分母：新组件必须进清单，不是「文件存在就算」
 
-- 唯一分母是 `docs/component-inventory.json`，冻结值写在 `verify-component-inventory.mjs` 的 `FROZEN_COUNTS`。2026-12-07 现状：`atom 11 / molecule 4 / ui 26 / layout 1 / page-organism 11 / total 53`（N-2b）。<!-- D-0155 · D-0161 · D-0168 · verify-component-inventory.mjs:70 -->
+- 唯一分母是 `docs/component-inventory.json`，冻结值写在 `verify-component-inventory.mjs` 的 `FROZEN_COUNTS`。2026-12-16 现状：`atom 11 / molecule 4 / ui 25 / layout 1 / page-organism 10 / total 51`（D-0250）。<!-- D-0155 · D-0161 · D-0168 · D-0250 · verify-component-inventory.mjs:80 -->
 - 新增 atom/molecule 时必须**同批**做四件事：① 建组件文件；② 加 `_docs/data/<slug>.json` + 文档页；③ 改 `FROZEN_COUNTS`；④ 跑 `--update` 重生成清单（**不要手改 `docs/component-inventory.json`**）。三方（清单自报 = 冻结值 = 实测）不一致即红（I6）。<!-- verify-component-inventory I2/I6 -->
 - `slug` 全局唯一；与 atom 同名的 legacy UI 必须加 `ui-` 前缀（`ui-button` / `ui-card` / `ui-pagination`）。<!-- verify-component-inventory I5 -->
 - 每个 `UI/*.astro` / `Pages/*.astro` 必须在 `DESIGN_LAYERS` 里显式归层（DESIGN §4.2 四问）并写一句判据，漏写 I8 即红；已文档化的 15 个 atom/molecule 直接取 `data.layer`。<!-- verify-component-inventory I8 -->
