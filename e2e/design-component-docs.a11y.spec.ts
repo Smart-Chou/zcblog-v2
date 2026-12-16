@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + 结构门禁 for the 22 legacy UI docs pages — M2-10a（12 页）+ M2-10b（10 页）。
+ * a11y + 结构门禁 for the 22 legacy UI docs pages — M2-10a（11 页）+ M2-10b（11 页）。
  *
  * 与 `design-atom-docs.a11y.spec.ts` 同一套判据，但**示例区例外**：
  *
@@ -11,7 +11,7 @@ import path from "node:path";
  *   2. 没有空表（`<tr>` < 2 视为空），且每页 5 张表（props/slots/states/对比度/尺寸）
  *   3. 示例区至少有一个画框（真实组件实例）
  *   4. 文档版式 0 运行时 JS：没有 hydration island；内联 `<script>` 只允许来自被展示的组件
- *      （22 个里有 6 个自带脚本：TypewriterText / Notice / Watermark / WalineComment /
+ *      （22 个里有 7 个自带脚本：TypewriterText / Notice / Watermark / WalineComment /
  *      Search / Hitokoto / Donate 中实际产出脚本的那些，见 COMPONENTS_WITH_SCRIPT）
  *   5. light + dark 两个主题各跑一次 axe：
  *      · **`#example` 之外**（文档版式本身）＝ 0 serious/critical，且 0 条 color-contrast incomplete

@@ -1,7 +1,7 @@
 /**
  * Atom 文档页的类型定义（M1-6）。
  *
- * 数据放在 `_docs/data/<slug>.json`（12 份），页面在 `src/pages/design/atoms/<slug>.astro`。
+ * 数据放在 `_docs/data/<slug>.json`（15 份），页面在 `src/pages/design/atoms/<slug>.astro`。
  * 选择 JSON 而不是 TS 对象的原因：`scripts/gates/verify-atom-docs.mjs` 与 Astro 构建
  * 共用同一份数据，不需要再写一个 TS 解析器；字段齐全性由门禁脚本 + e2e 双重判定。
  *
@@ -70,10 +70,10 @@ export interface SizeTable {
 /**
  * 文档种类（M2-1）。
  *
- * - `atom` / `molecule`：M1-6 的 12 份组件文档，`layer` 直接就是 kind。
+ * - `atom` / `molecule`：15 份组件文档（M1-6 的 12 份 + M8-6-0 的 3 份），`layer` 直接就是 kind。
  * - `ui`：M2-10 的 22 份 legacy UI 文档（`src/components/UI/*.astro`）。
  *
- * `kind` 在 `DocEntry` 里是可选的：12 份 atom 数据（`data/*.json`）一行不改，
+ * `kind` 在 `DocEntry` 里是可选的：15 份 atom 数据（`data/*.json`）一行不改，
  * 由 `kindOf()` 从 `layer` 派生；legacy UI 的 JSON 在 M2-10 才出现，届时显式写 `kind: "ui"`。
  */
 export type DocKind = "atom" | "molecule" | "ui";
