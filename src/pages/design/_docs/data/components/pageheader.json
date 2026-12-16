@@ -6,7 +6,7 @@
     "layer": "ui",
     "spec": "src/components/UI/PageHeader.astro（以实现为准 · M2-10a）",
     "source": "src/components/UI/PageHeader.astro",
-    "purpose": "列表页/栏目页的头部：一个图标（可选）、`<h1>` 标题、一行副标题，以及可选的构建时间。`SectionPage` 布局把它接在内容区最上面。",
+    "purpose": "列表页/栏目页的头部：一个图标（可选）、`<h1>` 标题、一行副标题，以及可选的构建时间。组件当前没有生产调用点，示例区是它唯一的渲染面（`Layout/SectionPage.astro:78` 只剩一行注释提到旧的 PageHeader）。",
     "notFor": [
         "文章正文的标题 → 文章页有 `<h1>` + 元信息，不套页面头。",
         "首屏 hero（大标语、打字机）→ 首页自己拼，`TypewriterText` 才是那里的组件。",
@@ -47,14 +47,14 @@
         {
             "name": "icon",
             "required": "否（只有 `showIcon` 为 true 时才有位置）",
-            "notes": "一个装饰性图标。注意：图标框的底色取旧键 `color-accent`（缺失 → 透明），字色写死白色，所以深色描边图标会看不见。"
+            "notes": "一个装饰性图标。图标框 64×64、底色 `--color-accent-solid`、图标色 `--color-fg-on-accent`：浅色主题是白图标压赭底，深色主题是近黑图标压浅赭底，两种主题都看得见。"
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "标题字色取旧键 `color-title`（缺失 → 继承正文色）；副标题取旧键 `color-text`（同样缺失）；`buildTime` 是 `opacity: .6`",
+            "visual": "标题取 `color-title`、副标题取 `color-text`、`buildTime` 取 `color-muted`——三个都是 `packages/tokens/variables.css` 的旧别名。文档页不加载该层 → 三者都继承 `--color-fg-default`。`buildTime` 是实色，`opacity: 1`。",
             "aria": "—"
         },
         {
@@ -88,48 +88,67 @@
         "aria": "不注入 ARIA。图标框是纯装饰：`icon` slot 里的图标应当 `aria-hidden=\"true\"`，否则读屏会在标题前念一遍图标名。",
         "contrast": [
             {
-                "pair": "标题（继承正文色）/ 画布底",
-                "light": "16.29",
-                "dark": "15.89",
-                "threshold": "≥ 4.5（继承读数）"
+                "pair": "标题（`color-title`）/ 画布底",
+                "light": "17.01",
+                "dark": "17.38",
+                "threshold": "≥ 4.5（按 token 计算）"
             },
             {
-                "pair": "副标题（继承正文色）/ 画布底",
-                "light": "8.95",
-                "dark": "10.57",
-                "threshold": "≥ 4.5（继承读数）"
+                "pair": "副标题（`color-text`）/ 画布底",
+                "light": "13.91",
+                "dark": "14.57",
+                "threshold": "≥ 4.5（按 token 计算）"
             },
             {
-                "pair": "构建时间（正文色 + `opacity: .6`）/ 画布底",
-                "light": "3.12",
-                "dark": "4.51",
-                "threshold": "债 · light 未达 4.5"
+                "pair": "构建时间（`color-muted`）/ 画布底",
+                "light": "6.17",
+                "dark": "7.29",
+                "threshold": "≥ 4.5（按 token 计算）"
+            },
+            {
+                "pair": "图标（`--color-fg-on-accent`）/ `--color-accent-solid`",
+                "light": "6.75",
+                "dark": "5.15",
+                "threshold": "≥ 4.5（实测）"
             }
         ],
         "focusRing": "不适用（不可聚焦）。",
         "target": "不适用（无交互）。",
         "reducedMotion": "不适用：没有动画。",
         "notes": [
-            "示例区里的构建时间是压在白底（示例画框的 `--color-bg-surface`）上的，axe 实测 3.19:1；表里的 3.12 是压画布底（`--color-bg-canvas`）的读数。两者都低于 4.5。",
-            "图标框的实际渲染：`background` 取旧键 color-accent（不存在）→ 底色失效（透明）；`color: white` 是字面量 → 深色图标在纸底上不可见。示例区第二块就是这个状态，用来把债摆在台面上。",
-            "标题与副标题之所以「看起来正常」，同样是因为旧键失效后继承正文色——不是颜色达标，是没生效。",
-            "`buildTime` 的 3.12 / 4.51 是正文色乘 `opacity: .6` 后与画布底合成的读数（light 不达标）。"
+            "文档页只引语义层 `src/styles/tokens/tokens.css`，不加载 `packages/tokens/variables.css`；标题 / 副标题 / 构建时间消费的三个旧别名（`color-title` / `color-text` / `color-muted`）在这里解析为空，三者都继承 `--color-fg-default`。示例区实测 light 9.39:1、dark 9.69:1（压 `DemoFrame` 的 surface）——标题与副标题「看起来正常」是继承的结果。",
+            "生产页会加载 `variables.css`，三个旧别名分别解析为标题 17.01 / 17.38、副标题 13.91 / 14.57、构建时间 6.17 / 7.29（light / dark，压 `--color-bg-canvas`）。组件当前没有生产调用点，这两组是 token 计算值，没有页面可实测。",
+            "图标框：底色 `--color-accent-solid`、图标色 `--color-fg-on-accent`，light 6.75:1 / dark 5.15:1（文档页实测），两种主题都过 4.5。",
+            "`buildTime` 自 M2-13a 起是 `color-muted` 实色、`opacity: 1`；旧的「正文色 × `opacity: .6`」读数（3.12 / 4.51）已作废，不要再引用。",
+            "文档版式的 `.frame__stage p` 把副标题与构建时间渲染成 `--text-sm`，实现里的 `1rem` / `0.8rem` 在示例区不生效；`h1` 仍是 2rem。"
         ]
     },
     "tokens": {
-        "color": [],
+        "color": ["--color-accent-solid", "--color-fg-on-accent"],
         "metric": [],
-        "none": "0 个 token：`color-accent` / `color-title` / `color-text` 三个旧键都不存在，图标框 64px、圆角 12px、`margin-bottom: 2rem`、`font-size: 2rem` 全是字面量。`white` 与 `opacity: .6` 也是写死的。"
+        "none": "颜色只消费 `--color-accent-solid` / `--color-fg-on-accent` 两个语义 token。标题 / 副标题 / 构建时间仍取旧别名 `color-title` / `color-text` / `color-muted`——它们在 `packages/tokens/variables.css`，不在 tokens.json，所以不列进白名单。尺寸全是字面量：图标框 64px、圆角 12px、图标 32px、标题 2rem、副标题 1rem、构建时间 0.8rem、`margin-bottom: 2rem`。"
     },
     "sizes": {
         "title": "尺寸（实现实测，均为字面量）",
         "columns": ["元素", "值", "备注"],
         "rows": [
-            ["图标框", "64×64 px · 圆角 12px", "底色失效 → 透明"],
+            [
+                "图标框",
+                "64×64 px · 圆角 12px",
+                "底色 `--color-accent-solid`，图标色 `--color-fg-on-accent`"
+            ],
             ["图标", "32×32 px", "写死（`:global(svg)`）"],
-            ["标题", "2rem / 700", "未 token 化"],
-            ["副标题", "1rem", "未 token 化"],
-            ["构建时间", "0.8rem + opacity .6", "未 token 化"]
+            ["标题", "2rem / 700", "色取旧别名 `color-title`"],
+            [
+                "副标题",
+                "1rem",
+                "色取旧别名 `color-text`；示例区被 `.frame__stage p` 覆盖成 `--text-sm`"
+            ],
+            [
+                "构建时间",
+                "0.8rem",
+                "色取旧别名 `color-muted`，`opacity: 1`；示例区同样被 `--text-sm` 覆盖"
+            ]
         ]
     },
     "forbidden": [
@@ -137,7 +156,8 @@
         "在 `icon` slot 放需要被读屏念出的信息（它应当是装饰）。",
         "用 CSS 覆盖标题字号（§6.1 N3）——要换大小先改组件。",
         "把 `buildTime` 当机器可读时间（它是字符串，没有 `<time datetime>`）。",
-        "依赖图标框的底色：它在当前实现里是透明的。"
+        "把图标框当透明排版：底色是实心 `--color-accent-solid`，任何压在框上的内容都会撞色。",
+        "引用 PageHero 的 16.29 / 15.89 当本组件的标题读数——那不是 PageHeader 的测量值。"
     ],
     "related": ["breadcrumb", "typewritertext"]
 }

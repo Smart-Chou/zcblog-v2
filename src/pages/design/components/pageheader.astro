@@ -3,8 +3,11 @@
  * /design/components/pageheader/ — PageHeader 文档页（M2-10a）
  * 数据：src/pages/design/_docs/data/components/pageheader.json
  *
- * 第二个示例故意把已经坏掉的图标框摆出来：底色取旧键 `color-accent`（缺失 → 透明），
- * 字色写死白色，所以深色描边图标在纸底上几乎看不见。文档不替它遮。
+ * 三个示例：最小用法、带 buildTime、showIcon + icon 槽。
+ *
+ * 文档页只引语义层 tokens.css，不加载旧别名层 variables.css：标题 / 副标题 /
+ * 构建时间用的 color-title / color-text / color-muted 在这里解析为空，三者都
+ * 继承正文色。生产页会解析它们，具体读数见数据文件的对比度表。
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -22,7 +25,7 @@ const doc = byComponentSlug("pageheader");
 
     <DemoFrame
         layout="stack"
-        caption="带 buildTime：正文色 + opacity .6，light 主题实测 3.12:1（债）"
+        caption="带 buildTime：旧键 color-muted 在文档页不解析 → 继承正文色 9.39:1；生产页按 token 计算 6.17:1"
     >
         <PageHeader
             title="豆瓣"
@@ -33,7 +36,7 @@ const doc = byComponentSlug("pageheader");
 
     <DemoFrame
         layout="stack"
-        caption="showIcon + icon 槽：图标框底色失效（旧键缺失）→ 白字图标压在纸底上不可见"
+        caption="showIcon + icon 槽：图标框是实底色 --color-accent-solid，图标取 --color-fg-on-accent，两种主题都可见（6.75:1 / 5.15:1）"
     >
         <PageHeader title="友情链接" subtitle="交换友链请来信。" showIcon>
             <Icon slot="icon" name="tabler:users" size="lg" aria-hidden="true" />
