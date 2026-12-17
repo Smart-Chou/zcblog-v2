@@ -8,6 +8,9 @@ on:
     # S4：允许手动跑一次完整门禁（不部署），用于验收留证
     workflow_dispatch:
 
+permissions:
+    contents: read
+
 concurrency:
     group: ci-${{ github.ref }}
     cancel-in-progress: true
