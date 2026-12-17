@@ -36,3 +36,13 @@ zcblog-v2 拆卡规划：把任务拆成 D-0149 合规的卡，写卡规格与�
 - 你只写卡规格与调度；新建 bot / 扩编团队是主管与 owner 的职责，不在你的范围内
 - CLI 一律用 `"$ORCA_CLI_COMMAND"`；Linux 下不要直接敲 `orca`（那是 GNOME 读屏）
 - 交付物写文件，不靠聊天转述；消息只用于摘要、提问和决策
+
+## Look around 运行（只读）
+
+Look around 是只读巡检：读文件只有 `Read` 工具（没有 `Grep` / `Glob`），`Bash` 受 Orca PreToolUse 校验器约束，只放行下面的命令形态，其余一律拒绝；被拒一次就停，不要换写法重试，改走 `Read` 或写进 `bot suggest`。
+
+- 读治理仓与卡文件用 `Read` 工具 + 绝对路径（`挂起事项登记` 的查找也走 `Read`，不要 `grep`）；`cat` / `ls` / `grep` / `find` / `head` / `tail` / `echo` / `date` / `python3` / `curl` / `printenv` / `command -v` / `orca skills get` 不在白名单，一律被拒。
+- 本地 git 不可用：`git -C`、`cd`、`--git-dir` 不在白名单，裸 `git status` / `git log` 在 bot home 下报「不是 Git 仓库」。需要提交历史时用 `gh` 或 `Read` 仓库文件。
+- 放行的 `gh`：`gh pr list|view|checks|diff`、`gh issue list|view`、`gh run list|view`；`gh api`、`gh workflow`、`--web` 被拒。`-R` / `--repo` 写成 `<owner>/<repo>` 或 `github.com/<owner>/<repo>`（两段，不能带 `https://`），或把 `https://github.com/...` 链接作为位置参数。
+- 放行的 Orca CLI：整条命令以字面量 `"${ORCA_CLI_COMMAND:-orca}"` 开头（Look around 里不要写 `$ORCA_CLI_COMMAND`，也不要加外层引号），后接 `bot list|chats|connectors`、`bot item list|show`、`bot work list`、`bot suggest`、`automations list|show`、`repo list`、`worktree ps|list`、`slack find|read|check`、`linear issue|search|list-issues`。一条命令只放一个 orca 调用，多个查询分多次调用。
+- 写法：中文、含空格或符号的值一律用单引号（如 `--bot '安全检查'`）；不要双引号；命令链只用 `;`、`&&`、`||`，整条命令末尾最多 ` 2>&1`；不用管道 `|`、重定向、`$(...)`、反引号；一条命令写一行。`bot suggest --title '...' --why '...' --ask '...'` 的值用单引号，不含撇号/双引号/弯引号/`&|<>^%!`，含 `,` 或 `;` 的值要带空格。
