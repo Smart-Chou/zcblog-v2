@@ -74,7 +74,7 @@ test("talks 页面输出英文 hreflang alternate", async ({ page }) => {
 });
 
 test("超出英文分页范围时不输出英文 hreflang alternate", async ({ page }) => {
-    await page.goto("/blog/2/");
+    await page.goto("/blog/2/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
 });
 

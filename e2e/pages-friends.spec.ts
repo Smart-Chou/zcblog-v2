@@ -529,8 +529,8 @@ for (const state of ["empty", "error"] as const) {
 
         for (const route of ["friends", "en/friends"]) {
             const html = readBuilt(outDir, route);
-            expect(html, `${route}: 状态必须是 ${state}`).toContain(
-                `data-friends-status="${state}"`,
+            expect(html, `${route}: 状态必须是 ${state}`).toMatch(
+                new RegExp(`data-friends-status\\s*=\\s*"?${state}"?`),
             );
             expect(html, `${route}: 一张友链卡片都不许渲染`).not.toContain('class="friend-card"');
             expect(html, `${route}: h1 必须在`).toMatch(/<h1[^>]*class="friends-title"/);
