@@ -36,6 +36,6 @@
 ## 主线程收到后
 
 1. 先跑 `git diff --stat` 与 `git diff` 核对白名单，再信 handoff。
-2. 交 reviewer（`.team/bin/start.py reviewer`）做独立审查。
-3. 交 gate-runner 复跑，或主线程亲自复跑。
+2. 交 reviewer（`.claude/roles/bin/start.py reviewer --card <slug>`）做独立审查。
+3. 交 gate-runner（`.claude/roles/bin/start.py gate-runner --card <slug>`）在同一个 builder worktree 复跑；Gate 回复未到不合入（D-0261）。主管代跑时按 `.claude/roles/gates.md` 在集成树全量复跑，并把结果写入 `.claude/state/CURRENT.md`。
 4. 合入后更新 `.claude/state/CURRENT.md`。

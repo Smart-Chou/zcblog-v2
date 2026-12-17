@@ -13,7 +13,7 @@ description: Content operations for zcblog-v2 - editing articles in the private 
 
 1. 在内容仓改（`git` 提交 + push 到 `main`）。
 2. 本地预览：把内容仓的 `*.md`（和 `assets/`）`cp` 到本仓 `src/content/article/`（及 `src/assets/`），再 `pnpm dev` 或 `pnpm build`。本仓副本只用于验证，不是真源。
-3. 文章更新后站点不会自己重建：内容仓的 `notify.yml` 目前只 dispatch 老站 marxchou.com（`DISPATCH_PAT` 没有 zcblog-v2 权限，D-0175）。要更新生产站，跑 `gh workflow run deploy.yml -R Smart-Chou/zcblog-v2`，或等本仓下一次 `push main`。
+3. 文章更新后站点不会自己重建：内容仓的 `notify.yml` 目前只 dispatch 老站 marxchou.com（`DISPATCH_PAT` 没有 zcblog-v2 权限，D-0175）。要更新生产站，由主管或 owner 执行 `gh workflow run deploy.yml -R Smart-Chou/zcblog-v2`，或等本仓下一次 `push main`。content-ops 在本仓不执行部署命令。
 
 `pnpm new-post` 不可用：它指向不存在的 `scripts/new-post.js`。`scripts/new-post.sh` 存在，但它把文件写进 `src/content/article/`（缓存目录），新文章请在内容仓创建。
 

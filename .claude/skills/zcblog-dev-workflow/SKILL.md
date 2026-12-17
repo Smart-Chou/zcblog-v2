@@ -55,7 +55,7 @@ pnpm preview        # 预览 dist/，e2e 与视觉比对用的就是它
 - 平台跑错：用 macOS 图对 Linux CI 必然红；Linux 基线只在 `mcr.microsoft.com/playwright:v1.66.0-noble` 里生成。
 - `gates:all` 报 `unclassified=1`：新文件没 `git add`（见上表）。
 - 内容门禁「突然全绿」：先确认它在 normalize 之前跑的 —— normalize 删掉 v1 布尔键后，A2b 就看不见那类违规。
-- `pnpm lint` 红但文件没动：它扫全仓 `.`（含 markdown），用 `pnpm exec prettier --check <路径>` 定位。
+- `pnpm lint` 红但文件没动：它扫全仓 `.`（`.prettierignore` 忽略 `*.md` / `*.mdx`，所以 markdown 不会被扫；其余按 prettier 口径），用 `pnpm exec prettier --check <路径>` 定位。
 - `pnpm format` 带 `-w`，会写盘 —— 永远不要当只读检查用。
 - `pnpm type-check` 现在无已知例外（`tsc --noEmit` 干净退出）；别照搬其他 Astro 仓库「过滤掉 N 个 TS9013」的习惯。
 

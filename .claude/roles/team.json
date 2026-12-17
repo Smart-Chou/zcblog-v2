@@ -1,0 +1,49 @@
+{
+    "roles": {
+        "planner": {
+            "agent": "claude",
+            "model": null,
+            "effort": null,
+            "worktree": "current",
+            "deps": [],
+            "spec": "specs/planner.md",
+            "title": "拆卡规划 / 写规格 / 排调度"
+        },
+        "builder": {
+            "agent": "codex",
+            "model": null,
+            "effort": null,
+            "worktree": "new-child",
+            "deps": ["planner"],
+            "spec": "specs/builder.md",
+            "title": "实现一张卡"
+        },
+        "content-ops": {
+            "agent": "claude",
+            "model": null,
+            "effort": null,
+            "worktree": "current",
+            "deps": [],
+            "spec": "specs/content-ops.md",
+            "title": "内容运营（文章 / frontmatter / 内容仓）"
+        },
+        "reviewer": {
+            "agent": "kimi",
+            "model": null,
+            "effort": null,
+            "worktree": "builder-worktree",
+            "deps": ["builder"],
+            "spec": "specs/reviewer.md",
+            "title": "独立评审（diff 对照规格与硬规则）"
+        },
+        "gate-runner": {
+            "agent": "dsh",
+            "model": null,
+            "effort": null,
+            "worktree": "builder-worktree",
+            "deps": ["builder"],
+            "spec": "specs/gate-runner.md",
+            "title": "门禁复跑 / 验证（命令 → exit code）"
+        }
+    }
+}

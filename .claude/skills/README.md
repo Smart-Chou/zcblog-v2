@@ -8,7 +8,7 @@
 
 1. `AGENTS.md` — 总纲：必遵规则、必读文档清单、验证命令、压缩时保留什么。
 2. `rules/*.md` + `docs/*.md` — 硬性规则与契约正文（权威，冲突时以此为准）。
-3. `.claude/skills/*` — 任务化入口，把「一次完整任务」收敛成有序步骤；`.team/` 是执行这些步骤的 Orca bot 团队（本机 gitignored）。
+3. `.claude/skills/*` — 任务化入口，把「一次完整任务」收敛成有序步骤；`.claude/roles/` 是执行这些步骤的 Orca bot 团队定义（角色、playbook、门禁速查表，`soul-sync.py` 把它们同步成各 bot 的 `SOUL.md`）。
 
 ## 技能清单
 

@@ -1,6 +1,6 @@
 # 卡片规格模板
 
-> 复制到 `.claude/state/cards/<slug>.md` 或 `/tmp/orca-specs/<slug>.md`，填完再派活。
+> 由 planner 写好后落到 `.claude/state/cards/<slug>.md`（唯一作者与路径，D-0261），填完再派活。
 > 一张卡只服务一个可独立验收的目标；写不完整就不要派。
 
 ```markdown
@@ -47,7 +47,7 @@ pnpm type-check
 pnpm exec playwright test e2e/<spec>.spec.ts
 ```
 
-（按卡片类型增删；内容卡把 `check-content-contract.py` 放在 `normalize:content` 之前。）
+（按卡片类型增删；完整门禁矩阵与适用条件见 `.claude/roles/gates.md`。内容卡把 `check-content-contract.py` 放在 `normalize:content` 之前。）
 
 ## 完成定义
 

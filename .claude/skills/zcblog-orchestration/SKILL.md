@@ -1,13 +1,13 @@
 ---
 name: zcblog-orchestration
-description: Multi-agent card orchestration for zcblog-v2 - split work into card-sized tasks, dispatch to Orca bots (team defined in .team/), enforce independent review and gate acceptance, integrate results, and keep state across context compaction. Use when a task spans more than one file or route, when parallel workers are wanted, or when resuming after a long or compacted session.
+description: Multi-agent card orchestration for zcblog-v2 - split work into card-sized tasks, dispatch to Orca bots (team defined in .claude/roles/), enforce independent review and gate acceptance, integrate results, and keep state across context compaction. Use when a task spans more than one file or route, when parallel workers are wanted, or when resuming after a long or compacted session.
 ---
 
 # zcblog-v2 多代理拆卡与验收
 
 本页只回答四件事：**怎么拆、派给谁、怎么验、压缩后怎么接上**。硬性规则仍以 `AGENTS.md`、`rules/`、`docs/DESIGN.md` 为准；本页不复制判据。
 
-执行 worker 一律是 **Orca bot**，团队定义真源在 `.team/`（`team.json` + `specs/*.md` + `playbook.md`，本机 gitignored）。派发走 `.team/bin/setup.py` / `.team/bin/start.py`；本页只讲 zcblog 专属的拆卡 / 验收口径。
+执行 worker 一律是 **Orca bot**，团队定义真源在 `.claude/roles/`（`team.json` + `specs/*.md` + `souls/*.md` + `playbook.md` + `gates.md` + `bin/`，tracked，`site.manifest.json` 归 X）。本机运行态在 `.claude/state/`（gitignored）。派发走 `.claude/roles/bin/setup.py` / `.claude/roles/bin/start.py`；本页只讲 zcblog 专属的拆卡 / 验收口径。
 
 ## 0. 什么时候用 / 不用
 
@@ -25,18 +25,18 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 ## 1. 角色
 
-团队全景与「你只跟主管说话」的对接约定见 `references/team-roster.md`；角色细节（可编辑范围 / 产出 / 完成证据）见 `.team/specs/<role>.md`，此处不复制。
+团队全景与「你只跟主管说话」的对接约定见 `references/team-roster.md`；角色细节（可编辑范围 / 产出 / 完成证据）见 `.claude/roles/specs/<role>.md`，此处不复制。
 
 | 角色 | 载体 | 职责 |
 |---|---|---|
-| 主管 | 主线程（你对话的会话，Orca coordinator） | 接任务、定优先级、写卡规格、派 bot、收 `worker_done`、审结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
-| planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度 |
+| 主管 | 主线程（你对话的会话，Orca coordinator） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
+| planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度（卡规格唯一作者，D-0261） |
 | builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
 | content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
-| reviewer（评审） | Orca bot（kimi） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
-| gate-runner（验证） | Orca bot（dsh） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
+| reviewer（评审） | Orca bot（kimi，builder worktree 只读） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
+| gate-runner（验证） | Orca bot（dsh，builder worktree 只读） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
 
-派发命令与 DAG 建法见 `.team/playbook.md`；此处只记 zcblog 专属规则。
+派发命令与 DAG 建法见 `.claude/roles/playbook.md`；此处只记 zcblog 专属规则。
 
 ## 2. 拆卡
 
@@ -50,7 +50,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 ## 3. 写规格
 
-用 [`references/card-spec.md`](references/card-spec.md)。至少要写清：
+卡规格**只由 planner 写**（D-0261）；主管只给目标、优先级与约束，planner 不可用时先派 planner，不自己代写。用 [`references/card-spec.md`](references/card-spec.md)。至少要写清：
 
 - 目标一句话、为什么现在做。
 - **允许改的文件 / 目录**（白名单）与**不碰**（黑名单）。
@@ -64,34 +64,26 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 ## 4. 派活（全部 Orca bot）
 
 1. 让 planner 把任务拆成卡、写好 `.claude/state/cards/<slug>.md` 与调度方案。
-2. 建 DAG：`.team/bin/setup.py --goal "..."`（读 `team.json` 建 run + 5 个 task，拓扑序按 deps，`{{GOAL}}` 自动渲染进 spec）。
-3. 派发 ready worker：`.team/bin/start.py <角色>`（builder / content-ops / reviewer / gate-runner）。
-   - **内容任务短路**：只改文章 / frontmatter 时不用建全 DAG，直接 `.team/bin/start.py content-ops`（或 `worker-start` 带渲染好的 content-ops spec）。
+2. 建 DAG：`.claude/roles/bin/setup.py --goal "..."`（读 `team.json` 建 run + 5 个 task，拓扑序按 deps，`{{GOAL}}` 自动渲染进 spec）。
+3. 派发 ready worker：`.claude/roles/bin/start.py <角色>`（builder / content-ops；reviewer / gate-runner 带 `--card <slug>` 解析为 builder 的 `branch:card/<slug>`）。
+   - **内容任务短路**：只改文章 / frontmatter 时不用建全 DAG，直接 `"$ORCA_CLI_COMMAND" orchestration send --to bot:content-ops --type handoff --chat new --subject "<主题>" --body-file <文件>`。
 4. 一个 worker 一张卡；互不相交的独立卡可并行 start，然后**结束回合**，等 Orca 唤醒你。
 5. 收 `worker_done` 后核对白名单、交 reviewer、复跑门禁，再合入。
 
 - 合入用 `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`。
 - 换 `--agent` 后端不改变验收口径。
 - 主线程不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
+- reviewer / gate-runner 在 builder 的 worktree 上只读运行（`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`），不发新 worktree；派活消息里给路径。
 
 ## 5. 验收（顺序不能省）
 
-1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述。
-2. **gate-runner**：按卡片规格跑命令，回 exit code 与关键输出。
+1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。
+2. **gate-runner**：按卡片规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
 3. **主线程复跑**：合入后在集成树上重跑 `pnpm gates:all`、`pnpm lint`、`pnpm type-check`，以及卡片指定的定向 e2e。**worker 说 PASS 不算数，只认你这里 exit 0。**
 
-门禁选择速查：
+**Gate 回复未到不合入**：reviewer / gate-runner 的结论没回来不 cherry-pick；确需主管代跑时在 `CURRENT.md` 记明代跑原因与结果，并在集成树全量复跑对应门禁（D-0261）。
 
-| 改了什么 | 至少跑 |
-|---|---|
-| 源码 / 页面 / 组件 | `pnpm build`；页面组件再加定向 `pnpm test:e2e` |
-| TS / 工具函数 | `pnpm test:unit` |
-| token / 样式 | `pnpm gates:tokens`、`pnpm gates:surfaces` |
-| 文章 / frontmatter | `python3 scripts/gates/check-content-contract.py src/content/article`（**必须在 normalize 之前**，D-0179） |
-| 提交前 | `pnpm gates:all` + `pnpm lint` + `pnpm type-check` |
-| 视觉 | `pnpm test:visual:pages`；基线只在 Linux 重出 |
-
-新增主题文件先 `git add` 再跑 `gates:all`，否则 `verify-overlay` 看不到未 tracked 的文件（D-0144）。
+门禁选择速查只维护一份：`.claude/roles/gates.md`（按改动类型选命令；逐条判据见 `rules/ci-gates.md` 与 `rules/project-rules.md` §7）。
 
 ## 6. 合入
 
@@ -100,7 +92,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 3. 在集成树上复跑验收；通过后才更新 `CURRENT.md` 的 phase。
 4. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主线程逐张确认，重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
 5. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
-6. 合入后清理 worktree：`.team/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留。
+6. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；工作区清理 bot 会按 D-0260 做同样的事。
 
 ## 7. 压缩续命
 
@@ -124,8 +116,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 ## 9. 团队维护
 
 - 同一类问题第二次出现，就把它固化成一张卡片模板放到 `references/`，并在本页加一行。
-- `SKILL.md` 保持 <500 行；细节放 `references/` 或 `.team/`，按需读。
-- 增删角色改 `.team/team.json` + `specs/<role>.md`，再同步 `references/team-roster.md` 角色表。
+- `SKILL.md` 保持 <500 行；细节放 `references/` 或 `.claude/roles/`，按需读。
+- 增删角色改 `.claude/roles/team.json` + `specs/<role>.md`，再同步 `references/team-roster.md` 角色表；改 bot `SOUL.md` 只改 `.claude/roles/souls/<bot>.md`，然后 `python3 .claude/roles/bin/soul-sync.py --apply`（`--check` 查漂移）。
 - 本页与 `AGENTS.md` 冲突时以 `AGENTS.md` 为准；发现漂移先改本页。
 
 ## 参考
@@ -134,4 +126,4 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - [`references/card-spec.md`](references/card-spec.md) — 卡片规格模板
 - [`references/handoff.md`](references/handoff.md) — worker 交付格式
 - [`references/state.md`](references/state.md) — `CURRENT.md` 模板与更新时机
-- `.team/team.json` + `.team/specs/*.md` + `.team/playbook.md` — 团队定义真源（本机 gitignored）
+- `.claude/roles/team.json` + `.claude/roles/specs/*.md` + `.claude/roles/playbook.md` + `.claude/roles/gates.md` — 团队定义真源（tracked）

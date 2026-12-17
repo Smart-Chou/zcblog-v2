@@ -5,12 +5,12 @@
 zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`）；首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev（`push main` 自动部署，D-0175）。
 技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`，D-0100），**不是** Svelte（无 `.svelte`、无框架 `client:*` 组件）。
 双仓 + 仓外治理：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理仓 `blog2.0` 在代码仓外，仓内 `docs/` 是它的可移植快照。
-指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.team/` 是执行这些入口的 Orca bot 团队（本机 gitignored）。
+指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.claude/roles/` 是执行这些入口的 Orca bot 团队（角色定义、playbook、门禁速查表 `gates.md`、`souls/` 与 `soul-sync.py`）。
 
 ## Must-follow rules
 
 - 颜色只走语义 token：`--palette-*` 只允许出现在 `tokens.css`；`src/components` / `src/pages` / 其它样式表里出现 `--palette-*`、hex、`rgb()/hsl()` 即违规。 <!-- DESIGN §3.12.3 G-T4 / §6.1 N2 · D-0109 -->
-- 尺寸不写字面量：除 `0` / `1px` / `2px` / 百分比 / `auto` 外，一律用 `--space-*` `--text-*` `--radius-*` `--shadow-*`；A7 逐行扫 12 个核心组件（10 atom + 2 molecule）。 <!-- DESIGN §5.6 A7 -->
+- 尺寸不写字面量：除 `0` / `1px` / `2px` / 百分比 / `auto` 外，一律用 `--space-*` `--text-*` `--radius-*` `--shadow-*`；A7 逐行扫 12 个核心组件（DESIGN §5.6 共 15 份规格 = §5.6.1–12 这 12 个 + §5.6.13–15 三个结构件 PageHero / SectionHead / DataState，后者不在 A7 扫描面内）。 <!-- DESIGN §5.6 A7 -->
 - 组件分层单向：atom 不得 import molecule/organism/page，组件不得 import `layouts/`，L1–L3 不得 import `~/config` `~/data` `~/content`；`packages/*` 不得用 `~/` 别名反向读站点代码。 <!-- DESIGN §4.2 D1–D4 · docs/package-boundary.md -->
 - atom/molecule 保持 0 JS（无 `<script>`、无 `client:*`）。需要生命周期或跨页单例的交互，升 organism 并在 DESIGN §5.7 立规格再写。 <!-- DESIGN §5.6 A5 / §5.7 -->
 - 用户可见文案不硬编码：10 份词典在 `src/data/i18n/*.json`，fallback 链在 `src/utils/i18n.ts`；组件内中文字面量由 A8 判红。 <!-- DESIGN §5.6 A8 -->
@@ -26,7 +26,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 
 - 会话开始、压缩后、每张卡换手前，先读 `.claude/state/CURRENT.md`（本机现场状态，已 gitignore）；模板在 `.claude/skills/zcblog-orchestration/references/state.md`。
 - 拆卡、派活、验收走 `.claude/skills/zcblog-orchestration/SKILL.md`；一张卡一个 worker + 一个 worktree，worker 只 commit 不 push。
-- 角色定义在 `.team/`（Orca bot 团队真源，本机 gitignored）：`team.json` + `specs/<role>.md` + `SOUL.md` + `playbook.md`。
+- 角色定义在 `.claude/roles/`：`team.json` + `specs/<role>.md` + `playbook.md` + `gates.md`（门禁速查表）+ `souls/*.md`（`bin/soul-sync.py --apply` 生成 `~/.orca/bots/<bot>/SOUL.md`）。本机运行态（`.claude/state/team-run/`）gitignored。
 - 关键结论写 `decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
 - 本文件目标 <200 行；新增内容先判断该进 `rules/`、`docs/` 还是技能，别把总纲写成手册。
 

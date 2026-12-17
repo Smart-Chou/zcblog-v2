@@ -7,7 +7,7 @@
 
 ---
 
-## 1. 名单（2026-11-14 实测）
+## 1. 名单（2026-12-17 实测）
 
 | # | 脚本 | 层 | 项数 | 现状 |
 |---|---|---|---|---|
@@ -26,10 +26,10 @@
 | 13 | `verify-og.mjs` | dist + 行为探针 | 7（O1–O7） | 5/7：O6/O7 因探针模块加载失败而红 |
 | 14 | `verify-deploy-artifacts.mjs` | dist | 8 组（A0–A7） | PASS `stubs=276/276` |
 | 15 | `verify-m3-exit.mjs` | 装配 + 真实安装 | 5（P1/P2/P3/P7/P10） | 未在本机跑（需 `pnpm`/`git`，单项墙钟 ≤30:00） |
-| 16 | `check-content-contract.py` | 内容（A2b） | 25 个允许键 | PASS（90 篇 0 未知键） |
-| 17 | `check-legacy-keys.py` | 内容（A2） | 14 个旧键 | PASS（90 篇 0 遗留键） |
+| 16 | `check-content-contract.py` | 内容（A2b） | 25 个允许键 | PASS（87 篇 0 未知键） |
+| 17 | `check-legacy-keys.py` | 内容（A2） | 14 个旧键 | PASS（87 篇 0 遗留键） |
 | 18 | `check-relative-assets.py` | 内容（A3） | 1 类判据 | PASS（22/22 可解析） |
-| 19 | `perf-budget.py` | dist | 3 个页面类型 | PASS（765 页 0 超支） |
+| 19 | `perf-budget.py` | dist | 3 个页面类型 | PASS（766 页 0 超支） |
 | — | `content_inventory.py` | **工具，不是门禁** | — | 供 A2/A3 复用的 frontmatter 解析器 |
 
 `content_inventory.py` 是 G1 的内容盘点工具（`python3 scripts/gates/content_inventory.py <content-dir> [--json out.json]`），退出码不表达契约；A2/A3 通过 `import parse_frontmatter` 复用它。不要把它当第六道内容门禁。

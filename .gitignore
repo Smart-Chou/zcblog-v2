@@ -39,7 +39,7 @@ test-results/
 .superpowers/
 .codegraph/
 
-# Orca 团队（长期驻留 worker 定义：team.json + specs + SOUL + playbook + bin，本机有效不入库）
+# 旧 Orca 团队本机目录（2026-12-17 起真源迁到 tracked 的 .claude/roles/，D-0260；这里只留作本机备份）
 .team/
 
 # impeccable

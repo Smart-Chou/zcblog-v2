@@ -31,7 +31,7 @@ zcblog-v2 = 可发布的 Astro 博客主题「Dogeared（折角）」，包名 `
 
 **颜色只有一条路**：组件/页面只允许语义 token（`--color-*`）；`--palette-*` 只允许出现在 `tokens.css`（生成物）。`src/components`、`src/pages`、其它样式表里出现 `--palette-*` / hex / `rgb()` / `hsl()` 即违规。<!-- DESIGN §3.12.3 G-T4 · §6.1 N1/N2 -->
 
-**尺寸不写字面量**：除 `0` / `1px` / `2px` / 百分比 / `auto` 外一律用 `--space-*` `--text-*` `--radius-*` `--shadow-*`；12 个核心组件由 A7 机器判红。<!-- DESIGN §5.6 A7 · §6.1 N3 -->
+**尺寸不写字面量**：除 `0` / `1px` / `2px` / 百分比 / `auto` 外一律用 `--space-*` `--text-*` `--radius-*` `--shadow-*`；A7 逐行扫 DESIGN §5.6 的 12 个核心组件（10 atom + 2 molecule；§5.6 共 15 份规格，另 3 个结构件 PageHero / SectionHead / DataState 不在 A7 扫描面内）。<!-- DESIGN §5.6 A7 · §6.1 N3 -->
 
 ## 3. 分层结构：五层单向，反向 import 一律禁止
 
