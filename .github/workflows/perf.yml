@@ -26,6 +26,9 @@ on:
                 required: false
                 default: ""
 
+permissions:
+    contents: read
+
 concurrency:
     group: perf-${{ github.ref }}
     cancel-in-progress: true
