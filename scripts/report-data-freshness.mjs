@@ -14,7 +14,8 @@
  *     能长期藏住的原因。没有 git 记录（未入库的新文件）时才回退到 mtime。
  *   - 阈值：≤7 天 OK；8~30 天 WARN；>30 天 STALE。
  *   - 「本次构建」列来自 fetch 脚本的 `scripts/lib/fetch-status.mjs` 上报日志
- *     （`.cache/data-fetch-status.jsonl`），区分「跳过（缺配置）」与「失败（上游问题）」。
+ *     （`.cache/data-fetch-status.jsonl`），区分「跳过（缺配置）」「无新内容（上游返回
+ *     0 条）」与「失败（上游问题）」。
  *     没有日志时（本机直接跑）退化为按环境变量推断缺哪个配置。
  *
  * 用法：
@@ -302,6 +303,10 @@ for (const file of files) {
             buildKind = "ok";
             const detail = record.detail || record.reason;
             buildStatus = `✅ 成功${detail ? `（${truncate(detail, 40)}）` : ""} · ${fmtSpan(recAge)}前${stale}`;
+        } else if (record.status === "empty") {
+            buildKind = "empty";
+            buildReason = record.reason;
+            buildStatus = `⏭ 无新内容（${truncate(record.reason, 60)}）${stale}`;
         } else if (record.status === "skipped") {
             buildKind = "skipped";
             buildReason = record.reason;
@@ -361,7 +366,7 @@ for (const row of rows) counts[row.grade] += 1;
 const staticCount = rows.filter((r) => r.static).length;
 // 抓取状态是独立维度：D-0181 实测过「分级全 OK 但 3 个 fetch 正在失败」——
 // CI 每次提交都会刷新 git 时间，所以失败也能显示成"刚刚"。新鲜度不能代表抓取健康。
-const buildCounts = { ok: 0, skipped: 0, failed: 0, static: 0, unknown: 0 };
+const buildCounts = { ok: 0, skipped: 0, empty: 0, failed: 0, static: 0, unknown: 0 };
 for (const row of rows) buildCounts[row.buildKind] = (buildCounts[row.buildKind] || 0) + 1;
 const driftWarnings = await checkProducerDrift();
 
@@ -397,7 +402,7 @@ function renderText() {
             `（其中静态/手工维护 ${staticCount} 个）`,
     );
     lines.push(
-        `   抓取: ✅ 成功 ${buildCounts.ok} · ⏭ 跳过 ${buildCounts.skipped} · ` +
+        `   抓取: ✅ 成功 ${buildCounts.ok} · ⏭ 跳过 ${buildCounts.skipped} · ⏭ 无新内容 ${buildCounts.empty} · ` +
             `❌ 失败 ${buildCounts.failed} · — 静态 ${buildCounts.static}` +
             (buildCounts.failed > 0 ? "  ← 失败需人工看" : ""),
     );
@@ -415,6 +420,13 @@ function renderText() {
         lines.push("   ⏭ 本次构建跳过（缺配置，预期内）:");
         for (const r of skipped)
             lines.push(`      · ${r.file}: ${r.buildReason || "缺配置，跳过抓取"}`);
+    }
+    const empty = rows.filter((r) => r.buildKind === "empty");
+    if (empty.length > 0) {
+        lines.push("");
+        lines.push("   ⏭ 本次构建数据源无新内容（上游返回 0 条，保留旧数据）:");
+        for (const r of empty)
+            lines.push(`      · ${r.file}: ${r.buildReason || "上游暂无新内容"}`);
     }
     const failed = rows.filter((r) => r.buildKind === "failed");
     if (failed.length > 0) {
@@ -466,7 +478,7 @@ function renderMarkdown() {
             ` （其中静态/手工维护 ${staticCount} 个）`,
     );
     lines.push(
-        `**抓取**：✅ 成功 **${buildCounts.ok}** · ⏭ 跳过 **${buildCounts.skipped}** · ` +
+        `**抓取**：✅ 成功 **${buildCounts.ok}** · ⏭ 跳过 **${buildCounts.skipped}** · ⏭ 无新内容 **${buildCounts.empty}** · ` +
             `❌ 失败 **${buildCounts.failed}** · — 静态 **${buildCounts.static}**` +
             (buildCounts.failed > 0 ? " ← 失败需人工看" : ""),
     );
@@ -485,6 +497,18 @@ function renderMarkdown() {
         lines.push("### ❌ 本次构建抓取失败");
         for (const r of failed)
             lines.push(`- \`${r.file}\`：${mdCell(r.buildReason || "抓取失败")}`);
+    }
+    const empty = rows.filter((r) => r.buildKind === "empty");
+    if (empty.length > 0) {
+        lines.push("");
+        lines.push(
+            "<details><summary>⏭ 本次构建数据源无新内容（上游返回 0 条，保留旧数据）</summary>",
+        );
+        lines.push("");
+        for (const r of empty)
+            lines.push(`- \`${r.file}\`：${mdCell(r.buildReason || "上游暂无新内容")}`);
+        lines.push("");
+        lines.push("</details>");
     }
     const skipped = rows.filter((r) => r.buildKind === "skipped");
     if (skipped.length > 0) {
@@ -518,6 +542,7 @@ async function main() {
                     dataDir: DATA_DIR,
                     thresholds: { okMaxDays: OK_MAX_DAYS, warnMaxDays: WARN_MAX_DAYS },
                     counts,
+                    buildCounts,
                     files: rows,
                     driftWarnings,
                 },

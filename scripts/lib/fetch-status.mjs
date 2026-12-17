@@ -3,13 +3,13 @@
  * fetch 脚本 → 新鲜度报告的**最小上报通道**。
  *
  * 为什么需要它：`fetch-*.mjs` 在「缺环境变量 / 上游失败 / 解析为空」时都是
- * `process.exit(0)`，CI 因此永远绿灯，没人知道数据没更新。这里把「跳过」和
- * 「失败」的原因追加到一份 JSONL 状态日志（不改退出码），由
+ * `process.exit(0)`，CI 因此永远绿灯，没人知道数据没更新。这里把「跳过」「无新内容」
+ * 和「失败」的原因追加到一份 JSONL 状态日志（不改退出码），由
  * `scripts/report-data-freshness.mjs` 汇总成人话。
  *
  * 约定：
  *   - 日志路径：`$FETCH_STATUS_FILE`，默认 `.cache/data-fetch-status.jsonl`
- *   - 只写日志，不改变退出码（跳过/失败仍是 exit 0，构建不阻断）
+ *   - 只写日志，不改变退出码（跳过/无新内容/失败仍是 exit 0，构建不阻断）
  *   - 一律同步写入：调用点紧跟着 `process.exit(0)`，异步写的缓冲会丢
  *   - cwd 必须是仓库根（fetch 脚本都用相对路径写 src/data/*.json）
  */
@@ -51,7 +51,12 @@ function record(status, output, reason, extra = {}) {
 function annotate(level, output, message) {
     if (process.env.GITHUB_ACTIONS !== "true") return;
     const command = level === "failed" ? "warning" : "notice";
-    const title = level === "failed" ? "数据抓取失败" : "数据抓取跳过";
+    const title =
+        level === "empty"
+            ? "数据抓取无新内容"
+            : level === "failed"
+              ? "数据抓取失败"
+              : "数据抓取跳过";
     console.log(`::${command} title=${title}（${output}）::${message}`);
 }
 
@@ -87,4 +92,16 @@ export function failFetch(output, reason) {
     console.warn(`⚠ [fetch:fail] ${reason}（未更新 ${output}，保留旧数据）`);
     record("failed", output, reason);
     annotate("failed", output, reason);
+}
+
+/**
+ * 记录「无新内容」：上游正常返回但 0 条条目，属于**预期内的空结果**，不是故障。
+ * **不退出**，由调用点决定后续。
+ * @param {string} output 产物路径
+ * @param {string} reason 人话原因，如 "RSS 返回 0 条条目（上游暂无新内容）"
+ */
+export function emptyFetch(output, reason) {
+    console.warn(`⏭ [fetch:empty] ${reason}（未更新 ${output}，保留旧数据）`);
+    record("empty", output, reason);
+    annotate("empty", output, reason);
 }

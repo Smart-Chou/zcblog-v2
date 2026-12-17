@@ -9,7 +9,7 @@
 import { writeFile, mkdir, readdir, unlink, access } from "node:fs/promises";
 import sharp from "sharp";
 import { loadEnvFile } from "./lib/env.mjs";
-import { failFetch, okFetch, skipFetch } from "./lib/fetch-status.mjs";
+import { emptyFetch, failFetch, okFetch, skipFetch } from "./lib/fetch-status.mjs";
 
 const RSS_URL = (userId) => `https://www.douban.com/feed/people/${userId}/interests`;
 
@@ -32,6 +32,9 @@ const STATUS_PREFIXES = [
     { prefix: "想听", status: "wish", type: "music" },
     { prefix: "在听", status: "listening", type: "music" },
     { prefix: "听过", status: "listened", type: "music" },
+    { prefix: "最近在读", status: "reading", type: "book" },
+    { prefix: "最近在看", status: "watching", type: "movie" },
+    { prefix: "最近在听", status: "listening", type: "music" },
 ];
 
 /** 豆瓣评分文案 → 星级 */
@@ -222,6 +225,12 @@ async function main() {
     }
 
     // 2. 解析 items（RSS 2.0 用 <item>，不是 Atom <entry>）
+    const itemCount = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].length;
+    if (itemCount === 0) {
+        emptyFetch(DATA_FILE, "RSS 返回 0 条条目（上游暂无新内容）");
+        process.exit(0);
+    }
+
     const raw = [];
     for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
         const entry = parseItem(m[1]);
@@ -229,7 +238,7 @@ async function main() {
     }
 
     if (raw.length === 0) {
-        failFetch(DATA_FILE, "未解析到有效条目");
+        failFetch(DATA_FILE, `RSS 返回 ${itemCount} 条，但未解析到有效条目`);
         process.exit(0);
     }
 
