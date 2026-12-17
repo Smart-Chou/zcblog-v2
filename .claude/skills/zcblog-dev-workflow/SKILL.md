@@ -30,7 +30,7 @@ pnpm preview        # 预览 dist/，e2e 与视觉比对用的就是它
 | `src/content.config.ts`、`scripts/normalize-frontmatter.mjs`、文章 frontmatter | `python3 scripts/gates/check-content-contract.py src/content/article` | 必须在 normalize **之前**跑；schema 是 `.strict()`（D-0179）|
 | `docs/DESIGN.md` | 同步 `docs/DESIGN.vendor.json` 的 md5 / bytes / lines，再 `pnpm gates:tokens` | G-S6 只比指针，改一处漏一处即红 |
 | 影响外观的 token 值、布局、图标 | `pnpm test:visual:pages` / `pnpm test:visual:states` | 基线按平台生成，macOS 与 Linux 的图互不认 |
-| 任何准备提交的改动 | `pnpm gates:all` + `pnpm lint` + `pnpm type-check` | `gates:all` 串 11 个常驻门禁（`scripts/gates/` 共 20 个脚本，其余按类型单跑）；`lint` = `prettier --check .`（只读）|
+| 任何准备提交的改动 | `pnpm gates:all` + `pnpm lint` + `pnpm type-check` | `gates:all` 串 12 个常驻门禁（`scripts/gates/` 共 21 个脚本，其余按类型单跑）；`lint` = `prettier --check .`（只读）|
 
 ## 缓存清理
 

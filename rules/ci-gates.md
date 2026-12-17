@@ -1,6 +1,6 @@
 # CI 门禁（ci-gates）
 
-> 本文管：`scripts/gates/` 下 **19 个门禁脚本 + 1 个盘点工具**各自的判据、红意味着什么、怎么修，以及它们在 CI 里跑在哪一步、哪些阻断部署。
+> 本文管：`scripts/gates/` 下 **20 个门禁脚本 + 1 个盘点工具**各自的判据、红意味着什么、怎么修，以及它们在 CI 里跑在哪一步、哪些阻断部署。
 > **必读时机**：门禁红了、要加一个新门禁、要判断「这条能不能只跑本地」、或要解释「为什么 CI 绿了线上还是坏的」。
 > 与 `rules/project-rules.md` §7（提交前最小集）分工：那边说「什么时候跑哪条」，这边说「每条到底在查什么」。逐条判据的实现以脚本源码为准——本文写的是**读源码后的结论**。
 > **门禁的结论只看 exit code 与末尾汇总行**（`RESULT PASS …` / `结果：N/N PASS`），不看日志里有没有 FAIL 字样。用 `| tail` 会吞掉退出码，请 `node …; echo exit=$?`。
@@ -30,17 +30,18 @@
 | 17 | `check-legacy-keys.py` | 内容（A2） | 14 个旧键 | PASS（87 篇 0 遗留键） |
 | 18 | `check-relative-assets.py` | 内容（A3） | 1 类判据 | PASS（22/22 可解析） |
 | 19 | `perf-budget.py` | dist | 3 个页面类型 | PASS（766 页 0 超支） |
+| 20 | `verify-waline-entry.mjs` | 源码 | 3 类（入口 / 标识符 / CDN） | **PASS** `files=513 violations=0` |
 | — | `content_inventory.py` | **工具，不是门禁** | — | 供 A2/A3 复用的 frontmatter 解析器 |
 
 `content_inventory.py` 是 G1 的内容盘点工具（`python3 scripts/gates/content_inventory.py <content-dir> [--json out.json]`），退出码不表达契约；A2/A3 通过 `import parse_frontmatter` 复用它。不要把它当第六道内容门禁。
 
-## 2. `pnpm gates:all` 恰好包含 11 个
+## 2. `pnpm gates:all` 恰好包含 12 个
 
-`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay`。全是串行 `&&`，任一红即停。
+`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay` → `verify-waline-entry`。全是串行 `&&`，任一红即停。
 
-**顺序与 `package.json` 的 `gates:all` 一致**：`verify-overlay` 排最后来自 D-0191 的排序（图标门禁前移、清单层收尾）；它曾因 2 个 licenses 未分类长期 FAIL（见 §5.1），根因已由 D-0193 修掉，当前 `RESULT PASS unclassified=0`。<!-- D-0191 · D-0193 -->
+**顺序与 `package.json` 的 `gates:all` 一致**：`verify-overlay` 靠后来自 D-0191 的排序（图标门禁前移、清单层收尾），`verify-waline-entry` 追加在链尾；`verify-overlay` 曾因 2 个 licenses 未分类长期 FAIL（见 §5.1），根因已由 D-0193 修掉，当前 `RESULT PASS unclassified=0`。<!-- D-0191 · D-0193 -->
 
-**不在这 11 个里的**：`verify-component-docs`、`verify-i18n`、`verify-og`、`verify-deploy-artifacts`、`verify-m3-exit`、三道内容门禁、`perf-budget`。所以「`gates:all` 绿」≠「全部门禁绿」——内容与 dist 层要另外跑。
+**不在这 12 个里的**：`verify-component-docs`、`verify-i18n`、`verify-og`、`verify-deploy-artifacts`、`verify-m3-exit`、三道内容门禁、`perf-budget`。所以「`gates:all` 绿」≠「全部门禁绿」——内容与 dist 层要另外跑。
 
 ## 3. 逐门判据
 
@@ -126,6 +127,14 @@ I1 registry ↔ 词典双向一致 / I2 `astro.config.mjs` 的 i18n 段与 regis
 W0 workspace 声明 + 三包 manifest/版本 lockstep + 发布状态合规（`tokens`/`og-image` 可发布、`ui` 仍 private）；B1 包内 `~/` 别名 = 0；B2 包内站点身份串 = 0（唯一豁免：包自身 npm name）；B3 依赖 ⊆ 白名单且站内互引必须 `workspace:*`；B4 站点私有数据（`src/data`、`src/config`、`src/assets/qr`、`public/assets/note` 抽样）不进包。
 **红 = 主题已经偷偷依赖站点**，这是「能不能交给第二个客户」的判据。
 
+### 3.9b `verify-waline-entry.mjs` — @waline/client 入口禁用（3 类判据）
+
+- **扫描面**：`src/**`、`e2e/**`、`scripts/**`（排除本脚本自身）、`packages/**`、`theme-template/**`、`apps/**` 与根 `astro.config.mjs`；扩展名 `.astro` / `.ts` / `.tsx` / `.js` / `.mjs` / `.cjs` / `.html`，跳过 `node_modules` / `dist` / 缓存目录；不扫 dist 产物（`waline.*.js` 由 `slim.js` 自带组件代码，不属本门禁判据）。
+- **入口白名单**：模块说明符（先剥 `?query` / `#hash`）只允许 `@waline/client`、`@waline/client/pageview`、`@waline/client/waline.css`、`@waline/client/waline-meta.css`、`@waline/client/style`、`@waline/client/meta`；其余 `@waline/client/...` 子路径（含 `/full`、`/component`、`/comment`、`/dist/*`）一律 FAIL。`@waline/client@3.17.0` 的默认入口 `.` 指向 `dist/slim.js` 且导出列表 / 最新评论组件，只拦 `/full` 会漏默认入口。
+- **禁用标识符**：`UserList`、`RecentComments`、`userList`、`recentComments` 在扫描文件中出现即 FAIL，覆盖 `Waline.X` 属性访问与 `waline["X"]` 下标访问。
+- **CDN 脚本**：`.astro` / `.html` 中出现 `<script ... src="...waline...js">` 即 FAIL。
+- **负向测试**：`--root <dir>` 对临时副本运行；退出码 `0` / `1`，汇总行 `RESULT PASS  files=N violations=0`。
+
 ### 3.10 `verify-overlay.mjs` — T/O/X 契约（O0–O7）
 
 O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.version` 与根 `package.json` lockstep、`changeLog` 每条是 `D-NNNN` + 合法日期 + 非空说明）；**O1 `git ls-files` 每个文件恰好命中一类，`unclassified=0`**；O2 不得同时命中两类；O3 T/O 每条规则至少命中 1 个 tracked 文件（死规则即红，`reserved` 允许 0 命中）；O4 anchors 存在且分类符合声明；O5 `theme-sync --list` 与门禁同口径；O6 七个合成探针落对类；O7 `apps/<site>/` overlay 字段完整。
@@ -155,7 +164,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 | job | 步骤里的门禁 |
 |---|---|
 | `test` | `pnpm lint` → `type-check` → `test:unit` → `test:roles` → `verify-atoms` + `verify-atom-docs` → `verify-component-inventory` + `verify-doc-drift` |
-| `contract` | `check-tokens` → `verify-surface-tokens` → `verify-package-boundary` → `verify-entities --json` → `verify-overlay` → `verify-icon-sprite` + `generate-icons.js --check` |
+| `contract` | `check-tokens` → `verify-surface-tokens` → `verify-package-boundary` → `verify-waline-entry` → `verify-entities --json` → `verify-overlay` → `verify-icon-sprite` + `generate-icons.js --check` |
 | `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y + pages-radio e2e 19 + SPA/UI e2e 7 spec（failed 为 0、passed 非零、skipped 为 16） |
 | `gates` | 真实内容构建 → `verify-build.mjs` → `verify-atom-docs --dist` → `check-legacy-keys` + `check-relative-assets --expect 22` → `perf-budget` |
 
