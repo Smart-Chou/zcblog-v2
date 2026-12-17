@@ -9,6 +9,7 @@
  *   node scripts/indexnow-submit.mjs --dry-run    # 只打印计划，不发送
  *
  * 环境变量：
+ *   SITE_URL              站点根 URL（优先于 src/config/site.ts）
  *   INDEXNOW_KEY          IndexNow key（缺失时静默跳过；验证文件 public/<key>.txt 需已部署）
  *   INDEXNOW_SINCE_HOURS  窗口模式的时间窗（默认 26 小时）
  *   BAIDU_TOKEN           百度普通收录 token（可选；缺失时跳过百度）
@@ -28,8 +29,13 @@ const DIST_EN_ARTICLE_DIR = "dist/en/article";
 const SINCE_HOURS_DEFAULT = 26;
 const REQUEST_TIMEOUT = 15000;
 
-/** 从站点配置读取站点 URL（与 friend-link.mjs 同一策略，保证主题快照通用） */
+/**
+ * 读取站点根 URL：部署时 deploy.yml 传入生产域名 SITE_URL；
+ * 本地 / 旧调用未设置时回退 src/config/site.ts（与 friend-link.mjs 同一策略）。
+ */
 async function readSiteUrl() {
+    const fromEnv = (process.env.SITE_URL || "").trim().replace(/\/+$/, "");
+    if (fromEnv) return fromEnv;
     try {
         const text = await readFile(SITE_CONFIG, "utf8");
         const m = text.match(/url:\s*"([^"]+)"/);
@@ -119,7 +125,7 @@ async function main() {
 
     const siteUrl = await readSiteUrl();
     if (!siteUrl) {
-        console.warn("⚠ 无法从 src/config/site.ts 读取站点 URL，跳过推送");
+        console.warn("⚠ 未配置 SITE_URL 且无法从 src/config/site.ts 读取站点 URL，跳过推送");
         return;
     }
 
