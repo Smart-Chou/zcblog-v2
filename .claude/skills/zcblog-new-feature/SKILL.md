@@ -44,7 +44,7 @@ pnpm type-check                                  # tsc --noEmit
 pnpm test:unit                                   # 21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip）
 pnpm build                                       # normalize → fetch → astro build → 压缩
 git add <新文件>                                  # 必须先 add，O1 只统计 tracked（D-0144）
-pnpm gates:all                                   # 11 个常驻门禁
+pnpm gates:all                                   # 12 个常驻门禁
 pnpm lint                                        # prettier --check .（只读）
 pnpm test:e2e                                    # 56 spec
 node scripts/verify-build.mjs                    # A1/A11/A13 + pagefind

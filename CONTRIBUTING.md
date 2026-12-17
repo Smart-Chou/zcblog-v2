@@ -63,7 +63,7 @@ pnpm dev
 | `pnpm lint` | `prettier --check .`，**只读** | 末尾 `All matched files use Prettier code style!` |
 | `pnpm type-check` | `tsc --noEmit`（`src/` + `e2e/` + `playwright.config.ts` / `vitest.config.ts`） | 无输出即通过 |
 | `pnpm test:unit` | vitest，21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip，缺加密产物）；约 1 秒 | `Tests 221 passed \| 4 skipped (225)` |
-| `pnpm gates:all` | 串行 11 个门禁脚本，任一红即停 | 末尾 `RESULT PASS` 与各脚本的 `N/N PASS` |
+| `pnpm gates:all` | 串行 12 个门禁脚本，任一红即停 | 末尾 `RESULT PASS` 与各脚本的 `N/N PASS` |
 
 **不要拿 `pnpm format` 当检查。** 它是 `prettier -w .`，会直接改写文件（包括你没打算动的）。要检查用 `pnpm lint`；确实要统一格式时才跑 `pnpm format`，之后逐项 review `git diff` 再提交。
 
