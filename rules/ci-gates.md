@@ -154,7 +154,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 
 | job | 步骤里的门禁 |
 |---|---|
-| `test` | `pnpm lint` → `type-check` → `test:unit` → `verify-atoms` + `verify-atom-docs` → `verify-component-inventory` + `verify-doc-drift` |
+| `test` | `pnpm lint` → `type-check` → `test:unit` → `test:roles` → `verify-atoms` + `verify-atom-docs` → `verify-component-inventory` + `verify-doc-drift` |
 | `contract` | `check-tokens` → `verify-surface-tokens` → `verify-package-boundary` → `verify-entities --json` → `verify-overlay` → `verify-icon-sprite` + `generate-icons.js --check` |
 | `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y + pages-radio e2e 19 + SPA/UI e2e 7 spec（failed 为 0、passed 非零、skipped 为 16） |
 | `gates` | 真实内容构建 → `verify-build.mjs` → `verify-atom-docs --dist` → `check-legacy-keys` + `check-relative-assets --expect 22` → `perf-budget` |

@@ -23,6 +23,8 @@ content-ops（独立根，内容任务单启）
 
 在 `team.json` 里按需填 `agent` / `model` / `effort`（`model`+`effort` 成对）。省略 = 用该 agent 默认配置。
 
+脚本口径：`ORCA_CLI_COMMAND` 按 shell 词法（`shlex.split`）解析，路径带空格需加引号；`ORCA_ENV` 默认 `local`。
+
 ## 1. 建 DAG（run + 5 个 task）
 
 `.claude/roles/bin/setup.py --goal "..."` 自动做下面这些。运行态写入 `.claude/state/team-run/`（已 gitignore）。手动等价：

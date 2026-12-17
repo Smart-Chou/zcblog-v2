@@ -41,6 +41,9 @@ jobs:
             - name: Run unit tests
               run: pnpm test:unit
 
+            - name: Run roles script tests
+              run: pnpm run test:roles
+
             # M1-5：DESIGN.md §5.6.13 P1–P10 + 12 个 atom 的落地检查（A1–A8）。
             # M1-6：12 份 atom 文档（D1–D7；D8 需要 dist，在 gates job 里跑）。
             # 纯 node + 仓库内文件，不需要构建、不需要浏览器；本地命令与 CI 完全相同。

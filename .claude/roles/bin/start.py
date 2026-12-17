@@ -11,19 +11,31 @@ the builder's `card/<slug>` worktree, resolved to `branch:card/<slug>` via --car
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
-ORCA = os.environ.get("ORCA_CLI_COMMAND", "orca-ide")
 ENV = os.environ.get("ORCA_ENV", "local")
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT.parent / "state" / "team-run"
+ALLOWED_WORKTREES = ("current", "new-child", "new-top-level", "builder-worktree")
 
 
 def die(msg):
     print(f"!! {msg}", file=sys.stderr)
     sys.exit(1)
+
+
+def orca_command():
+    raw = os.environ.get("ORCA_CLI_COMMAND", "orca-ide")
+    try:
+        parts = shlex.split(raw)
+    except ValueError as exc:
+        die(f"ORCA_CLI_COMMAND 解析失败: {raw!r}（{exc}）")
+    if not parts:
+        die("ORCA_CLI_COMMAND 为空；请指向 orca-ide 可执行文件")
+    return parts
 
 
 def main():
@@ -44,13 +56,30 @@ def main():
             'orchestration send --to bot:content-ops --type handoff --chat new')
 
     tid = tid_file.read_text(encoding="utf-8").strip()
+    run_id_file = STATE / "run_id"
+    if not run_id_file.exists():
+        die('找不到 .claude/state/team-run/run_id；先运行 .claude/roles/bin/setup.sh --goal "..."')
+    run_id = run_id_file.read_text(encoding="utf-8").strip()
+    if not run_id:
+        die(".claude/state/team-run/run_id 为空；先重新运行 .claude/roles/bin/setup.sh")
+
     worktree = role.get("worktree", "current")
+    if worktree not in ALLOWED_WORKTREES:
+        die(
+            f"角色 {args.role} 的 worktree 值非法: {worktree}；"
+            f"允许值: {', '.join(ALLOWED_WORKTREES)}"
+        )
     if worktree == "builder-worktree":
         if not args.card:
             die(f'角色 {args.role} 在 builder worktree 上运行；需要 --card <slug>（解析为 branch:card/<slug>）')
         worktree = f"branch:card/{args.card}"
-    cmd = [ORCA, "orchestration", "worker-start",
+    elif args.card:
+        die(f"角色 {args.role} 的 worktree={worktree}，只有 builder-worktree 角色接受 --card")
+
+    orca_cmd = orca_command()
+    cmd = [*orca_cmd, "orchestration", "worker-start",
            "--task", tid,
+           "--run", run_id,
            "--worktree", worktree,
            "--agent", role.get("agent", "claude"),
            "--environment", ENV]
@@ -64,8 +93,11 @@ def main():
     if effort:
         cmd += ["--effort", effort]
 
-    print("==>", " ".join(cmd))
-    sys.exit(subprocess.run(cmd).returncode)
+    print("==>", shlex.join(cmd))
+    try:
+        sys.exit(subprocess.run(cmd).returncode)
+    except OSError as exc:
+        die(f"无法执行 Orca CLI {orca_cmd}: {exc}")
 
 
 if __name__ == "__main__":

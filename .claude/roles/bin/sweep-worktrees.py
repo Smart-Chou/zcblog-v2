@@ -34,7 +34,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-ORCA = shlex.split(os.environ.get("ORCA_CLI_COMMAND", "orca-ide"))
 
 
 def run(cmd, *, cwd=None):
@@ -54,8 +53,19 @@ def git(*args, cwd=ROOT):
     return must_run(["git", "-C", str(cwd), *args]).stdout
 
 
-def orca(*args):
-    return must_run([*ORCA, *args]).stdout
+def orca(orca_cmd, *args):
+    return must_run([*orca_cmd, *args]).stdout
+
+
+def orca_command():
+    raw = os.environ.get("ORCA_CLI_COMMAND", "orca-ide")
+    try:
+        parts = shlex.split(raw)
+    except ValueError as exc:
+        raise ValueError(f"ORCA_CLI_COMMAND 解析失败: {raw!r}（{exc}）") from exc
+    if not parts:
+        raise ValueError("ORCA_CLI_COMMAND 为空；请指向 orca-ide 可执行文件")
+    return parts
 
 
 def parse_json(text):
@@ -69,15 +79,16 @@ def repo_root():
     return Path(git("rev-parse", "--show-toplevel").strip()).resolve()
 
 
-def orca_worktrees():
-    return parse_json(orca("worktree", "list", "--json"))["result"]["worktrees"]
+def orca_worktrees(orca_cmd, env):
+    out = orca(orca_cmd, "worktree", "list", "--environment", env, "--json")
+    return parse_json(out)["result"]["worktrees"]
 
 
-def branch_checkouts():
+def branch_checkouts(root):
     """Map refs/heads/<branch> -> worktree paths that currently check it out."""
     mapping = {}
     current = None
-    for line in git("worktree", "list", "--porcelain").splitlines():
+    for line in git("worktree", "list", "--porcelain", cwd=root).splitlines():
         if line.startswith("worktree "):
             current = line[len("worktree ") :]
         elif line.startswith("branch ") and current:
@@ -96,6 +107,7 @@ def inspect(entry, root, base):
         "state": "",
         "action": "keep",
         "branch_deleted": None,
+        "branch_delete_outcome": None,
         "error": "",
     }
 
@@ -138,8 +150,17 @@ def inspect(entry, root, base):
     return row
 
 
-def remove_worktree(row, root, args):
-    cmd = [*ORCA, "worktree", "rm", "--worktree", f"path:{row['path']}", "--json"]
+def remove_worktree(row, root, args, orca_cmd, env):
+    cmd = [
+        *orca_cmd,
+        "worktree",
+        "rm",
+        "--worktree",
+        f"path:{row['path']}",
+        "--environment",
+        env,
+        "--json",
+    ]
     if args.delete_branches:
         cmd.append("--delete-branch")
     result = run(cmd)
@@ -156,13 +177,24 @@ def remove_worktree(row, root, args):
         payload = parse_json(result.stdout).get("result", {})
     except Exception:
         payload = {}
-    if payload.get("branchDeleted") is True:
-        row["branch_deleted"] = True
+    if not isinstance(payload, dict):
+        payload = {}
+
+    if "branchDeleted" in payload:
+        if payload["branchDeleted"] is True:
+            row["branch_deleted"] = True
+            return
+        outcome = payload.get("branchDeleteOutcome") or "unknown"
+        row["branch_deleted"] = False
+        row["branch_delete_outcome"] = outcome
+        row["action"] = "failed"
+        row["error"] = f"branch {row['branch']} not deleted: outcome={outcome}"
         return
 
     deleted = run(["git", "-C", str(root), "branch", "-D", row["branch"]])
     row["branch_deleted"] = deleted.returncode == 0
     if not row["branch_deleted"]:
+        row["action"] = "failed"
         row["error"] = (deleted.stderr or deleted.stdout).strip()
 
 
@@ -190,12 +222,25 @@ def main():
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     args = parser.parse_args()
 
+    env = os.environ.get("ORCA_ENV", "local")
+    if env != "local":
+        print(
+            f"!! ORCA_ENV={env}：本脚本只清理本机 worktree（ORCA_ENV=local）；拒绝执行",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        orca_cmd = orca_command()
+    except ValueError as exc:
+        print(f"!! {exc}", file=sys.stderr)
+        return 2
+
     root = Path(args.repo).resolve() if args.repo else repo_root()
     if run(["git", "-C", str(root), "rev-parse", "--verify", f"refs/heads/{args.base}"]).returncode != 0:
         print(f"!! 基线分支不存在: {args.base}", file=sys.stderr)
         return 2
 
-    entries = orca_worktrees()
+    entries = orca_worktrees(orca_cmd, env)
     main_entry = next(
         (entry for entry in entries if entry.get("isMainWorktree") and Path(entry["path"]).resolve() == root),
         None,
@@ -205,7 +250,7 @@ def main():
         return 2
 
     repo_id = main_entry.get("repoId")
-    checkouts = branch_checkouts()
+    checkouts = branch_checkouts(root)
     rows = []
     for entry in entries:
         if entry.get("repoId") != repo_id:
@@ -224,7 +269,7 @@ def main():
     if args.apply:
         for row in rows:
             if row["action"] == "would-remove":
-                remove_worktree(row, root, args)
+                remove_worktree(row, root, args, orca_cmd, env)
 
     removable = sum(1 for row in rows if row["action"] == "would-remove")
     removed = sum(1 for row in rows if row["action"] == "removed")
@@ -251,6 +296,9 @@ def main():
         )
     else:
         print_table(rows)
+        for row in rows:
+            if row["action"] == "failed":
+                print(f"failed: {row['display']} ({row['branch'] or '-'}): {row['error']}")
         print(f"\nremovable={removable} removed={removed} kept={kept} failed={failed}")
         if not args.apply and removable:
             print("dry-run；确认后加 --apply（需要删分支再加 --delete-branches）")
