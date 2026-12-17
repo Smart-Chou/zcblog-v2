@@ -80,40 +80,116 @@ test("首页字数指标：中文仍显示数字而非 undefined", async ({ page
     expect(words).toMatch(/\d[\d,]*/);
 });
 
-test("评分角标压在封面内且未被裁切", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await openHome(page, "light");
+const RATING_BADGE_VIEWPORTS = [375, 768, 1280] as const;
 
-    const geometry = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>(".media-grid .rating-badge")].map((badge) => {
-            const cover = badge.closest(".media-cover");
-            const b = badge.getBoundingClientRect();
-            const c = cover?.getBoundingClientRect();
-            return {
-                text: badge.textContent?.trim() ?? "",
-                hasCover: c !== undefined,
-                inside:
-                    c !== undefined &&
-                    b.width > 0 &&
-                    b.height > 0 &&
-                    b.left >= c.left &&
-                    b.top >= c.top &&
-                    b.right <= c.right &&
-                    b.bottom <= c.bottom,
+test("评分角标压在封面内且未被裁切（375/768/1280）+ 不透明黑底与对比度", async ({ page }) => {
+    for (const width of RATING_BADGE_VIEWPORTS) {
+        await page.setViewportSize({ width, height: 900 });
+        await openHome(page, "light");
+
+        const badges = await page.evaluate(() => {
+            const parseColor = (value: string) => {
+                const match = value.match(
+                    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/,
+                );
+                if (!match) return { raw: value, parsed: false, r: -1, g: -1, b: -1, a: -1 };
+                return {
+                    raw: value,
+                    parsed: true,
+                    r: Number(match[1]),
+                    g: Number(match[2]),
+                    b: Number(match[3]),
+                    a: match[4] === undefined ? 1 : Number(match[4]),
+                };
             };
-        }),
-    );
+            const channel = (value: number) => {
+                const scaled = value / 255;
+                return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+            };
+            const luminance = (color: { r: number; g: number; b: number }) =>
+                0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+            const contrast = (
+                foreground: { r: number; g: number; b: number },
+                background: { r: number; g: number; b: number },
+            ) => {
+                const foregroundLuminance = luminance(foreground);
+                const backgroundLuminance = luminance(background);
+                const [lighter, darker] =
+                    foregroundLuminance >= backgroundLuminance
+                        ? [foregroundLuminance, backgroundLuminance]
+                        : [backgroundLuminance, foregroundLuminance];
+                return (lighter + 0.05) / (darker + 0.05);
+            };
 
-    expect(
-        geometry.length,
-        "首页应至少有一个带评分的条目（douban.json 前 3 部电影）",
-    ).toBeGreaterThan(0);
-    for (const item of geometry) {
-        expect(item.hasCover, `角标 ${item.text} 的祖先是 .media-cover`).toBe(true);
+            return [...document.querySelectorAll<HTMLElement>(".media-grid .rating-badge")].map(
+                (badge) => {
+                    const cover = badge.closest(".media-cover");
+                    const badgeRect = badge.getBoundingClientRect();
+                    const coverRect = cover?.getBoundingClientRect();
+                    const style = getComputedStyle(badge);
+                    const background = parseColor(style.backgroundColor);
+                    const color = parseColor(style.color);
+                    return {
+                        text: badge.textContent?.trim() ?? "",
+                        hasCover: coverRect !== undefined,
+                        coverHasArea:
+                            coverRect !== undefined && coverRect.width > 0 && coverRect.height > 0,
+                        badgeHasArea: badgeRect.width > 0 && badgeRect.height > 0,
+                        inside:
+                            coverRect !== undefined &&
+                            badgeRect.width > 0 &&
+                            badgeRect.height > 0 &&
+                            badgeRect.left >= coverRect.left &&
+                            badgeRect.top >= coverRect.top &&
+                            badgeRect.right <= coverRect.right &&
+                            badgeRect.bottom <= coverRect.bottom,
+                        background,
+                        color,
+                        contrast: contrast(color, background),
+                    };
+                },
+            );
+        });
+
         expect(
-            item.inside,
-            `角标 ${item.text} 必须完整落在封面内（被 overflow:hidden 裁掉即失败）`,
-        ).toBe(true);
+            badges.length,
+            `首页 ${width}px 应至少有一个带评分的条目（douban.json 前 3 部电影）`,
+        ).toBeGreaterThan(0);
+        for (const item of badges) {
+            expect(item.hasCover, `${width}px 角标 ${item.text} 的祖先是 .media-cover`).toBe(true);
+            expect(
+                item.coverHasArea,
+                `${width}px 角标 ${item.text} 的 .media-cover 祖先宽高应 >0`,
+            ).toBe(true);
+            expect(item.badgeHasArea, `${width}px 角标 ${item.text} 宽高应 >0`).toBe(true);
+            expect(
+                item.inside,
+                `${width}px 角标 ${item.text} 必须完整落在封面内（被 overflow:hidden 裁掉即失败）`,
+            ).toBe(true);
+
+            expect(
+                item.background.parsed,
+                `${width}px 角标底色应可解析：${item.background.raw}`,
+            ).toBe(true);
+            expect(item.background.a, `${width}px 角标底色必须不透明`).toBe(1);
+            expect(
+                [item.background.r, item.background.g, item.background.b],
+                `${width}px 角标底色必须为 #000`,
+            ).toEqual([0, 0, 0]);
+
+            expect(item.color.parsed, `${width}px 角标文字色应可解析：${item.color.raw}`).toBe(
+                true,
+            );
+            expect(item.color.a, `${width}px 角标文字色必须不透明`).toBe(1);
+            expect(
+                [item.color.r, item.color.g, item.color.b],
+                `${width}px 角标文字色必须为 #ffd700`,
+            ).toEqual([255, 215, 0]);
+
+            expect(item.contrast, `${width}px 角标文字与底色对比度应 ≥ 4.5`).toBeGreaterThanOrEqual(
+                4.5,
+            );
+        }
     }
 });
 
