@@ -1,7 +1,8 @@
 import { test, expect, type Page, type Request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { startStaticServer } from "./_support/static-server";
 
 /**
  * C-2 音乐 验收（M2-8b）
@@ -19,7 +20,8 @@ import path from "node:path";
  *  8. **有源路径**：把音频地址注入条目（生产数据没有源 —— 本站不自托管音频），
  *     点击后才出现 1 个音频请求；关闭后 `<audio>` 与缓冲一起断掉，不再新增请求
  *  9. 无 JS：列表、外链、说明都在 SSR HTML 里，页面不含 `<audio>`
- * 10. 空数据：**真实构建**（`PUBLIC_MUSIC_STATE=empty`）证明可构建，随后恢复常规构建
+ * 10. 空数据：**隔离构建**（`PUBLIC_MUSIC_STATE=empty`，`--outDir test-results/m2-8b-music-empty`）
+ *     证明可构建，不覆盖部署用的 `dist/`
  * 11. 导航：新增入口存在、不溢出、可点击
  * 12. 证据截图（light/dark 1440 + light 390）
  *
@@ -60,8 +62,11 @@ const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i;
 const FIXTURE_PATH = "/fixture/m2-8b-tone.wav";
 
 const EVIDENCE_DIR =
-    process.env.M28B_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-8b-music");
+    process.env.M28B_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-8b-music");
+
+/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4399) 与 states(4401/4402)。 */
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-8b-music-empty");
+const EMPTY_PORT = Number(process.env.M28B_EMPTY_PORT ?? 4403);
 
 /** 一段 0.25s 的 8kHz 单声道 WAV：够 Chromium 认出来，不需要任何外部素材。 */
 function wavBuffer(): Buffer {
@@ -615,14 +620,16 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
-    try {
-        execFileSync(astroBin, ["build"], {
-            cwd: ROOT,
-            env: { ...process.env, PUBLIC_MUSIC_STATE: "empty" },
-            stdio: "pipe",
-        });
+    rmSync(EMPTY_OUT_DIR, { recursive: true, force: true });
+    execFileSync(astroBin, ["build", "--outDir", EMPTY_OUT_DIR], {
+        cwd: ROOT,
+        env: { ...process.env, PUBLIC_MUSIC_STATE: "empty" },
+        stdio: "pipe",
+    });
 
-        const response = await page.goto(MUSIC.url, { waitUntil: "load" });
+    const server = await startStaticServer(EMPTY_OUT_DIR, EMPTY_PORT);
+    try {
+        const response = await page.goto(`${server.origin}${MUSIC.url}`, { waitUntil: "load" });
         expect(response?.status(), "空态也必须 200").toBe(200);
         await expect(page.locator(MUSIC.shell)).toHaveAttribute(MUSIC.status, "empty");
         await expect(page.locator("[data-music-empty]")).toBeVisible();
@@ -634,10 +641,9 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
             "closed",
         );
         await expect(page.locator("audio")).toHaveCount(0);
-        console.log("[empty] 真实构建：空态、0 条目、页头与播放器保留、路由 200");
+        console.log("[empty] 隔离构建：空态、0 条目、页头与播放器保留、路由 200");
     } finally {
-        // 恢复常规构建：后续用例（以及验收命令里的 perf / visual）必须看到正常数据
-        execFileSync(astroBin, ["build"], { cwd: ROOT, env: process.env, stdio: "pipe" });
+        await server.close();
     }
 });
 
