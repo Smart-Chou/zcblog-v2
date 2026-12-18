@@ -1,0 +1,869 @@
+#!/usr/bin/env python3
+"""Read-only reconciliation report for Orca bot suggestions, items, worktrees, and backlog state."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sqlite3
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_ITEMS_DB = Path.home() / ".config" / "orca" / "bot-items.sqlite"
+DEFAULT_LOOK_AROUND = Path.home() / ".config" / "orca" / "bot-look-around.json"
+DEFAULT_BOTS_DIR = Path.home() / ".orca" / "bots"
+
+CLOSED_STATUSES = {"done", "canceled"}
+OPEN_ITEM_STATUSES = {"planned", "working", "waiting", "needs_you"}
+BACKLOG_DONE_RE = re.compile(r"已合入|已完成|已决|已关闭|已取消|已收口|已解决|\bdone\b|\bcanceled\b", re.I)
+MERGE_TEXT_RE = re.compile(r"已合入\s*main|已合并到\s*main|已合入\s*到\s*main|merged\s+(?:into|to)\s+main", re.I)
+CHERRY_RE = re.compile(r"cherry-pick\s+([0-9a-f]{7,40})[^\n]*?(?:→|->|=>)\s*([0-9a-f]{7,40})", re.I)
+CARD_PATH_RE = re.compile(r"cards/([A-Za-z0-9._-]+)\.md")
+SHA_RE = re.compile(r"\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b", re.I)
+
+
+def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(cmd, cwd=str(cwd) if cwd else None, text=True, capture_output=True)
+
+
+def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return run(["git", "-C", str(repo), *args])
+
+
+def fmt_ms(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (int, float)):
+        return dt.datetime.fromtimestamp(value / 1000, tz=dt.timezone.utc).strftime("%Y-%m-%d")
+    return str(value)[:10]
+
+
+def load_bot_names(bots_dir: Path) -> dict[str, str]:
+    names: dict[str, str] = {}
+    if not bots_dir.is_dir():
+        return names
+    for path in sorted(bots_dir.glob("*/bot.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        bot_id = data.get("id")
+        name = data.get("name")
+        if bot_id and name:
+            names[bot_id] = name
+    return names
+
+
+def normalize_title(text: str) -> str:
+    return re.sub(r"[\s\W_]+", "", text.lower())
+
+
+def tokenize_title(text: str) -> set[str]:
+    tokens: set[str] = set()
+    for match in re.finditer(r"[a-z0-9]+", text.lower()):
+        if len(match.group()) >= 2:
+            tokens.add(match.group())
+    cjk = "".join(re.findall(r"[\u4e00-\u9fff]+", text))
+    for i in range(len(cjk) - 1):
+        tokens.add(cjk[i : i + 2])
+    if len(cjk) == 1:
+        tokens.add(cjk)
+    return tokens
+
+
+def jaccard(a: set[str], b: set[str]) -> float:
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+def extract_refs(text: str, card_slugs: list[str] | None = None) -> set[str]:
+    refs: set[str] = set()
+    for pattern, prefix in (
+        (r"\bPR\s*#?\s*(\d+)\b", "pr"),
+        (r"\bissue\s*#?\s*(\d+)\b", "issue"),
+        (r"\bitem\s*#?\s*(\d+)\b", "item"),
+    ):
+        for match in re.finditer(pattern, text, re.I):
+            refs.add(f"{prefix}:{match.group(1)}")
+    for match in SHA_RE.finditer(text):
+        refs.add(f"sha:{match.group().lower()}")
+    for slug in card_slugs or []:
+        if len(slug) >= 8 and slug in text:
+            refs.add(f"card:{slug}")
+    return refs
+
+
+def cluster_entries(
+    entries: list[dict],
+    threshold: float,
+    card_slugs: list[str] | None = None,
+    include_refs: bool = True,
+) -> list[dict]:
+    n = len(entries)
+    parent = list(range(n))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    tokens = [tokenize_title(e["title"]) for e in entries]
+    norms = [normalize_title(e["title"]) for e in entries]
+    refs = [extract_refs(e["title"], card_slugs) for e in entries]
+    pair_reasons: dict[int, set[str]] = defaultdict(set)
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            if norms[i] and norms[i] == norms[j]:
+                union(i, j)
+                pair_reasons[i].add("same-title")
+            elif jaccard(tokens[i], tokens[j]) >= threshold:
+                union(i, j)
+                pair_reasons[i].add("near-title")
+
+    ref_indices: dict[str, list[int]] = defaultdict(list)
+    if include_refs:
+        for i, ref_set in enumerate(refs):
+            for ref in ref_set:
+                ref_indices[ref].append(i)
+    for ref, idxs in ref_indices.items():
+        if len(idxs) < 2:
+            continue
+        first = idxs[0]
+        for other in idxs[1:]:
+            union(first, other)
+            pair_reasons[first].add(f"ref:{ref}")
+
+    groups: dict[int, list[int]] = defaultdict(list)
+    for i in range(n):
+        groups[find(i)].append(i)
+
+    clusters = []
+    for root, idxs in groups.items():
+        if len(idxs) < 2:
+            continue
+        reasons: set[str] = set()
+        for i in idxs:
+            reasons |= pair_reasons.get(i, set())
+        statuses = Counter(entries[i]["status"] for i in idxs if entries[i].get("status"))
+        bots = sorted({entries[i]["bot"] for i in idxs})
+        ordered = sorted(idxs, key=lambda i: (entries[i].get("created_at", ""), entries[i]["title"]))
+        clusters.append(
+            {
+                "size": len(idxs),
+                "bots": bots,
+                "statuses": dict(sorted(statuses.items())),
+                "reasons": sorted(reasons),
+                "entries": [entries[i] for i in ordered],
+            }
+        )
+    clusters.sort(key=lambda c: (-c["size"], c["entries"][0]["title"]))
+    return clusters
+
+
+def load_suggestions(path: Path, bot_names: dict[str, str]) -> list[dict]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    suggestions = []
+    for bot_id, bot_data in (data.get("bots") or {}).items():
+        for raw in (bot_data or {}).get("suggestions") or []:
+            title = (raw.get("title") or "").strip()
+            if not title:
+                continue
+            suggestions.append(
+                {
+                    "id": raw.get("id"),
+                    "bot_id": bot_id,
+                    "bot": bot_names.get(bot_id, bot_id),
+                    "title": title,
+                    "why": raw.get("why") or "",
+                    "ask": raw.get("ask") or "",
+                    "status": raw.get("status") or "unknown",
+                    "created_at": fmt_ms(raw.get("createdAt")),
+                    "resolved_at": fmt_ms(raw.get("resolvedAt")),
+                }
+            )
+    suggestions.sort(key=lambda s: (s["created_at"], s["bot"], s["title"]))
+    return suggestions
+
+
+def event_texts(data_raw: object) -> list[str]:
+    data = data_raw
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except json.JSONDecodeError:
+            data = {}
+    texts = []
+    if isinstance(data, dict):
+        for key in ("text", "note", "description"):
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                texts.append(value)
+    return texts
+
+
+def load_items(db_path: Path, bot_names: dict[str, str]) -> list[dict]:
+    connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    connection.row_factory = sqlite3.Row
+    try:
+        items = []
+        for row in connection.execute("SELECT * FROM items ORDER BY number"):
+            item = dict(row)
+            uid = item["uid"]
+            try:
+                links = [dict(r) for r in connection.execute("SELECT kind, ref FROM item_links WHERE item_uid = ?", (uid,))]
+            except sqlite3.OperationalError:
+                links = []
+            try:
+                events = [dict(r) for r in connection.execute("SELECT kind, actor, data, created_at FROM item_events WHERE item_uid = ? ORDER BY id", (uid,))]
+            except sqlite3.OperationalError:
+                events = []
+            texts = []
+            if item.get("description"):
+                texts.append(str(item["description"]))
+            if item.get("close_note"):
+                texts.append(str(item["close_note"]))
+            for event in events:
+                texts.extend(event_texts(event.get("data")))
+            item["owner"] = bot_names.get(item.get("owner_bot_id") or "", item.get("owner_bot_id") or "")
+            item["links"] = links
+            item["events"] = events
+            item["texts"] = texts
+            items.append(item)
+        return items
+    finally:
+        connection.close()
+
+
+def load_cards(cards_dir: Path) -> list[dict]:
+    cards = []
+    if not cards_dir.is_dir():
+        return cards
+    for path in sorted(cards_dir.glob("*.md")):
+        title = ""
+        try:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.startswith("# Card:"):
+                    title = line.split(":", 1)[1].strip()
+                    break
+                if line.startswith("# ") and not title:
+                    title = line[2:].strip()
+        except OSError:
+            continue
+        cards.append({"slug": path.stem, "title": title or path.stem})
+    return cards
+
+
+def parse_backlog(path: Path) -> list[dict]:
+    if not path.is_file():
+        return []
+    rows: list[dict] = []
+    header: list[str] | None = None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if header is None:
+            if any("任务" in c for c in cells) and any("状态" in c for c in cells):
+                header = cells
+            continue
+        if all(not c or re.fullmatch(r":?-{2,}:?", c) for c in cells):
+            continue
+        if len(cells) < len(header):
+            cells.extend([""] * (len(header) - len(cells)))
+        row = dict(zip(header, cells))
+        row["_task"] = next((v for k, v in row.items() if "任务" in k), "")
+        row["_status"] = row.get("状态", "")
+        row["_date"] = next((v for k, v in row.items() if "日期" in k), "")
+        row["_number"] = row.get("#", "")
+        row["_note"] = row.get("备注", "")
+        rows.append(row)
+    return rows
+
+
+def branch_cherry(repo: Path, base: str, branch: str) -> list[str] | None:
+    result = git(repo, "cherry", base, branch)
+    if result.returncode != 0:
+        return None
+    return [line for line in result.stdout.splitlines() if line.strip()]
+
+
+def is_merged(cherry_lines: list[str] | None) -> bool:
+    if cherry_lines is None:
+        return False
+    return not any(line.startswith("+") for line in cherry_lines)
+
+
+def is_ancestor(repo: Path, sha: str, base: str) -> bool:
+    exists = git(repo, "cat-file", "-e", f"{sha}^{{commit}}")
+    if exists.returncode != 0:
+        return False
+    return git(repo, "merge-base", "--is-ancestor", sha, base).returncode == 0
+
+
+def branch_exists(repo: Path, branch: str) -> bool:
+    return git(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode == 0
+
+
+def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
+    worktrees: list[dict] = []
+    result = git(repo, "worktree", "list", "--porcelain")
+    if result.returncode != 0:
+        return worktrees, []
+    blocks = [b for b in result.stdout.split("\n\n") if b.strip()]
+    checked_out: set[str] = set()
+    for index, block in enumerate(blocks):
+        fields: dict[str, str] = {}
+        for line in block.splitlines():
+            if " " in line:
+                key, value = line.split(" ", 1)
+                fields[key] = value
+            else:
+                fields[line] = ""
+        branch_ref = fields.get("branch", "")
+        branch = branch_ref.removeprefix("refs/heads/") if branch_ref.startswith("refs/heads/") else ""
+        if branch:
+            checked_out.add(branch)
+        if index == 0:
+            continue
+        cherry_lines = branch_cherry(repo, base, branch) if branch and branch != base else None
+        worktrees.append(
+            {
+                "path": fields.get("worktree", ""),
+                "branch": branch,
+                "head": fields.get("HEAD", ""),
+                "merged": is_merged(cherry_lines),
+                "patches": len(cherry_lines or []),
+                "unapplied": sum(1 for line in (cherry_lines or []) if line.startswith("+")),
+            }
+        )
+
+    stale_branches: list[dict] = []
+    refs = git(repo, "for-each-ref", "--format=%(refname:short) %(objectname:short)", "refs/heads")
+    if refs.returncode == 0:
+        for line in refs.stdout.splitlines():
+            parts = line.split()
+            if len(parts) < 2:
+                continue
+            branch, sha = parts[0], parts[1]
+            if branch == base or branch in checked_out or not branch.startswith("card/"):
+                continue
+            cherry_lines = branch_cherry(repo, base, branch)
+            if is_merged(cherry_lines):
+                stale_branches.append(
+                    {
+                        "branch": branch,
+                        "head": sha,
+                        "merged": True,
+                        "patches": len(cherry_lines or []),
+                        "unapplied": sum(1 for line in (cherry_lines or []) if line.startswith("+")),
+                    }
+                )
+    stale_branches.sort(key=lambda b: b["branch"])
+    return worktrees, stale_branches
+
+
+def pr_merge_evidence(repo: Path, base: str, pr_number: str) -> str | None:
+    result = git(repo, "log", base, "--format=%h %s", "--max-count=1", f"--grep=#{pr_number}")
+    if result.returncode != 0:
+        return None
+    line = result.stdout.strip()
+    if not line:
+        return None
+    return f"PR #{pr_number} 已合入 {base}：{line}"
+
+
+def card_merge_evidence(repo: Path, base: str, slug: str) -> str | None:
+    branch = f"card/{slug}"
+    if branch_exists(repo, branch):
+        cherry_lines = branch_cherry(repo, base, branch)
+        if is_merged(cherry_lines):
+            return f"分支 {branch} 已合入 {base}（git cherry 无 +）"
+    result = git(repo, "log", base, "--format=%h %s", "--max-count=1", f"--grep={slug}")
+    if result.returncode == 0 and result.stdout.strip():
+        return f"{base} 含匹配 {slug} 的提交：{result.stdout.strip()}"
+    return None
+
+
+def best_closed_item_match(title: str, items: list[dict], threshold: float) -> tuple[float, dict] | None:
+    tokens = tokenize_title(title)
+    norm = normalize_title(title)
+    best: tuple[float, dict] | None = None
+    for item in items:
+        if item.get("status") not in CLOSED_STATUSES:
+            continue
+        item_title = item.get("title") or ""
+        score = 1.0 if norm and normalize_title(item_title) == norm else jaccard(tokens, tokenize_title(item_title))
+        if best is None or score > best[0]:
+            best = (score, item)
+    if best is not None and best[0] >= threshold:
+        return best
+    return None
+
+
+def open_item_merge_evidence(item: dict, repo: Path, base: str, merged_worktrees: list[dict]) -> list[str]:
+    evidence: list[str] = []
+    text = "\n".join(item.get("texts") or [])
+
+    for match in CHERRY_RE.finditer(text):
+        source, target = match.group(1), match.group(2)
+        if is_ancestor(repo, target, base):
+            evidence.append(f"cherry-pick {source} → {target}，{target} 已在 {base} 中")
+
+    if MERGE_TEXT_RE.search(text) and not evidence:
+        evidence.append(f"事件/描述记录已合入 {base}")
+
+    slugs: set[str] = set()
+    for link in item.get("links") or []:
+        ref = str(link.get("ref") or "")
+        for match in CARD_PATH_RE.finditer(ref):
+            slugs.add(match.group(1))
+    for match in CARD_PATH_RE.finditer(text):
+        slugs.add(match.group(1))
+    for slug in sorted(slugs):
+        if branch_exists(repo, f"card/{slug}"):
+            cherry_lines = branch_cherry(repo, base, f"card/{slug}")
+            if is_merged(cherry_lines):
+                evidence.append(f"卡分支 card/{slug} 已合入 {base}（git cherry 无 +）")
+        for worktree in merged_worktrees:
+            if worktree.get("branch") == f"card/{slug}":
+                evidence.append(f"worktree {worktree['path']} 的分支 card/{slug} 已合入 {base}")
+    return evidence
+
+
+def suggestion_evidence(
+    suggestion: dict,
+    items: list[dict],
+    repo: Path,
+    base: str,
+    merged_worktrees: list[dict],
+    stale_branches: list[dict],
+    match_threshold: float,
+) -> list[str]:
+    evidence: list[str] = []
+    title = suggestion["title"]
+
+    match = best_closed_item_match(title, items, match_threshold)
+    if match is not None:
+        score, item = match
+        evidence.append(
+            f"对应已关闭 item #{item['number']}（{item['status']}，{fmt_ms(item.get('updated_at'))}）：{item['title']}（标题相似度 {score:.2f}）"
+        )
+
+    for match in re.finditer(r"\bPR\s*#?\s*(\d+)\b", title, re.I):
+        pr_evidence = pr_merge_evidence(repo, base, match.group(1))
+        if pr_evidence and pr_evidence not in evidence:
+            evidence.append(pr_evidence)
+
+    for match in CARD_PATH_RE.finditer(title):
+        card_evidence = card_merge_evidence(repo, base, match.group(1))
+        if card_evidence and card_evidence not in evidence:
+            evidence.append(card_evidence)
+    for slug_match in re.finditer(r"\b([a-z][a-z0-9]+(?:-[a-z0-9]+){2,})\b", title):
+        slug = slug_match.group(1)
+        if branch_exists(repo, f"card/{slug}"):
+            card_evidence = card_merge_evidence(repo, base, slug)
+            if card_evidence and card_evidence not in evidence:
+                evidence.append(card_evidence)
+
+    if re.search(r"残留|清理.*(?:分支|worktree)|(?:分支|worktree).*清理", title, re.I):
+        if merged_worktrees or stale_branches:
+            evidence.append(
+                f"当前仍有 {len(merged_worktrees)} 个已合入 worktree、{len(stale_branches)} 个已合入本地 card/* 分支待清理"
+            )
+        else:
+            evidence.append("当前已无已合入的残留 worktree 或本地 card/* 分支")
+
+    return evidence
+
+
+def fail(message: str) -> None:
+    print(f"error: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def build_report(args: argparse.Namespace) -> dict:
+    repo = args.repo.resolve()
+    state_dir = (args.state_dir or repo / ".claude" / "state").resolve()
+    items_db = args.items_db.resolve()
+    look_around = args.look_around.resolve()
+    bots_dir = args.bots_dir.resolve()
+
+    if git(repo, "rev-parse", "--is-inside-work-tree").returncode != 0:
+        fail(f"not a git repository: {repo}")
+    if git(repo, "rev-parse", "--verify", "--quiet", f"{args.base}^{{commit}}").returncode != 0:
+        fail(f"base ref not found: {args.base}")
+    if not items_db.is_file():
+        fail(f"items db not found: {items_db}")
+    if not look_around.is_file():
+        fail(f"look-around file not found: {look_around}")
+
+    warnings: list[str] = []
+    if not (state_dir / "backlog.md").is_file():
+        warnings.append(f"backlog not found: {state_dir / 'backlog.md'}")
+    if not (state_dir / "cards").is_dir():
+        warnings.append(f"cards dir not found: {state_dir / 'cards'}")
+
+    bot_names = load_bot_names(bots_dir)
+    suggestions = load_suggestions(look_around, bot_names)
+    items = load_items(items_db, bot_names)
+    cards = load_cards(state_dir / "cards")
+    card_slugs = [card["slug"] for card in cards]
+    backlog_rows = parse_backlog(state_dir / "backlog.md")
+    worktrees, stale_branches = collect_git_state(repo, args.base)
+    merged_worktrees = [w for w in worktrees if w["merged"]]
+
+    suggestion_clusters = cluster_entries(suggestions, args.threshold, card_slugs)
+    duplicate_item_clusters = cluster_entries(
+        [
+            {
+                "id": item["uid"],
+                "number": item["number"],
+                "bot": item["owner"],
+                "title": item.get("title") or "",
+                "status": item.get("status") or "",
+                "created_at": fmt_ms(item.get("created_at")),
+            }
+            for item in items
+        ],
+        args.threshold,
+        include_refs=False,
+    )
+
+    open_suggestions = []
+    started_closed_matches = []
+    for suggestion in suggestions:
+        if suggestion["status"] == "open":
+            entry = dict(suggestion)
+            entry["evidence"] = suggestion_evidence(
+                suggestion, items, repo, args.base, merged_worktrees, stale_branches, args.item_match_threshold
+            )
+            open_suggestions.append(entry)
+        elif suggestion["status"] == "started":
+            match = best_closed_item_match(suggestion["title"], items, args.item_match_threshold)
+            if match is not None:
+                score, item = match
+                started_closed_matches.append(
+                    {
+                        "bot": suggestion["bot"],
+                        "title": suggestion["title"],
+                        "created_at": suggestion["created_at"],
+                        "score": round(score, 2),
+                        "item_number": item["number"],
+                        "item_title": item["title"],
+                        "item_status": item["status"],
+                    }
+                )
+
+    open_items = []
+    for item in items:
+        if item.get("status") not in OPEN_ITEM_STATUSES:
+            continue
+        evidence = open_item_merge_evidence(item, repo, args.base, merged_worktrees)
+        open_items.append(
+            {
+                "number": item["number"],
+                "bot": item["owner"],
+                "status": item["status"],
+                "title": item.get("title") or "",
+                "created_at": fmt_ms(item.get("created_at")),
+                "updated_at": fmt_ms(item.get("updated_at")),
+                "evidence": evidence,
+            }
+        )
+    stale_open_items = [item for item in open_items if item["evidence"]]
+
+    backlog_completed = []
+    for row in backlog_rows:
+        status = row["_status"]
+        if not status or "未完成" in status:
+            continue
+        if BACKLOG_DONE_RE.search(status):
+            backlog_completed.append(
+                {
+                    "number": row["_number"],
+                    "task": row["_task"],
+                    "status": status,
+                    "date": row["_date"],
+                    "note": row["_note"],
+                }
+            )
+
+    counts = {
+        "suggestions": len(suggestions),
+        "suggestion_clusters": len(suggestion_clusters),
+        "duplicate_suggestions_in_clusters": sum(c["size"] for c in suggestion_clusters),
+        "open_suggestions": len(open_suggestions),
+        "open_suggestions_with_evidence": sum(1 for s in open_suggestions if s["evidence"]),
+        "started_suggestions_matching_closed_items": len(started_closed_matches),
+        "items": len(items),
+        "open_items": len(open_items),
+        "stale_open_items": len(stale_open_items),
+        "duplicate_item_clusters": len(duplicate_item_clusters),
+        "worktrees": len(worktrees),
+        "merged_worktrees": len(merged_worktrees),
+        "stale_branches": len(stale_branches),
+        "backlog_rows": len(backlog_rows),
+        "backlog_completed_rows": len(backlog_completed),
+        "cards": len(cards),
+    }
+
+    return {
+        "generated_at": dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %z"),
+        "repo": str(repo),
+        "base": args.base,
+        "threshold": args.threshold,
+        "item_match_threshold": args.item_match_threshold,
+        "sources": {
+            "items_db": str(items_db),
+            "look_around": str(look_around),
+            "state_dir": str(state_dir),
+            "bots_dir": str(bots_dir),
+        },
+        "warnings": warnings,
+        "counts": counts,
+        "suggestion_clusters": suggestion_clusters,
+        "open_suggestions": open_suggestions,
+        "started_closed_matches": started_closed_matches,
+        "open_items": open_items,
+        "stale_open_items": stale_open_items,
+        "duplicate_item_clusters": duplicate_item_clusters,
+        "merged_worktrees": merged_worktrees,
+        "stale_branches": stale_branches,
+        "backlog_completed": backlog_completed,
+    }
+
+
+def md_cell(value: object) -> str:
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def format_reason(reason: str) -> str:
+    if reason == "same-title":
+        return "标题相同"
+    if reason == "near-title":
+        return "标题近似"
+    if reason.startswith("ref:pr:"):
+        return f"共享引用 PR #{reason.removeprefix('ref:pr:')}"
+    if reason.startswith("ref:issue:"):
+        return f"共享引用 issue #{reason.removeprefix('ref:issue:')}"
+    if reason.startswith("ref:item:"):
+        return f"共享引用 item #{reason.removeprefix('ref:item:')}"
+    if reason.startswith("ref:sha:"):
+        return f"共享引用 commit {reason.removeprefix('ref:sha:')}"
+    if reason.startswith("ref:card:"):
+        return f"共享引用卡 {reason.removeprefix('ref:card:')}"
+    return reason.removeprefix("ref:")
+
+
+def render_markdown(report: dict) -> str:
+    counts = report["counts"]
+    lines: list[str] = []
+    lines.append("# 任务对账报告")
+    lines.append("")
+    lines.append(f"- 生成时间：{report['generated_at']}")
+    lines.append(f"- 仓库：`{report['repo']}`")
+    lines.append(f"- base：`{report['base']}`")
+    lines.append(f"- Orca items：`{report['sources']['items_db']}`")
+    lines.append(f"- look-around：`{report['sources']['look_around']}`")
+    lines.append(f"- 工作区状态：`{report['sources']['state_dir']}`")
+    lines.append("- 模式：只读（不修改任何状态）")
+    lines.append("")
+    if report["warnings"]:
+        lines.append("## 警告")
+        lines.append("")
+        for warning in report["warnings"]:
+            lines.append(f"- {warning}")
+        lines.append("")
+
+    lines.append("## 汇总")
+    lines.append("")
+    lines.append("| 项 | 数量 |")
+    lines.append("|---|---|")
+    for label, key in (
+        ("look-around 建议总数", "suggestions"),
+        ("重复建议簇（≥2 条）", "suggestion_clusters"),
+        ("重复建议簇覆盖的建议条数", "duplicate_suggestions_in_clusters"),
+        ("open 建议", "open_suggestions"),
+        ("open 建议中带过期证据", "open_suggestions_with_evidence"),
+        ("与已关闭 item 重叠的 started 建议", "started_suggestions_matching_closed_items"),
+        ("Orca items 总数", "items"),
+        ("open items", "open_items"),
+        ("open 但已合入的 items", "stale_open_items"),
+        ("重复 items 簇", "duplicate_item_clusters"),
+        ("worktree 总数（不含主仓）", "worktrees"),
+        ("已合入但残留的 worktree", "merged_worktrees"),
+        ("已合入但未删的本地 card/* 分支", "stale_branches"),
+        ("backlog 队列行数", "backlog_rows"),
+        ("backlog 中已完成但仍在队列的行", "backlog_completed_rows"),
+        ("cards 文件数", "cards"),
+    ):
+        lines.append(f"| {label} | {counts[key]} |")
+    lines.append("")
+
+    lines.append(f"## 1. 重复建议簇（{len(report['suggestion_clusters'])} 簇）")
+    lines.append("")
+    lines.append(
+        f"判定：规范化标题相同、token Jaccard ≥ {report['threshold']}、或共享 PR/issue/item/SHA/卡 slug 引用键。"
+    )
+    lines.append("")
+    if not report["suggestion_clusters"]:
+        lines.append("无。")
+        lines.append("")
+    for index, cluster in enumerate(report["suggestion_clusters"], 1):
+        status_text = "、".join(f"{k}×{v}" for k, v in cluster["statuses"].items())
+        reason_text = "、".join(format_reason(r) for r in cluster["reasons"]) or "标题近似"
+        lines.append(f"### 簇 {index}（{cluster['size']} 条 · {len(cluster['bots'])} 个 bot · {status_text}）")
+        lines.append("")
+        lines.append(f"依据：{reason_text}；bot：{'、'.join(cluster['bots'])}")
+        lines.append("")
+        lines.append("| bot | 状态 | 日期 | 建议 |")
+        lines.append("|---|---|---|---|")
+        for entry in cluster["entries"]:
+            lines.append(
+                f"| {md_cell(entry['bot'])} | {md_cell(entry['status'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} |"
+            )
+        lines.append("")
+
+    lines.append(f"## 2. open 建议与过期证据（{len(report['open_suggestions'])} 条）")
+    lines.append("")
+    if not report["open_suggestions"]:
+        lines.append("无。")
+    else:
+        lines.append("| bot | 日期 | 建议 | 证据 |")
+        lines.append("|---|---|---|---|")
+        for entry in report["open_suggestions"]:
+            evidence = "；".join(entry["evidence"]) if entry["evidence"] else "—"
+            lines.append(
+                f"| {md_cell(entry['bot'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} | {md_cell(evidence)} |"
+            )
+    lines.append("")
+
+    lines.append(f"## 3. started 建议与已关闭 item 重叠（{len(report['started_closed_matches'])} 条）")
+    lines.append("")
+    if not report["started_closed_matches"]:
+        lines.append("无。")
+    else:
+        lines.append("| bot | 建议 | 对应 item | 状态 | 相似度 |")
+        lines.append("|---|---|---|---|---|")
+        for entry in report["started_closed_matches"]:
+            lines.append(
+                f"| {md_cell(entry['bot'])} | {md_cell(entry['title'])} | #{entry['item_number']} {md_cell(entry['item_title'])} | {md_cell(entry['item_status'])} | {entry['score']:.2f} |"
+            )
+    lines.append("")
+
+    lines.append(f"## 4. Orca items：open 项与滞后检测（{len(report['open_items'])} 条，滞后 {len(report['stale_open_items'])} 条）")
+    lines.append("")
+    if not report["open_items"]:
+        lines.append("无。")
+    else:
+        lines.append("| # | bot | 状态 | 日期 | 标题 | 已合入证据 |")
+        lines.append("|---|---|---|---|---|---|")
+        for entry in report["open_items"]:
+            evidence = "；".join(entry["evidence"]) if entry["evidence"] else "—"
+            lines.append(
+                f"| {entry['number']} | {md_cell(entry['bot'])} | {md_cell(entry['status'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} | {md_cell(evidence)} |"
+            )
+    lines.append("")
+
+    lines.append(f"### 4b. 重复 items 簇（{len(report['duplicate_item_clusters'])} 簇）")
+    lines.append("")
+    if not report["duplicate_item_clusters"]:
+        lines.append("无。")
+        lines.append("")
+    for index, cluster in enumerate(report["duplicate_item_clusters"], 1):
+        lines.append(f"#### items 簇 {index}（{cluster['size']} 条）")
+        lines.append("")
+        lines.append("| # | bot | 状态 | 标题 |")
+        lines.append("|---|---|---|---|")
+        for entry in cluster["entries"]:
+            lines.append(
+                f"| {entry.get('number', '')} | {md_cell(entry['bot'])} | {md_cell(entry['status'])} | {md_cell(entry['title'])} |"
+            )
+        lines.append("")
+
+    lines.append(f"## 5. 已合入但残留的 worktree（{len(report['merged_worktrees'])} 个）")
+    lines.append("")
+    if not report["merged_worktrees"]:
+        lines.append("无。")
+    else:
+        lines.append("| worktree | 分支 | HEAD | git cherry |")
+        lines.append("|---|---|---|---|")
+        for entry in report["merged_worktrees"]:
+            lines.append(
+                f"| `{md_cell(entry['path'])}` | `{md_cell(entry['branch'])}` | `{entry['head'][:10]}` | 无 `+`（{entry['patches']} 个 patch 均已合入） |"
+            )
+    lines.append("")
+
+    lines.append(f"## 6. 已合入但未删的本地 card/* 分支（{len(report['stale_branches'])} 个）")
+    lines.append("")
+    if not report["stale_branches"]:
+        lines.append("无。")
+    else:
+        lines.append("| 分支 | HEAD | git cherry |")
+        lines.append("|---|---|---|")
+        for entry in report["stale_branches"]:
+            lines.append(
+                f"| `{md_cell(entry['branch'])}` | `{entry['head']}` | 无 `+`（{entry['patches']} 个 patch 均已合入） |"
+            )
+    lines.append("")
+
+    lines.append(f"## 7. backlog 中已完成但仍在队列的行（{len(report['backlog_completed'])} 行）")
+    lines.append("")
+    if not report["backlog_completed"]:
+        lines.append("无。")
+    else:
+        lines.append("| # | 提出日期 | 状态 | 任务 |")
+        lines.append("|---|---|---|---|")
+        for entry in report["backlog_completed"]:
+            lines.append(
+                f"| {md_cell(entry['number'])} | {md_cell(entry['date'])} | {md_cell(entry['status'])} | {md_cell(entry['task'])} |"
+            )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", type=Path, default=ROOT)
+    parser.add_argument("--state-dir", type=Path, default=None)
+    parser.add_argument("--items-db", type=Path, default=DEFAULT_ITEMS_DB)
+    parser.add_argument("--look-around", type=Path, default=DEFAULT_LOOK_AROUND)
+    parser.add_argument("--bots-dir", type=Path, default=DEFAULT_BOTS_DIR)
+    parser.add_argument("--base", default="main")
+    parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--item-match-threshold", type=float, default=0.45)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--out", type=Path, default=None)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv or sys.argv[1:])
+    report = build_report(args)
+    output = json.dumps(report, ensure_ascii=False, indent=2) if args.json else render_markdown(report)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(output + "\n", encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        print(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
