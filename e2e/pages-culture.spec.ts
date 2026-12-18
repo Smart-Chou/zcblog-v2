@@ -1043,38 +1043,103 @@ test("豆瓣 tablist：#tab- 指定最后一个 tab 时初始激活", async ({ p
 
 test("豆瓣 tablist axe：serious+critical=0，aria-controls 指向真实面板", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/douban/", { waitUntil: "load" });
 
-    // 全页 axe：light 下 3 条 serious color-contrast（.pf-trigger-text、
-    // span[data-mod-key]、.nav-menu-btn-label，均在页头搜索区），dark 下 0 条。
-    // dark 下 export-audit 覆盖 /douban/；light 下这条债全站未被跟踪，登记 H-18。
-    // 本卡扫描 #main-content，聚焦豆瓣主体与 tablist 的 aria 关系。
-    const { violations, incomplete } = await runAxe(page, "#main-content");
-    const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(
-        serious.map((v) => `${v.id} (${v.impact}) ${v.nodes[0]?.target ?? ""}`),
-        "douban: serious/critical",
-    ).toEqual([]);
-    expect(
-        violations
-            .filter((v) => v.id === "aria-valid-attr-value")
-            .map((v) => `${v.nodes[0]?.target ?? ""}`),
-        "douban: aria-controls 目标必须存在",
-    ).toEqual([]);
+    // 页头 light 3 条 color-contrast serious（.pf-trigger-text、
+    // span[data-mod-key]、.nav-menu-btn-label）归 H-18 页头局部卡；
+    // 本用例扫描 #main-content，聚焦豆瓣主体与 tablist 的 aria 关系。
+    for (const theme of THEMES) {
+        await openPage(page, "/douban/", theme);
+        const { violations, incomplete } = await runAxe(page, "#main-content");
+        const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+        expect(
+            serious.map((v) => `${v.id} (${v.impact}) ${v.nodes[0]?.target ?? ""}`),
+            `douban ${theme}: serious/critical`,
+        ).toEqual([]);
+        expect(
+            violations
+                .filter((v) => v.id === "aria-valid-attr-value")
+                .map((v) => `${v.nodes[0]?.target ?? ""}`),
+            `douban ${theme}: aria-controls 目标必须存在`,
+        ).toEqual([]);
 
-    // 唯一允许的 incomplete：豆瓣卡的 .status-badge 叠在封面图上，axe 无法判定背景色。
-    // 登记在挂起事项 H-18；出现其它任何 incomplete 即判红。
-    const unexplained = incomplete.filter(
-        (v) =>
-            !(
-                v.id === "color-contrast" &&
-                v.nodes.every((n) => n.target.join(" ").includes(".status-badge"))
-            ),
-    );
-    expect(
-        unexplained.map((v) => `${v.id} ${v.nodes[0]?.target ?? ""}`),
-        "douban: 未解释的 incomplete",
-    ).toEqual([]);
+        // H-18 方案 1：.status-badge 已改不透明 #000，axe 必须能直接判定对比度；
+        // 不再有白名单，出现任何 incomplete 即判红。
+        expect(
+            incomplete.map((v) => `${v.id} ${v.nodes[0]?.target ?? ""}`),
+            `douban ${theme}: incomplete 必须为 0`,
+        ).toEqual([]);
 
-    console.log(`[douban-axe] violations=${violations.length} incomplete=${incomplete.length}`);
+        const badges = await page.evaluate(() => {
+            const parseColor = (value: string) => {
+                const match = value.match(
+                    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/,
+                );
+                if (!match) return { raw: value, parsed: false, r: -1, g: -1, b: -1, a: -1 };
+                return {
+                    raw: value,
+                    parsed: true,
+                    r: Number(match[1]),
+                    g: Number(match[2]),
+                    b: Number(match[3]),
+                    a: match[4] === undefined ? 1 : Number(match[4]),
+                };
+            };
+            const channel = (value: number) => {
+                const scaled = value / 255;
+                return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+            };
+            const luminance = (color: { r: number; g: number; b: number }) =>
+                0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+            const contrast = (
+                foreground: { r: number; g: number; b: number },
+                background: { r: number; g: number; b: number },
+            ) => {
+                const fl = luminance(foreground);
+                const bl = luminance(background);
+                const [lighter, darker] = fl >= bl ? [fl, bl] : [bl, fl];
+                return (lighter + 0.05) / (darker + 0.05);
+            };
+
+            return [...document.querySelectorAll<HTMLElement>(".status-badge")].map((badge) => {
+                const style = getComputedStyle(badge);
+                const background = parseColor(style.backgroundColor);
+                const color = parseColor(style.color);
+                return {
+                    text: badge.textContent?.trim() ?? "",
+                    background,
+                    color,
+                    contrast: contrast(color, background),
+                };
+            });
+        });
+
+        expect(badges.length, `douban ${theme}: 页面上应至少有一个 .status-badge`).toBeGreaterThan(
+            0,
+        );
+        for (const badge of badges) {
+            expect(
+                badge.background.parsed,
+                `${theme} 角标 ${badge.text} 底色应可解析：${badge.background.raw}`,
+            ).toBe(true);
+            expect(badge.background.a, `${theme} 角标 ${badge.text} 底色必须不透明`).toBe(1);
+            expect(
+                [badge.background.r, badge.background.g, badge.background.b],
+                `${theme} 角标 ${badge.text} 底色必须为 #000`,
+            ).toEqual([0, 0, 0]);
+            expect(badge.color.parsed, `${theme} 角标 ${badge.text} 文字色应可解析`).toBe(true);
+            expect(badge.color.a, `${theme} 角标 ${badge.text} 文字色必须不透明`).toBe(1);
+            expect(
+                [badge.color.r, badge.color.g, badge.color.b],
+                `${theme} 角标 ${badge.text} 文字色必须为 #fff`,
+            ).toEqual([255, 255, 255]);
+            expect(
+                badge.contrast,
+                `${theme} 角标 ${badge.text} 文字与底色对比度应 ≥ 4.5`,
+            ).toBeGreaterThanOrEqual(4.5);
+        }
+
+        console.log(
+            `[douban-axe] ${theme} violations=${violations.length} incomplete=${incomplete.length} badges=${badges.length}`,
+        );
+    }
 });
