@@ -539,7 +539,9 @@ test("证据截图：culture light/dark 1440 + light 390", async ({ page }) => {
 const RAIL_ORDER = ["anime", "bookshelf", "cinema", "music"] as const;
 
 /**
- * 热力图期望值：直接数 `douban.json` 的 `date`（口径就是这一句）。
+ * 热力图期望值：直接数 `douban.json` 的 `date`，口径与页面一致 ——
+ * 先取记录里最新的年份（`src/pages/culture/index.astro` 的 `heatmapYear`），
+ * 只聚合该年的日期（`heatmapDays`），而不是把跨年记录全量相加。
  * 用 Node 侧真值对账，而不是在页面里再算一遍 —— 页面算错时这里必须红。
  */
 const DOUBAN_ITEMS = JSON.parse(
@@ -551,8 +553,13 @@ const DOUBAN_DAY_COUNTS = DOUBAN_ITEMS.reduce<Record<string, number>>((acc, item
     acc[day] = (acc[day] ?? 0) + 1;
     return acc;
 }, {});
-const HEAT_DAYS = Object.keys(DOUBAN_DAY_COUNTS).length;
-const HEAT_TOTAL = Object.values(DOUBAN_DAY_COUNTS).reduce((sum, count) => sum + count, 0);
+/** 最新年份：与页面 `allHeatmapDays.at(-1)` 同源（`YYYY-MM-DD` 字典序即日期序）。 */
+const HEAT_YEAR = Object.keys(DOUBAN_DAY_COUNTS).sort().at(-1)?.slice(0, 4) ?? "";
+const HEAT_YEAR_COUNTS = Object.entries(DOUBAN_DAY_COUNTS).filter(([day]) =>
+    day.startsWith(`${HEAT_YEAR}-`),
+);
+const HEAT_DAYS = HEAT_YEAR_COUNTS.length;
+const HEAT_TOTAL = HEAT_YEAR_COUNTS.reduce((sum, [, count]) => sum + count, 0);
 
 test("M8-6-2 四段轨：anime/bookshelf/cinema/music 四段在场、每段有可访问标题、无空轨", async ({
     page,
@@ -677,7 +684,7 @@ test("M8-6-2 热力图口径：只吃 douban.json 的 date，标题写「豆瓣�
     expect(
         Number(await heatmap.getAttribute("data-culture-heatmap")),
         "年份取豆瓣记录里最新的一条",
-    ).toBe(Number(Object.keys(DOUBAN_DAY_COUNTS).sort().at(-1)!.slice(0, 4)));
+    ).toBe(Number(HEAT_YEAR));
 
     // 7 行 × N 列的整周对齐：格子数必须是 7 的倍数
     const cells = await heatmap.locator(".culture-heatmap__cell").count();
