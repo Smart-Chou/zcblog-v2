@@ -9,6 +9,11 @@ name: A11y PR smoke
 #   - PR 仍用 AUDIT_BASELINE=0（严格零容忍），不靠 axe-known.json 兜底。
 #
 # 页面分母仍由 e2e/export-audit.spec.ts 从 dist/ 读取；这里只是用 AUDIT_ROUTES 选中子集。
+#
+# ⚠️ 不要把下面的 trigger 从 pull_request 改成 pull_request_target：
+#   Build 步骤会拿到 secrets.ENCRYPTION_PASSWORD；改成 pull_request_target 后，
+#   workflow 会带着 base 仓的 secrets 去 checkout PR 代码，把密码暴露给 fork PR 作者。
+#   保持 pull_request，fork / Dependabot PR 才拿不到任何 secrets。
 
 on:
     pull_request:
