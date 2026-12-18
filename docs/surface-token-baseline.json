@@ -397,7 +397,7 @@
                     "src/components/BaseHead/BaseHead.astro:76:#e8e3de",
                     "src/components/BaseHead/Robots.astro:13:#ffffff",
                     "src/components/BaseHead/Robots.astro:14:#1c1917",
-                    "src/components/Douban/DoubanCard.astro:122:rgba(0,0,0,0.65)",
+                    "src/components/Douban/DoubanCard.astro:122:#000",
                     "src/components/Douban/DoubanCard.astro:123:#fff",
                     "src/components/Douban/DoubanCard.astro:148:#f5a623",
                     "src/components/Icons/index.ts:11:#55acee",
