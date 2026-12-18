@@ -440,4 +440,12 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         /* 左侧 Logo 图已去重，字标在 390 下保留站名（副标题在 ≤1280 已隐藏），
            不再整块隐藏。 */
     }
+
+    /* H-18：light 下搜索触发器底色是 --shell-sunken / --shell-sunken-strong，
+       --shell-fg-muted 只有 4.41 / 4.18；只改页头局部文字色到 --shell-fg（8.49 / 8.05）。
+       不改 base.css 的 --shell-fg-muted，避免波及 Footer / BottomTabs 等其它消费方。 */
+    :global(html:not([data-theme="dark"])) .header-search :global(pagefind-modal-trigger) {
+        --pf-text-muted: var(--shell-fg);
+        --pf-text-secondary: var(--shell-fg);
+    }
 </style>

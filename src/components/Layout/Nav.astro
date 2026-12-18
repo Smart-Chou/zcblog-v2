@@ -437,4 +437,10 @@ const navItems = getNavItems(loc, currentPath);
             padding: 6px var(--space-2, 8px);
         }
     }
+
+    /* H-18：light 下 .nav-menu-btn 底色 --shell-sunken，--shell-fg-muted 只有 4.41；
+       只改页头局部文字色到 --shell-fg。展开态保持 --shell-accent-fg，用 :not 排除。 */
+    :global(html:not([data-theme="dark"])) .nav-menu-btn:not([aria-expanded="true"]) {
+        color: var(--shell-fg);
+    }
 </style>
