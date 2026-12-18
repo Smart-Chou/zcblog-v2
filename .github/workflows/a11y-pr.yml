@@ -87,6 +87,8 @@ jobs:
 
             # 默认 zh/en 构建即可（约 2 分钟）；8 个 locale 骨架由 nightly 全量覆盖。
             - name: Build
+              env:
+                  ENCRYPTION_PASSWORD: ${{ secrets.ENCRYPTION_PASSWORD }}
               run: pnpm run build:ci
 
             - name: Select smoke routes

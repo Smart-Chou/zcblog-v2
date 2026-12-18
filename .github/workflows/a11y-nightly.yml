@@ -93,6 +93,7 @@ jobs:
             - name: Build all locales
               env:
                   I18N_LOCALES: all
+                  ENCRYPTION_PASSWORD: ${{ secrets.ENCRYPTION_PASSWORD }}
               run: pnpm run build:ci
 
             - name: Axe full (strict)
