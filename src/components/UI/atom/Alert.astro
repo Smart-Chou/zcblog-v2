@@ -11,17 +11,27 @@ import Button from "./Button.astro";
 
 type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 
-export interface Props {
+interface BaseProps {
     tone?: Tone;
     live?: "none" | "polite" | "assertive";
     /** 可选标题（短句）；正文走 default slot。 */
     title?: string;
-    dismissible?: boolean;
-    /** dismissible 时必填：关闭按钮的 aria-label（i18n）。 */
-    closeLabel?: string;
     icon?: boolean;
     class?: string;
 }
+
+interface StaticProps extends BaseProps {
+    dismissible?: false;
+    closeLabel?: string;
+}
+
+interface DismissibleProps extends BaseProps {
+    dismissible: true;
+    /** dismissible 时必填：关闭按钮的 aria-label（i18n）。 */
+    closeLabel: string;
+}
+
+export type Props = StaticProps | DismissibleProps;
 
 const {
     tone = "info",
@@ -32,6 +42,10 @@ const {
     icon = true,
     class: className,
 } = Astro.props;
+
+if (dismissible && !closeLabel?.trim()) {
+    throw new Error("Alert: closeLabel is required when dismissible is true");
+}
 
 const role = live === "polite" ? "status" : live === "assertive" ? "alert" : undefined;
 ---
@@ -60,7 +74,7 @@ const role = live === "polite" ? "status" : live === "assertive" ? "alert" : und
         }
     </div>
     {
-        dismissible && (
+        dismissible && closeLabel && (
             <span class="alert__close">
                 <Button variant="ghost" size="sm" label={closeLabel}>
                     <Icon name="tabler:x" size="sm" />

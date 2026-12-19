@@ -84,6 +84,7 @@
 ## 8. 反例清单（评审直接打回）
 
 - ❌ atom 里 import 另一个 atom（应声明为 molecule）。`Breadcrumb` / `Pagination` / `PageHero` / `DataState` 就是 molecule，卡名叫「atom」不代表层级是 atom。<!-- DESIGN §4.5 -->
+- ✅ 已登记例外：`Alert` 按 DESIGN §5.6.11 的依赖行可依赖 atom `Icon`、atom `Button`（关闭按钮）；其余 atom→atom 新增依赖仍按上一条打回。<!-- D-0274 -->
 - ❌ 在 atom 里 `import { site } from "~/config"`。
 - ❌ `<style>` 里写 `border-radius: 12px`、`padding: 14px`、`color: #c84b31`。
 - ❌ 自造 `:hover { background: … }` 而不走状态 token。
