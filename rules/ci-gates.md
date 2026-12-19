@@ -19,7 +19,7 @@
 | 6 | `verify-doc-drift.mjs` | 源码 | 4（D1–D4） | PASS `mismatch=0` |
 | 7 | `verify-surface-tokens.mjs` | 源码 | 9（P1–P3 + C1–C3 + X1–X3） | PASS `components_colors=34/84` |
 | 8 | `verify-entities.mjs` | 源码 | 14（E1–E11） | **14/14 PASS** |
-| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 299 键） |
+| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 | **8/8 PASS**（10 locale / 300 键） |
 | 10 | `verify-icon-sprite.mjs` | 生成物 | 9（S1–S8） | **9/9 PASS**（引用 58 个） |
 | 11 | `verify-package-boundary.mjs` | 源码 + 包 | 5（W0 + B1–B4） | PASS `packages=3 violations=0` |
 | 12 | `verify-overlay.mjs` | git + 清单 | 8（O0–O7） | **PASS** `unclassified=0` |
@@ -105,7 +105,7 @@ I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一�
 
 I1 registry ↔ 词典双向一致 / I2 `astro.config.mjs` 的 i18n 段与 registry 一致 / I3 词典形状（键 ⊆ zh 基准、叶子是字符串、空串只在 zh 也为空时）/ **I4 路由关键键 100% 直译** / I5 任何键在任何语言下都能取到值 / I6 覆盖率 ≥45% 棘轮 / I7 5 个 `[locale]` 模板路由存在且不与静态语言目录撞名 / I8 `I18N_LOCALES` 开关语义 / I9·I10（`VERIFY_I18N_DIST=1`）dist 里 8 语言路由落盘、且产物无原始 key。
 **为什么跑真代码**：它把 `src/utils/i18n.ts` 复制成临时模块后真 import，纯正则扫描会在「改了逻辑但文本一样」时假绿。
-**现状**：10 locale / 299 基准键；zh、en 100%，其余 59.2%（177/299）。加文案只加 zh+en 不会红，但 I4 的 163 个路由键必须直译。
+**现状**：10 locale / 300 基准键；zh、en 100%，其余 59.3%（178/300）。加文案只加 zh+en 不会红，但 I4 的 164 个路由键必须直译。
 
 ### 3.8 `verify-icon-sprite.mjs` — sprite 与清单漂移（S1–S8）
 
