@@ -5,8 +5,9 @@
  * M2-2（D-0110）：包一层 section-header（标题由页面注入），卡片样式在 pages/home.css。
  * reduced-motion：只渲染第一条，不启动轮换（§3.0-6）。
  */
-import items from "~/data/talks.json";
-import { t, defaultLocale, type Locale } from "~/utils/i18n";
+import { t, defaultLocale, getLocale, type Locale } from "~/utils/i18n";
+import { loadSiteTalks } from "~/data/adapters/talks";
+import { talksPage } from "~/config/ui";
 import Icon from "~/components/UI/atom/Icon.astro";
 
 interface Props {
@@ -15,8 +16,25 @@ interface Props {
 }
 
 const { title, locale } = Astro.props;
-const itemsJson = JSON.stringify(items);
+const isEn = getLocale(locale) === "en";
+const feed = loadSiteTalks(talksPage.dataFile);
+const formatDay = (iso: string) => {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(isEn ? "en-US" : "zh-CN", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    }).format(date);
+};
 const talksUrl = locale === defaultLocale ? "/talks/" : "/en/talks/";
+const items = feed.items.map((item) => ({
+    datetime: item.time,
+    display: formatDay(item.time) || item.time,
+    url: item.url ?? talksUrl,
+    content: item.text || item.time,
+}));
+const itemsJson = JSON.stringify(items);
 /** M6-2：首条随笔在构建期就渲染出来 —— 卡片不再依赖 ticker 脚本才有内容
  *  （无 JS / 脚本未到位时是空白卡），轮换仍由下面的模块脚本接管并整体替换。 */
 const firstTalk = items[0];

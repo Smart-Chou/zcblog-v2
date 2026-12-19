@@ -32,6 +32,19 @@ test("Talk 轮播在间隔后切换内容", async ({ page }) => {
     }
 });
 
+test("首页随笔使用 adapter 后的日期与去标签正文", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const first = page.locator(".talk-list .item").first();
+    const dt = first.locator(".datetime");
+    await expect(dt).toBeVisible();
+    await expect(dt).not.toHaveText(/前$/);
+    await expect(dt).toHaveText(/2026/);
+    await expect(dt).toHaveAttribute("title", /^2026-06-21T/);
+    const linkText = ((await first.locator("a").textContent()) ?? "").trim();
+    expect(linkText.length).toBeGreaterThan(0);
+    expect(linkText).not.toContain("#四处逛逛");
+});
+
 // ── i18n 内容验证 ──
 
 test("英文首页 section 标题为英文", async ({ page }) => {
