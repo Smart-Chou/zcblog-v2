@@ -17,11 +17,22 @@ interface PostMeta {
 }
 
 // 导入模块化工具函数
+import { existsSync } from "fs";
 import { readMetadata, findSecondDash, generateSummary, calculateStats } from "./post-meta";
 import { getGitCommitDate } from "./git-date";
 
 // 缓存对象，用于存储已处理的文章元数据
 const postMetaCache = new Map<string, PostMeta>();
+
+export function resolveArticleFilePath(
+    postId: string,
+    exists: (path: string) => boolean = existsSync,
+): string {
+    const base = `src/content/article/${postId}`;
+    if (exists(`${base}.md`)) return `${base}.md`;
+    if (exists(`${base}.mdx`)) return `${base}.mdx`;
+    return `${base}.md`;
+}
 
 /**
  * 获取文章元数据
@@ -61,7 +72,7 @@ export function getPostsWithMeta(post: Post): PostMeta {
 
     // 确定 modifiedTime，优先级：frontmatter upDate > git 提交时间 > 文件系统 mtime > 当前时间
     const frontmatterUpDate = post.data?.upDate as Date | null | undefined;
-    const filePath = `src/content/article/${postId}.md`;
+    const filePath = resolveArticleFilePath(postId);
     const gitDate = getGitCommitDate(filePath);
     const fallbackMtime = gitDate ?? new Date();
     const mtime: Date | string = frontmatterUpDate ?? gitDate ?? fallbackMtime;

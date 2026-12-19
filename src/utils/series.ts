@@ -50,6 +50,11 @@ function orderKeyOf(post: ArticleEntry): number {
     return typeof value === "number" && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
 }
 
+function compareSlug(a: string, b: string): number {
+    if (a === b) return 0;
+    return a < b ? -1 : 1;
+}
+
 /**
  * 系列内排序：seriesOrder 升序 → pubDate 升序（先写先读）→ slug 字典序。
  * 不用 `a - b`：两个缺省值的差是 `Infinity - Infinity = NaN`，`sort` 会退化成实现相关顺序。
@@ -64,7 +69,7 @@ export function sortSeriesPosts(posts: ArticleEntry[]): ArticleEntry[] {
         const timeB = b.data.pubDate.getTime();
         if (timeA !== timeB) return timeA - timeB;
 
-        return articleSlug(a).localeCompare(articleSlug(b));
+        return compareSlug(articleSlug(a), articleSlug(b));
     });
 }
 
@@ -106,9 +111,7 @@ export function collectSeries(posts: ArticleEntry[]): SeriesGroup[] {
         groups.push({ slug, name: seriesNameOf(slug), posts: sorted, latest });
     }
 
-    return groups.sort(
-        (a, b) => a.name.localeCompare(b.name, "en") || a.slug.localeCompare(b.slug),
-    );
+    return groups.sort((a, b) => a.name.localeCompare(b.name, "en") || compareSlug(a.slug, b.slug));
 }
 
 /**

@@ -9,7 +9,7 @@ const imageModules = import.meta.glob<{ default: ImageMetadata }>(
     { eager: true },
 );
 
-// 同时扫描 src/assets/ 根目录的图片（如 logo.svg）
+// 同时扫描 src/assets/ 根目录的位图（jpg/jpeg/webp/png/gif；svg 不在 glob 内，logo.svg 由组件直接 import）
 const rootImageModules = import.meta.glob<{ default: ImageMetadata }>(
     "/src/assets/*.{jpg,jpeg,webp,png,gif}",
     { eager: true },

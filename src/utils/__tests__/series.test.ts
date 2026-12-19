@@ -99,6 +99,14 @@ describe("sortSeriesPosts", () => {
         sortSeriesPosts(posts);
         expect(posts.map((entry) => entry.id)).toEqual(["b", "a"]);
     });
+
+    it("同序号同 pubDate 的 slug 兜底用码元顺序，不依赖运行环境 locale", () => {
+        const posts = [
+            post("a", { pubDate: "2026-01-02", series: "s", seriesOrder: 1 }),
+            post("B", { pubDate: "2026-01-02", series: "s", seriesOrder: 1 }),
+        ];
+        expect(sortSeriesPosts(posts).map((entry) => entry.id)).toEqual(["B", "a"]);
+    });
 });
 
 describe("collectSeries", () => {
