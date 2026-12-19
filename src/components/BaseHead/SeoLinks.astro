@@ -69,7 +69,6 @@ const hasEnRoute = (path: string): boolean => {
     const clean = (path.split(/[?#]/)[0] || "/").replace(/\/{2,}/g, "/");
     if (EN_STATIC_INDEX.has(clean)) return true;
     if (/^\/albums\/[^/]+\/$/.test(clean)) return true;
-    if (clean === "/blog/") return true;
     const blogMatch = clean.match(/^\/blog\/(\d+)\/$/);
     if (blogMatch) {
         const page = Number(blogMatch[1]);

@@ -104,7 +104,7 @@ function readLocalesEnv(): string {
 /**
  * 本次构建启用的语言（路由生成、切换器、hreflang 共用这一个出处）。
  * - 未设置 → ["zh", "en"]（线上现状）
- * - `all` → 全部 6 个
+ * - `all` → 全部 10 个
  * - 逗号清单 → 清单内且在注册表里的语言；一个都不认识时退回默认集
  */
 export function enabledLocales(): Locale[] {
@@ -185,7 +185,6 @@ export function hasLocaleRoute(path: string): boolean {
     if (clean === "/" || clean === "") return true;
     if (clean === "/archives/" || clean === "/tags/" || clean === "/culture/") return true;
     if (/^\/blog\/\d+\/$/.test(clean)) return true;
-    if (clean === "/blog/") return true;
     return false;
 }
 

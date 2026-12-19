@@ -19,7 +19,7 @@ describe("getLocale", () => {
         expect(getLocale("en")).toBe("en");
     });
 
-    // M2-11a：注册表扩到 6 个语言，fr/ja/zh-TW 不再回落到 zh（M2-11b 再加 4 门）
+    // M2-11a：注册表扩到 10 个语言，fr/ja/zh-TW 不再回落到 zh（M2-11b 再加 4 门）
     it("returns the new registry locales as-is", () => {
         expect(getLocale("fr")).toBe("fr");
         expect(getLocale("ja")).toBe("ja");
@@ -90,7 +90,6 @@ describe("hasLocaleRoute", () => {
     it("accepts the five template routes", () => {
         expect(hasLocaleRoute("/")).toBe(true);
         expect(hasLocaleRoute("/blog/1/")).toBe(true);
-        expect(hasLocaleRoute("/blog/")).toBe(true);
         expect(hasLocaleRoute("/archives/")).toBe(true);
         expect(hasLocaleRoute("/tags/")).toBe(true);
         expect(hasLocaleRoute("/culture/")).toBe(true);
@@ -100,6 +99,7 @@ describe("hasLocaleRoute", () => {
         expect(hasLocaleRoute("/talks/")).toBe(false);
         expect(hasLocaleRoute("/article/foo/")).toBe(false);
         expect(hasLocaleRoute("/douban/")).toBe(false);
+        expect(hasLocaleRoute("/blog/")).toBe(false);
     });
 });
 

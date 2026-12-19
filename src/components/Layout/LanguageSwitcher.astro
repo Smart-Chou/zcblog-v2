@@ -22,7 +22,7 @@ import { collectSeriesByLang } from "~/utils/series";
  *
  * 三条判据：
  * 1. **语言清单只有一个出处**：`enabledLocales()`（= registry ∩ 本次构建开关）。
- *    默认构建仍然只有「中文 / EN」两项，`I18N_LOCALES=all` 才出现 6 项 ——
+ *    默认构建仍然只有「中文 / EN」两项，`I18N_LOCALES=all` 才出现 10 项 ——
  *    不会给没构建的语言留下死链。
  * 2. **只送人去真的存在的页**：新语言目前只有 5 个模板路由，其余路径一律回
  *    该语言首页（`hasLocaleRoute`），绝不拼出 `/ja/talks/` 这种 404。
