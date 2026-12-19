@@ -18,7 +18,10 @@ interface Props {
 
 const { item, statusLabel } = Astro.props;
 
-const stars = item.rating > 0 ? "★".repeat(item.rating) + "☆".repeat(5 - item.rating) : "";
+const rawRating = Number(item.rating);
+const rating = Number.isFinite(rawRating) ? Math.max(0, Math.min(5, Math.round(rawRating))) : 0;
+const stars = rating > 0 ? "★".repeat(rating) + "☆".repeat(5 - rating) : "";
+const tags = Array.isArray(item.tags) ? item.tags : [];
 ---
 
 <a href={item.url} target="_blank" rel="noreferrer" class="douban-card">
@@ -27,7 +30,7 @@ const stars = item.rating > 0 ? "★".repeat(item.rating) + "☆".repeat(5 - ite
             item.cover ? (
                 <img
                     src={item.cover}
-                    alt={item.title}
+                    alt=""
                     class="cover-img"
                     width={200}
                     height={300}
@@ -44,16 +47,16 @@ const stars = item.rating > 0 ? "★".repeat(item.rating) + "☆".repeat(5 - ite
         <h3 class="title">{item.title}</h3>
         {
             stars && (
-                <div class="rating" role="img" aria-label={`${item.rating} / 5`}>
+                <div class="rating" role="img" aria-label={`${rating} / 5`}>
                     <span aria-hidden="true">{stars}</span>
                 </div>
             )
         }
         {item.comment && <p class="comment">{item.comment}</p>}
         {
-            item.tags.length > 0 && (
+            tags.length > 0 && (
                 <div class="tags">
-                    {item.tags.map((tag) => (
+                    {tags.map((tag) => (
                         <span class="tag">{tag}</span>
                     ))}
                 </div>

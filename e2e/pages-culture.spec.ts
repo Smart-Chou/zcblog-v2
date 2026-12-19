@@ -1143,3 +1143,22 @@ test("豆瓣 tablist axe：serious+critical=0，aria-controls 指向真实面板
         );
     }
 });
+
+test("豆瓣卡片：封面 alt 为空、评分标签在 0-5 且星数合法", async ({ page }) => {
+    await page.goto("/douban/", { waitUntil: "load" });
+    const cards = page.locator(".douban-card");
+    expect(await cards.count()).toBeGreaterThan(0);
+    const covers = page.locator(".douban-card img.cover-img");
+    for (const img of await covers.all()) {
+        await expect(img).toHaveAttribute("alt", "");
+    }
+    const ratings = page.locator('.douban-card .rating[role="img"]');
+    const count = await ratings.count();
+    expect(count).toBeGreaterThan(0);
+    for (const rating of await ratings.all()) {
+        const label = (await rating.getAttribute("aria-label")) ?? "";
+        expect(label).toMatch(/^[0-5] \/ 5$/);
+        const stars = ((await rating.textContent()) ?? "").trim();
+        expect(stars).toMatch(/^[★☆]{5}$/);
+    }
+});
