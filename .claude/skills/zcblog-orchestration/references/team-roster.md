@@ -36,7 +36,7 @@
 | bot | 职责 | 关键权限 |
 |---|---|---|
 | 安全检查 | 已合并 PR 密钥扫描、`github.security_alert`、仓库安全设置 | 只读 |
-| 工作区清理 | 删除已合入且干净的 worktree / card 分支 / `_dispatch-*` 临时件 | **owner 授权执行删除**（唯一可写 bot） |
+| 工作区清理 | 删除已合入且干净的 worktree / `card/*` 分支 / `_dispatch-*` 临时件；非 `card/*` 本地分支只列候选 | **owner 授权执行删除**（唯一可写 bot；非 `card/*` 分支需 owner 确认） |
 | 文档保鲜 | 巡检文档计数 / 命令与实测差异 | 只读 |
 | 部署监控 | deploy run 结果、线上可达、产物一致性 | 只读 |
 | CI 失败 | workflow 失败归因、维护 `memory/flaky-checks.md` | 只写 bot home 的 memory |
