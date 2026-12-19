@@ -395,6 +395,22 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
     );
 });
 
+test("设备卡片渲染 model，无 model 的设备不输出该行", async ({ page }) => {
+    await page.goto("/devices/", { waitUntil: "load" });
+    const cards = page.locator(".device-card");
+    expect(await cards.count()).toBeGreaterThan(1);
+    expect(await page.locator(".device-card__model").count()).toBe(1);
+    await expect(
+        page.locator('.device-card[data-device-id="nuc9"] .device-card__model'),
+    ).toHaveText("NUC9 Extreme Kit · Ghost Canyon");
+    expect(await page.locator(".device-card__affiliate").count()).toBe(0);
+    await page.goto("/en/devices/", { waitUntil: "load" });
+    await expect(
+        page.locator('.device-card[data-device-id="nuc9"] .device-card__model'),
+    ).toHaveText("NUC9 Extreme Kit · Ghost Canyon");
+    expect(await page.locator(".device-card__affiliate").count()).toBe(0);
+});
+
 test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽", async ({ page }) => {
     await page.goto(GAMES.url, { waitUntil: "load" });
     const shell = page.locator(GAMES.shell);

@@ -265,6 +265,17 @@
     color: var(--color-fg-default);
 }
 
+.device-card__model {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-tight);
+    color: var(--color-fg-muted);
+}
+
+.device-card__affiliate {
+    margin: 0;
+}
+
 .device-card__links {
     display: flex;
     flex-wrap: wrap;

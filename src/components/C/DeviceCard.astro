@@ -65,6 +65,7 @@ const ratingPercent = device.rating === undefined ? 0 : (device.rating / 5) * 10
         <div class="device-card__id">
             {device.featured && featuredLabel && <p class="device-card__badge">{featuredLabel}</p>}
             <h3 class="device-card__name">{device.name}</h3>
+            {device.model && <p class="device-card__model">{device.model}</p>}
             <p class="device-card__meta">
                 <span class="device-card__category">{category}</span>
                 {
@@ -120,6 +121,22 @@ const ratingPercent = device.rating === undefined ? 0 : (device.rating / 5) * 10
     }
 
     <p class="device-card__note">{note}</p>
+
+    {
+        device.affiliateLink && device.affiliateDisclosure && (
+            <p class="device-card__affiliate">
+                <a
+                    class="device-card__link"
+                    href={device.affiliateLink}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                >
+                    {pick(device.affiliateDisclosure, locale)}
+                    <Icon name="tabler:arrow-up-right" size="xs" />
+                </a>
+            </p>
+        )
+    }
 
     {
         links.length > 0 && (
