@@ -49,6 +49,7 @@
 - 主管不确定需求时**会直接问你**，不要让它猜。
 - 问进度：主管回 `.claude/state/CURRENT.md` 的「现在到哪 + 下一步」；看任务队列读 `.claude/state/backlog.md`。
 - 紧急打断 / 变更优先级：直接说，主管先收尾当前不可逆步骤（合入、推送）再响应。
+- 清理 open 建议：主管先跑 `.claude/roles/bin/reconcile-tasks.py --json`，只关 `stale_evidence` 非空的条目（`dismiss-stale-suggestions.mjs` 默认 dry-run，`--apply` 才执行），其余列给 owner；细则见 `suggestions-cleanup.md`。
 
 ## 升级线（谁找谁）
 

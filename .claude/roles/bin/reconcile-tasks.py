@@ -24,7 +24,7 @@ BACKLOG_DONE_RE = re.compile(r"已合入|已完成|已决|已关闭|已取消|�
 MERGE_TEXT_RE = re.compile(r"已合入\s*main|已合并到\s*main|已合入\s*到\s*main|merged\s+(?:into|to)\s+main", re.I)
 CHERRY_RE = re.compile(r"cherry-pick\s+([0-9a-f]{7,40})[^\n]*?(?:→|->|=>)\s*([0-9a-f]{7,40})", re.I)
 CARD_PATH_RE = re.compile(r"cards/([A-Za-z0-9._-]+)\.md")
-SHA_RE = re.compile(r"\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b", re.I)
+SHA_RE = re.compile(r"(?<![0-9a-z-])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-z-])", re.I)
 
 
 def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -360,7 +360,7 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
             if len(parts) < 2:
                 continue
             branch, sha = parts[0], parts[1]
-            if branch == base or branch in checked_out or not branch.startswith("card/"):
+            if branch == base or branch in checked_out:
                 continue
             cherry_lines = branch_cherry(repo, base, branch)
             if is_merged(cherry_lines):
@@ -453,42 +453,68 @@ def suggestion_evidence(
     merged_worktrees: list[dict],
     stale_branches: list[dict],
     match_threshold: float,
-) -> list[str]:
-    evidence: list[str] = []
-    title = suggestion["title"]
+) -> tuple[list[str], list[str]]:
+    stale_evidence: list[str] = []
+    active_evidence: list[str] = []
+    fields = {key: str(suggestion.get(key) or "") for key in ("title", "why", "ask")}
+    title = fields["title"]
+    text = "\n".join(value for value in fields.values() if value)
+    items_by_number = {item["number"]: item for item in items if item.get("number") is not None}
+
+    if re.search(r"残留|清理.*(?:分支|worktree)|(?:分支|worktree).*清理", title, re.I):
+        if merged_worktrees or stale_branches:
+            return [], [
+                f"当前仍有 {len(merged_worktrees)} 个已合入 worktree、{len(stale_branches)} 个已合入本地分支待清理"
+            ]
+        return ["当前已无已合入的残留 worktree 或本地分支"], []
 
     match = best_closed_item_match(title, items, match_threshold)
     if match is not None:
         score, item = match
-        evidence.append(
+        stale_evidence.append(
             f"对应已关闭 item #{item['number']}（{item['status']}，{fmt_ms(item.get('updated_at'))}）：{item['title']}（标题相似度 {score:.2f}）"
         )
 
-    for match in re.finditer(r"\bPR\s*#?\s*(\d+)\b", title, re.I):
-        pr_evidence = pr_merge_evidence(repo, base, match.group(1))
-        if pr_evidence and pr_evidence not in evidence:
-            evidence.append(pr_evidence)
+    for match in re.finditer(r"\bitem\s*#?\s*(\d+)\b", text, re.I):
+        number = int(match.group(1))
+        item = items_by_number.get(number)
+        if item is None or item.get("status") not in CLOSED_STATUSES:
+            continue
+        line = (
+            f"显式引用 item #{number} 已关闭（{item['status']}，{fmt_ms(item.get('updated_at'))}）："
+            f"{item.get('title') or ''}"
+        )
+        if line not in stale_evidence:
+            stale_evidence.append(line)
 
-    for match in CARD_PATH_RE.finditer(title):
+    for match in re.finditer(r"\bPR\s*#?\s*(\d+)\b", text, re.I):
+        pr_evidence = pr_merge_evidence(repo, base, match.group(1))
+        if pr_evidence and pr_evidence not in stale_evidence:
+            stale_evidence.append(pr_evidence)
+
+    for match in CARD_PATH_RE.finditer(text):
         card_evidence = card_merge_evidence(repo, base, match.group(1))
-        if card_evidence and card_evidence not in evidence:
-            evidence.append(card_evidence)
-    for slug_match in re.finditer(r"\b([a-z][a-z0-9]+(?:-[a-z0-9]+){2,})\b", title):
+        if card_evidence and card_evidence not in stale_evidence:
+            stale_evidence.append(card_evidence)
+    for slug_match in re.finditer(r"\b([a-z][a-z0-9]+(?:-[a-z0-9]+){2,})\b", text):
         slug = slug_match.group(1)
         if branch_exists(repo, f"card/{slug}"):
             card_evidence = card_merge_evidence(repo, base, slug)
-            if card_evidence and card_evidence not in evidence:
-                evidence.append(card_evidence)
+            if card_evidence and card_evidence not in stale_evidence:
+                stale_evidence.append(card_evidence)
 
-    if re.search(r"残留|清理.*(?:分支|worktree)|(?:分支|worktree).*清理", title, re.I):
-        if merged_worktrees or stale_branches:
-            evidence.append(
-                f"当前仍有 {len(merged_worktrees)} 个已合入 worktree、{len(stale_branches)} 个已合入本地 card/* 分支待清理"
-            )
-        else:
-            evidence.append("当前已无已合入的残留 worktree 或本地 card/* 分支")
+    seen_shas: set[str] = set()
+    for match in SHA_RE.finditer(text):
+        sha = match.group().lower()
+        if sha in seen_shas:
+            continue
+        seen_shas.add(sha)
+        if is_ancestor(repo, sha, base):
+            line = f"commit {sha} 已在 {base} 中（git merge-base --is-ancestor）"
+            if line not in stale_evidence:
+                stale_evidence.append(line)
 
-    return evidence
+    return stale_evidence, active_evidence
 
 
 def fail(message: str) -> None:
@@ -549,9 +575,11 @@ def build_report(args: argparse.Namespace) -> dict:
     for suggestion in suggestions:
         if suggestion["status"] == "open":
             entry = dict(suggestion)
-            entry["evidence"] = suggestion_evidence(
+            stale_evidence, active_evidence = suggestion_evidence(
                 suggestion, items, repo, args.base, merged_worktrees, stale_branches, args.item_match_threshold
             )
+            entry["stale_evidence"] = stale_evidence
+            entry["active_evidence"] = active_evidence
             open_suggestions.append(entry)
         elif suggestion["status"] == "started":
             match = best_closed_item_match(suggestion["title"], items, args.item_match_threshold)
@@ -559,6 +587,8 @@ def build_report(args: argparse.Namespace) -> dict:
                 score, item = match
                 started_closed_matches.append(
                     {
+                        "id": suggestion["id"],
+                        "bot_id": suggestion["bot_id"],
                         "bot": suggestion["bot"],
                         "title": suggestion["title"],
                         "created_at": suggestion["created_at"],
@@ -608,7 +638,8 @@ def build_report(args: argparse.Namespace) -> dict:
         "suggestion_clusters": len(suggestion_clusters),
         "duplicate_suggestions_in_clusters": sum(c["size"] for c in suggestion_clusters),
         "open_suggestions": len(open_suggestions),
-        "open_suggestions_with_evidence": sum(1 for s in open_suggestions if s["evidence"]),
+        "open_suggestions_with_stale_evidence": sum(1 for s in open_suggestions if s["stale_evidence"]),
+        "open_suggestions_with_active_evidence": sum(1 for s in open_suggestions if s["active_evidence"]),
         "started_suggestions_matching_closed_items": len(started_closed_matches),
         "items": len(items),
         "open_items": len(open_items),
@@ -699,7 +730,8 @@ def render_markdown(report: dict) -> str:
         ("重复建议簇（≥2 条）", "suggestion_clusters"),
         ("重复建议簇覆盖的建议条数", "duplicate_suggestions_in_clusters"),
         ("open 建议", "open_suggestions"),
-        ("open 建议中带过期证据", "open_suggestions_with_evidence"),
+        ("open 建议中带过期证据（stale_evidence）", "open_suggestions_with_stale_evidence"),
+        ("open 建议中带仍有效证据（active_evidence）", "open_suggestions_with_active_evidence"),
         ("与已关闭 item 重叠的 started 建议", "started_suggestions_matching_closed_items"),
         ("Orca items 总数", "items"),
         ("open items", "open_items"),
@@ -707,7 +739,7 @@ def render_markdown(report: dict) -> str:
         ("重复 items 簇", "duplicate_item_clusters"),
         ("worktree 总数（不含主仓）", "worktrees"),
         ("已合入但残留的 worktree", "merged_worktrees"),
-        ("已合入但未删的本地 card/* 分支", "stale_branches"),
+        ("已合入但未删的本地分支", "stale_branches"),
         ("backlog 队列行数", "backlog_rows"),
         ("backlog 中已完成但仍在队列的行", "backlog_completed_rows"),
         ("cards 文件数", "cards"),
@@ -731,25 +763,26 @@ def render_markdown(report: dict) -> str:
         lines.append("")
         lines.append(f"依据：{reason_text}；bot：{'、'.join(cluster['bots'])}")
         lines.append("")
-        lines.append("| bot | 状态 | 日期 | 建议 |")
-        lines.append("|---|---|---|---|")
+        lines.append("| id | bot_id | bot | 状态 | 日期 | 建议 |")
+        lines.append("|---|---|---|---|---|---|")
         for entry in cluster["entries"]:
             lines.append(
-                f"| {md_cell(entry['bot'])} | {md_cell(entry['status'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} |"
+                f"| {md_cell(entry.get('id', ''))} | {md_cell(entry.get('bot_id', ''))} | {md_cell(entry['bot'])} | {md_cell(entry['status'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} |"
             )
         lines.append("")
 
-    lines.append(f"## 2. open 建议与过期证据（{len(report['open_suggestions'])} 条）")
+    lines.append(f"## 2. open 建议与证据（{len(report['open_suggestions'])} 条）")
     lines.append("")
     if not report["open_suggestions"]:
         lines.append("无。")
     else:
-        lines.append("| bot | 日期 | 建议 | 证据 |")
-        lines.append("|---|---|---|---|")
+        lines.append("| id | bot_id | bot | 日期 | 建议 | 过期证据（stale_evidence） | 仍有效证据（active_evidence） |")
+        lines.append("|---|---|---|---|---|---|---|")
         for entry in report["open_suggestions"]:
-            evidence = "；".join(entry["evidence"]) if entry["evidence"] else "—"
+            stale_evidence = "；".join(entry["stale_evidence"]) if entry["stale_evidence"] else "—"
+            active_evidence = "；".join(entry["active_evidence"]) if entry["active_evidence"] else "—"
             lines.append(
-                f"| {md_cell(entry['bot'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} | {md_cell(evidence)} |"
+                f"| {md_cell(entry['id'])} | {md_cell(entry['bot_id'])} | {md_cell(entry['bot'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} | {md_cell(stale_evidence)} | {md_cell(active_evidence)} |"
             )
     lines.append("")
 
@@ -758,11 +791,11 @@ def render_markdown(report: dict) -> str:
     if not report["started_closed_matches"]:
         lines.append("无。")
     else:
-        lines.append("| bot | 建议 | 对应 item | 状态 | 相似度 |")
-        lines.append("|---|---|---|---|---|")
+        lines.append("| id | bot_id | bot | 建议 | 对应 item | 状态 | 相似度 |")
+        lines.append("|---|---|---|---|---|---|---|")
         for entry in report["started_closed_matches"]:
             lines.append(
-                f"| {md_cell(entry['bot'])} | {md_cell(entry['title'])} | #{entry['item_number']} {md_cell(entry['item_title'])} | {md_cell(entry['item_status'])} | {entry['score']:.2f} |"
+                f"| {md_cell(entry['id'])} | {md_cell(entry['bot_id'])} | {md_cell(entry['bot'])} | {md_cell(entry['title'])} | #{entry['item_number']} {md_cell(entry['item_title'])} | {md_cell(entry['item_status'])} | {entry['score']:.2f} |"
             )
     lines.append("")
 
@@ -809,7 +842,7 @@ def render_markdown(report: dict) -> str:
             )
     lines.append("")
 
-    lines.append(f"## 6. 已合入但未删的本地 card/* 分支（{len(report['stale_branches'])} 个）")
+    lines.append(f"## 6. 已合入但未删的本地分支（{len(report['stale_branches'])} 个）")
     lines.append("")
     if not report["stale_branches"]:
         lines.append("无。")

@@ -40,6 +40,8 @@
 | `.claude/roles/souls/<bot>.md` | 同步脚本 | 各 Orca bot 的 `SOUL.md` 源文（`soul-sync.py` 生成到 `~/.orca/bots/*/SOUL.md`） |
 | `.claude/roles/bin/setup.py` | 协调者 | 读 team.json → 建 DAG（run + task） |
 | `.claude/roles/bin/start.py` | 协调者 | 启动指定角色的 ready worker |
+| `.claude/roles/bin/reconcile-tasks.py` | 协调者 | 只读任务对账（`stale_evidence` / `active_evidence`、worktree 与本地分支） |
+| `.claude/roles/bin/dismiss-stale-suggestions.mjs` | 协调者 | 关闭 `stale_evidence` 非空的 open 建议（默认 dry-run，`--apply` 才执行） |
 
 ## 硬规则（详见 playbook.md）
 

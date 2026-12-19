@@ -126,3 +126,8 @@ content-ops（独立根，内容任务单启）
 
 - reviewer 结论「可采纳」且 gate-runner 全绿、主管复跑 exit 0。
 - 向用户汇报每个 Task：结果、证据（命令输出 / 文件 / commit SHA）、未决阻断项。
+
+## 10. 运维 / 清理 open 建议
+
+- 固定模板：`.claude/roles/bin/reconcile-tasks.py --json` → 只关 `open_suggestions` 中 `stale_evidence` 非空的条目（`node .claude/roles/bin/dismiss-stale-suggestions.mjs` 默认 dry-run，`--apply` 才执行）→ 其余列给 owner。不得关闭没有过期证据的条目。
+- 运维 / 管理类请求先找既有入口，最多试两条候选路线；连续 2 轮无状态变更就停止并汇报候选方案。细则见 `.claude/skills/zcblog-orchestration/references/suggestions-cleanup.md`。

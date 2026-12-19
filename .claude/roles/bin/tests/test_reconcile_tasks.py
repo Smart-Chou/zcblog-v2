@@ -42,6 +42,7 @@ class ReconcileTasksTest(unittest.TestCase):
         (repo / "pr.txt").write_text("pr\n", encoding="utf-8")
         git(repo, "add", "pr.txt")
         git(repo, "commit", "-m", "fix: test (#47)")
+        self.pr_sha = git(repo, "rev-parse", "HEAD")
 
         git(repo, "checkout", "-b", "card/merged-card")
         (repo / "merged.txt").write_text("merged\n", encoding="utf-8")
@@ -51,6 +52,14 @@ class ReconcileTasksTest(unittest.TestCase):
         git(repo, "checkout", "main")
         git(repo, "cherry-pick", self.card_sha)
         self.main_sha = git(repo, "rev-parse", "HEAD")
+
+        git(repo, "checkout", "-b", "feature/merged-non-card")
+        (repo / "feature.txt").write_text("feature\n", encoding="utf-8")
+        git(repo, "add", "feature.txt")
+        git(repo, "commit", "-m", "feature merged")
+        feature_sha = git(repo, "rev-parse", "HEAD")
+        git(repo, "checkout", "main")
+        git(repo, "cherry-pick", feature_sha)
 
         git(repo, "checkout", "-b", "card/wt-merged")
         (repo / "wt.txt").write_text("wt\n", encoding="utf-8")
@@ -101,7 +110,29 @@ class ReconcileTasksTest(unittest.TestCase):
                 "planner-id": {
                     "suggestions": [
                         {"id": "s1", "title": "IndexNow 全量推送", "status": "open", "createdAt": now},
-                        {"id": "s6", "title": "清理残留分支", "status": "open", "createdAt": now},
+                        {
+                            "id": "s6",
+                            "title": "清理残留分支",
+                            "why": "PR #47 已合入，但本地仍有残留分支待清理。",
+                            "status": "open",
+                            "createdAt": now,
+                        },
+                        {
+                            "id": "s8",
+                            "title": "处理历史缓存",
+                            "why": f"改动已由 {self.pr_sha[:10]} 完成，确认是否需要补记录。",
+                            "ask": "确认是否还要继续处理。",
+                            "status": "open",
+                            "createdAt": now,
+                        },
+                        {
+                            "id": "s9",
+                            "title": "跟进遗留事项",
+                            "why": "巡检发现一条遗留记录。",
+                            "ask": "确认是否关闭：关联 item #2 已处理。",
+                            "status": "open",
+                            "createdAt": now,
+                        },
                     ]
                 },
                 "builder-id": {
@@ -202,14 +233,16 @@ class ReconcileTasksTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         counts = report["counts"]
-        self.assertEqual(counts["suggestions"], 7)
+        self.assertEqual(counts["suggestions"], 9)
         self.assertEqual(counts["suggestion_clusters"], 1)
-        self.assertEqual(counts["open_suggestions"], 3)
+        self.assertEqual(counts["open_suggestions"], 5)
+        self.assertEqual(counts["open_suggestions_with_stale_evidence"], 4)
+        self.assertEqual(counts["open_suggestions_with_active_evidence"], 1)
         self.assertEqual(counts["started_suggestions_matching_closed_items"], 1)
         self.assertEqual(counts["stale_open_items"], 1)
         self.assertEqual(counts["duplicate_item_clusters"], 1)
         self.assertEqual(counts["merged_worktrees"], 1)
-        self.assertEqual(counts["stale_branches"], 1)
+        self.assertEqual(counts["stale_branches"], 2)
         self.assertEqual(counts["backlog_completed_rows"], 1)
 
         cluster = report["suggestion_clusters"][0]
@@ -219,21 +252,37 @@ class ReconcileTasksTest(unittest.TestCase):
 
         open_by_title = {entry["title"]: entry for entry in report["open_suggestions"]}
         indexnow = open_by_title["IndexNow 全量推送"]
-        self.assertTrue(any("#1" in item for item in indexnow["evidence"]))
+        self.assertTrue(any("#1" in item for item in indexnow["stale_evidence"]))
+        self.assertEqual(indexnow["active_evidence"], [])
         pr47 = open_by_title["合并 PR 47 的文档改动"]
-        self.assertTrue(any("PR #47" in item for item in pr47["evidence"]))
+        self.assertTrue(any("PR #47" in item for item in pr47["stale_evidence"]))
         cleanup = open_by_title["清理残留分支"]
-        self.assertTrue(any("已合入 worktree" in item for item in cleanup["evidence"]))
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertTrue(any("已合入 worktree" in item for item in cleanup["active_evidence"]))
+        self.assertTrue(any("本地分支待清理" in item for item in cleanup["active_evidence"]))
+        sha_hit = open_by_title["处理历史缓存"]
+        self.assertTrue(any(self.pr_sha[:10] in item for item in sha_hit["stale_evidence"]))
+        self.assertEqual(sha_hit["active_evidence"], [])
+        item_hit = open_by_title["跟进遗留事项"]
+        self.assertTrue(any("显式引用 item #2 已关闭" in item for item in item_hit["stale_evidence"]))
+        self.assertEqual(item_hit["active_evidence"], [])
+        self.assertEqual(indexnow["id"], "s1")
+        self.assertEqual(indexnow["bot_id"], "planner-id")
 
         started = report["started_closed_matches"][0]
         self.assertEqual(started["item_number"], 2)
+        self.assertEqual(started["id"], "s7")
+        self.assertEqual(started["bot_id"], "content-id")
 
         stale = report["stale_open_items"][0]
         self.assertEqual(stale["number"], 3)
         self.assertTrue(any("cherry-pick" in item for item in stale["evidence"]))
 
         self.assertEqual(report["merged_worktrees"][0]["branch"], "card/wt-merged")
-        self.assertEqual(report["stale_branches"][0]["branch"], "card/merged-card")
+        self.assertEqual(
+            [entry["branch"] for entry in report["stale_branches"]],
+            ["card/merged-card", "feature/merged-non-card"],
+        )
         self.assertEqual(report["backlog_completed"][0]["number"], "1")
 
     def test_markdown_output_to_file(self):
@@ -246,7 +295,29 @@ class ReconcileTasksTest(unittest.TestCase):
         self.assertIn("## 1. 重复建议簇", text)
         self.assertIn("## 5. 已合入但残留的 worktree", text)
         self.assertIn("card/wt-merged", text)
+        self.assertIn("## 6. 已合入但未删的本地分支", text)
+        self.assertIn("feature/merged-non-card", text)
+        self.assertIn("| id | bot_id | bot |", text)
+        self.assertIn("stale_evidence", text)
+        self.assertIn("active_evidence", text)
         self.assertIn("## 7. backlog 中已完成但仍在队列的行", text)
+
+    def test_residue_cleanup_flips_to_stale_evidence_when_branches_are_gone(self):
+        git(self.repo, "worktree", "remove", "--force", str(self.worktree_path))
+        git(self.repo, "branch", "-D", "card/merged-card", "card/wt-merged", "feature/merged-non-card")
+
+        result = self._run("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        counts = report["counts"]
+        self.assertEqual(counts["merged_worktrees"], 0)
+        self.assertEqual(counts["stale_branches"], 0)
+        self.assertEqual(counts["open_suggestions_with_active_evidence"], 0)
+        self.assertEqual(counts["open_suggestions_with_stale_evidence"], 5)
+
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["active_evidence"], [])
+        self.assertTrue(any("已无已合入的残留" in item for item in cleanup["stale_evidence"]))
 
     def test_missing_look_around_fails(self):
         self.look_around.unlink()

@@ -120,10 +120,21 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - 增删角色改 `.claude/roles/team.json` + `specs/<role>.md`，再同步 `references/team-roster.md` 角色表；改 bot `SOUL.md` 只改 `.claude/roles/souls/<bot>.md`，然后 `python3 .claude/roles/bin/soul-sync.py --apply`（`--check` 查漂移）。
 - 本页与 `AGENTS.md` 冲突时以 `AGENTS.md` 为准；发现漂移先改本页。
 
+## 10. 运维 / 清理 open 建议
+
+**固定模板**（细节见 [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md)）：
+
+1. 先跑 `.claude/roles/bin/reconcile-tasks.py --json`，只读拿 `open_suggestions`。
+2. 只关 `stale_evidence` 非空的条目：先 `node .claude/roles/bin/dismiss-stale-suggestions.mjs`（默认 dry-run），确认后 `--apply`；没有过期证据的不要关，列出来给 owner。
+3. `--id <id>` 只用于 owner 明确指定的例外项；`active_evidence` 非空视为仍有效，不关。
+
+**止损规则**：运维 / 管理请求先找既有入口（`.claude/roles/bin/` → `references/` → Orca CLI / RuntimeClient），最多试两条候选路线；连续 2 轮工具调用没有状态变更就停止，汇报已核实事实、候选方案与卡点。Orca 侧没有「无进展 / 轮次上限」开关；此类对话关闭 `ultracode`、`effort` 用 `medium` / `low`（`ultracode` 留给代码开发卡），并先写死判定再动手。不修改 `/opt/stably-orca`，不做 GUI 坐标点击。
+
 ## 参考
 
 - [`references/team-roster.md`](references/team-roster.md) — 团队花名册：角色全景、对接约定、升级线、持久化载体
 - [`references/card-spec.md`](references/card-spec.md) — 卡片规格模板
 - [`references/handoff.md`](references/handoff.md) — worker 交付格式
 - [`references/state.md`](references/state.md) — `CURRENT.md` 模板与更新时机
+- [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md) — open 建议清理模板、`stale_evidence` 口径、止损规则
 - `.claude/roles/team.json` + `.claude/roles/specs/*.md` + `.claude/roles/playbook.md` + `.claude/roles/gates.md` — 团队定义真源（tracked）

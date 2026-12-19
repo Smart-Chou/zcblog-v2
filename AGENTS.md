@@ -30,6 +30,13 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - 关键结论写 `decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
 - 本文件目标 <200 行；新增内容先判断该进 `rules/`、`docs/` 还是技能，别把总纲写成手册。
 
+## 运维 / 管理请求
+
+- 清理 open 建议固定流程：先 `.claude/roles/bin/reconcile-tasks.py --json`，只关 `open_suggestions` 中 `stale_evidence` 非空的条目（`.claude/roles/bin/dismiss-stale-suggestions.mjs` 默认 dry-run，`--apply` 才执行）；没有过期证据的列给 owner，不关。细则见 `.claude/skills/zcblog-orchestration/references/suggestions-cleanup.md`。
+- 止损：先找既有入口，最多试两条候选路线；连续 2 轮没有状态变更就停止并汇报候选方案。动手前写死判定口径，不边做边扩大范围。
+- 模型档位：运维 / 管理类对话关闭 `ultracode`、`effort` 用 `medium` 或 `low`；`ultracode` / `high` 留给代码开发卡。Orca 侧没有「无进展 / 轮次上限」开关。
+- 不修改 `/opt/stably-orca`；Orca 建议的关闭走仓内 RuntimeClient 封装，不做 GUI 坐标点击。
+
 ## Required documents
 
 仓内（clone 到任何机器都有效，优先读这些）：
