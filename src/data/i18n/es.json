@@ -158,6 +158,7 @@
         "description": "Mis libros, películas y música",
         "empty": "Aún no hay datos. Ejecuta",
         "emptyHint": "para obtener los datos",
+        "snapshot": "Instantánea de datos: {{date}}",
         "tabs": {
             "book": "Libros",
             "movie": "Películas",

@@ -158,6 +158,7 @@
         "description": "Meine Bücher, Filme und Musik",
         "empty": "Noch keine Daten. Bitte zuerst ausführen",
         "emptyHint": "um Daten zu holen",
+        "snapshot": "Datenstand: {{date}}",
         "tabs": {
             "book": "Bücher",
             "movie": "Filme",

@@ -42,6 +42,12 @@ const tabs: Tab[] = [
 ].filter((tab) => tab.items.length > 0);
 
 const hasData = tabs.length > 0;
+const snapshot =
+    doubanData
+        .map((d) => (d.date ?? "").slice(0, 10))
+        .filter(Boolean)
+        .sort()
+        .at(-1) ?? "";
 ---
 
 <SectionPage
@@ -63,6 +69,11 @@ const hasData = tabs.length > 0;
             </div>
         ) : (
             <>
+                {snapshot && (
+                    <p class="douban-snapshot" data-douban-snapshot={snapshot}>
+                        {t(loc, "douban.snapshot", { date: snapshot })}
+                    </p>
+                )}
                 <div class="tab-nav">
                     <nav class="tab-buttons" role="tablist">
                         {tabs.map((tab) => (
@@ -113,6 +124,15 @@ const hasData = tabs.length > 0;
 <!-- tab 逻辑见 src/scripts/tab-nav.ts（D-0080：内联 module 在 SPA 换页时不会被执行） -->
 
 <style>
+    .douban-snapshot {
+        margin: 0 0 var(--space-4);
+        font-family: var(--font-mono);
+        font-size: var(--text-xs);
+        line-height: var(--leading-relaxed);
+        letter-spacing: var(--tracking-wide);
+        color: var(--color-fg-muted);
+    }
+
     .tab-nav {
         border-bottom: 1px solid var(--color-border);
         margin-bottom: 1.5rem;
