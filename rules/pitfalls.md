@@ -264,7 +264,9 @@
 
 **根因**：`DISPATCH_PAT`（2026-05-30 创建）只覆盖 `Smart-Chou/zcblog`，没有 `zcblog-v2` 的权限；`notify.yml` 只 dispatch 了旧仓。表面上「配置了自动通知」，实际目标仓收不到。
 
-**解法**：v2 改靠自身 `push main` 自动部署，需要时手动 `gh workflow run deploy.yml -R Smart-Chou/zcblog-v2`；`notify.yml` 里那条注释掉并写明原因，不做成「每次打印一条失败日志」的样子——失败的告警会让人失去对告警的信任。将来补到覆盖两仓的 PAT 再取消注释。（D-0175）
+**解法（2026-12-19 已修复）**：owner 新建 fine-grained PAT `DISPATCH_PAT_V2`（仅 `zcblog-v2`，Contents: Read and write），设为内容仓 `zcblog-articles` 的 secret；内容仓 `notify.yml` 恢复 zcblog-v2 的 dispatch 步骤（内容仓 commit `5a9da39`，token 用 `secrets.DISPATCH_PAT_V2`），secret 为空或 dispatch 失败时该步骤 `exit 1`（恢复后失败应可见，不再用 warning 吞掉）。实测内容仓重跑 `Notify sites` 成功，zcblog-v2 的 `repository_dispatch (articles-updated)` Deploy run 成功发布到 `zcblog-v2.pages.dev`。历史上（D-0175）v2 只能靠自身 `push main` 自动部署、文章更新后手动 `gh workflow run deploy.yml`，这条已被上述修复覆盖；现在文章仓 push 会同时 dispatch 老站与 zcblog-v2。
+
+**续期提醒**：fine-grained PAT 有过期时间，到期后 `Notify sites` 第 2 步会 `exit 1`；续期只需在 PAT 页面改过期时间，secret 值不变。若重建 token，需重新 `gh secret set DISPATCH_PAT_V2`。
 
 ### 8.2 CF API token 没有 purge 权限，HTML 边缘缓存就只能压到 300s
 
