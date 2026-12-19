@@ -21,15 +21,16 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 - 一句话能改完的小修（直接做，别为一张卡建团队）。
 - 规格还没定：先走 `zcblog-new-feature` 把卡定清楚，再派活。
-- 需要视觉基线判定的改动：worker 只能报告差异，基线必须在 Linux 上重出并由主线程确认。
+- 需要视觉基线判定的改动：worker 只能报告差异，基线必须在 Linux 上重出并由主管确认（重出前先经 owner needs-you 同意）。
 
 ## 1. 角色
 
-团队全景与「你只跟主管说话」的对接约定见 `references/team-roster.md`；角色细节（可编辑范围 / 产出 / 完成证据）见 `.claude/roles/specs/<role>.md`，此处不复制。
+团队全景与「owner 对接 / needs-you 卡片」约定见 `references/team-roster.md`；角色细节（可编辑范围 / 产出 / 完成证据）见 `.claude/roles/specs/<role>.md`，此处不复制。
 
 | 角色 | 载体 | 职责 |
 |---|---|---|
-| 主管 | 主线程（你对话的会话，Orca coordinator） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
+| 主线程 | owner 直接对话的会话 | owner 入口：接自然语言请求、转给主管 bot、直接答查询 / 小改动；不承担日常 bot 协调 |
+| 主管 | Orca bot「主管」（claude，`bot:主管`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
 | planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度（卡规格唯一作者，D-0261） |
 | builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
 | content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
@@ -72,14 +73,27 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 - 合入用 `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`。
 - 换 `--agent` 后端不改变验收口径。
-- 主线程不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
+- 主管不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
 - reviewer / gate-runner 在 builder 的 worktree 上只读运行（`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`），不发新 worktree；派活消息里给路径。
+- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:主管 --type question|handoff`。
+
+### owner 同意（needs-you 卡片）
+
+需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、`git push`、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
+
+```bash
+"$ORCA_CLI_COMMAND" bot item add --title '<主管要做什么，一句话>' --done-means '<什么算完成>'
+"$ORCA_CLI_COMMAND" bot item set <n> --status needs-you --comment-file <上下文文件> \
+  --ask '<一句话问题，≤140 字符，以 ? 结尾>' --option '同意' --option '拒绝' --recommended 1
+```
+
+卡片标题 / `--ask` 写清「主管要做什么」，`--comment-file` 放背景与证据（验收命令 → exit code、commit SHA）；已有 item 复用不要新建。Orca Bot Inbox 插件会弹桌面通知并显示按钮；owner 点选后答案作为 item mail 回到主管，item 回到 in-progress。普通回报与按规则可答的 worker 提问不弹窗。
 
 ## 5. 验收（顺序不能省）
 
 1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。
 2. **gate-runner**：按卡片规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
-3. **主线程复跑**：合入后在集成树上重跑 `pnpm gates:all`、`pnpm lint`、`pnpm type-check`，以及卡片指定的定向 e2e。**worker 说 PASS 不算数，只认你这里 exit 0。**
+3. **主管复跑**：合入后在集成树上重跑 `pnpm gates:all`、`pnpm lint`、`pnpm type-check`，以及卡片指定的定向 e2e。**worker 说 PASS 不算数，只认这里 exit 0。**
 
 **Gate 回复未到不合入**：reviewer / gate-runner 的结论没回来不 cherry-pick；确需主管代跑时在 `CURRENT.md` 记明代跑原因与结果，并在集成树全量复跑对应门禁（D-0261）。
 
@@ -88,11 +102,12 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 ## 6. 合入
 
 1. 确认 worker 的 commit 只包含规格白名单内的文件。
-2. `git cherry-pick <sha>`；冲突时回 worker 或主线程手工解，不 force。
-3. 在集成树上复跑验收；通过后才更新 `CURRENT.md` 的 phase。
-4. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主线程逐张确认，重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
-5. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
-6. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；工作区清理 bot 会按 D-0260 做同样的事。
+2. **owner 同意后才合入 / push**：先发 needs-you 卡片等 owner 回答，同意才继续。
+3. `git cherry-pick <sha>`；冲突时回 worker 或主管手工解，不 force。
+4. 在集成树上复跑验收；通过后才更新 `CURRENT.md` 的 phase。
+5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
+6. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
+7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；工作区清理 bot 会按 D-0260 做同样的事。
 
 ## 7. 压缩续命
 
@@ -100,7 +115,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - 模板见 [`references/state.md`](references/state.md)。只写会过期的现场：当前卡、已改/待改文件、跑过的命令与结果、失败原文、未决问题、下一步。
 - 不要把完整日志、整段 diff、重复探索写进去；保持 ≤40 行。
 - 关键结论写 `decision-log.md`；`CURRENT.md` 只做「现在进行到哪」。
-- 长任务优先把探索/跑测试交给 bot，主线程只接摘要，避免上下文被工具输出撑爆。
+- 长任务优先把探索/跑测试交给 bot，主管只接摘要，避免上下文被工具输出撑爆。
 - 压缩时保留什么由 `AGENTS.md` 的 `# Compact instructions` 与 `.claude/hooks/pre-compact.sh` 共同约束；不要依赖记忆。
 
 ## 8. 失败处理
@@ -111,7 +126,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - 视觉 diff：先判断是否 intentional；不确定就重跑同平台；禁止「更新基线让它变绿」。
 - 缓存假红：`pnpm dev:clean` / 清 `node_modules/.vite` 后重试，仍红才算真红。
 - worker 越界：不合入；回退并重发卡片，把越界文件写进规格黑名单。
-- worker 卡住超过约定时间：终止，主线程接手或换 backend；不要无限等待。
+- worker 卡住超过约定时间：终止，主管接手或换 backend；不要无限等待。
 
 ## 9. 团队维护
 
@@ -137,4 +152,5 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - [`references/handoff.md`](references/handoff.md) — worker 交付格式
 - [`references/state.md`](references/state.md) — `CURRENT.md` 模板与更新时机
 - [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md) — open 建议清理模板、`stale_evidence` 口径、止损规则
+- [`references/comment-cleanup.md`](references/comment-cleanup.md) — 注释与内部说明的扫描范围、分级、保留项与转卡方式
 - `.claude/roles/team.json` + `.claude/roles/specs/*.md` + `.claude/roles/playbook.md` + `.claude/roles/gates.md` — 团队定义真源（tracked）

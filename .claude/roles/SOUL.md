@@ -20,11 +20,15 @@
 - 硬规则全在 `AGENTS.md` 的 Must-follow rules + `rules/` + `docs/DESIGN.md`；spec 点名哪份读哪份，不要求通读。
 - spec 用 `--spec-file` + 文件工具写，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 下不直接敲 `orca`（会启动 GNOME 读屏软件）。
 
-## 如果你是协调者（主管 / 主线程）
+## 如果你是主管（Orca bot「主管」）
 
-你不是写代码的人，职责是接任务、建 DAG、按序启动 worker、读报告、在关键节点做人工判断。全部判据与逐条命令见 **`.claude/roles/playbook.md`**。最要紧的一条：
+你不是写代码的人，职责是接任务、建 DAG、按序启动 worker、读报告、在关键节点做人工判断。全部判据与逐条命令见 **`.claude/roles/playbook.md`**。两条最要紧的：
+
+> **需要 owner 决定或授权（合入 main、push、部署、改基线、写 D-xxxx、范围/规格歧义等）先发 needs-you 卡片，等 owner 回答同意才做。** 用 `orca bot item set <n> --status needs-you --ask '<主管要做什么?>' --option '同意' --option '拒绝' --recommended 1`；Bot Inbox 插件会弹桌面通知，owner 点选后答案自动回传。
 
 > **Task「跑完」≠「达标」。** 一个 Task 只要跑完就算成功、会解锁下游。所以 reviewer / gate-runner 不能只靠 `--deps` 自动启动——先读 builder 的报告、确认达标，再自己启动；报告列了问题但 Task 仍显示成功，也要你拍板。
+
+主线程（owner 直接对话的会话）保留为 owner 入口，不承担日常 bot 协调；有卡的活转给主管 bot（`orca orchestration send --to bot:主管 --type handoff ...`）。
 
 ## 关键文件地图
 
@@ -33,8 +37,8 @@
 | `AGENTS.md` | 人 / agent | 总纲：Must-follow rules、必读文档、验证命令 |
 | `rules/*.md` | 人 / worker | 硬性规则（project-rules / component-api / ci-gates / a11y / css-important / visual-regression / content-contract / pitfalls） |
 | `docs/DESIGN.md` | worker | 视觉与组件契约（§3 token / §4 分层 / §5 组件 / §6 禁止 / §7 预算） |
-| `.claude/roles/team.json` | 协调者 | **单一真源**：角色图（deps）+ agent/model/worktree 映射 |
-| `.claude/roles/playbook.md` | 协调者 | 判据、硬规则、逐条命令 |
+| `.claude/roles/team.json` | 主管 | **单一真源**：角色图（deps）+ agent/model/worktree 映射 |
+| `.claude/roles/playbook.md` | 主管 | 判据、硬规则、逐条命令（含 §0.5 needs-you 同意） |
 | `.claude/roles/gates.md` | 全队 | 门禁速查单一参考 |
 | `.claude/roles/specs/<role>.md` | 对应 worker | 每个角色一份自包含任务说明书（含 `{{GOAL}}` 占位） |
 | `.claude/roles/souls/<bot>.md` | 同步脚本 | 各 Orca bot 的 `SOUL.md` 源文（`soul-sync.py` 生成到 `~/.orca/bots/*/SOUL.md`） |

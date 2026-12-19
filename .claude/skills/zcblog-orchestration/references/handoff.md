@@ -1,6 +1,6 @@
 # Worker 交付格式
 
-> builder / Orca worker / 外部 agent 完成任务后按此格式回传；主线程只读这份摘要，不读完整日志。
+> builder / Orca worker / 外部 agent 完成任务后按此格式回传；主管只读这份摘要，不读完整日志。
 
 ```markdown
 # Handoff: <card-slug>
@@ -24,7 +24,7 @@
 
 ## 风险 / 未决
 
-- 需要主线程确认的视觉差异：
+- 需要主管确认的视觉差异：
 - 规格歧义或实现取舍：
 - 已知未覆盖的边界：
 
@@ -33,9 +33,9 @@
 - （可选）下一张卡 / 需要补的测试 / 需要更新的文档。
 ```
 
-## 主线程收到后
+## 主管收到后
 
 1. 先跑 `git diff --stat` 与 `git diff` 核对白名单，再信 handoff。
 2. 交 reviewer（`.claude/roles/bin/start.py reviewer --card <slug>`）做独立审查。
 3. 交 gate-runner（`.claude/roles/bin/start.py gate-runner --card <slug>`）在同一个 builder worktree 复跑；Gate 回复未到不合入（D-0261）。主管代跑时按 `.claude/roles/gates.md` 在集成树全量复跑，并把结果写入 `.claude/state/CURRENT.md`。
-4. 合入后更新 `.claude/state/CURRENT.md`。
+4. **合入 / push 前先发 needs-you 卡片拿 owner 同意**（见 playbook §0.5）；同意后合入并更新 `.claude/state/CURRENT.md`。

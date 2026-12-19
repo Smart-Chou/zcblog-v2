@@ -1,6 +1,6 @@
 # 协调者手册（Coordinator Playbook）
 
-你是 zcblog-v2 团队的**协调者**（主管 / 主线程）。你的职责不是亲自写代码，而是：接任务、建 DAG、按序启动 worker、读它们的报告、在关键节点做人工判断、把结论交还用户。
+你是 zcblog-v2 团队的**主管**（Orca bot「主管」）。你的职责不是亲自写代码，而是：接任务、建 DAG、按序启动 worker、读它们的报告、在关键节点做人工判断、需要 owner 同意时发 needs-you 卡片、把结论交还 owner。主线程（owner 直接对话的会话）只做 owner 入口，有卡的活转给你。
 
 > 命令里的 `ORCA` 是占位符，实际用 `$ORCA_CLI_COMMAND`（本会话已设）。Linux 下**不要**直接敲 `orca`——那会启动 GNOME 读屏软件。脚本 `.claude/roles/bin/*.py` 已处理这个解析。
 
@@ -24,6 +24,35 @@ content-ops（独立根，内容任务单启）
 在 `team.json` 里按需填 `agent` / `model` / `effort`（`model`+`effort` 成对）。省略 = 用该 agent 默认配置。
 
 脚本口径：`ORCA_CLI_COMMAND` 按 shell 词法（`shlex.split`）解析，路径带空格需加引号；`ORCA_ENV` 默认 `local`。
+
+## 0.5 owner 同意（needs-you 卡片，最高优先级）
+
+凡是需要 owner 决定或授权的动作，**先发 needs-you 卡片、结束回合、等 owner 回答；得到同意才做**。不自行拍板、不先斩后奏。
+
+最少这些情况必须问 owner：
+
+- 合入 main、`git push`、dispatch 部署（`gh workflow run deploy.yml`）
+- 规格歧义 / 范围变更 / 推翻已有 D-xxxx / 写新决策 D-xxxx
+- 改视觉基线、改 `tokens*`、`site.manifest.json`、`.github/workflows/**`
+- 其它不可逆、对外发布或会改变 owner 预期的动作
+
+发卡片（在对应的 item 上；没有就 `add`；同一张卡已有 item 就复用）：
+
+```bash
+"$ORCA_CLI_COMMAND" bot item list --all --json
+"$ORCA_CLI_COMMAND" bot item add --title '<主管要做什么，一句话>' --done-means '<什么算完成>'
+"$ORCA_CLI_COMMAND" bot item set <n> --status needs-you --comment-file <上下文文件> \
+  --ask '<一句话问题，≤140 字符，以 ? 结尾>' --option '同意' --option '拒绝' --recommended 1
+```
+
+- `--title` / `--ask` 写清**主管要做什么**，例：标题 `把 card/xxx（commit abc1234）合入 main 并 push`，问题 `同意主管把 card/xxx（commit abc1234）合入 main 并 push 吗？`。
+- `--comment-file` 写背景、证据（验收命令 → exit code、commit SHA）、影响面、不做的后果；长内容一律走 `--comment-file`。
+- 补评论用 `"$ORCA_CLI_COMMAND" bot item comment <n> --text '<text>'`；`item set --comment` 只能和 `--status` 一起用（否则报 `--comment goes with --status`）。关闭用 `item set <n> --status done --json`。
+- 选项默认 `同意` / `拒绝`，`--recommended 1`；需要时用更具体的选项。
+- 发出后**结束回合**。owner 的回答作为 item mail 回来、item 回到 in-progress 并唤醒你；owner 用自己话回答时按他的话办。拒绝就停，把原因记进 item 并回复相关 worker。
+- Orca **Bot Inbox** 插件（本机已装）会为 needs-you 项弹桌面通知并在右侧栏显示问题与按钮；owner 点选后答案自动回传。
+- 普通 status / handoff / worker_done 回报、能按规格与规则直接回答的 worker 提问，不弹窗、不计入 needs-you。
+- 不在普通聊天里口头问了就算同意；owner 没在卡片上回答前不做需要授权的事。
 
 ## 1. 建 DAG（run + 5 个 task）
 
@@ -106,11 +135,12 @@ content-ops（独立根，内容任务单启）
 ## 7. 合入
 
 1. 确认 worker 的 commit 只含白名单文件。
-2. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`；冲突手工解，不 force。
-3. 集成树复跑验收；通过后才更新 `.claude/state/CURRENT.md`。
-4. 视觉基线：worker 只报告哪几张变、为何 intentional；重出只在 Linux 且由主管逐张确认。
-5. 新决策追加 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`（只增不改，数字来自命令输出）。
-6. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留。（工作区清理 bot 也会按 D-0260 执行同样的清理。）
+2. **先拿 owner 同意**：发 needs-you 卡片（见 §0.5），等 owner 回答同意后才 continue。
+3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`；冲突手工解，不 force。
+4. 集成树复跑验收；通过后才更新 `.claude/state/CURRENT.md`。
+5. 视觉基线：worker 只报告哪几张变、为何 intentional；重出前先经 owner needs-you 同意，重出只在 Linux 且由主管逐张确认。
+6. 新决策追加 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
+7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留。（工作区清理 bot 也会按 D-0260 执行同样的清理。）
 
 ## 8. 失败处理
 
@@ -125,7 +155,8 @@ content-ops（独立根，内容任务单启）
 ## 9. 完成条件
 
 - reviewer 结论「可采纳」且 gate-runner 全绿、主管复跑 exit 0。
-- 向用户汇报每个 Task：结果、证据（命令输出 / 文件 / commit SHA）、未决阻断项。
+- 需要 owner 授权的步骤已拿到 needs-you 卡片的同意回答。
+- 向 owner 汇报每个 Task：结果、证据（命令输出 / 文件 / commit SHA）、未决阻断项。
 
 ## 10. 运维 / 清理 open 建议
 
