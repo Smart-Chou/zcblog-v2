@@ -228,7 +228,7 @@ jobs:
             # 为什么在 Deploy 之前：坏产物一旦推上 pages.dev 就已经是「已发布」，
             # 靠事后告警补救等于把回归交给用户发现。
             #
-            # 耗时实测（本机 86 篇产物，15 spec / 181 用例，`--retries=1`）：
+            # 耗时实测（本机 86 篇产物，15 spec / 183 用例，`--retries=1`）：
             # **3.6 分钟 / 214 秒**（2026-12-18：158 passed / 23 skipped / 0 flaky /
             # 0 failed；skipped 为既有证据截图与平台用例）。
             # 历史：2026-12-07（143 条）实测 120 passed / 23 skipped，零失败；CI run
@@ -241,7 +241,7 @@ jobs:
               run: pnpm exec playwright install --with-deps chromium
 
             - name: E2E (content-backed regression)
-              # 显式列 spec：`--project=chromium*` 会吸入 1541 个测试（含全部视觉基线，
+              # 显式列 spec：`--project=chromium*` 会吸入 1553 个测试（含全部视觉基线，
               # 那是 ci.yml visual job 的职责，且基线是 linux 专用）。
               # `PW_PREVIEW_PORT` 换端口，避免与任何残留 preview 抢 4321。
               # `pages-music` 的空态真实构建隔离到 test-results/，用 4403 端口起本地静态
