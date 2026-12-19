@@ -33,7 +33,7 @@ for (const [categoryKey, categoryInfo] of Object.entries(categoryMap)) {
     });
 }
 
-const activeTab = tabs[0]?.id || "anime";
+const activeTab = tabs.find((tab) => tab.count > 0)?.id ?? tabs[0]?.id ?? "anime";
 const hasData = tabs.some((t) => t.count > 0);
 ---
 

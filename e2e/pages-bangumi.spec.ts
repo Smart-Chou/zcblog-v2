@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
@@ -46,6 +48,16 @@ async function expectSelectedTab(page: Page, id: string) {
     await expect(tab(page, id)).toHaveAttribute("tabindex", "0");
     await expect(panel(page, id)).toBeVisible();
 }
+
+test("默认选中首个有数据的分类", async ({ page }) => {
+    const data = JSON.parse(
+        readFileSync(path.join(process.cwd(), "src/data/bangumi.json"), "utf8"),
+    );
+    const expected =
+        ["anime", "book", "music", "game", "tv"].find((k) => (data[k] ?? []).length > 0) ?? "anime";
+    await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
+    await expectSelectedTab(page, expected);
+});
 
 test("/bangumi/ tablist 为 roving tabindex，方向键循环切换", async ({ page }) => {
     await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
