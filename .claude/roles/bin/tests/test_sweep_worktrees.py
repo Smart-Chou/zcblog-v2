@@ -396,5 +396,65 @@ class SweepWorktreesTest(unittest.TestCase):
         self.assertEqual(self.calls(), [])
 
 
+    def test_dirty_merged_worktree_kept_even_when_apply(self):
+        repo = self.init_repo(self.tmp / "repo-dirty")
+        wt = self.tmp / "wt-dirty-merged"
+        self.git(repo, "worktree", "add", "-q", "-b", "card/merged", str(wt), "main")
+        (wt / "feat.txt").write_text("feat\n", encoding="utf-8")
+        self.git(wt, "add", "feat.txt")
+        self.git(wt, "commit", "-qm", "feature commit")
+        sha = self.git(wt, "rev-parse", "HEAD").stdout.strip()
+        self.git(repo, "cherry-pick", sha)
+        (wt / "untracked.txt").write_text("dirty\n", encoding="utf-8")
+        self.write_worktrees(
+            [
+                self.entry(repo, "refs/heads/main", "main", is_main=True),
+                self.entry(wt, "refs/heads/card/merged", "wt-dirty-merged"),
+            ]
+        )
+
+        result = self.run_sweep("--repo", str(repo), "--apply", "--json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        data = json.loads(result.stdout)
+        row = data["worktrees"][0]
+        self.assertEqual(row["state"], "dirty")
+        self.assertEqual(row["action"], "keep")
+        self.assertEqual(data["summary"]["removable"], 0)
+        self.assertEqual(data["summary"]["removed"], 0)
+        self.assertEqual(data["summary"]["kept"], 1)
+        self.assertTrue(wt.exists())
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_missing_path_base_and_non_card_branch_states(self):
+        repo = self.init_repo(self.tmp / "repo-states")
+        wt_base = self.tmp / "wt-base"
+        self.git(repo, "worktree", "add", "-q", "--force", str(wt_base), "main")
+        wt_feature = self.tmp / "wt-feature"
+        self.git(repo, "worktree", "add", "-q", "-b", "feature/merged", str(wt_feature), "main")
+        missing = self.tmp / "wt-missing"
+        self.write_worktrees(
+            [
+                self.entry(repo, "refs/heads/main", "main", is_main=True),
+                self.entry(wt_base, "refs/heads/main", "wt-base"),
+                self.entry(wt_feature, "refs/heads/feature/merged", "wt-feature"),
+                self.entry(missing, "refs/heads/card/missing", "wt-missing"),
+            ]
+        )
+
+        result = self.run_sweep("--repo", str(repo), "--json")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        data = json.loads(result.stdout)
+        by_display = {row["display"]: row for row in data["worktrees"]}
+        self.assertEqual(by_display["wt-base"]["state"], "base")
+        self.assertEqual(by_display["wt-base"]["action"], "keep")
+        self.assertEqual(by_display["wt-feature"]["state"], "merged")
+        self.assertEqual(by_display["wt-feature"]["action"], "would-remove")
+        self.assertEqual(by_display["wt-missing"]["state"], "missing")
+        self.assertEqual(by_display["wt-missing"]["action"], "keep")
+        self.assertEqual(data["summary"]["removable"], 1)
+        self.assertEqual(data["summary"]["kept"], 2)
+        self.assertEqual(data["summary"]["failed"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

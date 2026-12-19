@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Read-only reconciliation report for Orca bot suggestions, items, worktrees, and backlog state."""
+"""Reconciliation report for Orca bot suggestions, items, worktrees, and backlog state.
+
+Reports go to stdout by default; --out only accepts paths under the state directory.
+"""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import math
+import os
 import re
 import sqlite3
 import subprocess
@@ -17,18 +22,36 @@ ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_ITEMS_DB = Path.home() / ".config" / "orca" / "bot-items.sqlite"
 DEFAULT_LOOK_AROUND = Path.home() / ".config" / "orca" / "bot-look-around.json"
 DEFAULT_BOTS_DIR = Path.home() / ".orca" / "bots"
+RUN_TIMEOUT = float(os.environ.get("RECONCILE_TASKS_TIMEOUT", "30"))
+SQLITE_TIMEOUT = float(os.environ.get("RECONCILE_SQLITE_TIMEOUT", "1.0"))
 
 CLOSED_STATUSES = {"done", "canceled"}
 OPEN_ITEM_STATUSES = {"planned", "working", "waiting", "needs_you"}
 BACKLOG_DONE_RE = re.compile(r"已合入|已完成|已决|已关闭|已取消|已收口|已解决|\bdone\b|\bcanceled\b", re.I)
-MERGE_TEXT_RE = re.compile(r"已合入\s*main|已合并到\s*main|已合入\s*到\s*main|merged\s+(?:into|to)\s+main", re.I)
+MERGE_TEXT_RE = re.compile(
+    r"(?:已合入\s*main|已合并到\s*main|已合入\s*到\s*main|merged\s+(?:into|to)\s+main)(?![A-Za-z0-9_-])",
+    re.I,
+)
 CHERRY_RE = re.compile(r"cherry-pick\s+([0-9a-f]{7,40})[^\n]*?(?:→|->|=>)\s*([0-9a-f]{7,40})", re.I)
 CARD_PATH_RE = re.compile(r"cards/([A-Za-z0-9._-]+)\.md")
 SHA_RE = re.compile(r"(?<![0-9a-z-])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-z-])", re.I)
 
 
 def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, cwd=str(cwd) if cwd else None, text=True, capture_output=True)
+    try:
+        return subprocess.run(
+            cmd,
+            cwd=str(cwd) if cwd else None,
+            text=True,
+            capture_output=True,
+            timeout=RUN_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {RUN_TIMEOUT}s")
+    except FileNotFoundError as exc:
+        return subprocess.CompletedProcess(cmd, 127, "", str(exc))
+    except OSError as exc:
+        return subprocess.CompletedProcess(cmd, 126, "", str(exc))
 
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -36,11 +59,17 @@ def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def fmt_ms(value: object) -> str:
-    if value is None:
+    if value is None or isinstance(value, bool):
         return ""
     if isinstance(value, (int, float)):
-        return dt.datetime.fromtimestamp(value / 1000, tz=dt.timezone.utc).strftime("%Y-%m-%d")
-    return str(value)[:10]
+        if isinstance(value, float) and not math.isfinite(value):
+            return ""
+        try:
+            return dt.datetime.fromtimestamp(value / 1000, tz=dt.timezone.utc).strftime("%Y-%m-%d")
+        except (OverflowError, OSError, ValueError):
+            return ""
+    text = value if isinstance(value, str) else str(value)
+    return text[:10]
 
 
 def load_bot_names(bots_dir: Path) -> dict[str, str]:
@@ -50,11 +79,13 @@ def load_bot_names(bots_dir: Path) -> dict[str, str]:
     for path in sorted(bots_dir.glob("*/bot.json")):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
             continue
         bot_id = data.get("id")
         name = data.get("name")
-        if bot_id and name:
+        if isinstance(bot_id, str) and isinstance(name, str) and bot_id and name:
             names[bot_id] = name
     return names
 
@@ -129,7 +160,7 @@ def cluster_entries(
             if norms[i] and norms[i] == norms[j]:
                 union(i, j)
                 pair_reasons[i].add("same-title")
-            elif jaccard(tokens[i], tokens[j]) >= threshold:
+            elif tokens[i] and tokens[j] and jaccard(tokens[i], tokens[j]) >= threshold:
                 union(i, j)
                 pair_reasons[i].add("near-title")
 
@@ -175,21 +206,41 @@ def cluster_entries(
 
 def load_suggestions(path: Path, bot_names: dict[str, str]) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("look-around root must be a JSON object")
+    raw_bots = data.get("bots")
+    if raw_bots is None:
+        bots: dict = {}
+    elif isinstance(raw_bots, dict):
+        bots = raw_bots
+    else:
+        raise ValueError("look-around 'bots' must be a JSON object")
     suggestions = []
-    for bot_id, bot_data in (data.get("bots") or {}).items():
-        for raw in (bot_data or {}).get("suggestions") or []:
-            title = (raw.get("title") or "").strip()
+    for bot_id, bot_data in bots.items():
+        if not isinstance(bot_data, dict):
+            continue
+        raw_suggestions = bot_data.get("suggestions") or []
+        if not isinstance(raw_suggestions, list):
+            continue
+        for raw in raw_suggestions:
+            if not isinstance(raw, dict):
+                continue
+            raw_title = raw.get("title")
+            title = raw_title.strip() if isinstance(raw_title, str) else ""
             if not title:
                 continue
+            why = raw.get("why")
+            ask = raw.get("ask")
+            status = raw.get("status")
             suggestions.append(
                 {
                     "id": raw.get("id"),
                     "bot_id": bot_id,
                     "bot": bot_names.get(bot_id, bot_id),
                     "title": title,
-                    "why": raw.get("why") or "",
-                    "ask": raw.get("ask") or "",
-                    "status": raw.get("status") or "unknown",
+                    "why": why if isinstance(why, str) else "",
+                    "ask": ask if isinstance(ask, str) else "",
+                    "status": status if isinstance(status, str) and status else "unknown",
                     "created_at": fmt_ms(raw.get("createdAt")),
                     "resolved_at": fmt_ms(raw.get("resolvedAt")),
                 }
@@ -215,21 +266,64 @@ def event_texts(data_raw: object) -> list[str]:
 
 
 def load_items(db_path: Path, bot_names: dict[str, str]) -> list[dict]:
-    connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    uri = db_path.resolve().as_uri() + "?mode=ro"
+    connection = sqlite3.connect(uri, uri=True, timeout=SQLITE_TIMEOUT)
     connection.row_factory = sqlite3.Row
     try:
+        connection.execute("BEGIN")
+        raw_items = [dict(row) for row in connection.execute("SELECT * FROM items")]
+
+        def sort_key(item: dict) -> tuple[int, float, str]:
+            number = item.get("number")
+            if isinstance(number, bool):
+                return (2, 0, str(number))
+            if isinstance(number, (int, float)):
+                return (0, number, "")
+            if number is None:
+                return (2, 0, "")
+            return (1, 0, str(number))
+
+        raw_items.sort(key=sort_key)
+
+        def query_item_table(
+            table: str, columns: list[str], params: tuple, order_by: str | None = None
+        ) -> list[dict]:
+            def run_query(selected: list[str], order: str | None) -> list[dict]:
+                sql = f"SELECT {', '.join(selected)} FROM {table} WHERE item_uid = ?"
+                if order:
+                    sql += f" ORDER BY {order}"
+                return [dict(r) for r in connection.execute(sql, params)]
+
+            try:
+                return run_query(columns, order_by)
+            except sqlite3.OperationalError as exc:
+                message = str(exc).lower()
+                if "no such table" in message:
+                    return []
+                if "no such column" not in message:
+                    raise
+            available = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+            if "item_uid" not in available:
+                return []
+            selected = [column for column in columns if column in available]
+            if not selected:
+                return []
+            order = order_by if order_by in available else None
+            return run_query(selected, order)
+
         items = []
-        for row in connection.execute("SELECT * FROM items ORDER BY number"):
-            item = dict(row)
-            uid = item["uid"]
-            try:
-                links = [dict(r) for r in connection.execute("SELECT kind, ref FROM item_links WHERE item_uid = ?", (uid,))]
-            except sqlite3.OperationalError:
-                links = []
-            try:
-                events = [dict(r) for r in connection.execute("SELECT kind, actor, data, created_at FROM item_events WHERE item_uid = ? ORDER BY id", (uid,))]
-            except sqlite3.OperationalError:
-                events = []
+        for item in raw_items:
+            uid = item.get("uid")
+            links = []
+            events = []
+            if uid is not None:
+                links = query_item_table("item_links", ["kind", "ref"], (uid,))
+                events = query_item_table(
+                    "item_events",
+                    ["kind", "actor", "data", "created_at"],
+                    (uid,),
+                    order_by="id",
+                )
             texts = []
             if item.get("description"):
                 texts.append(str(item["description"]))
@@ -237,7 +331,8 @@ def load_items(db_path: Path, bot_names: dict[str, str]) -> list[dict]:
                 texts.append(str(item["close_note"]))
             for event in events:
                 texts.extend(event_texts(event.get("data")))
-            item["owner"] = bot_names.get(item.get("owner_bot_id") or "", item.get("owner_bot_id") or "")
+            owner_id = item.get("owner_bot_id") or ""
+            item["owner"] = bot_names.get(owner_id, owner_id)
             item["links"] = links
             item["events"] = events
             item["texts"] = texts
@@ -252,18 +347,52 @@ def load_cards(cards_dir: Path) -> list[dict]:
     if not cards_dir.is_dir():
         return cards
     for path in sorted(cards_dir.glob("*.md")):
-        title = ""
         try:
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if line.startswith("# Card:"):
-                    title = line.split(":", 1)[1].strip()
-                    break
-                if line.startswith("# ") and not title:
-                    title = line[2:].strip()
-        except OSError:
+            content = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            cards.append({"slug": path.stem, "title": path.stem})
             continue
+        title = ""
+        for line in content.splitlines():
+            if line.startswith("# Card:"):
+                value = line.split(":", 1)[1].strip()
+                if value:
+                    title = value
+                    break
+            elif line.startswith("# ") and not title:
+                title = line[2:].strip()
         cards.append({"slug": path.stem, "title": title or path.stem})
     return cards
+
+
+def split_backlog_cells(line: str) -> list[str]:
+    body = line.strip()
+    if body.startswith("|"):
+        body = body[1:]
+    if body.endswith("|") and not body.endswith("\\|"):
+        body = body[:-1]
+    cells: list[str] = []
+    chars: list[str] = []
+    escaping = False
+    for ch in body:
+        if escaping:
+            if ch == "|":
+                chars.append("|")
+            else:
+                chars.append("\\")
+                chars.append(ch)
+            escaping = False
+        elif ch == "\\":
+            escaping = True
+        elif ch == "|":
+            cells.append("".join(chars).strip())
+            chars = []
+        else:
+            chars.append(ch)
+    if escaping:
+        chars.append("\\")
+    cells.append("".join(chars).strip())
+    return cells
 
 
 def parse_backlog(path: Path) -> list[dict]:
@@ -276,7 +405,7 @@ def parse_backlog(path: Path) -> list[dict]:
         if not line.startswith("|"):
             header = None
             continue
-        cells = [c.strip() for c in line.strip("|").split("|")]
+        cells = split_backlog_cells(line)
         if header is None:
             if any("任务" in c for c in cells) and any("状态" in c for c in cells):
                 header = cells
@@ -340,17 +469,45 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
             checked_out.add(branch)
         if index == 0:
             continue
-        cherry_lines = branch_cherry(repo, base, branch) if branch and branch != base else None
-        worktrees.append(
-            {
-                "path": fields.get("worktree", ""),
-                "branch": branch,
-                "head": fields.get("HEAD", ""),
-                "merged": is_merged(cherry_lines),
-                "patches": len(cherry_lines or []),
-                "unapplied": sum(1 for line in (cherry_lines or []) if line.startswith("+")),
-            }
-        )
+        path = fields.get("worktree", "")
+        row = {
+            "path": path,
+            "branch": branch,
+            "head": fields.get("HEAD", ""),
+            "state": "",
+            "merged": False,
+            "patches": 0,
+            "unapplied": 0,
+        }
+        if "prunable" in fields:
+            row["state"] = "prunable"
+        elif not path or not Path(path).is_dir():
+            row["state"] = "missing"
+        elif not branch:
+            row["state"] = "detached"
+        elif branch == base:
+            row["state"] = "base"
+        elif "locked" in fields:
+            row["state"] = "locked"
+        else:
+            status = run(["git", "-C", path, "status", "--porcelain"])
+            if status.returncode != 0:
+                row["state"] = "status-failed"
+            elif status.stdout.strip():
+                row["state"] = "dirty"
+            else:
+                cherry_lines = branch_cherry(repo, base, branch)
+                if cherry_lines is None:
+                    row["state"] = "cherry-failed"
+                else:
+                    row["patches"] = len(cherry_lines)
+                    row["unapplied"] = sum(1 for line in cherry_lines if line.startswith("+"))
+                    if row["unapplied"]:
+                        row["state"] = "unmerged"
+                    else:
+                        row["state"] = "merged"
+                        row["merged"] = True
+        worktrees.append(row)
 
     stale_branches: list[dict] = []
     refs = git(repo, "for-each-ref", "--format=%(refname:short) %(objectname:short)", "refs/heads")
@@ -377,11 +534,33 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
     return worktrees, stale_branches
 
 
-def pr_merge_evidence(repo: Path, base: str, pr_number: str) -> str | None:
-    result = git(repo, "log", base, "--format=%h %s", "--max-count=1", f"--grep=#{pr_number}")
+def _git_log_message_match(repo: Path, base: str, needle: str, pattern: re.Pattern[str]) -> str | None:
+    result = git(
+        repo,
+        "log",
+        base,
+        "--format=%h%x09%s%x09%B%x1e",
+        "--fixed-strings",
+        f"--grep={needle}",
+    )
     if result.returncode != 0:
         return None
-    line = result.stdout.strip()
+    for record in result.stdout.split("\x1e"):
+        record = record.lstrip("\n")
+        if not record:
+            continue
+        parts = record.split("\t", 2)
+        if len(parts) < 3:
+            continue
+        short, subject, body = parts
+        if pattern.search(body):
+            return f"{short} {subject}"
+    return None
+
+
+def pr_merge_evidence(repo: Path, base: str, pr_number: str) -> str | None:
+    pattern = re.compile(rf"#{re.escape(pr_number)}(?![0-9])")
+    line = _git_log_message_match(repo, base, f"#{pr_number}", pattern)
     if not line:
         return None
     return f"PR #{pr_number} 已合入 {base}：{line}"
@@ -393,9 +572,11 @@ def card_merge_evidence(repo: Path, base: str, slug: str) -> str | None:
         cherry_lines = branch_cherry(repo, base, branch)
         if is_merged(cherry_lines):
             return f"分支 {branch} 已合入 {base}（git cherry 无 +）"
-    result = git(repo, "log", base, "--format=%h %s", "--max-count=1", f"--grep={slug}")
-    if result.returncode == 0 and result.stdout.strip():
-        return f"{base} 含匹配 {slug} 的提交：{result.stdout.strip()}"
+        return None
+    pattern = re.compile(rf"(?<![A-Za-z0-9._-]){re.escape(slug)}(?![A-Za-z0-9._-])")
+    line = _git_log_message_match(repo, base, slug, pattern)
+    if line:
+        return f"{base} 含匹配 {slug} 的提交：{line}"
     return None
 
 
@@ -429,7 +610,7 @@ def open_item_merge_evidence(item: dict, repo: Path, base: str, merged_worktrees
 
     slugs: set[str] = set()
     for link in item.get("links") or []:
-        ref = str(link.get("ref") or "")
+        ref = str(link.get("ref") or "") if isinstance(link, dict) else ""
         for match in CARD_PATH_RE.finditer(ref):
             slugs.add(match.group(1))
     for match in CARD_PATH_RE.finditer(text):
@@ -472,7 +653,7 @@ def suggestion_evidence(
     if match is not None:
         score, item = match
         stale_evidence.append(
-            f"对应已关闭 item #{item['number']}（{item['status']}，{fmt_ms(item.get('updated_at'))}）：{item['title']}（标题相似度 {score:.2f}）"
+            f"对应已关闭 item #{item.get('number')}（{item.get('status')}，{fmt_ms(item.get('updated_at'))}）：{item.get('title') or ''}（标题相似度 {score:.2f}）"
         )
 
     for match in re.finditer(r"\bitem\s*#?\s*(\d+)\b", text, re.I):
@@ -481,7 +662,7 @@ def suggestion_evidence(
         if item is None or item.get("status") not in CLOSED_STATUSES:
             continue
         line = (
-            f"显式引用 item #{number} 已关闭（{item['status']}，{fmt_ms(item.get('updated_at'))}）："
+            f"显式引用 item #{number} 已关闭（{item.get('status')}，{fmt_ms(item.get('updated_at'))}）："
             f"{item.get('title') or ''}"
         )
         if line not in stale_evidence:
@@ -529,6 +710,10 @@ def build_report(args: argparse.Namespace) -> dict:
     look_around = args.look_around.resolve()
     bots_dir = args.bots_dir.resolve()
 
+    if not (0 <= args.threshold <= 1):
+        fail(f"threshold must be between 0 and 1: {args.threshold}")
+    if not (0 <= args.item_match_threshold <= 1):
+        fail(f"item-match-threshold must be between 0 and 1: {args.item_match_threshold}")
     if git(repo, "rev-parse", "--is-inside-work-tree").returncode != 0:
         fail(f"not a git repository: {repo}")
     if git(repo, "rev-parse", "--verify", "--quiet", f"{args.base}^{{commit}}").returncode != 0:
@@ -545,8 +730,14 @@ def build_report(args: argparse.Namespace) -> dict:
         warnings.append(f"cards dir not found: {state_dir / 'cards'}")
 
     bot_names = load_bot_names(bots_dir)
-    suggestions = load_suggestions(look_around, bot_names)
-    items = load_items(items_db, bot_names)
+    try:
+        suggestions = load_suggestions(look_around, bot_names)
+    except (OSError, ValueError) as exc:
+        fail(f"invalid look-around file: {exc}")
+    try:
+        items = load_items(items_db, bot_names)
+    except sqlite3.Error as exc:
+        fail(f"items db error: {exc}")
     cards = load_cards(state_dir / "cards")
     card_slugs = [card["slug"] for card in cards]
     backlog_rows = parse_backlog(state_dir / "backlog.md")
@@ -557,8 +748,8 @@ def build_report(args: argparse.Namespace) -> dict:
     duplicate_item_clusters = cluster_entries(
         [
             {
-                "id": item["uid"],
-                "number": item["number"],
+                "id": item.get("uid"),
+                "number": item.get("number"),
                 "bot": item["owner"],
                 "title": item.get("title") or "",
                 "status": item.get("status") or "",
@@ -593,9 +784,9 @@ def build_report(args: argparse.Namespace) -> dict:
                         "title": suggestion["title"],
                         "created_at": suggestion["created_at"],
                         "score": round(score, 2),
-                        "item_number": item["number"],
-                        "item_title": item["title"],
-                        "item_status": item["status"],
+                        "item_number": item.get("number"),
+                        "item_title": item.get("title") or "",
+                        "item_status": item.get("status") or "",
                     }
                 )
 
@@ -606,9 +797,9 @@ def build_report(args: argparse.Namespace) -> dict:
         evidence = open_item_merge_evidence(item, repo, args.base, merged_worktrees)
         open_items.append(
             {
-                "number": item["number"],
+                "number": item.get("number"),
                 "bot": item["owner"],
-                "status": item["status"],
+                "status": item.get("status") or "",
                 "title": item.get("title") or "",
                 "created_at": fmt_ms(item.get("created_at")),
                 "updated_at": fmt_ms(item.get("updated_at")),
@@ -881,18 +1072,25 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--item-match-threshold", type=float, default=0.45)
     parser.add_argument("--json", action="store_true")
-    parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--out", type=Path, default=None, help="write report under state dir (default: stdout)")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv or sys.argv[1:])
+    args = parse_args(sys.argv[1:] if argv is None else argv)
     report = build_report(args)
     output = json.dumps(report, ensure_ascii=False, indent=2) if args.json else render_markdown(report)
     if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(output + "\n", encoding="utf-8")
-        print(f"wrote {args.out}")
+        out_path = args.out.expanduser().resolve()
+        state_root = Path(report["sources"]["state_dir"]).resolve()
+        if state_root not in out_path.parents:
+            fail(f"--out must be inside state dir: {state_root} (got {args.out})")
+        try:
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(output + "\n", encoding="utf-8")
+        except OSError as exc:
+            fail(f"cannot write output {out_path}: {exc}")
+        print(f"wrote {out_path}")
     else:
         print(output)
     return 0
