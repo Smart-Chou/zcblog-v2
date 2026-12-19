@@ -158,6 +158,7 @@
         "description": "読書・映画・音楽の記録",
         "empty": "データがありません。先に実行してください",
         "emptyHint": "Douban データを取得",
+        "snapshot": "データは {{date}} 時点のスナップショットです",
         "tabs": {
             "book": "書籍",
             "movie": "映画",

@@ -339,6 +339,7 @@
         "description": "My books, movies & music",
         "empty": "No data yet. Run",
         "emptyHint": "to fetch data",
+        "snapshot": "Data snapshot: {{date}}",
         "tabs": {
             "book": "Books",
             "movie": "Movies",

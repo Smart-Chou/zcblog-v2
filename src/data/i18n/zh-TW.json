@@ -158,6 +158,7 @@
         "description": "我的書影音記錄",
         "empty": "暫無數據，請先運行",
         "emptyHint": "獲取豆瓣數據",
+        "snapshot": "數據取自 {{date}} 快照",
         "tabs": {
             "book": "書籍",
             "movie": "影視",

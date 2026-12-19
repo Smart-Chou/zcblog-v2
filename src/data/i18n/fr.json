@@ -158,6 +158,7 @@
         "description": "Mes lectures, films et musiques",
         "empty": "Données indisponibles, lancez d'abord",
         "emptyHint": "Récupérer les données Douban",
+        "snapshot": "Instantané des données : {{date}}",
         "tabs": {
             "book": "Livres",
             "movie": "Films",

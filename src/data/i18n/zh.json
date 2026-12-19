@@ -296,6 +296,7 @@
         "description": "我的书影音记录",
         "empty": "暂无数据，请先运行",
         "emptyHint": "获取豆瓣数据",
+        "snapshot": "数据取自 {{date}} 快照",
         "tabs": {
             "book": "书籍",
             "movie": "影视",
