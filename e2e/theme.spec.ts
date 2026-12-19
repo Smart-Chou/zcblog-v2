@@ -99,3 +99,23 @@ test("系统主题变化只应用不落盘，且之后仍跟随系统（F-30）"
     await expect(page.locator("html")).toHaveAttribute("data-theme", chosen!);
     expect(await stored()).toBe(chosen);
 });
+
+test("主题过渡类生效，基础状态不强制禁用过渡", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    const durations = await page.evaluate(() => {
+        const root = document.documentElement;
+        const read = () => ({
+            html: getComputedStyle(root).transitionDuration,
+            body: getComputedStyle(document.body).transitionDuration,
+        });
+        const before = read();
+        root.classList.add("theme-transitions-enabled");
+        const after = read();
+        root.classList.remove("theme-transitions-enabled");
+        return { before, after };
+    });
+    expect(durations.before.html).toBe("0s");
+    expect(durations.before.body).toBe("0s");
+    expect(durations.after.html).not.toBe("0s");
+    expect(durations.after.body).not.toBe("0s");
+});

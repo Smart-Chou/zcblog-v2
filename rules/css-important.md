@@ -99,7 +99,7 @@ html .fancybox--album .f-thumbs__viewport { max-width: none !important; }
 | 在 `@media` 查询外给打印/降级用途加 | 那是把 2.1 / 2.2 的边界打破了 |
 | 连续两条同属性都带 `!important` | 后一条只是在跟自己的前一条打架 |
 
-**特别提醒**：`src/components/` 下的 `.astro` 文件里出现 `!important`，一定是设计有问题。目前 `Header.astro` 和 `BaseHead.astro` 各有 2 处，属于历史遗留，**不要照抄**。<!-- 实测 grep src/components/*.astro -->
+**特别提醒**：`src/components/` 下的 `.astro` 文件里出现 `!important`，一定是设计有问题。目前只剩 `Header.astro` 有 2 处，属于历史遗留，**不要照抄**。<!-- 实测 grep src/components/*.astro -->
 
 ## 4. 与 `var(--token)` 的关系：优先级不用来掩盖 token 问题
 
