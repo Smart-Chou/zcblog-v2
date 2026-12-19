@@ -18,14 +18,7 @@ function createGridWrapper(children: any, imgCount: any) {
         data: {
             hName: "div",
             hProperties: {
-                className: [
-                    "image-grid",
-                    "grid",
-                    "grid-cols-1",
-                    `md:grid-cols-${cols}`,
-                    "gap-4",
-                    "my-4",
-                ],
+                className: ["image-grid", `image-grid--cols-${cols}`],
             },
         },
         children,
