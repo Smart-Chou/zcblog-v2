@@ -306,3 +306,29 @@ test("douban 页不泄漏 douban.status. 字面量（空值兜底）", async ({ 
     await page.goto("/douban/");
     await expect(page.locator("body")).not.toContainText("douban.status.");
 });
+
+test.describe("英文页转发后语言一致", () => {
+    test("/en/services/ 标题与 CTA 为英文", async ({ page }) => {
+        await page.goto("/en/services/", { waitUntil: "load" });
+        expect(await page.locator("html").getAttribute("lang")).toBe("en");
+        await expectShellLocale(page, "en");
+        await expect(page.locator("h1").first()).toHaveText("Services");
+        await expect(page.locator(".contact-cta")).toHaveText("Interested? Contact me");
+    });
+
+    test("/en/radio/ 标题与描述为英文", async ({ page }) => {
+        await page.goto("/en/radio/", { waitUntil: "load" });
+        expect(await page.locator("html").getAttribute("lang")).toBe("en");
+        await expectShellLocale(page, "en");
+        await expect(page).toHaveTitle(/^Radio · Dogeared Radio/);
+        const desc = await page.locator('meta[name="description"]').getAttribute("content");
+        expect(desc ?? "").toContain("A live signal for the desk");
+    });
+
+    test("/en/friends/ 标题为 Friends", async ({ page }) => {
+        await page.goto("/en/friends/", { waitUntil: "load" });
+        expect(await page.locator("html").getAttribute("lang")).toBe("en");
+        await expectShellLocale(page, "en");
+        await expect(page.locator("h1").first()).toHaveText("Friends");
+    });
+});
