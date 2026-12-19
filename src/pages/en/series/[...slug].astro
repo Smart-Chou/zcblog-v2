@@ -13,9 +13,9 @@ import BaseLayout from "~/layouts/BaseLayout.astro";
 import SeriesHub from "~/components/Series/SeriesHub.astro";
 import SeriesPosts from "~/components/Series/SeriesPosts.astro";
 import { site } from "~/config";
-import { formatDateToYYYYMMDD } from "~/utils/date-utils";
 import { t } from "~/utils/i18n";
 import { collectSeriesByLang, type SeriesGroup } from "~/utils/series";
+import { seriesDateRange } from "~/utils/series-dates";
 
 interface IndexProps {
     kind: "index";
@@ -57,10 +57,8 @@ const title = isIndex
     : `${props.group.name} - ${t("en", "series.title")} - ${site.title}`;
 const description = isIndex ? t("en", "series.description") : props.group.posts[0].data.description;
 
-const latestPost = groups
-    .flatMap((group) => group.posts)
-    .reduce((latest, post) => (post.data.pubDate > latest.data.pubDate ? post : latest));
-const latestDate = formatDateToYYYYMMDD(latestPost.data.upDate ?? latestPost.data.pubDate);
+const posts = groups.flatMap((group) => group.posts);
+const { published, modified } = seriesDateRange(posts);
 ---
 
 <BaseLayout
@@ -70,8 +68,8 @@ const latestDate = formatDateToYYYYMMDD(latestPost.data.upDate ?? latestPost.dat
     image={`${Astro.site + site.coverImage}`}
     imageAlt={isIndex ? t("en", "series.title") : props.group.name}
     keywords={isIndex ? ["Series"] : [props.group.name]}
-    publishedTime={latestDate}
-    modifiedTime={latestDate}
+    publishedTime={published ?? undefined}
+    modifiedTime={modified ?? undefined}
     noZhAlternate={!props.hasZh}
 >
     {

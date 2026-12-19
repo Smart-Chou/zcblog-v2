@@ -17,9 +17,9 @@ import BaseLayout from "~/layouts/BaseLayout.astro";
 import SeriesHub from "~/components/Series/SeriesHub.astro";
 import SeriesPosts from "~/components/Series/SeriesPosts.astro";
 import { site } from "~/config";
-import { formatDateToYYYYMMDD } from "~/utils/date-utils";
 import { getLocale, t } from "~/utils/i18n";
 import { collectSeriesByLang, type SeriesGroup } from "~/utils/series";
+import { seriesDateRange } from "~/utils/series-dates";
 
 interface IndexProps {
     kind: "index";
@@ -67,11 +67,8 @@ const description = isIndex
     ? t(locale, "series.description")
     : props.group.posts[0].data.description;
 
-// 页面时间戳取系列内最新一篇（索引页取全部系列里最新的那篇）
-const latestPost = groups
-    .flatMap((group) => group.posts)
-    .reduce((latest, post) => (post.data.pubDate > latest.data.pubDate ? post : latest));
-const latestDate = formatDateToYYYYMMDD(latestPost.data.upDate ?? latestPost.data.pubDate);
+const posts = groups.flatMap((group) => group.posts);
+const { published, modified } = seriesDateRange(posts);
 ---
 
 <BaseLayout
@@ -81,8 +78,8 @@ const latestDate = formatDateToYYYYMMDD(latestPost.data.upDate ?? latestPost.dat
     image={`${Astro.site + site.coverImage}`}
     imageAlt={isIndex ? t(locale, "series.title") : props.group.name}
     keywords={isIndex ? ["Series"] : [props.group.name]}
-    publishedTime={latestDate}
-    modifiedTime={latestDate}
+    publishedTime={published ?? undefined}
+    modifiedTime={modified ?? undefined}
     noEnAlternate={!props.hasEn}
 >
     {
