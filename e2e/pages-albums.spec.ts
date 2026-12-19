@@ -128,6 +128,11 @@ test("route 200 album detail（zh + en）", async ({ page }) => {
     }
 });
 
+test("不存在的相册返回 404，详情页不依赖运行期重定向", async ({ request }) => {
+    const res = await request.get("/albums/not-a-real-album/");
+    expect(res.status()).toBe(404);
+});
+
 test("最新一卷：数据顺序第一本、3 张拼图、整本链接", async ({ page }) => {
     await openPage(page, ALBUMS.url, "light");
     const spotlight = page.locator("[data-albums-spotlight]");

@@ -28,29 +28,25 @@ import {
     albumSpec,
     formatUpdated,
     normalizeCollection,
+    type Album,
 } from "~/types/entities";
 import { getPicImageUrl } from "~/utils";
 import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
-/**
- * 无入参：语言来自 URL、数据来自实体契约。
- * 显式声明成「空 props」是为了让 `/en/albums/[album]` 能直接渲染本页组件 ——
- * 不声明时 Astro 把页面 props 推成 `never`，复用方连 `<Page />` 都过不了类型检查。
- */
-type Props = Record<string, never>;
-
 export function getStaticPaths() {
     const feed = normalizeCollection(albums, albumsMeta, albumSpec);
-    return feed.items.map((album) => ({ params: { album: album.id } }));
+    return feed.items.map((album) => ({
+        params: { album: album.id },
+        props: { album },
+    }));
 }
 
-const feed = normalizeCollection(albums, albumsMeta, albumSpec);
+type Props = { album: Album };
+
+const { album } = Astro.props;
 const loc = getLocale(Astro.currentLocale || "zh");
 const isEn = loc === "en";
-
-const album = feed.items.find((item) => item.id === Astro.params.album);
-if (!album) return Astro.redirect("/albums/");
 
 const name = album.name[isEn ? "en" : "zh"];
 const place = albumPlaceLabel(album.place, isEn ? "en" : "zh");
