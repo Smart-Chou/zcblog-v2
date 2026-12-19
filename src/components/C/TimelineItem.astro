@@ -83,19 +83,21 @@ const linksLabel = locale === "en" ? "Links" : "链接";
                         </ul>
                     )}
                     {links.length > 0 && (
-                        <p class="timeline-item__links" aria-label={linksLabel}>
+                        <ul class="timeline-item__links" aria-label={linksLabel}>
                             {links.map((link) => (
-                                <a
-                                    class="timeline-item__link"
-                                    href={link.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    {link.label}
-                                    <Icon name="tabler:arrow-up-right" size="xs" />
-                                </a>
+                                <li class="timeline-item__link-item">
+                                    <a
+                                        class="timeline-item__link"
+                                        href={link.href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {link.label}
+                                        <Icon name="tabler:arrow-up-right" size="xs" />
+                                    </a>
+                                </li>
                             ))}
-                        </p>
+                        </ul>
                     )}
                 </footer>
             )

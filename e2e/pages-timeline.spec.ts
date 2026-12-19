@@ -427,6 +427,15 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
 
 /* ───────────────────────── 11. 证据截图 ───────────────────────── */
 
+test("链接列表使用 ul/li 语义（构建产物断言）", () => {
+    const html = readFileSync(path.join(process.cwd(), "dist/timeline/index.html"), "utf8");
+    expect(html).not.toMatch(/<p[^>]*class="[^"]*timeline-item__links/);
+    if (html.includes("timeline-item__link")) {
+        expect(html).toMatch(/<ul[^>]*class="[^"]*timeline-item__links/);
+        expect(html).toMatch(/<li[^>]*class="[^"]*timeline-item__link-item/);
+    }
+});
+
 test("证据截图：timeline light/dark 1440 + light 390", async ({ page }) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
     const shots = [
