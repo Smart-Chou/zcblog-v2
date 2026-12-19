@@ -368,7 +368,7 @@ export default defineConfig({
                     return false;
                 }
                 // 排除跳转中转页
-                if (page === `${SITE_URL}/redirect/` || page === `${SITE_URL}/en/redirect/`) {
+                if (page === `${SITE_URL}/redirect/`) {
                     return false;
                 }
                 // 英文文章页（/en/article/）：仅当文章确实为 lang: en 时才会生成该路由，

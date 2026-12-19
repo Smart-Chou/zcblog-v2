@@ -332,3 +332,13 @@ test.describe("redirect · 证据截图", () => {
         });
     }
 });
+
+test("sitemap 不列 /redirect/，/en/redirect/ 无路由", async ({ request }) => {
+    const sm = await request.get("/sitemap-0.xml");
+    expect(sm.status()).toBe(200);
+    const xml = await sm.text();
+    expect(xml).not.toContain("/redirect/");
+    expect(xml).not.toContain("/en/redirect/");
+    const en = await request.get("/en/redirect/");
+    expect(en.status()).toBe(404);
+});

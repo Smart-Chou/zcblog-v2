@@ -28,10 +28,9 @@ import "~/styles/redirect.css";
 import "~/styles/pages/overlays.css";
 
 const loc: Locale = getLocale(Astro.currentLocale || "zh");
-const isEn = loc === "en";
 
-const home = isEn ? "/en/" : "/";
-const archives = isEn ? "/en/archives/" : "/archives/";
+const home = "/";
+const archives = "/archives/";
 
 const domainsJson = JSON.stringify(site.domains);
 
@@ -45,26 +44,21 @@ const scriptTexts = JSON.stringify({
     sorry: t(loc, "redirect.sorry"),
     continueButton: t(loc, "redirect.continueButton"),
     // 本卡新增的界面串（i18n 数据文件不在 3 文件边界内，文案就近放在页面里）
-    copied: isEn ? "Copied" : "已复制",
-    copyFailed: isEn ? "Copy failed — select the address manually" : "复制失败，请手动选中地址复制",
-    countdownChip: isEn ? "{{count}}s" : "{{count}}s",
-    verdictPending: isEn ? "PENDING" : "待解析",
-    verdictVerified: isEn ? "VERIFIED" : "已验证",
-    verdictBlocked: isEn ? "BLOCKED" : "黑名单",
-    verdictUnknown: isEn ? "UNVERIFIED" : "未验证",
-    verdictFailed: isEn ? "UNRESOLVED" : "解析失败",
-    errorTitle: isEn ? "This redirect can’t be resolved" : "这个跳转地址无法解析",
-    errorLede: isEn
-        ? "The link carried no readable target, so there is nothing to inspect or forward. Nothing was sent to any third party."
-        : "链接里没有可解析的目标地址，因此既无可校验的对象，也没有任何内容被送往第三方。",
-    dismissedTitle: isEn ? "Stayed on this site" : "已留在本站",
-    dismissedStatus: isEn ? "Redirect cancelled — countdown stopped" : "跳转已取消，倒计时已停止",
-    dismissedLede: isEn
-        ? "The redirect was cancelled and the countdown has stopped. Pick up where you left off."
-        : "跳转已取消，倒计时也已停止。你可以从下面继续浏览。",
-    noJsNote: isEn
-        ? "JavaScript is off, so the target can’t be decoded in this browser. The guard itself still works — head back and open the page you came from."
-        : "当前浏览器未启用 JavaScript，无法在本机解析目标地址。守卫页本身仍然可用——请返回上一页或首页继续浏览。",
+    copied: "已复制",
+    copyFailed: "复制失败，请手动选中地址复制",
+    countdownChip: "{{count}}s",
+    verdictPending: "待解析",
+    verdictVerified: "已验证",
+    verdictBlocked: "黑名单",
+    verdictUnknown: "未验证",
+    verdictFailed: "解析失败",
+    errorTitle: "这个跳转地址无法解析",
+    errorLede: "链接里没有可解析的目标地址，因此既无可校验的对象，也没有任何内容被送往第三方。",
+    dismissedTitle: "已留在本站",
+    dismissedStatus: "跳转已取消，倒计时已停止",
+    dismissedLede: "跳转已取消，倒计时也已停止。你可以从下面继续浏览。",
+    noJsNote:
+        "当前浏览器未启用 JavaScript，无法在本机解析目标地址。守卫页本身仍然可用——请返回上一页或首页继续浏览。",
 });
 ---
 
@@ -98,7 +92,7 @@ const scriptTexts = JSON.stringify({
                         type="button"
                         class="rg__close"
                         id="rg-close"
-                        aria-label={isEn ? "Cancel and stay on this site" : "取消跳转并留在本站"}
+                        aria-label="取消跳转并留在本站"
                     >
                         <span aria-hidden="true">
                             <DynamicIcon name="tabler:x" width="16" height="16" />
@@ -115,15 +109,13 @@ const scriptTexts = JSON.stringify({
                     <div class="rg__head-text">
                         <div class="rg__title-row">
                             <h1 class="rg__title" id="rg-title">
-                                {isEn ? `Leaving ${site.title}` : `即将离开 ${site.title}`}
+                                {`即将离开 ${site.title}`}
                             </h1>
-                            <span class="rg__badge">{isEn ? "EXTERNAL" : "外部跳转"}</span>
+                            <span class="rg__badge">外部跳转</span>
                         </div>
                         <p class="rg__lede" id="rg-lede">
                             {
-                                isEn
-                                    ? "You followed an outbound link. You are about to leave this site’s trusted static space and reach a third-party network node — mind your digital identity and credentials there."
-                                    : "您点击了一个外部超链接，即将离开本站受信任的静态空间并接入第三方网络节点。请在交互中留意数字身份与敏感资产安全。"
+                                "您点击了一个外部超链接，即将离开本站受信任的静态空间并接入第三方网络节点。请在交互中留意数字身份与敏感资产安全。"
                             }
                         </p>
                     </div>
@@ -133,25 +125,23 @@ const scriptTexts = JSON.stringify({
                     <div class="rg__inspect-head">
                         <span class="rg__label">
                             <DynamicIcon name="tabler:world" width="15" height="15" />
-                            <span>{isEn ? "Target inspection" : "目标地址解析"}</span>
+                            <span>目标地址解析</span>
                             <span class="rg__label-en">(TARGET INSPECTION)</span>
                         </span>
-                        <span class="rg__pill" id="rg-verdict">{isEn ? "PENDING" : "待解析"}</span>
+                        <span class="rg__pill" id="rg-verdict">待解析</span>
                     </div>
 
                     <div class="rg__url-row">
-                        <span class="rg__url" id="url"
-                            >{isEn ? "Resolving target address…" : "正在解析目标地址…"}</span
-                        >
+                        <span class="rg__url" id="url">正在解析目标地址…</span>
                         <button type="button" class="rg__copy" id="rg-copy">
                             <DynamicIcon name="tabler:copy" width="14" height="14" />
-                            <span>{isEn ? "Copy" : "复制"}</span>
+                            <span>复制</span>
                         </button>
                     </div>
 
                     <ul class="rg__facts">
                         <li class="rg__fact">
-                            <span class="rg__fact-key">{isEn ? "PROTOCOL" : "协议"}</span>
+                            <span class="rg__fact-key">协议</span>
                             <span class="rg__fact-val" id="rg-proto">—</span>
                         </li>
                         <li class="rg__fact">
@@ -168,29 +158,21 @@ const scriptTexts = JSON.stringify({
                 <section class="rg__notes" aria-labelledby="rg-notes-title">
                     <h2 class="rg__notes-title" id="rg-notes-title">
                         <span class="rg__notes-mark" aria-hidden="true"></span>
-                        {isEn ? "Independent roaming notice" : "独立漫游声明与风险准则"}
+                        独立漫游声明与风险准则
                     </h2>
                     <ul class="rg__notes-list">
                         <li>
                             {
-                                isEn
-                                    ? "The destination is independently operated; its content, privacy policy and terms are not ours."
-                                    : "该站点由外部团队独立托管运营，其内容、隐私政策与服务条款均独立于本站。"
+                                "该站点由外部团队独立托管运营，其内容、隐私政策与服务条款均独立于本站。"
                             }
                         </li>
                         <li>
                             {
-                                isEn
-                                    ? "Watch for phishing forms: never type your passphrase, private key, mnemonic or payment credentials on an unverified page."
-                                    : "请警惕钓鱼表单：切勿在未经核实的外部页面输入主密码、私钥、助记词或支付凭据。"
+                                "请警惕钓鱼表单：切勿在未经核实的外部页面输入主密码、私钥、助记词或支付凭据。"
                             }
                         </li>
                         <li>
-                            {
-                                isEn
-                                    ? "Found malware, a scam or a dead link behind this address? Report it and it gets removed."
-                                    : "如发现该地址存在恶意挂马、欺诈或早已失效，欢迎反馈，本站会尽快剔除。"
-                            }
+                            {"如发现该地址存在恶意挂马、欺诈或早已失效，欢迎反馈，本站会尽快剔除。"}
                         </li>
                     </ul>
                 </section>
@@ -204,7 +186,7 @@ const scriptTexts = JSON.stringify({
                         <span class="rg__stay-arrow" aria-hidden="true">
                             <DynamicIcon name="tabler:chevron-left" width="14" height="14" />
                         </span>
-                        <span>{isEn ? "Stay here (back to home)" : "留在本站（返回首页）"}</span>
+                        <span>留在本站（返回首页）</span>
                     </a>
                     <button type="button" class="rg__cta" id="jump-button" hidden>
                         <span class="rg__cta-label">{t(loc, "redirect.continueButton")}</span>
@@ -215,42 +197,26 @@ const scriptTexts = JSON.stringify({
                 <div class="rg__fallback rg__fallback--error">
                     <p class="rg__fallback-text">
                         {
-                            isEn
-                                ? "No verified destination is available. Nothing of yours was sent anywhere — pick one of these instead."
-                                : "当前没有可校验的目标地址，也没有任何内容被发送出去。可以从下面回到站内继续浏览。"
+                            "当前没有可校验的目标地址，也没有任何内容被发送出去。可以从下面回到站内继续浏览。"
                         }
                     </p>
                     <p class="rg__fallback-note">
-                        {
-                            isEn
-                                ? "If you came here from a link on this site, the link itself is broken — please report it."
-                                : "如果你是点站内链接过来的，说明该链接已经失效，欢迎反馈。"
-                        }
+                        {"如果你是点站内链接过来的，说明该链接已经失效，欢迎反馈。"}
                     </p>
                     <div class="rg__fallback-actions">
                         <a class="rg__stay rg__stay--solid" id="rg-fallback-home" href={home}>
-                            {isEn ? "Back to home" : "返回首页"}
+                            返回首页
                         </a>
-                        <a class="rg__stay" href={archives}>
-                            {isEn ? "Browse archives" : "浏览归档"}
-                        </a>
+                        <a class="rg__stay" href={archives}>{"浏览归档"}</a>
                     </div>
                 </div>
 
                 <div class="rg__fallback rg__fallback--dismissed">
                     <p class="rg__fallback-text">
-                        {
-                            isEn
-                                ? "Nothing was opened and nothing was sent. Pick up wherever you left off."
-                                : "没有打开任何外部页面，也没有任何内容被发送。你可以接着刚才的浏览继续。"
-                        }
+                        {"没有打开任何外部页面，也没有任何内容被发送。你可以接着刚才的浏览继续。"}
                     </p>
                     <p class="rg__fallback-note">
-                        {
-                            isEn
-                                ? "Changed your mind? Open the link again from the page you came from."
-                                : "改变主意了？从刚才那一页重新点这个链接即可。"
-                        }
+                        {"改变主意了？从刚才那一页重新点这个链接即可。"}
                     </p>
                     <div class="rg__fallback-actions">
                         <a
@@ -258,11 +224,9 @@ const scriptTexts = JSON.stringify({
                             id="rg-fallback-home-dismissed"
                             href={home}
                         >
-                            {isEn ? "Back to home" : "返回首页"}
+                            返回首页
                         </a>
-                        <a class="rg__stay" href={archives}>
-                            {isEn ? "Browse archives" : "浏览归档"}
-                        </a>
+                        <a class="rg__stay" href={archives}>{"浏览归档"}</a>
                     </div>
                 </div>
             </div>
@@ -277,9 +241,7 @@ const scriptTexts = JSON.stringify({
     <noscript>
         <p class="rg__noscript">
             {
-                isEn
-                    ? "JavaScript is off, so the target address can’t be decoded in this browser. Use the “Stay here” link above to keep browsing."
-                    : "当前浏览器未启用 JavaScript，无法在本机解析目标地址。请用上方「留在本站」链接继续浏览。"
+                "当前浏览器未启用 JavaScript，无法在本机解析目标地址。请用上方「留在本站」链接继续浏览。"
             }
         </p>
     </noscript>
