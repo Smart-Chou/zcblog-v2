@@ -241,7 +241,7 @@ jobs:
               run: pnpm exec playwright install --with-deps chromium
 
             - name: E2E (content-backed regression)
-              # 显式列 spec：`--project=chromium*` 会吸入 1540 个测试（含全部视觉基线，
+              # 显式列 spec：`--project=chromium*` 会吸入 1541 个测试（含全部视觉基线，
               # 那是 ci.yml visual job 的职责，且基线是 linux 专用）。
               # `PW_PREVIEW_PORT` 换端口，避免与任何残留 preview 抢 4321。
               # `pages-music` 的空态真实构建隔离到 test-results/，用 4403 端口起本地静态
