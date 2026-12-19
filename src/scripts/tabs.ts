@@ -27,6 +27,7 @@ function initTabs() {
                 for (const b of buttons) {
                     b.classList.remove("active");
                     b.setAttribute("aria-selected", "false");
+                    b.setAttribute("tabindex", b === btn ? "0" : "-1");
                 }
                 btn.classList.add("active");
                 btn.setAttribute("aria-selected", "true");

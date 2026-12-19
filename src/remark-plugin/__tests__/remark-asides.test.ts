@@ -77,4 +77,32 @@ describe("remarkAsides", () => {
     it("handles empty tree", () => {
         expect(() => plugin({ type: "root", children: [] })).not.toThrow();
     });
+
+    it("empty label (:::tip[]) keeps default title and aria-label", () => {
+        const tree: any = {
+            type: "root",
+            children: [
+                {
+                    type: "containerDirective",
+                    name: "tip",
+                    attributes: {},
+                    children: [
+                        { type: "paragraph", data: { directiveLabel: true }, children: [] },
+                        { type: "paragraph", children: [{ type: "text", value: "内容" }] },
+                    ],
+                },
+            ],
+        };
+        expect(() => plugin(tree)).not.toThrow();
+        const aside = tree.children[0];
+        expect(aside.data.hProperties.ariaLabel).toBe("提示");
+        const h5 = aside.children[0];
+        expect(h5.children.some((c: any) => c.type === "text" && c.value === "提示")).toBe(true);
+    });
+
+    it("aria-label follows custom label", () => {
+        const tree: any = treeWithChild("tip", "内容", "为什么");
+        plugin(tree);
+        expect(tree.children[0].data.hProperties.ariaLabel).toBe("为什么");
+    });
 });

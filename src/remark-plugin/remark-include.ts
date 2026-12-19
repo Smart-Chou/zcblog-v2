@@ -16,6 +16,7 @@
  * ```
  */
 import { readFileSync, existsSync } from "fs";
+import { marked } from "marked";
 import { resolve, dirname } from "path";
 import { visit } from "unist-util-visit";
 
@@ -103,6 +104,7 @@ export function remarkInclude() {
             // Insert as raw HTML to preserve formatting
             // For code files, wrap in a code block
             const ext = includePath.split(".").pop()?.toLowerCase();
+            const markdownExts = new Set(["md", "markdown", "mdx"]);
             const codeExts = new Set([
                 "ts",
                 "tsx",
@@ -149,12 +151,16 @@ export function remarkInclude() {
                     lang: ext || "",
                     value: selected,
                 };
-            } else {
+                return;
+            }
+            if (markdownExts.has(ext || "")) {
                 parent.children[index] = {
                     type: "html",
-                    value: selected,
+                    value: marked.parse(selected, { async: false }) as string,
                 };
+                return;
             }
+            parent.children[index] = { type: "html", value: selected };
         });
     };
 }

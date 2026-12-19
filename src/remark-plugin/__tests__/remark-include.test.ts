@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { remarkInclude } from "../remark-include.ts";
@@ -68,5 +69,23 @@ describe("remarkInclude", () => {
         const node = tree.children[0];
         expect(node.data?.hProperties?.class).toBe("include-error");
         expect(node.children[0].value).toContain("file not found");
+    });
+
+    it("includes .md as rendered HTML, not raw markdown text", () => {
+        const dir = mkdtempSync(join(tmpdir(), "remark-include-md-"));
+        try {
+            writeFileSync(join(dir, "snippet.md"), "# 片段标题\n\n正文 **粗体**\n", "utf-8");
+            const tree: any = includeTree("./snippet.md");
+            plugin(tree, { path: join(dir, "virtual.md") });
+            const node = tree.children[0];
+            expect(node.type).toBe("html");
+            expect(node.value).toContain("<h1");
+            expect(node.value).toContain("片段标题");
+            expect(node.value).toContain("<strong>粗体</strong>");
+            expect(node.value).not.toContain("# 片段标题");
+            expect(node.value).not.toContain("**粗体**");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

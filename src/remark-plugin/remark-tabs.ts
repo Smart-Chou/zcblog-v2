@@ -87,6 +87,92 @@ function isConsumedTabMarker(node: any) {
     return false;
 }
 
+function normalizeTabParagraph(node: any): any[] {
+    if (node.type !== "paragraph" || !Array.isArray(node.children)) return [node];
+
+    const children = node.children;
+    const hasTabDirective = children.some(
+        (child: any, i: number) =>
+            child.type === "textDirective" &&
+            i > 0 &&
+            children[i - 1].type === "text" &&
+            /(?:^|\n)@tab$/.test(children[i - 1].value),
+    );
+    const hasTabText = children.some(
+        (child: any) => child.type === "text" && /(?:^|\n)@tab:/.test(child.value),
+    );
+    if (!hasTabDirective && !hasTabText) return [node];
+
+    const merged: any[] = [];
+    for (const child of children) {
+        let piece = child;
+        if (child.type === "textDirective") {
+            const prev = merged[merged.length - 1];
+            if (prev && prev.type === "text" && /(?:^|\n)@tab$/.test(prev.value)) {
+                piece = { type: "text", value: `:${child.name}` };
+            }
+        }
+        if (
+            piece.type === "text" &&
+            merged.length > 0 &&
+            merged[merged.length - 1].type === "text"
+        ) {
+            merged[merged.length - 1] = {
+                ...merged[merged.length - 1],
+                value: merged[merged.length - 1].value + piece.value,
+            };
+        } else {
+            merged.push(piece);
+        }
+    }
+
+    const lines: any[][] = [[]];
+    for (const n of merged) {
+        if (n.type !== "text") {
+            lines[lines.length - 1].push(n);
+            continue;
+        }
+        const parts = n.value.split("\n");
+        for (let i = 0; i < parts.length; i++) {
+            if (i > 0) lines.push([]);
+            if (parts[i].length > 0) {
+                lines[lines.length - 1].push({ type: "text", value: parts[i] });
+            }
+        }
+    }
+
+    const out: any[] = [];
+    let contentLines: any[][] = [];
+    const flushContent = () => {
+        if (contentLines.length === 0) return;
+        const contentChildren: any[] = [];
+        contentLines.forEach((line, i) => {
+            if (i > 0) contentChildren.push({ type: "text", value: "\n" });
+            contentChildren.push(...line);
+        });
+        out.push({ type: "paragraph", children: contentChildren });
+        contentLines = [];
+    };
+
+    for (const line of lines) {
+        if (line.length === 0) continue;
+        const first = line[0];
+        const match = first.type === "text" ? first.value.match(/^@tab:(.+)/) : null;
+        if (match) {
+            flushContent();
+            out.push({
+                type: "paragraph",
+                children: [{ type: "text", value: `@tab:${match[1]}` }],
+            });
+            if (line.length > 1) contentLines.push(line.slice(1));
+        } else {
+            contentLines.push(line);
+        }
+    }
+    flushContent();
+    return out;
+}
+
 let tabCounter = 0;
 
 export function remarkTabs() {
@@ -94,7 +180,7 @@ export function remarkTabs() {
         visit(tree, "containerDirective", (node, index, parent) => {
             if (!parent || index === undefined || node.name !== "tabs") return;
 
-            const tabs = splitByTabs(node.children);
+            const tabs = splitByTabs(node.children.flatMap(normalizeTabParagraph));
             if (!tabs || tabs.length === 0) return;
 
             tabCounter++;
@@ -106,12 +192,14 @@ export function remarkTabs() {
                     "button",
                     {
                         class: `tabs-nav-btn${isActive ? " active" : ""}`,
+                        id: `${tabId}-tab-${i}`,
                         "data-tabs-target": tabId,
                         "data-tabs-index": String(i),
                         type: "button",
                         role: "tab",
                         "aria-selected": isActive ? "true" : "false",
                         "aria-controls": `${tabId}-panel-${i}`,
+                        tabindex: isActive ? 0 : -1,
                     },
                     [{ type: "text", value: tab.title }],
                 );
@@ -126,6 +214,7 @@ export function remarkTabs() {
                         class: `tabs-panel${isActive ? " active" : ""}`,
                         id: `${tabId}-panel-${i}`,
                         role: "tabpanel",
+                        "aria-labelledby": `${tabId}-tab-${i}`,
                         hidden: isActive ? undefined : "true",
                     },
                     filtered,
@@ -133,7 +222,11 @@ export function remarkTabs() {
             });
 
             parent.children[index] = h("div", { class: "tabs-container", "data-tabs-id": tabId }, [
-                h("div", { class: "tabs-nav", role: "tablist" }, navButtons),
+                h(
+                    "div",
+                    { class: "tabs-nav", role: "tablist", "aria-orientation": "horizontal" },
+                    navButtons,
+                ),
                 h("div", { class: "tabs-panels" }, panels),
             ]);
         });

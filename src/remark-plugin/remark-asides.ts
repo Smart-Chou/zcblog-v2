@@ -167,21 +167,28 @@ export function remarkAsides(options: any) {
 
             remove(node, (child) => {
                 if (child.data && "directiveLabel" in child.data && child.data.directiveLabel) {
+                    const first =
+                        "children" in child && Array.isArray(child.children)
+                            ? child.children[0]
+                            : undefined;
                     if (
-                        "children" in child &&
-                        Array.isArray(child.children) &&
-                        "value" in child.children[0]
+                        first &&
+                        typeof first === "object" &&
+                        "value" in first &&
+                        typeof first.value === "string"
                     ) {
-                        title = child.children[0].value;
+                        title = first.value;
                     }
                     return true;
                 }
             });
 
+            const ariaLabel =
+                typeof title === "string" && title.trim().length > 0 ? title : variant;
             const aside = h(
                 "aside",
                 {
-                    "aria-label": variant,
+                    "aria-label": ariaLabel,
                     class: `remark-aside remark-aside--${variant}`,
                 },
                 [
