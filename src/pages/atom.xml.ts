@@ -19,14 +19,18 @@ export async function GET(context: { site: URL }) {
     const formattedBlogs = formatPosts(article);
     const siteUrl = (context.site?.toString() || "").replace(/\/+$/, "");
 
+    const toDate = (value: string | Date) => (value instanceof Date ? value : new Date(value));
+    const updatedOf = (post: (typeof formattedBlogs)[number]) => {
+        const raw = (post.data.upDate as string | Date | undefined) ?? post.data.pubDate;
+        const updated = toDate(raw as string | Date);
+        const published = toDate(post.data.pubDate as string | Date);
+        return Number.isNaN(updated.getTime()) ? published : updated;
+    };
+
     const updated =
         formattedBlogs.length > 0
             ? new Date(
-                  Math.max(
-                      ...formattedBlogs.map((post) =>
-                          new Date(post.data.pubDate as string | Date).getTime(),
-                      ),
-                  ),
+                  Math.max(...formattedBlogs.map((post) => updatedOf(post).getTime())),
               ).toISOString()
             : new Date().toISOString();
 
@@ -34,6 +38,7 @@ export async function GET(context: { site: URL }) {
         .map((post) => {
             const pubDate =
                 post.data.pubDate instanceof Date ? post.data.pubDate : new Date(post.data.pubDate);
+            const updatedDate = updatedOf(post);
             const url = `${siteUrl}/article/${post.id}/`;
             const description = (post.data.description as string) || (post.data.title as string);
             return [
@@ -42,7 +47,7 @@ export async function GET(context: { site: URL }) {
                 `    <link href="${escapeXml(url)}" />`,
                 `    <id>${escapeXml(url)}</id>`,
                 `    <published>${pubDate.toISOString()}</published>`,
-                `    <updated>${pubDate.toISOString()}</updated>`,
+                `    <updated>${updatedDate.toISOString()}</updated>`,
                 `    <preview:humanDate>${pubDate.toISOString().slice(0, 10)}</preview:humanDate>`,
                 `    <summary type="text">${escapeXml(description)}</summary>`,
                 "  </entry>",
