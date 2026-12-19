@@ -62,32 +62,37 @@ test("关闭态：0 个 [data-overlay]，且不下载 pagefind / overlay 模块"
 });
 
 test("打开 → 关闭：标记归零、焦点回到触发按钮、关闭后 0 新请求", async ({ page }) => {
+    type PagefindInputElement = HTMLElement & {
+        instance?: { availableFilters?: unknown } | null;
+    };
+    const ASSET = /pagefind|overlay[\w-]*\./;
+    const requests: string[] = [];
+    page.on("request", (req) => {
+        if (ASSET.test(req.url())) requests.push(req.url());
+    });
     await page.goto("/", { waitUntil: "load" });
     await page.locator("pagefind-modal-trigger").click();
     await expect(page.locator('[data-overlay="search"]')).toHaveCount(1);
     await expect(page.locator('[data-overlay="search"]')).toHaveAttribute("role", "dialog");
+    // 等打开触发的 Pagefind 懒加载初始化落定（worker + entry/meta/wasm），否则
+    // 关闭后才发出的初始化请求会被误判为「关闭态新请求」（resource timing 条目也会晚到）
+    await page.waitForFunction(
+        () => {
+            const input = document.querySelector<PagefindInputElement>("pagefind-input");
+            return input?.instance?.availableFilters != null;
+        },
+        undefined,
+        { timeout: 15000 },
+    );
     await page.keyboard.press("Escape");
     await expect(page.locator('[data-overlay="search"]')).toHaveCount(0);
     expect(
         await page.evaluate(() => document.activeElement?.matches("pagefind-modal-trigger button")),
         "焦点回到触发按钮",
     ).toBe(true);
-    const closed = await page.evaluate(() =>
-        performance
-            .getEntriesByType("resource")
-            .map((e) => e.name)
-            .filter((n) => /pagefind|overlay[\w-]*\./.test(n)),
-    );
+    const closed = [...requests];
     await page.waitForTimeout(600);
-    expect(
-        await page.evaluate(() =>
-            performance
-                .getEntriesByType("resource")
-                .map((e) => e.name)
-                .filter((n) => /pagefind|overlay[\w-]*\./.test(n)),
-        ),
-        "关闭态 600ms 内不再拉 pagefind / overlay 资源",
-    ).toEqual(closed);
+    expect(requests, "关闭态 600ms 内不再拉 pagefind / overlay 资源").toEqual(closed);
 });
 
 test("mod+k 在模块未加载时也能打开（热身钩子）", async ({ page }) => {
