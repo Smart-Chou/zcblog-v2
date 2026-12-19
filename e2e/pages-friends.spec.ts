@@ -493,6 +493,26 @@ test.describe("copy buttons", () => {
         await expect(first).not.toHaveClass(/is-copied/, { timeout: 4000 });
         await expect(first).toHaveAttribute("aria-label", before ?? "");
     });
+
+    test("模板展示文本为占位串，且与复制内容一致", async ({ page }) => {
+        await page.goto("/friends/", { waitUntil: "load" });
+        const pre = page.locator(`${SHELL} .friends-template__code`);
+        const shown = ((await pre.textContent()) ?? "").trim();
+        expect(shown).toContain("<你的站点信息>");
+        await page.locator(`${SHELL} .friends-copy--template`).click();
+        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        expect(copied.trim()).toBe(shown);
+    });
+
+    test("英文模板展示文本使用英文占位串", async ({ page }) => {
+        await page.goto("/en/friends/", { waitUntil: "load" });
+        const pre = page.locator(`${SHELL} .friends-template__code`);
+        const shown = ((await pre.textContent()) ?? "").trim();
+        expect(shown).toContain("<your site info>");
+        await page.locator(`${SHELL} .friends-copy--template`).click();
+        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        expect(copied.trim()).toBe(shown);
+    });
 });
 
 /* ───────────────────────── 10. 空态 / 错误态（真实构建） ───────────────────────── */

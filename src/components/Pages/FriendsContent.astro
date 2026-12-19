@@ -78,7 +78,6 @@ const siteInfoFields = [
     { key: "avatarLink", label: t(loc, "friends.fieldLabels.avatarLink"), value: siteInfo.avatar },
 ];
 
-const templateText = siteInfoFields.map((field) => `${field.label}：${field.value}`).join("\n");
 const templatePlaceholder = siteInfoFields
     .map((field) => `${field.label}：${isEn ? "<your site info>" : "<你的站点信息>"}`)
     .join("\n");
@@ -307,7 +306,7 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
                                             <div class="friends-template">
                                                 <pre
                                                     class="friends-template__code"
-                                                    set:text={templateText}
+                                                    set:text={templatePlaceholder}
                                                 />
                                                 <button
                                                     class="friends-copy friends-copy--template"
