@@ -1036,3 +1036,14 @@ test("数学资源按特性加载（expressive-code 不拉 KaTeX CSS）", async 
     expect(katexCss, "声明 mathjax 的文章不应加载 KaTeX CSS").toEqual([]);
     expect(mathjax, "声明 mathjax 的文章应当加载 MathJax").toHaveLength(1);
 });
+
+test("过期警告走词典文案，不出现硬编码「过期警告：」", async () => {
+    const html = readFileSync(
+        path.join(process.cwd(), "dist/article/bitwarden/index.html"),
+        "utf8",
+    );
+    expect(html).toContain("post-stale");
+    expect(html).toContain("本页面距今已有");
+    expect(html).not.toContain("过期警告");
+    expect(html).not.toContain("article.staleWarning");
+});
