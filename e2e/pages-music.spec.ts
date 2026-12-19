@@ -384,12 +384,26 @@ test("关闭态：0 个播放器 chunk、0 个音频请求、0 个 <audio>", asy
 /* ───────────────────────── 7. 按需加载（无源条目） ───────────────────────── */
 
 test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Esc 关闭并归还焦点", async ({ page }) => {
-    const requests: Array<{ url: string; type: string }> = [];
+    // 第三方统计（gtag / umami）与 swup 同源预取（X-Requested-With: swup）都可能晚于关闭断言，
+    // 路由层拦掉第三方，关闭态只统计「同源且非 swup 预取」的请求。
+    await page.route("**/*", (route) => {
+        const { hostname } = new URL(route.request().url());
+        if (hostname === "localhost" || hostname === "127.0.0.1") return route.continue();
+        return route.abort();
+    });
+    const requests: Array<{ url: string; type: string; swup: boolean }> = [];
     page.on("request", (request) =>
-        requests.push({ url: request.url(), type: request.resourceType() }),
+        requests.push({
+            url: request.url(),
+            type: request.resourceType(),
+            swup: request.headers()["x-requested-with"] === "swup",
+        }),
     );
 
     await page.goto(MUSIC.url, { waitUntil: "load" });
+    const origin = new URL(page.url()).origin;
+    const siteRequests = () =>
+        requests.filter((entry) => entry.url.startsWith(origin) && !entry.swup);
     const firstTrack = page.locator(".music-track").first();
     const playButton = firstTrack.locator("[data-music-play]");
     await expect(playButton).toBeVisible();
@@ -434,7 +448,7 @@ test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Es
     const title = (await page.locator("[data-music-now-title]").innerText()).trim();
     expect(title.length).toBeGreaterThan(0);
 
-    const beforeClose = requests.length;
+    const beforeClose = siteRequests().length;
     await page.keyboard.press("Escape");
     await expect(page.locator(MUSIC.mount)).toHaveAttribute("data-music-player-state", "closed");
     await expect(page.locator(MUSIC.body)).toHaveCount(0);
@@ -442,7 +456,11 @@ test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Es
     // 焦点归还给「最后打开的那一条」的按钮
     await expect(secondPlayButton).toBeFocused();
     await page.waitForTimeout(400);
-    expect(requests.length, "关闭后不该再产生请求").toBe(beforeClose);
+    const added = siteRequests().slice(beforeClose);
+    expect(
+        added.map((entry) => `${entry.type} ${entry.url}`),
+        "关闭后不该再产生请求",
+    ).toEqual([]);
 
     console.log(`[lazy] chunk=1 · audio=0 · 面板状态 no-source · Esc 归还焦点`);
 });
