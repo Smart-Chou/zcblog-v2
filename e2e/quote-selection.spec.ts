@@ -171,6 +171,11 @@ for (const viewport of [
     { width: 390, height: 844, tag: "390" },
 ]) {
     test(`${viewport.tag}：选中正文 → 工具条落在选区附近且不越出视口`, async ({ page }) => {
+        // Waline 浏览量在加载约 1s 后从「—」回填为数字，390 宽下 .post-meta 换行变高，
+        // 滚动锚定触发 scroll，quote-selection 的 onViewportChange 随即收起工具条
+        // （rect 归零 → vertical 变成选区 y，或 toBeVisible 超时）。路由层屏蔽该 API，
+        // 让断言期间版面保持稳定。
+        await page.route("https://waline.marxchou.com/**", (route) => route.abort());
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto(ARTICLE, { waitUntil: "load" });
         await settle(page);
