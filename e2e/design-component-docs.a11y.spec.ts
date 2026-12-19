@@ -419,6 +419,39 @@ test.describe("design docs · 首页与教程结构", () => {
         expect(visible).toBe(22);
         await expect(page.locator("#filter-status")).toContainText("22");
     });
+
+    test("筛选隐藏卡片时计算样式为 display:none（不依赖 !important）", async ({ page }) => {
+        await page.goto("/design/", { waitUntil: "load" });
+        const guide = page.locator('.card[data-kind="guide"]').first();
+        await expect(guide).toBeVisible();
+        await page.locator('[data-filter="ui"]').click();
+        await expect(guide).toBeHidden();
+        expect(await guide.evaluate((el) => getComputedStyle(el).display)).toBe("none");
+        const hasExplicitCardHiddenRule = await page.evaluate(() => {
+            const hasRule = (rules: CSSRuleList): boolean =>
+                [...rules].some((rule) => {
+                    if (rule instanceof CSSStyleRule) {
+                        return (
+                            rule.style.display === "none" &&
+                            rule.selectorText.includes(".card") &&
+                            rule.selectorText.includes("[hidden]")
+                        );
+                    }
+                    const nested = (rule as unknown as { cssRules?: CSSRuleList }).cssRules;
+                    return nested ? hasRule(nested) : false;
+                });
+            return [...document.styleSheets].some((sheet) => {
+                try {
+                    return hasRule(sheet.cssRules);
+                } catch {
+                    return false;
+                }
+            });
+        });
+        expect(hasExplicitCardHiddenRule, "存在 .card[hidden] 显式隐藏规则").toBe(true);
+        await page.locator('[data-filter="all"]').click();
+        await expect(guide).toBeVisible();
+    });
 });
 
 test.describe("design docs · 首页与教程 axe (WCAG 2.x A/AA)", () => {

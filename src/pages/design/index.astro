@@ -454,7 +454,12 @@ const FILTERS = [
         border: 0;
     }
 
+    /* `.card` 显式 display:flex 会压过 UA 的 [hidden]，这里显式声明隐藏态，避免依赖强制覆盖。 */
     [hidden] {
-        display: none !important;
+        display: none;
+    }
+
+    .card[hidden] {
+        display: none;
     }
 </style>
