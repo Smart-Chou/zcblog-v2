@@ -32,6 +32,7 @@ content-ops（独立根，内容任务单启）
 最少这些情况必须问 owner：
 
 - 合入 main、`git push`、dispatch 部署（`gh workflow run deploy.yml`）
+- 合并 `dev` → `main` 的 PR（即发版）、向 `origin/dev` 推送
 - 规格歧义 / 范围变更 / 推翻已有 D-xxxx / 写新决策 D-xxxx
 - 改视觉基线、改 `tokens*`、`site.manifest.json`、`.github/workflows/**`
 - 其它不可逆、对外发布或会改变 owner 预期的动作
@@ -136,8 +137,8 @@ content-ops（独立根，内容任务单启）
 
 1. 确认 worker 的 commit 只含白名单文件。
 2. **先拿 owner 同意**：发 needs-you 卡片（见 §0.5），等 owner 回答同意后才 continue。
-3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`；冲突手工解，不 force。
-4. 集成树复跑验收；通过后才更新 `.claude/state/CURRENT.md`。
+3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply` 到主工作区的 `dev` 分支；冲突手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` 的 PR；`main` 只接受 PR 合入，合入后自动部署（D-0175 / D-0275）。
+4. 集成树（`dev`）复跑验收；通过后才更新 `.claude/state/CURRENT.md`。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 把 `dev` 对齐到 `main`（PR 用 merge commit，不用 squash；D-0275）。
 5. 视觉基线：worker 只报告哪几张变、为何 intentional；重出前先经 owner needs-you 同意，重出只在 Linux 且由主管逐张确认。
 6. 新决策追加 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留。（工作区清理 bot 也会按 D-0260 / D-0271 执行同样的清理。）

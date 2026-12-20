@@ -2,7 +2,7 @@
 
 ## Summary
 
-zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`）；首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev（`push main` 自动部署，D-0175）。
+zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`）；首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev（`push main` 自动部署，D-0175）。日常集成在主工作区的 `dev` 分支，经 PR 合入 `main` 才部署（D-0275）。
 技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`，D-0100），**不是** Svelte（无 `.svelte`、无框架 `client:*` 组件）。
 双仓 + 仓外治理：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理仓 `blog2.0` 在代码仓外，仓内 `docs/` 是它的可移植快照。
 指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.claude/roles/` 是执行这些入口的 Orca bot 团队（角色定义、playbook、门禁速查表 `gates.md`、`souls/` 与 `soul-sync.py`）。
@@ -21,6 +21,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - `build-and-deploy` 里的门禁失败即中断部署：该 job 的步骤不许注释、不许加 `|| true` 绕过；并行的 `e2e-series` 不挡部署，但同样不得注释步骤制造假绿；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。 <!-- D-0175 -->
 - 新增主题文件（新组件、新 sprite、新 public 资源）先 `git add` 再跑 `gates:all` —— `verify-overlay` 的 O1 只扫 `git ls-files`，未 tracked 的文件既不分类也不算违规，等你 commit 后才 `unclassified=N` 红。 <!-- D-0144 -->
 - 新决策写进 `decision-log.md`（D-xxxx，只增不改）；数字必须来自命令输出或 CI run，不接受「我本地试过」。 <!-- 12-product-charter.md §5 -->
+- 分支流向固定为 `card/*` → `dev` → PR → `main`：主工作区日常检出的分支是 `dev`，提交推 `origin/dev`（不触发任何 workflow、不部署）；发版走 `dev` → `main` 的 PR，合入后 `main` 自动部署（D-0175），再把 `dev` 对齐到 `main`（`git fetch origin && git merge --ff-only origin/main && git push origin dev`；PR 用 merge commit，不用 squash）。`main` 只接受 PR 合入，不直接推本地提交；合入 `main` 与 `git push` 仍需 owner 同意。 <!-- D-0275 -->
 
 ## 会话续命与多代理
 

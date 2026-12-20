@@ -79,7 +79,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 ### owner 同意（needs-you 卡片）
 
-需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、`git push`、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
+需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、合并 `dev` → `main` 的 PR、`git push`（含推 `origin/dev`）、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
 
 ```bash
 "$ORCA_CLI_COMMAND" bot item add --title '<主管要做什么，一句话>' --done-means '<什么算完成>'
@@ -103,8 +103,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 1. 确认 worker 的 commit 只包含规格白名单内的文件。
 2. **owner 同意后才合入 / push**：先发 needs-you 卡片等 owner 回答，同意才继续。
-3. `git cherry-pick <sha>`；冲突时回 worker 或主管手工解，不 force。
-4. 在集成树上复跑验收；通过后才更新 `CURRENT.md` 的 phase。
+3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。
+4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。
 5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
 6. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。
