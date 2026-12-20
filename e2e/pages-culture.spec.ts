@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { startStaticServer } from "./_support/static-server";
 
 /**
  * C-2 文化聚合入口 验收（M2-9）
@@ -46,8 +47,11 @@ const ORDER = ["bangumi", "douban", "music"] as const;
 const LEGACY_ROUTES = ["/bangumi/", "/douban/", "/music/"] as const;
 
 const EVIDENCE_DIR =
-    process.env.M2_9_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-9-culture");
+    process.env.M2_9_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-9-culture");
+
+/** 条件构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview 与其它隔离服务。 */
+const OMIT_OUT_DIR = path.join(ROOT, "test-results/m2-9-culture-omit");
+const OMIT_PORT = Number(process.env.M2_9_OMIT_PORT ?? 4427);
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
@@ -440,21 +444,23 @@ test("条件渲染：真实构建 PUBLIC_CULTURE_OMIT=music → 音乐入口不�
         fullPage: true,
     });
 
-    try {
-        execFileSync(astroBin, ["build"], {
-            cwd: ROOT,
-            env: { ...process.env, PUBLIC_CULTURE_OMIT: "music" },
-            stdio: "pipe",
-        });
+    rmSync(OMIT_OUT_DIR, { recursive: true, force: true });
+    execFileSync(astroBin, ["build", "--outDir", OMIT_OUT_DIR], {
+        cwd: ROOT,
+        env: { ...process.env, PUBLIC_CULTURE_OMIT: "music" },
+        stdio: "pipe",
+    });
 
+    const server = await startStaticServer(OMIT_OUT_DIR, OMIT_PORT);
+    try {
         // 产物层：卡片链接必须 0 次；导航里的 /music/ 是全局导航，不在本卡范围内
-        const html = readFileSync(path.join(ROOT, "dist/culture/index.html"), "utf8");
+        const html = readFileSync(path.join(OMIT_OUT_DIR, "culture/index.html"), "utf8");
         const cardLinks = html.match(/data-culture-link="music"/g) ?? [];
         const hrefOccurrences = html.match(/href="\/music\/"/g) ?? [];
         expect(cardLinks.length, "dist 里不该再有音乐入口卡").toBe(0);
         expect(hrefOccurrences.length, "产物里只剩全局导航那一条 /music/").toBe(1);
         console.log(
-            `[conditional] dist/culture/index.html: data-culture-link="music" 0 次；href="/music/" ${hrefOccurrences.length} 次（全局导航）`,
+            `[conditional] ${OMIT_OUT_DIR}/culture/index.html: data-culture-link="music" 0 次；href="/music/" ${hrefOccurrences.length} 次（全局导航）`,
         );
 
         // 页面层：新上下文（禁用 service worker），避免读到上一次构建的缓存
@@ -462,7 +468,9 @@ test("条件渲染：真实构建 PUBLIC_CULTURE_OMIT=music → 音乐入口不�
         const fresh = await context.newPage();
         try {
             await fresh.setViewportSize({ width: 1440, height: 900 });
-            const response = await fresh.goto(CULTURE.url, { waitUntil: "load" });
+            const response = await fresh.goto(`${server.origin}${CULTURE.url}`, {
+                waitUntil: "load",
+            });
             expect(response?.status(), "缺实体时路由也必须 200").toBe(200);
 
             await expect(fresh.locator(CULTURE.card)).toHaveCount(2);
@@ -506,8 +514,7 @@ test("条件渲染：真实构建 PUBLIC_CULTURE_OMIT=music → 音乐入口不�
             await context.close();
         }
     } finally {
-        // 恢复常规构建：后续用例与 perf / visual 门禁必须看到完整页面
-        execFileSync(astroBin, ["build"], { cwd: ROOT, env: process.env, stdio: "pipe" });
+        await server.close();
     }
 });
 
@@ -908,7 +915,7 @@ test("M8-6-2 axe 375：light/dark 下 serious+critical=0、incomplete=0（M-13�
 });
 
 test("M8-6-2 证据：1440 light/dark、390/375 light、四段起终截图", async ({ page }) => {
-    const dir = path.resolve(ROOT, "docs/_reviews/M8-6/M8-6-2");
+    const dir = process.env.M862_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-6-2-culture");
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 
     for (const shot of [

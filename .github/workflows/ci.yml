@@ -447,10 +447,10 @@ jobs:
                     exit 1
                   fi
 
-            # H-13 接线卡 3/6：相册 4 个 e2e spec 共 35 条（lightbox-album 6、
+            # H-13 接线卡 3/6：相册 4 个 e2e spec 共 37 条（lightbox-album 8、
             # pages-albums-detail-grid 7、pages-albums-grid 9、pages-albums-lightbox 13），
             # 默认构建下空态用例 1 skipped；复用同一 fixture 构建 + preview，看条数不看退出码。
-            - name: Albums e2e · 35 (34 passed / 1 skipped)
+            - name: Albums e2e · 37 (36 passed / 1 skipped)
               shell: bash
               run: |
                   set -o pipefail
@@ -458,8 +458,8 @@ jobs:
                     e2e/lightbox-album.spec.ts e2e/pages-albums-detail-grid.spec.ts \
                     e2e/pages-albums-grid.spec.ts e2e/pages-albums-lightbox.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/albums-e2e.log"
-                  if ! grep -qE "^ +34 passed" "$RUNNER_TEMP/albums-e2e.log"; then
-                    echo "::error::相册 e2e 用例数不是 34 passed（4 个 spec 共 35 条，空态 1 skipped）"
+                  if ! grep -qE "^ +36 passed" "$RUNNER_TEMP/albums-e2e.log"; then
+                    echo "::error::相册 e2e 用例数不是 36 passed（4 个 spec 共 37 条，空态 1 skipped）"
                     tail -40 "$RUNNER_TEMP/albums-e2e.log"
                     exit 1
                   fi

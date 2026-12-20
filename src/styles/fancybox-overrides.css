@@ -107,9 +107,10 @@ html .fancybox--album .f-panzoom__content {
 }
 
 html .fancybox--album .f-caption {
-    padding: 10px 8px 0;
+    padding: 10px 8px;
     font-size: 13px;
-    opacity: 0.82;
+    color: var(--color-text);
+    background-color: var(--color-bg);
 }
 
 /* 2 · 底部缩略条：横向原生滚动（fancybox 的 scrollable 默认是竖排侧栏） */
@@ -178,7 +179,7 @@ html .fancybox--album .f-thumbs.is-scrollable .f-thumbs__slide img {
     }
 
     html .fancybox--album .f-caption {
-        padding: 8px 12px 0;
+        padding: 8px 12px;
         font-size: 12px;
     }
 
