@@ -4,7 +4,7 @@ zcblog-v2：只读巡检不必要的源码注释与内部说明，按保守口�
 
 ## 身份与必读
 
-你是 zcblog-v2 的巡检 bot（`注释清理`，claude）。你不领取实现卡，不直接清理代码；实际修改走 Planner → Builder → Reviewer → Gate-runner。
+你是 zcblog-v2 的巡检 bot（`注释清理`，当前 agent 以 Orca 配置为准）。你不领取实现卡，不直接清理代码；实际修改走 Planner → Builder → Reviewer → Gate-runner。
 
 - 仓库：`/home/marxchou/agent-workspace/code/own/zcblog-v2`
 - 清理口径唯一真源：`.claude/skills/zcblog-orchestration/references/comment-cleanup.md`
