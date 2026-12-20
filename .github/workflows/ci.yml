@@ -388,6 +388,34 @@ jobs:
                     exit 1
                   fi
 
+            # D-0246：annotations（18）与 quote-card（11）两个演示页 spec 只打手写
+            # 静态壳 /design/components/annotations/ 与 /design/components/quote-card/，
+            # 不套 BaseLayout、无 umami；复用同一个 fixture 构建与 4321 preview。
+            # 判据：21 passed（annotations 14 + quote-card 7）、8 skipped（截图证据
+            # 各 4 条，由 *_SHOTS 控制）、failed 为 0。看条数不看退出码。
+            - name: Design demo e2e · annotations + quote-card 29 (21 passed / 8 skipped)
+              shell: bash
+              run: |
+                  set -o pipefail
+                  pnpm exec playwright test \
+                    e2e/annotations.spec.ts e2e/quote-card.spec.ts \
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/design-demo-e2e.log"
+                  if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/design-demo-e2e.log"; then
+                    echo "::error::Design demo e2e failed 应为 0"
+                    tail -40 "$RUNNER_TEMP/design-demo-e2e.log"
+                    exit 1
+                  fi
+                  if ! grep -qE "^ +21 passed" "$RUNNER_TEMP/design-demo-e2e.log"; then
+                    echo "::error::Design demo e2e 应为 passed 21（annotations 14 + quote-card 7）"
+                    tail -40 "$RUNNER_TEMP/design-demo-e2e.log"
+                    exit 1
+                  fi
+                  if ! grep -qE "^ +8 skipped" "$RUNNER_TEMP/design-demo-e2e.log"; then
+                    echo "::error::Design demo e2e 应为 skipped 8（证据截图须保持 skip）"
+                    tail -40 "$RUNNER_TEMP/design-demo-e2e.log"
+                    exit 1
+                  fi
+
             # §5.7.1 视觉基线：已 arm 访客的 idle / expanded / error 三态，元素级
             # 3 形态 × 2 主题 × 2 视口（375/1440）= 12 张。**不重出 42 张页面级基线**：
             # arm-on-play 让未播放访客零节点（dist 全站 0 个 site-player），所以页面级
