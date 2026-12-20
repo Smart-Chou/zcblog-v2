@@ -447,6 +447,33 @@ jobs:
                     exit 1
                   fi
 
+            # H-13 接线卡 3/6：相册 4 个 e2e spec 共 35 条（lightbox-album 6、
+            # pages-albums-detail-grid 7、pages-albums-grid 9、pages-albums-lightbox 13），
+            # 默认构建下空态用例 1 skipped；复用同一 fixture 构建 + preview，看条数不看退出码。
+            - name: Albums e2e · 35 (34 passed / 1 skipped)
+              shell: bash
+              run: |
+                  set -o pipefail
+                  pnpm exec playwright test \
+                    e2e/lightbox-album.spec.ts e2e/pages-albums-detail-grid.spec.ts \
+                    e2e/pages-albums-grid.spec.ts e2e/pages-albums-lightbox.spec.ts \
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/albums-e2e.log"
+                  if ! grep -qE "^ +34 passed" "$RUNNER_TEMP/albums-e2e.log"; then
+                    echo "::error::相册 e2e 用例数不是 34 passed（4 个 spec 共 35 条，空态 1 skipped）"
+                    tail -40 "$RUNNER_TEMP/albums-e2e.log"
+                    exit 1
+                  fi
+                  if ! grep -qE "^ +1 skipped" "$RUNNER_TEMP/albums-e2e.log"; then
+                    echo "::error::相册 e2e 空态用例应为 1 skipped（默认 ALBUMS_BUILD=full）"
+                    tail -40 "$RUNNER_TEMP/albums-e2e.log"
+                    exit 1
+                  fi
+                  if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/albums-e2e.log"; then
+                    echo "::error::相册 e2e 存在 failed 用例"
+                    tail -40 "$RUNNER_TEMP/albums-e2e.log"
+                    exit 1
+                  fi
+
     # ---- S4 门禁：构建断言 + 内容检查 + 性能预算 ----
     # 和 deploy.yml 的 Build 段保持同一套 env；这里**不部署**，只验门槛。
     gates:

@@ -35,7 +35,7 @@ const CARD = "[data-album-item]";
 const FILTER = ".gallery-filter";
 const TAG = ".filter-tag";
 
-const SCREENS = process.env.M83A_EVIDENCE_DIR ?? path.resolve(ROOT, "docs/_reviews/M8-3a/screens");
+const SCREENS = process.env.M83A_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-3a/screens");
 
 const PIXEL = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwB/wFz0q1kAAAAASUVORK5CYII=",

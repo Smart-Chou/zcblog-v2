@@ -28,7 +28,7 @@ const TOTAL = 12;
 const DIALOG = "dialog.fancybox__dialog";
 const READY = ".fancybox__container.is-ready";
 
-const SCREENS = process.env.M83C_EVIDENCE_DIR ?? path.resolve(ROOT, "docs/_reviews/M8-3c/screens");
+const SCREENS = process.env.M83C_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-3c/screens");
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
 
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#c1440e"/></svg>`;
