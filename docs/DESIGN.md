@@ -949,7 +949,7 @@ page ──▶ organism ──▶ molecule ──▶ atom ──▶ token
 | 8 | Divider | atom | 单元素 |
 | 9 | Breadcrumb | **molecule** | 组合多个 Link + 分隔符 |
 | 10 | Pagination | **molecule** | 组合多个 Link |
-| 11 | Alert | atom | 颜色/图标由 props 决定，不 import 组件 |
+| 11 | Alert | atom | 颜色/图标由 props 决定；依赖 atom `Icon`、atom `Button`（关闭按钮），属 D-0274 登记例外（见 §5.6.11 依赖行） |
 | 12 | Skeleton | atom | 单元素 + 动画 |
 | 13 | PageHero | **molecule** | 组合 Icon + 结构元素（kicker / h1 / meta） |
 | 14 | SectionHead | atom | 标题 + 可选 slot；不 import 组件（action 由页面传入） |
