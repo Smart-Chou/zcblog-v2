@@ -11,6 +11,10 @@ The patch-equivalence check is the point: worktrees merged by cherry-pick do
 not show up in `git branch --merged`, and Orca's own `merged` cleanup rule may
 keep them for the same reason.
 
+Branch deletion is narrower than worktree removal: `--delete-branches` only
+deletes local `card/*` branches. Non-`card/*` branches are always preserved
+and reported as keep candidates.
+
 Usage:
   .claude/roles/bin/sweep-worktrees.sh
   .claude/roles/bin/sweep-worktrees.sh --apply
@@ -18,7 +22,7 @@ Usage:
 
 Options:
   --apply             remove the worktrees marked `would-remove`
-  --delete-branches   also delete the local branch after removal
+  --delete-branches   also delete the local card/* branch after removal
   --base <name>       base branch (default: main)
   --repo <path>       repository root (default: this checkout)
   --only <text>       only worktrees whose display or path contains this text
@@ -96,7 +100,7 @@ def branch_checkouts(root):
     return mapping
 
 
-def inspect(entry, root, base):
+def inspect(entry, root, base, *, delete_branches=False):
     path = Path(entry["path"])
     branch_ref = entry.get("branch") or ""
     branch = branch_ref.removeprefix("refs/heads/")
@@ -106,6 +110,8 @@ def inspect(entry, root, base):
         "branch": branch,
         "state": "",
         "action": "keep",
+        "branch_action": "keep",
+        "branch_keep_reason": "",
         "branch_deleted": None,
         "branch_delete_outcome": None,
         "error": "",
@@ -147,10 +153,20 @@ def inspect(entry, root, base):
 
     row["state"] = "merged"
     row["action"] = "would-remove"
+    if branch.startswith("card/"):
+        if delete_branches:
+            row["branch_action"] = "delete"
+            row["branch_keep_reason"] = ""
+        else:
+            row["branch_keep_reason"] = "not-requested"
+    else:
+        row["branch_action"] = "keep"
+        row["branch_keep_reason"] = "non-card"
     return row
 
 
 def remove_worktree(row, root, args, orca_cmd, env):
+    delete_branch = args.delete_branches and row["branch"].startswith("card/")
     cmd = [
         *orca_cmd,
         "worktree",
@@ -161,7 +177,7 @@ def remove_worktree(row, root, args, orca_cmd, env):
         env,
         "--json",
     ]
-    if args.delete_branches:
+    if delete_branch:
         cmd.append("--delete-branch")
     result = run(cmd)
     if result.returncode != 0:
@@ -171,6 +187,19 @@ def remove_worktree(row, root, args, orca_cmd, env):
 
     row["action"] = "removed"
     if not args.delete_branches:
+        return
+    if not delete_branch:
+        verify = run(
+            ["git", "-C", str(root), "rev-parse", "--verify", f"refs/heads/{row['branch']}"]
+        )
+        if verify.returncode == 0:
+            row["branch_deleted"] = False
+            row["branch_delete_outcome"] = "preserved-non-card"
+            return
+        row["branch_deleted"] = True
+        row["branch_delete_outcome"] = "unexpectedly-deleted-non-card"
+        row["action"] = "failed"
+        row["error"] = f"branch {row['branch']} missing after non-card worktree cleanup"
         return
 
     try:
@@ -199,8 +228,17 @@ def remove_worktree(row, root, args, orca_cmd, env):
 
 
 def print_table(rows):
-    headers = ("WORKTREE", "BRANCH", "STATE", "ACTION")
-    values = [(r["display"], r["branch"] or "-", r["state"], r["action"]) for r in rows]
+    headers = ("WORKTREE", "BRANCH", "STATE", "ACTION", "BRANCH_ACTION")
+    values = [
+        (
+            r["display"],
+            r["branch"] or "-",
+            r["state"],
+            r["action"],
+            branch_action_label(r),
+        )
+        for r in rows
+    ]
     widths = [len(h) for h in headers]
     for value in values:
         for index, cell in enumerate(value):
@@ -212,10 +250,22 @@ def print_table(rows):
         print("  ".join(cell.ljust(widths[index]) for index, cell in enumerate(value)))
 
 
+def branch_action_label(row):
+    action = row["branch_action"]
+    reason = row.get("branch_keep_reason") or ""
+    if action == "keep" and reason:
+        return f"keep ({reason})"
+    return action
+
+
 def main():
     parser = argparse.ArgumentParser(description="Remove Orca worktrees already merged into a base branch.")
     parser.add_argument("--apply", action="store_true", help="remove worktrees marked would-remove")
-    parser.add_argument("--delete-branches", action="store_true", help="delete local branches after removal")
+    parser.add_argument(
+        "--delete-branches",
+        action="store_true",
+        help="delete local card/* branches after removal (non-card branches are always kept)",
+    )
     parser.add_argument("--base", default="main", help="base branch (default: main)")
     parser.add_argument("--repo", default=None, help="repository root (default: this checkout)")
     parser.add_argument("--only", default=None, help="only worktrees whose display or path contains this text")
@@ -257,13 +307,16 @@ def main():
             continue
         if entry.get("isMainWorktree") or Path(entry["path"]).resolve() == root:
             continue
-        row = inspect(entry, root, args.base)
+        row = inspect(entry, root, args.base, delete_branches=args.delete_branches)
         if args.only and args.only not in row["display"] and args.only not in row["path"]:
             continue
         branch_ref = f"refs/heads/{row['branch']}" if row["branch"] else ""
         if row["action"] == "would-remove" and len(checkouts.get(branch_ref, [])) > 1:
             row["state"] = "shared"
             row["action"] = "keep"
+            row["branch_action"] = "keep"
+            if row.get("branch_keep_reason") != "non-card":
+                row["branch_keep_reason"] = "shared"
         rows.append(row)
 
     if args.apply:
@@ -275,6 +328,7 @@ def main():
     removed = sum(1 for row in rows if row["action"] == "removed")
     failed = sum(1 for row in rows if row["action"] == "failed")
     kept = sum(1 for row in rows if row["action"] == "keep")
+    non_card_branches_kept = sum(1 for row in rows if row.get("branch_keep_reason") == "non-card")
 
     if args.json:
         print(
@@ -288,6 +342,7 @@ def main():
                         "removed": removed,
                         "kept": kept,
                         "failed": failed,
+                        "non_card_branches_kept": non_card_branches_kept,
                     },
                 },
                 ensure_ascii=False,
@@ -299,9 +354,14 @@ def main():
         for row in rows:
             if row["action"] == "failed":
                 print(f"failed: {row['display']} ({row['branch'] or '-'}): {row['error']}")
-        print(f"\nremovable={removable} removed={removed} kept={kept} failed={failed}")
+        print(
+            f"\nremovable={removable} removed={removed} kept={kept} failed={failed} "
+            f"non_card_branches_kept={non_card_branches_kept}"
+        )
         if not args.apply and removable:
-            print("dry-run；确认后加 --apply（需要删分支再加 --delete-branches）")
+            print(
+                "dry-run；确认后加 --apply（--delete-branches 只删除 card/* 分支，非 card/* 分支始终保留）"
+            )
 
     return 1 if failed else 0
 
