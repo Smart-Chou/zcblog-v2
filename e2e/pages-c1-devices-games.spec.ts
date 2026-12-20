@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { startStaticServer } from "./_support/static-server";
 
 /**
  * C-1 设备 / 游戏 验收（M2-7b）
@@ -19,8 +20,8 @@ import path from "node:path";
  *                有评分就必须有 5 格刻度 + 点亮格数 = 分数 + 「n/5」文字；没评分不许渲染 0 分
  *  7. 装饰性元素（序号 / 状态点 / 评分刻度）全部 aria-hidden —— 语义不靠形状
  *  8. 导航：新增两个入口在桌面/移动断点都不溢出、点击 200
- *  9. 空数据：**真实构建**（`PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty`）证明「空数据可构建」，
- *     随后恢复常规构建，避免污染后续用例
+ *  9. 空数据：**隔离构建**（`PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty`，
+ *     `--outDir test-results/m8-6-1-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
  * 10. 4 张证据截图（devices light/dark 1440 + games light 1440 / light 390）
  */
 
@@ -53,8 +54,11 @@ const GAMES = {
 
 const PAGES = [DEVICES, GAMES] as const;
 
-const EVIDENCE_DIR =
-    process.env.M861_EVIDENCE_DIR ?? path.resolve(ROOT, "docs/_reviews/M8-6/M8-6-1");
+const EVIDENCE_DIR = process.env.M861_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-6-1");
+
+/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m8-6-1-empty");
+const EMPTY_PORT = Number(process.env.M861_EMPTY_PORT ?? 4429);
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
@@ -621,18 +625,20 @@ test("空数据可构建：真实构建两页为空态，路由仍 200", async (
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
-    try {
-        execFileSync(astroBin, ["build"], {
-            cwd: ROOT,
-            env: { ...process.env, PUBLIC_DEVICES_STATE: "empty", PUBLIC_GAMES_STATE: "empty" },
-            stdio: "pipe",
-        });
+    rmSync(EMPTY_OUT_DIR, { recursive: true, force: true });
+    execFileSync(astroBin, ["build", "--outDir", EMPTY_OUT_DIR], {
+        cwd: ROOT,
+        env: { ...process.env, PUBLIC_DEVICES_STATE: "empty", PUBLIC_GAMES_STATE: "empty" },
+        stdio: "pipe",
+    });
 
+    const server = await startStaticServer(EMPTY_OUT_DIR, EMPTY_PORT);
+    try {
         for (const [url, shell, statusAttr, emptyAttr, card] of [
             [DEVICES.url, DEVICES.shell, "data-devices-status", "data-devices-empty", DEVICES.card],
             [GAMES.url, GAMES.shell, "data-games-status", "data-games-empty", GAMES.card],
         ] as const) {
-            const response = await page.goto(url, { waitUntil: "load" });
+            const response = await page.goto(`${server.origin}${url}`, { waitUntil: "load" });
             expect(response?.status(), `${url}: 空态也必须 200`).toBe(200);
             await expect(page.locator(shell)).toHaveAttribute(statusAttr, "empty");
             await expect(page.locator(shell)).toHaveCount(1);
@@ -641,8 +647,7 @@ test("空数据可构建：真实构建两页为空态，路由仍 200", async (
         }
         console.log("[empty] 真实构建：两页均为空态，0 卡片，路由 200");
     } finally {
-        // 恢复常规构建：后续用例（以及验收命令里的 perf/visual）必须看到正常数据
-        execFileSync(astroBin, ["build"], { cwd: ROOT, env: process.env, stdio: "pipe" });
+        await server.close();
     }
 });
 
