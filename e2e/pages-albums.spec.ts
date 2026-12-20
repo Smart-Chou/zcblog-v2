@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { startStaticServer } from "./_support/static-server";
 
 /**
  * C-2 相册 验收（M2-8c）
@@ -64,8 +65,11 @@ const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\/
 const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
 
 const EVIDENCE_DIR =
-    process.env.M28C_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-8c-albums");
+    process.env.M28C_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-8c-albums");
+
+/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview 与其它隔离服务。 */
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-8c-albums-empty");
+const EMPTY_PORT = Number(process.env.M28C_EMPTY_PORT ?? 4426);
 
 /** 1×1 透明 PNG：只要不是坏图，Fancybox 就会把它当图片渲染出来。 */
 const PIXEL = Buffer.from(
@@ -624,25 +628,26 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
-    try {
-        execFileSync(astroBin, ["build"], {
-            cwd: ROOT,
-            env: { ...process.env, PUBLIC_ALBUMS_STATE: "empty" },
-            stdio: "pipe",
-        });
+    rmSync(EMPTY_OUT_DIR, { recursive: true, force: true });
+    execFileSync(astroBin, ["build", "--outDir", EMPTY_OUT_DIR], {
+        cwd: ROOT,
+        env: { ...process.env, PUBLIC_ALBUMS_STATE: "empty" },
+        stdio: "pipe",
+    });
 
+    const server = await startStaticServer(EMPTY_OUT_DIR, EMPTY_PORT);
+    try {
         await stubImages(page);
-        const response = await page.goto(ALBUMS.url, { waitUntil: "load" });
+        const response = await page.goto(`${server.origin}${ALBUMS.url}`, { waitUntil: "load" });
         expect(response?.status(), "空态也必须 200").toBe(200);
         await expect(page.locator(ALBUMS.shell)).toHaveAttribute(ALBUMS.status, "empty");
         await expect(page.locator("[data-albums-empty]")).toBeVisible();
         await expect(page.locator(ALBUMS.item)).toHaveCount(0);
         // 页头仍在：空态是页面状态，不是异常
         await expect(page.locator(`${ALBUMS.shell} h1`)).toHaveCount(1);
-        console.log("[empty] 真实构建：空态、0 本相册、页头保留、路由 200");
+        console.log("[empty] 隔离构建：空态、0 本相册、页头保留、路由 200");
     } finally {
-        // 恢复常规构建：后续用例（以及验收命令里的 perf / visual）必须看到正常数据
-        execFileSync(astroBin, ["build"], { cwd: ROOT, env: process.env, stdio: "pipe" });
+        await server.close();
     }
 });
 
