@@ -39,7 +39,7 @@ type Theme = (typeof THEMES)[number];
 const RATIO_MIN = 1.28;
 const RATIO_MAX = 1.38;
 
-const SCREENS = process.env.M83B_EVIDENCE_DIR ?? path.resolve(ROOT, "docs/_reviews/M8-3b/screens");
+const SCREENS = process.env.M83B_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-3b/screens");
 
 const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\//;
 const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
