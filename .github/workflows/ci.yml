@@ -216,6 +216,25 @@ jobs:
                     exit 1
                   fi
 
+            # H-13 接线卡 1/6：/design/** 组件文档页 82 例（组件页 + 文档站首页/教程），
+            # 与上面的 docs a11y 同源、复用同一 preview；同样不看退出码看条数。
+            - name: Component docs a11y · 82 (M2-10a/b)
+              shell: bash
+              run: |
+                  set -o pipefail
+                  pnpm exec playwright test e2e/design-component-docs.a11y.spec.ts \
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/component-docs-a11y.log"
+                  if ! grep -qE "^ +82 passed" "$RUNNER_TEMP/component-docs-a11y.log"; then
+                    echo "::error::component docs a11y 用例数不是 82"
+                    tail -30 "$RUNNER_TEMP/component-docs-a11y.log"
+                    exit 1
+                  fi
+                  if grep -qE "^ +[1-9][0-9]* skipped" "$RUNNER_TEMP/component-docs-a11y.log"; then
+                    echo "::error::component docs a11y 不应有 skipped"
+                    tail -30 "$RUNNER_TEMP/component-docs-a11y.log"
+                    exit 1
+                  fi
+
             - name: Visual regression · atoms 1/2
               run: pnpm exec playwright test e2e/design-atoms.visual.spec.ts --reporter=list --retries=0
 
