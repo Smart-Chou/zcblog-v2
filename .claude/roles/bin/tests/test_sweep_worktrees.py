@@ -449,11 +449,69 @@ class SweepWorktreesTest(unittest.TestCase):
         self.assertEqual(by_display["wt-base"]["action"], "keep")
         self.assertEqual(by_display["wt-feature"]["state"], "merged")
         self.assertEqual(by_display["wt-feature"]["action"], "would-remove")
+        self.assertEqual(by_display["wt-feature"]["branch_action"], "keep")
+        self.assertEqual(by_display["wt-feature"]["branch_keep_reason"], "non-card")
         self.assertEqual(by_display["wt-missing"]["state"], "missing")
         self.assertEqual(by_display["wt-missing"]["action"], "keep")
         self.assertEqual(data["summary"]["removable"], 1)
         self.assertEqual(data["summary"]["kept"], 2)
         self.assertEqual(data["summary"]["failed"], 0)
+        self.assertEqual(data["summary"]["non_card_branches_kept"], 1)
+
+    def test_apply_delete_branches_keeps_non_card_branch_but_removes_worktree(self):
+        repo = self.init_repo(self.tmp / "repo-non-card")
+        wt = self.tmp / "wt-feature"
+        branch = "feature/merged"
+        self.git(repo, "worktree", "add", "-q", "-b", branch, str(wt), "main")
+        (wt / "feature.txt").write_text("feature\n", encoding="utf-8")
+        self.git(wt, "add", "feature.txt")
+        self.git(wt, "commit", "-qm", "feature commit")
+        sha = self.git(wt, "rev-parse", "HEAD").stdout.strip()
+        self.git(repo, "cherry-pick", sha)
+        self.write_worktrees(
+            [
+                self.entry(repo, "refs/heads/main", "main", is_main=True),
+                self.entry(wt, f"refs/heads/{branch}", "wt-feature"),
+            ]
+        )
+
+        dry_run = self.run_sweep("--repo", str(repo), "--delete-branches", "--json")
+        self.assertEqual(dry_run.returncode, 0, dry_run.stdout + dry_run.stderr)
+        dry_data = json.loads(dry_run.stdout)
+        dry_row = dry_data["worktrees"][0]
+        self.assertEqual(dry_row["action"], "would-remove")
+        self.assertEqual(dry_row["branch_action"], "keep")
+        self.assertEqual(dry_row["branch_keep_reason"], "non-card")
+        self.assertEqual(dry_data["summary"]["non_card_branches_kept"], 1)
+
+        text = self.run_sweep("--repo", str(repo), "--delete-branches")
+        self.assertEqual(text.returncode, 0, text.stdout + text.stderr)
+        self.assertIn("BRANCH_ACTION", text.stdout)
+        self.assertIn("keep (non-card)", text.stdout)
+        self.assertIn("非 card/* 分支始终保留", text.stdout)
+
+        self.log.unlink(missing_ok=True)
+        result = self.run_apply_delete(repo, FAKE_ORCA_RM_RESPONSE='{"result": {}}')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        data = json.loads(result.stdout)
+        row = data["worktrees"][0]
+        self.assertEqual(row["action"], "removed")
+        self.assertEqual(row["branch_action"], "keep")
+        self.assertEqual(row["branch_keep_reason"], "non-card")
+        self.assertFalse(row["branch_deleted"])
+        self.assertEqual(row["branch_delete_outcome"], "preserved-non-card")
+        self.assertEqual(row["error"], "")
+        self.assertEqual(data["summary"]["removed"], 1)
+        self.assertEqual(data["summary"]["failed"], 0)
+        self.assertEqual(data["summary"]["non_card_branches_kept"], 1)
+        self.assertFalse(wt.exists())
+
+        verify = self.git(repo, "rev-parse", "--verify", f"refs/heads/{branch}", check=False)
+        self.assertEqual(verify.returncode, 0, "non-card branch must be preserved")
+        calls = self.calls()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1][:2], ["worktree", "rm"])
+        self.assertNotIn("--delete-branch", calls[1])
 
 
 if __name__ == "__main__":

@@ -64,7 +64,8 @@ if fail and any(arg == fail for arg in args):
     print("fake git failure: " + fail, file=sys.stderr)
     sys.exit(int(os.environ.get("FAKE_GIT_FAIL_EXIT", "1")))
 delay = float(os.environ.get("FAKE_GIT_SLEEP", "0"))
-if delay:
+sleep_match = os.environ.get("FAKE_GIT_SLEEP_MATCH", "")
+if delay and (not sleep_match or any(arg == sleep_match for arg in args)):
     time.sleep(delay)
 list_file = os.environ.get("FAKE_GIT_WORKTREE_LIST_FILE", "")
 if list_file and "worktree" in args and "list" in args:
@@ -309,6 +310,11 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
             env=env,
         )
 
+    def _add_open_suggestions(self, entries):
+        data = json.loads(self.look_around.read_text(encoding="utf-8"))
+        data["bots"]["planner-id"]["suggestions"].extend(entries)
+        self.look_around.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
     def test_json_report_findings(self):
         result = self._run("--json")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -406,6 +412,151 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
         cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
         self.assertEqual(cleanup["active_evidence"], [])
         self.assertTrue(any("已无已合入的残留" in item for item in cleanup["stale_evidence"]))
+
+    def test_cleanup_title_requires_action_and_branch_or_worktree_object(self):
+        mod = load_reconcile_module()
+        for title in (
+            "清理残留分支",
+            "清理已合入 worktree",
+            "删除旧 worktree",
+            "分支清理",
+            "cleanup stale branches",
+        ):
+            with self.subTest(cleanup=title):
+                self.assertTrue(mod.is_cleanup_title(title))
+        for title in (
+            "排查残留连接泄漏",
+            "处理历史残留",
+            "分析残留 worktree 原因",
+            "修复残留缓存",
+        ):
+            with self.subTest(not_cleanup=title):
+                self.assertFalse(mod.is_cleanup_title(title))
+
+        git(self.repo, "worktree", "remove", "--force", str(self.worktree_path))
+        git(self.repo, "branch", "-D", "card/merged-card", "card/wt-merged", "feature/merged-non-card")
+        now = 1797603450495
+        self._add_open_suggestions(
+            [
+                {
+                    "id": "neg-residue-connection",
+                    "title": "排查残留连接泄漏",
+                    "why": "持续观察连接数，不需要清理分支。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-residue-worktree",
+                    "title": "分析残留 worktree 原因",
+                    "why": "先确认根因。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "pos-cleanup-worktree",
+                    "title": "删除已合入 worktree",
+                    "why": "已合入 main。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "pos-cleanup-branch",
+                    "title": "清理本地分支",
+                    "why": "已合入 main。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+            ]
+        )
+
+        result = self._run("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        by_id = {entry["id"]: entry for entry in report["open_suggestions"]}
+        for identifier in ("neg-residue-connection", "neg-residue-worktree"):
+            with self.subTest(identifier=identifier):
+                self.assertEqual(by_id[identifier]["stale_evidence"], [])
+                self.assertEqual(by_id[identifier]["active_evidence"], [])
+        for identifier in ("pos-cleanup-worktree", "pos-cleanup-branch"):
+            with self.subTest(identifier=identifier):
+                self.assertTrue(
+                    any("已无已合入的残留" in item for item in by_id[identifier]["stale_evidence"])
+                )
+
+    def test_pr_and_commit_references_are_not_treated_as_resolved(self):
+        now = 1797603450495
+        short_sha = self.pr_sha[:10]
+        self._add_open_suggestions(
+            [
+                {
+                    "id": "neg-pr-regression",
+                    "title": "修复 PR #47 引入的回归",
+                    "why": "PR #47 已在 base 中，但回归仍待修复。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-pr-rollback",
+                    "title": "回滚 PR #47 的改动",
+                    "why": "PR #47 引入问题。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-pr-refs",
+                    "title": "整理 refs PR #47 记录",
+                    "why": "仅记录引用。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-sha-rollback",
+                    "title": f"回滚 commit {short_sha}",
+                    "why": "恢复该提交前的行为。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-sha-regression",
+                    "title": f"修复 {short_sha} 引入的回归",
+                    "why": "该提交在 base 中，但引入的回归待修复。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "pos-pr-merge",
+                    "title": "合并 PR #47 的文档改动",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "pos-sha-complete",
+                    "title": f"核对 {short_sha} 的落地记录",
+                    "why": f"commit {short_sha} 已合入 main。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+            ]
+        )
+
+        result = self._run("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        by_id = {entry["id"]: entry for entry in report["open_suggestions"]}
+        for identifier in (
+            "neg-pr-regression",
+            "neg-pr-rollback",
+            "neg-pr-refs",
+            "neg-sha-rollback",
+            "neg-sha-regression",
+        ):
+            with self.subTest(identifier=identifier):
+                self.assertEqual(by_id[identifier]["stale_evidence"], [])
+                self.assertEqual(by_id[identifier]["active_evidence"], [])
+        self.assertTrue(any("PR #47" in item for item in by_id["pos-pr-merge"]["stale_evidence"]))
+        self.assertTrue(
+            any(short_sha in item for item in by_id["pos-sha-complete"]["stale_evidence"])
+        )
 
     def test_missing_look_around_fails(self):
         self.look_around.unlink()
@@ -534,30 +685,92 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
     def test_git_subcommand_failures_degrade(self):
         result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="worktree"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        counts = json.loads(result.stdout)["counts"]
-        self.assertEqual(counts["worktrees"], 0)
-        self.assertEqual(counts["merged_worktrees"], 0)
-        self.assertEqual(counts["stale_branches"], 0)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["git_state"]["complete"])
+        self.assertTrue(any("worktree list" in item for item in report["git_state"]["errors"]))
+        self.assertEqual(report["counts"]["worktrees"], 0)
+        self.assertEqual(report["counts"]["merged_worktrees"], 0)
+        self.assertEqual(report["counts"]["stale_branches"], 0)
 
         result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="for-each-ref"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        counts = json.loads(result.stdout)["counts"]
-        self.assertEqual(counts["worktrees"], 1)
-        self.assertEqual(counts["merged_worktrees"], 1)
-        self.assertEqual(counts["stale_branches"], 0)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["git_state"]["complete"])
+        self.assertTrue(any("for-each-ref" in item for item in report["git_state"]["errors"]))
+        self.assertEqual(report["counts"]["worktrees"], 1)
+        self.assertEqual(report["counts"]["merged_worktrees"], 1)
+        self.assertEqual(report["counts"]["stale_branches"], 0)
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertTrue(cleanup["unknown_evidence"])
 
         result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="cherry"))
         self.assertEqual(result.returncode, 0, result.stderr)
-        counts = json.loads(result.stdout)["counts"]
-        self.assertEqual(counts["worktrees"], 1)
-        self.assertEqual(counts["merged_worktrees"], 0)
-        self.assertEqual(counts["stale_branches"], 0)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["git_state"]["complete"])
+        self.assertTrue(any("cherry" in item for item in report["git_state"]["errors"]))
+        self.assertEqual(report["counts"]["worktrees"], 1)
+        self.assertEqual(report["counts"]["merged_worktrees"], 0)
+        self.assertEqual(report["counts"]["stale_branches"], 0)
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertTrue(cleanup["unknown_evidence"])
 
         result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="log"))
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
+        self.assertTrue(report["git_state"]["complete"])
         pr_suggestion = next(entry for entry in report["open_suggestions"] if entry["title"] == "合并 PR 47 的文档改动")
         self.assertFalse(any("PR #47" in line for line in pr_suggestion["stale_evidence"]))
+
+    def test_cleanup_not_stale_when_git_state_incomplete(self):
+        result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="worktree"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["git_state"]["complete"])
+        self.assertTrue(any("worktree list" in item for item in report["git_state"]["errors"]))
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertEqual(cleanup["active_evidence"], [])
+        self.assertTrue(any("git 状态采集不完整" in item for item in cleanup["unknown_evidence"]))
+        self.assertTrue(any("git 状态采集不完整" in item for item in report["warnings"]))
+        self.assertEqual(report["counts"]["open_suggestions_with_stale_evidence"], 4)
+        self.assertEqual(report["counts"]["open_suggestions_with_unknown_evidence"], 1)
+
+        result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="cherry"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertTrue(any("cherry" in item for item in cleanup["unknown_evidence"]))
+
+        git(self.repo, "worktree", "remove", "--force", str(self.worktree_path))
+        result = self._run("--json", env_extra=self._fake_git_env(FAKE_GIT_FAIL="for-each-ref"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["counts"]["merged_worktrees"], 0)
+        self.assertEqual(report["counts"]["stale_branches"], 0)
+        self.assertFalse(report["git_state"]["complete"])
+        self.assertTrue(any("for-each-ref" in item for item in report["git_state"]["errors"]))
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertTrue(any("git 状态采集不完整" in item for item in cleanup["unknown_evidence"]))
+
+        result = self._run(
+            "--json",
+            env_extra=self._fake_git_env(
+                FAKE_GIT_SLEEP="0.5",
+                FAKE_GIT_SLEEP_MATCH="for-each-ref",
+                RECONCILE_TASKS_TIMEOUT="0.05",
+            ),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertFalse(report["git_state"]["complete"])
+        self.assertTrue(any("timed out" in item for item in report["git_state"]["errors"]))
+        cleanup = next(entry for entry in report["open_suggestions"] if entry["title"] == "清理残留分支")
+        self.assertEqual(cleanup["stale_evidence"], [])
+        self.assertTrue(any("git 状态采集不完整" in item for item in cleanup["unknown_evidence"]))
 
     def test_git_timeout_and_missing_git_degrade(self):
         mod = load_reconcile_module()
@@ -569,7 +782,9 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
                 self.assertEqual(mod.git(self.repo, "rev-parse", "HEAD").returncode, 124)
                 self.assertIsNone(mod.branch_cherry(self.repo, "main", "card/wip"))
                 self.assertIsNone(mod.pr_merge_evidence(self.repo, "main", "47"))
-                self.assertEqual(mod.collect_git_state(self.repo, "main"), ([], []))
+                worktrees, stale, errors = mod.collect_git_state_with_errors(self.repo, "main")
+                self.assertEqual((worktrees, stale), ([], []))
+                self.assertTrue(any("timed out" in item for item in errors))
         finally:
             mod.RUN_TIMEOUT = old_timeout
 
@@ -577,7 +792,9 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
             self.assertEqual(mod.git(self.repo, "rev-parse", "HEAD").returncode, 127)
             self.assertIsNone(mod.branch_cherry(self.repo, "main", "card/wip"))
             self.assertIsNone(mod.pr_merge_evidence(self.repo, "main", "47"))
-            self.assertEqual(mod.collect_git_state(self.repo, "main"), ([], []))
+            worktrees, stale, errors = mod.collect_git_state_with_errors(self.repo, "main")
+            self.assertEqual((worktrees, stale), ([], []))
+            self.assertTrue(errors)
 
         result = self._run(
             "--json",
@@ -1275,6 +1492,38 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
         self.assertNotIn("#470", evidence)
         self.assertIsNone(mod.pr_merge_evidence(self.repo, "main", "999"))
         self.assertIsNone(mod.pr_merge_evidence(self.repo, "no-such-base", "47"))
+
+    def test_pr_merge_evidence_rejects_negative_commit_semantics(self):
+        mod = load_reconcile_module()
+        repo = self._new_repo("pr-semantics")
+        negatives = [
+            ("49", 'revert: fix (#49)'),
+            ("50", "refs #50"),
+            ("51", "follow-up to #51"),
+            ("52", "fix regression from #52"),
+            ("53", "fix: follow-up (#53)"),
+            ("54", "see #54"),
+            ("55", 'Revert "fix: test (#55)"'),
+        ]
+        for _number, message in negatives:
+            git(repo, "commit", "--allow-empty", "-m", message)
+        for number, _message in negatives:
+            with self.subTest(negative=number):
+                self.assertIsNone(mod.pr_merge_evidence(repo, "main", number))
+
+        positives = [
+            ("56", "Merge pull request #56 from feature"),
+            ("57", "合并 PR #57"),
+            ("58", "PR #58 已关闭"),
+            ("59", "fix: squash (#59)"),
+        ]
+        for _number, message in positives:
+            git(repo, "commit", "--allow-empty", "-m", message)
+        for number, _message in positives:
+            with self.subTest(positive=number):
+                evidence = mod.pr_merge_evidence(repo, "main", number)
+                self.assertIsNotNone(evidence)
+                self.assertIn(f"#{number}", evidence)
 
     def test_card_merge_evidence_direct(self):
         mod = load_reconcile_module()

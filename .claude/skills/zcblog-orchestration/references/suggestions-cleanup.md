@@ -15,14 +15,16 @@
 
 | 字段 | 含义 | 来源 |
 |---|---|---|
-| `stale_evidence` | 证明建议已过期、可关闭 | 标题匹配已关闭 item；`title`/`why`/`ask` 显式引用 `item #N` 且 item 已关闭；`title`/`why`/`ask` 的 7–40 位 commit SHA 已在 `base`（`git merge-base --is-ancestor`）；PR 已合入；卡路径 / 卡分支已合入；清理类建议当前已无已合入 worktree 或本地分支 |
+| `stale_evidence` | 证明建议已过期、可关闭 | 标题匹配已关闭 item；`title`/`why`/`ask` 显式引用 `item #N` 且 item 已关闭；`title`/`why`/`ask` 有明确完成/合入/包含语义且 7–40 位 commit SHA 已在 `base`（`git merge-base --is-ancestor`）；建议有明确合并/关闭/完成 PR 动作且 `base` 有可靠 PR 合并证据；卡路径 / 卡分支已合入；清理类建议在 git 状态采集完整且当前已无已合入 worktree 或本地分支 |
 | `active_evidence` | 证明建议仍有效 | 清理类建议当前仍有已合入 worktree 或已合入本地分支待清理（覆盖全部非 `main` 且未 checkout 的本地分支，不再只看 `card/*`） |
+| `unknown_evidence` | 证明当前无法确认建议是否过期 | `git worktree list` / `for-each-ref` / `git cherry` 失败、超时或缺 git 时，清理类建议无法确认“已无残留”，同时输出 `warnings` |
 
 判定口径：
 
-- 清理类建议（标题含「残留」或「清理…分支/worktree」）只按当前残留决定：有残留 → `active_evidence`，无残留 → `stale_evidence`；`why` / `ask` 里提到某个已合入 PR 不会把它改判为过期。
-- `reconcile-tasks.py` 的 JSON 计数拆成 `open_suggestions_with_stale_evidence` 与 `open_suggestions_with_active_evidence`；报告表格带 `id`、`bot_id`、`stale_evidence`、`active_evidence`。
-- 只有 `stale_evidence` 非空才是关闭依据；`active_evidence` 非空、两列都为空、或只有模糊相似但未达阈值的，都不关闭。
+- 清理类建议要求标题同时出现「清理 / 删除 / 移除」等动作与「分支 / worktree / 工作区」对象；裸「残留」不构成清理类建议（例如「排查残留连接泄漏」按一般建议处理）。清理类只按当前残留决定：有残留 → `active_evidence`，无残留且 git 状态采集完整 → `stale_evidence`，git 状态采集不完整 → `unknown_evidence`（`stale_evidence` 必须为空）；`why` / `ask` 里提到某个已合入 PR 不会把它改判为过期。
+- 仅引用 `PR #N`、`refs`、`follow-up`、`revert`、回归或 commit SHA 不构成过期证据；PR 证据排除 `revert` / `refs` / `follow-up` / 回归等语义，commit SHA 需要有明确完成/合入/包含语义且 `base` 中确实包含该提交。
+- `reconcile-tasks.py` 的 JSON 计数拆成 `open_suggestions_with_stale_evidence`、`open_suggestions_with_active_evidence`、`open_suggestions_with_unknown_evidence`；报告带 `git_state.complete` / `git_state.errors`，表格带 `id`、`bot_id`、三列证据。
+- 只有 `stale_evidence` 非空才是关闭依据；`active_evidence` 或 `unknown_evidence` 非空、三列都为空、或只有模糊相似但未达阈值的，都不关闭。
 
 ## 脚本与 RuntimeClient
 
