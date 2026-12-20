@@ -54,6 +54,19 @@ async function openLightbox(
     await expect(page.locator(".fancybox__thumbs")).toBeVisible({ timeout: 15_000 });
 }
 
+async function waitForCaptionSettled(page: Page): Promise<void> {
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const caption = document.querySelector<HTMLElement>(
+                    ".fancybox__slide.is-selected .f-caption",
+                );
+                return caption ? Number(getComputedStyle(caption).opacity) : null;
+            }),
+        )
+        .toBe(1);
+}
+
 test("1440：桌面大图 + 底部缩略条，缩略条可横向滚动", async ({ page }) => {
     await openLightbox(page, 1440, "light", DETAIL_MANY);
 
@@ -159,17 +172,19 @@ test("reduced-motion：灯箱打开态 0 个运行中动画", async ({ page }) =
 });
 
 for (const theme of ["light", "dark"] as const) {
-    test(`axe ${theme}：灯箱打开态 serious=0（incomplete 仅 color-contrast，记录不判红）`, async ({
-        page,
-    }) => {
+    test(`axe ${theme}：灯箱打开态 serious=0 incomplete=0`, async ({ page }) => {
         await openLightbox(page, 1440, theme);
+        await waitForCaptionSettled(page);
         await page.addScriptTag({ content: AXE_SOURCE });
         const result = await page.evaluate(async () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const axe = (window as any).axe;
             const scope = document.querySelector(".fancybox__container");
             const run = await axe.run(scope ?? document, {
-                runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+                runOnly: {
+                    type: "tag",
+                    values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+                },
                 resultTypes: ["violations", "incomplete"],
             });
             return { violations: run.violations, incomplete: run.incomplete };
@@ -194,12 +209,58 @@ for (const theme of ["light", "dark"] as const) {
             serious.map((v: { id: string }) => v.id),
             `${theme}: serious/critical`,
         ).toEqual([]);
-        const unresolved = result.incomplete.filter(
-            (v: { id: string }) => v.id !== "color-contrast",
-        );
         expect(
-            unresolved.map((v: { id: string }) => v.id),
-            `${theme}: incomplete（color-contrast 之外）`,
+            result.incomplete.map((v: { id: string }) => v.id),
+            `${theme}: incomplete`,
         ).toEqual([]);
+    });
+
+    test(`caption ${theme}：确定性语义底色 + 对比度 ≥ 4.5`, async ({ page }) => {
+        await openLightbox(page, 1440, theme);
+        await waitForCaptionSettled(page);
+        const probe = await page.evaluate(() => {
+            const caption = document.querySelector<HTMLElement>(
+                ".fancybox__slide.is-selected .f-caption",
+            );
+            if (!caption) return null;
+            const style = getComputedStyle(caption);
+            const parse = (value: string) => {
+                const match = value.match(
+                    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/,
+                );
+                if (!match) return null;
+                return {
+                    r: Number(match[1]),
+                    g: Number(match[2]),
+                    b: Number(match[3]),
+                    a: match[4] === undefined ? 1 : Number(match[4]),
+                };
+            };
+            const fg = parse(style.color);
+            const bg = parse(style.backgroundColor);
+            if (!fg || !bg) return null;
+            const channel = (value: number) => {
+                const scaled = value / 255;
+                return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+            };
+            const luminance = (color: { r: number; g: number; b: number }) =>
+                0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+            const [a, b] = [luminance(fg), luminance(bg)];
+            return {
+                color: style.color,
+                background: style.backgroundColor,
+                opacity: Number(style.opacity),
+                bgAlpha: bg.a,
+                contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+            };
+        });
+        expect(probe, `${theme}: 灯箱必须渲染 .f-caption`).not.toBeNull();
+        expect(probe!.opacity, `${theme}: caption 不得叠透明度`).toBe(1);
+        expect(probe!.bgAlpha, `${theme}: caption 底色必须不透明`).toBe(1);
+        expect(
+            probe!.contrast,
+            `${theme}: caption 对比度不足（${probe!.color} on ${probe!.background}）`,
+        ).toBeGreaterThanOrEqual(4.5);
+        console.log(`[caption] ${theme} ${probe!.contrast.toFixed(2)}:1`);
     });
 }
