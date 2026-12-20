@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { startStaticServer } from "./_support/static-server";
 
 /**
  * C-1 项目 / 技能 验收（M2-7a）
@@ -16,8 +17,8 @@ import path from "node:path";
  *      · 项目 —— 卡片数 = `data-projects-total`；每张卡有标题/周期/技术栈；外链 target=_blank + rel noopener
  *      · 技能 —— 组数 = `data-skills-groups`、技能数 = `data-skills-total`；每行有文字分档 + 装饰刻度
  *  7. 导航：新增两个入口在桌面/移动断点都不溢出、点击 200
- *  8. 空数据：**真实构建**（`PUBLIC_PROJECTS_STATE=empty` / `PUBLIC_SKILLS_STATE=empty`）证明「空数据可构建」，
- *     随后恢复常规构建，避免污染后续用例
+ *  8. 空数据：**隔离构建**（`PUBLIC_PROJECTS_STATE=empty` / `PUBLIC_SKILLS_STATE=empty`，
+ *     `--outDir test-results/m2-7a-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
  *  9. 4 张证据截图（两页 × light 1440 + projects dark 1440 + skills light 390）
  */
 
@@ -43,8 +44,11 @@ const SKILLS = {
 const PAGES = [PROJECTS, SKILLS] as const;
 
 const EVIDENCE_DIR =
-    process.env.M27A_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-7a-projects-skills");
+    process.env.M27A_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-7a-projects-skills");
+
+/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-7a-empty");
+const EMPTY_PORT = Number(process.env.M27A_EMPTY_PORT ?? 4430);
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
@@ -517,21 +521,23 @@ test("导航：新增两个入口存在、不溢出、可点击", async ({ page 
 /* ───────────────────────── 8. 空数据（真实构建） ───────────────────────── */
 
 test("空数据可构建：真实构建两页为空态，路由仍 200", async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
-    try {
-        execFileSync(astroBin, ["build"], {
-            cwd: ROOT,
-            env: { ...process.env, PUBLIC_PROJECTS_STATE: "empty", PUBLIC_SKILLS_STATE: "empty" },
-            stdio: "pipe",
-        });
+    rmSync(EMPTY_OUT_DIR, { recursive: true, force: true });
+    execFileSync(astroBin, ["build", "--outDir", EMPTY_OUT_DIR], {
+        cwd: ROOT,
+        env: { ...process.env, PUBLIC_PROJECTS_STATE: "empty", PUBLIC_SKILLS_STATE: "empty" },
+        stdio: "pipe",
+    });
 
+    const server = await startStaticServer(EMPTY_OUT_DIR, EMPTY_PORT);
+    try {
         for (const [url, shell, statusAttr, emptyAttr] of [
             [PROJECTS.url, PROJECTS.shell, "data-projects-status", "data-projects-empty"],
             [SKILLS.url, SKILLS.shell, "data-skills-status", "data-skills-empty"],
         ] as const) {
-            const response = await page.goto(url, { waitUntil: "load" });
+            const response = await page.goto(`${server.origin}${url}`, { waitUntil: "load" });
             expect(response?.status(), `${url}: 空态也必须 200`).toBe(200);
             await expect(page.locator(shell)).toHaveAttribute(statusAttr, "empty");
             await expect(page.locator(shell)).toHaveCount(1);
@@ -541,8 +547,7 @@ test("空数据可构建：真实构建两页为空态，路由仍 200", async (
         }
         console.log("[empty] 真实构建：两页均为空态，0 卡片 / 0 分组，路由 200");
     } finally {
-        // 恢复常规构建：后续用例（以及验收命令里的 perf/visual）必须看到正常数据
-        execFileSync(astroBin, ["build"], { cwd: ROOT, env: process.env, stdio: "pipe" });
+        await server.close();
     }
 });
 

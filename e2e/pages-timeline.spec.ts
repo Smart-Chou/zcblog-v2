@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { startStaticServer } from "./_support/static-server";
 
 /**
  * C-2 时间线 验收（M2-8a）
@@ -18,8 +19,8 @@ import path from "node:path";
  *     「只到月」的条目必须有读屏文字（精度差异不能只靠视觉格式表达）
  *  8. 装饰性元素（圆点）aria-hidden —— 语义由日期与标题承担
  *  9. 导航：新增入口在桌面/移动断点都不溢出、点击 200
- * 10. 空数据：**真实构建**（`PUBLIC_TIMELINE_STATE=empty`）证明「空数据可构建」，
- *     随后恢复常规构建，避免污染后续用例
+ * 10. 空数据：**隔离构建**（`PUBLIC_TIMELINE_STATE=empty`，`--outDir test-results/m2-8a-empty`）
+ *     证明「空数据可构建」，不覆盖部署用的 `dist/`
  * 11. 证据截图（light/dark 1440 + light 390），供评审卡引用
  */
 
@@ -42,8 +43,11 @@ const TIMELINE = {
 const KINDS = ["build", "site", "infra", "life"] as const;
 
 const EVIDENCE_DIR =
-    process.env.M28A_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-8a-timeline");
+    process.env.M28A_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-8a-timeline");
+
+/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-8a-empty");
+const EMPTY_PORT = Number(process.env.M28A_EMPTY_PORT ?? 4431);
 
 /** 与 `src/types/entities.ts` 的 `timelineSortKey` 同口径：月精度补 `-00`。 */
 const sortKey = (date: string): string => (date.length === 7 ? `${date}-00` : date);
@@ -403,14 +407,16 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
-    try {
-        execFileSync(astroBin, ["build"], {
-            cwd: ROOT,
-            env: { ...process.env, PUBLIC_TIMELINE_STATE: "empty" },
-            stdio: "pipe",
-        });
+    rmSync(EMPTY_OUT_DIR, { recursive: true, force: true });
+    execFileSync(astroBin, ["build", "--outDir", EMPTY_OUT_DIR], {
+        cwd: ROOT,
+        env: { ...process.env, PUBLIC_TIMELINE_STATE: "empty" },
+        stdio: "pipe",
+    });
 
-        const response = await page.goto(TIMELINE.url, { waitUntil: "load" });
+    const server = await startStaticServer(EMPTY_OUT_DIR, EMPTY_PORT);
+    try {
+        const response = await page.goto(`${server.origin}${TIMELINE.url}`, { waitUntil: "load" });
         expect(response?.status(), "空态也必须 200").toBe(200);
         await expect(page.locator(TIMELINE.shell)).toHaveAttribute(TIMELINE.status, "empty");
         await expect(page.locator("[data-timeline-empty]")).toBeVisible();
@@ -420,8 +426,7 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
         await expect(page.locator(`${TIMELINE.shell} h1`)).toHaveCount(1);
         console.log("[empty] 真实构建：空态、0 条目、页头保留、路由 200");
     } finally {
-        // 恢复常规构建：后续用例（以及验收命令里的 perf / visual）必须看到正常数据
-        execFileSync(astroBin, ["build"], { cwd: ROOT, env: process.env, stdio: "pipe" });
+        await server.close();
     }
 });
 
