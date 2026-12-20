@@ -35,6 +35,8 @@ MERGE_TEXT_RE = re.compile(
 CHERRY_RE = re.compile(r"cherry-pick\s+([0-9a-f]{7,40})[^\n]*?(?:→|->|=>)\s*([0-9a-f]{7,40})", re.I)
 CARD_PATH_RE = re.compile(r"cards/([A-Za-z0-9._-]+)\.md")
 SHA_RE = re.compile(r"(?<![0-9a-z-])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-z-])", re.I)
+CLEANUP_ACTION_RE = re.compile(r"清理|清除|删除|移除|清掉|删掉|clean(?:up)?|remove|delete", re.I)
+CLEANUP_OBJECT_RE = re.compile(r"分支|branch(?:es)?|worktree(?:s)?|工作区", re.I)
 
 
 def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
@@ -56,6 +58,13 @@ def run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess[
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return run(["git", "-C", str(repo), *args])
+
+
+def git_query_error(label: str, result: subprocess.CompletedProcess[str]) -> str:
+    detail = " ".join((result.stderr or result.stdout).split())
+    if not detail:
+        detail = f"exit {result.returncode}"
+    return f"{label} 失败（exit {result.returncode}）：{detail}"
 
 
 def fmt_ms(value: object) -> str:
@@ -425,10 +434,14 @@ def parse_backlog(path: Path) -> list[dict]:
 
 
 def branch_cherry(repo: Path, base: str, branch: str) -> list[str] | None:
-    result = git(repo, "cherry", base, branch)
+    result = branch_cherry_result(repo, base, branch)
     if result.returncode != 0:
         return None
     return [line for line in result.stdout.splitlines() if line.strip()]
+
+
+def branch_cherry_result(repo: Path, base: str, branch: str) -> subprocess.CompletedProcess[str]:
+    return git(repo, "cherry", base, branch)
 
 
 def is_merged(cherry_lines: list[str] | None) -> bool:
@@ -449,10 +462,16 @@ def branch_exists(repo: Path, branch: str) -> bool:
 
 
 def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
+    worktrees, stale_branches, _errors = collect_git_state_with_errors(repo, base)
+    return worktrees, stale_branches
+
+
+def collect_git_state_with_errors(repo: Path, base: str) -> tuple[list[dict], list[dict], list[str]]:
     worktrees: list[dict] = []
+    errors: list[str] = []
     result = git(repo, "worktree", "list", "--porcelain")
     if result.returncode != 0:
-        return worktrees, []
+        return worktrees, [], [git_query_error("git worktree list", result)]
     blocks = [b for b in result.stdout.split("\n\n") if b.strip()]
     checked_out: set[str] = set()
     for index, block in enumerate(blocks):
@@ -493,13 +512,16 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
             status = run(["git", "-C", path, "status", "--porcelain"])
             if status.returncode != 0:
                 row["state"] = "status-failed"
+                errors.append(git_query_error(f"git status --porcelain（{path}）", status))
             elif status.stdout.strip():
                 row["state"] = "dirty"
             else:
-                cherry_lines = branch_cherry(repo, base, branch)
-                if cherry_lines is None:
+                cherry = branch_cherry_result(repo, base, branch)
+                if cherry.returncode != 0:
                     row["state"] = "cherry-failed"
+                    errors.append(git_query_error(f"git cherry {base} {branch}（{path}）", cherry))
                 else:
+                    cherry_lines = [line for line in cherry.stdout.splitlines() if line.strip()]
                     row["patches"] = len(cherry_lines)
                     row["unapplied"] = sum(1 for line in cherry_lines if line.startswith("+"))
                     if row["unapplied"]:
@@ -511,7 +533,9 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
 
     stale_branches: list[dict] = []
     refs = git(repo, "for-each-ref", "--format=%(refname:short) %(objectname:short)", "refs/heads")
-    if refs.returncode == 0:
+    if refs.returncode != 0:
+        errors.append(git_query_error("git for-each-ref refs/heads", refs))
+    else:
         for line in refs.stdout.splitlines():
             parts = line.split()
             if len(parts) < 2:
@@ -519,7 +543,11 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
             branch, sha = parts[0], parts[1]
             if branch == base or branch in checked_out:
                 continue
-            cherry_lines = branch_cherry(repo, base, branch)
+            cherry = branch_cherry_result(repo, base, branch)
+            if cherry.returncode != 0:
+                errors.append(git_query_error(f"git cherry {base} {branch}", cherry))
+                continue
+            cherry_lines = [line for line in cherry.stdout.splitlines() if line.strip()]
             if is_merged(cherry_lines):
                 stale_branches.append(
                     {
@@ -531,10 +559,10 @@ def collect_git_state(repo: Path, base: str) -> tuple[list[dict], list[dict]]:
                     }
                 )
     stale_branches.sort(key=lambda b: b["branch"])
-    return worktrees, stale_branches
+    return worktrees, stale_branches, list(dict.fromkeys(errors))
 
 
-def _git_log_message_match(repo: Path, base: str, needle: str, pattern: re.Pattern[str]) -> str | None:
+def _git_log_messages(repo: Path, base: str, needle: str) -> list[tuple[str, str, str]]:
     result = git(
         repo,
         "log",
@@ -544,7 +572,8 @@ def _git_log_message_match(repo: Path, base: str, needle: str, pattern: re.Patte
         f"--grep={needle}",
     )
     if result.returncode != 0:
-        return None
+        return []
+    messages: list[tuple[str, str, str]] = []
     for record in result.stdout.split("\x1e"):
         record = record.lstrip("\n")
         if not record:
@@ -553,16 +582,66 @@ def _git_log_message_match(repo: Path, base: str, needle: str, pattern: re.Patte
         if len(parts) < 3:
             continue
         short, subject, body = parts
+        messages.append((short, subject, body))
+    return messages
+
+
+def _git_log_message_match(repo: Path, base: str, needle: str, pattern: re.Pattern[str]) -> str | None:
+    for short, subject, body in _git_log_messages(repo, base, needle):
         if pattern.search(body):
             return f"{short} {subject}"
     return None
 
 
+def _pr_ref_regex(pr_number: str) -> re.Pattern[str]:
+    number = re.escape(pr_number)
+    return re.compile(rf"(?:#{number}(?![0-9])|(?<![A-Za-z0-9_])PR\s*#?\s*{number}(?![0-9]))", re.I)
+
+
+def _pr_negative_message_regex(pr_number: str) -> re.Pattern[str]:
+    number = re.escape(pr_number)
+    ref = rf"(?:#{number}(?![0-9])|(?<![A-Za-z0-9_])PR\s*#?\s*{number}(?![0-9]))"
+    negative = (
+        r"(?:revert\w*|undo\w*|roll\s*back|rollback|refs?|references?|follow[-\s]?up|regress\w*|"
+        r"introduced\s+by|回滚|还原|撤销|引用|跟进|回归|引入)"
+    )
+    return re.compile(rf"(?:{negative}[^\n]{{0,80}}{ref}|{ref}[^\n]{{0,80}}{negative})", re.I)
+
+
+def _pr_strong_merge_regex(pr_number: str) -> re.Pattern[str]:
+    number = re.escape(pr_number)
+    return re.compile(
+        rf"(?:(?<![A-Za-z0-9_])(?:merge|merged|close|closes|closed|complete|completes|completed|land|lands|landed)\s+(?:pull\s+request|pr)\s*#?\s*{number}(?![0-9])"
+        rf"|(?:合并|合入|关闭|完成)\s*PR\s*#?\s*{number}(?![0-9])"
+        rf"|(?<![A-Za-z0-9_])PR\s*#?\s*{number}\s*(?:已经|已|is|was|has\s+been)?\s*(?:合并|合入|关闭|完成|merged|closed|completed|landed))",
+        re.I,
+    )
+
+
+def _pr_commit_evidence(repo: Path, base: str, pr_number: str) -> tuple[str, bool] | None:
+    number = re.escape(pr_number)
+    ref_re = _pr_ref_regex(pr_number)
+    negative_re = _pr_negative_message_regex(pr_number)
+    strong_re = _pr_strong_merge_regex(pr_number)
+    suffix_re = re.compile(rf"\(\s*#{number}\s*\)", re.I)
+    for short, subject, body in _git_log_messages(repo, base, f"#{pr_number}"):
+        message = body or subject
+        if not ref_re.search(message):
+            continue
+        if negative_re.search(message):
+            continue
+        strong = bool(strong_re.search(message))
+        if not strong and not suffix_re.search(subject):
+            continue
+        return f"{short} {subject.strip()}", strong
+    return None
+
+
 def pr_merge_evidence(repo: Path, base: str, pr_number: str) -> str | None:
-    pattern = re.compile(rf"#{re.escape(pr_number)}(?![0-9])")
-    line = _git_log_message_match(repo, base, f"#{pr_number}", pattern)
-    if not line:
+    match = _pr_commit_evidence(repo, base, pr_number)
+    if match is None:
         return None
+    line, _strong = match
     return f"PR #{pr_number} 已合入 {base}：{line}"
 
 
@@ -626,6 +705,64 @@ def open_item_merge_evidence(item: dict, repo: Path, base: str, merged_worktrees
     return evidence
 
 
+def is_cleanup_title(title: str) -> bool:
+    return bool(CLEANUP_ACTION_RE.search(title) and CLEANUP_OBJECT_RE.search(title))
+
+
+def _pr_resolution_action(text: str, pr_number: str) -> bool:
+    number = re.escape(pr_number)
+    pr_ref = rf"(?<![A-Za-z0-9_])PR\s*#?\s*{number}(?![0-9])"
+    forward = re.compile(
+        rf"(?:合并|合入|关闭|完成|解决|merge|merged|close|closes|closed|complete|completes|completed|landed)"
+        rf"[^。；;\n]{{0,12}}{pr_ref}",
+        re.I,
+    )
+    reverse = re.compile(
+        rf"{pr_ref}[^。；;\n]{{0,12}}(?:已经|已|is|was|has\s+been)?\s*"
+        rf"(?:合并|合入|关闭|完成|解决|merged|closed|completed|landed)",
+        re.I,
+    )
+    negative = re.compile(
+        r"(?:回滚|撤销|尚未|不要|暂不|未\s*(?:合并|合入|关闭|完成)|引用|跟进|回归|引入|待修复|待处理)"
+        r"|(?<![A-Za-z])(?:revert\w*|undo\w*|rollback|roll\s+back|refs?|follow[-\s]?up|regress\w*)(?![A-Za-z])",
+        re.I,
+    )
+    for clause in re.split(r"[。；;\n]+", text):
+        if not re.search(pr_ref, clause, re.I):
+            continue
+        if negative.search(clause):
+            continue
+        if forward.search(clause) or reverse.search(clause):
+            return True
+    return False
+
+
+def _sha_resolution_action(text: str, sha: str, base: str) -> bool:
+    token = re.escape(sha)
+    base_name = re.escape(base)
+    sha_ref = rf"(?<![0-9a-z-]){token}(?![0-9a-z-])"
+    negative = re.compile(
+        r"(?:回滚|还原|撤销|引用|跟进|回归|引入|待修复|待处理|未完成|未合入|未合并)"
+        r"|(?<![A-Za-z])(?:revert\w*|undo\w*|rollback|roll\s+back|refs?|follow[-\s]?up|regress\w*)(?![A-Za-z])",
+        re.I,
+    )
+    positive = re.compile(
+        rf"(?:已由|由|通过|借助)\s*(?:commit\s*)?{sha_ref}\s*(?:完成|实现|修复|处理|合入|合并|落地|解决)"
+        rf"|(?:commit\s*)?{sha_ref}\s*(?:已经|已)?\s*(?:合入|合并|完成|落地|包含|实现|修复|解决)"
+        rf"|(?:已包含|包含|含|includes?|incorporated|applied|completed|done|fixed|resolved|implemented|merged)\s+(?:commit\s*)?{sha_ref}"
+        rf"|(?:commit\s*)?{sha_ref}\s*(?:已经|已)?\s*(?:在\s*(?:{base_name}|base)(?![A-Za-z0-9_-])|is\s+(?:in\s+(?:{base_name}|base)|merged|included|applied|completed|landed)|has\s+been\s+(?:merged|included|applied|completed))",
+        re.I,
+    )
+    for clause in re.split(r"[。；;\n]+", text):
+        if not re.search(sha_ref, clause, re.I):
+            continue
+        if negative.search(clause):
+            continue
+        if positive.search(clause):
+            return True
+    return False
+
+
 def suggestion_evidence(
     suggestion: dict,
     items: list[dict],
@@ -635,19 +772,53 @@ def suggestion_evidence(
     stale_branches: list[dict],
     match_threshold: float,
 ) -> tuple[list[str], list[str]]:
+    stale_evidence, active_evidence, _unknown_evidence = suggestion_evidence_detailed(
+        suggestion,
+        items,
+        repo,
+        base,
+        merged_worktrees,
+        stale_branches,
+        match_threshold,
+    )
+    return stale_evidence, active_evidence
+
+
+def suggestion_evidence_detailed(
+    suggestion: dict,
+    items: list[dict],
+    repo: Path,
+    base: str,
+    merged_worktrees: list[dict],
+    stale_branches: list[dict],
+    match_threshold: float,
+    git_state_errors: list[str] | None = None,
+) -> tuple[list[str], list[str], list[str]]:
     stale_evidence: list[str] = []
     active_evidence: list[str] = []
+    unknown_evidence: list[str] = []
+    git_errors = [error for error in (git_state_errors or []) if error]
     fields = {key: str(suggestion.get(key) or "") for key in ("title", "why", "ask")}
     title = fields["title"]
     text = "\n".join(value for value in fields.values() if value)
     items_by_number = {item["number"]: item for item in items if item.get("number") is not None}
 
-    if re.search(r"残留|清理.*(?:分支|worktree)|(?:分支|worktree).*清理", title, re.I):
+    if is_cleanup_title(title):
         if merged_worktrees or stale_branches:
-            return [], [
+            active_evidence.append(
                 f"当前仍有 {len(merged_worktrees)} 个已合入 worktree、{len(stale_branches)} 个已合入本地分支待清理"
-            ]
-        return ["当前已无已合入的残留 worktree 或本地分支"], []
+            )
+            if git_errors:
+                unknown_evidence.append(
+                    "git 状态采集不完整，清理结果可能不完整：" + "；".join(git_errors)
+                )
+            return stale_evidence, active_evidence, unknown_evidence
+        if git_errors:
+            unknown_evidence.append(
+                "git 状态采集不完整，无法确认已无残留：" + "；".join(git_errors)
+            )
+            return stale_evidence, active_evidence, unknown_evidence
+        return ["当前已无已合入的残留 worktree 或本地分支"], [], []
 
     match = best_closed_item_match(title, items, match_threshold)
     if match is not None:
@@ -668,9 +839,16 @@ def suggestion_evidence(
         if line not in stale_evidence:
             stale_evidence.append(line)
 
-    for match in re.finditer(r"\bPR\s*#?\s*(\d+)\b", text, re.I):
-        pr_evidence = pr_merge_evidence(repo, base, match.group(1))
-        if pr_evidence and pr_evidence not in stale_evidence:
+    for match in re.finditer(r"(?<![A-Za-z0-9_])PR\s*#?\s*(\d+)(?![0-9])", text, re.I):
+        pr_number = match.group(1)
+        commit_evidence = _pr_commit_evidence(repo, base, pr_number)
+        if commit_evidence is None:
+            continue
+        line, strong_merge = commit_evidence
+        if not strong_merge and not _pr_resolution_action(text, pr_number):
+            continue
+        pr_evidence = f"PR #{pr_number} 已合入 {base}：{line}"
+        if pr_evidence not in stale_evidence:
             stale_evidence.append(pr_evidence)
 
     for match in CARD_PATH_RE.finditer(text):
@@ -690,12 +868,14 @@ def suggestion_evidence(
         if sha in seen_shas:
             continue
         seen_shas.add(sha)
+        if not _sha_resolution_action(text, sha, base):
+            continue
         if is_ancestor(repo, sha, base):
             line = f"commit {sha} 已在 {base} 中（git merge-base --is-ancestor）"
             if line not in stale_evidence:
                 stale_evidence.append(line)
 
-    return stale_evidence, active_evidence
+    return stale_evidence, active_evidence, unknown_evidence
 
 
 def fail(message: str) -> None:
@@ -741,7 +921,11 @@ def build_report(args: argparse.Namespace) -> dict:
     cards = load_cards(state_dir / "cards")
     card_slugs = [card["slug"] for card in cards]
     backlog_rows = parse_backlog(state_dir / "backlog.md")
-    worktrees, stale_branches = collect_git_state(repo, args.base)
+    worktrees, stale_branches, git_state_errors = collect_git_state_with_errors(repo, args.base)
+    if git_state_errors:
+        warnings.append(
+            "git 状态采集不完整，cleanup 类建议不会判定为已无残留：" + "；".join(git_state_errors)
+        )
     merged_worktrees = [w for w in worktrees if w["merged"]]
 
     suggestion_clusters = cluster_entries(suggestions, args.threshold, card_slugs)
@@ -766,11 +950,19 @@ def build_report(args: argparse.Namespace) -> dict:
     for suggestion in suggestions:
         if suggestion["status"] == "open":
             entry = dict(suggestion)
-            stale_evidence, active_evidence = suggestion_evidence(
-                suggestion, items, repo, args.base, merged_worktrees, stale_branches, args.item_match_threshold
+            stale_evidence, active_evidence, unknown_evidence = suggestion_evidence_detailed(
+                suggestion,
+                items,
+                repo,
+                args.base,
+                merged_worktrees,
+                stale_branches,
+                args.item_match_threshold,
+                git_state_errors=git_state_errors,
             )
             entry["stale_evidence"] = stale_evidence
             entry["active_evidence"] = active_evidence
+            entry["unknown_evidence"] = unknown_evidence
             open_suggestions.append(entry)
         elif suggestion["status"] == "started":
             match = best_closed_item_match(suggestion["title"], items, args.item_match_threshold)
@@ -831,6 +1023,7 @@ def build_report(args: argparse.Namespace) -> dict:
         "open_suggestions": len(open_suggestions),
         "open_suggestions_with_stale_evidence": sum(1 for s in open_suggestions if s["stale_evidence"]),
         "open_suggestions_with_active_evidence": sum(1 for s in open_suggestions if s["active_evidence"]),
+        "open_suggestions_with_unknown_evidence": sum(1 for s in open_suggestions if s["unknown_evidence"]),
         "started_suggestions_matching_closed_items": len(started_closed_matches),
         "items": len(items),
         "open_items": len(open_items),
@@ -842,6 +1035,7 @@ def build_report(args: argparse.Namespace) -> dict:
         "backlog_rows": len(backlog_rows),
         "backlog_completed_rows": len(backlog_completed),
         "cards": len(cards),
+        "git_state_errors": len(git_state_errors),
     }
 
     return {
@@ -855,6 +1049,10 @@ def build_report(args: argparse.Namespace) -> dict:
             "look_around": str(look_around),
             "state_dir": str(state_dir),
             "bots_dir": str(bots_dir),
+        },
+        "git_state": {
+            "complete": not git_state_errors,
+            "errors": git_state_errors,
         },
         "warnings": warnings,
         "counts": counts,
@@ -923,6 +1121,7 @@ def render_markdown(report: dict) -> str:
         ("open 建议", "open_suggestions"),
         ("open 建议中带过期证据（stale_evidence）", "open_suggestions_with_stale_evidence"),
         ("open 建议中带仍有效证据（active_evidence）", "open_suggestions_with_active_evidence"),
+        ("open 建议中带未知/错误证据（unknown_evidence）", "open_suggestions_with_unknown_evidence"),
         ("与已关闭 item 重叠的 started 建议", "started_suggestions_matching_closed_items"),
         ("Orca items 总数", "items"),
         ("open items", "open_items"),
@@ -934,6 +1133,7 @@ def render_markdown(report: dict) -> str:
         ("backlog 队列行数", "backlog_rows"),
         ("backlog 中已完成但仍在队列的行", "backlog_completed_rows"),
         ("cards 文件数", "cards"),
+        ("git 状态采集错误", "git_state_errors"),
     ):
         lines.append(f"| {label} | {counts[key]} |")
     lines.append("")
@@ -967,13 +1167,16 @@ def render_markdown(report: dict) -> str:
     if not report["open_suggestions"]:
         lines.append("无。")
     else:
-        lines.append("| id | bot_id | bot | 日期 | 建议 | 过期证据（stale_evidence） | 仍有效证据（active_evidence） |")
-        lines.append("|---|---|---|---|---|---|---|")
+        lines.append(
+            "| id | bot_id | bot | 日期 | 建议 | 过期证据（stale_evidence） | 仍有效证据（active_evidence） | 未知/错误证据（unknown_evidence） |"
+        )
+        lines.append("|---|---|---|---|---|---|---|---|")
         for entry in report["open_suggestions"]:
             stale_evidence = "；".join(entry["stale_evidence"]) if entry["stale_evidence"] else "—"
             active_evidence = "；".join(entry["active_evidence"]) if entry["active_evidence"] else "—"
+            unknown_evidence = "；".join(entry["unknown_evidence"]) if entry["unknown_evidence"] else "—"
             lines.append(
-                f"| {md_cell(entry['id'])} | {md_cell(entry['bot_id'])} | {md_cell(entry['bot'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} | {md_cell(stale_evidence)} | {md_cell(active_evidence)} |"
+                f"| {md_cell(entry['id'])} | {md_cell(entry['bot_id'])} | {md_cell(entry['bot'])} | {md_cell(entry.get('created_at', ''))} | {md_cell(entry['title'])} | {md_cell(stale_evidence)} | {md_cell(active_evidence)} | {md_cell(unknown_evidence)} |"
             )
     lines.append("")
 

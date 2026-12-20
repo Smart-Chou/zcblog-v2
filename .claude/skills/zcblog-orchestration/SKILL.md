@@ -107,7 +107,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 4. 在集成树上复跑验收；通过后才更新 `CURRENT.md` 的 phase。
 5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
 6. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
-7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；工作区清理 bot 会按 D-0260 做同样的事。
+7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。
 
 ## 7. 压缩续命
 
