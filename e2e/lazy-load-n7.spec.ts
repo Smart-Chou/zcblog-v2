@@ -16,6 +16,16 @@ import path from "node:path";
 const ARTICLE = "/article/beszel-server-monitoring-guide/";
 
 test.describe("N-7 懒加载", () => {
+    // 文章页会加载外部统计脚本（umami）与封面图（pic-api 随机图）；外部主机慢或挂起时
+    // page.goto(waitUntil: "load") 会等到测试超时。本 spec 只守本机资源的懒加载。
+    test.beforeEach(async ({ page }) => {
+        await page.route("**/*", (route) => {
+            const { hostname } = new URL(route.request().url());
+            if (hostname === "localhost" || hostname === "127.0.0.1") return route.continue();
+            return route.abort();
+        });
+    });
+
     test("目录高亮：可见即加载 chunk，当前标题被标记", async ({ page }) => {
         // 记录所有 JS 请求：chunk 必须由运行时 import() 发起，不能出现在静态图里
         const tocChunks: string[] = [];
