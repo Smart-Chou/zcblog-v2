@@ -28,7 +28,7 @@ git -C <worktree> show --stat HEAD
 
 1. **越界 / 敏感停审**：改了规格白名单外文件；顺手重构；改视觉基线 / `site.manifest.json` → 越界，直接 `CHANGES_REQUESTED`。在白名单内但命中下方「敏感改动停审清单」→ 停止评审并交主管 Manager（见下节），不自行放行。
 2. **行为**：目标是否真的达成；边界条件；空数据 / 长文本 / 移动端；高风险编辑（迁移、删除、权限、启动逻辑、共享状态、公开 API）。
-3. **测试**：e2e / unit 是否真会失败；有没有只断言「页面能打开」。
+3. **测试 / 红检**：e2e / unit 是否真会失败；有没有只断言「页面能打开」；新增 / 修改用例是否有红检证据（还原实现后目标用例真实断言 FAIL 的原文）。缺红检证据、或证据是编译错误 / 跳过 / 0 tests → `CHANGES_REQUESTED`（或在发现里列为阻断项）。
 4. **可访问性**：焦点环、键盘顺序、`aria`、axe serious/critical；`contrast incomplete` 不算通过。
 5. **硬规则里门禁不判的部分**：分层单向 import（atom 引 molecule/organism/page、组件引 `layouts/`、L1–L3 引 `~/config` `~/data` `~/content`）、语义 token 使用是否合理、文案是否走 i18n、`!important` 是否符合 `rules/css-important.md`。机器可判项（`--palette-*`/hex/尺寸字面量/`<script>`/`client:*`/硬编码中文）都由 `gates:all` 判——**核对 gate-runner 的结果与例外，不重复判定**。
 6. **声明真实性**：handoff 里的 PASS 是否有 exit 0 证据；有没有「应该能过」；gate-runner 结果是否齐全、例外是否已说明。
