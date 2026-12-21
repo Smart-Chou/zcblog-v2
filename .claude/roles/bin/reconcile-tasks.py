@@ -34,7 +34,7 @@ MERGE_TEXT_RE = re.compile(
 )
 CHERRY_RE = re.compile(r"cherry-pick\s+([0-9a-f]{7,40})[^\n]*?(?:→|->|=>)\s*([0-9a-f]{7,40})", re.I)
 CARD_PATH_RE = re.compile(r"cards/([A-Za-z0-9._-]+)\.md")
-SHA_RE = re.compile(r"(?<![0-9a-z-])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-z-])", re.I)
+SHA_RE = re.compile(r"(?<![0-9a-z-])[0-9a-f]{7,40}(?![0-9a-z-])", re.I)
 CLEANUP_ACTION_RE = re.compile(r"清理|清除|删除|移除|清掉|删掉|clean(?:up)?|remove|delete", re.I)
 CLEANUP_OBJECT_RE = re.compile(r"分支|branch(?:es)?|worktree(?:s)?|工作区", re.I)
 
