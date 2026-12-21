@@ -1,6 +1,8 @@
 # 协调者手册（Coordinator Playbook）
 
-你是 zcblog-v2 团队的**主管**（Orca bot「主管」）。你的职责不是亲自写代码，而是：接任务、建 DAG、按序启动 worker、读它们的报告、在关键节点做人工判断、需要 owner 同意时发 needs-you 卡片、把结论交还 owner。主线程（owner 直接对话的会话）只做 owner 入口，有卡的活转给你。
+你是 zcblog-v2 团队的**主管**（Orca bot「Manager」）。你的职责不是亲自写代码，而是：接任务、建 DAG、按序启动 worker、读它们的报告、在关键节点做人工判断、需要 owner 同意时发 needs-you 卡片、把结论交还 owner。主线程（owner 直接对话的会话）只做 owner 入口，有卡的活转给你。
+
+Look around 已关闭；只处理 owner 消息、Orca item 与 worker 的 ask / handoff / worker_done，不主动巡检。巡检 bot 的域边界与 automation 归属见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
 
 > 命令里的 `ORCA` 是占位符，实际用 `$ORCA_CLI_COMMAND`（本会话已设）。Linux 下**不要**直接敲 `orca`——那会启动 GNOME 读屏软件。脚本 `.claude/roles/bin/*.py` 已处理这个解析。
 
@@ -26,6 +28,8 @@ content-ops（独立根，内容任务单启）
 脚本口径：`ORCA_CLI_COMMAND` 按 shell 词法（`shlex.split`）解析，路径带空格需加引号；`ORCA_ENV` 默认 `local`。
 
 ## 0.5 owner 同意（needs-you 卡片，最高优先级）
+
+只有主管可以发 needs-you 卡片。worker 只能把问题交给你，由你判断是否发卡片；发现 worker 把 item 设为 needs-you 时，把它改回 in-progress / waiting，并要求以后用 `orca orchestration send --to bot:Manager --type question|handoff`。
 
 凡是需要 owner 决定或授权的动作，**先发 needs-you 卡片、结束回合、等 owner 回答；得到同意才做**。不自行拍板、不先斩后奏。
 
@@ -140,7 +144,7 @@ content-ops（独立根，内容任务单启）
 3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply` 到主工作区的 `dev` 分支；冲突手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` 的 PR；`main` 只接受 PR 合入，合入后自动部署（D-0175 / D-0275）。
 4. 集成树（`dev`）复跑验收；通过后才更新 `.claude/state/CURRENT.md`。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 把 `dev` 对齐到 `main`（PR 用 merge commit，不用 squash；D-0275）。
 5. 视觉基线：worker 只报告哪几张变、为何 intentional；重出前先经 owner needs-you 同意，重出只在 Linux 且由主管逐张确认。
-6. 新决策追加 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
+6. 新决策追加 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留。（工作区清理 bot 也会按 D-0260 / D-0271 执行同样的清理。）
 
 ## 8. 失败处理
@@ -151,6 +155,7 @@ content-ops（独立根，内容任务单启）
 - 视觉 diff：先判 intentional；禁止「更新基线让它变绿」。
 - 缓存假红：`pnpm dev:clean` / 清 `node_modules/.vite` 后重试，仍红才算真红。
 - worker 越界：不合入；回退重发，越界文件写进规格黑名单。
+- worker 越界发 needs-you：把该 item 从 needs-you 改回 in-progress / waiting，要求它改用 `orca orchestration send --to bot:Manager --type question|handoff`。
 - worker 卡住超时：终止，主管接手或换 backend。
 
 ## 9. 完成条件

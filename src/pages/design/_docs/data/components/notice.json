@@ -33,7 +33,7 @@
     "states": [
         {
             "state": "default",
-            "trigger": "存储里没有对应 key，脚本在首帧后把 `display` 打开",
+            "trigger": "存储里没有对应 key：公告条随 SSR 直接入流，同步内联脚本在首绘前写入 `notice-height`",
             "visual": "公告条底色 shell-sunken、正文 shell-fg、底边 shell-border；徽标 shell-accent 实底 + shell-accent-fg 字色",
             "aria": "容器 `role=\"status\"` + `aria-live=\"polite\"`"
         },
@@ -53,7 +53,7 @@
             "state": "dismissed",
             "trigger": "点关闭图标或「知道了」",
             "visual": "`display: none`，同时把 `notice-height` 置 0（页面其余粘性元素靠它让位）",
-            "aria": "下一次访问由存储命中直接返回，不渲染可见状态"
+            "aria": "下一次访问由同步内联脚本在首绘前隐藏（存储命中），不渲染可见状态"
         },
         {
             "state": "disabled",

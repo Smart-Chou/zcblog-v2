@@ -31,48 +31,6 @@ const storageKey = notice.key || `notice-${simpleHash(noticeTitle + noticeConten
 const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
 ---
 
-<script>
-    (function () {
-        const banner = document.getElementById("global-notice");
-        if (!banner) return;
-        const el = banner;
-
-        const key = el.dataset.storageKey || "";
-        const storage = el.dataset.storageType === "localStorage" ? localStorage : sessionStorage;
-
-        if (storage.getItem(key)) return;
-        // 组件样式默认 display:none；清空行内样式会回落到样式表，导致公告条永不显示。
-        // 必须显式置为 block 才能覆盖 scoped 的 display:none。
-        el.style.display = "block";
-
-        const root = document.documentElement;
-        const updateNoticeHeight = () => {
-            root.style.setProperty("--notice-height", `${el.offsetHeight}px`);
-        };
-        updateNoticeHeight();
-
-        const ro = new ResizeObserver(updateNoticeHeight);
-        ro.observe(el);
-
-        function dismiss() {
-            el.style.display = "none";
-            root.style.setProperty("--notice-height", "0px");
-            storage.setItem(key, "1");
-            ro.disconnect();
-        }
-
-        const closeBtn = el.querySelector("[data-notice-close]");
-        if (closeBtn) {
-            closeBtn.addEventListener("click", dismiss);
-        }
-
-        const confirmBtn = el.querySelector("[data-notice-confirm]");
-        if (confirmBtn) {
-            confirmBtn.addEventListener("click", dismiss);
-        }
-    })();
-</script>
-
 <aside
     id="global-notice"
     class="notice-banner"
@@ -132,9 +90,53 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
     </div>
 </aside>
 
+<script is:inline data-swup-ignore-script>
+    (function () {
+        // H-15：公告条必须在首绘前决定显隐并写好 --notice-height。
+        // 旧版是 deferred 的 processed module，首绘晚于脚本时 #app 会被公告条整块推下（CLS 0.0653）。
+        // 本段必须留在 </aside> 之后、不加 type="module"/defer：同步执行，首绘前已有最终布局。
+        const el = document.getElementById("global-notice");
+        if (!el) return;
+        const key = el.dataset.storageKey || "";
+        const kind = el.dataset.storageType === "localStorage" ? "localStorage" : "sessionStorage";
+        const root = document.documentElement;
+        let seen = false;
+        try {
+            seen = Boolean(window[kind].getItem(key));
+        } catch (e) {
+            seen = false;
+        }
+        if (seen) {
+            // 已读访客：首绘前隐藏，布局与旧版「CSS 默认 display:none」像素一致。
+            el.style.display = "none";
+            root.style.setProperty("--notice-height", "0px");
+            return;
+        }
+        const updateNoticeHeight = () => {
+            root.style.setProperty("--notice-height", `${el.offsetHeight}px`);
+        };
+        updateNoticeHeight();
+        const ro = new ResizeObserver(updateNoticeHeight);
+        ro.observe(el);
+        function dismiss() {
+            el.style.display = "none";
+            root.style.setProperty("--notice-height", "0px");
+            try {
+                window[kind].setItem(key, "1");
+            } catch (e) {
+                /* 存储不可用时本次页面隐藏即可 */
+            }
+            ro.disconnect();
+        }
+        const closeBtn = el.querySelector("[data-notice-close]");
+        if (closeBtn) closeBtn.addEventListener("click", dismiss);
+        const confirmBtn = el.querySelector("[data-notice-confirm]");
+        if (confirmBtn) confirmBtn.addEventListener("click", dismiss);
+    })();
+</script>
+
 <style>
     .notice-banner {
-        display: none;
         position: sticky;
         top: 0;
         z-index: 101;
@@ -145,6 +147,13 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         color: var(--shell-fg);
         font-size: var(--text-sm, 0.875rem);
         border-bottom: 1px solid var(--shell-border);
+    }
+
+    /* 关掉 JS 时媒体查询命中，保持「无 JS 不出现」的既有契约（文案见文档页）。 */
+    @media (scripting: none) {
+        .notice-banner {
+            display: none;
+        }
     }
 
     .notice-banner-inner {

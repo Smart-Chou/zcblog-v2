@@ -28,7 +28,7 @@
             "title": "内容运营（文章 / frontmatter / 内容仓）"
         },
         "reviewer": {
-            "agent": "kimi",
+            "agent": "codex",
             "model": null,
             "effort": null,
             "worktree": "builder-worktree",
@@ -37,7 +37,7 @@
             "title": "独立评审（diff 对照规格与硬规则）"
         },
         "gate-runner": {
-            "agent": "dsh",
+            "agent": "codex",
             "model": null,
             "effort": null,
             "worktree": "builder-worktree",

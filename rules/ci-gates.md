@@ -58,7 +58,7 @@
 | G-S3 | semantic 值只引用 palette 且引用真实存在 | 引用了不存在的 palette 档 / 引用了别的 `--color-*` | 语义值只能引 palette 或 color-mix |
 | G-S4 | responsive 键只允许 `base` / `max-<bp>`，且只有 `--layout-header-height` | 新开 responsive token | 断点用 `--bp-*` 媒体查询，不要 responsive token |
 | G-S5 | 生成物每条 `--x:` 的出现次数与 JSON 期望完全相等 | 有重复声明 / 漏声明 | 查 JSON 是否有同键两处 |
-| G-S6 | `designDoc` 指针可解析、快照 md5 与 `docs/DESIGN.vendor.json` 一致 | 改了 `docs/DESIGN.md` 没更新 vendor 快照 | 同步两处；真源在治理仓 |
+| G-S6 | `designDoc` 指针可解析（`docs/DESIGN.md` 为唯一真源） | `docs/DESIGN.md` 不存在或不可解析 | 补回 `docs/DESIGN.md`，或修 `tokens.json.designDoc` |
 
 **红的意义**：token 是唯一的颜色/尺寸真源，这一门红说明「代码与契约已经分叉」，不是格式问题。
 

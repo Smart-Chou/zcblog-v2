@@ -268,7 +268,7 @@ SITE_URL="https://your-site.example.com" \
 1. [`AGENTS.md`](AGENTS.md) —— 总纲：必遵规则、必读文档清单、验证命令。AI 编码工具进仓先读这份。
 2. [`rules/`](rules/)（8 篇）+ [`docs/`](docs/)（8 篇）—— 硬约束与契约正文：组件分层、token、内容契约、门禁、视觉基线、部署矩阵。
 3. [`.agents/skills/`](.agents/skills/README.md)（4 篇）—— 任务化入口（`zcblog-dev-workflow` / `zcblog-new-feature` / `zcblog-content-ops` / `zcblog-orchestration`），只回答「这次任务该读什么、跑哪些命令」。
-4. 仓外还有治理仓 `blog2.0`（决策记录 `decision-log.md`，只增不改）——**只在作者本机有效**；clone 到别处时以仓内 `rules/` + `docs/` 为准。
+4. 治理文档在 [`docs/governance/`](docs/governance/)（决策记录 `decision-log.md`，只增不改）；设计契约唯一真源是 [`docs/DESIGN.md`](docs/DESIGN.md)。
 
 ### 双仓 + 三站，别搞混
 

@@ -1,6 +1,6 @@
 # content overlay 契约（T / O / X）· 判据与升级工具
 
-> M3-5 产物 · 依据 `blog2.0/docs/21-m3-plan.md` §4（D-0116 范围冻结）· 门禁 `node scripts/gates/verify-overlay.mjs --report` · 升级工具 `node scripts/theme-sync.mjs`
+> M3-5 产物 · 依据 `docs/governance/21-m3-plan.md` §4（D-0116 范围冻结）· 门禁 `node scripts/gates/verify-overlay.mjs --report` · 升级工具 `node scripts/theme-sync.mjs`
 >
 > 修订（M4-7）：补 `NOTICE` 与发布链三条路径（`.changeset/**`、`docs/release.md`、`.github/workflows/release.yml`）的归属判据；顺带把 §2 的实测计数从 M3-5 收口的 1016 推进到今天的 1046。判据脚本未改一行——只改清单与本文档。
 >
@@ -117,11 +117,12 @@ node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_c
 | `packages/**`（34） | T | §4.1 原文；包内边界另由 M3-1 的 B1–B4 管 |
 | `e2e/**`（398） | T | §4.1 原文 |
 | `theme-template/**`（40） | T | §4.1 原文 + D-E ①：它是示例 overlay 基线，但基线本身随主题版本走 |
-| `docs/{DESIGN.md,DESIGN.vendor.json,component-inventory.json,surface-token-baseline.json}` | T | §4.1 原文 |
+| `docs/{DESIGN.md,component-inventory.json,surface-token-baseline.json}` | T | §4.1 原文 |
 | `docs/package-boundary.md`、`docs/overlay-contract.md` | T | 主题的判据文档，随主题分发 |
 | `docs/release.md` | T | 与上一行同类：它是三包发布链的判据文档（preflight 各闸门、回滚四层、凭据要求），升级主题时该跟着 `scripts/release/**` 一起换。它**不**描述任何一个站点的发布目标——站点自己的部署写在 `docs/deploy-matrix.md`（也是 T，因为它记的是矩阵能力）与 `deploy.yml`（O）里 |
 | `.changeset/**`（`config.json`、`README.md`、将来的 changeset 词条） | T | 它声明的不是站点数据，而是**三包的版本机制**：`fixed` 组把 tokens/ui/og-image 锁成同一版本、`privatePackages.version=true` 让 private 期间也能 version。这三包是主题本体；站点下周换主题版本时用的是这套机器，不是自己另建一套。用目录通配而不是列举两个文件，是因为 `pnpm changeset` 每写一条建议就新增一个 `.changeset/<name>.md`——按文件列举会在下一条 changeset 出现时立刻漏判 |
 | `docs/_reviews/**`（429） | X | 卡纪律与 §4.1 原文：项目证据，不随主题分发 |
+| `docs/governance/**` | X | 治理仓归档文档（决策记录、计划、评审 md），随仓库归档，不随主题分发 |
 | `.claude/**`（14） | X | Agent 上下文（PRODUCT/DESIGN 摘要），既不是主题代码也不是站点身份 |
 | 根 `package.json` / `pnpm-lock.yaml` / `pnpm-workspace.yaml` / `astro.config.mjs` / `tsconfig.json` / `playwright.config.ts` / `vitest.config.ts` / `.npmrc` / `.prettierrc.mjs` / `.prettierignore` / `.editorconfig` / `.gitignore` / `.env.example` / `README.md` / `CONTRIBUTING.md` / `LICENSE` / `NOTICE` | T | §4.4 目录树把它们列在主题侧（`package.json` 的 `name`/`version` 由 overlay 覆盖，见 §7） |
 | 根 `NOTICE`（M4-7 判定：**T**，不是 O） | T | 三条理由，从强到弱：①**它是主题的法务材料，不是站点的**——内容写的是「Dogeared 主题与配套包」的 MIT 许可、Shirone 机制借鉴声明、`astro`/`satori`/`sharp` 三依赖的许可，一个字都没提 MarxChou 这个站点的文章与图片归属；②**它与包内副本逐字节相同**（`shasum -a 256`：根 `NOTICE` 与 `packages/{tokens,ui,og-image}/NOTICE` 全是 `9ad03bd5f8aa9190…`，三个包的 `files` 白名单也都列了 `NOTICE`）——若把根文件判 O，主题升级时包内副本随 T 更新、根文件不动，两份法务文本就会分叉；③它与 `LICENSE` 成对，而 `LICENSE` 早已是 T（上一行）。反向的代价：判 O 意味着「站点可以改这份声明」——但站点无权改主题的第三方借鉴声明 |
@@ -139,8 +140,8 @@ node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_c
    - **会长文件的目录用通配，不要逐文件列举**：`LICENSE` 写了、`NOTICE` 漏写就是这个错（M4-1 的既有红灯）。同理 `.changeset/**` 一旦逐条列举 `config.json`+`README.md`，`pnpm changeset` 写下一条建议时立刻又漏判。
 4. 精确路径优先于 glob：`src/styles/site.css`（§4.2 允许站点新增的唯一样式文件）写在 `overrides` 里归 O，否则会被 `src/styles/**` 判成 T。
 5. **每一次改 `site.manifest.json` 都要同时做两件事**（否则 O0 红 / 评审打回）：
-   - 在 `changeLog` 末尾追加 `{decision, date, summary}`，`decision` 指向 `blog2.0/docs/decision-log.md` 的 `D-NNNN`；
-   - 在 `blog2.0/docs/decision-log.md` 写下那条 decision（为什么改、改了什么、影响了哪些计数）。
+   - 在 `changeLog` 末尾追加 `{decision, date, summary}`，`decision` 指向 `docs/governance/decision-log.md` 的 `D-NNNN`；
+   - 在 `docs/governance/decision-log.md` 写下那条 decision（为什么改、改了什么、影响了哪些计数）。
    只加规则不写 decision = 清单变更没有留痕，`changeLog` 判据会把它当漏项。
 6. 重跑门禁 + `node scripts/theme-sync.mjs --list theme` 自检。
 

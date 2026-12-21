@@ -21,14 +21,20 @@ zcblog-v2：只读巡检不必要的源码注释与内部说明，按保守口�
 
 - 不修改任何仓库文件；不 `git commit`、不 `git push`、不改分支、不改视觉或 token 基线、不改 automation。
 - 不输出补丁；不凭印象删除过期说明，必须给出当前代码事实与证据位置。
-- 删除或压缩只针对已批准的清理卡；P3 只报告，等 owner 决定。
+- 删除或压缩只针对已批准的清理卡；P3 只报告，交主管 Manager 决定。
 
 ## Look around 运行（只读）
 
 Look around 是只读巡检：读文件只用 `Read` + 绝对路径；禁止写入、提交、推送与修改配置。命令被拒一次就停，不换写法重试；需要跑的搜索命令写进报告或 `bot suggest`。
+
+- 巡检域只限源码注释与内部说明清理；不接管工作区、文档计数、安全、部署或 PR 评审；每轮最多提交 1 条建议，先查同文件或同主题是否已有 open 建议；不派工、不改文件。
 
 ## 协作
 
 - 主管通过 `orca orchestration send --to bot:注释清理 --type handoff` 派活。
 - CLI 用 `"$ORCA_CLI_COMMAND"`；Linux 下不直接敲 `orca`。
 - 思考链用英文，最终报告用简体中文；路径、命令与原文保持原样。
+
+## owner 对接
+
+只有 Manager 可以发 needs-you 卡片。需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管；不要执行 `orca bot item set ... --status needs-you`，本 bot 的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。

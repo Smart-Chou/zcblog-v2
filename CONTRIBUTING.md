@@ -125,7 +125,7 @@ PR 模板会逐项问你，这里说判据：
 - **引入 Tailwind**：不写 utility class、不写 `@apply` / `@theme`、不加 `tailwindcss` 依赖。P8 / A3 / C2 三道门禁扫这三个词，命中即红。
 - **引入 Svelte 或任何框架组件**：仓里没有 `.svelte`，也没有 `client:*`。atom / molecule 保持 0 JS；需要交互请升 organism，并按 `docs/DESIGN.md` §5.7 先立规格。
 - **引入第二套设计系统**：不整体移植外部项目的 token 体系或工具类体系。学机制可以；直接移植代码必须保留 MIT 声明并更新 `NOTICE`。
-- **改 `docs/DESIGN.md` 的正文**：它是仓外治理仓的逐字节快照，md5 记在 `docs/DESIGN.vendor.json`，`check-tokens` 的 G-S6 会比对。要改设计契约请提 issue，由维护者同步两处。
+- **绕过契约改 `docs/DESIGN.md`**：它是设计契约唯一真源，改动必须同步 `tokens.json`（涉 token 时）并过 `pnpm gates:tokens`；只改文档或只改 JSON 会被门禁判红。
 - **动 `.github/workflows/deploy.yml` 的发布段**：`Deploy to Cloudflare Pages (production)` 及其后的步骤涉及生产凭据与 IndexNow 提交，只由维护者改。
 - **提交 `src/content/article/` 或任何生成物**：`packages/tokens/tokens.css`（由 `tokens.json` 生成）、`public/icons.svg`（脚本生成）、`dist/` 都不手改。
 
@@ -143,7 +143,7 @@ PR 模板会逐项问你，这里说判据：
 | 按任务走的流程（开发 / 新功能 / 内容运维） | `.agents/skills/` |
 | 部署、发布、npm 消费、overlay 装配 | `docs/deploy-matrix.md`、`docs/release.md`、`docs/npm-consumer.md`、`docs/overlay-contract.md` |
 
-治理真源在代码仓外（治理仓 `blog2.0` 的 `DESIGN.md` 与 `decision-log.md`，本机才有），仓内 `docs/` 是它的可移植快照。**clone 到别的机器时以仓内 `rules/` 与 `docs/` 为准** —— 仓外路径不存在不是错误。
+治理文档在仓内：`docs/DESIGN.md`（设计契约唯一真源）、`docs/governance/decision-log.md`（只增不改的决策记录）与 `docs/governance/` 下的其余治理文档。
 
 ## 11. 许可证
 

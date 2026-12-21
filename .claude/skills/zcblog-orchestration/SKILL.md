@@ -30,14 +30,16 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 | 角色 | 载体 | 职责 |
 |---|---|---|
 | 主线程 | owner 直接对话的会话 | owner 入口：接自然语言请求、转给主管 bot、直接答查询 / 小改动；不承担日常 bot 协调 |
-| 主管 | Orca bot「主管」（claude，`bot:主管`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
+| 主管 | Orca bot「Manager」（claude，`bot:Manager`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
 | planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度（卡规格唯一作者，D-0261） |
 | builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
 | content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
-| reviewer（评审） | Orca bot（kimi，builder worktree 只读） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
-| gate-runner（验证） | Orca bot（dsh，builder worktree 只读） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
+| reviewer（评审） | Orca bot（codex，builder worktree 只读） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
+| gate-runner（验证） | Orca bot（codex，builder worktree 只读） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
 
 派发命令与 DAG 建法见 `.claude/roles/playbook.md`；此处只记 zcblog 专属规则。
+
+流水线/协调 bot 关闭 Look around；巡检 bot 与 automation 的域边界见 [`references/team-roster.md`](references/team-roster.md)，不跨域检查。
 
 ## 2. 拆卡
 
@@ -47,7 +49,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 2. **叶卡再并行**：每张卡的文件集合互不相交。
 3. **一次只派能独立验收的卡**：验收命令跑不起来的卡，先补测试或夹具。
 
-拆完先查重：在仓外治理仓的 `decision-log.md` 搜关键词（本机实际路径 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`）。拍过的事照旧执行，要推翻就写新 D-xxxx。
+拆完先查重：在 `docs/governance/decision-log.md` 搜关键词。拍过的事照旧执行，要推翻就写新 D-xxxx。
 
 ## 3. 写规格
 
@@ -75,9 +77,11 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - 换 `--agent` 后端不改变验收口径。
 - 主管不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
 - reviewer / gate-runner 在 builder 的 worktree 上只读运行（`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`），不发新 worktree；派活消息里给路径。
-- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:主管 --type question|handoff`。
+- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:Manager --type question|handoff`。
 
 ### owner 同意（needs-you 卡片）
+
+**只有主管（Manager）可以发 needs-you 卡片。** 其它 bot 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
 
 需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、合并 `dev` → `main` 的 PR、`git push`（含推 `origin/dev`）、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
 
@@ -106,7 +110,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。
 4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。
 5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
-6. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
+6. 需要记的新决策追加到 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。
 
 ## 7. 压缩续命
@@ -114,7 +118,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - `.claude/state/CURRENT.md` 是**现场状态的唯一入口**；会话开始、压缩后、每个 phase 切换都先读它。
 - 模板见 [`references/state.md`](references/state.md)。只写会过期的现场：当前卡、已改/待改文件、跑过的命令与结果、失败原文、未决问题、下一步。
 - 不要把完整日志、整段 diff、重复探索写进去；保持 ≤40 行。
-- 关键结论写 `decision-log.md`；`CURRENT.md` 只做「现在进行到哪」。
+- 关键结论写 `docs/governance/decision-log.md`；`CURRENT.md` 只做「现在进行到哪」。
 - 长任务优先把探索/跑测试交给 bot，主管只接摘要，避免上下文被工具输出撑爆。
 - 压缩时保留什么由 `AGENTS.md` 的 `# Compact instructions` 与 `.claude/hooks/pre-compact.sh` 共同约束；不要依赖记忆。
 

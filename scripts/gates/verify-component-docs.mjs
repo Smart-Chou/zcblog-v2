@@ -2,7 +2,7 @@
 /**
  * verify-component-docs.mjs — legacy UI 组件文档门禁（M2-10a）
  *
- * 判定 `blog2.0/docs/19-m2-plan.md` §3 M2-10 的文档条款在本卡范围内的那一半：
+ * 判定 `docs/governance/19-m2-plan.md` §3 M2-10 的文档条款在本卡范围内的那一半：
  * 22 个 legacy UI 组件（`src/components/UI/*.astro`）各一份七章节文档（M2-10a 11 个 +
  * M2-10b 11 个，判据不改）。
  *

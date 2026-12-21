@@ -2,7 +2,7 @@
 /**
  * verify-package-boundary.mjs — M3-1 包边界门禁
  *
- * 把 `blog2.0/docs/21-m3-plan.md` §3.4 的四条禁令（B1–B4）从文档变成可运行判据，
+ * 把 `docs/governance/21-m3-plan.md` §3.4 的四条禁令（B1–B4）从文档变成可运行判据，
  * 外加 W0（骨架前提）：workspace 声明、三个包的 manifest 与版本 lockstep。
  *
  *   W0  workspace 骨架：`pnpm-workspace.yaml` 有 `packages:`；三个包目录都在成员里；

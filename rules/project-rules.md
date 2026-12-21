@@ -2,7 +2,7 @@
 
 > 本文管：项目定位、技术栈禁令、分层骨架、提交与格式化、质量闸门总表、环境与命令。**新增代码前必读。**
 > 与 `rules/component-api.md`（组件接口）、`rules/ci-gates.md`（20 个门禁逐条）、`rules/visual-regression.md`（像素基线）、`rules/content-contract.md`（frontmatter）、`rules/pitfalls.md`（踩坑）分工：本文只给「是什么 / 不许做什么」，机制细节在那五篇。
-> 治理真源在代码仓外：`blog2.0/docs/DESIGN.md`（设计契约）、`decision-log.md`（只增不改的决策记录）。仓内 `docs/DESIGN.md` 是门禁校验用的快照，不是撰写地。
+> 治理真源在仓内：`docs/DESIGN.md`（设计契约唯一真源）、`docs/governance/decision-log.md`（只增不改的决策记录）。
 
 ---
 
@@ -111,6 +111,6 @@ infra     src/components/BaseHead/      非视觉（meta/JSON-LD/CSP），不许
 
 ## 10. 治理文档在哪里
 
-- 设计契约真源：`blog2.0/docs/DESIGN.md`；仓内 `docs/DESIGN.md` + `docs/DESIGN.vendor.json` 是快照，`check-tokens` 的 G-S6 比 md5。重同步方式写在 `DESIGN.vendor.json` 的 `resyncCommand` 里：`cp <治理仓>/docs/DESIGN.md docs/DESIGN.md` → 更新该 JSON 的 `md5`/`bytes`/`lines`/`syncedAt` → 跑 `check-tokens`。只改数值不用重同步（G-T3 只认键名）。
-- 决策记录：`blog2.0/docs/decision-log.md`（`D-xxxx`，只增不改）。动手改规矩前先搜有没有既有决策号。
+- 设计契约真源：`docs/DESIGN.md`（唯一真源）；`check-tokens` 的 G-S6 校验其可解析，G-T3 比对 §3.4 键集合与 `tokens.json`。改契约直接改 `docs/DESIGN.md`，涉 token 时同步 `tokens.json` 并跑 `pnpm gates:tokens`。
+- 决策记录：`docs/governance/decision-log.md`（`D-xxxx`，只增不改）。动手改规矩前先搜有没有既有决策号。
 - 本仓文档：`docs/overlay-contract.md`（T/O/X 分类）、`docs/package-boundary.md`（B1–B4）、`docs/component-inventory.json`（P9 分母）、`docs/surface-token-baseline.json`（P5 棘轮基线）。
