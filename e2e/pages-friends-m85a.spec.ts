@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -15,7 +16,9 @@ import path from "node:path";
  *  5. 空态：`PUBLIC_FRIENDS_STATE=empty` 的真实构建产物里，友链卡片 0 张、空态块可见，
  *     友圈区块（快照独立于友链数据）照常渲染 —— 空快照才不渲染（见 index.astro 归一化）。
  *
- * 运行：M85A_DIR=dist-m8-5a npx playwright test -c playwright.m8-5a.config.ts
+ * 运行：pnpm build:ci（或 fixture 构建）后
+ *   PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-m85a.spec.ts --reporter=list --retries=0
+ * 空态由 spec 自行构建到 test-results/m8-5a-empty。
  */
 
 const ROOT = process.cwd();
@@ -26,8 +29,8 @@ const VIEWPORTS = [375, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 const SHELL = ".friends";
-const SHOTS = path.resolve(ROOT, "docs/_reviews/M8-5a/screens");
-const EMPTY_DIR = path.resolve(ROOT, process.env.M85A_EMPTY_DIR ?? "dist-m8-5a-empty");
+const SHOTS = path.resolve(ROOT, "docs/governance/_reviews/M8-5a/screens");
+const EMPTY_DIR = path.resolve(ROOT, process.env.M85A_EMPTY_DIR ?? "test-results/m8-5a-empty");
 
 async function openPage(page: Page, theme: Theme, width: number): Promise<void> {
     await page.setViewportSize({ width, height: 900 });
@@ -290,7 +293,22 @@ test("友圈契约：站名 → 标题外链（http(s)/noopener/_blank）→ 时
 /* ───────────────── 5. 空态（真实构建产物） ───────────────── */
 
 test("空态：友链卡片 0 张 + 空态块可见，友圈区块不受影响", async () => {
+    test.setTimeout(600_000);
     const file = path.join(EMPTY_DIR, "friends", "index.html");
+    if (!existsSync(file)) {
+        rmSync(EMPTY_DIR, { recursive: true, force: true });
+        execFileSync(path.join(ROOT, "node_modules/.bin/astro"), ["build", "--outDir", EMPTY_DIR], {
+            cwd: ROOT,
+            env: {
+                ...process.env,
+                PUBLIC_FRIENDS_STATE: "empty",
+                CONTENT_ARTICLE_BASE: "e2e/fixtures/pages-visual/content/article",
+                ARTICLE_REPO_PATH: path.join(ROOT, ".visual-baseline-no-content-repo"),
+            },
+            stdio: "pipe",
+            timeout: 420_000,
+        });
+    }
     expect(existsSync(file), `空态构建产物缺失：${file}（PUBLIC_FRIENDS_STATE=empty）`).toBe(true);
     const html = readFileSync(file, "utf8");
 
