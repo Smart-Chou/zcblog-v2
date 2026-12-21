@@ -2,7 +2,7 @@
    tokens.css — GENERATED FILE, DO NOT EDIT BY HAND
    source : packages/tokens/tokens.json
    version: 1.2.0
-   sha256 : 6eb4e711a5052e5586aebd7affe73038984aa8a6fceba5064c2fbb299ff54f58
+   sha256 : a41cf8cf9dc03fd8b6f975ca24e3d1c7675dec0b680cd69d44812a37e09676cd
    build  : node packages/tokens/scripts/build-tokens.mjs
    order  : :root{palette} → :root{primitive} → :root{semantic.light}
             → [data-theme="dark"]{semantic.dark} → @media{responsive}

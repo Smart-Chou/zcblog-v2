@@ -228,10 +228,12 @@ jobs:
             # 为什么在 Deploy 之前：坏产物一旦推上 pages.dev 就已经是「已发布」，
             # 靠事后告警补救等于把回归交给用户发现。
             #
-            # 耗时实测（本机 86 篇产物，19 spec / 277 用例，`--retries=1`）：
-            # 2026-12-20 两次实跑：run1 3.1 分钟 / 184 秒，run2 3.2 分钟 / 190 秒；
-            # 两次均为 195 passed / 82 skipped / 0 flaky / 0 failed（低负载复跑稳定，
-            # 已加条数硬断言 D-0220 / D-0246）。
+            # 耗时实测（本机 86 篇产物，24 spec / 377 用例，`--retries=0`）：
+            # 2026-12-21 两次实跑：run1 7.4 分钟 / 445 秒，run2 7.8 分钟 / 466 秒；
+            # 两次均为 295 passed / 82 skipped / 0 flaky / 0 failed（已加条数硬断言
+            # D-0220 / D-0246）。
+            # 历史（上一批 19 份 / 277 条，2026-12-20 两次实跑）：3.1 分钟 / 184 秒、
+            # 3.2 分钟 / 190 秒；均为 195 passed / 82 skipped / 0 flaky / 0 failed。
             # 历史：2026-12-18 实测 3.6 分钟 / 214 秒（158 passed / 23 skipped / 0 flaky /
             # 0 failed；skipped 为既有证据截图与平台用例）。
             # 历史：2026-12-07（143 条）实测 120 passed / 23 skipped，零失败；CI run
@@ -244,11 +246,14 @@ jobs:
               run: pnpm exec playwright install --with-deps chromium
 
             - name: E2E (content-backed regression)
-              # 显式列 spec：`--project=chromium*` 会吸入 1557 个测试（含全部视觉基线，
+              # 显式列 spec：`--project=chromium*` 会吸入 1559 个测试（含全部视觉基线，
               # 那是 ci.yml visual job 的职责，且基线是 linux 专用）。
               # `PW_PREVIEW_PORT` 换端口，避免与任何残留 preview 抢 4321。
               # `pages-music` 的空态真实构建隔离到 test-results/，用 4403 端口起本地静态
               # 服务（`M28B_EMPTY_PORT`），不覆盖部署用 dist/（D-0175）。
+              # 新 5 份在测试内用 `--outDir test-results/...` 做条件/空态构建（静态服务
+              # 端口 4426/4427/4429/4430/4431），不覆盖部署用 dist/（D-0175）；
+              # `pages-culture` 与 `pages-timeline` 仍读常规构建的 dist/。
               # 后 4 份只能在真实内容上跑：`pages-404` 的热门链路取 popular.json ∩ 在库
               # 文章、`i18n` 打 `/blog/2/` `/tags/DOCKER/` 等真实路由、`unlock-redirect`
               # 跳 `/blog/2/`、`poster-assets` 读真实构建的 `dist/poster/*.png` 与
@@ -277,9 +282,14 @@ jobs:
                     e2e/i18n.spec.ts \
                     e2e/unlock-redirect.spec.ts \
                     e2e/pages-404.spec.ts \
-                    --reporter=list --retries=1 | tee "$RUNNER_TEMP/content-e2e.log"
-                  if ! grep -qE "^ +195 passed" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::内容级 e2e passed 数不是 195"
+                    e2e/pages-albums.spec.ts \
+                    e2e/pages-culture.spec.ts \
+                    e2e/pages-c1-devices-games.spec.ts \
+                    e2e/pages-c1-projects-skills.spec.ts \
+                    e2e/pages-timeline.spec.ts \
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/content-e2e.log"
+                  if ! grep -qE "^ +295 passed" "$RUNNER_TEMP/content-e2e.log"; then
+                    echo "::error::内容级 e2e passed 数不是 295"
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi
