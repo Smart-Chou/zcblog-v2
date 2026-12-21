@@ -399,7 +399,7 @@ test.describe("prefers-reduced-motion", () => {
 
 const EVIDENCE_DIR =
     process.env.OVERLAY_EVIDENCE_DIR ??
-    path.resolve(process.cwd(), "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-5-overlays");
+    path.resolve(process.cwd(), "docs/governance/_reviews/M2-5-overlays");
 
 test.describe("overlay 证据截图", () => {
     test.skip(process.env.OVERLAY_SHOTS !== "1", "set OVERLAY_SHOTS=1 to capture");

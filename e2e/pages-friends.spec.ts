@@ -40,7 +40,7 @@ const PAGES = [
 
 const EVIDENCE_DIR =
     process.env.FRIENDS_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-6a-friends");
+    path.resolve(ROOT, "docs/governance/_reviews/M2-6a-friends");
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });

@@ -16,7 +16,7 @@ import path from "node:path";
  *  8. 关闭态 0 DOM/0 请求：本页无 overlay / 播放器 / 灯箱（N/A，见 run 说明）
  *
  * 证据截图：`HOME_SHOTS=1 npx playwright test e2e/pages-home.spec.ts -g evidence`
- * 输出到 blog2.0/docs/_reviews/M2-2-home/home-<theme>-<width>.png（默认跳过，CI 不写盘）。
+ * 输出到 docs/governance/_reviews/M2-2-home/home-<theme>-<width>.png（默认跳过，CI 不写盘）。
  */
 
 const AXE_SOURCE = readFileSync(
@@ -30,7 +30,7 @@ type Theme = (typeof THEMES)[number];
 
 const EVIDENCE_DIR =
     process.env.HOME_EVIDENCE_DIR ??
-    path.resolve(process.cwd(), "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-2-home");
+    path.resolve(process.cwd(), "docs/governance/_reviews/M2-2-home");
 
 async function openHome(page: Page, theme: Theme, url = "/"): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
