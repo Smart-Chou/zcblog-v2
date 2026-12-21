@@ -4819,3 +4819,63 @@ frame-src 'self'
   - `pnpm lint`：exit 0（Prettier all matched files）；`pnpm type-check`：exit 0；`pnpm gates:all`：exit 0（overlay `RESULT PASS classified=1943 unclassified=0`，Waline `files=517 violations=0`）；`git diff --cached --check`：exit 0。
 - **可逆性**：可逆。仓库侧撤回本次文档与注册表文件即可；运行态可删除该 automation 与 bot，bot home 的 `memory/` 可独立备份或清除。未改源码、token、设计契约、视觉基线与部署配置。
 - **参考**：`docs/governance/upstream-sources.json`、`.claude/roles/souls/bot-7.md`、`.claude/roles/souls/bot-6.md`、`.claude/roles/playbook.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`AGENTS.md`、`docs/governance/12-product-charter.md`、`~/.orca/bots/bot-7/memory/`、Orca automation `f07224ad-5450-452d-8f00-ec438e6f5e57`、run `eedf8f7e-9fac-4893-8035-2d15ab6639f7`、Manager item #165、D-0260、D-0277、D-0280。
+
+## D-0286 · 合入流程加 head 锁：`reviewed sha` 与 `--match-head-commit`（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（合入流程文档：playbook / orchestration SKILL / Manager SOUL）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 171 同意合入）：
+  - 卡 1 `gov-merge-head-lock-20261221`（Builder `5baaac9` → `dev` `503c2c3`）：`.claude/roles/playbook.md:151`（§7 第 3–4 步）、`.claude/skills/zcblog-orchestration/SKILL.md:110`（§6 第 3–4 步）、`.claude/roles/souls/bot-6.md:69`（第 4 条）三处写明合入 head 锁：`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` 的 head SHA（该 `dev` → `main` PR 当时的 PR head）；合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash）；开 PR 后又向 `origin/dev` 推了新提交（PR head 变动）则旧审查结论作废，须对新 head 重跑 reviewer + gate-runner，不沿用旧 `reviewed sha`；保留 D-0275 顺序。3 文件 +5/−5，净新增 0；未改 §0.5、未写新 D-xxxx、未碰 `AGENTS.md` / `rules/**` / `docs/**` / `.github/**` / `site.manifest.json`。
+- **验证**：
+  - Builder（`5baaac9`，worktree `gov-merge-head-lock-20261221`）：`grep -c 'match-head-commit'` 三文件各 1；`soul-sync.py --apply` 写入 `~/.orca/bots/bot-6/SOUL.md`；`--check` 0；`pnpm run test:roles` 83 tests OK；`pnpm lint` 0；`pnpm gates:all` 0（`RESULT PASS classified=1941 unclassified=0`）；`pnpm type-check` 0。
+  - Reviewer PASS（0 findings）：三处口径一致、四点齐；未改 §0.5、未写新 D-xxxx；`soul-sync --check` 0、`test:roles` 0、`lint` 0、`type-check` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 3 文件 +5/−5；`grep -c 'match-head-commit'` 3 个 1；`soul-sync --apply` 0（`applied=0` 已同步）、`--check` 0；`test:roles` 83 tests OK；`lint` 0；`gates:all` 0（`RESULT PASS files=517 violations=0`）；`type-check` 0；跑后 worktree clean。
+  - 合入：cherry-pick `5baaac9` → `dev` `503c2c3`（dev 上 `822e0a2` 在文件前部新增行导致 hunk 行号偏移，去掉 hunk header 后 diff 内容逐字节一致），push `origin/dev`；与卡 4 / 6 / 7 同一 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `503c2c3`（三处恢复原文）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.claude/roles/playbook.md:151-152`、`.claude/skills/zcblog-orchestration/SKILL.md:110-111`、`.claude/roles/souls/bot-6.md:69`、`.claude/state/cards/gov-merge-head-lock-20261221.md`、PR #66、D-0149、D-0275、Orca item #171。
+
+## D-0287 · 踩坑记录增加 `Seen` 复盘记录与晋升规则（`rules/pitfalls.md` §9）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（`rules/pitfalls.md` 记录口径）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 166 同意按提案）：
+  - 卡 4 `gov-pitfalls-seen-record-20261221`（Builder `6028836` → `dev` `6f879d7`）：`rules/pitfalls.md:6` 文首计数改为实测「全文 9 章 28 条」；文末新增 `## 9. 复盘记录与晋升（Seen）`（`:280-285`）：记录格式 `Seen：N 次（YYYY-MM-DD, …）`（同一天多次只计 1 个日期、可写「同日 ×k」，首见 `Seen 1×`）；同一模式累计 3 个不同日期晋升为规则条款（写入 `rules/<领域>.md` 或落成机器门禁）并追加 `已晋升 → <目标>`；既有 28 条保持原样不补造；写入方在每日复盘 automation 落地前由新增坑时人工填写。1 文件 +10/−1，净新增 9；未新增坑条目、未碰其它 `rules/**` / `AGENTS.md` / `docs/**` / `.claude/**` / `.github/**` / `scripts/**`。
+- **验证**：
+  - Builder（`6028836`，worktree `gov-pitfalls-seen-record-20261221`）：`grep -c '^## '` = 9、`grep -c '^### '` = 28；`grep -n 'Seen'` 命中 §9；`lint` / `gates:all` / `type-check` 0。
+  - Reviewer PASS（0 findings）：diff 只有文首计数行与文末 §9，既有 28 条正文未动，计数与实测一致；`lint` 0、`type-check` 0、`gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 1 文件 +10/−1；`^## ` = 9、`^### ` = 28；`Seen` 命中 `rules/pitfalls.md:280-285`；`lint` 0；`gates:all` 0（`RESULT PASS files=517 violations=0`）；`type-check` 0；跑后 worktree clean。
+  - 合入：cherry-pick `6028836` → `dev` `6f879d7`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `6f879d7`（恢复文首计数并删 §9）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`rules/pitfalls.md:6`、`rules/pitfalls.md:280-285`、`.claude/state/cards/gov-pitfalls-seen-record-20261221.md`、PR #66、D-0149、D-0275、Orca items #166 #167。
+
+## D-0288 · `ci.yml` 在 `main` 上不取消并发（`theme` 与 PR 保持取消）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI 覆盖（`.github/workflows/ci.yml`）+ 文档同步（`rules/ci-gates.md`）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 168 同意合入）：
+  - 卡 6 `gov-ci-main-no-cancel-20261221`（Builder `627aa8d` → `dev` `d06d03f`）：`.github/workflows/ci.yml:16` `cancel-in-progress` 从 `true` 改为 `${{ github.ref != 'refs/heads/main' }}`，`main` 上 CI 不再被后续 push 取消，`theme` 分支与 PR 保持取消；`group` 仍 `ci-${{ github.ref }}`，job / step / 触发面 / `timeout-minutes` / env 未动；`rules/ci-gates.md:218` 句末追加「（`ci.yml` 在 `main` 上不取消并发，其它 ref（`theme`、PR）保持取消）」。2 文件 +2/−2，净新增 0；未碰 `deploy.yml`、`deploy-matrix.yml`、`demo.yml`、`perf.yml`、`a11y-pr.yml`、`release.yml`。
+- **验证**：
+  - Builder（`627aa8d`，worktree `gov-ci-main-no-cancel-20261221`）：`grep -n 'cancel-in-progress' .github/workflows/ci.yml` → `16:    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`；YAML 解析 exit 0，得 `{"group":"ci-${{ github.ref }}","cancel-in-progress":"${{ github.ref != 'refs/heads/main' }}"}`；真值表 `refs/heads/main → false`、`refs/heads/theme → true`、`refs/pull/63/merge → true`；`lint` / `gates:all` / `type-check` 0。
+  - Reviewer PASS（0 findings）：范围仅 2 文件 +2/−2；`ci.yml:16` 仅一行改动，`group` 与触发面未动；表达式与 GitHub event ref 语义一致；`rules/ci-gates.md:218` 仅句末追加括注；`lint` / `type-check` / `gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 2 文件 +2/−2；grep 输出一致；YAML 解析 exit 0 得同一对象；真值表 3 行符合预期；`lint` 0；`gates:all` 0（`RESULT PASS files:517 violations=0`）；`type-check` 0；跑后 worktree clean。
+  - 合入：cherry-pick `627aa8d` → `dev` `d06d03f`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `d06d03f`（`ci.yml:16` 恢复 `true` 并删 `rules/ci-gates.md:218` 括注）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/ci.yml:16`、`rules/ci-gates.md:218`、`.claude/state/cards/gov-ci-main-no-cancel-20261221.md`、PR #66、D-0175、D-0220、D-0275、Orca items #168 #169。
+
+## D-0289 · 发布 tag 前校验被 tag 提交的 CI、祖先关系与 pack 产物（`release.yml` + `docs/release.md` + `scripts/release`）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：发布流程（`.github/workflows/release.yml`、`scripts/release/**`）+ 文档同步（`docs/release.md`）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 169 同意合入，含「CI 全绿后再打 tag」）：
+  - 卡 7 `gov-release-tag-ci-verify-20261221`（Builder `9825237` → `dev` `f3f02c5`）：新增离线校验脚本 `scripts/release/verify-tag-ci.mjs`（178 行，无 fetch/http，`RELEASE_SUMMARY` 末行，exit 0/1/2；T1 祖先、T2 必需 check-runs（`github-actions`，7 项前缀）、T3 四个 push workflow runs、T4 pack 产物、T5 workflow 契约；支持 `--workflow-only` / `--artifacts-only`）；`.github/workflows/release.yml`（+19）workflow 级 `permissions` 加 `checks: read`，`preflight` job 在 `Verify versions & tag` 后、`Preflight (check mode)` 前插 `Verify tag commit CI`（`set -euo pipefail`，无 tag 跳过 curl 与脚本 exit 0，curl 失败即 exit 1），在 `Pack` 后、`Upload pack dir` 前插 `Verify pack artifacts`（`--artifacts-only --pack-dir "$PACK_DIR" --strict-artifacts`）；`scripts/release/verify-guards.mjs`（+86）加 G5h（删两步骤必红）与 G7a–G7f 离线负向 fixture；`docs/release.md`（+8/−3）§2 矩阵一行、§4 步骤 3 改为发布提交走 `dev` → PR → `main`、CI 全绿后再 `git tag vX.Y.Z <main-sha>` 且只 `git push origin vX.Y.Z`、§8 用法。4 文件 +291/−3，净新增 288；未改 `preflight.mjs`、`lib.mjs`、`verify-workflow.mjs`、`verify-versions.mjs`、`verify-changeset-loop.mjs`、`package.json`、其它 workflow、`rules/**`、`docs/governance/**`、`site.manifest.json`、`src/**`、`e2e/**`；历史 tag 不回补。
+- **验证**：
+  - Builder（`9825237`，worktree `gov-release-tag-ci-verify-20261221`）：`--help` 0；`--workflow-only` 0（T5 PASS）；正向 fixture 0（T1/T2/T3/T5 PASS、T4 SKIP）；`verify-guards` 0（`PASS 25 / FAIL 0`，G5h 与 G7a–G7f 负向 exit 1 且命中 mustMention）；`release:selftest` 0（临时设 `init.defaultBranch=main` 后恢复）；`lint` / `gates:all` / `type-check` 0；worktree clean。
+  - Reviewer PASS（0 findings）：范围 4 文件 +291/−3；脚本离线无网络、T1–T5 判据与卡规格一致；`release.yml` 步骤位置与参数、触发面未动；G5h/G7 必红；`lint` / `type-check` / `gates:all` 0、`verify-workflow` 28 PASS（W10 未破坏）。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 4 文件 +291/−3；`--help` 0；`--workflow-only` 0（`[PASS] T5`）；正向 fixture 0（T1/T2/T3/T5 PASS、T4 SKIP）；`verify-guards` 0（`PASS 25 / FAIL 0`；G5h、G7a–G7f 均 exit 1、FAIL 原文命中）；`lint` 0；`gates:all` 0（`RESULT PASS files=518 violations=0`）；`type-check` 0；跑后 clean。原样 `pnpm release:selftest` 在本机全局 `init.defaultBranch=master` 下 L3 `changeset status` FAIL 属环境前置；Gate 用 env-only `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=main` 覆盖后 exit 0、L1–L8 8/8 PASS，未改任何配置。
+  - 合入：cherry-pick `9825237` → `dev` `f3f02c5`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `f3f02c5`（删 `scripts/release/verify-tag-ci.mjs`，撤 `release.yml` 的 `checks: read` 与两步骤，撤 `verify-guards.mjs` 的 G5h/G7a–G7f，撤 `docs/release.md` 三节）；历史 tag 不回补；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/release.yml`、`scripts/release/verify-tag-ci.mjs`、`scripts/release/verify-guards.mjs`、`docs/release.md`、`.claude/state/cards/gov-release-tag-ci-verify-20261221.md`、PR #66、D-0175、D-0275、D-0288、Orca items #168 #169。
