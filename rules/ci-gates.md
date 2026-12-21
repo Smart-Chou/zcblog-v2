@@ -215,7 +215,7 @@ glob 的 PR 都拿不到这四个 check-run**，卡死在 `BLOCKED`。踩过三�
 **已按此判据重构（D-0196）**：两个 workflow 的 `pull_request` 触发器**整体去掉
 `paths`**，`push(main)` 保留（那时 `deploy.yml` 在跑全套，重复构建没收益）。
 实测代价：`deploy-matrix` 三个 job 并行 ≈ 3 分钟，`demo` ≈ 1 分钟，由
-`concurrency.cancel-in-progress` 兜住并发。
+`concurrency.cancel-in-progress` 兜住并发（`ci.yml` 在 `main` 上不取消并发，其它 ref（`theme`、PR）保持取消）。
 
 为什么不抽一个「只报状态的轻量 workflow」：那会造出一个**不跑真实构建却报绿**
 的空检查，正是 §5.1「检查命令报绿 ≠ 东西被检查了」要禁的东西。要就真跑，不要
