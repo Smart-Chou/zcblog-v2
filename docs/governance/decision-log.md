@@ -4777,3 +4777,19 @@ frame-src 'self'
   - 集成树（`26a30ea`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
 - **可逆性**：可逆。revert `c3efbdb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
 - **参考**：`.github/workflows/ci.yml:453/:477-498`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-m85-shortcuts-20261221.md`、PR #62、D-0220、D-0246、D-0275、D-0282、Orca items #140 #161。
+
+## D-0284 · H-13 卡 6 合入：`ci.yml` visual 接入 friends 与 talks-donate 2 spec 59 例（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI 覆盖（`.github/workflows/ci.yml` visual job）+ 文档同步（`rules/ci-gates.md:168`）
+- **状态**：已生效并合入 `main`（`5ffa037`，PR #63）
+- **决定**（owner 2026-12-21 在 item 162 同意合入）：
+  - 卡 6 `e2e-ci-wiring-friends-talks-20261221`（Builder `ce963d7` → `dev` `cf59dcb`）：`.github/workflows/ci.yml` `visual` job 在卡 5 的 `Friends e2e · m85a/m85c + shortcuts · 37 (37 passed)`（`:480`）之后、`# ---- S4 门禁`（`:519`）之前新增 step `Friends/Talks e2e · friends + talks-donate 59 (59 passed)`，复用该 job 既有 fixture 构建与 preview：`pnpm exec playwright test e2e/pages-friends.spec.ts e2e/pages-talks-donate.spec.ts --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-talks-e2e.log"`，硬断言 `^ +59 passed` 与无 `^ +[1-9][0-9]* failed`（+20）；`rules/ci-gates.md:168` `visual` 行尾追加 `+ friends + talks-donate 2 spec 59（59 passed：pages-friends 20、pages-talks-donate 39）`（+1/−1）。未改任何 spec、`e2e/fixtures/**`、`scripts/**`、`src/**`、`playwright.config.ts`、`package.json`、`deploy.yml` 或其它 workflow；无新增构建 step、无 `|| true`、未动既有 step。
+- **验证**：
+  - Builder（`ce963d7`，worktree `e2e-ci-wiring-friends-talks-20261221`）：fixture 构建 135 页；2 次实跑 `59 passed`（3.0m / 5.7m，第二轮有 2.3m 单构建延迟），0 skipped / 0 failed；`--list` `Total: 59 tests in 2 files`；`lint` / `type-check` 0。
+  - Reviewer PASS（无阻断）：范围、位置（`:502`，Friends e2e 后、S4 前、仍在 visual job）、断言（`shell: bash` + `set -o pipefail`、`--retries=0`）、文档同步、既有 step 未动；`pnpm lint` 0、`pnpm type-check` 0、`git diff --check` 0。
+  - Gate-runner PASS（独立复跑）：fixture 构建 exit 0；两次 `PW_PREVIEW_PORT=4449 ... --reporter=list --retries=0` 均 exit 0（`59 passed`，4m26.6s / 3m14.6s），无 failed/skipped/flaky；`DIST_UNCHANGED`；`grep -qE "^ +59 passed"` 两次命中、failed 未命中；YAML `jobs.visual.steps` 末 4 项含卡 5 与卡 6 新 step，jobs `test/contract/visual/gates`；`rules/ci-gates.md:168` 行尾含本卡段；`git status --porcelain docs/_reviews` 空；跑后 worktree clean。
+  - 合入：cherry-pick `ce963d7` → `dev` `cf59dcb`（`git diff bd6162c cf59dcb` 与 `git diff ce963d7^ ce963d7` 逐字节一致 `EQ_PATCH`），push `origin/dev`；PR #63（dev → main，head `cf59dcb`）checks 全 pass（`visual` 13m24s），`gh pr merge 63 --merge` → `main` `5ffa037`（2026-12-21）；`dev` fast-forward 对齐 `5ffa037` 并 push（`rev-list` 0/0）。
+  - 集成树（`5ffa037`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
+- **可逆性**：可逆。revert `cf59dcb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/ci.yml:480-518`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-friends-talks-20261221.md`、PR #63、D-0220、D-0246、D-0275、D-0283、Orca items #140 #162。
