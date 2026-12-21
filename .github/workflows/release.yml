@@ -40,6 +40,7 @@ concurrency:
 
 permissions:
     contents: read
+    checks: read
 
 env:
     # changeset pack 的产物目录（tarball + publish-plan.json）。放 workspace 下的临时目录，
@@ -98,6 +99,21 @@ jobs:
                   echo "version=$VER" >> "$GITHUB_OUTPUT"
                   echo "三包版本：$VER" >> "$GITHUB_STEP_SUMMARY"
 
+            - name: Verify tag commit CI
+              env:
+                  RELEASE_TAG: ${{ env.RELEASE_TAG }}
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  if [ -z "$RELEASE_TAG" ]; then echo "没有 tag（workflow_dispatch），跳过 tag CI 校验"; exit 0; fi
+                  TAG_COMMIT=$(git rev-parse "${RELEASE_TAG}^{commit}" 2>/dev/null || true)
+                  if [ -z "$TAG_COMMIT" ]; then echo "无法把 tag 解析为提交：$RELEASE_TAG" >&2; exit 1; fi
+                  git fetch origin main --quiet; MAIN_TIP=$(git rev-parse origin/main)
+                  ANC=0; git merge-base --is-ancestor "$TAG_COMMIT" "$MAIN_TIP" && ANC=1 || true
+                  curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/${TAG_COMMIT}/check-runs?per_page=100" -o "$RUNNER_TEMP/tag-checks.json"
+                  curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${TAG_COMMIT}&per_page=100" -o "$RUNNER_TEMP/tag-runs.json"
+                  node scripts/release/verify-tag-ci.mjs --tag "${RELEASE_TAG}" --tag-commit "$TAG_COMMIT" --main-tip "$MAIN_TIP" --is-ancestor "$ANC" --checks-file "$RUNNER_TEMP/tag-checks.json" --runs-file "$RUNNER_TEMP/tag-runs.json" --workflow .github/workflows/release.yml
+
             # check 模式：已知阻断项（M4-2/M4-3 findings）只报 WARN，不拦；publish 模式才硬失败
             - name: Preflight (check mode)
               run: node scripts/release/preflight.mjs --tag "${RELEASE_TAG}"
@@ -146,6 +162,9 @@ jobs:
                     tail -30 "$RUNNER_TEMP/pack.txt"
                     echo '```'
                   } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Verify pack artifacts
+              run: node scripts/release/verify-tag-ci.mjs --artifacts-only --pack-dir "$PACK_DIR" --strict-artifacts --workflow .github/workflows/release.yml
 
             - name: Upload pack dir
               uses: actions/upload-artifact@v7

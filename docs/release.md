@@ -57,6 +57,7 @@
 | ------------------------------------- | --------------------------------------------------- | ----------------- |
 | push 到任意分支（含 `main`）           | **什么都不跑**（workflow 没有 branches 触发器）      | 不会              |
 | push tag `v*`                         | preflight → publish（tag 必须与三包版本一致）        | 会（受闸门约束）  |
+| tag 校验（`release.yml` preflight）   | `verify-tag-ci.mjs`：tag 提交须为 `origin/main` 祖先，必需 check-runs 与 push workflow runs 全绿，pack 产物成套 | 不会（只读校验）  |
 | `workflow_dispatch` 默认              | preflight → dry-run                                  | 不会              |
 | `workflow_dispatch` + `dry_run=false` + `confirm_publish=PUBLISH` | preflight → publish | 会（受闸门约束）  |
 
@@ -190,11 +191,12 @@ pnpm verify:versions
 pnpm preflight:release
 pnpm release:packages:dry       # 三个 tarball + npm publish --dry-run 证据
 
-# 3) 版本推进 → 提交 → 打 tag
+# 3) 版本推进 → 发布提交走 dev → PR → main → 等该 main 提交 CI 全绿 → 只推 tag
 pnpm version-packages           # 三包一起到 2.1.1，各包生成 CHANGELOG.md
 git add -A && git commit -m "chore(release): v2.1.1"
-git tag v2.1.1
-git push origin main --tags     # ← 这一步触发 release workflow 的真发布路径
+# 发布提交经 dev → PR → main 合入；等该 main 提交的 CI 全绿后再打 tag
+git tag v2.1.1 <main-sha>
+git push origin v2.1.1          # ← 只推 tag，触发 release workflow 的真发布路径
 ```
 
 CI 侧（`release.yml`）：
@@ -351,6 +353,9 @@ node scripts/release/verify-workflow.mjs      # release.yml 契约
 node scripts/release/build-packages.mjs       # 包构建 + 入口存在性
 pnpm gates:all                                # 契约门禁
 node scripts/release/verify-versions.mjs      # 版本 lockstep
+node scripts/release/verify-tag-ci.mjs --workflow-only  # release.yml 契约（T5）
+node scripts/release/verify-tag-ci.mjs --tag <tag> --tag-commit <sha> --main-tip <main-sha> --is-ancestor 1 --checks-file <checks.json> --runs-file <runs.json> --workflow .github/workflows/release.yml
+node scripts/release/verify-tag-ci.mjs --artifacts-only --pack-dir <pack-dir> --strict-artifacts  # pack 产物（T4）
 node scripts/release/verify-registry.mjs      # 发布后 registry 复查（只读；24h 点检加 --min-age-hours=24）
 node scripts/release/preflight.mjs            # 发布前检查（check 模式）
 node scripts/release/publish-dry-run.mjs      # ⚠ 只 dry-run，不写 registry
