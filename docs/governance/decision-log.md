@@ -4793,3 +4793,29 @@ frame-src 'self'
   - 集成树（`5ffa037`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
 - **可逆性**：可逆。revert `cf59dcb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
 - **参考**：`.github/workflows/ci.yml:480-518`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-friends-talks-20261221.md`、PR #63、D-0220、D-0246、D-0275、D-0283、Orca items #140 #162。
+
+## D-0285 · 新增「参考项目跟踪」巡检 bot：每周跟踪 Shirone / Fuwari / Firefly 并产出功能候选（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（巡检 bot、上游来源配置与人工确认链路）
+- **状态**：已生效（Orca bot、automation、SOUL、bot home 配置与仓内治理文档已写；仓库改动未 commit、未 push）
+- **背景**：
+  - owner 要求新增一个 bot，定时记录最初借鉴项目的新版本、提交与新增功能，整理成可采纳的功能候选，并保留人工确认。
+  - owner 确认来源为 `LyraVoid/Shirone`、`saicaca/fuwari`、`CuteLeaf/Firefly`；记录方式为 bot home memory + Orca 周报，不写入仓库 digest。
+  - owner 确认候选流程：参考项目跟踪 bot 交 Manager → Manager 发 owner needs-you 卡片 → owner 同意后由 Manager 交 Planner 写卡；owner 拒绝则停止。
+- **决定**：
+  - **来源注册表**：新增 `docs/governance/upstream-sources.json`（`schemaVersion: 1`、时区 `Asia/Shanghai`、计划 `0 10 * * 4`、每轮最多 1 条 Manager 候选）。三条来源的 `repo`、默认分支、许可证、`borrowFocus`、`watchPaths`、`watchTopics`、`ignore` 与署名要求均以该文件为唯一真源；`gh api` 实测 Shirone `main`/MIT、Fuwari `main`/MIT、Firefly `master`/MIT。
+  - **Orca bot**：`参考项目跟踪`，id `3bdd451f-8705-494e-adfe-bd42f770398d`，agent `codex`，effort `medium`，bot home `~/.orca/bots/bot-7`；不进入 `.claude/roles/team.json` 的卡流水线。Look around 在新 bot 创建时默认开启，已用 `orca bot look-around set --bot '参考项目跟踪' --off --json` 关闭，运行时复核 `lookAround.on=false`。
+  - **SOUL 与权限**：真源为 `.claude/roles/souls/bot-7.md`，同步到 `~/.orca/bots/bot-7/SOUL.md`。bot sandbox 开启，只写 `~/.orca/bots/bot-7`、`~/.cache` 与 `/tmp/bot-scratch-upstream`，不写仓库；`gh` 仅放行读取 `repos/...`、release 与 repo view，写方法与 PR/issue/workflow 操作列入 deny。游标与摘要写入 `~/.orca/bots/bot-7/memory/upstream-state.json`、`upstream-digest.md`；候选正文写入 `memory/candidates/`。首次无游标看最近 7 天；后续以 `lastCheckedAt - 1h` 取增量；API 失败保持旧游标。
+  - **automation**：创建并启用 `参考项目跟踪：每周巡检`，id `f07224ad-5450-452d-8f00-ec438e6f5e57`，bot id `3bdd451f-8705-494e-adfe-bd42f770398d`，`agentId=codex`、`effort=medium`、`timezone=Asia/Shanghai`、`rrule=0 10 * * 4`、`runsIn=new`、`resultsTo=chat`；下次运行 `2026-12-24 10:00 Asia/Shanghai`（`2026-12-24T02:00:00Z`）。Prompt 原文保存在 gitignored 的 `.claude/state/_automation-upstream-watch-20261221.txt`。
+  - **人工确认链路**：参考项目跟踪每轮最多向 Manager 交 1 条 handoff；Manager 先查重，再建/复用 item 并设 `needs-you`，用 `--comment-file` 给足上游证据、现状与许可信息，询问 owner 是否同意交 Planner 写规格。owner 同意后才 `orchestration send --to bot:Planner`；拒绝则记录原因结束，参考项目跟踪不改仓库、不建卡、不派工、不设 needs-you。
+  - **治理文档同步**：更新 `AGENTS.md`、`.claude/roles/playbook.md`（§0.6）、`.claude/roles/souls/bot-6.md`（Manager）、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`docs/governance/12-product-charter.md`。
+- **验证**：
+  - `jq empty docs/governance/upstream-sources.json`：exit 0；三条来源 `enabled=true`。
+  - `orca bot list --json` 与 RuntimeClient `bots.list`：name `参考项目跟踪`、agent `codex`、folder `bot-7`、launch `effort=medium`、`lookAround.on=false`。
+  - `python3 .claude/roles/bin/soul-sync.py --apply`：`applied=1 skipped-missing-bot=0`（同步 Manager）；`--check`：`missing-bot=0 missing=0 drifted=0`。
+  - 手动触发 automation run `eedf8f7e-9fac-4893-8035-2d15ab6639f7`（run 1）：`status=completed`、`error=null`；在 bot home 生成 `upstream-state.json`、`upstream-digest.md` 与 `candidates/2026-12-21-firefly-764-friend-exit.md` 三个文件，仓库无写入。周报列出三来源 Releases/Tags 均为 0，Shirone 3 条非功能 commit、Fuwari 0 commit、Firefly 0 commit、13 个 PR，并只提交 1 条候选（Firefly #764 友链离站确认弹窗，P2）。
+  - 候选 handoff `msg_20c9e7dddf29` 已到 Manager；Manager 创建 item #165（`status=needs_you`，问题「同意主管把 Firefly #764 友链离站确认弹窗交 Planner 写卡规格吗？」），核对时没有向 Planner 的 Firefly 派工消息，人工确认闸门有效。
+  - `pnpm lint`：exit 0（Prettier all matched files）；`pnpm type-check`：exit 0；`pnpm gates:all`：exit 0（overlay `RESULT PASS classified=1943 unclassified=0`，Waline `files=517 violations=0`）；`git diff --cached --check`：exit 0。
+- **可逆性**：可逆。仓库侧撤回本次文档与注册表文件即可；运行态可删除该 automation 与 bot，bot home 的 `memory/` 可独立备份或清除。未改源码、token、设计契约、视觉基线与部署配置。
+- **参考**：`docs/governance/upstream-sources.json`、`.claude/roles/souls/bot-7.md`、`.claude/roles/souls/bot-6.md`、`.claude/roles/playbook.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`AGENTS.md`、`docs/governance/12-product-charter.md`、`~/.orca/bots/bot-7/memory/`、Orca automation `f07224ad-5450-452d-8f00-ec438e6f5e57`、run `eedf8f7e-9fac-4893-8035-2d15ab6639f7`、Manager item #165、D-0260、D-0277、D-0280。

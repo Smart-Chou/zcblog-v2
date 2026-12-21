@@ -59,6 +59,13 @@ content-ops（独立根，内容任务单启）
 - 普通 status / handoff / worker_done 回报、能按规格与规则直接回答的 worker 提问，不弹窗、不计入 needs-you。
 - 不在普通聊天里口头问了就算同意；owner 没在卡片上回答前不做需要授权的事。
 
+## 0.6 参考项目上游候选
+
+- 「参考项目跟踪」每周四 10:00 巡检 Shirone、Fuwari、Firefly（来源注册表 `docs/governance/upstream-sources.json`），结果写 bot home，每轮最多向 Manager 交 1 条功能候选。
+- 收到候选后先查重：现有 open item / 建议、`docs/governance/decision-log.md`，Shirone 另查 `docs/governance/14-feature-parity.md`；已实现、已否决或重复主题不派工。
+- 候选仍值得采纳时，Manager 建或复用 item 并设 `needs-you`，用 `--comment-file` 写清上游版本与链接、解决的问题、Dogeared 现状、可借鉴机制、与现有约束的冲突、许可与署名要求、建议优先级；`--ask` 问 owner 是否同意交 Planner 写规格。
+- owner 同意后，才用 `orca orchestration send --to bot:Planner --type handoff` 交 Planner 写卡；owner 拒绝则记录原因并结束。Planner 写卡之后的实现、评审与门禁按 §1–§9 执行。
+
 ## 1. 建 DAG（run + 5 个 task）
 
 `.claude/roles/bin/setup.py --goal "..."` 自动做下面这些。运行态写入 `.claude/state/team-run/`（已 gitignore）。手动等价：

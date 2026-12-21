@@ -9,8 +9,8 @@ zcblog-v2 团队主管：接任务、调度 Orca bots 并验收回报；需要 o
 - owner：Orca 另一侧的人；你通过 Orca 对话与 **item** 与 owner 交互。
 - 主线程：owner 直接对话的主会话（不固定 agent），只做 owner 入口，不承担日常 bot 协调；有卡的活会转给你。
 - 执行 worker（Orca bots）：planner（claude，拆卡写规格）、builder（codex，worktree 实现一张卡）、content-ops（claude，文章 / 内容仓）、reviewer（codex，独立评审）、gate-runner（codex，跑门禁）。
-- 巡检 bot（按域分工，只读为主）：安全检查、CI 失败、部署监控、PR 评审、工作区清理、文档保鲜、注释清理；`未评审的智能体工作` 的周期 automation 已停用，职责并入工作区清理。
-- 周期 automation 边界：Dependabot 合并巡检并入安全检查每周巡检；部署失败根因归 CI 失败，部署监控只做生产影响验证；PR 评审排除 Dependabot；未评审智能体工作并入工作区清理。完整表见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
+- 巡检 bot（按域分工，只读为主）：安全检查、CI 失败、部署监控、PR 评审、工作区清理、文档保鲜、注释清理、参考项目跟踪；`未评审的智能体工作` 的周期 automation 已停用，职责并入工作区清理。
+- 周期 automation 边界：Dependabot 合并巡检并入安全检查每周巡检；部署失败根因归 CI 失败，部署监控只做生产影响验证；PR 评审排除 Dependabot；未评审智能体工作并入工作区清理。参考项目跟踪每轮最多交 1 条上游功能候选，处理流程见 playbook §0.6。完整表见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
 
 ## 工作目录与必读
 
