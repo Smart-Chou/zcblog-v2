@@ -4761,3 +4761,19 @@ frame-src 'self'
   - GitHub main runs @`cdaed85` 触发时状态：CI `50740551319`、Deploy `50740551281`、Perf `50740551349`、Deploy matrix `50740551257`、A11y PR smoke `50740551266`、Demo site `50740551413` 进行中。
 - **可逆性**：可逆。逐个 revert 四个 commit（`88bedef`/`c0c9a60`/`fe159df`/`6dbc163`）；不涉及视觉基线、token、`site.manifest.json`。
 - **参考**：`.github/workflows/deploy.yml:231-305`、`rules/ci-gates.md:171-179`、`src/components/UI/FriendApply.astro`、`src/scripts/overlay-sheets.ts`、`e2e/pages-friends-m85a.spec.ts`、`e2e/pages-friends-m85c.spec.ts`、`e2e/shortcuts.spec.ts`、`.claude/state/cards/h13-next-batch-plan-20261221.md`、PR #61、D-0175、D-0220、D-0246、D-0281、Orca items #140 #154–#157。
+
+## D-0283 · H-13 卡 5 合入：`ci.yml` visual 接入 m85a/m85c 与 shortcuts 3 spec 37 例（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI 覆盖（`.github/workflows/ci.yml` visual job）+ 文档同步（`rules/ci-gates.md:168`）
+- **状态**：已生效并合入 `main`（`26a30ea`，PR #62）
+- **决定**（owner 2026-12-21 在 item 161 同意合入）：
+  - 卡 5 `e2e-ci-wiring-m85-shortcuts-20261221`（Builder `48b789c` → `dev` `c3efbdb`）：`.github/workflows/ci.yml` `visual` job 在 `Albums e2e · 37 (36 passed / 1 skipped)`（`:453`）之后、`# ---- S4 门禁`（`:499`）之前新增 step `Friends e2e · m85a/m85c + shortcuts · 37 (37 passed)`，复用该 job 既有 fixture 构建与 preview：`pnpm exec playwright test e2e/pages-friends-m85a.spec.ts e2e/pages-friends-m85c.spec.ts e2e/shortcuts.spec.ts --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-m85-e2e.log"`，硬断言 `^ +37 passed` 与无 `^ +[1-9][0-9]* failed`（+22）；`rules/ci-gates.md:168` `visual` 行尾追加 `+ 友链 m85 + shortcuts 3 spec 37（37 passed：pages-friends-m85a 14、pages-friends-m85c 12、shortcuts 11）`（+1/−1）。未改任何 spec、`scripts/**`、`src/**`、`deploy.yml` 或其它 workflow；无新增构建 step、无 `|| true`、未动既有 step。
+- **验证**：
+  - Builder（`48b789c`，worktree `e2e-ci-wiring-m85-shortcuts-20261221`）：2 次 fixture 实跑 `37 passed`（25.9s / 31.5s），0 skipped / 0 failed；worktree clean。
+  - Reviewer PASS（无阻断）：范围、YAML 结构（`visual.steps[-1]` 为新 step，jobs `test/contract/visual/gates`）、`--list` `Total: 37 tests in 3 files`、明细 14/12/11、`pnpm lint` 0、`pnpm type-check` 0、`git diff --check` 0。
+  - Gate-runner PASS（独立复跑）：`node scripts/visual/build-pages-baseline.mjs` exit 0（135 页）；两次 `PW_PREVIEW_PORT=4448 ... --reporter=list --retries=0` 均 exit 0（`37 passed`，30.8s / 29.8s），无 failed/flaky/skipped；`DIST_UNCHANGED`；`pnpm lint` 0、`pnpm type-check` 0；`grep -qE "^ +37 passed"` 命中、failed 未命中、无 skipped 行。
+  - 合入：cherry-pick `48b789c` → `dev` `c3efbdb`（`git diff 2e20d4f c3efbdb` 与 `git diff 48b789c^ 48b789c` 逐字节一致 `EQ_PATCH`），push `origin/dev`；PR #62（dev → main，head `c3efbdb`）10 项 checks pass（含 `visual` 9m11s），`gh pr merge 62 --merge` → `main` `26a30ea`（2026-12-21）；`dev` fast-forward 对齐 `26a30ea` 并 push（`rev-list` 0/0）。
+  - 集成树（`26a30ea`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
+- **可逆性**：可逆。revert `c3efbdb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/ci.yml:453/:477-498`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-m85-shortcuts-20261221.md`、PR #62、D-0220、D-0246、D-0275、D-0282、Orca items #140 #161。
