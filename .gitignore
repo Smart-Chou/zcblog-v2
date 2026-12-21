@@ -33,6 +33,9 @@ pnpm-debug.log*
 playwright-report/
 test-results/
 
+# e2e 证据截图（写入 docs/governance/_reviews，不入库）
+docs/governance/_reviews/**/*.png
+
 # AI / Claude
 .claude/settings.local.json
 .claude/state/
