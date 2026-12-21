@@ -1,7 +1,7 @@
 /**
  * 内容模型契约 v7（G2 定稿 v4 → M5-12 增补 `series` / `seriesOrder`，D-0145；
  * M8-7a 增补可选 `category`，D-0162；v7 增补 `features` 的 `reveal` 枚举值，D-0211 真修、
- * 兼容性加法、不要求回填；来源：blog2.0/docs/schema/article.schema.ts，D-0045）
+ * 兼容性加法、不要求回填；来源：docs/governance/schema/article.schema.ts，D-0045）
  */
 import { defineCollection } from "astro:content";
 import { z } from "astro/zod";

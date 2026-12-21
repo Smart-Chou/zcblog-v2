@@ -18,17 +18,16 @@
  *
  * ── designDoc 解析规则（tokens.json.designDoc = "docs/DESIGN.md"）──────────
  *   1. 只接受**仓库内相对路径**；绝对路径或含 `..` 逃逸 → 直接报错。
- *      （不允许把博客作者本机的 blog2.0 工作区路径写进仓库来源文件）
+ *      （不允许把本机绝对路径写进仓库来源文件）
  *   2. 默认以仓库根解析，仓库根 = 包根向上两级（packages/tokens → 仓库根）。
  *      包被装进 `node_modules` 时向上两级是 `node_modules`，此时继续向上找
  *      `pnpm-workspace.yaml`（最多 4 层）作为仓库根；`TOKENS_REPO_ROOT` 可显式指定。
  *   3. 环境变量 `TOKENS_DESIGN_DOC` 是**严格覆盖**（相对仓库根或绝对路径）：设置后只认该路径，
- *      写错立刻报错，不静默回落到仓库快照。供开发机指向 blog2.0 工作区的真源 DESIGN.md。
+ *      写错立刻报错，不静默回落到默认 docs/DESIGN.md。用于临时校验另一份 DESIGN.md。
  *   4. 未设 env 时候选路径依次为：<repoRoot>/docs/DESIGN.md → <repoRoot>/DESIGN.md；
  *      全都不存在则报错并列出尝试过的路径。
  *   `DESIGN.md` 不进包（179KB 设计文档属仓库 docs/），所以解析必须落到仓库根。
- *   仓库内 `docs/DESIGN.md` 是 blog2.0 真源文档的逐字节同步快照，
- *   来源与校验值记在 `docs/DESIGN.vendor.json`（门禁 G-S6 校验 md5）。
+ *   仓库内 `docs/DESIGN.md` 是设计契约的唯一真源（门禁 G-S6 校验其可解析）。
  */
 
 import { createHash } from "node:crypto";
@@ -424,7 +423,7 @@ export function designDocCandidates(tokens, root = repoRoot) {
     }
     const candidates = [];
     const env = (process.env.TOKENS_DESIGN_DOC ?? "").trim();
-    // 显式覆盖：设置了就只认它（写错即报错，不静默回落到仓库快照）
+    // 显式覆盖：设置了就只认它（写错即报错，不静默回落到默认 docs/DESIGN.md）
     if (env) return { candidates: [path.isAbsolute(env) ? env : path.resolve(root, env)] };
     candidates.push(path.resolve(root, raw));
     candidates.push(path.resolve(root, "DESIGN.md"));

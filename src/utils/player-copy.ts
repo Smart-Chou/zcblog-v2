@@ -5,7 +5,7 @@ import { getLocale, t } from "~/utils/i18n";
  *
  * 为什么要有这一层：
  *  1. 播放器的静态文案必须来自 i18n 词典，不能写死在组件里（G1）；解释见
- *     `blog2.0/docs/decision-log.md` 的 D-0172。
+ *     `docs/governance/decision-log.md` 的 D-0172。
  *  2. **不能在客户端 chunk 里 import 词典**（`src/scripts/site-player.ts` 是按需
  *     import 的懒加载块，塞 10 份词典会顶穿 §7 登记的 4KB gz 预算），所以词在
  *     服务端取好，以 13+1 个键的 JSON 形式写到页面的挂载标记上，脚本读。

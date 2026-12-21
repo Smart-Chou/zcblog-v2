@@ -4,8 +4,8 @@
  * 手写 typed 数据，schema 见 `src/types/entities.ts`（timelineSpec）。
  *
  * 数据诚实性：每条都能追到仓库里的一个事实来源 —— 项目起点取
- * `src/data/entities/projects.ts` 的 `started`，节点事件取 `blog2.0` 决策日志的
- * 编号与日期（`docs/decision-log.md`）。**不知道哪一天就只写月份**，不拿 1 号凑数：
+ * `src/data/entities/projects.ts` 的 `started`，节点事件取 `docs/governance/decision-log.md`
+ * 的编号与日期。**不知道哪一天就只写月份**，不拿 1 号凑数：
  * `date` 两种精度都合法，正是为了不在时间线上编造精度。
  *
  * 新增大事 = 追加一个对象；`id` 是稳定键（同日期的排序兜底也用它），不要随标题改。
@@ -16,8 +16,8 @@ import type { EntityMeta, TimelineEvent } from "~/types/entities";
 export const timelineMeta: EntityMeta = {
     updated: "2026-11-02",
     owner: "MarxChou",
-    // 全部条目来自项目数据文件的 started 与 blog2.0 决策日志的编号/日期，非第三方导入。
-    source: "manual · projects.started + blog2.0 decision-log",
+    // 全部条目来自项目数据文件的 started 与 docs/governance/decision-log.md 的编号/日期，非第三方导入。
+    source: "manual · projects.started + docs/governance/decision-log.md",
 };
 
 export const timeline: TimelineEvent[] = [

@@ -2,7 +2,7 @@
 /**
  * verify-overlay.mjs — M3-5 overlay 契约门禁（判据 + 分类器）
  *
- * 把 `blog2.0/docs/21-m3-plan.md` §4.1 的三类路径（T / O / X）从文档变成可运行判据：
+ * 把 `docs/governance/21-m3-plan.md` §4.1 的三类路径（T / O / X）从文档变成可运行判据：
  * 站点清单 `site.manifest.json` 里的每条规则都必须落到真实文件上，任何一个 tracked 文件
  * 既不能被漏判（unclassified），也不能被两类同时认领（ambiguous）。
  *
@@ -90,7 +90,7 @@ export function loadManifest(root) {
 
 /**
  * `changeLog` 判据（R-47）：清单是唯一真值，所以每次改清单都要在文件里留一条
- * `{decision, date, summary}`，`decision` 指向 `blog2.0/docs/decision-log.md` 的条目。
+ * `{decision, date, summary}`，`decision` 指向 `docs/governance/decision-log.md` 的条目。
  * 这里只判形状（模板不能替你判断「结论是否正确」），但漏写/写错格式会直接红。
  */
 export function checkChangeLog(entryList) {

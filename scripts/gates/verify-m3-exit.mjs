@@ -2,7 +2,7 @@
 /**
  * verify-m3-exit.mjs — M3 出口五项门禁（P1 可安装 / P2 可配置 / P3 可升级 / P7 质量 / P10 客户零）
  *
- * 依据 `blog2.0/docs/21-m3-plan.md` §6.2（出口项 → 可执行判据）+ §6.4（minor 升级演练）。
+ * 依据 `docs/governance/21-m3-plan.md` §6.2（出口项 → 可执行判据）+ §6.4（minor 升级演练）。
  * 本脚本只做判据，不实现主题/overlay 语义：分类真值来自 `site.manifest.json` +
  * `scripts/gates/verify-overlay.mjs`（与 theme-sync / create-site 同一份），装配与升级分别调用
  * `scripts/create-site.mjs` / `scripts/theme-sync.mjs`。

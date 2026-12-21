@@ -2,7 +2,7 @@
 /**
  * verify-doc-drift.mjs — R-40：DESIGN.md §5.6 ↔ 组件文档数据的漂移门禁
  *
- * 判定 `blog2.0/docs/19-m2-plan.md` §7.2 / §3 M2-1：
+ * 判定 `docs/governance/19-m2-plan.md` §7.2 / §3 M2-1：
  * 改 DESIGN.md §5.6（props / states / 对比度）而未同步 `_docs/data/*.json` 即红；
  * 本卡只校验**可机器判定的部分**：对比度数字与 token 名，不校验文案语义（语义靠 M2-10 评审）。
  *

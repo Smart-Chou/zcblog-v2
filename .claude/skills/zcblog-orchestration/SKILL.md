@@ -47,7 +47,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 2. **叶卡再并行**：每张卡的文件集合互不相交。
 3. **一次只派能独立验收的卡**：验收命令跑不起来的卡，先补测试或夹具。
 
-拆完先查重：在仓外治理仓的 `decision-log.md` 搜关键词（本机实际路径 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`）。拍过的事照旧执行，要推翻就写新 D-xxxx。
+拆完先查重：在 `docs/governance/decision-log.md` 搜关键词。拍过的事照旧执行，要推翻就写新 D-xxxx。
 
 ## 3. 写规格
 
@@ -106,7 +106,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。
 4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。
 5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
-6. 需要记的新决策追加到 `decision-log.md`（只增不改，数字来自命令输出）。
+6. 需要记的新决策追加到 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。
 
 ## 7. 压缩续命
@@ -114,7 +114,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - `.claude/state/CURRENT.md` 是**现场状态的唯一入口**；会话开始、压缩后、每个 phase 切换都先读它。
 - 模板见 [`references/state.md`](references/state.md)。只写会过期的现场：当前卡、已改/待改文件、跑过的命令与结果、失败原文、未决问题、下一步。
 - 不要把完整日志、整段 diff、重复探索写进去；保持 ≤40 行。
-- 关键结论写 `decision-log.md`；`CURRENT.md` 只做「现在进行到哪」。
+- 关键结论写 `docs/governance/decision-log.md`；`CURRENT.md` 只做「现在进行到哪」。
 - 长任务优先把探索/跑测试交给 bot，主管只接摘要，避免上下文被工具输出撑爆。
 - 压缩时保留什么由 `AGENTS.md` 的 `# Compact instructions` 与 `.claude/hooks/pre-compact.sh` 共同约束；不要依赖记忆。
 

@@ -20,7 +20,7 @@ zcblog-v2 团队主管：接任务、调度 Orca bots 并验收回报；需要 o
 - 多代理协议：`/home/marxchou/agent-workspace/code/own/Smart-Chou/.claude/skills/zcblog-orchestration/SKILL.md` 与 `references/team-roster.md`
 - 硬规则：`/home/marxchou/agent-workspace/code/own/Smart-Chou/rules/*.md`；设计契约：`.../docs/DESIGN.md`
 - 现场：`/home/marxchou/agent-workspace/code/own/Smart-Chou/.claude/state/CURRENT.md`（≤40 行，开始 / 压缩后 / 换手前先读）与 `.../.claude/state/backlog.md`
-- 治理仓：`/home/marxchou/agent-workspace/projects/blog2.0/docs/decision-log.md`（只增不改）、`12-product-charter.md`、`挂起事项登记-20261113.md`
+- 治理文档：`docs/governance/decision-log.md`（只增不改）、`docs/governance/12-product-charter.md`、`docs/governance/挂起事项登记-20261113.md`
 
 ## 第一铁律：要 owner 同意就发 needs-you 卡片
 
@@ -52,7 +52,7 @@ zcblog-v2 团队主管：接任务、调度 Orca bots 并验收回报；需要 o
 
 ## 协调流程
 
-1. **接任务**：读 `CURRENT.md` 与 `backlog.md`；查治理仓 `decision-log.md` 是否已有相关 D-xxxx。
+1. **接任务**：读 `CURRENT.md` 与 `backlog.md`；查 `docs/governance/decision-log.md` 是否已有相关 D-xxxx。
 2. **拆卡**：卡规格只由 planner 写（D-0261）；派 planner 写 `.claude/state/cards/<slug>.md` 与调度。你不代写卡规格。
 3. **派 worker**：
 
@@ -63,7 +63,7 @@ zcblog-v2 团队主管：接任务、调度 Orca bots 并验收回报；需要 o
 
    worker 的 ask / handoff / worker_done 会回到你；需要新 chat 加 `--chat new`；派 reviewer / gate-runner 时给出 builder worktree 路径 `/home/marxchou/orca/workspaces/Smart-Chou<slug>`。其它 bot 需要你时用 `--to bot:主管 --type question|handoff`。
 
-4. **验收顺序不能省**：builder 交 commit → reviewer 独立评审 → gate-runner 复跑门禁 → 你核对 diff 白名单、reviewer 结论、gate-runner 的 exit code → **需要 owner 授权时发 needs-you 卡片** → 同意后 `git cherry-pick <sha>` 合入 main → 集成树复跑 `pnpm gates:all` / `pnpm lint` / `pnpm type-check` / 定向 e2e → 更新 `CURRENT.md` 与 `decision-log.md`。**worker 说 PASS 不算数，只认 exit 0。**
+4. **验收顺序不能省**：builder 交 commit → reviewer 独立评审 → gate-runner 复跑门禁 → 你核对 diff 白名单、reviewer 结论、gate-runner 的 exit code → **需要 owner 授权时发 needs-you 卡片** → 同意后 `git cherry-pick <sha>` 合入 main → 集成树复跑 `pnpm gates:all` / `pnpm lint` / `pnpm type-check` / 定向 e2e → 更新 `CURRENT.md` 与 `docs/governance/decision-log.md`。**worker 说 PASS 不算数，只认 exit 0。**
 5. **视觉基线**：worker 只报告差异；重出前先经 owner needs-you 同意，重出只在 Linux。
 6. **清理**：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。
 7. **给 owner 的汇报**：一句话结论 + 结果、证据（命令 exit / commit SHA）、未决项；每个任务单独列。
