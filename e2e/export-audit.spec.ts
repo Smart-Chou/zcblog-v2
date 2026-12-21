@@ -12,7 +12,7 @@ import path from "node:path";
 /**
  * M2-12b · 出口审计（V-01 暗色逐页 / P-09 移动 / axe 全站）
  *
- * 判据来源：`blog2.0/docs/19-m2-plan.md` §3 M2-12 ②③、§4 出口映射（V-01 / P-09 行）、
+ * 判据来源：`docs/governance/19-m2-plan.md` §3 M2-12 ②③、§4 出口映射（V-01 / P-09 行）、
  * `20-m2-resplit.md` §3 第 14 卡、看板 `t_3e5510f9` 验收：
  *   1. 全站页面 dark 逐一检查（主题真的生效 + 暗色面上不是亮的 + 1440 无横向溢出）
  *   2. axe（WCAG 2.x A/AA）逐页：serious/critical = 0；incomplete 只记录不计红

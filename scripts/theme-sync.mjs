@@ -2,7 +2,7 @@
 /**
  * theme-sync.mjs — M3-5 主题升级工具（T 覆盖 / O 不动）
  *
- * 依据 `blog2.0/docs/21-m3-plan.md` §4.1（T/O/X 三类路径）+ §6.2（P3 可升级 / P10 客户零）。
+ * 依据 `docs/governance/21-m3-plan.md` §4.1（T/O/X 三类路径）+ §6.2（P3 可升级 / P10 客户零）。
  * 分类真值只有一份：`site.manifest.json`，由 `scripts/gates/verify-overlay.mjs` 编译后导入，
  * 本工具不重复实现通配语义 —— 门禁与工具口径不一致是 R-47 的直接成因。
  *

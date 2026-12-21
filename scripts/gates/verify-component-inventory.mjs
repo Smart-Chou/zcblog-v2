@@ -2,7 +2,7 @@
 /**
  * verify-component-inventory.mjs — M2-1 组件清单门禁（P9 的分母）
  *
- * 判定 `blog2.0/docs/19-m2-plan.md` §3 M2-1 的前两件事：
+ * 判定 `docs/governance/19-m2-plan.md` §3 M2-1 的前两件事：
  *   ① 从源码反推组件清单，冻结 P9 的分母：15 atoms（11 atom + 4 molecule）
  *      + 25 legacy UI + 10 page-organism 债（另有 1 个 layout 壳，见 I3）；
  *   ② `docs/component-inventory.json` 是唯一分母，清单与源码不一致即红。

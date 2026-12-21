@@ -2,6 +2,9 @@
 *.md
 *.mdx
 
+# 治理仓归档文档：保持迁入原文（含 schema/article.schema.ts）
+docs/governance/**
+
 # 不格式化 JSON 数据文件
 src/data/*.json
 

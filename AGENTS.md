@@ -4,7 +4,7 @@
 
 zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`）；首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev（`push main` 自动部署，D-0175）。日常集成在主工作区的 `dev` 分支，经 PR 合入 `main` 才部署（D-0275）。
 技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`，D-0100），**不是** Svelte（无 `.svelte`、无框架 `client:*` 组件）。
-双仓 + 仓外治理：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理仓 `blog2.0` 在代码仓外，仓内 `docs/` 是它的可移植快照。
+双仓 + 仓内治理：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理文档已并入本仓 `docs/governance/`，`docs/DESIGN.md` 为设计契约唯一真源。
 指导体系三层：本文件（总纲）→ `rules/` + `docs/`（硬性规则与契约）→ `.claude/skills/`（按任务触发的入口，不重复下层内容；`.agents/skills/` 是指向它的软链，给其它工具用）。`.claude/roles/` 是执行这些入口的 Orca bot 团队（角色定义、playbook、门禁速查表 `gates.md`、`souls/` 与 `soul-sync.py`）。
 
 ## Must-follow rules
@@ -20,7 +20,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - frontmatter 归一化只走脚本：内容仓的 v1 布尔键由 `pnpm normalize:content` 转成 `features[]`。手改成 v2 键是绕过契约；增量同步文章后必须重跑一次 build。 <!-- D-0167 · D-0174 -->
 - `build-and-deploy` 里的门禁失败即中断部署：该 job 的步骤不许注释、不许加 `|| true` 绕过；并行的 `e2e-series` 不挡部署，但同样不得注释步骤制造假绿；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。 <!-- D-0175 -->
 - 新增主题文件（新组件、新 sprite、新 public 资源）先 `git add` 再跑 `gates:all` —— `verify-overlay` 的 O1 只扫 `git ls-files`，未 tracked 的文件既不分类也不算违规，等你 commit 后才 `unclassified=N` 红。 <!-- D-0144 -->
-- 新决策写进 `decision-log.md`（D-xxxx，只增不改）；数字必须来自命令输出或 CI run，不接受「我本地试过」。 <!-- 12-product-charter.md §5 -->
+- 新决策写进 `docs/governance/decision-log.md`（D-xxxx，只增不改）；数字必须来自命令输出或 CI run，不接受「我本地试过」。 <!-- docs/governance/12-product-charter.md §5 -->
 - 分支流向固定为 `card/*` → `dev` → PR → `main`：主工作区日常检出的分支是 `dev`，提交推 `origin/dev`（不触发任何 workflow、不部署）；发版走 `dev` → `main` 的 PR，合入后 `main` 自动部署（D-0175），再把 `dev` 对齐到 `main`（`git fetch origin && git merge --ff-only origin/main && git push origin dev`；PR 用 merge commit，不用 squash）。`main` 只接受 PR 合入，不直接推本地提交；合入 `main` 与 `git push` 仍需 owner 同意。 <!-- D-0275 -->
 
 ## 会话续命与多代理
@@ -29,7 +29,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - 拆卡、派活、验收走 `.claude/skills/zcblog-orchestration/SKILL.md`；一张卡一个 worker + 一个 worktree，worker 只 commit 不 push。
 - 主管是 Orca bot「主管」（`bot:主管`，claude）；主线程是 owner 直接对话的入口，有卡的活转给主管。需要 owner 决定或授权（合入 main / push / 部署 / 改基线 / 写 D-xxxx / 范围变更等）时，主管发 Orca needs-you 卡片（`orca bot item set <n> --status needs-you --ask ... --option '同意' --option '拒绝'`）等 owner 回答，同意前不做。
 - 角色定义在 `.claude/roles/`：`team.json` + `specs/<role>.md` + `playbook.md` + `gates.md`（门禁速查表）+ `souls/*.md`（`bin/soul-sync.py --apply` 生成 `~/.orca/bots/<bot>/SOUL.md`）。本机运行态（`.claude/state/team-run/`）gitignored。
-- 关键结论写 `decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
+- 关键结论写 `docs/governance/decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
 - 本文件目标 <200 行；新增内容先判断该进 `rules/`、`docs/` 还是技能，别把总纲写成手册。
 
 ## 运维 / 管理请求
@@ -52,7 +52,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - `rules/content-contract.md` — 内容模型契约 v6（`.strict()`）与 normalize 规则。required before 改 `src/content.config.ts` 或处理文章。
 - `rules/pitfalls.md` — 已踩过的坑（缓存、假红、平台差异）。required before 把一次失败当新问题排查。
 - `.claude/skills/zcblog-orchestration/SKILL.md` — 多代理拆卡、派活、独立审查、门禁复跑与压缩续命协议。required before 把一张卡交给子代理、Orca 或 codex。
-- `docs/DESIGN.md` — 视觉与组件契约真源快照（v1.2.0，2973 行；§3 token / §4 分层 / §5 组件规格 / §6 禁止项 / §7 预算）。required before 改 token / 组件 / 层级 / 动效。它是仓外真源的逐字节快照，md5 记在 `docs/DESIGN.vendor.json`，G-S6 校验该指针 —— 改一处必须同步另一处。
+- `docs/DESIGN.md` — 视觉与组件契约唯一真源（v1.2.0，2973 行；§3 token / §4 分层 / §5 组件规格 / §6 禁止项 / §7 预算）。required before 改 token / 组件 / 层级 / 动效。G-S6 校验其可解析，G-T3 比对 §3.4 键集合。
 - `docs/overlay-contract.md` — T（主题可覆盖）/ O（站点身份，一字不动）/ X（缓存不入清单）的路径归属。required before 动 `site.manifest.json` 或 `theme-sync`。
 - `docs/package-boundary.md` — `packages/*` 三包边界 B1–B4 与判据。required before 动 `packages/*` 或跨包 import。
 - `docs/deploy-matrix.md` — GitHub Pages / Cloudflare Pages / Vercel 同一份产物的适配层。required before 改 `astro.config.mjs` 部署相关、`_redirects`、`vercel.json`。
@@ -62,11 +62,11 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - `docs/npm-consumer.md` — 只消费 npm 包（不 fork 主题）的接入与回滚矩阵。required before 支持外部消费者。
 - `docs/component-inventory.json` — 组件清单的唯一分母（`gates:inventory` 消费；不要在文档或指令里手抄第二份计数）。
 
-仓外（治理仓 `blog2.0`；**仅在本机有效**，clone 到别处时以仓内 `rules/` 与 `docs/` 为准）：
+仓内治理文档（`docs/governance/`）：
 
-- `~/agent-workspace/projects/blog2.0/docs/decision-log.md` — 4,200+ 行只增不改的决策记录。required before 任何「我要改个规矩」的动作：先搜你的改动是否已有 D-xxxx。
-- `~/agent-workspace/projects/blog2.0/docs/12-product-charter.md` — 产品边界、技术栈禁令、许可证（代码 MIT + NOTICE）。required before 引入依赖或扩大范围。
-- `~/agent-workspace/projects/blog2.0/docs/挂起事项登记-20261113.md` — 已知缺口登记（H-01…H-22，含已完成与已作废项）。required before 把一个现象当「新 bug」修。
+- `docs/governance/decision-log.md` — 4,200+ 行只增不改的决策记录。required before 任何「我要改个规矩」的动作：先搜你的改动是否已有 D-xxxx。
+- `docs/governance/12-product-charter.md` — 产品边界、技术栈禁令、许可证（代码 MIT + NOTICE）。required before 引入依赖或扩大范围。
+- `docs/governance/挂起事项登记-20261113.md` — 已知缺口登记（H-01…H-22，含已完成与已作废项）。required before 把一个现象当「新 bug」修。
 
 ## Validation
 

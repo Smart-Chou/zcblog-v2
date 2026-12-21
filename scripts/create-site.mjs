@@ -2,7 +2,7 @@
 /**
  * create-site.mjs — M3-6 站点装配器（主题 T + overlay O → 一个能构建的站点）
  *
- * 依据 `blog2.0/docs/21-m3-plan.md` §4.4（最小可运行目录树）+ §6.2（P1 可安装）+ D-E ①
+ * 依据 `docs/governance/21-m3-plan.md` §4.4（最小可运行目录树）+ §6.2（P1 可安装）+ D-E ①
  * （`theme-template/` 降级为「示例 overlay 基线」，由本工具取代 `snapshot-theme.mjs`）。
  *
  * 用法

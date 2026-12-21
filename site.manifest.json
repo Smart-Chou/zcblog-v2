@@ -1,6 +1,6 @@
 {
     "manifestVersion": 1,
-    "$comment": "站点 overlay 清单 · M3-5 产物。T = 主题代码（升级时整体替换）；O = 站点 overlay（升级永不触碰）；X = 排除（构建/缓存/评审档案，不入任一清单）。判据：node scripts/gates/verify-overlay.mjs --report → unclassified=0。变更留痕：每改一次清单都要追加一条 changeLog（decision 指向 blog2.0/docs/decision-log.md 的 D-NNNN）。契约：docs/overlay-contract.md。",
+    "$comment": "站点 overlay 清单 · M3-5 产物。T = 主题代码（升级时整体替换）；O = 站点 overlay（升级永不触碰）；X = 排除（构建/缓存/评审档案，不入任一清单）。判据：node scripts/gates/verify-overlay.mjs --report → unclassified=0。变更留痕：每改一次清单都要追加一条 changeLog（decision 指向 docs/governance/decision-log.md 的 D-NNNN）。契约：docs/overlay-contract.md。",
     "theme": {
         "name": "dogeared",
         "package": "@marxchou/zcblog",
@@ -10,7 +10,7 @@
     },
     "planBaseline": {
         "files": 998,
-        "source": "blog2.0/docs/21-m3-plan.md §4.1（2026-11 计划冻结时的 `git ls-files` 计数）",
+        "source": "docs/governance/21-m3-plan.md §4.1（2026-11 计划冻结时的 `git ls-files` 计数）",
         "note": "998 是计划当时的实测值；之后 M3-1..M3-4 各卡新增的 T 文件会计入 classified，delta 由门禁打印。"
     },
     "changeLog": [
@@ -48,6 +48,11 @@
             "decision": "D-0193",
             "date": "2026-11-15",
             "summary": "docs/licenses/** 归 X：该目录是 M8-0 音频源许可取证记录（AUDIO-SOURCES.md 记六个 CC0 候选的托管路径/权利人/许可证/取证位置，CC0-1.0-legalcode.txt 是许可证全文，sha256 a2010f34…），属项目自有取证材料，不随主题升级替换，也不进客户端产物。此前两者未分类，导致 O1 长期unclassified=2、verify-overlay 恒红，进而让 gates:all 的 && 链短路，排在后面的 verify-icon-sprite.mjs（S1–S8）从未执行（见 D-0191）。"
+        },
+        {
+            "decision": "D-0276",
+            "date": "2026-12-21",
+            "summary": "并入治理仓文档到 docs/governance/，DESIGN.md 改为唯一真源，删 docs/DESIGN.vendor.json，X 规则加 docs/governance/**"
         }
     ],
     "classes": {
@@ -77,7 +82,6 @@
                 "e2e/**",
                 "theme-template/**",
                 "docs/DESIGN.md",
-                "docs/DESIGN.vendor.json",
                 "docs/component-inventory.json",
                 "docs/surface-token-baseline.json",
                 "docs/package-boundary.md",
@@ -154,7 +158,13 @@
         "X": {
             "label": "exclude",
             "upgrade": "ignore",
-            "rules": ["docs/_reviews/**", ".claude/**", ".agents/skills/**", "docs/licenses/**"],
+            "rules": [
+                "docs/_reviews/**",
+                "docs/governance/**",
+                ".claude/**",
+                ".agents/skills/**",
+                "docs/licenses/**"
+            ],
             "reserved": [
                 "dist/**",
                 "node_modules/**",

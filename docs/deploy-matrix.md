@@ -3,7 +3,7 @@
 同一份源码，在 **GitHub Pages / Cloudflare Pages / Vercel** 三个目标上构建并断言产物。
 本文只描述「同一份产物如何适配三个平台」，不涉及任何实际部署、密钥或平台项目设置。
 
-- 矩阵口径来源：`blog2.0/docs/21-m3-plan.md` §5（v1.0，D-0116 冻结）
+- 矩阵口径来源：`docs/governance/21-m3-plan.md` §5（v1.0，D-0116 冻结）
 - 适配层实现：`scripts/deploy-matrix.sh`、`scripts/gates/verify-deploy-artifacts.mjs`、
   `public/_redirects`、`vercel.json`、`astro.config.mjs`（`SITE_URL` + `tagRedirectStubs`）
 - CI：`.github/workflows/deploy-matrix.yml`（matrix 三个 job，只构建 + 断言，**不部署**）

@@ -18,7 +18,7 @@
  *   G-S3  semantic 值语法 只引用 palette，且引用都真实存在（约束 4）
  *   G-S4  responsive 键  base / max-<bp>，且只有 --layout-header-height（约束 5）
  *   G-S5  声明守恒      生成物里每条 --x: 的出现次数与 JSON 期望完全相等
- *   G-S6  designDoc 指针 仓库内相对路径、可解析、快照 md5 与 docs/DESIGN.vendor.json 一致
+ *   G-S6  designDoc 可解析 仓库内相对路径、可解析（docs/DESIGN.md 为唯一真源）
  *
  * 本脚本不依赖仓库外任何路径（CI 只 checkout 代码仓即可跑）。
  */
@@ -44,10 +44,8 @@ import {
 
 /** token 真源与编译器都在 `@marxchou/dogeared-tokens` 包内（M3-2 起）；门禁留在仓库。 */
 const builderRel = "packages/tokens/scripts/build-tokens.mjs";
-const vendorManifestRel = "docs/DESIGN.vendor.json";
 
 const results = [];
-const warnings = [];
 const add = (r) => {
     results.push(r);
 };
@@ -240,61 +238,27 @@ function gateNoPaletteLeak() {
     };
 }
 
-/* ───────────────────────── G-S6 designDoc 指针 ───────────────────────── */
+/* ───────────────────────── G-S6 designDoc 可解析 ───────────────────────── */
 
 function gateDesignDoc(tokens) {
     const resolved = resolveDesignDoc(tokens);
     if (!resolved.ok) {
         return {
             id: "G-S6",
-            title: "designDoc 指针",
+            title: "designDoc 可解析",
             ok: false,
             detail: "不可解析",
             problems: [resolved.error],
         };
     }
-    const problems = [];
     const rel = path.relative(repoRoot, resolved.path);
-
-    const vendorPath = path.join(repoRoot, vendorManifestRel);
-    if (existsSync(vendorPath)) {
-        const manifest = JSON.parse(readFileSync(vendorPath, "utf8"));
-        const buf = readFileSync(resolved.path);
-        const actual = md5(buf);
-        if (manifest.md5 && manifest.md5 !== actual) {
-            problems.push(
-                `快照 md5 不符：清单 ${manifest.md5} / 实际 ${actual}（手改过快照，或忘了更新清单）`,
-            );
-        }
-        if (manifest.lines && manifest.lines !== lineCount(buf.toString("utf8"))) {
-            problems.push(
-                `快照行数不符：清单 ${manifest.lines} / 实际 ${lineCount(buf.toString("utf8"))}`,
-            );
-        }
-        const hint = typeof manifest.sourceHint === "string" ? manifest.sourceHint : "";
-        if (hint) {
-            const sourceAbs = path.resolve(repoRoot, hint);
-            if (existsSync(sourceAbs)) {
-                const sourceMd5 = md5(readFileSync(sourceAbs));
-                if (sourceMd5 !== actual) {
-                    warnings.push(
-                        `DESIGN.md 快照已过期：真源 ${hint} 的 md5 为 ${sourceMd5}，仓库快照为 ${actual}。` +
-                            ` 键名未变则不影响 G-T3；改过 §3.4 键集合请重同步（见 ${vendorManifestRel}.resyncCommand）。`,
-                    );
-                }
-            }
-        }
-    } else {
-        problems.push(`缺少 ${vendorManifestRel}（快照来源/校验值清单）`);
-    }
-
     const buf = readFileSync(resolved.path);
     return {
         id: "G-S6",
-        title: "designDoc 指针",
-        ok: problems.length === 0,
+        title: "designDoc 可解析",
+        ok: true,
         detail: `${rel} · ${lineCount(buf.toString("utf8"))} 行 · md5 ${md5(buf).slice(0, 12)}…`,
-        problems,
+        problems: [],
     };
 }
 
@@ -365,11 +329,6 @@ function main() {
         const mark = r.ok ? "PASS" : "FAIL";
         console.log(`  ${mark}  ${r.id.padEnd(5)} ${r.title}  —  ${r.detail}`);
         if (!r.ok) for (const p of r.problems.slice(0, 12)) console.log(`          · ${p}`);
-    }
-
-    if (warnings.length > 0) {
-        console.log("");
-        for (const w of warnings) console.log(`  WARN  ${w}`);
     }
 
     const passed = results.filter((r) => r.ok).length;

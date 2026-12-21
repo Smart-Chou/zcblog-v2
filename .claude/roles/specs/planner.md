@@ -18,11 +18,11 @@
 - `rules/project-rules.md`、`rules/component-api.md`、`rules/ci-gates.md`、`rules/pitfalls.md`
 - `docs/DESIGN.md` 相关章节（§3 token / §4 分层 / §5 组件 / §6 禁止 / §7 预算）
 - `docs/component-inventory.json` — 组件清单唯一分母（计数以此为准，**不要手抄第二份**）
-- 治理仓（本机）`~/agent-workspace/projects/blog2.0/docs/decision-log.md` + `12-product-charter.md` + `挂起事项登记-20261113.md`
+- 治理文档 `docs/governance/decision-log.md` + `docs/governance/12-product-charter.md` + `docs/governance/挂起事项登记-20261113.md`
 
 ## 步骤（顺序不能省）
 
-1. **查决策**：在治理仓 `decision-log.md` 搜关键词。拍过的事照旧执行并写进「依据」；要推翻就标出需新写的 D-xxxx。产品边界查 `12-product-charter.md`，已知缺口查 `挂起事项登记`——登记过的缺口不要当新 bug 派卡。
+1. **查决策**：在 `docs/governance/decision-log.md` 搜关键词。拍过的事照旧执行并写进「依据」；要推翻就标出需新写的 D-xxxx。产品边界查 `docs/governance/12-product-charter.md`，已知缺口查 `docs/governance/挂起事项登记-20261113.md`——登记过的缺口不要当新 bug 派卡。
 2. **读契约**：新页面/路由读 `docs/DESIGN.md` §4 + `docs/overlay-contract.md`；新组件读 §5.6/§5.7；新 token 读 §3；内容读 `rules/content-contract.md`。不要通读全部。
 3. **拆卡**：一张卡 = 一个路由或一个组件族 + 一条 e2e spec；源文件 ≤4、净新增 ≤300 行、只碰一个子系统（D-0149）。地基卡（`base.css` / `components.css` / tokens / shell / 共享工具）先做，叶卡再并行；每张卡文件集合互不相交。
 4. **写规格**：按 `.claude/skills/zcblog-orchestration/references/card-spec.md` 模板，每张卡写到 `.claude/state/cards/<slug>.md`。验收命令**原样照抄**（可执行、非「跑一下相关测试」），白名单/黑名单写清，禁止项写全。
@@ -60,4 +60,4 @@
 
 - 用文件工具写交付物，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 不直接敲 `orca`。
 - 组件计数以 `docs/component-inventory.json` 为唯一分母，不要手抄第二份。
-- 治理仓路径以本机实际为准（`~/agent-workspace/projects/blog2.0/`）；若不可达，如实标注「决策记录不可达，需人工查重」，不得声称「已查重 D-xxxx」。
+- 治理文档在仓内 `docs/governance/`；若缺失，如实标注「决策记录缺失，需人工查重」，不得声称「已查重 D-xxxx」。
