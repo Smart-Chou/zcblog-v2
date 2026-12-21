@@ -8,6 +8,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { PACKAGE_DIRS, PUBLISH_DIRS, REPO_ROOT, makeCollector, report, runSync } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
@@ -20,6 +21,7 @@ mkdirSync(tmpRoot, { recursive: true });
 const realVerify = path.join(REPO_ROOT, "scripts/release/verify-versions.mjs");
 const realPreflight = path.join(REPO_ROOT, "scripts/release/preflight.mjs");
 const realWorkflowCheck = path.join(REPO_ROOT, "scripts/release/verify-workflow.mjs");
+const realTagCi = path.join(REPO_ROOT, "scripts/release/verify-tag-ci.mjs");
 const realWf = path.join(REPO_ROOT, ".github/workflows/release.yml");
 
 const expectFail = (id, label, res, mustMention) => {
@@ -409,6 +411,24 @@ for (const m of mutations) {
     );
 }
 
+// ---- G5h tag CI 校验的两步 workflow 契约（删步骤必须红）----
+{
+    const doc = parseYaml(wfRaw);
+    const steps = doc?.jobs?.preflight?.steps ?? [];
+    const kept = steps.filter((s) => !/Verify (tag commit CI|pack artifacts)/.test(s?.name ?? ""));
+    if (kept.length !== steps.length - 2) {
+        c.fail("G5h", "变异没删掉两个校验步骤");
+    } else {
+        doc.jobs.preflight.steps = kept;
+        const p = path.join(tmpRoot, "mut-G5h.yml");
+        writeFileSync(p, stringifyYaml(doc));
+        const res = runSync("node", [realTagCi, "--workflow", p, "--workflow-only"], {
+            allowFail: true,
+        });
+        expectFail("G5h", "删掉校验步骤", res, /Verify tag commit CI/);
+    }
+}
+
 // ---- G6 dry-run 脚本里每个 npm publish 都必须带 --dry-run ----
 {
     const src = readFileSync(path.join(REPO_ROOT, "scripts/release/publish-dry-run.mjs"), "utf8");
@@ -425,6 +445,72 @@ for (const m of mutations) {
             "publish-dry-run.mjs 里有不带 --dry-run 的 publish 调用",
             unprotected.join("\n"),
         );
+}
+
+// ---- G7 tag CI 校验的离线负向用例（只喂本地 JSON / 副本，不联网）----
+{
+    const fix = (n, d) => {
+        const p = path.join(tmpRoot, n);
+        writeFileSync(p, JSON.stringify(d));
+        return p;
+    };
+    const baseOk = { status: "completed", conclusion: "success" };
+    const cr = (xs) => xs.map((name) => ({ name, ...baseOk, app: { slug: "github-actions" } }));
+    const wr = (xs) => xs.map((path) => ({ path, ...baseOk, event: "push" }));
+    const names = "test,contract,visual,gates,build-and-deploy,perf budget,a11y smoke".split(",");
+    const paths = ["ci", "deploy", "perf", "a11y-pr"].map((x) => `.github/workflows/${x}.yml`);
+    const base = ["--tag", "v9.9.9", "--tag-commit", "1".repeat(40), "--main-tip", "2".repeat(40)];
+    const run = (args) => runSync("node", [realTagCi, ...args], { allowFail: true });
+    const full = (anc, checks, runs) =>
+        run([...base, "--is-ancestor", anc, "--checks-file", checks, "--runs-file", runs]);
+    const checksOk = fix("g7-checks-ok.json", { check_runs: cr(names) });
+    const runsOk = fix("g7-runs-ok.json", { workflow_runs: wr(paths) });
+    expectFail("G7a", "is-ancestor=0", full("0", checksOk, runsOk), /不是 origin\/main 祖先/);
+
+    const g7b = cr(names);
+    g7b.find((r) => r.name === "gates").conclusion = "skipped";
+    expectFail("G7b", "gates", full("1", fix("g7b.json", { check_runs: g7b }), runsOk), /skipped/);
+
+    const g7c = cr(names.filter((n) => n !== "test"));
+    expectFail(
+        "G7c",
+        "no test",
+        full("1", fix("g7c.json", { check_runs: g7c }), runsOk),
+        /test.*缺/,
+    );
+
+    const g7d = wr(paths);
+    g7d.find((r) => r.path.endsWith("/ci.yml")).conclusion = "cancelled";
+    expectFail(
+        "G7d",
+        "ci",
+        full("1", checksOk, fix("g7d.json", { workflow_runs: g7d })),
+        /cancelled/,
+    );
+
+    const pdir = path.join(tmpRoot, "g7e");
+    mkdirSync(pdir, { recursive: true });
+    const pp = { plan: [[{ kind: "publish" }, { kind: "publish" }]] };
+    writeFileSync(path.join(pdir, "publish-plan.json"), JSON.stringify(pp));
+    writeFileSync(path.join(pdir, "a.tgz"), "x");
+    const art = [
+        "--artifacts-only",
+        "--pack-dir",
+        pdir,
+        "--strict-artifacts",
+        "--workflow",
+        realWf,
+    ];
+    expectFail("G7e", "2 publish 1 tgz", run(art), /产物.*tgz/);
+
+    const g7f = parseYaml(wfRaw);
+    if (!g7f?.permissions?.checks) c.fail("G7f", "release.yml 缺 checks: read");
+    else {
+        delete g7f.permissions.checks;
+        const p = path.join(tmpRoot, "g7f.yml");
+        writeFileSync(p, stringifyYaml(g7f));
+        expectFail("G7f", "no checks", run(["--workflow", p, "--workflow-only"]), /checks: read/);
+    }
 }
 
 rmSync(tmpRoot, { recursive: true, force: true });
