@@ -93,9 +93,11 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 卡片标题 / `--ask` 写清「主管要做什么」，`--comment-file` 放背景与证据（验收命令 → exit code、commit SHA）；已有 item 复用不要新建。Orca Bot Inbox 插件会弹桌面通知并显示按钮；owner 点选后答案作为 item mail 回到主管，item 回到 in-progress。普通回报与按规则可答的 worker 提问不弹窗。
 
+**reviewer 停审**：reviewer 遇到白名单内但敏感的改动（`.github/**`、发布链、容器/部署入口、新增外发请求/遥测/上传、新增依赖、二进制/blob、凭据字面量、`tokens*` / `site.manifest.json` / 视觉基线）会停审并回 `STOPPED — 敏感改动待 owner 授权`（清单与动作见 `.claude/roles/specs/reviewer.md`）。你核对命中项，按本节决定是否发 needs-you 卡片；owner 同意后才回 reviewer 继续评审。白名单外文件仍是越界，直接 `CHANGES_REQUESTED`。
+
 ## 5. 验收（顺序不能省）
 
-1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。
+1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。命中敏感改动停审清单时停审交你（见 §4 owner 同意）。
 2. **gate-runner**：按卡片规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
 3. **主管复跑**：合入后在集成树上重跑 `pnpm gates:all`、`pnpm lint`、`pnpm type-check`，以及卡片指定的定向 e2e。**worker 说 PASS 不算数，只认这里 exit 0。**
 

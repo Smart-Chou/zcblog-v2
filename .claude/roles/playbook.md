@@ -59,6 +59,8 @@ content-ops（独立根，内容任务单启）
 - 普通 status / handoff / worker_done 回报、能按规格与规则直接回答的 worker 提问，不弹窗、不计入 needs-you。
 - 不在普通聊天里口头问了就算同意；owner 没在卡片上回答前不做需要授权的事。
 
+**reviewer 停审**：reviewer 遇到白名单内但敏感的改动会停审（`.github/**`、发布链、容器/部署入口、新增外发请求/预取/上报/遥测/上传/凭据外发、新增依赖、二进制/blob、凭据字面量、`tokens*` / `site.manifest.json` / 视觉基线），回 `STOPPED — 敏感改动待 owner 授权`。你核对停审报告里的命中项（`file:line` + 清单条目）：命中就按本节发 needs-you 卡片，owner 同意后才回 reviewer 继续评审；不命中就回 reviewer 继续。白名单外文件仍是越界，直接 `CHANGES_REQUESTED`。
+
 ## 0.6 参考项目上游候选
 
 - 「参考项目跟踪」每周四 10:00 巡检 Shirone、Fuwari、Firefly（来源注册表 `docs/governance/upstream-sources.json`），结果写 bot home，每轮最多向 Manager 交 1 条功能候选。
@@ -136,7 +138,7 @@ content-ops（独立根，内容任务单启）
 
 1. **planner** 交卡规格（`.claude/state/cards/<slug>.md` + 调度）。
 2. **builder** 交 commit + handoff（按 `references/handoff.md`，白名单外标红）。
-3. **reviewer**：干净上下文审 diff，只看规格 / diff / 规则，不看 builder 自述；核对 gate-runner 结果与门禁不判的例外。
+3. **reviewer**：干净上下文审 diff，只看规格 / diff / 规则，不看 builder 自述；核对 gate-runner 结果与门禁不判的例外。命中敏感改动停审清单时停审交你，按 §0.5 处理。
 4. **gate-runner**：按卡规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
 5. **主管复跑**：合入后在集成树重跑 `pnpm gates:all` + `pnpm lint` + `pnpm type-check` + 定向 e2e。**worker 说 PASS 不算数，只认你这里 exit 0。**
 
