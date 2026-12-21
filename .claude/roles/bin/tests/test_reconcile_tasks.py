@@ -1393,6 +1393,77 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
             set(),
         )
 
+    def test_numeric_short_sha_evidence_end_to_end(self):
+        tree = git(self.repo, "rev-parse", "main^{tree}")
+        env = {**os.environ, "GIT_AUTHOR_DATE": "2026-12-20T00:00:00 +0800", "GIT_COMMITTER_DATE": "2026-12-20T00:00:00 +0800"}
+        full_sha = ""
+        for nonce in range(10000):
+            result = subprocess.run(
+                ["git", "-C", str(self.repo), "commit-tree", tree, "-p", "main", "-m", f"numeric sha {nonce}"],
+                text=True,
+                capture_output=True,
+                env=env,
+            )
+            if result.returncode != 0:
+                raise AssertionError(f"git commit-tree failed: {result.stderr}")
+            candidate = result.stdout.strip()
+            if candidate[:10].isdigit():
+                full_sha = candidate
+                break
+        self.assertTrue(full_sha, "未找到前 10 位全数字的 commit")
+        git(self.repo, "update-ref", "refs/heads/main", full_sha)
+        short_sha = full_sha[:10]
+        self.assertTrue(short_sha.isdigit())
+        self.assertEqual(len(short_sha), 10)
+
+        baseline = self._run("--json")
+        self.assertEqual(baseline.returncode, 0, baseline.stderr)
+        stale_before = json.loads(baseline.stdout)["counts"]["open_suggestions_with_stale_evidence"]
+
+        now = 1797603450495
+        self._add_open_suggestions(
+            [
+                {
+                    "id": "pos-sha-complete",
+                    "title": f"核对 {short_sha} 的落地记录",
+                    "why": f"commit {short_sha} 已合入 main。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-sha-rollback",
+                    "title": f"回滚 commit {short_sha}",
+                    "why": "恢复该提交前的行为。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+                {
+                    "id": "neg-sha-regression",
+                    "title": f"修复 {short_sha} 引入的回归",
+                    "why": "该提交在 base 中，但引入的回归待修复。",
+                    "status": "open",
+                    "createdAt": now,
+                },
+            ]
+        )
+
+        result = self._run("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        by_id = {entry["id"]: entry for entry in report["open_suggestions"]}
+        self.assertTrue(
+            any(short_sha in item for item in by_id["pos-sha-complete"]["stale_evidence"])
+        )
+        self.assertEqual(by_id["pos-sha-complete"]["active_evidence"], [])
+        for identifier in ("neg-sha-rollback", "neg-sha-regression"):
+            with self.subTest(identifier=identifier):
+                self.assertEqual(by_id[identifier]["stale_evidence"], [])
+                self.assertEqual(by_id[identifier]["active_evidence"], [])
+        self.assertEqual(
+            report["counts"]["open_suggestions_with_stale_evidence"],
+            stale_before + 1,
+        )
+
     def test_transitive_clustering_and_threshold_semantics(self):
         mod = load_reconcile_module()
         entries = self._cluster_entries(
