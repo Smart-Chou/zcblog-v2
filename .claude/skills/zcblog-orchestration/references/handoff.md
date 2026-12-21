@@ -38,4 +38,4 @@
 1. 先跑 `git diff --stat` 与 `git diff` 核对白名单，再信 handoff。
 2. 交 reviewer（`.claude/roles/bin/start.py reviewer --card <slug>`）做独立审查。
 3. 交 gate-runner（`.claude/roles/bin/start.py gate-runner --card <slug>`）在同一个 builder worktree 复跑；Gate 回复未到不合入（D-0261）。主管代跑时按 `.claude/roles/gates.md` 在集成树全量复跑，并把结果写入 `.claude/state/CURRENT.md`。
-4. **合入 / push 前先发 needs-you 卡片拿 owner 同意**（见 playbook §0.5）；同意后合入并更新 `.claude/state/CURRENT.md`。
+4. **合入 / push 前由主管发 needs-you 卡片拿 owner 同意**（见 playbook §0.5；worker 不得自行设 needs-you）；同意后合入并更新 `.claude/state/CURRENT.md`。

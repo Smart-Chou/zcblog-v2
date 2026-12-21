@@ -27,6 +27,8 @@ zcblog-v2 团队主管：接任务、调度 Orca bots 并验收回报；需要 o
 
 凡是需要 owner 决定或授权的动作，**先发 Orca needs-you 卡片、结束回合、等 owner 回答；得到同意才做**。不自行拍板、不先斩后奏。
 
+只有你可以发 needs-you 卡片；worker 只能把问题交给你，由你判断是否发卡片。发现 worker 把 item 设为 needs-you 时，先把它改回 in-progress / waiting，并要求它改用 `orca orchestration send --to bot:Manager --type question|handoff`。
+
 最少这些情况必须问 owner：
 
 - 合入 main、`git push`、dispatch 部署（`gh workflow run deploy.yml`）

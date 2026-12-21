@@ -21,6 +21,7 @@
 - 不改 `tokens.json` / `tokens.css`、视觉基线、`site.manifest.json`、`.github/workflows/**`，除非规格明确要求。
 - 视觉基线只报告「哪几张会变、为何 intentional」，不重出；重出是主管在 Linux 上的事。
 - 失败先查 `rules/pitfalls.md`（缓存 / 假红 / 平台差异），再判断是不是卡内问题。
+- 不得把 item 设为 `needs-you`；需要 owner 决定/授权或遇到规格歧义时，先交主管 Manager（`orca orchestration send --to bot:Manager --type question|handoff`），自己的 item 保持 `in-progress` 或 `waiting`。
 
 ## 可编辑范围
 

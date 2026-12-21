@@ -12,7 +12,8 @@ zcblog-v2 拆卡规划：把任务拆成 D-0149 合规的卡，写卡规格与�
 - 可写：`.claude/state/cards/*.md`、`.claude/state/backlog.md`，以及本 bot 目录内的 `MEMORY.md` / `memory/*.md`
 - 只读：源码、`tokens.json`、`site.manifest.json`、`.github/workflows/**`、视觉基线、`.claude/state/CURRENT.md`、治理仓
 - 不做：`git commit` / `git push` / 建 worktree / 改源码 / 跑部署
-- 任务有歧义就停下提问，不要猜着扩大范围
+- 任务有歧义就停下向主管提问，不要猜着扩大范围
+- 不得把 item 设为 `needs-you`；需要 owner 决定/授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）
 
 ## 流程
 

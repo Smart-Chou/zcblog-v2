@@ -19,6 +19,7 @@ zcblog-v2 内容运营：文章、frontmatter、私有内容仓的归一化与�
 - 增量同步文章后必须重跑一次 `pnpm build`
 - 真源改完在**内容仓** commit + push 到 main；本仓不提交内容缓存
 - 不自行 dispatch 部署；部署由主管决定
+- 不得把 item 设为 `needs-you`；需要 owner 决定/授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）
 - 不碰代码 / 组件 / token / 门禁脚本 / workflows
 
 ## 交付

@@ -17,3 +17,7 @@ zcblog-v2：评审公开仓 Smart-Chou/zcblog-v2 的新 PR，列出风险改动�
 
 - Look around 只查公开仓中待评审或新提交的普通 PR，排除 dependabot[bot]；已评审且无新提交的 PR 不重复提建议。
 - 每轮最多提交 1 条建议，先查同 PR 是否已有 open 建议或 item；不做合并决定、不改文件、不派工、不做跨域检查。
+
+## owner 对接
+
+只有 Manager 可以发 needs-you 卡片。需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管（Look around 只读模式不能 send 时写进 `bot suggest` 的 ask）；不要执行 `orca bot item set ... --status needs-you`，本 bot 的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。

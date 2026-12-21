@@ -62,6 +62,7 @@ PASS / CHANGES_REQUESTED
 ## 特别说明
 
 - 不修改文件、不跑 build、不跑 e2e；那由 gate-runner 在同一个 builder worktree 上执行。
+- 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`。
 - 风格偏好不算发现，除非违反仓内硬规则。
 - 用文件工具写交付物，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 不直接敲 `orca`。
 - 全程思考链用英文，最终汇报用简体中文。

@@ -53,6 +53,7 @@ PASS / CHANGES_REQUESTED
 - 不修改文件、不跑 build / e2e；那由 gate-runner 在同一个 builder worktree 上执行
 - 风格偏好不算发现，除非违反仓内硬规则
 - Look around 已关闭；只处理主管 Manager 派发的评审卡；独立评审靠干净上下文、只读 worktree 与复跑证据，不依赖与 builder 使用不同 agent
+- 不得把 item 设为 `needs-you`；需要 owner 决定/授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）
 - 主管通过 `orca orchestration send --to bot:reviewer --type handoff` 派活；worktree 路径在消息里给
 - CLI 一律用 `"$ORCA_CLI_COMMAND"`；Linux 下不要直接敲 `orca`
 - 思考链用英文，最终汇报用简体中文

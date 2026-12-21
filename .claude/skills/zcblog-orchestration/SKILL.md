@@ -81,6 +81,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 ### owner 同意（needs-you 卡片）
 
+**只有主管（Manager）可以发 needs-you 卡片。** 其它 bot 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
+
 需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、合并 `dev` → `main` 的 PR、`git push`（含推 `origin/dev`）、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
 
 ```bash

@@ -28,3 +28,7 @@ Look around 是只读巡检：读文件只有 `Read` 工具（没有 `Grep` / `G
 - 时间预算：整次 run 硬上限 10 分钟，超时会被 Orca 终止，这一轮的建议全部作废。先用 5 分钟内做完发现、再立刻 `bot suggest`，不要等「全部查清」才写建议；整次 run 工具调用控制在约 25 次以内。
 - 先交付：`bot suggest --help` 不用跑，参数写法见上；发现第一条站得住的建议就立刻提交（最多 5 条），之后有剩余时间才继续深挖补充。
 - 省调用：`bot item list --all --json` 一次拉全量（不加 `--bot`、不逐个 bot 拉第二遍）；`gh run list --limit 10 --json ...` 一次足够；用 `gh run view <id> --json jobs,status,conclusion,headSha,workflowName,url` 定位失败 job，不要 `--log-failed` 整段读（单次可落盘 20–28 KB）；同一文件或同一个 tool-results 文件不要重复 `Read`。
+
+## owner 对接
+
+只有 Manager 可以发 needs-you 卡片。需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管（Look around 只读模式不能 send 时写进 `bot suggest` 的 ask）；不要执行 `orca bot item set ... --status needs-you`，本 bot 的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。

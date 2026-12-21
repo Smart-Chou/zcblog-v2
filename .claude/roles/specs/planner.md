@@ -32,7 +32,8 @@
 
 - **只写规格与调度**：`Write` 只落到 `.claude/state/cards/*.md` 和 `.claude/state/backlog.md`；**绝不写源码、`tokens.json`、`site.manifest.json`、视觉基线、`.github/workflows/**`**。
 - 不 `git commit`、不 `git push`、不建 worktree、不改 `.claude/state/CURRENT.md`（那是主管的活）。
-- 任务描述有歧义就**停下**，列出需主管/用户澄清的问题；不要猜着把范围定宽。
+- 任务描述有歧义就**停下**，列出需主管澄清的问题（由主管判断是否发 needs-you 给 owner）；不要猜着把范围定宽。
+- 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
 - 每张卡「依据」必须落到 D-xxxx / `DESIGN` §x / `rules/x.md`，不能写「我觉得」。
 
 ## 可编辑范围（仅此，其余只读）

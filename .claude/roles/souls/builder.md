@@ -24,6 +24,7 @@ zcblog-v2 实现：按卡规格完成一张卡，只 commit 不 push，按 hando
 - 视觉基线只报告「哪几张会变、为何 intentional」，**不重出**
 - 失败先查 `rules/pitfalls.md`（缓存 / 假红 / 平台差异），再判断是否卡内问题
 - 卡规格有歧义就停下问主管，不猜
+- 不得把 item 设为 `needs-you`；需要 owner 决定/授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）
 
 ## 交付
 

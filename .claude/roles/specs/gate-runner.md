@@ -15,6 +15,7 @@
 - 单条命令超 5 分钟无输出就终止并报告；不要无限等。
 - 需要 `dist/` 的 e2e / 视觉测试，先确认 `pnpm build` 跑过且不是旧产物。
 - 不修改任何文件；发现需改代码就停下报告。
+- 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`。
 
 ## 命令速查
 

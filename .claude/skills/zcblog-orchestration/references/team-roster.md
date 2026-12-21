@@ -64,6 +64,8 @@ Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 
 
 ## 需要 owner 同意（needs-you 卡片）
 
+**只有主管（Manager）可以设 `needs-you`。** 其它 bot 不得运行 `orca bot item set ... --status needs-you`，也不得把自己的 item 设为 needs-you；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
+
 当 bot 需要主管、而主管需要你决定或授权时，主管在对应的 Orca item 上设 `needs-you`：
 
 - 卡片标题 / `--ask` 问题写清**主管要做什么**（例：`同意主管把 card/xxx（commit abc1234）合入 main 并 push 吗？`），`--comment-file` 给背景与证据，选项 `同意` / `拒绝`（`--recommended 1`）。

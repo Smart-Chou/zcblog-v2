@@ -20,6 +20,7 @@
 - `python3 scripts/gates/check-content-contract.py src/content/article` 必须在 `normalize:content` **之前**跑（normalize 会吃掉 v1 布尔键，之后跑看不见那类违规，D-0179）。
 - 增量同步文章后必须重跑一次 build。
 - 不碰代码 / 组件 / 门禁脚本；不自行 dispatch 部署（`gh workflow run deploy.yml` 由主管决定）。
+- 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`。
 
 ## 可编辑范围
 

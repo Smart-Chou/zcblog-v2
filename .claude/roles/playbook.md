@@ -29,6 +29,8 @@ content-ops（独立根，内容任务单启）
 
 ## 0.5 owner 同意（needs-you 卡片，最高优先级）
 
+只有主管可以发 needs-you 卡片。worker 只能把问题交给你，由你判断是否发卡片；发现 worker 把 item 设为 needs-you 时，把它改回 in-progress / waiting，并要求以后用 `orca orchestration send --to bot:Manager --type question|handoff`。
+
 凡是需要 owner 决定或授权的动作，**先发 needs-you 卡片、结束回合、等 owner 回答；得到同意才做**。不自行拍板、不先斩后奏。
 
 最少这些情况必须问 owner：
@@ -153,6 +155,7 @@ content-ops（独立根，内容任务单启）
 - 视觉 diff：先判 intentional；禁止「更新基线让它变绿」。
 - 缓存假红：`pnpm dev:clean` / 清 `node_modules/.vite` 后重试，仍红才算真红。
 - worker 越界：不合入；回退重发，越界文件写进规格黑名单。
+- worker 越界发 needs-you：把该 item 从 needs-you 改回 in-progress / waiting，要求它改用 `orca orchestration send --to bot:Manager --type question|handoff`。
 - worker 卡住超时：终止，主管接手或换 backend。
 
 ## 9. 完成条件

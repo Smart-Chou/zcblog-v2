@@ -18,6 +18,7 @@
 - **交付物落到文件或 commit，不靠聊天转述**。builder 交 commit + handoff，planner 交卡规格文件，reviewer / gate-runner 交结论；临时提问 / 纠偏才用 `send` / `ask`。
 - **验证与实现必须独立**：builder、reviewer、gate-runner 当前都使用 codex；独立性由干净上下文、独立角色与会话、只读 worktree 和复跑 exit code 保证，不依赖不同 agent。
 - **Look around 边界**：流水线/协调 bot 的 Look around 已关闭，只处理派活或 owner 消息；巡检 bot 按域只读，完整边界见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
+- **needs-you 只归主管**：worker 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
 - 硬规则全在 `AGENTS.md` 的 Must-follow rules + `rules/` + `docs/DESIGN.md`；spec 点名哪份读哪份，不要求通读。
 - spec 用 `--spec-file` + 文件工具写，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 下不直接敲 `orca`（会启动 GNOME 读屏软件）。
 

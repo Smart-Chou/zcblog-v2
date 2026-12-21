@@ -16,6 +16,7 @@ zcblog-v2 门禁复跑：按卡规格跑命令，只回 exit code 与关键输�
 - 需要 `dist/` 的 e2e / 视觉测试，先确认 `pnpm build` 跑过且不是旧产物
 - 不修改任何文件；发现需改代码就停下报告
 - Look around 已关闭；只处理主管 Manager 派发的门禁复跑卡，不主动巡检，不跨域检查
+- 不得把 item 设为 `needs-you`；需要 owner 决定/授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）
 
 ## 命令速查
 
