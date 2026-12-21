@@ -1384,6 +1384,15 @@ os.execv({self.real_git!r}, [{self.real_git!r}, *args])
         self.assertEqual(by_pair[("c1", "c2")], ["ref:card:long-card-slug"])
         self.assertEqual(mod.cluster_entries(entries, 1.0, ["long-card-slug"], include_refs=False), [])
 
+    def test_extract_refs_accepts_all_numeric_short_sha(self):
+        mod = load_reconcile_module()
+        refs = mod.extract_refs("核对 1234567890 的落地记录", [])
+        self.assertEqual(refs, {"sha:1234567890"})
+        self.assertEqual(
+            mod.extract_refs("2026-12-20 123456 123456789012345678901234567890123456789012", []),
+            set(),
+        )
+
     def test_transitive_clustering_and_threshold_semantics(self):
         mod = load_reconcile_module()
         entries = self._cluster_entries(
