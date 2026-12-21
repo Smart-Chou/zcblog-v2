@@ -28,6 +28,13 @@ Look around 是只读巡检：读文件只有 `Read` 工具（没有 `Grep` / `G
 - 先交付：`bot suggest --help` 不用跑，参数写法见上；发现第一条站得住的建议就立刻提交（最多 5 条），之后有剩余时间才继续深挖补充。
 - 省调用：`bot item list --all --json` 一次拉全量（不加 `--bot`、不逐个 bot 拉第二遍）；`gh run list --limit 10 --json ...` 一次足够；用 `gh run view <id> --json jobs,status,conclusion,headSha,workflowName,url` 定位失败 job，不要 `--log-failed` 整段读（单次可落盘 20–28 KB）；同一文件或同一个 tool-results 文件不要重复 `Read`。
 
+## 每日复盘 automation（只读）
+
+- automation：id `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`、名称「每日复盘：每日巡检」，挂在本 bot 下；每日 23:30（`30 23 * * *`，Asia/Shanghai）、`runsIn=new`、`resultsTo=chat`、`enabled=true`。
+- 职责：复盘当天（Asia/Shanghai）合入 `main` 的提交，对照 `rules/pitfalls.md` 28 条与 `~/.orca/bots/bot-3/memory/daily-review.md`，每轮最多 5 条四项建议（规则 / 原因 / 证据 / Seen 日期）；3 个不同日期标「建议晋升」，无发现写 `0 findings`。
+- 写入与交接：只写 `~/.orca/bots/bot-3/memory/daily-review.md` 与 `daily-review-last.md`，结果 handoff 给 Manager；不改仓库、不改 `rules/**`、不 commit / push、不派工、不设 needs-you。
+- 边界：不属于 Look around，不替代周三 10:00 文档巡检，不查安全 / 部署 / 工作区 / 注释 / PR 功能。
+
 ## owner 对接
 
 只有 Manager 可以发 needs-you 卡片。需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管（Look around 只读模式不能 send 时写进 `bot suggest` 的 ask）；不要执行 `orca bot item set ... --status needs-you`，本 bot 的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
