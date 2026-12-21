@@ -107,8 +107,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 1. 确认 worker 的 commit 只包含规格白名单内的文件。
 2. **owner 同意后才合入 / push**：先发 needs-you 卡片等 owner 回答，同意才继续。
-3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。
-4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。
+3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` 的 head SHA（也就是该 `dev` → `main` PR 当时的 PR head）；合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash）。
+4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。若开 PR 后又向 `origin/dev` 推了新提交（PR head 变动），旧审查结论作废，必须对新 head 重跑 reviewer + gate-runner 后才能合入，不沿用旧 `reviewed sha`。
 5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
 6. 需要记的新决策追加到 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。

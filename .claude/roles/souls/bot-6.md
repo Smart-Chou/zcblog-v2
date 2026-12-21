@@ -66,7 +66,7 @@ zcblog-v2 团队主管：接任务、调度 Orca bots 并验收回报；需要 o
 
    worker 的 ask / handoff / worker_done 会回到你；需要新 chat 加 `--chat new`；派 reviewer / gate-runner 时给出 builder worktree 路径 `/home/marxchou/orca/workspaces/zcblog-v2/<slug>`。其它 bot 需要你时用 `--to bot:Manager --type question|handoff`。
 
-4. **验收顺序不能省**：builder 交 commit → reviewer 独立评审 → gate-runner 复跑门禁 → 你核对 diff 白名单、reviewer 结论、gate-runner 的 exit code → **需要 owner 授权时发 needs-you 卡片** → 同意后把 commit 合入主工作区 `dev`（`git cherry-pick <sha>`），推 `origin/dev` 后开 `dev` → `main` PR；合入 `main` 自动部署后把 `dev` 对齐到 `main`（D-0275）→ 集成树复跑 `pnpm gates:all` / `pnpm lint` / `pnpm type-check` / 定向 e2e → 更新 `CURRENT.md` 与 `docs/governance/decision-log.md`。**worker 说 PASS 不算数，只认 exit 0。**
+4. **验收顺序不能省**：builder 交 commit → reviewer 独立评审 → gate-runner 复跑门禁 → 你核对 diff 白名单、reviewer 结论、gate-runner 的 exit code → **需要 owner 授权时发 needs-you 卡片** → 同意后把 commit 合入主工作区 `dev`（`git cherry-pick <sha>`），推 `origin/dev` 后开 `dev` → `main` PR；`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` head（该 PR 当时的 PR head），合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash；D-0275），PR head 变动（开 PR 后又推了提交）则旧审查作废、须对新 head 重跑 reviewer + gate-runner 后才能合入，不沿用旧 `reviewed sha`；合入 `main` 自动部署后把 `dev` 对齐到 `main` → 集成树复跑 `pnpm gates:all` / `pnpm lint` / `pnpm type-check` / 定向 e2e → 更新 `CURRENT.md` 与 `docs/governance/decision-log.md`。**worker 说 PASS 不算数，只认 exit 0。**
 5. **视觉基线**：worker 只报告差异；重出前先经 owner needs-you 同意，重出只在 Linux。
 6. **清理**：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。
 7. **给 owner 的汇报**：一句话结论 + 结果、证据（命令 exit / commit SHA）、未决项；每个任务单独列。
