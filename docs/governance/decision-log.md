@@ -4620,3 +4620,160 @@ frame-src 'self'
 - **决定**：`projects/blog2.0/docs` 的纯文本（37 篇顶层 md + adr 7 + _templates 2 + schema 2 + redirects.csv + _reviews 43 篇 md，共 92 文件）迁入 `docs/governance/`；`_design/`、`reports/`、`docs/_data/`、`_reviews` png、`*.bak-*` 和 `pitfalls.md`（以 `rules/pitfalls.md` 为准）不迁；`blog2.0` 本地仓留作归档。
 - **可逆性**：可逆。删 `docs/governance/`、恢复 `docs/DESIGN.vendor.json` 与 `check-tokens.mjs` / `site.manifest.json` 即可回到原状。
 - **参考**：`docs/DESIGN.md`、`docs/DESIGN.vendor.json`（已删）、`site.manifest.json`、`scripts/gates/check-tokens.mjs`、`AGENTS.md`。
+
+## D-0277 · 收紧 Orca bot 巡检边界、合并重复 automation 并统一团队 agent 口径（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（Orca bot 职责 / automation / 团队文档）
+- **状态**：已生效；Orca 运行态已调整，仓库文档改动未 commit。
+- **背景**：
+  - 2026-12-21 复核 14 个 Orca bot 与 13 条 automation，发现职责与触发重叠：`Dependabot PR 合并后巡检` 与安全检查每周巡检重复；`未评审的智能体工作：每工作日巡检` 与工作区清理重复；部署监控与 CI 失败都做 Deploy 失败分析；Planner / Builder / Content-ops 等流水线 bot 开启 Look around 后产生跨域检查。
+  - 团队真源与运行态存在口径漂移：主管 bot 已改名为 `Manger`，文档仍写 `bot:主管`；`.claude/roles/souls/bot-6.md` 的仓库与 worktree 路径仍指向旧 `Smart-Chou`；`team.json` 的 reviewer 为 `kimi`、gate-runner 为 `dsh`，Orca 运行态实际均为 `codex`。
+- **决定**：
+  - **Look around 边界**：只对支持 Look around 的巡检 bot 开启并设置单域 focus：安全检查、CI 失败、PR 评审（工作日早晨，每轮最多 1 条建议，先查同链接 / 主题的 open 建议或 item）。流水线与协调 bot（Planner / Builder / Content-ops / Reviewer / Gate-runner / Manger）关闭 Look around。dsh 巡检 bot（工作区清理 / 文档保鲜 / 部署监控 / 注释清理）不参与 Look around，只由事件或定时 automation 触发；运行态残留的 `lookAround.on=true` 为历史字段，Orca 不支持 dsh，不会执行；未评审的智能体工作 `lookAround=null`。
+  - **automation 合并与停用**：停用 `Dependabot PR 合并后巡检`（`e3b30489-b61e-4ba8-833e-5164261b4f74`），职责并入安全检查每周巡检（周一 09:00，含 Dependabot 合并 PR 异常改动）；停用 `未评审的智能体工作：每工作日巡检`（`999424f4-57ec-4555-8870-5c3ff2755f5c`），职责并入工作区清理每周巡检（周五 16:00，只列不删）。
+  - **Deploy 与 PR 归属**：Deploy 失败根因归 CI 失败（`Workflow 失败唤醒` 与周一 09:00 周巡检）；部署监控只报告部署结果与生产影响（线上可达、canonical、产物哈希、是否上生产），每日 09:00 兜底在最近一次成功部署 24 小时内且无新失败时只探活 `/` 与 `/en/`。PR 评审 automation 的两条 `github.pr_opened` 规则均排除 `dependabot[bot]`（GitHub id `49699333`），保留 `fromOwner=true`。
+  - **团队 agent 与主管命名**：`Manger` 保留为 owner 从「主管」改出的 Orca bot 名，地址 `bot:Manger`，SOUL 真源保持 `.claude/roles/souls/bot-6.md`（Orca bot home 固定 `~/.orca/bots/bot-6`）；`bot-6.md` 的仓库路径改为 `/home/marxchou/agent-workspace/code/own/zcblog-v2`，worktree 路径改为 `/home/marxchou/orca/workspaces/zcblog-v2/<slug>`，验收合入流程对齐 D-0275（`dev` → PR → `main`）。Reviewer 与 Gate-runner 的 `team.json`、specs、SOUL 与文档统一为实际使用的 `codex`；独立性由干净上下文、只读 worktree 与复跑 exit code 保证。
+  - **建议清理**：按既有流程运行 `dismiss-stale-suggestions.mjs --apply --report /tmp/reconcile-20261221-after.json`，关闭 6 条 `stale_evidence` 非空的 open 建议（`1529ac75`、`b5ad3625`、`353b122d`、`76c6ea84`、`7d70419c`、`5e4cb432`）；其余 10 条无过期证据，保留待 owner 决定。
+- **理由**：按域收口 Look around 与 automation，避免多个 bot 对同一事件重复巡检、重复建议或越界检查；团队文档与 Orca 运行态对齐，避免派工地址、agent 名称和工作目录继续漂移。
+- **验证**：
+  - `bots.list`：Manger / Planner / Builder / Content-ops / Reviewer / Gate-runner 的 `lookAround.on=false`；安全检查、CI 失败、PR 评审为 `on=true`、`mornings`、`weekdaysOnly=true` 且各有单域 `focus`；dsh 巡检 bot 运行态 `lookAround.on=true` 但不会执行；未评审 `lookAround=null`。
+  - `orca automations list --json`：13 条（11 enabled / 2 disabled）；`e3b30489` 与 `999424f4` 已停用；`efbe4055` 两条 `pr_opened` 均含 `exceptFrom=["49699333"]`；`bc1a6065` 为 `codex`，`d16c910f` 为 `dsh`。
+  - `python3 .claude/roles/bin/soul-sync.py --check`：`missing-bot=0 missing=0 drifted=0`。
+  - `python3 -m unittest discover -s .claude/roles/bin/tests -p 'test_*.py'`：82 tests OK。
+  - `pnpm test:unit && pnpm lint && pnpm type-check`：全部 exit 0（23 passed / 1 skipped files，235 passed / 4 skipped tests）。
+  - `reconcile-tasks.py --json`：`open=16` → `open=10`，`stale_evidence` 6 → 0，`active_evidence=0`。
+  - `rg` 检查 active 团队文档与 `AGENTS.md`：无 `kimi`、`bot:主管`、`Orca bot「主管」`、旧 `Smart-Chou` bot 路径；仅保留 dsh 不参与 Look around 的说明。
+- **可逆性**：可逆。运行态变更前快照归档于 `/home/marxchou/.cache/zcblog-bot-audit-20261221/orca-{automations,bots}-before-20261221.json`；仓库文档改动未 commit，可逐文件回滚。
+- **参考**：`AGENTS.md`、`.claude/roles/team.json`、`.claude/roles/playbook.md`、`.claude/roles/SOUL.md`、`.claude/roles/souls/*.md`、`.claude/roles/specs/{reviewer,gate-runner}.md`、`.claude/skills/zcblog-orchestration/SKILL.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`/home/marxchou/.cache/zcblog-bot-audit-20261221/`、D-0260、D-0262、D-0273、D-0275。
+
+## D-0278 · 修复 reconcile-tasks.py SHA_RE 全数字短 SHA 误判并合入 main（PR #57、#58）
+
+- **日期**：2026-12-21
+- **门**：修复（CI flake）
+- **状态**：已生效；修复经 PR #57 与 PR #58 合入 `origin/main`（当前 `37b6d83`）；本记录改动未 commit。
+- **背景**：
+  - CI run 50595383033（PR #51，head `051cf410`）`test` job 的 `Run roles script tests` 失败 2 项：`test_reconcile_tasks.py:557` 与 `:410`；同 run 重跑与下一 run 均通过，判概率 flake（约 `(10/16)^10 ≈ 0.91%`）。
+  - 根因：`.claude/roles/bin/reconcile-tasks.py:37` 的 `SHA_RE` 带前瞻 `(?=[0-9a-f]*[a-f])`，要求短 SHA 至少含一个 `a-f` 字母；夹具随机 commit 的 10 位短 SHA 全为数字时不被识别，`pos-sha-complete` 无 `stale_evidence`、`open_suggestions_with_stale_evidence` 少 1。`SHA_RE` 在 `:134`（`extract_refs` 聚类）与 `:866`（`suggestion_evidence_detailed` → `_sha_resolution_action` → `is_ancestor`）使用。
+  - 修复卡 `.claude/state/cards/reconcile-tasks-sha-regex.md`（item 146）由 Planner 按 CI 失败 bot `msg_d877d158aae5` 落盘并派 Builder。
+- **决定**：
+  - `SHA_RE` 改为 `(?<![0-9a-z-])[0-9a-f]{7,40}(?![0-9a-z-])`（`c8c33d5`）：接受任意 7–40 位十六进制串（含全数字短 SHA），保留左右边界，继续排除日期 `2026-12-20`、6 位数字与 41 位以上串。
+  - 回归用例：`test_extract_refs_accepts_all_numeric_short_sha`（`:1387`）与端到端 `test_numeric_short_sha_evidence_end_to_end`（`:1396`，`fcce38b`）；后者固定 `GIT_AUTHOR_DATE`/`GIT_COMMITTER_DATE`，用 nonce 循环 `git commit-tree` 造前 10 位全数字 commit 并 `update-ref refs/heads/main` 接成祖先，断言 `pos-sha-complete` 的 `stale_evidence` 命中该短 SHA、`neg-sha-rollback` 与 `neg-sha-regression` 的 `stale_evidence`/`active_evidence` 均为空、`open_suggestions_with_stale_evidence` 等于基线 +1。
+  - 流程：Builder 交付 `c8c33d5` → Gate-runner PASS、Reviewer CHANGES_REQUESTED（缺端到端断言）→ Builder 返工 `fcce38b` → Reviewer 复评 PASS、Gate-runner 复跑 PASS → owner 同意后主管 push `fcce38b`、合入 `origin/main` 得 `6e1be49`、开 PR #58，CI 全绿后合入。
+- **理由**：全数字 10 位十六进制串是合法短 SHA，正则要求含字母属于误判来源；端到端用例把「识别短 SHA → 产出 `stale_evidence` → 计数」的链路固定为确定性回归，旧正则对其必红（2 failures）。
+- **验证**：
+  - PR #57 merge commit `278fcde`（11:26 CST，含 `c8c33d5`）；PR #58 merge commit `37b6d83`（11:48 CST，含 `fcce38b` 与 `6e1be49`）。
+  - `git merge-base --is-ancestor fcce38b origin/main` 与 `37b6d83 origin/main` 均 exit 0；`git show origin/main:.claude/roles/bin/reconcile-tasks.py` 第 37 行为新正则；`origin/main` 的 `test_reconcile_tasks.py` 含 `:1387` 与 `:1396` 两个用例。
+  - `pnpm run test:roles` 在 `fcce38b` 上 83 tests OK（Builder / Reviewer / Gate-runner / 主管复跑一致）；旧 `SHA_RE` 副本跑 `-k numeric` 预期红 `FAILED (failures=2)`。
+  - worktree `/home/marxchou/orca/workspaces/zcblog-v2/reconcile-tasks-sha-regex` 与本地分支 `card/reconcile-tasks-sha-regex` 已清理；远端 `origin/card/reconcile-tasks-sha-regex` 在 11:50 核对时仍存在。
+  - 已回 CI 失败 bot `msg_d877d158aae5`（reply `msg_19eb58d31ce9`）请其将 `flaky-checks.md` 2026-12-20 的 `test_reconcile_tasks` 行移入「已恢复」；item 146 关闭。
+- **可逆性**：可逆；revert `37b6d83`/`fcce38b` 与 `278fcde`/`c8c33d5` 即恢复旧 `SHA_RE` 与旧用例。
+- **参考**：`.claude/state/cards/reconcile-tasks-sha-regex.md`、`.claude/roles/bin/reconcile-tasks.py:37`、`.claude/roles/bin/tests/test_reconcile_tasks.py:1387`/`:1396`、`.claude/state/CURRENT.md`、`~/.orca/bots/ci/memory/flaky-checks.md`、PR #57、PR #58、CI run 50595383033、D-0149、D-0275、D-0277。
+
+## D-0279 · 主管 bot 改名 Manger → Manager 并同步 Orca 运行态与仓内文档（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理 / 文档
+- **状态**：已生效（Orca 运行态 + automation prompt + 仓内 active 文档 + 本地 `CURRENT.md`）；仓内文档改动未 commit。
+- **背景**：
+  - owner 在 D-0277 后要求把主管 bot 的实际名称 `Manger` 统一为 `Manager`，同步 Orca 配置、automation prompt 与仓内文档。
+  - D-0277 记录的是改名前的历史事实（`Manger` / `bot:Manger`），按决策记录只增不改保留原文。
+- **决定**：
+  - Orca bot id `89986e83-973e-41fb-a58d-2d9e96759b6b` 的显示名由 `Manger` 改为 `Manager`（RuntimeClient `bots.update` 的 `updates.name`），地址随之为 `bot:Manager`；Orca bot home 仍为 `~/.orca/bots/bot-6`，SOUL 真源仍为 `.claude/roles/souls/bot-6.md`。
+  - automation prompt 同步（只替换称呼，不改事件、定时、agent、enabled）：`GitHub @提及唤醒`（`6d0e0d25-6031-4a7a-87ce-f06d932fb4ce`）中的 `bot:Manger` 与 `主管 Manger`；`Workflow 失败唤醒`（`b38e8475-8d1d-469d-bc1c-94d67e4bf3c2`）中的 `主管 Manger`。
+  - 仓内文档同步 `Manger` → `Manager`：`AGENTS.md`、`.claude/roles/SOUL.md`、`.claude/roles/playbook.md`、`.claude/roles/souls/{bot-6,builder,content-ops,gate-runner,planner,reviewer}.md`、`.claude/skills/zcblog-orchestration/SKILL.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`；本地 `.claude/state/CURRENT.md`。
+  - `soul-sync.py --apply` 重新生成并向 6 个 bot home 写入 `SOUL.md`（bot-6 / builder / content-ops / gate-runner / planner / reviewer）。
+- **理由**：统一拼写，避免 automation 里的 `--to bot:Manger` 与运行态地址脱节；保持 bot id、home 目录与 SOUL 源文件名不变，减少对现有聊天与历史记录的扰动。
+- **验证**：
+  - `bots.list`：`89986e83-973e-41fb-a58d-2d9e96759b6b` 的 `name="Manager"`、`folder="bot-6"`、`agent="claude"`；名称为 `Manger` 的 bot 数为 0；`orca bot list` 显示 `bot:Manager`；`~/.orca/bots/bot-6/bot.json` 的 `name` 为 `Manager`。
+  - `orca automations list --json`：13 条；改名前后的字段结构一致（差异仅两条 prompt 与 `updatedAt`）；prompt 中 `Manger` 命中 0，`Manager` 命中 `GitHub @提及唤醒` 与 `Workflow 失败唤醒`。
+  - `rg` 扫描 `AGENTS.md`、`.claude`、`rules`、`docs`：`Manger` 0 命中（不区分大小写亦为 0；`.claude/state/CURRENT.md` 已同步）。
+  - `python3 .claude/roles/bin/soul-sync.py --check`：`missing-bot=0 missing=0 drifted=0`。
+  - `python3 -m unittest discover -s .claude/roles/bin/tests -p 'test_*.py'`：82 tests OK。
+  - `pnpm test:unit && pnpm lint && pnpm type-check`：exit 0（23 passed / 1 skipped files，235 passed / 4 skipped tests）。
+- **可逆性**：可逆。改名前快照位于 `/home/marxchou/.cache/zcblog-bot-audit-20261221/`：`bot-6-bot-before-manager-rename-20261221.json`、`bot-6-SOUL-before-manager-rename-20261221.md`、`bots-before-manager-rename-20261221.json`、`automations-before-manager-rename-20261221.json`。
+- **参考**：D-0277、`AGENTS.md`、`.claude/roles/`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`~/.orca/bots/bot-6/bot.json`、`/home/marxchou/.cache/zcblog-bot-audit-20261221/`。
+
+## D-0280 · 只有 Manager 可以发 needs-you 卡片，其它 bot 一律转交 Manager（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理 / 团队边界
+- **状态**：已生效（Orca 运行态 SOUL + 13 条 automation prompt + 仓内文档 + 本地 `CURRENT.md`）；仓内文档与决策记录改动未 commit。
+- **背景**：
+  - owner 反馈实际运行中仍有非 Manager bot 直接向 owner 弹 `needs-you` 卡片，而不是转交 Manager。
+  - 运行态扫描全部 149 个 item：status→`needs_you` 事件共 44 次，actor 为 Builder 8、安全检查 8、Planner 8、Manager 5、工作区清理 4、部署监控 4、Content-ops 4、文档保鲜 2、Reviewer 1。D-0277（11:35 CST）后仍有 Planner item 149（11:52 CST）自行设 `needs_you` 让 owner 直接回答；Reviewer item 145（11:19 CST）在 D-0277 之前。当前无 open `needs_you`。
+  - 根因：Orca 给每个 bot 的 `bot item set` 通用说明把 needs-you 描述为「问你的 owner」；非 Manager 的 SOUL / spec / `AGENTS.md` 只写了找 Manager，没有明确禁止设 `needs_you`；Planner 的 memory 里还有历史 `needs_you` 先例。
+- **决定**：
+  - 只有 Manager 可以发 `needs-you` 卡片（`orca bot item set <n> --status needs-you`）。其它 bot 不得把任何 item 设为 `needs-you`，也不得在报告中要求 owner 直接回答；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。Look around 只读模式不能 send 时，写进 `bot suggest` 的 ask。
+  - Manager 发现 worker 把 item 设为 `needs-you` 时，先把该 item 改回 `in-progress` / `waiting`，并要求它以后走 `--to bot:Manager`。
+  - 仓内文档同步：`AGENTS.md`、`.claude/roles/SOUL.md`、`.claude/roles/playbook.md`（§0.5 与 §8）、`.claude/skills/zcblog-orchestration/SKILL.md`、`references/{team-roster,handoff,comment-cleanup}.md`、5 份 `specs/*.md`、14 份 `souls/*.md`。
+  - 运行态：`soul-sync.py --apply` 同步 14 个 bot home 的 `SOUL.md`；13 条 automation prompt 追加同一条 owner 对接规则（事件、定时、agent、enabled 未改）。
+  - Bot Inbox 插件对全部 bot 的 `needs-you` item 发桌面通知，且没有按 bot 过滤的配置；因此约束落在 bot 指令层，运行态违规由 Manager 纠正。
+- **理由**：owner 只对接 Manager；worker 直接弹 `needs-you` 会让 owner 处理本应由主管吸收的决策，且与 D-0277 的单入口协调边界冲突。
+- **验证**：
+  - `rg` 14 份运行态 `SOUL.md`：13 份非 Manager SOUL 均含禁止 `needs-you` 规则；Manager SOUL 含「只有你可以发 needs-you」与纠正步骤。
+  - `orca automations list --json`：13 条 prompt 均含规则；enabled / agent / rrule / on / bot 与改前一致，差异仅 prompt 与 `updatedAt`。
+  - 运行态 item 扫描：当前 open `needs_you` = 0。
+  - `python3 .claude/roles/bin/soul-sync.py --check`：`missing-bot=0 missing=0 drifted=0`。
+  - `python3 -m unittest discover -s .claude/roles/bin/tests -p 'test_*.py'`：82 tests OK。
+  - `pnpm test:unit && pnpm lint && pnpm type-check`：exit 0（235 passed / 4 skipped）；`pnpm gates:all` exit 0。
+- **可逆性**：可逆；改前 automation 快照 `/home/marxchou/.cache/zcblog-bot-audit-20261221/automations-before-manager-only-needsyou-20261221.json`；文档与 SOUL 改动可逐文件回滚。
+- **参考**：D-0277、D-0279、`AGENTS.md`、`.claude/roles/souls/*.md`、`.claude/roles/playbook.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、Orca item 145、149。
+
+## D-0281 · H-13 内容级 e2e 追加 5 份隔离构建 spec（19 → 24），内容级 e2e 改用 `--retries=0`（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI / 门禁（`.github/workflows/deploy.yml` 内容级 e2e step）
+- **状态**：已生效并合入 `main`（`a41e7c9`）
+- **决定**（owner 2026-12-21 指示「去掉 `--retries=1` 的 flaky 影响，直接合入 isolated-builders」）：
+  - `deploy.yml` `E2E (content-backed regression)` step 显式列表追加 5 条路径：`e2e/pages-albums.spec.ts`、`e2e/pages-culture.spec.ts`、`e2e/pages-c1-devices-games.spec.ts`、`e2e/pages-c1-projects-skills.spec.ts`、`e2e/pages-timeline.spec.ts`（放 `e2e/pages-404.spec.ts` 之后）；19 → 24 spec（277 → 377 用例），硬断言更新为 `^ +295 passed` / `^ +82 skipped`。
+  - 该 step 播放命令 `--reporter=list --retries=1` 改为 `--reporter=list --retries=0`（覆盖卡规格原「不改 `--retries=1`」约束）：`--retries=1` 会把重试后通过计为 `flaky` 而不是 `passed`，与条数硬断言冲突；改 `--retries=0` 后一次不过直接失败，不再出现 `flaky` 计数。
+  - `series:e2e`（`:71`）与 `spa-singletons`（`:310`）的 `--retries=1` 未动。
+  - 同步 `deploy.yml` 耗时/计数注释（`--retries=0`、24 spec / 377 用例、`295 passed / 82 skipped / 0 flaky / 0 failed`）与 `rules/ci-gates.md`（24 spec / 377 用例、`--retries=0`、`24 个 spec`、`24 spec + spa-singletons 2`）。
+- **背景**：Gate-runner 在 `29a4156` 复跑 D 段 run1 出现 `294 passed / 1 flaky / 82 skipped (8.7m)`，flaky 为预存 `e2e/pages-article.spec.ts:1028`（依赖 `cdn.bootcdn.net`，`page.goto(..., { waitUntil: "load" })` 120s 超时、重试通过），`^ +295 passed` 硬断言不匹配。
+- **验证**：
+  - Builder `3ad8260`（父 `d1532f2`）：`yaml.safe_load(.github/workflows/deploy.yml)` exit 0；`pnpm exec prettier --check .github/workflows/deploy.yml rules/ci-gates.md` exit 0；`git status --porcelain` 空；`git diff --stat d1532f2...HEAD` 2 文件 +21/−11。
+  - 24-spec 实跑（改前 `--retries=1`）两次：run1 7.4 分钟 / 445 秒，run2 7.8 分钟 / 466 秒；两次均 `295 passed / 82 skipped / 0 flaky / 0 failed`。
+  - Reviewer 对 `29a4156` 与 `3ad8260` PASS。改动后未重跑 e2e（按 owner 指示直接合入）。
+  - 合入：cherry-pick `3ad8260` → `dev` `bde3c4f`（diff 逐字节一致），push `origin/dev`；PR #60（dev → main，head `48d71c1`）10 项 checks pass，`gh pr merge 60 --merge` → `main` `a41e7c9`（2026-12-21T04:49Z）；`dev` fast-forward 对齐 `a41e7c9` 并 push，`git rev-list --left-right --count origin/dev...origin/main` = `0 0`。
+  - 集成树（`a41e7c9`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）；`grep -n retries .github/workflows/deploy.yml rules/ci-gates.md` → `:71/:310` 仍 `--retries=1`，`:231/:290` 与 `rules/ci-gates.md:171` 为 `--retries=0`。
+  - GitHub main runs @`a41e7c9` 触发时状态：Deploy `50730805136`、CI `50730805212`、Perf `50730805169`、Deploy matrix `50730805186`、A11y PR smoke `50730805141` 进行中；Demo site `50730805202` success。
+- **可逆性**：可逆。回滚本次 commit（改回 19 spec 与 `--retries=1` / `195 passed` 断言）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/deploy.yml:231-295`、`rules/ci-gates.md:171-179`、`.claude/state/cards/e2e-deploy-wiring-isolated-builders-20261220.md`、PR #60、D-0175、D-0220、D-0246、D-0275、Orca item #152。
+
+## D-0282 · H-13 下一批 4 卡合入：FriendApply 首次点击即开、m85a 空态自建、shortcuts 证据迁 `_reviews`、deploy 内容级 e2e 24 → 26 spec（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：UI 行为（`FriendApply` 按需加载）+ e2e 证据目录 + CI 覆盖（`deploy.yml`）
+- **状态**：已生效并合入 `main`（`cdaed85`，PR #61）
+- **决定**（owner 2026-12-21 在 item 140 裁定按 Planner 推荐方案：m85c 产品修、friends/talks 进 `ci.yml` visual、证据默认目录沿用 `docs/governance/_reviews/`、放行派工）：
+  - 卡 1 `e2e-fix-friend-apply-first-click-20261221`（`66f4d4f` → `dev` `88bedef`）：`overlay-sheets.ts` 导出 `openFriendApply(opener)`，`faOpen` 先绑 `cancel`/`close` 再 `showModal()`；`FriendApply.astro` 首次点击 `import()` 后 `mountFriendApply()` + `openFriendApply(opener)`，模块已挂载（`window.__faBound`）时捕获期委托直接返回交给模块自身委托；`e2e/pages-friends-m85c.spec.ts` 证据默认迁 `docs/governance/_reviews/M8-5c/screens`、删过期 config 注释。修掉首次点击只下载 chunk 不开 dialog 的缺陷（此前 2 passed / 10 failed）。
+  - 卡 2 `e2e-m85a-empty-build-20261221`（`7158361` → `c0c9a60`）：`e2e/pages-friends-m85a.spec.ts` 空态构建移入 spec 运行时（`PUBLIC_FRIENDS_STATE=empty`、`CONTENT_ARTICLE_BASE=e2e/fixtures/pages-visual/content/article`、`ARTICLE_REPO_PATH=<不存在>`、`--outDir test-results/m8-5a-empty`，保留 `M85A_EMPTY_DIR` 覆盖），证据默认迁 `docs/governance/_reviews/M8-5a/screens`。
+  - 卡 3 `e2e-shortcuts-evidence-20261221`（`0025c3a` → `fe159df`）：`e2e/shortcuts.spec.ts` 证据目录迁 `docs/governance/_reviews/M7-5a/screens`，删 `test.beforeAll` 无条件 `mkdirSync`，改为 `shot()` 写截图前 `mkdirSync`；4 个输出文件名与断言未改。
+  - 卡 4 `e2e-deploy-wiring-archives-tags-20261221`（`1b6de5f` → `6dbc163`）：`deploy.yml` `E2E (content-backed regression)` 追加 `e2e/pages-archives.spec.ts`、`e2e/pages-tags.spec.ts`（24 → 26 spec / 377 → 439 用例）；硬断言 `^ +351 passed` / `^ +88 skipped`；注释同步（`--retries=0`、26 spec / 439 用例、`--project=chromium*` 测试数 1559 → 1562）；`rules/ci-gates.md:171/:173/:179` 同步；`series:e2e` :71 与 `spa-singletons` :314 的 `--retries=1` 未动。
+- **验证**：
+  - 卡 1：Reviewer PASS（1 条低 nit：`FriendApply.astro:180` 注释写「冒泡期」实为捕获期，行为安全，待后续顺带订正）；Gate-runner PASS（m85c 12 passed 10.1s、`--repeat-each=3` 36 passed、相邻 overlays+share 27 passed / 8 skipped、lint/type-check 0）。
+  - 卡 2：Reviewer PASS；Gate-runner PASS（真实构建 14 passed 17.5s、fixture 14 passed 25.3s、空态每次自建、lint/type-check 0）。
+  - 卡 3：Reviewer PASS；Gate-runner PASS（真实 11 passed 9.5s、fixture 11 passed 9.6s、tracked `docs/_reviews` 未写）。
+  - 卡 4：Reviewer PASS（1 条低：卡面验收命令 `tail -1` 对比耗时括号必 exit 1，Builder 以 `tail -2` 核实计数一致）；Gate-runner PASS（26-spec 两次均 `351 passed / 88 skipped / 0 flaky / 0 failed`，11.0m / 7.4m；archives 37 passed / 6 skipped 48.4s、tags 19 passed 10.7s；`DIST_UNCHANGED`；lint/type-check 0；yaml ok）。
+  - 合入：4 commit cherry-pick 到 `dev`（`88bedef`/`c0c9a60`/`fe159df`/`6dbc163`，与原 commit `git show --format=` 逐字节一致），push `origin/dev`；PR #61（dev → main，head `6dbc163`，含 `ae65494` D-0281）10 项 checks pass + deploy preview skipped，`gh pr merge 61 --merge` → `main` `cdaed85`（2026-12-21T06:08Z）；`dev` fast-forward 对齐 `cdaed85` 并 push（`rev-list --left-right --count origin/dev...origin/main` = `0 0`）。
+  - 集成树（`cdaed85`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
+  - GitHub main runs @`cdaed85` 触发时状态：CI `50740551319`、Deploy `50740551281`、Perf `50740551349`、Deploy matrix `50740551257`、A11y PR smoke `50740551266`、Demo site `50740551413` 进行中。
+- **可逆性**：可逆。逐个 revert 四个 commit（`88bedef`/`c0c9a60`/`fe159df`/`6dbc163`）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/deploy.yml:231-305`、`rules/ci-gates.md:171-179`、`src/components/UI/FriendApply.astro`、`src/scripts/overlay-sheets.ts`、`e2e/pages-friends-m85a.spec.ts`、`e2e/pages-friends-m85c.spec.ts`、`e2e/shortcuts.spec.ts`、`.claude/state/cards/h13-next-batch-plan-20261221.md`、PR #61、D-0175、D-0220、D-0246、D-0281、Orca items #140 #154–#157。
+
+## D-0283 · H-13 卡 5 合入：`ci.yml` visual 接入 m85a/m85c 与 shortcuts 3 spec 37 例（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI 覆盖（`.github/workflows/ci.yml` visual job）+ 文档同步（`rules/ci-gates.md:168`）
+- **状态**：已生效并合入 `main`（`26a30ea`，PR #62）
+- **决定**（owner 2026-12-21 在 item 161 同意合入）：
+  - 卡 5 `e2e-ci-wiring-m85-shortcuts-20261221`（Builder `48b789c` → `dev` `c3efbdb`）：`.github/workflows/ci.yml` `visual` job 在 `Albums e2e · 37 (36 passed / 1 skipped)`（`:453`）之后、`# ---- S4 门禁`（`:499`）之前新增 step `Friends e2e · m85a/m85c + shortcuts · 37 (37 passed)`，复用该 job 既有 fixture 构建与 preview：`pnpm exec playwright test e2e/pages-friends-m85a.spec.ts e2e/pages-friends-m85c.spec.ts e2e/shortcuts.spec.ts --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-m85-e2e.log"`，硬断言 `^ +37 passed` 与无 `^ +[1-9][0-9]* failed`（+22）；`rules/ci-gates.md:168` `visual` 行尾追加 `+ 友链 m85 + shortcuts 3 spec 37（37 passed：pages-friends-m85a 14、pages-friends-m85c 12、shortcuts 11）`（+1/−1）。未改任何 spec、`scripts/**`、`src/**`、`deploy.yml` 或其它 workflow；无新增构建 step、无 `|| true`、未动既有 step。
+- **验证**：
+  - Builder（`48b789c`，worktree `e2e-ci-wiring-m85-shortcuts-20261221`）：2 次 fixture 实跑 `37 passed`（25.9s / 31.5s），0 skipped / 0 failed；worktree clean。
+  - Reviewer PASS（无阻断）：范围、YAML 结构（`visual.steps[-1]` 为新 step，jobs `test/contract/visual/gates`）、`--list` `Total: 37 tests in 3 files`、明细 14/12/11、`pnpm lint` 0、`pnpm type-check` 0、`git diff --check` 0。
+  - Gate-runner PASS（独立复跑）：`node scripts/visual/build-pages-baseline.mjs` exit 0（135 页）；两次 `PW_PREVIEW_PORT=4448 ... --reporter=list --retries=0` 均 exit 0（`37 passed`，30.8s / 29.8s），无 failed/flaky/skipped；`DIST_UNCHANGED`；`pnpm lint` 0、`pnpm type-check` 0；`grep -qE "^ +37 passed"` 命中、failed 未命中、无 skipped 行。
+  - 合入：cherry-pick `48b789c` → `dev` `c3efbdb`（`git diff 2e20d4f c3efbdb` 与 `git diff 48b789c^ 48b789c` 逐字节一致 `EQ_PATCH`），push `origin/dev`；PR #62（dev → main，head `c3efbdb`）10 项 checks pass（含 `visual` 9m11s），`gh pr merge 62 --merge` → `main` `26a30ea`（2026-12-21）；`dev` fast-forward 对齐 `26a30ea` 并 push（`rev-list` 0/0）。
+  - 集成树（`26a30ea`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
+- **可逆性**：可逆。revert `c3efbdb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/ci.yml:453/:477-498`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-m85-shortcuts-20261221.md`、PR #62、D-0220、D-0246、D-0275、D-0282、Orca items #140 #161。

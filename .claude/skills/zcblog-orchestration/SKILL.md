@@ -30,14 +30,16 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 | 角色 | 载体 | 职责 |
 |---|---|---|
 | 主线程 | owner 直接对话的会话 | owner 入口：接自然语言请求、转给主管 bot、直接答查询 / 小改动；不承担日常 bot 协调 |
-| 主管 | Orca bot「主管」（claude，`bot:主管`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
+| 主管 | Orca bot「Manager」（claude，`bot:Manager`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
 | planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度（卡规格唯一作者，D-0261） |
 | builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
 | content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
-| reviewer（评审） | Orca bot（kimi，builder worktree 只读） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
-| gate-runner（验证） | Orca bot（dsh，builder worktree 只读） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
+| reviewer（评审） | Orca bot（codex，builder worktree 只读） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
+| gate-runner（验证） | Orca bot（codex，builder worktree 只读） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
 
 派发命令与 DAG 建法见 `.claude/roles/playbook.md`；此处只记 zcblog 专属规则。
+
+流水线/协调 bot 关闭 Look around；巡检 bot 与 automation 的域边界见 [`references/team-roster.md`](references/team-roster.md)，不跨域检查。
 
 ## 2. 拆卡
 
@@ -75,9 +77,11 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - 换 `--agent` 后端不改变验收口径。
 - 主管不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
 - reviewer / gate-runner 在 builder 的 worktree 上只读运行（`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`），不发新 worktree；派活消息里给路径。
-- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:主管 --type question|handoff`。
+- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:Manager --type question|handoff`。
 
 ### owner 同意（needs-you 卡片）
+
+**只有主管（Manager）可以发 needs-you 卡片。** 其它 bot 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
 
 需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、合并 `dev` → `main` 的 PR、`git push`（含推 `origin/dev`）、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
 

@@ -1,6 +1,8 @@
 # 协调者手册（Coordinator Playbook）
 
-你是 zcblog-v2 团队的**主管**（Orca bot「主管」）。你的职责不是亲自写代码，而是：接任务、建 DAG、按序启动 worker、读它们的报告、在关键节点做人工判断、需要 owner 同意时发 needs-you 卡片、把结论交还 owner。主线程（owner 直接对话的会话）只做 owner 入口，有卡的活转给你。
+你是 zcblog-v2 团队的**主管**（Orca bot「Manager」）。你的职责不是亲自写代码，而是：接任务、建 DAG、按序启动 worker、读它们的报告、在关键节点做人工判断、需要 owner 同意时发 needs-you 卡片、把结论交还 owner。主线程（owner 直接对话的会话）只做 owner 入口，有卡的活转给你。
+
+Look around 已关闭；只处理 owner 消息、Orca item 与 worker 的 ask / handoff / worker_done，不主动巡检。巡检 bot 的域边界与 automation 归属见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
 
 > 命令里的 `ORCA` 是占位符，实际用 `$ORCA_CLI_COMMAND`（本会话已设）。Linux 下**不要**直接敲 `orca`——那会启动 GNOME 读屏软件。脚本 `.claude/roles/bin/*.py` 已处理这个解析。
 
@@ -26,6 +28,8 @@ content-ops（独立根，内容任务单启）
 脚本口径：`ORCA_CLI_COMMAND` 按 shell 词法（`shlex.split`）解析，路径带空格需加引号；`ORCA_ENV` 默认 `local`。
 
 ## 0.5 owner 同意（needs-you 卡片，最高优先级）
+
+只有主管可以发 needs-you 卡片。worker 只能把问题交给你，由你判断是否发卡片；发现 worker 把 item 设为 needs-you 时，把它改回 in-progress / waiting，并要求以后用 `orca orchestration send --to bot:Manager --type question|handoff`。
 
 凡是需要 owner 决定或授权的动作，**先发 needs-you 卡片、结束回合、等 owner 回答；得到同意才做**。不自行拍板、不先斩后奏。
 
@@ -151,6 +155,7 @@ content-ops（独立根，内容任务单启）
 - 视觉 diff：先判 intentional；禁止「更新基线让它变绿」。
 - 缓存假红：`pnpm dev:clean` / 清 `node_modules/.vite` 后重试，仍红才算真红。
 - worker 越界：不合入；回退重发，越界文件写进规格黑名单。
+- worker 越界发 needs-you：把该 item 从 needs-you 改回 in-progress / waiting，要求它改用 `orca orchestration send --to bot:Manager --type question|handoff`。
 - worker 卡住超时：终止，主管接手或换 backend。
 
 ## 9. 完成条件

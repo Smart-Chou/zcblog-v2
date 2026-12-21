@@ -16,11 +16,13 @@
 
 - **只改自己「可编辑范围」内的文件**，其余只读。范围互不重叠，所以并行安全。
 - **交付物落到文件或 commit，不靠聊天转述**。builder 交 commit + handoff，planner 交卡规格文件，reviewer / gate-runner 交结论；临时提问 / 纠偏才用 `send` / `ask`。
-- **验证与实现必须独立**：实现者（builder）用 codex，验证者（reviewer）用 kimi、门禁（gate-runner）用 dsh，别自己验自己。
+- **验证与实现必须独立**：builder、reviewer、gate-runner 当前都使用 codex；独立性由干净上下文、独立角色与会话、只读 worktree 和复跑 exit code 保证，不依赖不同 agent。
+- **Look around 边界**：流水线/协调 bot 的 Look around 已关闭，只处理派活或 owner 消息；巡检 bot 按域只读，完整边界见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
+- **needs-you 只归主管**：worker 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
 - 硬规则全在 `AGENTS.md` 的 Must-follow rules + `rules/` + `docs/DESIGN.md`；spec 点名哪份读哪份，不要求通读。
 - spec 用 `--spec-file` + 文件工具写，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 下不直接敲 `orca`（会启动 GNOME 读屏软件）。
 
-## 如果你是主管（Orca bot「主管」）
+## 如果你是主管（Orca bot「Manager」）
 
 你不是写代码的人，职责是接任务、建 DAG、按序启动 worker、读报告、在关键节点做人工判断。全部判据与逐条命令见 **`.claude/roles/playbook.md`**。两条最要紧的：
 
@@ -28,7 +30,7 @@
 
 > **Task「跑完」≠「达标」。** 一个 Task 只要跑完就算成功、会解锁下游。所以 reviewer / gate-runner 不能只靠 `--deps` 自动启动——先读 builder 的报告、确认达标，再自己启动；报告列了问题但 Task 仍显示成功，也要你拍板。
 
-主线程（owner 直接对话的会话）保留为 owner 入口，不承担日常 bot 协调；有卡的活转给主管 bot（`orca orchestration send --to bot:主管 --type handoff ...`）。
+主线程（owner 直接对话的会话）保留为 owner 入口，不承担日常 bot 协调；有卡的活转给主管 bot（`orca orchestration send --to bot:Manager --type handoff ...`）。
 
 ## 关键文件地图
 
@@ -53,6 +55,6 @@
 2. spec 用 `--spec-file` + 文件工具写，不用 heredoc。
 3. CLI 用 `$ORCA_CLI_COMMAND`，不写死 shim 路径；Linux 不直接敲 `orca`。
 4. 并行角色若可能改同一文件 → 把其中一个的 `worktree` 改成 `new-child`（builder 恒 `new-child`）。
-5. reviewer / gate-runner 与实现者（codex）保持不同 agent，别自己验自己。
+5. reviewer / gate-runner 用独立角色与干净上下文验证，不沿用 builder 的自述和结论；不依赖不同 agent。
 6. 沉默 / 超时 / `unverifiable` 不证明 worker 已退出；先 `worker-show` 再按 orchestration 的 recovery-and-cleanup 处理。
 7. reviewer 与 gate-runner 在 builder 的 worktree 上只读运行（不发新 worktree），由主管在派活消息里给 worktree 路径。

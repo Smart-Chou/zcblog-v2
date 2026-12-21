@@ -6,7 +6,7 @@
 > **下游消费方**：`tokens.json`（M1-2）、12 个核心组件（M1-3）、组件文档与视觉基线（M1-4）、门禁（M1-5）
 > **取代关系**：本文取代 `zcblog-v2/.claude/DESIGN.md`（v1 皮肤存档，冻结不再更新）。**冲突时以本文为准。**
 > **v1.2 已合并（2026-11-12）**：站级悬浮播放器 `SitePlayer` 的过程稿（`docs/governance/26-m8-4-player-spec.md`）并入 **§5.7**，新开「organism 组件规格」一族——有生命周期 / 跨页单例 / 第三方网络依赖的组件不能套 §5.6 的「JS 0 字节 + props 画完」判据。同时把 `--z-overlay` 的语义扩写（§3.11）、归层表加第 16 行（§4.5）、登记三条实现例外（§6.2 X6）、给 JS 预算开一条带数字的例外（§7）。**§3 的 token 值与键集合一个字节没动**，所以 `tokens.json` 同步升 1.2.0 只是同版本号要求，不是色值/度量变更；视觉基线不重出。
-> **v1.1 已合并（2026-11-02）**：PO 给了 Google Stitch 的初步 UI（`blog2.0/_design/stitch-baseline/`）作为 M1 视觉基线，`tokens.json` 已按它落地（`t_f44ee43d`），本文 §3.3–§3.12 已按同一份 JSON 重写（本卡）——**文档与 JSON 现在是一套值**，不再有「以谁为准」的兜底。差异、推导与原值见 §3.14（历史记录）。
+> **v1.1 已合并（2026-11-02）**：PO 给了 Google Stitch 的初步 UI（见 `docs/governance/17-stitch-baseline.md`）作为 M1 视觉基线，`tokens.json` 已按它落地（`t_f44ee43d`），本文 §3.3–§3.12 已按同一份 JSON 重写（本卡）——**文档与 JSON 现在是一套值**，不再有「以谁为准」的兜底。差异、推导与原值见 §3.14（历史记录）。
 > **CSS 架构（D-0100，2026-11-02）**：Tailwind 已移除；组件用 Astro scoped styles / `src/styles/` 原生 CSS；token 走 `tokens.json → tokens.css`；不写 utility class、`@apply`、`@theme`。
 > **性质**：这是**契约**，不是灵感板。写进来的东西要能被机器检查，或者能被第三方判断对错。
 

@@ -35,7 +35,7 @@ const PAGES = [TALKS, DONATE] as const;
 
 const EVIDENCE_DIR =
     process.env.M26B_EVIDENCE_DIR ??
-    path.resolve(ROOT, "../../hermes-desktop-files/blog2.0/docs/_reviews/M2-6b-talks-donate");
+    path.resolve(ROOT, "docs/governance/_reviews/M2-6b-talks-donate");
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });

@@ -26,7 +26,7 @@
 - **语言**：`name` / `description` 用英文（description 参与触发匹配），正文中文。
 - **预算**：`SKILL.md` <500 行；细节放 `references/`，用链接按需读。description 控制在 1,536 字符以内。
 - **命令必须真实存在**：写进正文前先在仓库根核对，例如 `python3 -c "import json;print(list(json.load(open('package.json'))['scripts']))"`。跑过的门禁把实测输出（通过数、用例数）写进正文，别写「应该能过」。
-- **路径必须可解析**：仓内路径按仓库根写；仓外归档路径（如 `blog2.0/_design/`）标注「仅本机」。
+- **路径必须可解析**：仓内路径按仓库根写；仓外归档路径标注「仅本机」。
 - **归类已就位**：`.claude/**` 与 `.agents/skills/**` 在 `site.manifest.json` 里都归 **X**，新增这两处的文件不用改清单。不要把技能或状态文件放到其它未归类目录（`verify-overlay` 的 O1 只扫 `git ls-files`，未归类即红，D-0144）。
 - **状态文件**：`.claude/state/` 是本地现场状态，已 gitignore；模板在 `zcblog-orchestration/references/state.md`。
 - **改了门禁或脚本就同步这里**：`AGENTS.md` 的 Required documents 指向本页，读者会照此执行；文档漂移比没有文档更贵。

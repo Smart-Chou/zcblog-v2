@@ -78,7 +78,7 @@
 ## 转成清理卡
 
 - Planner 只把已批准的 P1 / P2 条目按子系统拆卡，每卡不超过 D-0149 的 4 个源文件、净新增 300 行，且只碰一个子系统。
-- Builder 只处理卡内列出的条目，不顺手扩大范围；P3 单独让 owner 决定。
+- Builder 只处理卡内列出的条目，不顺手扩大范围；P3 单独交主管 Manager 决定是否发 owner needs-you。
 - Reviewer 核对 diff 只涉及注释或内部说明，行为未变，Why、决策号、工具指令、契约引用与测试锚点都还在。
 - Gate-runner 至少复跑 `pnpm lint`、`pnpm type-check`、`pnpm gates:all`；涉及构建或运行时代码时补对应 `pnpm build:ci` 或定向单测 / e2e。
 - 删除 CSS 注释若改变 `verify-surface-tokens` 等冻结计数，停止并报告，不在同一张卡里改基线。

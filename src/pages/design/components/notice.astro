@@ -4,8 +4,8 @@
  * 数据：src/pages/design/_docs/data/components/notice.json
  *
  * 示例区是真实实例（配置 `notice.enable: true`，`path` 为空 → 每个页面都挂）。
- * 组件自带一段脚本：首帧后把 `display` 打开，并把高度写到 `<html>` 的
- * `notice-height` 上。点「知道了」会写 localStorage，之后再打开本页不再出现。
+ * 组件自带一段同步内联脚本，放在公告条 DOM 之后：首绘前读存储决定显隐，未读时写入
+ * `notice-height`；点「知道了」写 localStorage，之后再打开本页不再出现。
  *
  * 只挂一次：组件用写死的 `id="global-notice"`，挂两次就是重复 id（axe 会判 serious）。
  */
@@ -27,7 +27,7 @@ const doc = byComponentSlug("notice");
 
     <DemoFrame
         layout="stack"
-        caption="脚本时序：首帧前 display: none（关掉 JS 就不出现）→ 存储无 key 时打开 → 关闭时写存储并把 notice-height 置 0"
+        caption="脚本时序：首绘前同步脚本读存储 → 已读则 display: none 且 notice-height 置 0；未读则公告条入流并写 notice-height → 关闭时写存储并把 notice-height 置 0（关掉 JS 不出现）"
     >
         <p>
             点一次「知道了」再刷新本页，公告条不会再出现——那是 localStorage
