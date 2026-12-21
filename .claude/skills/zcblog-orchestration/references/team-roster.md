@@ -49,11 +49,14 @@ Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 
 | PR 评审 | 新 PR 打开（`github.pr_opened`，排除 dependabot[bot] / id 49699333） | 新打开普通 PR 的只读评审 | 不评 Dependabot、不做合并决定、不改文件、不派工；只读（结论由 Orca 发到 PR thread） |
 | 工作区清理 | 每周五 16:00 工作区巡检 | 已合入且干净的 worktree / `card/*` 删除；未评审智能体工作只列不删 | 不查安全 / 文档 / PR 合并 / 注释、不派工；删除范围见 D-0260 / D-0271 |
 | 文档保鲜 | 每周三 10:00 文档巡检 | 文档计数、命令、路径、引用契约与仓库实际是否一致 | 不评审 PR、不查注释 / 安全 / 工作区、不派工；只读 |
+| 每日复盘（挂文档保鲜） | 每日 23:30 文档复盘（`30 23 * * *`，Asia/Shanghai） | 当天（Asia/Shanghai）合入 `main` 的提交对照 `rules/pitfalls.md` 既有 28 条与 `~/.orca/bots/bot-3/memory/daily-review.md`，输出最多 5 条 Seen 建议（规则 / 原因 / 证据 / Seen 日期）；3 个不同日期标「建议晋升」；无发现写 `0 findings` | 不改仓库、不直接改 `rules/**`、不 commit / push、不派工、不设 needs-you；只写 `~/.orca/bots/bot-3/memory/`，结果 handoff 给 Manager |
 | 注释清理 | 每周二 10:00 注释巡检 | 源码注释与内部说明的分级清理清单 | 不接管工作区 / 文档 / 安全 / 部署 / PR、不派工；只读 |
 | 参考项目跟踪 | 每周四 10:00 上游巡检（`0 10 * * 4`，Asia/Shanghai）；Manager handoff 可触发临时复查 | Shirone / Fuwari / Firefly 的 Releases、Tags 与 `watchPaths` 内 commit；对照现状输出周报与最多 1 条候选 | 不改仓库、不自动移植、不派工、不设 needs-you；只写 bot home memory，候选交 Manager |
 | 未评审的智能体工作 | 周期 automation 已停用；仅 owner 明确要求时只读查询 | 需要时列未走评审 / PR 的改动 | 职责已并入工作区清理；Look around 关闭；不删除 |
 
 参考项目跟踪的源清单在 `docs/governance/upstream-sources.json`，游标与摘要在 `~/.orca/bots/bot-7/memory/`。每轮最多向 Manager 交 1 条高价值功能候选；Manager 先查重，再发 owner needs-you 卡片，owner 同意后才交 Planner 写卡，拒绝则记录原因并结束。
+
+每日复盘 automation（id `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`）挂在 `文档保鲜`（bot home `~/.orca/bots/bot-3`）下，每日 23:30 Asia/Shanghai 触发；结果写入 `~/.orca/bots/bot-3/memory/daily-review.md` 并交 Manager；只提 Seen 建议，规则变更由 owner 裁定，不设 needs-you。
 
 已停用 automation：`Dependabot PR 合并后巡检`（职责并入安全检查每周巡检）；`未评审的智能体工作：每工作日巡检`（职责并入工作区清理每周巡检）。
 

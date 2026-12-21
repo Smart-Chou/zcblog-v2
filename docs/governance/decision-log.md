@@ -4879,3 +4879,20 @@ frame-src 'self'
   - 合入：cherry-pick `9825237` → `dev` `f3f02c5`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
 - **可逆性**：可逆。revert `f3f02c5`（删 `scripts/release/verify-tag-ci.mjs`，撤 `release.yml` 的 `checks: read` 与两步骤，撤 `verify-guards.mjs` 的 G5h/G7a–G7f，撤 `docs/release.md` 三节）；历史 tag 不回补；不涉及视觉基线、token、`site.manifest.json`。
 - **参考**：`.github/workflows/release.yml`、`scripts/release/verify-tag-ci.mjs`、`scripts/release/verify-guards.mjs`、`docs/release.md`、`.claude/state/cards/gov-release-tag-ci-verify-20261221.md`、PR #66、D-0175、D-0275、D-0288、Orca items #168 #169。
+
+## D-0290 · 新增「每日复盘：每日巡检」automation（挂「文档保鲜」巡检 bot，只读 Seen 建议）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（巡检 automation、Seen 复盘与人工裁定链路）
+- **状态**：已生效（Orca automation 已配置并验证 run 1；仓库登记改动未 commit、未 push）
+- **背景**：owner 2026-12-21 在 item #167 两次同意（挂现有巡检 bot「文档保鲜」、不新建 bot；由 Planner 写卡把这些登记写入治理文档并追加新 D-xxxx）；Manager 已配置 automation 并人工触发验证 run 1。
+- **决定**：
+  - **automation**：id `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`，名称「每日复盘：每日巡检」，`provider=dsh`，归属 `文档保鲜`（bot id `0f8f7e02-0549-4542-a548-5ff208cf3332`，bot home `~/.orca/bots/bot-3`），`rrule=30 23 * * *`、时区 `Asia/Shanghai`（每日 23:30 CST）、`runsIn=new`、`resultsTo=chat`、`enabled=true`、`workspaceId=folder:67859be9-0648-4011-9658-a5e7ffcf56ad`。Prompt 原文在 gitignored `.claude/state/_automation-daily-review-20261221.txt`，不入库。
+  - **行为与只读边界**：只读复盘当天（Asia/Shanghai）合入 `main` 的提交；对照 `rules/pitfalls.md` 既有 28 条与 `~/.orca/bots/bot-3/memory/daily-review.md`，命中建议在原条目追加 Seen 日期，首次发现的新模式建议新增条目；按 `rules/pitfalls.md` §9 口径累计同一模式，出现在 3 个不同日期标「建议晋升」（晋升目标写 `rules/<领域>.md` 或机器门禁，由主管交 owner 裁定）；每条四项（规则 / 原因 / 证据 / Seen 日期），每轮最多 5 条建议，无发现写 `0 findings`。不改仓库、不直接改 `rules/**`、不 commit / push、不派工、不设 needs-you。
+  - **输出与交接**：追加写 `~/.orca/bots/bot-3/memory/daily-review.md`，同一份写到 `~/.orca/bots/bot-3/memory/daily-review-last.md` 后 `orca orchestration send --to bot:Manager --type handoff` 交 Manager。Seen 口径与 3 个不同日期晋升阈值依赖 `rules/pitfalls.md` §9（dev `6f879d7`，卡 `gov-pitfalls-seen-record-20261221`）。
+- **验证**：
+  - `orca automations show 2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`：`provider: dsh`、`enabled: true`、`runs in: new`、`results to: the bot's Chat`、`rrule: 30 23 * * *`、`schedule: Daily at 11:30 PM`（23:30 Asia/Shanghai）、`workspaceId: folder:67859be9-0648-4011-9658-a5e7ffcf56ad`；`orca bot list --json`：`文档保鲜` id `0f8f7e02-0549-4542-a548-5ff208cf3332`。
+  - run 1 `a28a554f-8474-4507-9526-9c93a2a59932`：`status=completed`、`error=null`；产出 5 条新模式 Seen 建议（均为 1/3 日期，未达晋升阈值），handoff `msg_f1035aadc262` 已到 Manager；仓库无写入（Manager 2026-12-21 报告）。
+  - Builder 验收：`soul-sync.py --apply`（bot-3、reviewer applied，`applied=2`）、`--check` exit 0、`diff -q` exit 0；`pnpm run test:roles` 83 tests OK；`pnpm lint`、`pnpm gates:all`（`RESULT PASS files=518 violations=0`）、`pnpm type-check` exit 0；`git diff --stat origin/dev...HEAD` 3 文件 +27。
+- **可逆性**：可逆。撤销本次 3 文件文档改动即可；运行态可 `orca automations remove` 删除 automation，`~/.orca/bots/bot-3/memory/daily-review.md` 可独立清理；未改源码、token、视觉基线、workflow、`site.manifest.json`。
+- **参考**：`.claude/skills/zcblog-orchestration/references/team-roster.md`、`.claude/roles/souls/bot-3.md`、`rules/pitfalls.md` §9、Orca automation `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`、run `a28a554f-8474-4507-9526-9c93a2a59932`、handoff `msg_f1035aadc262`、Manager item #167、D-0261、D-0275、D-0277、D-0280、D-0285。
