@@ -4896,3 +4896,20 @@ frame-src 'self'
   - Builder 验收：`soul-sync.py --apply`（bot-3、reviewer applied，`applied=2`）、`--check` exit 0、`diff -q` exit 0；`pnpm run test:roles` 83 tests OK；`pnpm lint`、`pnpm gates:all`（`RESULT PASS files=518 violations=0`）、`pnpm type-check` exit 0；`git diff --stat origin/dev...HEAD` 3 文件 +27。
 - **可逆性**：可逆。撤销本次 3 文件文档改动即可；运行态可 `orca automations remove` 删除 automation，`~/.orca/bots/bot-3/memory/daily-review.md` 可独立清理；未改源码、token、视觉基线、workflow、`site.manifest.json`。
 - **参考**：`.claude/skills/zcblog-orchestration/references/team-roster.md`、`.claude/roles/souls/bot-3.md`、`rules/pitfalls.md` §9、Orca automation `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`、run `a28a554f-8474-4507-9526-9c93a2a59932`、handoff `msg_f1035aadc262`、Manager item #167、D-0261、D-0275、D-0277、D-0280、D-0285。
+
+## D-0291 · reviewer 增加「敏感改动停审清单」：白名单内敏感改动停审交 Manager 决定 needs-you（2026-12-22）
+
+- **日期**：2026-12-22
+- **门**：治理（reviewer 评审口径：`specs/reviewer.md`、`souls/reviewer.md`、`playbook.md`、`SKILL.md`）
+- **状态**：已生效并合入 `main`（`5b70f0546bbe235e5f0916146b9324c287b20f88`，PR #67）
+- **决定**（owner 2026-12-22 在 item 176 同意合入）：
+  - 卡 2 `gov-sensitive-change-stop-review-20261221`（Builder `c85701c` → `dev` `96582cd`）：给 reviewer 加显式「敏感改动停审清单」，区分「越界」（改白名单外文件仍直接 `CHANGES_REQUESTED`）与「白名单内但敏感」。
+  - `.claude/roles/specs/reviewer.md:29` 审查清单第 1 条改为「越界 / 敏感停审」，`:36` 新增 `## 敏感改动停审清单`：8 类可勾选清单（`.github/**`；发布链 `scripts/release/**` / `docs/release.md` / `release.yml`；容器/部署入口 `Dockerfile` / `docker-compose*` / `deploy/**` / `site/**`；新增对外网络地址 / 外发请求 / 预取 / 上报 / 遥测 / 统计信标 / 文件上传 / 凭据外发；新增依赖；二进制 / blob / 大文件；凭据 / 密钥 / token 字面量；既有 needs-you 项 `tokens*` / `site.manifest.json` / 视觉基线）；命中动作（`:53`）：停止评审、不改代码 / 不改卡规格，结论首行 `STOPPED — 敏感改动待 owner 授权` 并列命中项（`file:line` + 清单条目），用 `orca orchestration send --to bot:Manager --type handoff` 交 Manager，worker 不设 `needs-you`、自己 item 保持 `in-progress` / `waiting`；Manager 核对后按 §0.5 决定是否发 needs-you，owner 同意后才回 reviewer 继续。
+  - `.claude/roles/souls/reviewer.md:26` 与 `:33` 同步紧凑版停审清单与同一套停审动作；`.claude/roles/playbook.md:62`（§0.5 末尾）与 `:141`（§6 第 3 条）补 Manager 处理动作；`.claude/skills/zcblog-orchestration/SKILL.md:96`（owner 同意节）与 `:100`（§5 第 1 条）补同一口径。4 文件 +46/−5，净新增 41；未改卡 1 的 `--match-head-commit` 段落与 §0.5 既有 needs-you 触发项，未写新 D-xxxx（本记录由主管另记）。
+- **验证**：
+  - Builder（`c85701c`，worktree `gov-sensitive-change-stop-review-20261221`）：`git diff --stat origin/main...HEAD` 4 文件 +46/−5；`grep -c '停审'` = 4/2/2/2；`grep -c 'STOPPED'` = 2/1；`soul-sync.py --apply` 0（同步本机 `~/.orca/bots/reviewer/SOUL.md` 与 `bot-6` home）、`--check` 0；`pnpm run test:roles` 83 tests OK；`pnpm lint` 0；`pnpm gates:all` 0（`RESULT PASS files=518 violations=0`）；`pnpm type-check` 0；worktree clean。
+  - Reviewer PASS（0 findings）：8 类齐全、四处口径一致、与越界边界写清、未改卡 1 段落与 §0.5 既有触发项；`grep -c` 4/2/2/2 与 2/1；`soul-sync --check` 0（`drifted=0`）；`test:roles` 83 OK；`lint` / `type-check` / `gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 4 文件 +46/−5；`grep -c '停审'` 4/2/2/2、`STOPPED` 2/1；`soul-sync --apply` 0（`applied=0` 已同步）、`--check` 0；`test:roles` 83 tests OK；`lint` 0；`gates:all` 0（18/18、10/10、14/14 PASS；`RESULT PASS files=518 violations=0`；overlay `classified=1944 unclassified=0`；I7b 4 条预存过期快照提示与本卡无关）；`type-check` 0；跑后 clean。
+  - 合入：cherry-pick `c85701c` → `dev` `96582cd`（`EQ_PATCH`），push `origin/dev`；与每日复盘登记卡（`e65aaba`，D-0290）同一 PR #67（dev → main，head `96582cd`）合入 `main` `5b70f0546bbe235e5f0916146b9324c287b20f88`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `96582cd`（撤 4 文件停审清单改动，恢复审查清单第 1 条与各处补句）；不涉及视觉基线、token、`site.manifest.json`、workflow。
+- **参考**：`.claude/roles/specs/reviewer.md:29/:36-55`、`.claude/roles/souls/reviewer.md:26/:33`、`.claude/roles/playbook.md:62/:141`、`.claude/skills/zcblog-orchestration/SKILL.md:96/:100`、`.claude/state/cards/gov-sensitive-change-stop-review-20261221.md`、PR #67、D-0261、D-0275、D-0280、Orca items #167 #176。
