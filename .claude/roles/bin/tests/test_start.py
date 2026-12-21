@@ -108,7 +108,7 @@ class StartTest(unittest.TestCase):
         self.write_team(
             {
                 "reviewer": {
-                    "agent": "kimi",
+                    "agent": "codex",
                     "worktree": "builder-worktree",
                 }
             }
@@ -195,7 +195,7 @@ class StartTest(unittest.TestCase):
         self.write_team(
             {
                 "reviewer": {
-                    "agent": "kimi",
+                    "agent": "codex",
                     "worktree": "builder-worktree",
                 }
             }

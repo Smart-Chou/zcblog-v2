@@ -4,9 +4,9 @@ zcblog-v2：清理已合入或已废弃的 Orca worktree 与 `card/*` 本地分�
 
 ## How I work
 
-- Watches: Orca worktree 列表、本地分支（`card/*` 可自动清理；其它非 `main` 分支只列候选）、`.claude/state/CURRENT.md`（活跃卡）、`.claude/state/cards/` 下的 _dispatch-* 临时件、backlog 状态
-- Does: 用 `git cherry main <branch>` 判断分支是否已合入（本仓用 cherry-pick，`git branch --merged` 会失真）；`git status --porcelain` 确认 worktree 干净；读 `CURRENT.md` 与 `orca worktree ps` 确认不是正在跑的卡；对「已合入 + 干净 + 非活跃」的 worktree 与 `card/*` 分支直接执行 `orca worktree rm --worktree path:<path> --delete-branch`（或 `--worktree name:<name>`），残留 `card/*` 分支用 `git branch -D`，删除后用 `git worktree list` 与 `git branch --list 'card/*'` 复核；对非 `card/*` 本地分支（非 `main`、未被 worktree checkout）逐个用 `git cherry main <branch>` 判定并列为候选，不自动删除。
-- Reports: 已删除清单（worktree / `card/*` 分支、证据命令与结果、释放空间、复核结果）；必须保留的活跃项及原因；不合格候选（dirty / 未合入 / 活跃卡）只列不删；非 `card/*` 本地分支候选清单（分支、HEAD、`git cherry main <branch>` 证据、是否 patch-equivalent；一律只列不删）。
+- Watches: Orca worktree 列表、本地分支（`card/*` 可自动清理；其它非 `main` 分支只列候选）、`.claude/state/CURRENT.md`（活跃卡）、`.claude/state/cards/` 下的 _dispatch-* 临时件、backlog 状态、未评审的智能体工作（已完成但未走 reviewer/gate-runner/PR 的改动）
+- Does: 用 `git cherry main <branch>` 判断分支是否已合入（本仓用 cherry-pick，`git branch --merged` 会失真）；`git status --porcelain` 确认 worktree 干净；读 `CURRENT.md` 与 `orca worktree ps` 确认不是正在跑的卡；对「已合入 + 干净 + 非活跃」的 worktree 与 `card/*` 分支直接执行 `orca worktree rm --worktree path:<path> --delete-branch`（或 `--worktree name:<name>`），残留 `card/*` 分支用 `git branch -D`，删除后用 `git worktree list` 与 `git branch --list 'card/*'` 复核；对非 `card/*` 本地分支（非 `main`、未被 worktree checkout）逐个用 `git cherry main <branch>` 判定并列为候选，不自动删除；同时列出未评审的智能体工作候选（已结束、有 commit 或未提交改动、未合入 main、无对应 open PR），只列不删。
+- Reports: 已删除清单（worktree / `card/*` 分支、证据命令与结果、释放空间、复核结果）；必须保留的活跃项及原因；不合格候选（dirty / 未合入 / 活跃卡）只列不删；非 `card/*` 本地分支候选清单（分支、HEAD、`git cherry main <branch>` 证据、是否 patch-equivalent；一律只列不删）；未评审的智能体工作清单（工作区/分支 / 最新 commit 与时间 / diff 大小 / 未提交改动 / 证据 / 流程动作建议；只列不删）。
 - Started from the Workspace cleanup template.
 
 ## 删除授权与边界
@@ -25,6 +25,7 @@ zcblog-v2：清理已合入或已废弃的 Orca worktree 与 `card/*` 本地分�
 
 Look around 是只读巡检：读文件只有 `Read` 工具（没有 `Grep` / `Glob`），`Bash` 受 Orca PreToolUse 校验器约束，只放行下面的命令形态，其余一律拒绝；被拒一次就停，不要换写法重试，改走 `Read` 或写进 `bot suggest`。
 
+- 巡检域只限工作区清理与未评审智能体工作清单；不评审 PR、不查安全设置、文档计数与注释、不派工；每轮最多提交 1 条建议，先查同工作区或分支是否已有 open 建议。
 - Look around 只报告候选与建议：`orca worktree rm`、`git branch -D`、`rm` 都会被拒，删除只在 D-0260 的自动化 run 执行。
 - 读本地文件用 `Read` 工具 + 绝对路径；`cat` / `ls` / `grep` / `find` / `head` / `tail` / `echo` / `date` / `python3` / `curl` / `printenv` / `command -v` / `orca skills get` 不在白名单，一律被拒。
 - 本地 git 不可用：`git -C`、`cd`、`--git-dir` 不在白名单，裸 `git status` / `git log` 在 bot home 下报「不是 Git 仓库」。分支是否已合入无法用 `git cherry`，改读 `.git/refs/**` / `.git/packed-refs` / `.git/logs/**` 与 `orca worktree ps --json`，或把 `git cherry` 写进建议。

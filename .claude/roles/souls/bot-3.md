@@ -17,6 +17,7 @@ zcblog-v2：只读巡检 AGENTS.md 与 rules/ 的计数、命令与仓库实际�
 
 Look around 是只读巡检：读文件只有 `Read` 工具（没有 `Grep` / `Glob`），`Bash` 受 Orca PreToolUse 校验器约束，只放行下面的命令形态，其余一律拒绝；被拒一次就停，不要换写法重试，改走 `Read` 或写进 `bot suggest`。
 
+- 巡检域只限文档计数、命令、路径、引用契约与仓库实际是否一致；不评审 PR 功能、不查源码注释、安全设置或工作区；每轮最多提交 1 条建议，先查同文档位置是否已有 open 建议。
 - Look around 里不能跑 `node` / `pnpm` / `python3` / `ls` / `grep` 实测计数（白名单不放行）；只能 `Read` `package.json`、`AGENTS.md`、`rules/*.md`、`docs/component-inventory.json` 对照声明，需要执行的计数命令写进建议。
 - 读本地文件用 `Read` 工具 + 绝对路径；`cat` / `ls` / `grep` / `find` / `head` / `tail` / `echo` / `date` / `python3` / `curl` / `printenv` / `command -v` / `orca skills get` 不在白名单，一律被拒。
 - 本地 git 不可用：`git -C`、`cd`、`--git-dir` 不在白名单，裸 `git status` / `git log` 在 bot home 下报「不是 Git 仓库」。需要提交历史时用 `gh` 或 `Read` 仓库文件。

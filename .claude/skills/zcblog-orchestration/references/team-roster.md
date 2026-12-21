@@ -9,9 +9,9 @@
    │  自然语言下任务 / 问进度 / 在 Bot Inbox 点 needs-you 卡片的「同意 / 拒绝」
    ▼
 主线程 = 你直接对话的这个会话（owner 入口；不承担日常 bot 协调，把有卡的活转给主管）
-   │  `orca orchestration send --to bot:主管 --type handoff ...`
+   │  `orca orchestration send --to bot:Manager --type handoff ...`
    ▼
-主管 = Orca bot「主管」（claude；协调者，所有 worker 的 ask / handoff 归它）
+主管 = Orca bot「Manager」（claude；协调者，所有 worker 的 ask / handoff 归它）
    │  接任务 → 拆卡（派 planner）→ 派 builder / content-ops →
    │  审 / 验（reviewer / gate-runner）→ 需要你同意时发 needs-you 卡片 → 合入 → 跑最终门禁
    ▼
@@ -19,36 +19,40 @@
    ├─ planner     拆卡 / 写规格 / 排调度（claude）
    ├─ builder     实现一张卡（codex，worktree new-child）
    ├─ content-ops 文章 / frontmatter / 内容仓（claude）
-   ├─ reviewer    独立评审 diff（kimi，builder worktree 只读）
-   └─ gate-runner 门禁复跑 / 验证（dsh，builder worktree 只读）
+   ├─ reviewer    独立评审 diff（codex，builder worktree 只读）
+   └─ gate-runner 门禁复跑 / 验证（codex，builder worktree 只读）
 ```
 
-其它 bot 需要主管时：`orca orchestration send --to bot:主管 --type question|handoff --subject '...' --body-file <文件>`；由主管派发的 worker 直接回复派活消息，回复会回到主管的会话。
+其它 bot 需要主管时：`orca orchestration send --to bot:Manager --type question|handoff --subject '...' --body-file <文件>`；由主管派发的 worker 直接回复派活消息，回复会回到主管的会话。
 
 ## 角色表（详情见 `.claude/roles/specs/<role>.md`，此处只列职责一句话）
 
 | 角色 | agent | 干什么 | 不干什么 |
 |---|---|---|---|
 | 主线程 | —（对话会话） | owner 的直接对话入口：接自然语言请求、转给主管、直接答查询/小改动 | 不承担日常 bot 协调、不代替主管派 worker；需 owner 同意的动作仍走主管的 needs-you 卡片 |
-| 主管（Orca bot「主管」） | claude | 接任务、定优先级、派 bot、收 `worker_done`、审/合入、跑最终门禁；需要 owner 决定/授权时发 needs-you 卡片等 owner 回答 | 不经 owner 同意不 push / 不 deploy / 不合入 main / 不改基线；不写卡规格（planner 唯一作者）、不把 worker 完整日志读回自己上下文 |
+| 主管（Orca bot「Manager」） | claude | 接任务、定优先级、派 bot、收 `worker_done`、审/合入、跑最终门禁；需要 owner 决定/授权时发 needs-you 卡片等 owner 回答 | 不经 owner 同意不 push / 不 deploy / 不合入 main / 不改基线；不写卡规格（planner 唯一作者）、不把 worker 完整日志读回自己上下文 |
 | planner | claude | 查决策 → 拆卡 → 写规格 → 排调度 | 不实现、不审查、不跑门禁、不改源码 |
 | builder | codex | worktree 实现一张卡，自测，交 commit | 不 push、不切 main、不改基线、不扩范围 |
 | content-ops | claude | 内容仓改文章 / frontmatter / normalize | 不碰代码、不自行 dispatch 部署 |
-| reviewer | kimi | 干净上下文审 diff，核对 gate 结果与例外 | 不改代码、不跑 build |
-| gate-runner | dsh | 跑命令，回 exit code、关键输出与差异项 | 不改文件、不加 `|| true`、不跳步骤、不预填预期 |
+| reviewer | codex | 干净上下文审 diff，核对 gate 结果与例外 | 不改代码、不跑 build |
+| gate-runner | codex | 跑命令，回 exit code、关键输出与差异项 | 不改文件、不加 `|| true`、不跳步骤、不预填预期 |
 
-## 巡检 bot（不在卡流水线里，只读为主；D-0260）
+## 巡检 bot 与 automation 边界（不在卡流水线里）
 
-| bot | 职责 | 关键权限 |
-|---|---|---|
-| 安全检查 | 已合并 PR 密钥扫描、`github.security_alert`、仓库安全设置 | 只读 |
-| 工作区清理 | 删除已合入且干净的 worktree / `card/*` 分支 / `_dispatch-*` 临时件；非 `card/*` 本地分支只列候选 | **owner 授权执行删除**（唯一可写 bot；非 `card/*` 分支需 owner 确认） |
-| 文档保鲜 | 巡检文档计数 / 命令与实测差异 | 只读 |
-| 注释清理 | 巡检源码注释与内部说明中的复述、调试遗留、过期 TODO 与重复文字，输出分级清理清单 | 只读（改代码走 Builder 卡） |
-| 部署监控 | deploy run 结果、线上可达、产物一致性 | 只读 |
-| CI 失败 | workflow 失败归因、维护 `memory/flaky-checks.md` | 只写 bot home 的 memory |
-| PR 评审 | 新 PR 只读评审；结论作为最终答复由 Orca 发到 PR thread | 只读（不用 `gh pr comment` / `gh pr review`） |
-| 未评审的智能体工作 | 列有 commit 但未走评审 / PR 流程的改动，只给流程动作建议 | 只读（不删除、不提议删除） |
+Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 失败、PR 评审）：工作日早晨运行，单域、每轮最多提交 1 条建议、先查同 link / 主题是否已有 open 建议或 item，跨域不提交。dsh 巡检 bot（工作区清理、文档保鲜、部署监控、注释清理）不参与 Look around，只由下列 automation 触发（事件或定时）；运行态里残留的 `lookAround.on=true` 是历史字段，Orca 不支持 dsh，不会执行。流水线与协调 bot（Planner / Builder / Content-ops / Reviewer / Gate-runner / Manager）关闭 Look around。
+
+| bot | automation / 触发 | 只查什么 | 不查什么 / 权限 |
+|---|---|---|---|
+| 安全检查 | `github.security_alert`；每周一 09:00 安全巡检（含 Dependabot 合并 PR） | 已合并 PR 的密钥/注入/重定向风险、Dependabot 合并 PR 异常改动、Dependabot / code scanning / secret scanning 告警、仓库安全设置 | 不评审普通 PR 功能、不建议合并、不派工、不改仓库设置；只读 |
+| CI 失败 | workflow 失败唤醒（含 Deploy 根因）；每周一 09:00 周兜底 | GitHub Actions 失败归因与 flaky 记录；Deploy 失败根因 | 不做线上探活 / 产物哈希（归部署监控）、不评审 PR、不派工；只写 bot home memory |
+| 部署监控 | `github.deploy_finished` 每次部署；每日 09:00 兜底（无新失败时只探活） | 部署结果、线上可达、canonical、产物哈希、失败时是否上生产 / 生产是否仍指向上一次成功产物 | 不做失败根因（归 CI 失败）、不判断 PR 合并、不派工；只读 |
+| PR 评审 | 新 PR 打开（`github.pr_opened`，排除 dependabot[bot] / id 49699333） | 新打开普通 PR 的只读评审 | 不评 Dependabot、不做合并决定、不改文件、不派工；只读（结论由 Orca 发到 PR thread） |
+| 工作区清理 | 每周五 16:00 工作区巡检 | 已合入且干净的 worktree / `card/*` 删除；未评审智能体工作只列不删 | 不查安全 / 文档 / PR 合并 / 注释、不派工；删除范围见 D-0260 / D-0271 |
+| 文档保鲜 | 每周三 10:00 文档巡检 | 文档计数、命令、路径、引用契约与仓库实际是否一致 | 不评审 PR、不查注释 / 安全 / 工作区、不派工；只读 |
+| 注释清理 | 每周二 10:00 注释巡检 | 源码注释与内部说明的分级清理清单 | 不接管工作区 / 文档 / 安全 / 部署 / PR、不派工；只读 |
+| 未评审的智能体工作 | 周期 automation 已停用；仅 owner 明确要求时只读查询 | 需要时列未走评审 / PR 的改动 | 职责已并入工作区清理；Look around 关闭；不删除 |
+
+已停用 automation：`Dependabot PR 合并后巡检`（职责并入安全检查每周巡检）；`未评审的智能体工作：每工作日巡检`（职责并入工作区清理每周巡检）。
 
 ## 对接约定（用户侧）
 
@@ -92,4 +96,4 @@
 - 增删角色：改 `.claude/roles/team.json` + `specs/<role>.md` → 同步本页角色表 → 跑 `.claude/roles/bin/setup.py --goal "..."` 验证 DAG 能建。
 - 改 bot `SOUL.md`：改 `.claude/roles/souls/<bot>.md` → `python3 .claude/roles/bin/soul-sync.py --apply` → `--check` 应为 0。
 - 本页与 `../SKILL.md`、`AGENTS.md` 冲突时，以 `AGENTS.md` 为准。
-- 主管 bot 的地址是 `bot:主管`；改它的 SOUL 同样走 `souls/<bot-home-name>.md` → `soul-sync.py --apply`。
+- 主管 bot「Manager」的地址是 `bot:Manager`；它的 SOUL 源文件是 `souls/bot-6.md`（Orca bot home 目录固定为 `bot-6`，不要改名）；改 SOUL 同样走 `soul-sync.py --apply`。
