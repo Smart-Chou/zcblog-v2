@@ -9,9 +9,9 @@
    │  自然语言下任务 / 问进度 / 在 Bot Inbox 点 needs-you 卡片的「同意 / 拒绝」
    ▼
 主线程 = 你直接对话的这个会话（owner 入口；不承担日常 bot 协调，把有卡的活转给主管）
-   │  `orca orchestration send --to bot:Manger --type handoff ...`
+   │  `orca orchestration send --to bot:Manager --type handoff ...`
    ▼
-主管 = Orca bot「Manger」（claude；协调者，所有 worker 的 ask / handoff 归它）
+主管 = Orca bot「Manager」（claude；协调者，所有 worker 的 ask / handoff 归它）
    │  接任务 → 拆卡（派 planner）→ 派 builder / content-ops →
    │  审 / 验（reviewer / gate-runner）→ 需要你同意时发 needs-you 卡片 → 合入 → 跑最终门禁
    ▼
@@ -23,14 +23,14 @@
    └─ gate-runner 门禁复跑 / 验证（codex，builder worktree 只读）
 ```
 
-其它 bot 需要主管时：`orca orchestration send --to bot:Manger --type question|handoff --subject '...' --body-file <文件>`；由主管派发的 worker 直接回复派活消息，回复会回到主管的会话。
+其它 bot 需要主管时：`orca orchestration send --to bot:Manager --type question|handoff --subject '...' --body-file <文件>`；由主管派发的 worker 直接回复派活消息，回复会回到主管的会话。
 
 ## 角色表（详情见 `.claude/roles/specs/<role>.md`，此处只列职责一句话）
 
 | 角色 | agent | 干什么 | 不干什么 |
 |---|---|---|---|
 | 主线程 | —（对话会话） | owner 的直接对话入口：接自然语言请求、转给主管、直接答查询/小改动 | 不承担日常 bot 协调、不代替主管派 worker；需 owner 同意的动作仍走主管的 needs-you 卡片 |
-| 主管（Orca bot「Manger」） | claude | 接任务、定优先级、派 bot、收 `worker_done`、审/合入、跑最终门禁；需要 owner 决定/授权时发 needs-you 卡片等 owner 回答 | 不经 owner 同意不 push / 不 deploy / 不合入 main / 不改基线；不写卡规格（planner 唯一作者）、不把 worker 完整日志读回自己上下文 |
+| 主管（Orca bot「Manager」） | claude | 接任务、定优先级、派 bot、收 `worker_done`、审/合入、跑最终门禁；需要 owner 决定/授权时发 needs-you 卡片等 owner 回答 | 不经 owner 同意不 push / 不 deploy / 不合入 main / 不改基线；不写卡规格（planner 唯一作者）、不把 worker 完整日志读回自己上下文 |
 | planner | claude | 查决策 → 拆卡 → 写规格 → 排调度 | 不实现、不审查、不跑门禁、不改源码 |
 | builder | codex | worktree 实现一张卡，自测，交 commit | 不 push、不切 main、不改基线、不扩范围 |
 | content-ops | claude | 内容仓改文章 / frontmatter / normalize | 不碰代码、不自行 dispatch 部署 |
@@ -39,7 +39,7 @@
 
 ## 巡检 bot 与 automation 边界（不在卡流水线里）
 
-Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 失败、PR 评审）：工作日早晨运行，单域、每轮最多提交 1 条建议、先查同 link / 主题是否已有 open 建议或 item，跨域不提交。dsh 巡检 bot（工作区清理、文档保鲜、部署监控、注释清理）不参与 Look around，只由下列 automation 触发（事件或定时）；运行态里残留的 `lookAround.on=true` 是历史字段，Orca 不支持 dsh，不会执行。流水线与协调 bot（Planner / Builder / Content-ops / Reviewer / Gate-runner / Manger）关闭 Look around。
+Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 失败、PR 评审）：工作日早晨运行，单域、每轮最多提交 1 条建议、先查同 link / 主题是否已有 open 建议或 item，跨域不提交。dsh 巡检 bot（工作区清理、文档保鲜、部署监控、注释清理）不参与 Look around，只由下列 automation 触发（事件或定时）；运行态里残留的 `lookAround.on=true` 是历史字段，Orca 不支持 dsh，不会执行。流水线与协调 bot（Planner / Builder / Content-ops / Reviewer / Gate-runner / Manager）关闭 Look around。
 
 | bot | automation / 触发 | 只查什么 | 不查什么 / 权限 |
 |---|---|---|---|
@@ -96,4 +96,4 @@ Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 
 - 增删角色：改 `.claude/roles/team.json` + `specs/<role>.md` → 同步本页角色表 → 跑 `.claude/roles/bin/setup.py --goal "..."` 验证 DAG 能建。
 - 改 bot `SOUL.md`：改 `.claude/roles/souls/<bot>.md` → `python3 .claude/roles/bin/soul-sync.py --apply` → `--check` 应为 0。
 - 本页与 `../SKILL.md`、`AGENTS.md` 冲突时，以 `AGENTS.md` 为准。
-- 主管 bot「Manger」的地址是 `bot:Manger`；它的 SOUL 源文件是 `souls/bot-6.md`（Orca bot home 目录固定为 `bot-6`，不要改名）；改 SOUL 同样走 `soul-sync.py --apply`。
+- 主管 bot「Manager」的地址是 `bot:Manager`；它的 SOUL 源文件是 `souls/bot-6.md`（Orca bot home 目录固定为 `bot-6`，不要改名）；改 SOUL 同样走 `soul-sync.py --apply`。

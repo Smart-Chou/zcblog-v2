@@ -30,7 +30,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 | 角色 | 载体 | 职责 |
 |---|---|---|
 | 主线程 | owner 直接对话的会话 | owner 入口：接自然语言请求、转给主管 bot、直接答查询 / 小改动；不承担日常 bot 协调 |
-| 主管 | Orca bot「Manger」（claude，`bot:Manger`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
+| 主管 | Orca bot「Manager」（claude，`bot:Manager`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
 | planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度（卡规格唯一作者，D-0261） |
 | builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
 | content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
@@ -77,7 +77,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 - 换 `--agent` 后端不改变验收口径。
 - 主管不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
 - reviewer / gate-runner 在 builder 的 worktree 上只读运行（`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`），不发新 worktree；派活消息里给路径。
-- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:Manger --type question|handoff`。
+- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:Manager --type question|handoff`。
 
 ### owner 同意（needs-you 卡片）
 

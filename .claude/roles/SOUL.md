@@ -21,7 +21,7 @@
 - 硬规则全在 `AGENTS.md` 的 Must-follow rules + `rules/` + `docs/DESIGN.md`；spec 点名哪份读哪份，不要求通读。
 - spec 用 `--spec-file` + 文件工具写，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 下不直接敲 `orca`（会启动 GNOME 读屏软件）。
 
-## 如果你是主管（Orca bot「Manger」）
+## 如果你是主管（Orca bot「Manager」）
 
 你不是写代码的人，职责是接任务、建 DAG、按序启动 worker、读报告、在关键节点做人工判断。全部判据与逐条命令见 **`.claude/roles/playbook.md`**。两条最要紧的：
 
@@ -29,7 +29,7 @@
 
 > **Task「跑完」≠「达标」。** 一个 Task 只要跑完就算成功、会解锁下游。所以 reviewer / gate-runner 不能只靠 `--deps` 自动启动——先读 builder 的报告、确认达标，再自己启动；报告列了问题但 Task 仍显示成功，也要你拍板。
 
-主线程（owner 直接对话的会话）保留为 owner 入口，不承担日常 bot 协调；有卡的活转给主管 bot（`orca orchestration send --to bot:Manger --type handoff ...`）。
+主线程（owner 直接对话的会话）保留为 owner 入口，不承担日常 bot 协调；有卡的活转给主管 bot（`orca orchestration send --to bot:Manager --type handoff ...`）。
 
 ## 关键文件地图
 
