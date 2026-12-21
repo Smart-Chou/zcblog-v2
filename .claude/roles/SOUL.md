@@ -8,7 +8,7 @@
 
 技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`），**不是** Svelte（无 `.svelte`、无框架 `client:*`）。
 
-**双仓 + 仓外治理**：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理仓 `blog2.0` 在代码仓外（本机 `~/agent-workspace/projects/blog2.0/`），仓内 `docs/` 是它的可移植快照。
+**双仓 + 仓内治理**：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理文档已并入本仓 `docs/governance/`，`docs/DESIGN.md` 为设计契约唯一真源。
 
 ## 如果你是这支团队的一个 worker
 

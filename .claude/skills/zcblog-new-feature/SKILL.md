@@ -9,7 +9,7 @@ zcblog-v2 的改动单位是「卡」，不是「需求」。一张卡 = 一个�
 
 ## 0. 先查有没有决策
 
-在 `~/agent-workspace/projects/blog2.0/docs/decision-log.md` 里搜关键词（仓外文档，仅本机有效；clone 到别处时以仓内 `rules/` 与 `docs/` 为准）。已经拍过的事照旧执行，不要重新发明；要推翻旧决策就写新 D-xxxx 并显式引用被推翻的那条。产品边界与技术栈禁令查 `12-product-charter.md`，已知缺口查 `挂起事项登记-20261113.md` —— 登记过的缺口不要当新 bug 修。
+在 `docs/governance/decision-log.md` 里搜关键词。已经拍过的事照旧执行，不要重新发明；要推翻旧决策就写新 D-xxxx 并显式引用被推翻的那条。产品边界与技术栈禁令查 `docs/governance/12-product-charter.md`，已知缺口查 `docs/governance/挂起事项登记-20261113.md` —— 登记过的缺口不要当新 bug 修。
 
 ## 1. 读对应章节
 
@@ -18,10 +18,10 @@ zcblog-v2 的改动单位是「卡」，不是「需求」。一张卡 = 一个�
 | 新 token / 改色值 / 改度量 | `docs/DESIGN.md` §3（§3.4 是 52 个语义键的表）|
 | 新组件 / 改组件 API | §5.6（15 个核心组件）或 §5.7（organism：有生命周期 / 跨页单例 / 第三方网络）|
 | 新页面 / 新路由 | §4（分层与归层表）、`docs/overlay-contract.md`（这页属于 T 还是 O）|
-| 交互 / 动效 / JS | §5.7、§7（JS/CSS 预算）、`12-product-charter.md` |
+| 交互 / 动效 / JS | §5.7、§7（JS/CSS 预算）、`docs/governance/12-product-charter.md` |
 | 新的包级能力 | `docs/package-boundary.md`（B1–B4）、`docs/release.md` |
 
-`docs/DESIGN.md` 是仓外真源的**逐字节快照**，不是草稿纸：真要改契约，先在治理仓改 `blog2.0/docs/DESIGN.md`，再 `cp` 进本仓、更新 `docs/DESIGN.vendor.json` 的 `md5` / `bytes` / `lines` / `syncedAt`，最后跑 `pnpm gates:tokens`（G-S6 比指针）。只改本仓快照会被判红。
+`docs/DESIGN.md` 是设计契约的唯一真源，不是草稿纸：改契约直接改 `docs/DESIGN.md`，涉 token 时同步 `tokens.json`，最后跑 `pnpm gates:tokens`（G-S6 校验其可解析，G-T3 比对 §3.4 键集合）。
 
 ## 2. 定卡粒度与落点
 
@@ -35,7 +35,7 @@ zcblog-v2 的改动单位是「卡」，不是「需求」。一张卡 = 一个�
 - atom / molecule 保持 0 JS：要 `<script>`、要 `client:*`、要跨页单例，就升 organism 并在 DESIGN §5.7 立规格再写。
 - 文案进 `src/data/i18n/*.json`（现有 10 份词典），fallback 链在 `src/utils/i18n.ts`；只加中文键 = 另外 9 种语言静默回落，A8 也会盯组件内的中文字面量。
 - 依赖方向单向：L1–L3 不 import `~/config` `~/data` `~/content`，组件不 import `layouts/`，`packages/*` 不用 `~/` 反向读站点代码。
-- 新依赖先过 `12-product-charter.md` 的许可与范围红线，再过 §7 的 JS/CSS 预算；预算与功能冲突时砍功能。
+- 新依赖先过 `docs/governance/12-product-charter.md` 的许可与范围红线，再过 §7 的 JS/CSS 预算；预算与功能冲突时砍功能。
 
 ## 4. 出门禁
 
@@ -62,7 +62,7 @@ python3 scripts/gates/perf-budget.py dist        # 预算，只在部署前必�
 
 ## 6. 写决策记录
 
-在 `decision-log.md` 追加 `## D-xxxx · 一句话标题（YYYY-MM-DD）`：**触发原因 → 取舍过程 → 决定 → 证据（命令输出 / CI run 链接）→ 已知代价**。只增不改，旧条目一个字都不要改。决策里出现的数字必须能在命令输出或 CI run 里复现，不接受「我本地试过」。
+在 `docs/governance/decision-log.md` 追加 `## D-xxxx · 一句话标题（YYYY-MM-DD）`：**触发原因 → 取舍过程 → 决定 → 证据（命令输出 / CI run 链接）→ 已知代价**。只增不改，旧条目一个字都不要改。决策里出现的数字必须能在命令输出或 CI run 里复现，不接受「我本地试过」。
 
 同时更新 `AGENTS.md` / `rules/` / `docs/` 中受影响的那一条，并（若引入新概念）在 `.agents/skills/README.md` 的技能清单里判断是否需要新技能。
 

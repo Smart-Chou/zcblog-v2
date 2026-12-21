@@ -91,7 +91,7 @@ Look around 只开给支持它的 claude / codex 巡检 bot（安全检查、CI 
 | `.claude/state/backlog.md` | 已接、未排期的任务队列 | 跨会话；派出去就移出 |
 | `.claude/state/CURRENT.md` | 当前卡、命令结果、下一步 | 会过期，每 phase 换手 |
 | `.claude/state/cards/*.md` | 卡片规格（planner 写） | 卡验收后归档/清理 |
-| 治理仓 `decision-log.md` | 只增不改的决策记录 | 长期，仅本机 |
+| `docs/governance/decision-log.md` | 只增不改的决策记录 | 长期 |
 
 ## 维护
 

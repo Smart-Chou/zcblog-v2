@@ -1,6 +1,6 @@
 # 包边界（`packages/*`）· 判据与用法
 
-> M3-1 产物 · 依据 `blog2.0/docs/21-m3-plan.md` §3（D-0116 范围冻结）· 门禁 `node scripts/gates/verify-package-boundary.mjs`
+> M3-1 产物 · 依据 `docs/governance/21-m3-plan.md` §3（D-0116 范围冻结）· 门禁 `node scripts/gates/verify-package-boundary.mjs`
 >
 > 这一页是 §3 的**可执行版本**：每条规则都对应一个判据，没有「文档写了但没人检查」的条目。反向也成立——脚本里出现的每条检查都在这里解释为什么存在。
 

@@ -11,7 +11,7 @@
 
 ### 排除
 
-- 治理契约：`AGENTS.md`、`rules/**`、`docs/DESIGN.md`、`docs/DESIGN.vendor.json`、`docs/component-inventory.json`、`docs/surface-token-baseline.json`、`docs/overlay-contract.md`、`docs/package-boundary.md`、`docs/06-performance-budget.md`、`docs/deploy-matrix.md`、`site.manifest.json`、`.github/**`。
+- 治理契约：`AGENTS.md`、`rules/**`、`docs/DESIGN.md`、`docs/governance/**`、`docs/component-inventory.json`、`docs/surface-token-baseline.json`、`docs/overlay-contract.md`、`docs/package-boundary.md`、`docs/06-performance-budget.md`、`docs/deploy-matrix.md`、`site.manifest.json`、`.github/**`。
 - 用户内容：`src/content/**`、`src/data/**`、`src/pages/design/**`、`public/**`、`src/assets/**`。
 - 生成物与依赖产物：`dist/**`、`node_modules/**`、`public/pagefind/**`、`src/styles/tokens.css`、`src/components/Icons/{index,sprite,icon-markup}.ts`、锁文件与 vendored 文件；带头部生成标记的文件一律跳过。
 - 其它：`.claude/**`、`.agents/**`、`docs/_reviews/**`、`docs/licenses/**`、`CHANGELOG.md`、各类 fixture 中的文章正文。

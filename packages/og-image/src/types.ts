@@ -1,7 +1,7 @@
 /**
  * 包 `dogeared-og-image` 的公开类型。
  *
- * 接口按 `blog2.0/docs/21-m3-plan.md` §3.3 冻结：
+ * 接口按 `docs/governance/21-m3-plan.md` §3.3 冻结：
  *
  * ```ts
  * createOgImageRoute(options: {

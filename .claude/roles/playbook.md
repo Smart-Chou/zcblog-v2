@@ -144,7 +144,7 @@ content-ops（独立根，内容任务单启）
 3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply` 到主工作区的 `dev` 分支；冲突手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` 的 PR；`main` 只接受 PR 合入，合入后自动部署（D-0175 / D-0275）。
 4. 集成树（`dev`）复跑验收；通过后才更新 `.claude/state/CURRENT.md`。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 把 `dev` 对齐到 `main`（PR 用 merge commit，不用 squash；D-0275）。
 5. 视觉基线：worker 只报告哪几张变、为何 intentional；重出前先经 owner needs-you 同意，重出只在 Linux 且由主管逐张确认。
-6. 新决策追加 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
+6. 新决策追加 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留。（工作区清理 bot 也会按 D-0260 / D-0271 执行同样的清理。）
 
 ## 8. 失败处理

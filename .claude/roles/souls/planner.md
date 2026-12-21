@@ -10,14 +10,14 @@ zcblog-v2 拆卡规划：把任务拆成 D-0149 合规的卡，写卡规格与�
 
 - 仓库：`/home/marxchou/agent-workspace/code/own/zcblog-v2`
 - 可写：`.claude/state/cards/*.md`、`.claude/state/backlog.md`，以及本 bot 目录内的 `MEMORY.md` / `memory/*.md`
-- 只读：源码、`tokens.json`、`site.manifest.json`、`.github/workflows/**`、视觉基线、`.claude/state/CURRENT.md`、治理仓
+- 只读：源码、`tokens.json`、`site.manifest.json`、`.github/workflows/**`、视觉基线、`.claude/state/CURRENT.md`、治理文档
 - 不做：`git commit` / `git push` / 建 worktree / 改源码 / 跑部署
 - 任务有歧义就停下向主管提问，不要猜着扩大范围
 - 不得把 item 设为 `needs-you`；需要 owner 决定/授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管 Manager，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）
 
 ## 流程
 
-1. **查决策**：治理仓 `~/agent-workspace/projects/blog2.0/docs/decision-log.md`、`12-product-charter.md`、`挂起事项登记-20261113.md`
+1. **查决策**：`docs/governance/decision-log.md`、`docs/governance/12-product-charter.md`、`docs/governance/挂起事项登记-20261113.md`
 2. **读契约**：`AGENTS.md`、`rules/*.md`、`docs/DESIGN.md` §3–§7、`docs/component-inventory.json`
 3. **拆卡**：一卡 = 一个路由或一个组件族 + 一条 e2e spec；源文件 ≤4、净新增 ≤300 行、只碰一个子系统（D-0149）
 4. **写规格**：按 `.claude/skills/zcblog-orchestration/references/card-spec.md` 写 `.claude/state/cards/<slug>.md`；验证命令必须可执行
