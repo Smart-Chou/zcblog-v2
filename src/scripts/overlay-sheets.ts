@@ -164,6 +164,13 @@ function faClose(dialog: HTMLDialogElement): void {
 
 function faOpen(dialog: HTMLDialogElement, opener: HTMLElement): void {
     if (dialog.open) return;
+    if (!dialog.dataset.faBound) {
+        dialog.dataset.faBound = "1";
+        // cancel（Esc）同步触发，close 是排队的任务：状态要在 cancel 这一帧就收口，
+        // 否则会出现「原生 dialog 已不可见、data-overlay 标记还挂着」（e2e 实测到的 race）
+        dialog.addEventListener("cancel", () => faClose(dialog));
+        dialog.addEventListener("close", () => faClose(dialog));
+    }
     faReturn = opener;
     dialog.removeAttribute("hidden");
     if (typeof dialog.showModal === "function") dialog.showModal();
@@ -176,13 +183,13 @@ function faOpen(dialog: HTMLDialogElement, opener: HTMLElement): void {
     // 基座 passive：只管标记 / aria / 焦点归还，Esc 与陷阱仍由原生 dialog 负责
     open(dialog, "friend-apply", { passive: true, returnTo: opener });
     dialog.querySelector<HTMLElement>("[data-fa-close]")?.focus({ preventScroll: true });
-    if (!dialog.dataset.faBound) {
-        dialog.dataset.faBound = "1";
-        // cancel（Esc）同步触发，close 是排队的任务：状态要在 cancel 这一帧就收口，
-        // 否则会出现「原生 dialog 已不可见、data-overlay 标记还挂着」（e2e 实测到的 race）
-        dialog.addEventListener("cancel", () => faClose(dialog));
-        dialog.addEventListener("close", () => faClose(dialog));
-    }
+}
+
+/** 首次点击时由内联委托在 `mountFriendApply()` 后立即打开，补上本次事件已错过的监听 */
+export function openFriendApply(opener: HTMLElement): void {
+    const dialog = document.querySelector<HTMLDialogElement>(FA.dialog);
+    if (!dialog) return;
+    faOpen(dialog, opener);
 }
 
 /** 幂等：首次调用绑事件，之后每次调用只补齐新 DOM 的 aria（swup 换页后再次调用） */

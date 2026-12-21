@@ -17,12 +17,15 @@ const AXE_SOURCE = readFileSync(
     "utf8",
 );
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const SHOTS = path.join(process.cwd(), "docs/_reviews/M7-5a/screens");
+const SHOTS = path.join(process.cwd(), "docs/governance/_reviews/M7-5a/screens");
 const DIALOG = "#shortcut-help";
 const OPEN = '[data-overlay="shortcuts"]';
 const CHUNK = /\/_astro\/(overlay|shortcuts)[\w-]*\.[\w-]+\.js/;
 
-test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }));
+async function shot(page: Page, name: string): Promise<void> {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, name) });
+}
 
 async function watchCls(page: Page): Promise<void> {
     await page.addInitScript(() => {
@@ -101,7 +104,7 @@ test("关闭态：dialog 关闭、0 个 [data-overlay]、不下载 shortcuts/ove
     ).toEqual([]);
     expect(await cls(page), "关闭态 0 布局偏移").toBeLessThan(0.01);
 
-    await page.screenshot({ path: path.join(SHOTS, "shortcuts-closed-1440.png") });
+    await shot(page, "shortcuts-closed-1440.png");
 });
 
 /* ───────────────── 2. `?` 打开 / 结构 / 焦点 / Esc 回焦 ───────────────── */
@@ -129,7 +132,7 @@ test("1440：`?` 打开 dialog（role/aria、焦点入内、0 偏移），Esc �
     // 快捷键条目必须是键帽，而不是纯文本
     expect(await page.locator(`${DIALOG} kbd.ovl__kbd`).count()).toBeGreaterThanOrEqual(5);
     await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(SHOTS, "shortcuts-1440-light.png") });
+    await shot(page, "shortcuts-1440-light.png");
 
     await page.keyboard.press("Escape");
     await expect(page.locator(OPEN)).toHaveCount(0);
@@ -245,7 +248,7 @@ test("390：`?` 打开贴底全宽 sheet，关闭后回到关闭态", async ({ p
     );
     expect(Math.round(box!.y + box!.height), "面板贴底").toBeGreaterThanOrEqual(842);
     await page.waitForTimeout(200);
-    await page.screenshot({ path: path.join(SHOTS, "shortcuts-390-light.png") });
+    await shot(page, "shortcuts-390-light.png");
 
     await page.keyboard.press("Escape");
     await expect(page.locator(OPEN)).toHaveCount(0);
@@ -272,7 +275,7 @@ for (const theme of ["light", "dark"] as const) {
         console.log(`[axe] shortcuts ${theme} ${JSON.stringify(result)}`);
         expect(result.serious, `serious: ${result.violations.join(",")}`).toBe(0);
         expect(result.incomplete, `incomplete: ${result.incompleteIds.join(",")}`).toBe(0);
-        await page.screenshot({ path: path.join(SHOTS, `shortcuts-1440-${theme}.png`) });
+        await shot(page, `shortcuts-1440-${theme}.png`);
     });
 }
 

@@ -4719,3 +4719,24 @@ frame-src 'self'
   - `pnpm test:unit && pnpm lint && pnpm type-check`：exit 0（235 passed / 4 skipped）；`pnpm gates:all` exit 0。
 - **可逆性**：可逆；改前 automation 快照 `/home/marxchou/.cache/zcblog-bot-audit-20261221/automations-before-manager-only-needsyou-20261221.json`；文档与 SOUL 改动可逐文件回滚。
 - **参考**：D-0277、D-0279、`AGENTS.md`、`.claude/roles/souls/*.md`、`.claude/roles/playbook.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、Orca item 145、149。
+
+## D-0281 · H-13 内容级 e2e 追加 5 份隔离构建 spec（19 → 24），内容级 e2e 改用 `--retries=0`（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI / 门禁（`.github/workflows/deploy.yml` 内容级 e2e step）
+- **状态**：已生效并合入 `main`（`a41e7c9`）
+- **决定**（owner 2026-12-21 指示「去掉 `--retries=1` 的 flaky 影响，直接合入 isolated-builders」）：
+  - `deploy.yml` `E2E (content-backed regression)` step 显式列表追加 5 条路径：`e2e/pages-albums.spec.ts`、`e2e/pages-culture.spec.ts`、`e2e/pages-c1-devices-games.spec.ts`、`e2e/pages-c1-projects-skills.spec.ts`、`e2e/pages-timeline.spec.ts`（放 `e2e/pages-404.spec.ts` 之后）；19 → 24 spec（277 → 377 用例），硬断言更新为 `^ +295 passed` / `^ +82 skipped`。
+  - 该 step 播放命令 `--reporter=list --retries=1` 改为 `--reporter=list --retries=0`（覆盖卡规格原「不改 `--retries=1`」约束）：`--retries=1` 会把重试后通过计为 `flaky` 而不是 `passed`，与条数硬断言冲突；改 `--retries=0` 后一次不过直接失败，不再出现 `flaky` 计数。
+  - `series:e2e`（`:71`）与 `spa-singletons`（`:310`）的 `--retries=1` 未动。
+  - 同步 `deploy.yml` 耗时/计数注释（`--retries=0`、24 spec / 377 用例、`295 passed / 82 skipped / 0 flaky / 0 failed`）与 `rules/ci-gates.md`（24 spec / 377 用例、`--retries=0`、`24 个 spec`、`24 spec + spa-singletons 2`）。
+- **背景**：Gate-runner 在 `29a4156` 复跑 D 段 run1 出现 `294 passed / 1 flaky / 82 skipped (8.7m)`，flaky 为预存 `e2e/pages-article.spec.ts:1028`（依赖 `cdn.bootcdn.net`，`page.goto(..., { waitUntil: "load" })` 120s 超时、重试通过），`^ +295 passed` 硬断言不匹配。
+- **验证**：
+  - Builder `3ad8260`（父 `d1532f2`）：`yaml.safe_load(.github/workflows/deploy.yml)` exit 0；`pnpm exec prettier --check .github/workflows/deploy.yml rules/ci-gates.md` exit 0；`git status --porcelain` 空；`git diff --stat d1532f2...HEAD` 2 文件 +21/−11。
+  - 24-spec 实跑（改前 `--retries=1`）两次：run1 7.4 分钟 / 445 秒，run2 7.8 分钟 / 466 秒；两次均 `295 passed / 82 skipped / 0 flaky / 0 failed`。
+  - Reviewer 对 `29a4156` 与 `3ad8260` PASS。改动后未重跑 e2e（按 owner 指示直接合入）。
+  - 合入：cherry-pick `3ad8260` → `dev` `bde3c4f`（diff 逐字节一致），push `origin/dev`；PR #60（dev → main，head `48d71c1`）10 项 checks pass，`gh pr merge 60 --merge` → `main` `a41e7c9`（2026-12-21T04:49Z）；`dev` fast-forward 对齐 `a41e7c9` 并 push，`git rev-list --left-right --count origin/dev...origin/main` = `0 0`。
+  - 集成树（`a41e7c9`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）；`grep -n retries .github/workflows/deploy.yml rules/ci-gates.md` → `:71/:310` 仍 `--retries=1`，`:231/:290` 与 `rules/ci-gates.md:171` 为 `--retries=0`。
+  - GitHub main runs @`a41e7c9` 触发时状态：Deploy `50730805136`、CI `50730805212`、Perf `50730805169`、Deploy matrix `50730805186`、A11y PR smoke `50730805141` 进行中；Demo site `50730805202` success。
+- **可逆性**：可逆。回滚本次 commit（改回 19 spec 与 `--retries=1` / `195 passed` 断言）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/deploy.yml:231-295`、`rules/ci-gates.md:171-179`、`.claude/state/cards/e2e-deploy-wiring-isolated-builders-20261220.md`、PR #60、D-0175、D-0220、D-0246、D-0275、Orca item #152。

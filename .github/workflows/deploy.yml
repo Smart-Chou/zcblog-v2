@@ -228,11 +228,13 @@ jobs:
             # 为什么在 Deploy 之前：坏产物一旦推上 pages.dev 就已经是「已发布」，
             # 靠事后告警补救等于把回归交给用户发现。
             #
-            # 耗时实测（本机 86 篇产物，24 spec / 377 用例，`--retries=0`）：
-            # 2026-12-21 两次实跑：run1 7.4 分钟 / 445 秒，run2 7.8 分钟 / 466 秒；
-            # 两次均为 295 passed / 82 skipped / 0 flaky / 0 failed（已加条数硬断言
+            # 耗时实测（本机 86 篇产物，26 spec / 439 用例，`--retries=0`）：
+            # 2026-12-21 两次实跑：run1 8.4 分钟 / 506 秒，run2 7.8 分钟 / 469 秒；
+            # 两次均为 351 passed / 88 skipped / 0 flaky / 0 failed（已加条数硬断言
             # D-0220 / D-0246）。
-            # 历史（上一批 19 份 / 277 条，2026-12-20 两次实跑）：3.1 分钟 / 184 秒、
+            # 历史（上一批 24 份 / 377 条，2026-12-21 两次实跑）：7.4 分钟 / 445 秒、
+            # 7.8 分钟 / 466 秒；均为 295 通过 / 82 跳过 / 0 flaky / 0 failed。
+            # 历史（19 份 / 277 条，2026-12-20 两次实跑）：3.1 分钟 / 184 秒、
             # 3.2 分钟 / 190 秒；均为 195 passed / 82 skipped / 0 flaky / 0 failed。
             # 历史：2026-12-18 实测 3.6 分钟 / 214 秒（158 passed / 23 skipped / 0 flaky /
             # 0 failed；skipped 为既有证据截图与平台用例）。
@@ -246,7 +248,7 @@ jobs:
               run: pnpm exec playwright install --with-deps chromium
 
             - name: E2E (content-backed regression)
-              # 显式列 spec：`--project=chromium*` 会吸入 1559 个测试（含全部视觉基线，
+              # 显式列 spec：`--project=chromium*` 会吸入 1562 个测试（含全部视觉基线，
               # 那是 ci.yml visual job 的职责，且基线是 linux 专用）。
               # `PW_PREVIEW_PORT` 换端口，避免与任何残留 preview 抢 4321。
               # `pages-music` 的空态真实构建隔离到 test-results/，用 4403 端口起本地静态
@@ -287,14 +289,16 @@ jobs:
                     e2e/pages-c1-devices-games.spec.ts \
                     e2e/pages-c1-projects-skills.spec.ts \
                     e2e/pages-timeline.spec.ts \
+                    e2e/pages-archives.spec.ts \
+                    e2e/pages-tags.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/content-e2e.log"
-                  if ! grep -qE "^ +295 passed" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::内容级 e2e passed 数不是 295"
+                  if ! grep -qE "^ +351 passed" "$RUNNER_TEMP/content-e2e.log"; then
+                    echo "::error::内容级 e2e passed 数不是 351"
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi
-                  if ! grep -qE "^ +82 skipped" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::内容级 e2e skipped 数不是 82"
+                  if ! grep -qE "^ +88 skipped" "$RUNNER_TEMP/content-e2e.log"; then
+                    echo "::error::内容级 e2e skipped 数不是 88"
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi

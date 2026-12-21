@@ -166,7 +166,7 @@ const fields = [
             .forEach((link) => link.setAttribute("aria-haspopup", "dialog"));
     }
 
-    const guarded = window as unknown as { __faLazyBound?: boolean };
+    const guarded = window as unknown as { __faLazyBound?: boolean; __faBound?: boolean };
     if (!guarded.__faLazyBound) {
         guarded.__faLazyBound = true;
         document.addEventListener(
@@ -177,8 +177,13 @@ const fields = [
                 // 弹层内部（关闭键 / 复制键 / 点 backdrop）由模块自己的委托处理，
                 // 这里只认「打开」这一个入口。
                 if (!opener || !document.querySelector("#friend-apply")) return;
+                // 模块已挂载：它自己的冒泡期委托会同步打开，这里不再重复 preventDefault / import
+                if (guarded.__faBound) return;
                 event.preventDefault();
-                void import("~/scripts/overlay-sheets").then((mod) => mod.mountFriendApply());
+                void import("~/scripts/overlay-sheets").then((mod) => {
+                    mod.mountFriendApply();
+                    mod.openFriendApply(opener);
+                });
             },
             true,
         );
