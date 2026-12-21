@@ -4740,3 +4740,24 @@ frame-src 'self'
   - GitHub main runs @`a41e7c9` 触发时状态：Deploy `50730805136`、CI `50730805212`、Perf `50730805169`、Deploy matrix `50730805186`、A11y PR smoke `50730805141` 进行中；Demo site `50730805202` success。
 - **可逆性**：可逆。回滚本次 commit（改回 19 spec 与 `--retries=1` / `195 passed` 断言）；不涉及视觉基线、token、`site.manifest.json`。
 - **参考**：`.github/workflows/deploy.yml:231-295`、`rules/ci-gates.md:171-179`、`.claude/state/cards/e2e-deploy-wiring-isolated-builders-20261220.md`、PR #60、D-0175、D-0220、D-0246、D-0275、Orca item #152。
+
+## D-0282 · H-13 下一批 4 卡合入：FriendApply 首次点击即开、m85a 空态自建、shortcuts 证据迁 `_reviews`、deploy 内容级 e2e 24 → 26 spec（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：UI 行为（`FriendApply` 按需加载）+ e2e 证据目录 + CI 覆盖（`deploy.yml`）
+- **状态**：已生效并合入 `main`（`cdaed85`，PR #61）
+- **决定**（owner 2026-12-21 在 item 140 裁定按 Planner 推荐方案：m85c 产品修、friends/talks 进 `ci.yml` visual、证据默认目录沿用 `docs/governance/_reviews/`、放行派工）：
+  - 卡 1 `e2e-fix-friend-apply-first-click-20261221`（`66f4d4f` → `dev` `88bedef`）：`overlay-sheets.ts` 导出 `openFriendApply(opener)`，`faOpen` 先绑 `cancel`/`close` 再 `showModal()`；`FriendApply.astro` 首次点击 `import()` 后 `mountFriendApply()` + `openFriendApply(opener)`，模块已挂载（`window.__faBound`）时捕获期委托直接返回交给模块自身委托；`e2e/pages-friends-m85c.spec.ts` 证据默认迁 `docs/governance/_reviews/M8-5c/screens`、删过期 config 注释。修掉首次点击只下载 chunk 不开 dialog 的缺陷（此前 2 passed / 10 failed）。
+  - 卡 2 `e2e-m85a-empty-build-20261221`（`7158361` → `c0c9a60`）：`e2e/pages-friends-m85a.spec.ts` 空态构建移入 spec 运行时（`PUBLIC_FRIENDS_STATE=empty`、`CONTENT_ARTICLE_BASE=e2e/fixtures/pages-visual/content/article`、`ARTICLE_REPO_PATH=<不存在>`、`--outDir test-results/m8-5a-empty`，保留 `M85A_EMPTY_DIR` 覆盖），证据默认迁 `docs/governance/_reviews/M8-5a/screens`。
+  - 卡 3 `e2e-shortcuts-evidence-20261221`（`0025c3a` → `fe159df`）：`e2e/shortcuts.spec.ts` 证据目录迁 `docs/governance/_reviews/M7-5a/screens`，删 `test.beforeAll` 无条件 `mkdirSync`，改为 `shot()` 写截图前 `mkdirSync`；4 个输出文件名与断言未改。
+  - 卡 4 `e2e-deploy-wiring-archives-tags-20261221`（`1b6de5f` → `6dbc163`）：`deploy.yml` `E2E (content-backed regression)` 追加 `e2e/pages-archives.spec.ts`、`e2e/pages-tags.spec.ts`（24 → 26 spec / 377 → 439 用例）；硬断言 `^ +351 passed` / `^ +88 skipped`；注释同步（`--retries=0`、26 spec / 439 用例、`--project=chromium*` 测试数 1559 → 1562）；`rules/ci-gates.md:171/:173/:179` 同步；`series:e2e` :71 与 `spa-singletons` :314 的 `--retries=1` 未动。
+- **验证**：
+  - 卡 1：Reviewer PASS（1 条低 nit：`FriendApply.astro:180` 注释写「冒泡期」实为捕获期，行为安全，待后续顺带订正）；Gate-runner PASS（m85c 12 passed 10.1s、`--repeat-each=3` 36 passed、相邻 overlays+share 27 passed / 8 skipped、lint/type-check 0）。
+  - 卡 2：Reviewer PASS；Gate-runner PASS（真实构建 14 passed 17.5s、fixture 14 passed 25.3s、空态每次自建、lint/type-check 0）。
+  - 卡 3：Reviewer PASS；Gate-runner PASS（真实 11 passed 9.5s、fixture 11 passed 9.6s、tracked `docs/_reviews` 未写）。
+  - 卡 4：Reviewer PASS（1 条低：卡面验收命令 `tail -1` 对比耗时括号必 exit 1，Builder 以 `tail -2` 核实计数一致）；Gate-runner PASS（26-spec 两次均 `351 passed / 88 skipped / 0 flaky / 0 failed`，11.0m / 7.4m；archives 37 passed / 6 skipped 48.4s、tags 19 passed 10.7s；`DIST_UNCHANGED`；lint/type-check 0；yaml ok）。
+  - 合入：4 commit cherry-pick 到 `dev`（`88bedef`/`c0c9a60`/`fe159df`/`6dbc163`，与原 commit `git show --format=` 逐字节一致），push `origin/dev`；PR #61（dev → main，head `6dbc163`，含 `ae65494` D-0281）10 项 checks pass + deploy preview skipped，`gh pr merge 61 --merge` → `main` `cdaed85`（2026-12-21T06:08Z）；`dev` fast-forward 对齐 `cdaed85` 并 push（`rev-list --left-right --count origin/dev...origin/main` = `0 0`）。
+  - 集成树（`cdaed85`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
+  - GitHub main runs @`cdaed85` 触发时状态：CI `50740551319`、Deploy `50740551281`、Perf `50740551349`、Deploy matrix `50740551257`、A11y PR smoke `50740551266`、Demo site `50740551413` 进行中。
+- **可逆性**：可逆。逐个 revert 四个 commit（`88bedef`/`c0c9a60`/`fe159df`/`6dbc163`）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/deploy.yml:231-305`、`rules/ci-gates.md:171-179`、`src/components/UI/FriendApply.astro`、`src/scripts/overlay-sheets.ts`、`e2e/pages-friends-m85a.spec.ts`、`e2e/pages-friends-m85c.spec.ts`、`e2e/shortcuts.spec.ts`、`.claude/state/cards/h13-next-batch-plan-20261221.md`、PR #61、D-0175、D-0220、D-0246、D-0281、Orca items #140 #154–#157。

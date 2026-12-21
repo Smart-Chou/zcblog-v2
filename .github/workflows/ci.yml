@@ -474,6 +474,28 @@ jobs:
                     exit 1
                   fi
 
+            # H-13 接线卡 5/6：友链 m85a/m85c + shortcuts 3 个 e2e spec 共 37 条
+            # （pages-friends-m85a 14、pages-friends-m85c 12、shortcuts 11），fixture 构建即可全绿。
+            # 复用同一 fixture 构建 + preview，看条数不看退出码。
+            - name: Friends e2e · m85a/m85c + shortcuts · 37 (37 passed)
+              shell: bash
+              run: |
+                  set -o pipefail
+                  pnpm exec playwright test \
+                    e2e/pages-friends-m85a.spec.ts e2e/pages-friends-m85c.spec.ts \
+                    e2e/shortcuts.spec.ts \
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-m85-e2e.log"
+                  if ! grep -qE "^ +37 passed" "$RUNNER_TEMP/friends-m85-e2e.log"; then
+                    echo "::error::友链 m85 + shortcuts e2e 用例数不是 37 passed"
+                    tail -40 "$RUNNER_TEMP/friends-m85-e2e.log"
+                    exit 1
+                  fi
+                  if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/friends-m85-e2e.log"; then
+                    echo "::error::友链 m85 + shortcuts e2e 存在 failed 用例"
+                    tail -40 "$RUNNER_TEMP/friends-m85-e2e.log"
+                    exit 1
+                  fi
+
     # ---- S4 门禁：构建断言 + 内容检查 + 性能预算 ----
     # 和 deploy.yml 的 Build 段保持同一套 env；这里**不部署**，只验门槛。
     gates:
