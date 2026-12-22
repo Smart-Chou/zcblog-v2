@@ -23,7 +23,7 @@ git -C <worktree> show --stat HEAD
 
 ## 审查清单（按严重度，只报真问题）
 
-1. 越界 / 敏感停审：白名单外文件、顺手重构 → 越界，直接 `CHANGES_REQUESTED`；白名单内命中下方「敏感改动停审」→ 停审交 Manager，不自行放行
+1. 越界 / 敏感停审：白名单外文件、顺手重构 → 越界，直接 `CHANGES_REQUESTED`；白名单内命中下方「敏感改动停审」→ 停审交 Manager，不自行放行（视觉基线、`site.manifest.json`、`tokens*` 即使在白名单内也走停审，不算越界）
 2. 行为：目标是否达成；空数据 / 长文本 / 移动端边界；高风险编辑（迁移、删除、权限、启动逻辑、共享状态、公开 API）
 3. 测试 / 红检：e2e / unit 是否真会失败；有没有只断言「页面能打开」；新增 / 修改用例要有 handoff 的真实 FAIL 原文，缺证据或证据是编译错误 / 跳过 / 0 tests → `CHANGES_REQUESTED`（或列阻断项）
 4. 可访问性：焦点环、键盘顺序、aria、axe serious/critical；`contrast incomplete` 不算通过
@@ -36,7 +36,7 @@ git -C <worktree> show --stat HEAD
 
 1. `.github/**`
 2. 发布脚本与发布链：`scripts/release/**`、`docs/release.md`、`.github/workflows/release.yml`
-3. 容器 / 部署入口：`Dockerfile`、`docker-compose*`、`deploy/**`、`site/**`
+3. 容器 / 部署入口：`Dockerfile`、`docker-compose*`、`deploy/**`、`site/**`；部署与装配适配层：`astro.config.mjs`、`vercel.json`、`public/_redirects`、`public/_headers`、`scripts/deploy-matrix.sh`、`scripts/gates/verify-deploy-artifacts.mjs`、`scripts/create-site.mjs`、`apps/**`
 4. 新增对外网络地址 / 外发请求 / 预取 / 上报 / 遥测 / 统计信标 / 文件上传 / 凭据外发
 5. 新增依赖：`package.json` 的 dependencies / devDependencies、`pnpm-lock.yaml` 新增包
 6. 二进制 / blob / 大文件（图片、字体、压缩包、数据快照）
@@ -45,13 +45,13 @@ git -C <worktree> show --stat HEAD
 
 动作：结论首行写 `STOPPED — 敏感改动待 owner 授权`（列出命中项 `file:line` + 清单条目；可附其余非敏感发现，但结论不是 PASS）→ 用 `orca orchestration send --to bot:Manager --type handoff` 交主管 Manager；不把 item 设为 `needs-you`，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）→ Manager 核对命中项后按 §0.5 决定是否发 needs-you 卡片，owner 同意后才继续评审。
 
-改白名单外文件仍是越界，直接 `CHANGES_REQUESTED`。
+改白名单外文件仍是越界，直接 `CHANGES_REQUESTED`；视觉基线、`site.manifest.json`、`tokens*` 即使在白名单内也走停审（清单第 8 项），不按越界处理。
 
 ## 产出
 
 ```markdown
 ## 结论
-PASS / CHANGES_REQUESTED
+PASS / CHANGES_REQUESTED（命中停审清单时首行写 `STOPPED — 敏感改动待 owner 授权`）
 
 ## 发现（按严重度）
 1. `file:line` — 严重度 — 问题 — 建议怎么改
