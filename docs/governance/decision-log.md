@@ -4931,3 +4931,26 @@ frame-src 'self'
   - 合入：cherry-pick `bf3105d` → `dev` `143f87d`（`EQ_PATCH`），push `origin/dev`；PR #68（dev → main，head `143f87d`）合入 `main` `785141593c15f7fc2c2402e4e2a5800e1d777459`；`dev` fast-forward 对齐 `main` 并 push。
 - **可逆性**：可逆。revert `143f87d`（撤 `card-spec.md` 红检块与完成定义 / 交付格式改动、`handoff.md` `## 红检证据` 小节、两处 reviewer 第 3 条恢复原文）；不涉及视觉基线、token、`site.manifest.json`、workflow。
 - **参考**：`.claude/skills/zcblog-orchestration/references/card-spec.md:52-76/:79/:86`、`.claude/skills/zcblog-orchestration/references/handoff.md:25-33`、`.claude/roles/specs/reviewer.md:31`、`.claude/roles/souls/reviewer.md:28`、`.claude/state/cards/gov-red-check-evidence-20261221.md`、PR #68、D-0113、D-0172、D-0261、D-0275、Orca item #179。
+
+## D-0294 · 新增「每日清理：任务状态归档」automation，清理脚本归档到 `.claude/roles/bin/`（2026-12-22）
+
+- **日期**：2026-12-22
+- **门**：治理（Orca automation + 任务状态清理脚本与测试）
+- **状态**：已实施（本地 `dev` 提交，未 push）
+- **背景**：`.claude/state/CURRENT.md`（52,129 字符 / 77 行）与 `.claude/state/backlog.md`（79,329 字符 / 481 行）在会话启动时被读取，旧任务记录随会话累积导致上下文膨胀。owner 2026-12-22 要求增加每日自动清理 task 的任务，并把脚本迁入 `.claude/roles/bin/`、补测试与登记。
+- **决定**：
+  - **automation**：`4bbbfa8e-9a2c-47a9-b201-7fbb6a62cb3f`，名称「每日清理：任务状态归档」，bot `Manager`（`89986e83-973e-41fb-a58d-2d9e96759b6b`、provider `claude`），`rrule=10 0 * * *`（Asia/Shanghai，每日 00:10），`runsIn=new`、`resultsTo=chat`、`enabled=true`；prompt 存档在 gitignored `.claude/state/_automation-daily-cleanup-20261222.txt`，不入库。prompt 不跑 `reconcile-tasks.py --json`（约 85KB 输出会撑大上下文），不执行 `dismiss-stale-suggestions.mjs --apply`（Manager auto mode 以 External System Writes 拦截），只读报告 stale 建议数。
+  - **脚本**：`.claude/roles/bin/cleanup-task-state.py`（原在 gitignored `.claude/state/bin/`，本次迁入 tracked 目录；默认 `--state-dir` 由 `Path(__file__).resolve().parents[1]` 改为 `parents[2] / "state"`，其余行为不变）。`CURRENT.md` 保留前 2 条、含「当前卡：」的条目和日期在 `--current-keep-days`（默认 0）内的条目，重建首行 `# CURRENT` 与 `- 更新：…` 头（指向 `CURRENT-archive.md`）；`backlog.md` 保留队列/约定等前言、最近 `--backlog-keep-days`（默认 1）天的 `# 计划：` 段与无日期段；被清出内容原样追加到 `.claude/state/archive/CURRENT-archive.md` 与 `backlog-archive.md`，不删除原文；`CURRENT.md` 超过 40 行时从尾部继续回退到归档；默认 dry-run，`--apply` 才写文件。
+  - **测试**：新增 `.claude/roles/bin/tests/test_cleanup_task_state.py`（19 用例），覆盖 `- 更新：` 不算任务条目、块内更新行丢弃、保留规则（前 2 条 / 当前卡 / 日期窗口）、40 行上限回退、归档头与指针、幂等、CLI dry-run 不写、`--apply` 追加归档不丢内容、backlog 可选、缺 `CURRENT.md` 报错、默认 state 目录按脚本位置解析。
+  - **automation prompt 同步**：两条命令路径改为 `.claude/roles/bin/cleanup-task-state.py`，周期 / bot / `runsIn` / `resultsTo` 未改。
+- **验证**：
+  - `python3 -m unittest discover -s .claude/roles/bin/tests -p 'test_cleanup_task_state.py'` → `Ran 19 tests` OK。
+  - `python3 -m unittest discover -s .claude/roles/bin/tests -p 'test_*.py'` → `Ran 102 tests in 12.575s` OK。
+  - `python3 .claude/roles/bin/cleanup-task-state.py --now 2026-12-22T12:00:00`（真实 state，dry-run）→ `CURRENT.md: 2226 -> 2226 chars, 7 -> 7 lines, kept=2 archived=0`、`backlog.md: 579 -> 579 chars, 22 -> 22 lines, kept_sections=0 archived=0`。
+  - `orca automations show 4bbbfa8e-9a2c-47a9-b201-7fbb6a62cb3f` → 两处命令为 `.claude/roles/bin/cleanup-task-state.py`，`rrule: 10 0 * * *`、`enabled: true`、`nextRunAt: 2026-12-22T16:10:00.000Z` 未变。
+  - 首次清理（automation run 1）：`CURRENT.md` 52,129 字符 / 77 行 → 2,980 字节 / 7 行；`backlog.md` 79,329 字符 / 481 行 → 1,012 字节 / 22 行；归档 `CURRENT-archive.md` 66,825 字节、`backlog-archive.md` 108,301 字节；第二次运行幂等（无新增归档）。
+  - `./node_modules/.bin/prettier --check .` → `All matched files use Prettier code style!`（exit 0）；`./node_modules/.bin/tsc --noEmit` exit 0。
+  - `node scripts/gates/verify-overlay.mjs`（沙箱内 `git ls-files` 被拒 EPERM，沙箱外复跑）→ `RESULT PASS classified=1944 unclassified=0`；两个新文件用 `classifyWith` 判为 `X`。
+  - `verify-surface-tokens` X3 因既有未提交改动 `theme-template/src/config/ui.ts`（非本次改动）FAIL，其余 8/9 PASS；本次未改该文件。
+- **可逆性**：可逆。`git rm` 两个新文件并还原 decision-log；`orca automations edit 4bbbfa8e-… --prompt <旧 prompt>` 或 `orca automations remove 4bbbfa8e-…`；`.claude/state/archive/*` 可把归档内容并回 `CURRENT.md` / `backlog.md`；不涉及视觉基线、token、`site.manifest.json`、workflow。
+- **参考**：`.claude/roles/bin/cleanup-task-state.py`、`.claude/roles/bin/tests/test_cleanup_task_state.py`、`.claude/state/_automation-daily-cleanup-20261222.txt`、`.claude/state/archive/CURRENT-archive.md`、`.claude/state/archive/backlog-archive.md`、Orca automation `4bbbfa8e-9a2c-47a9-b201-7fbb6a62cb3f`、D-0275、D-0290。
