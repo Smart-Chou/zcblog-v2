@@ -4913,3 +4913,21 @@ frame-src 'self'
   - 合入：cherry-pick `c85701c` → `dev` `96582cd`（`EQ_PATCH`），push `origin/dev`；与每日复盘登记卡（`e65aaba`，D-0290）同一 PR #67（dev → main，head `96582cd`）合入 `main` `5b70f0546bbe235e5f0916146b9324c287b20f88`；`dev` fast-forward 对齐 `main` 并 push。
 - **可逆性**：可逆。revert `96582cd`（撤 4 文件停审清单改动，恢复审查清单第 1 条与各处补句）；不涉及视觉基线、token、`site.manifest.json`、workflow。
 - **参考**：`.claude/roles/specs/reviewer.md:29/:36-55`、`.claude/roles/souls/reviewer.md:26/:33`、`.claude/roles/playbook.md:62/:141`、`.claude/skills/zcblog-orchestration/SKILL.md:96/:100`、`.claude/state/cards/gov-sensitive-change-stop-review-20261221.md`、PR #67、D-0261、D-0275、D-0280、Orca items #167 #176。
+
+## D-0292 · 新增/修改用例必须提交红检证据：卡规格模板、handoff 模板与 reviewer 审查清单同步（2026-12-22）
+
+- **日期**：2026-12-22
+- **门**：治理（卡规格模板 `card-spec.md`、handoff 模板 `handoff.md`、reviewer 审查清单）
+- **状态**：已生效并合入 `main`（`785141593c15f7fc2c2402e4e2a5800e1d777459`，PR #68）
+- **决定**（owner 2026-12-22 在 item 179 同意合入）：
+  - 卡 3 `gov-red-check-evidence-20261221`（Builder `bf3105d` → `dev` `143f87d`）：新增/修改 e2e / unit 用例时必须给出红检证据——先让新用例在实现上通过，再把本卡实现改动临时还原到旧代码（只还原实现文件、保留测试改动，可 `git stash push -- <实现文件...>`），只跑目标新用例，必须看到真实断言 FAIL（exit ≠ 0 + 断言原文）；最后恢复实现并确认 `git status --short` 只剩白名单改动，不提交还原态。不算红检通过：编译 / 类型错误、导入失败、skip、0 tests、超时、环境 / 端口错误。纯文档卡 / 无新增用例的卡写「不适用：无新增用例」。
+  - `.claude/skills/zcblog-orchestration/references/card-spec.md:52` 验收命令模板后新增 `## 红检（新增/修改用例时必做）`（适用范围、四步、可复制命令块 `git stash push -- <实现文件...>` / `git stash pop`，占位符 `<实现文件>` / `<spec>` / `<用例名>`，注明只还原实现不还原测试；不算通过情形；五字段证据：命令原样、还原的实现文件、exit code、首次 FAIL 原文 ≤10 行不截断关键断言行、恢复后复跑 exit code）；`:79` 完成定义第 4 条改写为要求真实断言 FAIL；`:86` 交付格式补 handoff 必含「红检证据」。
+  - `.claude/skills/zcblog-orchestration/references/handoff.md:25` 验收证据后新增 `## 红检证据`（字段同上；无新增用例写「不适用：无新增用例」，不得省略；`:33` 不算通过情形）。
+  - `.claude/roles/specs/reviewer.md:31` 与 `.claude/roles/souls/reviewer.md:28` 审查清单第 3 条改为「测试 / 红检」：缺红检证据或证据是编译错误 / 跳过 / 0 tests → `CHANGES_REQUESTED`（或列阻断项）。4 文件 +36/−4，净新增 32；未重写审查清单第 1 条与卡 2 的「敏感改动停审清单」，未改「worker 不得设 needs-you」等其它条目，未写新 D-xxxx（本记录由主管另记）。
+- **验证**：
+  - Builder（`bf3105d`，worktree `gov-red-check-evidence-20261221`）：`git diff --stat origin/main...HEAD` 4 文件 +36/−4；`grep -c '红检'` = 5/2/1/1；`grep -c '真实.*FAIL\|真实 FAIL'` = 5/1/1；`soul-sync.py --apply` 0（`applied=1`，同步 `~/.orca/bots/reviewer/SOUL.md`）、`--check` 0；`pnpm run test:roles` 83 tests OK；`pnpm lint` 0；`pnpm gates:all` 0（`RESULT PASS files=518 violations=0`）；`pnpm type-check` 0；worktree clean。
+  - Reviewer PASS（0 findings）：红检定义四份文档口径一致、块位与字段齐全、未改第 1 条与停审清单、未写新 D-xxxx；`grep -c` 5/2/1/1 与 5/1/1；`soul-sync --check` 0（`drifted=0`）、`diff -q reviewer SOUL` 0；`test:roles` 83 OK；`lint` / `type-check` / `gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 4 文件 +36/−4；`grep -c '红检'` 5/2/1/1、`真实 FAIL` 5/1/1；`soul-sync --apply` 0（`applied=0` 已同步）、`--check` 0；`test:roles` 83 tests OK；`lint` 0；`gates:all` 0（18/18、10/10、14/14 PASS；`RESULT PASS files=518 violations=0`；overlay `classified=1944 unclassified=0`；I7b 4 条预存过期快照提示与本卡无关）；`type-check` 0；跑后 clean。
+  - 合入：cherry-pick `bf3105d` → `dev` `143f87d`（`EQ_PATCH`），push `origin/dev`；PR #68（dev → main，head `143f87d`）合入 `main` `785141593c15f7fc2c2402e4e2a5800e1d777459`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `143f87d`（撤 `card-spec.md` 红检块与完成定义 / 交付格式改动、`handoff.md` `## 红检证据` 小节、两处 reviewer 第 3 条恢复原文）；不涉及视觉基线、token、`site.manifest.json`、workflow。
+- **参考**：`.claude/skills/zcblog-orchestration/references/card-spec.md:52-76/:79/:86`、`.claude/skills/zcblog-orchestration/references/handoff.md:25-33`、`.claude/roles/specs/reviewer.md:31`、`.claude/roles/souls/reviewer.md:28`、`.claude/state/cards/gov-red-check-evidence-20261221.md`、PR #68、D-0113、D-0172、D-0261、D-0275、Orca item #179。
