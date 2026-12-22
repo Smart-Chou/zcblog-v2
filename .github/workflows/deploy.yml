@@ -241,7 +241,7 @@ jobs:
             # 历史：2026-12-07（143 条）实测 120 passed / 23 skipped，零失败；CI run
             # 47630028278（139 条，116 passed / 23 skipped）也是 2.2 分钟。
             #
-            # 2026-12-06 补 lazy-load-n7（4 用例；本机 86 篇产物单跑 29.1 秒）：目录高亮
+            # 2026-12-06 补 lazy-load-toc（4 用例；本机 86 篇产物单跑 29.1 秒）：目录高亮
             # 懒加载与分享按钮可用性此前不在任何 workflow，退化只能靠人工发现。它也读
             # dist/article/…/index.html 做静态 JS 图棘轮，只能挂在有完整内容仓的这里。
             - name: Install Playwright Chromium
@@ -252,7 +252,7 @@ jobs:
               # 那是 ci.yml visual job 的职责，且基线是 linux 专用）。
               # `PW_PREVIEW_PORT` 换端口，避免与任何残留 preview 抢 4321。
               # `pages-music` 的空态真实构建隔离到 test-results/，用 4403 端口起本地静态
-              # 服务（`M28B_EMPTY_PORT`），不覆盖部署用 dist/（D-0175）。
+              # 服务（`MUSIC_EMPTY_PORT`），不覆盖部署用 dist/（D-0175）。
               # 新 5 份在测试内用 `--outDir test-results/...` 做条件/空态构建（静态服务
               # 端口 4426/4427/4429/4430/4431），不覆盖部署用 dist/（D-0175）；
               # `pages-culture` 与 `pages-timeline` 仍读常规构建的 dist/。
@@ -276,7 +276,7 @@ jobs:
                     e2e/quote-selection.spec.ts \
                     e2e/annotations-article.spec.ts \
                     e2e/annotations-hud.spec.ts \
-                    e2e/lazy-load-n7.spec.ts \
+                    e2e/lazy-load-toc.spec.ts \
                     e2e/back-to-top.spec.ts \
                     e2e/pages-music.spec.ts \
                     e2e/pages-bangumi.spec.ts \
@@ -286,8 +286,8 @@ jobs:
                     e2e/pages-404.spec.ts \
                     e2e/pages-albums.spec.ts \
                     e2e/pages-culture.spec.ts \
-                    e2e/pages-c1-devices-games.spec.ts \
-                    e2e/pages-c1-projects-skills.spec.ts \
+                    e2e/pages-devices-games.spec.ts \
+                    e2e/pages-projects-skills.spec.ts \
                     e2e/pages-timeline.spec.ts \
                     e2e/pages-archives.spec.ts \
                     e2e/pages-tags.spec.ts \

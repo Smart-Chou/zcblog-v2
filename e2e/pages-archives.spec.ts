@@ -43,7 +43,7 @@ const HEATMAP_BASELINE = { children: 3, nodes: 420, htmlBytes: 34_000 };
 
 const EVIDENCE_DIR =
     process.env.ARCHIVES_EVIDENCE_DIR ??
-    path.resolve(process.cwd(), "docs/governance/_reviews/M2-4-archives");
+    path.resolve(process.cwd(), "docs/governance/_reviews/archives");
 
 const PAGES = [
     { key: "archives", url: "/archives/", en: "/en/archives/", shell: ".archives" },

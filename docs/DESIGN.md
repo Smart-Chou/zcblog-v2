@@ -6,7 +6,7 @@
 > **下游消费方**：`tokens.json`（M1-2）、12 个核心组件（M1-3）、组件文档与视觉基线（M1-4）、门禁（M1-5）
 > **取代关系**：本文取代 `zcblog-v2/.claude/DESIGN.md`（v1 皮肤存档，冻结不再更新）。**冲突时以本文为准。**
 > **v1.2 已合并（2026-11-12）**：站级悬浮播放器 `SitePlayer` 的过程稿（`docs/governance/26-m8-4-player-spec.md`）并入 **§5.7**，新开「organism 组件规格」一族——有生命周期 / 跨页单例 / 第三方网络依赖的组件不能套 §5.6 的「JS 0 字节 + props 画完」判据。同时把 `--z-overlay` 的语义扩写（§3.11）、归层表加第 16 行（§4.5）、登记三条实现例外（§6.2 X6）、给 JS 预算开一条带数字的例外（§7）。**§3 的 token 值与键集合一个字节没动**，所以 `tokens.json` 同步升 1.2.0 只是同版本号要求，不是色值/度量变更；视觉基线不重出。
-> **v1.1 已合并（2026-11-02）**：PO 给了 Google Stitch 的初步 UI（见 `docs/governance/17-stitch-baseline.md`）作为 M1 视觉基线，`tokens.json` 已按它落地（`t_f44ee43d`），本文 §3.3–§3.12 已按同一份 JSON 重写（本卡）——**文档与 JSON 现在是一套值**，不再有「以谁为准」的兜底。差异、推导与原值见 §3.14（历史记录）。
+> **v1.1 已合并（2026-11-02）**：PO 给了 Google Stitch 的初步 UI（见 `docs/governance/17-stitch-baseline.md`）作为 M1 视觉基线，`tokens.json` 已按它落地，本文 §3.3–§3.12 已按同一份 JSON 重写（本卡）——**文档与 JSON 现在是一套值**，不再有「以谁为准」的兜底。差异、推导与原值见 §3.14（历史记录）。
 > **CSS 架构（D-0100，2026-11-02）**：Tailwind 已移除；组件用 Astro scoped styles / `src/styles/` 原生 CSS；token 走 `tokens.json → tokens.css`；不写 utility class、`@apply`、`@theme`。
 > **性质**：这是**契约**，不是灵感板。写进来的东西要能被机器检查，或者能被第三方判断对错。
 
@@ -46,7 +46,7 @@
 | 长文（1500–10000 字，中英混排） | 让阅读连续：行高 1.8（`--leading-relaxed`）、正文 68ch 上限、目录不抢戏 | 用装饰打断段落；用大色块切碎正文 |
 | 代码块 / 表格 / 公式 | 让「块」与「文」区分明显：凹陷表面 + 等宽字体 | 给代码块加彩色左边条（§6 禁止项） |
 | 列表与归档（每页 9–12 张卡） | 一眼分清标题、摘要、元信息三级 | 卡片套卡片；每张卡都加阴影 |
-| C 层展示页（项目/设备/相册/追番） | 允许更强的视觉表达，但仍在同一套 token 内 | 另起一套配色；引入第二个饱和色 |
+| 展示页（项目/设备/相册/追番） | 允许更强的视觉表达，但仍在同一套 token 内 | 另起一套配色；引入第二个饱和色 |
 | 10 locale（zh-CN/zh-TW/en/ja/ko/fr/de/es/pt-BR/ru） | 排版对 CJK 与拉丁都成立；字族角色固定 | 为某种语言单独写一套字号/行高 |
 
 ### 1.3 明确拒绝什么
@@ -524,7 +524,7 @@ emphasis  ∈ strong | subtle | hover | focus | disabled | solid | fg | bg | bor
 | `--space-14` | 56px | 内容盒内边距（= 旧 `--space`） |
 | `--space-16` | 64px | 章节间距 |
 | `--space-20` | 80px | 页面上下留白 |
-| `--space-24` | 96px | 极端留白（C 层展示页） |
+| `--space-24` | 96px | 极端留白（展示页） |
 
 迁移：旧 `--space-2xs/xs/sm/md/lg/xl/2xl/3xl`（4/8/12/16/24/32/48/64）→ `space-1/2/3/4/6/8/12/16`；旧 `--space`(56px) → `space-14`。
 
@@ -922,7 +922,7 @@ page ──▶ organism ──▶ molecule ──▶ atom ──▶ token
 | `Layout/` | 11 | organism | `Header`/`Nav`/`Footer`/`BackToTop`/`ToggleTheme`/`LanguageSwitcher`；`SectionPage` 更像 page 模板 |
 | `Pages/` | 12 | **page 级 organism（待消解）** | 组件名＝路由名（`HomeContent`/`BlogContent`/`TagsIndexContent`…）是分层味道：它们应该变成 `src/pages/` 的模板。M2 处理 |
 | `Index/` | 7 | organism | 首页分区（`HeroMasthead`/`Posts`/`Popular`/`Photos`…） |
-| `Bangumi/` `Douban/` `Gallery/` | 5+1+2 | organism（数据绑定） | 属 C 层展示页，留主题（`13` §3） |
+| `Bangumi/` `Douban/` `Gallery/` | 5+1+2 | organism（数据绑定） | 属展示页，留主题（`13` §3） |
 | `BaseHead/` | 14 | infra | 非视觉，不参与 design token 消费 |
 | `Icons/` | 1 | atom | `DynamicIcon`，纯 SVG |
 
@@ -1097,7 +1097,7 @@ page ──▶ organism ──▶ molecule ──▶ atom ──▶ token
 
 > **层级**：11 个 atom + 4 个 molecule（Breadcrumb、Pagination、PageHero、DataState，依据 §4.5 的四问）。卡名仍叫「12 个核心 atom」，**归层以本节每条的「层级」字段为准**——否则评审时「atom 里 import atom/molecule」会被判 D1 违规。
 > **本节只写契约**：没有 `.astro` 片段、没有 CSS 规则、没有一个色值。凡在本节看到 hex/rgb 或 token 白名单以外的尺寸，按 §6.1 N1/N3 判违规。
-> **取值一律查 `tokens.json`**：§3.5–§3.12 的值表正在 `t_15455edf` 同步到 Stitch 基线（§3.14.5），文档与 JSON 暂时并存两套值。**本节只写 token 名、不重复数值**，就是为了不制造第三套值。实现时 `--space-8` 是多少，查 JSON，不要查 §3.6 的旧表。
+> **取值一律查 `tokens.json`**：§3.5–§3.12 的值表正在同步到 Stitch 基线（§3.14.5），文档与 JSON 暂时并存两套值。**本节只写 token 名、不重复数值**，就是为了不制造第三套值。实现时 `--space-8` 是多少，查 JSON，不要查 §3.6 的旧表。
 > **验收**：字段齐全性与机器门禁见 §5.6.16；对比度证据见 §5.6.16-B（`probe-atoms.py` 可复跑）。
 
 #### 5.6.0 八条全局约定（每条组件都适用，后文不再重复）
@@ -2325,7 +2325,7 @@ h1 **禁止** `clamp()` / `vw`（D-0149）：只允许上面两档字号的裸�
 
 1. **`disabled` 属 1.4.3 豁免**：禁用态不承载信息，2.33 / 2.29 不是缺陷；但**禁用态不许是唯一表达**（该做的事要么说清为什么不能做，要么别禁用）。
 2. **状态描边（45% 混色）不承担 3:1**：Alert 不是控件，tone 由图标 + 文案表达（N5）。把它写成「必须 3:1」会逼着给四个 tone 各加一个更深的描边键——那是为一个不需要的门槛增加闭集。
-3. **`§3.14.4` 有一格要订正**：`fg-muted / bg-surface` light 记 **4.76**，本节同脚本复跑为 **4.87**（dark 4.71 一致）。4.76 与任何相邻色对都对不上（对 `bg-canvas` 是 4.64、对 `bg-raised` 同为 4.87），判定为笔误。两值都过 4.5，**不影响任何设计结论**；`t_15455edf` 重写 §3.4.7 时按复跑值订正。
+3. **`§3.14.4` 有一格要订正**：`fg-muted / bg-surface` light 记 **4.76**，本节同脚本复跑为 **4.87**（dark 4.71 一致）。4.76 与任何相邻色对都对不上（对 `bg-canvas` 是 4.64、对 `bg-raised` 同为 4.87），判定为笔误。两值都过 4.5，**不影响任何设计结论**；重写 §3.4.7 时按复跑值订正。
 
 **C · 机器门禁（可直接跑；P5/P7/P9/P10 由 `verify-atoms.py` 判定）**
 
@@ -2520,7 +2520,7 @@ LIVE 徽标字号用 `calc(var(--text-xs) * 0.85)`：4 字全大写 mono 标记�
 |---|---|---|---|---|---|
 | X1 | 导航壳 `46px`、导航项 `10px` 圆角 | `src/styles/components.css` / `Nav` | Header 不在 M1 范围；改了会动全站视觉基线 | blog-fe | M2 Header 重构 |
 | X2 | `z-index: 9999`（热力图 tooltip）、`10000`（skip-link） | `heatmap.css` / `base.css` | 需先判定 tooltip 与 toast/modal 的叠层关系 | blog-design | M1 末（§10 未决 5） |
-| X3 | viz 6 色在深色下共用浅色值 | Bangumi | 分类色不是状态色；图表另有对比度要求 | blog-design | M2（C 层展示页） |
+| X3 | viz 6 色在深色下共用浅色值 | Bangumi | 分类色不是状态色；图表另有对比度要求 | blog-design | M2（展示页） |
 | X4 | `Expressive Code` 的 `!important` 变量覆盖 | `global.css`（D-0057） | 第三方在 `.expressive-code` 上声明同名变量，只能提特异性 | blog-fe | 跟随 EC 升级 |
 | X5 | `Footer.astro` 的一次性断点 `480px` / `360px` | `src/components/Layout/Footer.astro:306,336` | 页脚网格在 360 附近确实需要更早收窄；M2 折进 `--bp-xs`(450) | blog-fe | M2 Header/Footer 重构 |
 | X6 | **新组件的 JS 预算例外**（门控 ≤0.5KB gz + chunk ≤4KB gz）、**LIVE 徽标字号** `calc(var(--text-xs) * 0.85)`、**≤640 底部导航抬高** `60px` | `src/components/UI/organism/SitePlayer.astro` | 播放器必须按需加载（未播放访客 0 请求）；徽标按比例缩不新开字号档；`60px` 是 BottomTabs（M8-6-6）尚未入 token 闭集的既有值。三项都登记在 §5.7.1 | blog-fe | BottomTabs 高度入 token 时一并收敛 |
@@ -2566,7 +2566,7 @@ LIVE 徽标字号用 `calc(var(--text-xs) * 0.85)`：4 字全大写 mono 标记�
 | **minor**（1.x.0） | **新增** token / role / 状态 / 组件规格，向后兼容 | 新增 `--color-status-info-*`；新增 `--radius-2xl` | 全套证据（§8.4） |
 | **major**（x.0.0） | **重命名或删除** token、改命名语法、改层级规则、改状态词汇 | `--color-fg-*` 改名；atom/molecule 定义变化 | 必须附**迁移映射表**（如 §3.13）+ 全站回归 |
 
-**1.0.0 → 1.1.0 的判定（`t_f44ee43d` 落 `tokens.json` + 本卡重写 §3）**
+**1.0.0 → 1.1.0 的判定（落 `tokens.json` + 本卡重写 §3）**
 
 先看「按字面像什么」：palette 从「现站 19 个中性 + 朱红」换成 Stitch 基线（`neutral` 裂成 `paper`/`ink` 两条色相、7 个值为过 WCAG 推导、step 粒度 25→50、palette 键 37→43），primitive 的字号/行高/圆角/阴影/动效/布局**全部改值**，键有增（`--leading-none`、`--leading-snug`、`--layout-article`）**但无删**。值变了、键增了、视觉变了——**不是 patch**。
 
@@ -2662,7 +2662,7 @@ grep -rn -- "--palette-" src/components src/pages src/styles --include=*.css --i
 
 **结论只填三选一**：`PASS` / `REQUEST_CHANGES` / `ABORT`。填 `REQUEST_CHANGES` 必须给可执行修改项。
 
-### 9.1 卡片的三个验收项（`t_c76e0e23`）
+### 9.1 卡片的三个验收项
 
 | # | 验收项 | 判据 | 证据位置 | 结论 |
 |---|---|---|---|---|

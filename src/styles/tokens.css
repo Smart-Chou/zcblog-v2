@@ -9,7 +9,7 @@
 
    M6-1（2026-11-08）：本文件只保留「仍在被消费」的别名。
    旧 --content-width-max 桥接到 tokens 包的 --layout-wide（带字面兜底：
-   部分路由尚未引入 `styles/tokens/tokens.css`，见卡 t_b112fa5a 的文件边界），
+   部分路由尚未引入 `styles/tokens/tokens.css`，见该阶段的文件边界），
    并删掉实测 0 引用的死别名（灰阶整块、--color-hover-accent、--color-backdrop、
    --toc-width、--content-width-wide、--leading-headings、--z-toast）。
    ========================================= */

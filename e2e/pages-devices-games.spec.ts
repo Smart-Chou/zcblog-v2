@@ -21,7 +21,7 @@ import { startStaticServer } from "./_support/static-server";
  *  7. 装饰性元素（序号 / 状态点 / 评分刻度）全部 aria-hidden —— 语义不靠形状
  *  8. 导航：新增两个入口在桌面/移动断点都不溢出、点击 200
  *  9. 空数据：**隔离构建**（`PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty`，
- *     `--outDir test-results/m8-6-1-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
+ *     `--outDir test-results/devices-games-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
  * 10. 4 张证据截图（devices light/dark 1440 + games light 1440 / light 390）
  */
 
@@ -54,11 +54,12 @@ const GAMES = {
 
 const PAGES = [DEVICES, GAMES] as const;
 
-const EVIDENCE_DIR = process.env.M861_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-6-1");
+const EVIDENCE_DIR =
+    process.env.DEVICES_GAMES_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/devices-games");
 
 /** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
-const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m8-6-1-empty");
-const EMPTY_PORT = Number(process.env.M861_EMPTY_PORT ?? 4429);
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/devices-games-empty");
+const EMPTY_PORT = Number(process.env.DEVICES_GAMES_EMPTY_PORT ?? 4429);
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
@@ -616,7 +617,7 @@ test("M8-6-1 P1-03/P1-07：Hero meta 条件渲染 + 串流拓扑只桌面", asyn
             expect(shown, `${width}px ${theme}: 拓扑可见性`).toBe(visible);
         }
     }
-    console.log("[m8-6-1] Hero chips 条件渲染 OK · 拓扑 1440 可见 / 375·390 隐藏");
+    console.log("[devices-games] Hero chips 条件渲染 OK · 拓扑 1440 可见 / 375·390 隐藏");
 });
 
 /* ───────────────────────── 9. 空数据（真实构建） ───────────────────────── */

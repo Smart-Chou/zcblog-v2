@@ -1,13 +1,13 @@
 ---
 /**
- * ProjectCard — C 层（M2-7a）单个项目卡片
+ * ProjectCard — 展示层（M2-7a）单个项目卡片
  *
  * 契约：只吃 `Project`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
  * 结构：序号 / 标题 / 周期·角色 / 状态 → 摘要 → 要点 → 技术栈 → 外链。
  * `variant="featured"` 时多一块封面（C20）：有 `coverImage` 用图，没有就用
  * 「序号 + 起始年 + 状态」的纸面拼版，不为了特写去造一张假截图。
  * 样式在 `src/styles/pages/entities.css`（`.project-card*`），本组件不带 <style>：
- * C 层卡片将来要在列表里排布，样式散在组件里会让网格节奏无从统一。
+ * 展示层卡片将来要在列表里排布，样式散在组件里会让网格节奏无从统一。
  *
  * a11y：序号是装饰（aria-hidden）；状态既有文字也有色点，不靠颜色单独传达；
  * 外链一律 target=_blank + rel="noopener noreferrer"（e2e 会断言）。

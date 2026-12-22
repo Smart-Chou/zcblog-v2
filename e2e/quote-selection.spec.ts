@@ -14,7 +14,7 @@ import path from "node:path";
  *   4. 懒加载：选中前 0 个 quote-* 请求；打开前不请求 quote-card；0 个第三方请求；
  *   5. axe：工具条态与弹层打开态 serious/critical = 0（light/dark）。
  *
- * 截图（docs/_reviews/M7-3d-2/screens）默认跳过，`QUOTE_SELECTION_SHOTS=1` 才落盘。
+ * 截图（docs/_reviews/quote-selection/screens）默认跳过，`QUOTE_SELECTION_SHOTS=1` 才落盘。
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
@@ -442,7 +442,7 @@ for (const theme of THEMES) {
 
 /* ───────────── 7. 证据截图（QUOTE_SELECTION_SHOTS=1 才跑） ───────────── */
 
-const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/M7-3d-2/screens");
+const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/quote-selection/screens");
 
 test.describe("金句卡弹层证据截图", () => {
     test.skip(process.env.QUOTE_SELECTION_SHOTS !== "1", "set QUOTE_SELECTION_SHOTS=1 to capture");

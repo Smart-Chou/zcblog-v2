@@ -47,6 +47,27 @@ export interface WalineConfig {
 }
 
 /**
+ * 评论 provider 标识
+ */
+export type CommentProvider = "none" | "waline" | "twikoo";
+
+/**
+ * Twikoo 配置
+ */
+export interface TwikooConfig {
+    enable: boolean;
+    envId: string;
+    lang: string;
+}
+
+/**
+ * 评论系统选路配置
+ */
+export interface CommentsConfig {
+    provider: CommentProvider;
+}
+
+/**
  * 搜索功能配置
  */
 export interface SearchConfig {
@@ -151,14 +172,30 @@ export const donate: DonateConfig = {
 /**
  * 评论系统配置
  */
+export const comments: CommentsConfig = {
+    provider: "none",
+};
+
+/**
+ * 评论系统配置
+ */
 export const waline: WalineConfig = {
-    enable: false,
+    enable: comments.provider === "waline",
     serverUrl: "", // 例如 "https://waline.your-domain.com"
     lang: "zh-CN",
     pageSize: 16,
     reaction: [],
     search: false,
     whiteList: ["/donate/", "/friends/"],
+};
+
+/**
+ * Twikoo 配置
+ */
+export const twikoo: TwikooConfig = {
+    enable: comments.provider === "twikoo",
+    envId: "",
+    lang: "zh-CN",
 };
 
 /**

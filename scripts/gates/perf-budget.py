@@ -3,7 +3,7 @@
 
 读 `dist/` 的构建产物，按页面类型（article / list / page）统计 HTML / JS(gz) / CSS(gz)，
 与预算表比对。不依赖网络、不依赖浏览器——LCP/CLS 这类现场指标按 D-0077 的机房口径
-另测（见 docs/_reviews/M2-12/perf.md），不进这条门禁。
+另测（见 docs/_reviews/a11y-audit/perf.md），不进这条门禁。
 
 用法:
   python3 scripts/gates/perf-budget.py <dist> [--json out.json] [--summary out.md] [--scale 0.5]

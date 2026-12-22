@@ -13,7 +13,7 @@ import path from "node:path";
  * M2-12b · 出口审计（V-01 暗色逐页 / P-09 移动 / axe 全站）
  *
  * 判据来源：`docs/governance/19-m2-plan.md` §3 M2-12 ②③、§4 出口映射（V-01 / P-09 行）、
- * `20-m2-resplit.md` §3 第 14 卡、看板 `t_3e5510f9` 验收：
+ * `20-m2-resplit.md` §3 第 14 卡验收：
  *   1. 全站页面 dark 逐一检查（主题真的生效 + 暗色面上不是亮的 + 1440 无横向溢出）
  *   2. axe（WCAG 2.x A/AA）逐页：serious/critical = 0；incomplete 只记录不计红
  *   3. 4 页 × 2 主题 × 3 视口 移动矩阵：390/768/1440 无横向溢出
@@ -22,10 +22,10 @@ import path from "node:path";
  * 新增页面不会因为「忘了加到清单」而漏审。`pagefind/`（搜索索引分片）与 `_*` 目录不是页面，跳过。
  *
  * 输出（全部可复跑）：
- *   docs/_reviews/M2-12/audit-data/dark-pages.jsonl   每页一行：主题 / 亮度 / 溢出 / axe 计数
- *   docs/_reviews/M2-12/audit-data/axe.jsonl          每页 axe 明细（含 incomplete 节点）
- *   docs/_reviews/M2-12/audit-data/mobile.jsonl       P-09 24 组合
- *   docs/_reviews/M2-12/screenshots/**                截图（AUDIT_SHOTS=1 才写，CI 不写盘）
+ *   docs/_reviews/a11y-audit/audit-data/dark-pages.jsonl   每页一行：主题 / 亮度 / 溢出 / axe 计数
+ *   docs/_reviews/a11y-audit/audit-data/axe.jsonl          每页 axe 明细（含 incomplete 节点）
+ *   docs/_reviews/a11y-audit/audit-data/mobile.jsonl       P-09 24 组合
+ *   docs/_reviews/a11y-audit/screenshots/**                截图（AUDIT_SHOTS=1 才写，CI 不写盘）
  *
  * 常用跑法：
  *   npx playwright test e2e/export-audit.spec.ts                       # 全量（约 30–40 分钟，单 worker）
@@ -40,9 +40,11 @@ const AXE_SOURCE = readFileSync(
 
 const DIST = path.resolve(process.cwd(), "dist");
 const AUDIT_DIR =
-    process.env.AUDIT_DATA_DIR ?? path.resolve(process.cwd(), "docs/_reviews/M2-12/audit-data");
+    process.env.AUDIT_DATA_DIR ??
+    path.resolve(process.cwd(), "docs/_reviews/a11y-audit/audit-data");
 const SHOT_DIR =
-    process.env.AUDIT_SHOT_DIR ?? path.resolve(process.cwd(), "docs/_reviews/M2-12/screenshots");
+    process.env.AUDIT_SHOT_DIR ??
+    path.resolve(process.cwd(), "docs/_reviews/a11y-audit/screenshots");
 
 const DARK_JSONL = path.join(AUDIT_DIR, "dark-pages.jsonl");
 const AXE_JSONL = path.join(AUDIT_DIR, "axe.jsonl");

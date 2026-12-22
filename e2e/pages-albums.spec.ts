@@ -64,12 +64,11 @@ const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\/
 /** 图床原图前缀（不带宽度）。 */
 const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
 
-const EVIDENCE_DIR =
-    process.env.M28C_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-8c-albums");
+const EVIDENCE_DIR = process.env.ALBUMS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/albums");
 
 /** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview 与其它隔离服务。 */
-const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-8c-albums-empty");
-const EMPTY_PORT = Number(process.env.M28C_EMPTY_PORT ?? 4426);
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/albums-empty");
+const EMPTY_PORT = Number(process.env.ALBUMS_EMPTY_PORT ?? 4426);
 
 /** 1×1 透明 PNG：只要不是坏图，Fancybox 就会把它当图片渲染出来。 */
 const PIXEL = Buffer.from(

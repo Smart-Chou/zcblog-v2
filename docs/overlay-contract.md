@@ -51,7 +51,7 @@ node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_c
 |---|---|---|
 | M3-6 | `apps/demo/**`（10）、`scripts/create-site.mjs` | 11 |
 | M3-7 | `.github/workflows/deploy-matrix.yml`、`docs/deploy-matrix.md`、`public/_redirects`、`scripts/deploy-matrix.sh`、`scripts/gates/verify-deploy-artifacts.mjs` | 5 |
-| M3-8 | `CHANGELOG.md`、`docs/upgrade.md`、`scripts/gates/verify-m3-exit.mjs`、`docs/_reviews/M3-exit/report.md` | 4 |
+| M3-8 | `CHANGELOG.md`、`docs/upgrade.md`、`scripts/gates/verify-theme-readiness.mjs`、`docs/_reviews/M3-exit/report.md` | 4 |
 | M4-1 | `NOTICE`、`packages/{tokens,ui,og-image}/{LICENSE,NOTICE,README.md}`（3×3）、`docs/_reviews/M4-1/report.md` | 11 |
 | M4-2 / M4-3 | `docs/_reviews/M4-2/report.md`、`docs/_reviews/M4-3/report.md` | 2 |
 | 合计（自 1016） | | **30** |
@@ -125,7 +125,7 @@ node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_c
 | `docs/governance/**` | X | 治理仓归档文档（决策记录、计划、评审 md），随仓库归档，不随主题分发 |
 | `.claude/**`（14） | X | Agent 上下文（PRODUCT/DESIGN 摘要），既不是主题代码也不是站点身份 |
 | 根 `package.json` / `pnpm-lock.yaml` / `pnpm-workspace.yaml` / `astro.config.mjs` / `tsconfig.json` / `playwright.config.ts` / `vitest.config.ts` / `.npmrc` / `.prettierrc.mjs` / `.prettierignore` / `.editorconfig` / `.gitignore` / `.env.example` / `README.md` / `CONTRIBUTING.md` / `LICENSE` / `NOTICE` | T | §4.4 目录树把它们列在主题侧（`package.json` 的 `name`/`version` 由 overlay 覆盖，见 §7） |
-| 根 `NOTICE`（M4-7 判定：**T**，不是 O） | T | 三条理由，从强到弱：①**它是主题的法务材料，不是站点的**——内容写的是「Dogeared 主题与配套包」的 MIT 许可、Shirone 机制借鉴声明、`astro`/`satori`/`sharp` 三依赖的许可，一个字都没提 MarxChou 这个站点的文章与图片归属；②**它与包内副本逐字节相同**（`shasum -a 256`：根 `NOTICE` 与 `packages/{tokens,ui,og-image}/NOTICE` 全是 `9ad03bd5f8aa9190…`，三个包的 `files` 白名单也都列了 `NOTICE`）——若把根文件判 O，主题升级时包内副本随 T 更新、根文件不动，两份法务文本就会分叉；③它与 `LICENSE` 成对，而 `LICENSE` 早已是 T（上一行）。反向的代价：判 O 意味着「站点可以改这份声明」——但站点无权改主题的第三方借鉴声明 |
+| 根 `NOTICE`（M4-7 判定：**T**，不是 O） | T | 三条理由，从强到弱：①**它是主题的法务材料，不是站点的**——内容写的是「Dogeared 主题与配套包」的 MIT 许可、Shirone 机制借鉴声明、`astro`/`satori`/`sharp` 三依赖的许可，一个字都没提站点所有者的文章与图片归属；②**它与包内副本逐字节相同**（`shasum -a 256`：根 `NOTICE` 与 `packages/{tokens,ui,og-image}/NOTICE` 全是 `9ad03bd5f8aa9190…`，三个包的 `files` 白名单也都列了 `NOTICE`）——若把根文件判 O，主题升级时包内副本随 T 更新、根文件不动，两份法务文本就会分叉；③它与 `LICENSE` 成对，而 `LICENSE` 早已是 T（上一行）。反向的代价：判 O 意味着「站点可以改这份声明」——但站点无权改主题的第三方借鉴声明 |
 | `site.manifest.json` | O | 站点自己的清单（声明本站在跟哪个主题版本）。工具**不**代写它，见 §7 |
 | 构建/缓存目录 `dist/`、`node_modules/`、`.astro/`、`.vite-cache/`、`playwright-report/`、`test-results/`、`.git/` | X | §4.1 原文；它们本来就不在 `git ls-files` 里，写成 `reserved` 是为了文档完整 |
 

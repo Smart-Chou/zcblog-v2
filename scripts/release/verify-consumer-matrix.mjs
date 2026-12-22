@@ -12,9 +12,9 @@
 //
 // 用法：
 //   node scripts/release/verify-consumer-matrix.mjs \
-//     --out=docs/_reviews/M5-6/matrix.json \
-//     --include=/tmp/m56-matrix/node22-linux.json \
-//     --include=/tmp/m56-matrix/node24-linux.json
+//     --out=docs/_reviews/consumer-matrix/matrix.json \
+//     --include=/tmp/consumer-matrix/node22-linux.json \
+//     --include=/tmp/consumer-matrix/node24-linux.json
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,9 +34,11 @@ const args = Object.fromEntries(
 );
 
 const NEXT_VERSION = args["next-version"] || "2.2.0";
-const outPath = path.resolve(args.out || path.join(repoRoot, "docs/_reviews/M5-6/matrix.json"));
-const fixtureDir = path.resolve(args.fixtures || path.join(os.tmpdir(), "m56-next-minor-fixture"));
-const runDir = path.resolve(args["run-dir"] || path.join(os.tmpdir(), "m56-matrix"));
+const outPath = path.resolve(
+    args.out || path.join(repoRoot, "docs/_reviews/consumer-matrix/matrix.json"),
+);
+const fixtureDir = path.resolve(args.fixtures || path.join(os.tmpdir(), "consumer-matrix-fixture"));
+const runDir = path.resolve(args["run-dir"] || path.join(os.tmpdir(), "consumer-matrix"));
 const includes = process.argv
     .slice(2)
     .filter((a) => a.startsWith("--include="))

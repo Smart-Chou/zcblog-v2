@@ -17,8 +17,8 @@ import path from "node:path";
  *     友圈区块（快照独立于友链数据）照常渲染 —— 空快照才不渲染（见 index.astro 归一化）。
  *
  * 运行：pnpm build:ci（或 fixture 构建）后
- *   PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-m85a.spec.ts --reporter=list --retries=0
- * 空态由 spec 自行构建到 test-results/m8-5a-empty。
+ *   PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-visual.spec.ts --reporter=list --retries=0
+ * 空态由 spec 自行构建到 test-results/friends-visual-empty。
  */
 
 const ROOT = process.cwd();
@@ -29,8 +29,11 @@ const VIEWPORTS = [375, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 const SHELL = ".friends";
-const SHOTS = path.resolve(ROOT, "docs/governance/_reviews/M8-5a/screens");
-const EMPTY_DIR = path.resolve(ROOT, process.env.M85A_EMPTY_DIR ?? "test-results/m8-5a-empty");
+const SHOTS = path.resolve(ROOT, "docs/governance/_reviews/friends-visual/screens");
+const EMPTY_DIR = path.resolve(
+    ROOT,
+    process.env.FRIENDS_VISUAL_EMPTY_DIR ?? "test-results/friends-visual-empty",
+);
 
 async function openPage(page: Page, theme: Theme, width: number): Promise<void> {
     await page.setViewportSize({ width, height: 900 });

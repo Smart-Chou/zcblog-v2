@@ -14,7 +14,7 @@
  *
  * 装配分层（自下而上，后者逐文件覆盖前者，全部按相对路径落盘）
  *   1 theme     `site.manifest.json` 分类为 T 的文件，跳过 NON_RUNTIME（文档 / e2e / CI / 基线快照）
- *   2 baseline  `theme-template/{src,public}` —— 占位 overlay 基线（40 文件，D-E ①）
+ *   2 baseline  `theme-template/{src,public}` —— 占位 overlay 基线（35 文件，D-E ①）
  *   3 shim      `src/data/{adapters,entities}/**` —— 主题页面直接 import，清单归 O 但没有基线副本；
  *               缺了构建必挂，所以从仓库根取一份（偏差已在本卡评论登记）
  *   4 overlay   `--overlay <dir>`（apps/demo）：站点身份，优先级最高

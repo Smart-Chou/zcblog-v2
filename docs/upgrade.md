@@ -40,7 +40,7 @@ git diff --stat -- src/config src/content src/data src/assets public/assets/note
 | Astro | `^7.3.6` |
 | 升级工具 | `scripts/theme-sync.mjs`（M3-5） |
 | 装配工具 | `scripts/create-site.mjs`（M3-6） |
-| 出口门禁 | `scripts/gates/verify-m3-exit.mjs`（M3-8） |
+| 出口门禁 | `scripts/gates/verify-theme-readiness.mjs`（M3-8） |
 
 **版本规则**（§3.5，不可协商）：
 
@@ -145,7 +145,7 @@ git diff --stat                                                                 
 "theme": { "version": "2.1.0", "ref": "v2.1.0" }
 ```
 
-再跑一次 `node scripts/gates/verify-m3-exit.mjs P10`：它要求「站点主题文件与 `theme.ref` 逐字节相同」。
+再跑一次 `node scripts/gates/verify-theme-readiness.mjs P10`：它要求「站点主题文件与 `theme.ref` 逐字节相同」。
 
 ### 4.6 回滚
 
@@ -159,12 +159,12 @@ pnpm install --frozen-lockfile
 
 ---
 
-## 5. 出口门禁 `verify-m3-exit`
+## 5. 出口门禁 `verify-theme-readiness`
 
 ```bash
-node scripts/gates/verify-m3-exit.mjs --all        # 或 pnpm gates:m3-exit
-node scripts/gates/verify-m3-exit.mjs P1 P7        # 只跑指定项
-node scripts/gates/verify-m3-exit.mjs --all --work /tmp/x --keep   # 换临时目录 / 保留取证
+node scripts/gates/verify-theme-readiness.mjs --all        # 或 pnpm gates:readiness
+node scripts/gates/verify-theme-readiness.mjs P1 P7        # 只跑指定项
+node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x --keep   # 换临时目录 / 保留取证
 ```
 
 | 项 | 判据（PASS 条件） | 本次实测（2026-11-05） |
@@ -232,12 +232,12 @@ git reset --hard drill/pre-upgrade && git status --porcelain
 | 整段墙钟 | **≈30s**（install + apply + build + 门禁）≪ 30:00 |
 | 回滚 | `reset --hard drill/pre-upgrade` 后 `git status --porcelain` 0 行、`git diff` 0 行 |
 
-> 同一段判据在出口门禁里复跑（`verify-m3-exit P3`）三次分别 69.8s / 37.6s / 33.5s（`build:ci` 65.2s → 27.7s）。
+> 同一段判据在出口门禁里复跑（`verify-theme-readiness P3`）三次分别 69.8s / 37.6s / 33.5s（`build:ci` 65.2s → 27.7s）。
 > 同一台机器、同一条命令、不同次的差异来自磁盘与负载（R-51）：本机 4 次运行每项落在 25s–2m13s。判据是 **≤30:00**，不因一次快就收窄预算，也不因一次慢就放宽。
 
 > 演练在**独立 clone** 里做（`git clone --branch drill/pre-upgrade file://<repo>`），不拿主工作区当靶子：主工作区有 89 篇文章（4 篇 draft，渲染 85 页）落在 `.gitignore` 里，任何 `reset/clean` 都可能误伤。clone 里 0 篇文章 → 构建 110 页；主工作区同命令是 **748 页**（476 页 + 272 份 `/tag/*` 桩，桩由 M3-7 引入），页数差异来自内容与桩，不是升级。
 
-**drill refs 要留着**：`verify-m3-exit P3` 靠 `drill/pre-upgrade` + `drill/v2.1.0` 复跑同一段判据。清掉它们等于清掉出口证据（`git tag -d drill/pre-upgrade && git branch -D drill/v2.1.0`）。
+**drill refs 要留着**：`verify-theme-readiness P3` 靠 `drill/pre-upgrade` + `drill/v2.1.0` 复跑同一段判据。清掉它们等于清掉出口证据（`git tag -d drill/pre-upgrade && git branch -D drill/v2.1.0`）。
 
 ---
 
@@ -287,7 +287,7 @@ node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run
 
 | 症状 | 原因 | 处理 |
 |---|---|---|
-| `pnpm: command not found` | PATH 没带 nvm/homebrew bin | `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`；`verify-m3-exit` 会自动扫 nvm 兜底并在找不到时明确报错 |
+| `pnpm: command not found` | PATH 没带 nvm/homebrew bin | `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`；`verify-theme-readiness` 会自动扫 nvm 兜底并在找不到时明确报错 |
 | `git ref 不存在：v2.1.0` | 目标 tag 没打 | `git tag v2.1.0 <release commit>`；`git tag -l` 看现有 tag |
 | `overlay_changed>0` | 区间里有 O 侧变更（改配置/内容/数据，或发布元数据，见 §7.3） | 把 O 侧改动拆成独立 commit，升级只跑 T 侧 |
 | `unclassified_changed>0` | 新增文件没归类（R-47） | 补 `site.manifest.json` 的 `rules`/`overrides`，再跑 `verify-overlay` |
@@ -302,7 +302,7 @@ node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run
 
 ```bash
 pnpm gates:all                    # PR 级门禁束（14 条）
-pnpm gates:m3-exit                # M3 出口五项（P1/P2/P3/P7/P10）
+pnpm gates:readiness              # 主题出口五项（P1/P2/P3/P7/P10）
 node scripts/theme-sync.mjs --list theme|overlay|exclude
 node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build [--install]
 node scripts/gates/verify-overlay.mjs --report
