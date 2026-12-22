@@ -26,7 +26,7 @@ git -C <worktree> show --stat HEAD
 
 ## 审查清单（按严重度排序，只报真问题）
 
-1. **越界 / 敏感停审**：改了规格白名单外文件；顺手重构；改视觉基线 / `site.manifest.json` → 越界，直接 `CHANGES_REQUESTED`。在白名单内但命中下方「敏感改动停审清单」→ 停止评审并交主管 Manager（见下节），不自行放行。
+1. **越界 / 敏感停审**：改了规格白名单外文件；顺手重构 → 越界，直接 `CHANGES_REQUESTED`。在白名单内但命中下方「敏感改动停审清单」→ 停止评审并交主管 Manager（见下节），不自行放行。视觉基线、`site.manifest.json` 与 `tokens*` 即使在白名单内也走停审（清单第 8 项），不算越界。
 2. **行为**：目标是否真的达成；边界条件；空数据 / 长文本 / 移动端；高风险编辑（迁移、删除、权限、启动逻辑、共享状态、公开 API）。
 3. **测试 / 红检**：e2e / unit 是否真会失败；有没有只断言「页面能打开」；新增 / 修改用例是否有红检证据（还原实现后目标用例真实断言 FAIL 的原文）。缺红检证据、或证据是编译错误 / 跳过 / 0 tests → `CHANGES_REQUESTED`（或在发现里列为阻断项）。
 4. **可访问性**：焦点环、键盘顺序、`aria`、axe serious/critical；`contrast incomplete` 不算通过。
@@ -35,11 +35,11 @@ git -C <worktree> show --stat HEAD
 
 ## 敏感改动停审清单
 
-**与「越界」的边界**：改白名单外文件仍是越界（直接 `CHANGES_REQUESTED`）；本清单用于**白名单内但敏感**的改动。逐条核对，命中任一项即停止评审，不自行放行：
+**与「越界」的边界**：改白名单外文件仍是越界（直接 `CHANGES_REQUESTED`）；本清单用于**白名单内但敏感**的改动——视觉基线、`site.manifest.json`、`tokens*` 即使在白名单内也按本清单第 8 项走停审，不按越界处理。逐条核对，命中任一项即停止评审，不自行放行：
 
 - [ ] 1. `.github/**`（workflows、scripts、ISSUE_TEMPLATE、dependabot 等）
 - [ ] 2. 发布脚本与发布链：`scripts/release/**`、`docs/release.md`、`.github/workflows/release.yml`
-- [ ] 3. 容器 / 部署入口：`Dockerfile`、`docker-compose*`、`deploy/**`、`site/**`（当前仓内无 `Dockerfile` 与 `site/`，出现即命中）
+- [ ] 3. 容器 / 部署入口：`Dockerfile`、`docker-compose*`、`deploy/**`、`site/**`（当前仓内无 `Dockerfile`、`docker-compose*`、`deploy/**` 与 `site/**`，出现即命中）；部署与装配适配层：`astro.config.mjs`、`vercel.json`、`public/_redirects`、`public/_headers`、`scripts/deploy-matrix.sh`、`scripts/gates/verify-deploy-artifacts.mjs`、`scripts/create-site.mjs`、`apps/**`（见 `docs/deploy-matrix.md` 的适配层实现与 `rules/project-rules.md` 的 overlay 装配说明）
 - [ ] 4. 新增对外网络地址 / 外发请求 / 预取 / 上报 / 遥测 / 统计信标 / 文件上传 / 凭据外发
 - [ ] 5. 新增依赖：`package.json` 的 dependencies / devDependencies、`pnpm-lock.yaml` 新增包
 - [ ] 6. 二进制 / blob / 大文件：图片、字体、压缩包、数据快照
