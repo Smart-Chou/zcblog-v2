@@ -2,6 +2,8 @@
 
 Dogeared 是一个基于 Astro 7 的中文优先个人博客主题，使用原生 CSS 与 design tokens，内置 Pagefind 搜索、PWA、多语言界面词典、Markdown 扩展，以及可选的评论、统计、图床和数据抓取能力。仓库同时提供三个可发布的 npm 子包，以及基于 overlay 的站点装配与主题升级工具。
 
+仓库地址：<https://github.com/smart-chou/dogeared>
+
 ![Astro](https://img.shields.io/badge/Astro-7.x-BC52EE?logo=astro&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Node](https://img.shields.io/badge/Node-22%2B-339933?logo=node.js&logoColor=white)
@@ -211,7 +213,9 @@ tags:
 
 ```text
 .
-├── .github/workflows/deploy.yml   # GitHub Pages 部署
+├── .github/workflows/             # CI 检查与 GitHub Pages 部署
+├── AGENTS.md                      # AI 编码工具入口
+├── CONTRIBUTING.md                # 贡献指南
 ├── apps/demo/                     # 最小示例 overlay
 ├── docs/                          # 设计系统、overlay、升级、发布、部署文档
 ├── e2e/                           # Playwright 测试
@@ -284,7 +288,7 @@ Output directory: dist
 
 ## 参与贡献
 
-开始修改前先读 [`rules/project-rules.md`](rules/project-rules.md)。修改组件或样式时同时核对 [`docs/DESIGN.md`](docs/DESIGN.md) 与 [`rules/component-api.md`](rules/component-api.md)；修改内容模型时核对 [`rules/content-contract.md`](rules/content-contract.md)。
+开始修改前先读 [`CONTRIBUTING.md`](CONTRIBUTING.md) 与 [`rules/project-rules.md`](rules/project-rules.md)。修改组件或样式时同时核对 [`docs/DESIGN.md`](docs/DESIGN.md) 与 [`rules/component-api.md`](rules/component-api.md)；修改内容模型时核对 [`rules/content-contract.md`](rules/content-contract.md)。
 
 提交前运行：
 
@@ -292,7 +296,9 @@ Output directory: dist
 pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
 ```
 
-新增文件先执行 `git add`。涉及页面或交互时再运行 `pnpm build` 与对应的 Playwright 用例。
+修改源码后继续运行 `pnpm build:ci` 与 `node scripts/verify-build.mjs`。涉及页面或交互时再运行 `pnpm build` 与对应的 Playwright 用例。GitHub Actions 中的公开 CI 会执行与本地相同的检查，并额外构建 `apps/demo` 示例站。
+
+新增文件先执行 `git add`。
 
 项目技术栈约束：
 

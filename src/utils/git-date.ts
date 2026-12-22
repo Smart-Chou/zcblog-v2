@@ -11,12 +11,8 @@ const ARTICLE_REPO =
     process.env.ARTICLE_REPO_PATH ||
     path.join(os.homedir(), "Documents", "WebSiteCode", "zcblog-articles");
 
-/** 确认目录是一个 git 仓库（存在 .git 子目录） */
 const isGitRepo = (dir: string) => existsSync(path.join(dir, ".git"));
 
-/**
- * 对指定目录执行 git log 获取文件最后提交日期
- */
 function gitLogDate(repoPath: string, fileName: string): string | null {
     try {
         const result = execSync(`git log --follow -1 --format=%aI -- "${fileName}"`, {
@@ -49,7 +45,6 @@ export function getGitCommitDate(relativePath: string): Date | null {
     const isArticle = relativePath.startsWith("src/content/article/");
     const fileName = isArticle ? path.basename(relativePath) : relativePath;
 
-    // 1. git 来源
     if (isArticle && isGitRepo(ARTICLE_REPO)) {
         const isoDate = gitLogDate(ARTICLE_REPO, fileName);
         if (isoDate) {
@@ -72,15 +67,12 @@ export function getGitCommitDate(relativePath: string): Date | null {
         }
     }
 
-    // 2. Fallback：文件系统 mtime
     try {
         const absPath = path.join(process.cwd(), relativePath);
         const stats = statSync(absPath);
         cache.set(relativePath, stats.mtime);
         return stats.mtime;
-    } catch {
-        // 文件不存在
-    }
+    } catch {}
 
     cache.set(relativePath, null);
     return null;

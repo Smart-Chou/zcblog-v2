@@ -1,4 +1,3 @@
-// 全局类型声明文件
 declare module "jsdom";
 declare module "html-minifier-terser";
 declare module "@waline/client";

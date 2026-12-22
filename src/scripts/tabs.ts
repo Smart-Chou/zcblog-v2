@@ -4,7 +4,6 @@ function initTabs() {
     if (containers.length === 0) return;
 
     for (const container of containers) {
-        // Skip if already initialized
         if (container.dataset.tabsReady) continue;
         container.dataset.tabsReady = "1";
 
@@ -23,7 +22,6 @@ function initTabs() {
             btn.addEventListener("click", () => {
                 const idx = parseInt(btn.dataset.tabsIndex || "0", 10);
 
-                // Update buttons
                 for (const b of buttons) {
                     b.classList.remove("active");
                     b.setAttribute("aria-selected", "false");
@@ -32,7 +30,6 @@ function initTabs() {
                 btn.classList.add("active");
                 btn.setAttribute("aria-selected", "true");
 
-                // Update panels
                 for (const panel of panels) {
                     panel.classList.remove("active");
                     panel.setAttribute("hidden", "true");

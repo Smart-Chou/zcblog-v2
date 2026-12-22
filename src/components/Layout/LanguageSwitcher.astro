@@ -342,7 +342,6 @@ const languageSwitcherPrefix = t(currentLocale, "common.languageSwitcherPrefix")
                 btn.setAttribute("aria-expanded", String(!expanded));
             });
 
-            // 点击外部关闭
             document.addEventListener("click", () => {
                 btn.setAttribute("aria-expanded", "false");
             });

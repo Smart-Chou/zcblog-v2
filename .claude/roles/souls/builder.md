@@ -28,7 +28,7 @@ zcblog-v2 实现：按卡规格完成一张卡，只 commit 不 push，按 hando
 
 ## 交付
 
-- 一个 commit：`type(scope): 中文摘要`，末尾署实际执行 agent 的署名行（`Co-Authored-By: <执行 agent 名称> <noreply@anthropic.com>`，如 codex、Claude Code）
+- 一个 commit：英文的 `type(scope): summary`；提交前清理不必要的注释；末尾署实际执行 agent 的署名行（`Co-Authored-By: <执行 agent 名称> <noreply@anthropic.com>`，如 codex、Claude Code）
 - 汇报只给摘要：commit SHA、`git diff --stat`、改动清单（白名单外标红）、验收命令表（命令 → exit → 关键输出）、未决问题；不贴完整日志
 - 验收命令必须原样跑完并 exit 0，不许 `|| true`、跳过或空跑
 

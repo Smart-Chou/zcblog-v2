@@ -5,7 +5,7 @@
  * 扫描仓库中的个人标识（域名 / 昵称 / 邮箱 / 用户 ID 等）：
  *   --mode=personal（默认）：命中仅允许出现在白名单文件中，出现新泄漏点即失败
  *   --mode=theme            ：任何命中都失败（已发布包的 npm 身份、LICENSE/NOTICE/package.json 署名与根 README 除外；
- *                             用于主题快照与公开导出时的门禁）
+ *                             公开仓库 slug `smart-chou` 也放行；用于主题快照与公开导出时的门禁）
  *   --mode=dist             ：扫「站点产物 / overlay 源目录」，只认身份串（昵称、个人域名），
  *                             大小写敏感（与 demo.yml 原 grep 同口径）；`@marxchou/dogeared-*`
  *                             这类 npm 包名不算身份，命中行数单独打印。用于 R-50 demo 漂移门禁。
@@ -78,6 +78,9 @@ const THEME_PACKAGE_IDENTITY = new RegExp(
         "-dogeared-[a-z0-9*._-]*",
     "gi",
 );
+
+/** 公开仓库 slug（小写）在主题模式下放行；`Smart-Chou` 仍会被旧账号规则拦下。 */
+const THEME_REPO_IDENTITY = /\bsmart-chou\b/g;
 
 // personal 模式白名单（这些文件出现个人值为预期）
 const ALLOWLIST = [
@@ -159,7 +162,10 @@ for (const file of files) {
     }
     if (text.includes("\u0000")) continue; // 跳过二进制
     text.split("\n").forEach((line, i) => {
-        const probe = MODE === "theme" ? line.replace(THEME_PACKAGE_IDENTITY, "") : line;
+        const probe =
+            MODE === "theme"
+                ? line.replace(THEME_PACKAGE_IDENTITY, "").replace(THEME_REPO_IDENTITY, "")
+                : line;
         if (activePatterns.some((re) => re.test(probe))) {
             hits.push({ file, line: i + 1, text: line.trim().slice(0, 160) });
         } else if (

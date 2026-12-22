@@ -29,11 +29,9 @@ const getSafeDateISOString = (time: Date | string | null | undefined) => {
             return date.toISOString();
         }
     }
-    // 处理 null 或 undefined 情况
     if (time === null || time === undefined) {
         return "";
     }
-    // 如果没有有效的日期，返回空字符串
     return "";
 };
 

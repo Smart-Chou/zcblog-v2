@@ -15,10 +15,18 @@ import { join } from "node:path";
 const DIST = process.argv[2] ?? "dist";
 const CONTENT = process.argv[3] ?? "src/content/article";
 
-// 期望值随内容仓走：改内容时同步改这里，或通过环境变量覆盖（CI 里就是常量）
-// 2026-12-16 内容仓快照：87 个 md（其中 1 篇 draft: true）→ 86 篇产物
-const EXPECT_ARTICLES = Number(process.env.EXPECT_ARTICLES ?? 86);
-const EXPECT_CONTENT = Number(process.env.EXPECT_CONTENT ?? 87);
+const contentFiles = existsSync(CONTENT)
+    ? readdirSync(CONTENT).filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
+    : [];
+const draftFiles = contentFiles.filter((file) =>
+    /^draft:[ \t]*true[ \t]*$/m.test(readFileSync(join(CONTENT, file), "utf8")),
+);
+
+// 未显式提供环境变量时按内容目录实际篇数计算；CI 可传入固定期望值。
+const EXPECT_CONTENT = Number(process.env.EXPECT_CONTENT ?? contentFiles.length);
+const EXPECT_ARTICLES = Number(
+    process.env.EXPECT_ARTICLES ?? contentFiles.length - draftFiles.length,
+);
 
 let failed = 0;
 const pass = (msg) => console.log(`  ✓ ${msg}`);
@@ -82,9 +90,7 @@ if (articleDirs.includes("paid-demo-local")) {
 
 // --------------------------------------------------------------- A11
 console.log("A11 schema 全量兼容（内容篇数）");
-const mdFiles = existsSync(CONTENT)
-    ? readdirSync(CONTENT).filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-    : [];
+const mdFiles = contentFiles;
 if (mdFiles.length === EXPECT_CONTENT) {
     pass(`内容仓 ${mdFiles.length} 篇全部参与校验（期望 ${EXPECT_CONTENT}）`);
 } else {

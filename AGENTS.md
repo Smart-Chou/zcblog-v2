@@ -21,6 +21,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - `build-and-deploy` 里的门禁失败即中断部署：该 job 的步骤不许注释、不许加 `|| true` 绕过；并行的 `e2e-series` 不挡部署，但同样不得注释步骤制造假绿；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。 <!-- D-0175 -->
 - 新增主题文件（新组件、新 sprite、新 public 资源）先 `git add` 再跑 `gates:all` —— `verify-overlay` 的 O1 只扫 `git ls-files`，未 tracked 的文件既不分类也不算违规，等你 commit 后才 `unclassified=N` 红。 <!-- D-0144 -->
 - 新决策写进 `docs/governance/decision-log.md`（D-xxxx，只增不改）；数字必须来自命令输出或 CI run，不接受「我本地试过」。 <!-- docs/governance/12-product-charter.md §5 -->
+- 提交前清理不必要的注释（只保留解释 Why、契约引用、工具指令与测试锚点；口径见 `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`）；commit message 用英文。 <!-- rules/project-rules.md §5 -->
 - 分支流向固定为 `card/*` → `dev` → PR → `main`：主工作区日常检出的分支是 `dev`，提交推 `origin/dev`（不触发任何 workflow、不部署）；发版走 `dev` → `main` 的 PR，合入后 `main` 自动部署（D-0175），再把 `dev` 对齐到 `main`（`git fetch origin && git merge --ff-only origin/main && git push origin dev`；PR 用 merge commit，不用 squash）。`main` 只接受 PR 合入，不直接推本地提交；合入 `main` 与 `git push` 仍需 owner 同意。 <!-- D-0275 -->
 
 ## 会话续命与多代理

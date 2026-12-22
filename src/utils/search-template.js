@@ -78,12 +78,10 @@ function createResultTemplate(r, resultsEl) {
     if (hasExcerpt || subs.length > 0) {
         h += '<div class="custom-tree-body">';
 
-        // 主摘要
         if (hasExcerpt) {
             h += '<p class="custom-excerpt">' + ((data && data.excerpt) || r.excerpt) + "</p>";
         }
 
-        // 子结果树
         if (subs.length > 0) {
             h += '<div class="custom-tree">';
             for (var i = 0; i < subs.length; i++) {
@@ -120,7 +118,6 @@ function applyResultTemplate() {
     };
 }
 
-// 首次加载时应用
 customElements.whenDefined("pagefind-modal").then(applyResultTemplate);
 
 // ── 点击事件委托 ──

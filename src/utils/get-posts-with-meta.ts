@@ -1,4 +1,3 @@
-// 定义文章类型接口，匹配Astro内容集合的结构
 interface Post {
     id: string;
     slug?: string;
@@ -8,7 +7,6 @@ interface Post {
     [key: string]: any;
 }
 
-// 定义返回结果接口
 interface PostMeta {
     wordCount: number;
     readTime: string;
@@ -16,12 +14,10 @@ interface PostMeta {
     excerpt: string;
 }
 
-// 导入模块化工具函数
 import { existsSync } from "fs";
 import { readMetadata, findSecondDash, generateSummary, calculateStats } from "./post-meta";
 import { getGitCommitDate } from "./git-date";
 
-// 缓存对象，用于存储已处理的文章元数据
 const postMetaCache = new Map<string, PostMeta>();
 
 export function resolveArticleFilePath(
@@ -34,21 +30,14 @@ export function resolveArticleFilePath(
     return `${base}.md`;
 }
 
-/**
- * 获取文章元数据
- * @param post 文章对象
- * @returns 文章元数据
- */
 export function getPostsWithMeta(post: Post): PostMeta {
     const postId = post.slug || post.id;
     const frontmatterDescription = post.data?.description || "";
 
-    // 检查缓存
     if (postMetaCache.has(postId)) {
         return postMetaCache.get(postId)!;
     }
 
-    // 构建文件路径，确保文件路径有效
     if (!postId) {
         console.error("Invalid post ID");
         return {
@@ -87,22 +76,17 @@ export function getPostsWithMeta(post: Post): PostMeta {
         };
     }
 
-    // 计算阅读时间和字数
     const { wordCount, readTime } = calculateStats(content);
 
-    // 查找第二个 '---'
     const secondDashIndex = findSecondDash(content);
     let contentForExcerpt = content;
     if (secondDashIndex !== -1) {
         contentForExcerpt = content.substring(secondDashIndex + 3).trim();
     }
 
-    // 生成摘要
     const excerpt = generateSummary(contentForExcerpt);
-    // 如果摘要为空或为N/A，使用frontmatter中的description
     const finalExcerpt = excerpt && excerpt !== "N/A" ? excerpt : frontmatterDescription || "N/A";
 
-    // 构建结果对象
     const result: PostMeta = {
         wordCount,
         readTime,
@@ -110,7 +94,6 @@ export function getPostsWithMeta(post: Post): PostMeta {
         excerpt: finalExcerpt,
     };
 
-    // 存储到缓存
     postMetaCache.set(postId, result);
 
     return result;

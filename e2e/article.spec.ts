@@ -16,17 +16,14 @@ test("返回顶部按钮滚动后出现", async ({ page }) => {
 
 test("点击返回顶部按钮后页面向上滚动", async ({ page }) => {
     await page.goto("/article/bitwarden/");
-    // 滚动到底部
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(500);
     const scrollBefore = await page.evaluate(() => window.scrollY);
     expect(scrollBefore).toBeGreaterThan(300);
-    // 点击回到顶部
     await page.locator("#back-to-top.active").click();
     // 等 Lenis 平滑滚动完成
     await page.waitForTimeout(3000);
     const scrollAfter = await page.evaluate(() => window.scrollY);
-    // 确保向上滚动了
     expect(scrollAfter).toBeLessThan(scrollBefore);
 });
 
