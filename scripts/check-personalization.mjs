@@ -4,7 +4,8 @@
  *
  * 扫描仓库中的个人标识（域名 / 昵称 / 邮箱 / 用户 ID 等）：
  *   --mode=personal（默认）：命中仅允许出现在白名单文件中，出现新泄漏点即失败
- *   --mode=theme            ：任何命中都失败（LICENSE/README/package.json 的作者署名除外；用于主题快照生成时的门禁）
+ *   --mode=theme            ：任何命中都失败（已发布包的 npm 身份、LICENSE/NOTICE/package.json 署名与根 README 除外；
+ *                             用于主题快照与公开导出时的门禁）
  *   --mode=dist             ：扫「站点产物 / overlay 源目录」，只认身份串（昵称、个人域名），
  *                             大小写敏感（与 demo.yml 原 grep 同口径）；`@marxchou/dogeared-*`
  *                             这类 npm 包名不算身份，命中行数单独打印。用于 R-50 demo 漂移门禁。
@@ -44,6 +45,15 @@ const PATTERNS = [
     P("chow", "cong"),
 ];
 
+/** 主题模式额外禁止的旧账号、旧品牌与旧设计稿名。 */
+const THEME_EXTRA_PATTERNS = [
+    P("Smart", "-Chou"),
+    P("Marx", "'s Blog"),
+    P("marx", "_s_blog"),
+    P("dogeared", "-v2"),
+    /周聪/,
+];
+
 /**
  * dist 模式的身份串：大小写敏感，与 `demo.yml` 原来那行 grep 完全同口径
  * （昵称 MarxChou / 昵称缩写 MIFSH / 个人域名 mcc.im）。
@@ -56,6 +66,18 @@ const DIST_PATTERNS = [
 ];
 /** dist 模式下允许出现、只做计数的包名标识（`@marxchou/` scope）。 */
 const DIST_PACKAGE_IDENTITY = new RegExp("@" + "marx" + "chou/", "i");
+
+/** 主题模式允许保留的已发布包身份（含源码转义形式、URL 编码与 npm pack 产物名）。 */
+const THEME_PACKAGE_IDENTITY = new RegExp(
+    "@" +
+        "marx" +
+        "chou" +
+        "(?:\\\\?\\/|%2F)dogeared-[a-z0-9*._-]*|" +
+        "marx" +
+        "chou" +
+        "-dogeared-[a-z0-9*._-]*",
+    "gi",
+);
 
 // personal 模式白名单（这些文件出现个人值为预期）
 const ALLOWLIST = [
@@ -119,7 +141,12 @@ if (DIR) {
 
 const hits = [];
 const packageIdentityHits = [];
-const activePatterns = MODE === "dist" ? DIST_PATTERNS : PATTERNS;
+const activePatterns =
+    MODE === "dist"
+        ? DIST_PATTERNS
+        : MODE === "theme"
+          ? [...PATTERNS, ...THEME_EXTRA_PATTERNS]
+          : PATTERNS;
 for (const file of files) {
     if (file === SELF) continue;
     let text;
@@ -132,20 +159,25 @@ for (const file of files) {
     }
     if (text.includes("\u0000")) continue; // 跳过二进制
     text.split("\n").forEach((line, i) => {
-        if (activePatterns.some((re) => re.test(line))) {
+        const probe = MODE === "theme" ? line.replace(THEME_PACKAGE_IDENTITY, "") : line;
+        if (activePatterns.some((re) => re.test(probe))) {
             hits.push({ file, line: i + 1, text: line.trim().slice(0, 160) });
-        } else if (MODE === "dist" && DIST_PACKAGE_IDENTITY.test(line)) {
+        } else if (
+            MODE === "dist" ? DIST_PACKAGE_IDENTITY.test(line) : MODE === "theme" && probe !== line
+        ) {
             packageIdentityHits.push({ file, line: i + 1 });
         }
     });
 }
 
 // 主题模式允许保留的署名类文件（作者致谢 / License / 包元数据）
-const THEME_ATTRIBUTION = ["LICENSE", "README.md", "package.json"];
+const THEME_ATTRIBUTION_BASENAMES = new Set(["LICENSE", "NOTICE", "package.json"]);
+const isThemeAttribution = (file) =>
+    file === "README.md" || THEME_ATTRIBUTION_BASENAMES.has(path.posix.basename(file));
 
 const leaked =
     MODE === "theme"
-        ? hits.filter((h) => !THEME_ATTRIBUTION.includes(h.file))
+        ? hits.filter((h) => !isThemeAttribution(h.file))
         : MODE === "dist"
           ? hits
           : hits.filter((h) => !isAllowed(h.file));
@@ -167,7 +199,8 @@ if (MODE === "dist") {
 }
 
 console.log(
-    `[check-personalization:${MODE}] 扫描 ${files.length} 个文件｜命中 ${hits.length} 处，白名单外 ${leaked.length} 处`,
+    `[check-personalization:${MODE}] 扫描 ${files.length} 个文件｜命中 ${hits.length} 处，白名单外 ${leaked.length} 处` +
+        (MODE === "theme" ? `｜已放行包身份 ${packageIdentityHits.length} 行` : ""),
 );
 for (const h of leaked) console.log(`  ${h.file}:${h.line}  ${h.text}`);
 

@@ -9,7 +9,7 @@ import { startStaticServer, type StaticServer } from "./_support/static-server";
  *
  * The page-level suite (`pages.visual.spec.ts`) only ever screenshots the `ok` branch. The
  * three C-1 entity pages each have a user-visible **empty** and **error** branch as well, and
- * until now they were only ever *described* (`docs/_reviews/M8-2-projects/states/` PNGs, no
+ * until now they were only ever *described* (`docs/_reviews/projects/states/` PNGs, no
  * gate), so a CSS change could break the empty state without anything turning red.
  *
  * 3 pages × 2 states × 2 themes × 3 viewports = 36 shots per platform:

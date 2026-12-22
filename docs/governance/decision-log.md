@@ -4932,6 +4932,17 @@ frame-src 'self'
 - **可逆性**：可逆。revert `143f87d`（撤 `card-spec.md` 红检块与完成定义 / 交付格式改动、`handoff.md` `## 红检证据` 小节、两处 reviewer 第 3 条恢复原文）；不涉及视觉基线、token、`site.manifest.json`、workflow。
 - **参考**：`.claude/skills/zcblog-orchestration/references/card-spec.md:52-76/:79/:86`、`.claude/skills/zcblog-orchestration/references/handoff.md:25-33`、`.claude/roles/specs/reviewer.md:31`、`.claude/roles/souls/reviewer.md:28`、`.claude/state/cards/gov-red-check-evidence-20261221.md`、PR #68、D-0113、D-0172、D-0261、D-0275、Orca item #179。
 
+## D-0293 · 公开导出前清理内部代号文件名与 `src/components/C/`（2026-12-22）
+
+- **日期**：2026-12-22
+- **门**：公开源码导出 · 文件与目录命名整理
+- **状态**：已实施（本地工作区，未提交）
+- **背景**：公开导出仍残留文件名级内部代号：`scripts/gates/verify-m3-exit.mjs`、`e2e/lazy-load-n7.spec.ts`、`e2e/pages-c1-devices-games.spec.ts`、`e2e/pages-c1-projects-skills.spec.ts`、`e2e/pages-friends-m85a.spec.ts`、`e2e/pages-friends-m85c.spec.ts`、`src/components/C/`。D-0202 曾以改动成本为由保留 `C/`；本次以公开源码可读性为目标改写。
+- **决定**：`src/components/C/` → `src/components/Display/`；`verify-m3-exit.mjs` → `verify-theme-readiness.mjs`（npm script `gates:m3-exit` → `gates:readiness`）；`lazy-load-n7.spec.ts` → `lazy-load-toc.spec.ts`；`pages-c1-devices-games.spec.ts` → `pages-devices-games.spec.ts`；`pages-c1-projects-skills.spec.ts` → `pages-projects-skills.spec.ts`；`pages-friends-m85a.spec.ts` → `pages-friends-visual.spec.ts`；`pages-friends-m85c.spec.ts` → `pages-friends-apply.spec.ts`。`e2e/fixtures/pages-visual/content/article/n100-router-review.md` 的 `n100` 是硬件型号，保留。导出脚本补充文件名级内部代号残留检查。
+- **理由**：公开源码读者无法从单字母目录或内部卡号判断文件用途；改名成本一次性，后续导出自动校验。
+- **可逆性**：可逆（`git mv` 回原路径并还原引用）。
+- **参考**：D-0202、`scripts/export-public.mjs`。
+
 ## D-0294 · 新增「每日清理：任务状态归档」automation，清理脚本归档到 `.claude/roles/bin/`（2026-12-22）
 
 - **日期**：2026-12-22

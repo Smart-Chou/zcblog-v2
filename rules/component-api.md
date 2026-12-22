@@ -24,7 +24,7 @@
 - **D2 禁止 import `layouts/`**：布局是页面骨架，不是组件。<!-- DESIGN §4.2 D2 -->
 - **D3 禁止跨层相对路径**：禁止 `../../../` 这类相对链——它会随目录调整断裂，跨层一律用别名。<!-- DESIGN §4.2 D3 -->
 - **D4 L1–L3 禁止 import 站点数据与配置**（`~/config`、`~/data`、`~/content`、`~/content.config`）。<!-- DESIGN §4.2 D4 -->
-- 包内（`packages/*`）不得用 `~/` 别名反向读站点代码；不得出现站点身份串（`marxchou` / `mcc.im` / `zcily` / `73b29141`）。`verify-package-boundary` 的 B1/B2 硬判。<!-- docs/package-boundary.md · M3-1 B1/B2 -->
+- 包内（`packages/*`）不得用 `~/` 别名反向读站点代码；不得出现站点身份串（作者名 / 个人域名 / 账号 ID / 统计站点 ID；包自身 npm name 除外）。`verify-package-boundary` 的 B1/B2 硬判。<!-- docs/package-boundary.md · M3-1 B1/B2 -->
 
 **浏览器状态的归属按「影响半径」判，不按层一刀切**：
 

@@ -1,14 +1,12 @@
 # Dogeared
 
-**A warm editorial blog theme for Astro** — 暖纸底色、克制的排版、开箱即用的搜索、PWA、中英双语，以及一整套可选择的外部增强（评论 / 统计 / 图床 / 数据抓取）。
+Dogeared 是一个基于 Astro 7 的中文优先个人博客主题，使用原生 CSS 与 design tokens，内置 Pagefind 搜索、PWA、多语言界面词典、Markdown 扩展，以及可选的评论、统计、图床和数据抓取能力。仓库同时提供三个可发布的 npm 子包，以及基于 overlay 的站点装配与主题升级工具。
 
 ![Astro](https://img.shields.io/badge/Astro-7.x-BC52EE?logo=astro&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Node](https://img.shields.io/badge/Node-22%2B-339933?logo=node.js&logoColor=white)
-![pnpm](https://img.shields.io/badge/pnpm-11-F69220?logo=pnpm&logoColor=white)
-![i18n](https://img.shields.io/badge/i18n-zh--CN%20%7C%20en-blue)
-
-> 名字来自本主题的设计北极星 **"The Worn Notebook"**——"一只被反复使用、墨渍斑斑、卷了角的笔记本（ink-stained, **dog-eared**, warm from use）"。
+![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)
+![i18n](https://img.shields.io/badge/i18n-10%20locales-blue)
 
 <p align="center">
   <picture>
@@ -17,8 +15,8 @@
   </picture>
 </p>
 
-| 文章页（Callout 容器）            | 代码块                          |
-| --------------------------------- | ------------------------------- |
+| 文章页（Callout 容器）             | 代码块                          |
+| ---------------------------------- | ------------------------------- |
 | ![](screenshots/article-light.png) | ![](screenshots/code-light.png) |
 
 | 列表页                          | 搜索（Pagefind）                |
@@ -27,272 +25,283 @@
 
 ## 特性
 
-- 🖋 **编辑风视觉**：暖纸配色、衬线标题、克制的装饰；亮 / 暗双主题均为第一等公民
-- 🔍 **静态搜索**：Pagefind 构建期索引（⌘K 唤起），零后端；中英文文章统一收录
-- 🌍 **双语（内容级）**：zh-CN / en 完整 i18n；英文文章以 `<slug>-en.md`（`lang: en`）发布，自动路由 `/en/article/<slug>/`，翻译对互标 hreflang、语言切换器直达对照版，列表 / 归档 / 标签 / 相关文章 / 订阅源按语言隔离
-- 📝 **Markdown 增强**：Callout 容器、Tabs、图片网格、Mermaid / PlantUML / KaTeX / MathJax / Chart.js / Markmap、expressive-code 代码块（行号 / 折叠 / 复制）
-- 🖼 **图片**：本地资源或图床（可选），未配置时自动回退占位图
-- 💬 **可选能力**：Waline 评论、Umami 统计（含首页热门榜、可选页脚计数）、图床缩略图（Cloudflare Transformations）、友链申请自动化（GitHub Issue）、SEO 主动推送（IndexNow，部署后自动提交新/更新文章）、捐赠页、公告栏、水印、外链重定向（默认关闭，零侵入）
-- 📱 **PWA**：可安装、离线可读（Workbox 缓存）
-- 🧩 **数据页面**（全部可选）：随笔（Blinko）、豆瓣、Bangumi、相册、友链、服务页
-- 📐 **自带设计系统**：完整的设计规范文档（Design Tokens / 组件规则）→ [`docs/design-guide.md`](docs/design-guide.md)
+- **编辑风视觉**：暖纸配色、衬线标题与克制排版，亮色和暗色主题使用同一套语义 token。
+- **静态搜索**：Pagefind 构建期索引，无需后端。
+- **多语言**：10 个界面 locale 词典位于 `src/data/i18n/`；文章内容支持 `zh` / `en` 双语，并提供语言切换与 `hreflang` 配对。
+- **Markdown 扩展**：Callout、Tabs、图片网格、GitHub 卡片、Mermaid、PlantUML、KaTeX、MathJax、Chart.js、Markmap、Expressive Code 代码块、加密内容。
+- **可选能力**：Waline / Twikoo 评论、Umami 统计与热门文章、图床缩略图、友链申请、IndexNow 推送、捐赠页、公告栏、全站水印、文章分享、外链重定向。
+- **PWA**：可安装，支持静态资源预缓存与离线页面回退。
+- **数据页面**：随笔、豆瓣、Bangumi、相册、友链、项目、技能、设备、游戏、时间线、音乐、电台、文化、服务页。
+- **设计系统**：设计契约、token 体系、组件规格与性能预算集中在 `docs/`。
+- **可发布子包**：`@marxchou/dogeared-tokens`、`@marxchou/dogeared-ui`、`@marxchou/dogeared-og-image`。
+- **overlay 工作流**：`theme-template/` 提供站点基线，`apps/demo/` 提供最小示例，`create-site` 负责装配，`theme-sync` 负责升级。
 
-## 这个目录是什么（M3-5 起）
+## 环境要求
 
-**它是「站点 overlay 基线」，不是可独立构建的主题。** 这里只有 40 个文件：站点配置、占位数据、法务页、默认图片，**没有组件、没有路由、没有 `astro.config.mjs`**——所以在本目录直接 `pnpm install && pnpm build` 会失败，这是预期的（D-E ①：`theme-template` 降级为示例 overlay，装配由 M3-6 的 `create-site` 负责）。
-
-目录里的每个文件都能在站点清单里查到归属：
-
-| 这里的路径 | 站点里的类 | 升级时的行为 |
-|---|---|---|
-| `src/config/{site,feature,ui,services}.ts` | **O** overlay | 永不覆盖（你的站点身份） |
-| `src/content/pages/*.md` | **O** overlay | 永不覆盖（法务文案） |
-| `src/data/*.json`、`src/data/entities/**`、`src/data/adapters/**` | **O** overlay | 永不覆盖（你的友链/相册/说说数据） |
-| `src/assets/**`（`logo.svg`、`404.svg`、`qr/*`）、`public/{cover.png,favicon.*,logo.webp}` | **O** overlay | 永不覆盖（默认值的替换品） |
-| `src/data/i18n/*.json` | **T** theme | 随主题升级（词典是主题能力） |
-| `docs/design-guide.md` | **T** theme | 随主题升级 |
-
-判据与完整规则表：[`../docs/overlay-contract.md`](../docs/overlay-contract.md)。升级预览命令：
-
-```bash
-node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run --overlay theme-template
-```
-
-`--overlay <dir>` 会把这个目录整棵当 overlay：目录里的变更一律算 `overlay_changed`，而 `overlay_changed` 必须为 0 才算一次「纯主题升级」。
+- Node.js 22+
+- pnpm 12（根 `package.json` 锁定 `pnpm@12.10.1`）
+- 可选：`corepack enable`
 
 ## 快速开始
 
-要求：**Node 22+**、**pnpm 11+**。
-
 ```bash
-pnpm install
-pnpm dev        # 开发服务器 http://localhost:4321
-pnpm build      # 构建到 dist/
-pnpm preview    # 本地预览构建产物
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-推荐从 GitHub 的 **Use this template** 创建你自己的仓库；也可以：
+开发服务器默认运行在 <http://localhost:4321>。构建与预览：
 
 ```bash
-degit yourname/dogeared my-blog && cd my-blog && pnpm install
+pnpm build
+pnpm preview
 ```
 
-常用命令：
+`pnpm build` 依次执行内容归一化、第三方 CSS 复制、可选数据抓取、Astro 构建和 HTML 压缩。未配置数据源环境变量时，抓取脚本会跳过对应步骤，仓库内的占位数据仍可完成构建。需要跳过抓取的确定性构建使用：
 
-| 命令              | 作用                                     |
-| ----------------- | ---------------------------------------- |
-| `pnpm dev`        | 开发服务器                               |
-| `pnpm build`      | 构建（含数据抓取与校验，见「可选服务」） |
-| `pnpm new-post`   | 交互式新建文章                           |
-| `pnpm type-check` | TypeScript 检查                          |
-| `pnpm test:unit`  | 单元测试（Vitest）                       |
-| `pnpm test:e2e`   | 端到端测试（Playwright）                 |
+```bash
+pnpm build:ci
+```
+
+根目录的 `src/config/`、`src/content/`、`src/data/`、`src/assets/`、`public/` 是默认站点数据。直接修改这些文件即可开发自己的站点；需要与主题升级隔离时，改用 overlay 工作流。
+
+## Overlay 与升级
+
+仓库使用三类路径管理主题与站点边界：
+
+| 类 | 含义 | 升级行为 |
+| --- | --- | --- |
+| **T · theme** | 主题代码、样式、路由、工具链、文档与包 | 由 `theme-sync --apply` 整体更新 |
+| **O · overlay** | 站点身份、内容、数据、资产与平台配置 | 升级时保持不变 |
+| **X · exclude** | 构建产物、缓存与归档文件 | 不参与主题升级 |
+
+分类真源是根目录 `site.manifest.json`。以下工具共用同一份清单和分类器：
+
+- `scripts/gates/verify-overlay.mjs`：检查所有 tracked 文件是否恰好归属 T / O / X。
+- `scripts/theme-sync.mjs`：预览或应用主题升级，只写入 T 路径。
+- `scripts/create-site.mjs`：按 `theme → baseline → shim → overlay` 四层装配可构建站点。
+
+`theme-template/` 导出 overlay 基线 `src/` 与 `public/`；`apps/demo/` 是最小示例 overlay。用示例 overlay 装配并构建站点：
+
+```bash
+node scripts/create-site.mjs --overlay apps/demo --out ../my-site --build
+```
+
+其他常用参数：
+
+```bash
+node scripts/create-site.mjs --check-overlay apps/demo
+node scripts/create-site.mjs --overlay apps/demo --out ../my-site --build --install
+node scripts/create-site.mjs --overlay apps/demo --out ../my-site --force
+```
+
+`--install` 执行真实的 `pnpm install --frozen-lockfile`；未指定时，如果当前仓库存在 `node_modules`，装配器会复用该依赖目录。`SITE_URL` 环境变量可在构建期覆盖 `site.url`，用于验证部署域名。
+
+主题升级预览：
+
+```bash
+node scripts/theme-sync.mjs --from <current-tag> --to <new-tag> --dry-run
+node scripts/theme-sync.mjs --from <current-tag> --to <new-tag> --dry-run --overlay apps/demo
+```
+
+应用升级：
+
+```bash
+node scripts/theme-sync.mjs --from <current-tag> --to <new-tag> --apply
+```
+
+`overlay_changed` 与 `unclassified_changed` 必须为 `0`。`--apply` 只覆盖 T 路径，遇到未提交改动会拒绝执行。完整规则见 [`docs/overlay-contract.md`](docs/overlay-contract.md) 与 [`docs/upgrade.md`](docs/upgrade.md)。
 
 ## 配置
 
-所有配置集中在 `src/config/`，改完即生效，无需动组件代码。
+| 路径 | 作用 |
+| --- | --- |
+| `src/config/site.ts` | 站点标题、描述、域名、作者、图床、页面 meta 默认值 |
+| `src/config/feature.ts` | 语言、分页、代码折叠、评论、搜索、统计、公告、水印、分享、捐赠、外链重定向 |
+| `src/config/ui.ts` | 主导航、分类入口、社交链接、友链 / 随笔 / 捐赠页配置、页脚、侧边栏 |
+| `src/config/services.ts` | 服务页条目与联系方式 |
+| `src/data/i18n/*.json` | 界面文案词典，覆盖 10 个 locale |
+| `src/content/article/*.md` | 文章内容 |
+| `src/content/pages/*.md` | 独立页面内容 |
+| `src/data/*.json` | 站点数据：友链、相册、豆瓣、Bangumi、随笔、热门文章、统计等 |
+| `src/data/entities/*.ts` | 项目、技能、设备、游戏、时间线等实体数据 |
+| `src/data/adapters/*.ts` | 实体与页面使用的数据适配层 |
+| `src/assets/` | 参与 Astro 处理的图片、图标与二维码 |
+| `public/` | 原样复制的静态资源与平台配置 |
+| `src/content.config.ts` | 文章与页面内容 schema |
 
-### `src/config/site.ts` — 站点基本信息
+`src/config/site.ts` 与 i18n 文件中的 `site` 块都包含站点标题、副标题和描述。修改这些信息时，两处保持一致。
 
-| 字段             | 说明                                         |
-| ---------------- | -------------------------------------------- |
-| `title`          | 站点标题（首页大标题、SEO、RSS）             |
-| `subtitle`       | 站点副标题（首页口号）                       |
-| `description`    | 站点描述（SEO / RSS）                         |
-| `keywords`       | 站点关键字                                   |
-| `favicon`        | 站点图标（放 `public/`）                     |
-| `logo`           | 站点 logo（放 `public/`，用于头像等位置）    |
-| `coverImage`     | 默认封面（放 `public/`）                     |
-| `coverImageAlt`  | 默认封面 alt                                 |
-| `url`            | 部署域名（如 `https://example.com`，含协议） |
-| `domains`        | 域名白名单（用于外链重定向判定）             |
-| `startYear`      | 建站年份（页脚版权区间）                     |
-| `beian`          | ICP 备案号（留空则不显示）                   |
-| `beianURL`       | 备案查询链接                                 |
-| `shortName`      | PWA 短名（可选，缺省回退 `title`）           |
-| `pwaDescription` | PWA 描述（可选，缺省回退 `description`）     |
+### 文章 frontmatter
 
-### `src/config/feature.ts` — 功能开关
-
-| 字段                                | 说明                                                       |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `lang`                              | 默认语言 `zh-CN` / `en`                                    |
-| `PageSize`                          | 列表分页数量                                               |
-| `codeFoldingStartLines`             | 代码块超过多少行时折叠                                     |
-| `ga`                                | Google Analytics ID（`false` 关闭）                        |
-| `redirect` / `redirectIncludeClass` | 外链重定向（默认仅处理正文区链接）                         |
-| `pageView` / `postView`             | 返回顶部、作者信息显示开关                                 |
-| `donate.*`                          | 捐赠页：`enable`、`tip`、二维码路径、`paypalUrl`           |
-| `waline.*`                          | 评论：`enable`、`serverUrl`、语言、分页、表情、搜索、白名单 |
-| `search.enable`                     | Pagefind 站内搜索开关                                      |
-| `umami.*`                           | 统计：`enable`、服务地址、站点 ID                          |
-| `popular.*`                         | 热门文章：`enable`、展示条数 `limit`（数据由 Umami 抓取）  |
-| `notice.*`                          | 公告栏：`enable`、内容、路径、记住关闭、确认按钮           |
-| `watermark.*`                       | 全站水印：`enable`、文案、字号、透明度、旋转、颜色、间距   |
-
-> 默认全部外部服务**关闭**：不配置也能完整构建与运行。
-
-### `src/config/ui.ts` — 导航与链接
-
-| 字段            | 说明                    |
-| --------------- | ----------------------- |
-| `navLinks`      | 主导航链接              |
-| `categories`    | 汉堡菜单中的分类入口    |
-| `socialLinks`   | 社交链接（图标 + 颜色） |
-| `friendsPage`   | 友链页标题与说明；可选 `friendLinkApplyUrl` 申请入口（Issue 表单链接） |
-| `footerList`    | 页脚徽标链接            |
-| `sidebarConfig` | 文章页侧边栏目录        |
-
-### `src/config/services.ts` — 服务页
-
-`servicesZh` / `servicesEn`（服务条目：标题、图标、描述、交付方式、定价）+ `contactZh` / `contactEn`（微信 / Telegram / 邮箱）。清空数组时页面自动显示空态。
-
-### i18n 文案
-
-界面文案在 `src/data/i18n/zh.json` 与 `en.json`。其中 `site` 块包含站点的标题 / 副标题 / 描述（与 `site.ts` 两处都改才完全生效）。
-
-## 写作
-
-在 `src/content/article/` 下新建 `.md` 文件即可；`pnpm new-post` 提供交互式脚手架。
-
-### 中英文双语约定
-
-- **中文文章**：`<slug>.md`（`lang` 缺省即 zh）→ `/article/<slug>/`
-- **英文文章**：`<slug>-en.md` + frontmatter `lang: en` → `/en/article/<slug>/`
-  - 与中文版**同 base slug** 时自动互为翻译对：互相标注 `hreflang`、语言切换器直达对照版、sitemap 配对
-  - 独立英文文章（无中文对照）也可以：切换器会回退到英文列表页，`hreflang` 仅含 en 与 x-default
-  - ⚠️ 不要用 `<slug>.en.md` 命名：Astro 内容层会吞掉文件名中的英文句点，导致 URL 变成 `xxxen`
-- 中英文内容**完全隔离**：各自独立的列表 / 归档 / 标签 / 相关文章 / 订阅源（`/en/rss.xml`、`/en/atom.xml`、`/en/feed.json`）
-
-### Frontmatter 字段
-
-| 字段                                                      | 类型     | 默认  | 说明                                       |
-| --------------------------------------------------------- | -------- | ----- | ------------------------------------------ |
-| `title`                                                   | string   | 必填  | 文章标题                                   |
-| `pubDate`                                                 | date     | 必填  | 发布日期                                   |
-| `lang`                                                    | zh / en  | zh    | 文章语言（英文文章建议配 `<slug>-en.md` 命名） |
-| `description`                                             | string   | —     | 描述（SEO）                                |
-| `summary`                                                 | string   | —     | 摘要（卡片 / RSS）                         |
-| `upDate`                                                  | date     | —     | 更新日期                                   |
-| `tags`                                                    | string[] | []    | 标签                                       |
-| `image.url`                                               | 图片/URL | 占位  | 封面（本地相对路径或完整 URL；空 = 占位图） |
-| `image.alt`                                               | string   | —     | 封面 alt                                   |
-| `sticky`                                                  | number   | 0     | 置顶权重（越大越靠前）                     |
-| `draft`                                                   | boolean  | false | 草稿（构建时排除）                         |
-| `toc`                                                     | boolean  | true  | 显示目录                                   |
-| `waline`                                                  | boolean  | true  | 该文是否显示评论区                         |
-| `donate`                                                  | boolean  | true  | 该文是否显示赞赏                           |
-| `author`                                                  | boolean  | true  | 该文是否显示作者卡片                       |
-| `mathjax` `mermaid` `plantuml` `katex` `chart` `markmap`  | boolean  | false | 按需加载对应渲染器                         |
-| `fancybox`                                                | boolean  | true  | 图片灯箱                                   |
-| `tabs`                                                    | boolean  | true  | 启用 Tabs 容器                             |
-
-### 容器语法速查
+文章 schema 在 `src/content.config.ts` 中定义，字段、默认值、归一化规则与门禁说明见 [`rules/content-contract.md`](rules/content-contract.md)。最小示例：
 
 ```markdown
-:::tip[提示标题]
-Callout 六种变体：tip / note / info / important / warning / danger
-:::
+---
+title: 我的第一篇文章
+description: 这篇文章讲什么。
+summary: 一句话摘要，会显示在文章卡片与 RSS 中。
+pubDate: 2026-01-01
+tags:
+    - 随笔
+---
 
-:::tabs
-@tab:标签一
-内容一
-@tab:标签二
-内容二
-:::
-
-:::grid
-![图一](url1)
-![图二](url2)
-:::
-
-:::center
-居中的内容（还有 :::right）
-:::
-
-:::github[owner/repo]
-:::
-
-:::include[./snippets/hello.md]
-:::
-
-:::encrypted[输入密码查看]
-只有设置环境变量 ENCRYPTION_PASSWORD 时才能构建含加密内容的文章。
-:::
+正文从这里开始。
 ```
+
+中英文文章使用以下命名：
+
+- 中文文章：`<slug>.md`，默认路由 `/article/<slug>/`
+- 英文文章：`<slug>-en.md`，frontmatter 写 `lang: en`，路由 `/en/article/<slug>/`
+
+英文文章使用 `-en.md` 后缀。Astro 内容层会吞掉 `.en.md` 文件名中的句点，导致路由变成 `<slug>en`。
 
 ## 可选服务
 
-以下能力**默认关闭**、零侵入（不配置也不影响构建）：
+外部能力默认关闭。配置入口在 `src/config/feature.ts`、`src/config/site.ts` 和 `.env.example`。
 
-| 功能        | 启用方式                                                                              |
-| ----------- | ------------------------------------------------------------------------------------- |
-| Waline 评论 | `feature.ts` 中 `waline.enable=true` + 填 `serverUrl`（自建服务参考 Waline 官方文档） |
-| Umami 统计  | `feature.ts` 中 `umami.enable=true` + 服务地址与站点 ID                               |
-| 热门文章    | `feature.ts` 中 `popular.enable=true`（需配置 `UMAMI_*` 环境变量抓取数据）             |
-| 页脚计数 | `feature.ts` 中 `umami.shareSlug` 填网站公开 Share 链接的 slug（并 `umami.enable=true`）；页脚显示全站浏览量并链接统计页（构建期抓取 + 访问时实时追平） |
-| 图床缩略图  | `site.ts` 中 `imageService.transform.enable=true`（需在域名所在 zone 开启 Cloudflare Image Transformations） |
-| 友链申请    | `ui.ts` 中 `friendsPage.friendLinkApplyUrl` 填仓库 Issue 表单链接（配套 `.github/ISSUE_TEMPLATE/friend-link.yml` 与 `friend-link.yml` 工作流） |
-| IndexNow 推送 | 仓库 Secrets 配 `INDEXNOW_KEY`，并在 `public/<key>.txt` 放置同名验证文件（内容 = key，文件名 = key）即启用：部署完成后自动提交新/更新文章到 IndexNow 网络（Bing / Yandex / Seznam / Naver / Yep）。可选配 `BAIDU_TOKEN` 同步百度普通收录；本地可 `pnpm seo:indexnow --all` 手工全量推送、`--dry-run` 预览 |
-| GA 统计     | `feature.ts` 中 `ga` 填 GA-ID                                                          |
-| 图床        | `site.ts` 中 `imageService.baseUrl`（留空则封面回退本地占位图 `/cover.png`）          |
-| 捐赠页      | `feature.ts` 中 `donate.enable=true`（二维码图片置于 `src/assets/qr/`）               |
-| 公告 / 水印 | `feature.ts` 中 `notice.enable` / `watermark.enable`                                   |
-| 外链重定向  | 默认启用（正文区外链经 `/redirect` 中转，域名基于 `site.domains` 判定）               |
+| 能力 | 配置方式 |
+| --- | --- |
+| Waline / Twikoo 评论 | `feature.ts` 的 `comments.provider` 与对应服务配置 |
+| Umami 统计 | `feature.ts` 的 `umami.*`，构建期数据由 `UMAMI_*` 环境变量提供 |
+| 热门文章 | `feature.ts` 的 `popular.*`，数据由 `scripts/fetch-popular.mjs` 生成 |
+| 图床缩略图 | `site.ts` 的 `imageService.transform.*` |
+| 友链申请 | `ui.ts` 的 `friendsPage.friendLinkApplyUrl` |
+| IndexNow / 百度推送 | 部署环境配置 `INDEXNOW_KEY` / `BAIDU_TOKEN`，本地可运行 `pnpm seo:indexnow --all` |
+| 捐赠、公告、水印、分享 | `feature.ts` 中对应开关 |
+| 外链重定向 | `feature.ts` 的 `redirect.*` 与 `site.ts` 的 `domains` |
 
-数据自动抓取（可选，构建前注入；未配置环境变量时脚本自动跳过）：
+构建期数据抓取使用以下环境变量，未配置时跳过：
 
-| 环境变量              | 作用                               |
-| --------------------- | ---------------------------------- |
-| `BLINKO_API_URL`      | Blinko 服务地址（随笔）            |
-| `BLINKO_API_TOKEN`    | Blinko API Token                   |
-| `DOUBAN_USER_ID`      | 豆瓣用户 ID                        |
-| `BANGUMI_USER_ID`     | Bangumi 用户 ID                    |
-| `FOREVERBLOG_RSS_URL` | Foreverblog RSS（友链）            |
-| `UMAMI_API_URL`       | Umami 服务地址（热门文章）         |
-| `UMAMI_WEBSITE_ID`    | Umami 站点 ID（热门文章）          |
-| `UMAMI_USERNAME`      | Umami 只读账号用户名（热门文章）   |
-| `UMAMI_PASSWORD`      | Umami 只读账号密码（热门文章）     |
-| `UMAMI_SHARE_SLUG`    | 公开 Share 链接的 slug（页脚计数；无需账号） |
-| `ENCRYPTION_PASSWORD` | 加密文章密码（存在加密内容时必填） |
-| `BUILD_CONCURRENCY`   | 构建并发数（默认 CPU 核数；低内存机器可设 1） |
+| 环境变量 | 数据 |
+| --- | --- |
+| `BLINKO_API_URL` / `BLINKO_API_TOKEN` | 随笔 |
+| `DOUBAN_USER_ID` | 豆瓣 |
+| `BANGUMI_USER_ID` | Bangumi |
+| `FOREVERBLOG_RSS_URL` | 友链文章 |
+| `UMAMI_API_URL` / `UMAMI_WEBSITE_ID` / `UMAMI_USERNAME` / `UMAMI_PASSWORD` | 热门文章 |
+| `UMAMI_SHARE_SLUG` | 页脚全站统计 |
+| `ENCRYPTION_PASSWORD` | 加密文章 |
+| `BUILD_CONCURRENCY` | 构建并发数 |
 
-完整说明见 `.env.example`。
+## 常用命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `pnpm dev` | 启动开发服务器 |
+| `pnpm build` | 完整构建，包含可选数据抓取 |
+| `pnpm build:ci` | 跳过数据抓取的确定性构建 |
+| `pnpm preview` | 预览 `dist/` |
+| `pnpm new-post` | 交互式新建文章 |
+| `pnpm type-check` | TypeScript 检查 |
+| `pnpm lint` | Prettier 只读检查 |
+| `pnpm format` | Prettier 写入格式化 |
+| `pnpm test:unit` | Vitest 单元测试 |
+| `pnpm test:e2e` | Playwright 端到端测试，先执行 `pnpm build` |
+| `pnpm gates:all` | 串行执行 12 个常驻门禁 |
+| `pnpm gates:overlay` | 单独检查 T / O / X overlay 契约 |
+| `pnpm test:visual:pages` | 页面级视觉回归 |
+| `pnpm test:visual:states` | 状态级视觉回归 |
+
+`verify-overlay` 使用 `git ls-files` 获取文件清单。新增文件后先执行 `git add`，再运行 `pnpm gates:all`。`pnpm format` 会改写文件，检查格式时使用 `pnpm lint`。
+
+视觉基线按平台分别生成。公开源码默认不包含 `e2e/__screenshots__/` 下的基线截图，首次运行视觉门禁前按 [`rules/visual-regression.md`](rules/visual-regression.md) 在当前平台生成基线。
+
+## 目录结构
+
+```text
+.
+├── .github/workflows/deploy.yml   # GitHub Pages 部署
+├── apps/demo/                     # 最小示例 overlay
+├── docs/                          # 设计系统、overlay、升级、发布、部署文档
+├── e2e/                           # Playwright 测试
+├── packages/                      # tokens / ui / og-image 三个 npm 子包
+├── public/                        # 默认站点静态资源
+├── rules/                         # 开发与门禁硬规则
+├── screenshots/                   # README 截图
+├── scripts/                       # 构建、门禁、装配、升级、发布脚本
+├── src/
+│   ├── components/                # 组件
+│   ├── config/                    # 站点配置
+│   ├── content/                   # 文章与页面
+│   ├── data/                      # 数据、词典与实体
+│   ├── integrations/              # Astro 集成
+│   ├── layouts/                   # 页面布局
+│   ├── pages/                     # 路由
+│   ├── remark-plugin/             # Markdown 转换
+│   ├── rehype-plugin/             # HTML 转换
+│   ├── schemas/                   # 数据 schema
+│   ├── scripts/                   # 页面运行期脚本
+│   ├── styles/                    # 全局样式与 token 生成物
+│   ├── types/                     # 类型定义
+│   └── utils/                     # 工具函数
+├── theme-template/                # overlay 基线（src/ 与 public/）
+├── astro.config.mjs
+├── package.json
+├── pnpm-workspace.yaml
+└── site.manifest.json             # T / O / X 分类清单
+```
+
+## 文档
+
+### 设计与组件
+
+- [`docs/DESIGN.md`](docs/DESIGN.md)：设计契约、token 体系、组件规格、禁止项与性能预算。
+- [`rules/component-api.md`](rules/component-api.md)：组件 props、API 面与规格对应关系。
+- [`rules/css-important.md`](rules/css-important.md)：`!important` 的合法场景与准入规则。
+- [`docs/package-boundary.md`](docs/package-boundary.md)：三个子包的边界与依赖方向。
+- [`docs/npm-consumer.md`](docs/npm-consumer.md)：只消费 npm 子包的接入方式。
+
+### 内容与质量
+
+- [`rules/content-contract.md`](rules/content-contract.md)：frontmatter 契约、归一化与内容门禁。
+- [`rules/project-rules.md`](rules/project-rules.md)：技术栈约束、分层结构、提交约定与命令。
+- [`rules/ci-gates.md`](rules/ci-gates.md)：各门禁的判据、失败含义与修复方式。
+- [`rules/a11y.md`](rules/a11y.md)：无障碍检查要求。
+- [`rules/visual-regression.md`](rules/visual-regression.md)：视觉基线的平台、阈值与更新流程。
+- [`rules/pitfalls.md`](rules/pitfalls.md)：已知构建、缓存与平台问题。
+- [`docs/06-performance-budget.md`](docs/06-performance-budget.md)：性能预算与棘轮约定。
+
+### 部署与发布
+
+- [`docs/overlay-contract.md`](docs/overlay-contract.md)：T / O / X 分类规则与升级语义。
+- [`docs/upgrade.md`](docs/upgrade.md)：主题升级、回滚与验证流程。
+- [`docs/deploy-matrix.md`](docs/deploy-matrix.md)：GitHub Pages / Cloudflare Pages / Vercel 的产物适配说明。
+- [`docs/release.md`](docs/release.md)：三个 npm 子包的 lockstep 发布流程。
 
 ## 部署
 
-- **GitHub Pages（默认）**：推送到 `main` 即自动构建部署（`.github/workflows/deploy.yml`）。首次使用需在仓库 Settings → Pages 将 Source 设为 **GitHub Actions**。
-- **其他平台**：Vercel / Netlify / Cloudflare Pages 均可。构建命令 `pnpm build`，输出目录 `dist`。
+仓库默认提供 GitHub Pages 工作流 `.github/workflows/deploy.yml`。推送到 `main` 后自动构建并发布 `dist/`；首次使用需要在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。
 
-部署后记得把 `src/config/site.ts` 的 `url` 与 `domains` 改成你的真实域名。
-
-## 项目结构
+其他静态托管平台使用以下构建参数：
 
 ```text
-src/
-├── components/   # 组件（布局、文章、UI）
-├── config/       # ← 你的所有配置都在这里
-├── content/      # 文章（article/）与单页（pages/）
-├── data/         # 数据文件 + i18n 文案
-├── layouts/      # 页面布局
-├── pages/        # 路由
-├── styles/       # 设计令牌与全局样式
-└── utils/        # 工具函数
-scripts/          # 构建期脚本（数据抓取、校验、图标）
-docs/             # 设计系统文档
-screenshots/      # README 截图
+Build command: pnpm build
+Output directory: dist
 ```
 
-## FAQ
+部署前将 `src/config/site.ts` 的 `url` 与 `domains` 改为真实域名。Cloudflare Pages 与 Vercel 的适配层说明见 [`docs/deploy-matrix.md`](docs/deploy-matrix.md)。
 
-- **评论不显示**：Waline 默认关闭，需 `waline.enable=true` 并提供 `serverUrl`。
-- **封面图不显示**：`image.url` 留空时使用占位图；配置 `imageService.baseUrl` 后自动走图床。
-- **搜索没结果**：搜索索引由 `pnpm build` 中的 Pagefind 步骤生成；`pnpm dev` 下需先构建一次。
-- **构建报加密错误**：文章含 `:::encrypted[]` 时必须设置 `ENCRYPTION_PASSWORD`。
-- **首次访问未看到开场动画**：动画只对首次访客播放一次（`localStorage` 记录），清除站点数据后可重看。
+## 参与贡献
 
-## 致谢与许可
+开始修改前先读 [`rules/project-rules.md`](rules/project-rules.md)。修改组件或样式时同时核对 [`docs/DESIGN.md`](docs/DESIGN.md) 与 [`rules/component-api.md`](rules/component-api.md)；修改内容模型时核对 [`rules/content-contract.md`](rules/content-contract.md)。
 
-由 **MarxChou** 制作与维护，从个人博客项目提取并通用化（[marxchou.com](https://marxchou.com)）。组件起点为 [Astro 官方 Minimal 模板](https://github.com/withastro/astro/tree/main/examples/minimal)（MIT）。
+提交前运行：
 
-MIT License，可自由使用、修改与分发（保留许可证声明即可）。
+```bash
+pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
+```
+
+新增文件先执行 `git add`。涉及页面或交互时再运行 `pnpm build` 与对应的 Playwright 用例。
+
+项目技术栈约束：
+
+- CSS 使用原生 CSS 与 design tokens，Tailwind 不在依赖与构建链内。
+- 交互组件使用原生 JS / TS，Svelte 不在技术栈内。
+- 颜色只使用语义 token；尺寸使用 `--space-*`、`--text-*`、`--radius-*`、`--shadow-*`。
+- atom 与 molecule 组件保持 0 JS。
+- 用户可见文案写入 `src/data/i18n/*.json`。
+
+## 许可
+
+MIT License。许可证与第三方声明见 [`LICENSE`](LICENSE) 与 [`NOTICE`](NOTICE)。

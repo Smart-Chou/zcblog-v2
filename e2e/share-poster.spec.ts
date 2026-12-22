@@ -13,7 +13,7 @@ import path from "node:path";
  *   4. 「复制短链」没有后端：复制 canonical URL，状态行明说降级（不伪造短链）；
  *   5. axe 打开态 serious/critical = 0（双主题）。
  *
- * 截图（docs/_reviews/M7-3c/screens）默认跳过，`SHARE_POSTER_SHOTS=1` 才落盘。
+ * 截图（docs/_reviews/share-poster/screens）默认跳过，`SHARE_POSTER_SHOTS=1` 才落盘。
  * 口径与 e2e/share.spec.ts 一致；两个文件互不 import（避免互相拖进 test 收集）。
  */
 
@@ -286,7 +286,7 @@ test("复制短链：无短链服务时复制 canonical URL + 显示降级文案
 
 /* ───────────── 5. 证据截图（SHARE_POSTER_SHOTS=1 才跑） ───────────── */
 
-const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/M7-3c/screens");
+const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/share-poster/screens");
 
 test.describe("海报弹层证据截图", () => {
     test.skip(process.env.SHARE_POSTER_SHOTS !== "1", "set SHARE_POSTER_SHOTS=1 to capture");

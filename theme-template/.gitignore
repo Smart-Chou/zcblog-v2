@@ -13,6 +13,9 @@ pnpm-debug.log*
 # env
 .env
 
+# 抓取状态日志
+.cache/
+
 # macOS
 .DS_Store
 
@@ -32,3 +35,9 @@ test-results/
 
 # pagefind dev index
 public/pagefind/
+
+# 构建期从 npm 包拷入的第三方 CSS
+public/assets/vendor/
+
+# 发布打包产物
+release-pack/

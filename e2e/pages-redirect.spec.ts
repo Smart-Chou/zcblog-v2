@@ -15,7 +15,7 @@ import path from "node:path";
  *  7. 1440 / 1024 / 390 × light/dark：无横向溢出，axe serious/critical = 0
  *  8. prefers-reduced-motion：运行中动画 0
  *
- * 截图默认跳过（`RG_SHOTS=1` 时写入 docs/_reviews/M6-5b/screens/）。
+ * 截图默认跳过（`RG_SHOTS=1` 时写入 docs/_reviews/redirects/screens/）。
  */
 
 const AXE_SOURCE = readFileSync(
@@ -43,7 +43,7 @@ const VIEWPORTS = [
 ] as const;
 type Theme = (typeof THEMES)[number];
 
-const SCREENS_DIR = path.join(process.cwd(), "docs/_reviews/M6-5b/screens");
+const SCREENS_DIR = path.join(process.cwd(), "docs/_reviews/redirects/screens");
 
 async function open(
     page: Page,

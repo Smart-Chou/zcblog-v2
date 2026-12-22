@@ -25,7 +25,7 @@
 
 ## [2.1.0] — 2026-11-05 · 双仓产品化（M3）
 
-主题从「一个能构建的站点」变成「一个能装、能覆盖、能升级的主题」。**站点侧升级到本版无需改任何 overlay 文件**（O 侧 0 变更，见 `node scripts/gates/verify-m3-exit.mjs P3`）。
+主题从「一个能构建的站点」变成「一个能装、能覆盖、能升级的主题」。**站点侧升级到本版无需改任何 overlay 文件**（O 侧 0 变更，见 `node scripts/gates/verify-theme-readiness.mjs P3`）。
 
 ### Added
 
@@ -37,7 +37,7 @@
 - **升级工具** `scripts/theme-sync.mjs`：`--dry-run` / `--apply` / `--list theme|overlay|exclude`；按清单分类，O 侧与未分类变更一律 exit 1。
 - **装配器** `scripts/create-site.mjs` + 示例站 `apps/demo`（overlay 字段完整性校验与门禁同一份判据）。
 - **三目标部署矩阵**：`scripts/deploy-matrix.sh`（GH Pages / Cloudflare Pages / Vercel，各自注入 `SITE_URL` 构建 + 产物断言）、`scripts/gates/verify-deploy-artifacts.mjs`、`public/_redirects`、`.github/workflows/deploy-matrix.yml`、`docs/deploy-matrix.md`。
-- **出口门禁** `scripts/gates/verify-m3-exit.mjs`（P1 可安装 / P2 可配置 / P3 可升级 / P7 质量 / P10 客户零）与 `pnpm gates:m3-exit`。
+- **出口门禁** `scripts/gates/verify-theme-readiness.mjs`（P1 可安装 / P2 可配置 / P3 可升级 / P7 质量 / P10 客户零）与 `pnpm gates:readiness`。
 - **本文档** `docs/upgrade.md`：升级流程、计时口径、演练复现、已知限制与排错。
 
 ### Changed
@@ -69,7 +69,7 @@
 
 ```bash
 pnpm gates:all                                # 14 条横切门禁（PR 级）
-node scripts/gates/verify-m3-exit.mjs --all   # 出口五项 P1–P3/P7/P10
+node scripts/gates/verify-theme-readiness.mjs --all   # 出口五项 P1–P3/P7/P10
 bash scripts/deploy-matrix.sh                 # 三目标矩阵（GH Pages / Cloudflare / Vercel）
 ```
 

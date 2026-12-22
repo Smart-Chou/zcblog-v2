@@ -144,21 +144,21 @@ export const categories: CategoryItem[] = [
     {
         url: "//memos.marxchou.com",
         title: "🥳 Feed",
-        style: "color: orange",
+        style: "color: var(--color-fg-link)",
         target: "_blank",
         svg: "tabler:brain",
     },
     {
         url: "/albums/",
         title: "📷 Albums",
-        style: "color: #3498db",
+        style: "color: var(--color-fg-link)",
         target: "_self",
         svg: "tabler:photo",
     },
     {
         url: "/friends/",
         title: "🧑🏿‍🚒 Friends",
-        style: "color: #06a878",
+        style: "color: var(--color-fg-link)",
         target: "_self",
         svg: "tabler:message-chatbot-filled",
     },
@@ -191,13 +191,13 @@ export const socialLinks: SocialLinkItem[] = [
     {
         url: "//x.com/MIFSH912",
         title: "🔗 @MIFSH912",
-        style: "color: #1da1f2",
+        style: "color: var(--color-fg-link)",
         svg: "logos:twitter",
     },
     {
         url: "//t.me/MarxChou",
         title: "🔗 @MarxChou",
-        style: "color: #179cde",
+        style: "color: var(--color-fg-link)",
         svg: "logos:telegram",
     },
     {

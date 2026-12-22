@@ -13,7 +13,7 @@ import path from "node:path";
  *      文字一字不多不少、段落高度不变（零布局偏移）、刷新后仍在、深色下也看得见、
  *      清除后归零；页面 0 第三方请求、390/1440 无横向溢出、axe serious/critical = 0。
  *
- * 截图（docs/_reviews/M7-4a/screens）默认跳过，`ANNOTATIONS_SHOTS=1` 才落盘。
+ * 截图（docs/_reviews/annotations/screens）默认跳过，`ANNOTATIONS_SHOTS=1` 才落盘。
  */
 
 const PAGE_PATH = "/design/components/annotations/";
@@ -708,7 +708,7 @@ for (const theme of THEMES) {
 
 /* ═════════════ C. 证据截图（ANNOTATIONS_SHOTS=1 才跑） ═════════════ */
 
-const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/M7-4a/screens");
+const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/annotations/screens");
 
 test.describe("批注证据截图", () => {
     test.skip(process.env.ANNOTATIONS_SHOTS !== "1", "set ANNOTATIONS_SHOTS=1 to capture");

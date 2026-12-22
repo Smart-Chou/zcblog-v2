@@ -440,13 +440,8 @@
                 "vh": [],
                 "vw": [],
                 "line-height": [],
-                "colors": [
-                    "src/config/ui.ts:154:#3498db",
-                    "src/config/ui.ts:161:#06a878",
-                    "src/config/ui.ts:194:#1da1f2",
-                    "src/config/ui.ts:200:#179cde"
-                ],
-                "named-colors": ["src/config/ui.ts:147:orange"]
+                "colors": [],
+                "named-colors": []
             }
         },
         "remark-plugin": {
@@ -470,7 +465,7 @@
             }
         },
         "theme-template": {
-            "files": 4,
+            "files": 11,
             "literals": {
                 "px": [],
                 "rem": [],
@@ -478,12 +473,7 @@
                 "vh": [],
                 "vw": [],
                 "line-height": [],
-                "colors": [
-                    "theme-template/src/config/ui.ts:116:#1da1f2",
-                    "theme-template/src/config/ui.ts:122:#179cde",
-                    "theme-template/src/config/ui.ts:76:#3498db",
-                    "theme-template/src/config/ui.ts:83:#06a878"
-                ],
+                "colors": [],
                 "named-colors": []
             }
         }

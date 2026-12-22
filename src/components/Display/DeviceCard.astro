@@ -1,13 +1,13 @@
 ---
 /**
- * DeviceCard — C 层（M2-7b）单台设备
+ * DeviceCard — 展示层（M2-7b）单台设备
  *
  * 契约：只吃 `Device`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
  * 结构：序号 / 名称 · 分类·时间跨度 / 状态 → 规格（短标签或键值对）→ 一句话交代 → 外链。
  * v2 接线（C28）：`featured` 加版式与文字标记；`specPairs` 优先于 `specs` 渲染成
  * 键值规格表；`rating` 渲染成「刻度 + 数字」，刻度是装饰、数字才是语义。
  * 样式在 `src/styles/pages/entities-b.css`（`.device-card*`），本组件不带 <style>：
- * 与 ProjectCard 同一判据 —— C 层卡片要在一页里排成网格，样式散进组件会让网格节奏无从统一。
+ * 与 ProjectCard 同一判据 —— 展示层卡片要在一页里排成网格，样式散进组件会让网格节奏无从统一。
  *
  * a11y：序号（.device-card__index）与状态点都是装饰（aria-hidden）；状态另有文字标签，
  * 不靠颜色单独传达；外链一律 target=_blank + rel="noopener noreferrer"（e2e 会断言）。

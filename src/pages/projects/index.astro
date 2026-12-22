@@ -2,7 +2,7 @@
 /**
  * C-1 项目（M2-7a，中文路由）
  * ------------------------------------------------------------------
- * 页面只做三件事：取数（实体契约归一化）→ 交给 C 层卡片 → 提供页面级状态。
+ * 页面只做三件事：取数（实体契约归一化）→ 交给展示层卡片 → 提供页面级状态。
  * 空态 / 错误态都是页面状态：路由永远 200，导航与评论区不受影响。
  * 构建期可用 `PUBLIC_PROJECTS_STATE=empty|error` 预览另两态（验收/截图用，不改数据）。
  */
@@ -11,7 +11,7 @@ import "~/styles/pages/entities.css";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
 import Alert from "~/components/UI/atom/Alert.astro";
-import ProjectCard from "~/components/C/ProjectCard.astro";
+import ProjectCard from "~/components/Display/ProjectCard.astro";
 import { projects, projectsMeta } from "~/data/entities/projects";
 import { formatUpdated, normalizeCollection, projectSpec } from "~/types/entities";
 import { getLocale } from "~/utils/i18n";

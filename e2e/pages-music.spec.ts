@@ -20,7 +20,7 @@ import { startStaticServer } from "./_support/static-server";
  *  8. **有源路径**：把音频地址注入条目（生产数据没有源 —— 本站不自托管音频），
  *     点击后才出现 1 个音频请求；关闭后 `<audio>` 与缓冲一起断掉，不再新增请求
  *  9. 无 JS：列表、外链、说明都在 SSR HTML 里，页面不含 `<audio>`
- * 10. 空数据：**隔离构建**（`PUBLIC_MUSIC_STATE=empty`，`--outDir test-results/m2-8b-music-empty`）
+ * 10. 空数据：**隔离构建**（`PUBLIC_MUSIC_STATE=empty`，`--outDir test-results/music-empty`）
  *     证明可构建，不覆盖部署用的 `dist/`
  * 11. 导航：新增入口存在、不溢出、可点击
  * 12. 证据截图（light/dark 1440 + light 390）
@@ -59,14 +59,13 @@ const MUSIC = {
 const PLAYER_CHUNK = /\/music-player\.[\w-]+\.js$/;
 const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i;
 /** 同源测试音频：CSP 是 default-src 'self'，跨域音频会被拦（见文件头说明）。 */
-const FIXTURE_PATH = "/fixture/m2-8b-tone.wav";
+const FIXTURE_PATH = "/fixture/tone.wav";
 
-const EVIDENCE_DIR =
-    process.env.M28B_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-8b-music");
+const EVIDENCE_DIR = process.env.MUSIC_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/music");
 
 /** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4399) 与 states(4401/4402)。 */
-const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-8b-music-empty");
-const EMPTY_PORT = Number(process.env.M28B_EMPTY_PORT ?? 4403);
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/music-empty");
+const EMPTY_PORT = Number(process.env.MUSIC_EMPTY_PORT ?? 4403);
 
 /** 一段 0.25s 的 8kHz 单声道 WAV：够 Chromium 认出来，不需要任何外部素材。 */
 function wavBuffer(): Buffer {
@@ -321,7 +320,7 @@ for (const theme of THEMES) {
         // ② 错误态：切到另一条并注入一个必然失败的源（同源、不出网）
         const second = page.locator(".music-track").nth(1);
         await second.evaluate((node) =>
-            node.setAttribute("data-music-audio", "/fixture/m8-1-missing-tone.wav"),
+            node.setAttribute("data-music-audio", "/fixture/missing-tone.wav"),
         );
         await second.locator("[data-music-play]").click();
         await expect(page.locator(MUSIC.mount)).toHaveAttribute("data-music-player-state", "error");

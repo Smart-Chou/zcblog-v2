@@ -16,7 +16,7 @@ import path from "node:path";
  *   D. **共存与无障碍**：与金句卡工具条同屏不重叠；axe 打开态 / 高亮态 serious = 0
  *      （light/dark）；1440 / 390 两个视口。
  *
- * 截图（docs/_reviews/M7-4b/screens）默认跳过，`ANNOTATIONS_ARTICLE_SHOTS=1` 才落盘。
+ * 截图（docs/_reviews/annotations-article/screens）默认跳过，`ANNOTATIONS_ARTICLE_SHOTS=1` 才落盘。
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
@@ -35,7 +35,7 @@ const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
 const SHOTS = process.env.ANNOTATIONS_ARTICLE_SHOTS === "1";
-const SHOT_DIR = path.join("docs", "_reviews", "M7-4b", "screens");
+const SHOT_DIR = path.join("docs", "_reviews", "annotations-article", "screens");
 
 async function resetStorage(page: Page): Promise<void> {
     await page.goto(ARTICLE, { waitUntil: "domcontentloaded" });

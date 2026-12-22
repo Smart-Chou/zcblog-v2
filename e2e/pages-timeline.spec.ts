@@ -19,7 +19,7 @@ import { startStaticServer } from "./_support/static-server";
  *     「只到月」的条目必须有读屏文字（精度差异不能只靠视觉格式表达）
  *  8. 装饰性元素（圆点）aria-hidden —— 语义由日期与标题承担
  *  9. 导航：新增入口在桌面/移动断点都不溢出、点击 200
- * 10. 空数据：**隔离构建**（`PUBLIC_TIMELINE_STATE=empty`，`--outDir test-results/m2-8a-empty`）
+ * 10. 空数据：**隔离构建**（`PUBLIC_TIMELINE_STATE=empty`，`--outDir test-results/timeline-empty`）
  *     证明「空数据可构建」，不覆盖部署用的 `dist/`
  * 11. 证据截图（light/dark 1440 + light 390），供评审卡引用
  */
@@ -43,11 +43,11 @@ const TIMELINE = {
 const KINDS = ["build", "site", "infra", "life"] as const;
 
 const EVIDENCE_DIR =
-    process.env.M28A_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-8a-timeline");
+    process.env.TIMELINE_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/timeline");
 
 /** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
-const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-8a-empty");
-const EMPTY_PORT = Number(process.env.M28A_EMPTY_PORT ?? 4431);
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/timeline-empty");
+const EMPTY_PORT = Number(process.env.TIMELINE_EMPTY_PORT ?? 4431);
 
 /** 与 `src/types/entities.ts` 的 `timelineSortKey` 同口径：月精度补 `-00`。 */
 const sortKey = (date: string): string => (date.length === 7 ? `${date}-00` : date);

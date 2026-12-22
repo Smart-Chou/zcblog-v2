@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * verify-m3-exit.mjs — M3 出口五项门禁（P1 可安装 / P2 可配置 / P3 可升级 / P7 质量 / P10 客户零）
+ * verify-theme-readiness.mjs — 主题出口五项门禁（P1 可安装 / P2 可配置 / P3 可升级 / P7 质量 / P10 客户零）
  *
  * 依据 `docs/governance/21-m3-plan.md` §6.2（出口项 → 可执行判据）+ §6.4（minor 升级演练）。
  * 本脚本只做判据，不实现主题/overlay 语义：分类真值来自 `site.manifest.json` +
@@ -27,14 +27,14 @@
  *                       符号链接不比内容）。
  *
  * 用法
- *   node scripts/gates/verify-m3-exit.mjs --all                 # 五项全跑（等价于不带参数）
- *   node scripts/gates/verify-m3-exit.mjs P1 P7                 # 只跑指定项
- *   node scripts/gates/verify-m3-exit.mjs --all --work /tmp/x   # 临时目录（默认 os.tmpdir()/zcblog-m3-exit）
- *   node scripts/gates/verify-m3-exit.mjs --all --keep          # 保留临时目录便于取证
- *   node scripts/gates/verify-m3-exit.mjs P3 --drill-from drill/pre-upgrade --drill-to drill/v2.1.0
+ *   node scripts/gates/verify-theme-readiness.mjs --all                 # 五项全跑（等价于不带参数）
+ *   node scripts/gates/verify-theme-readiness.mjs P1 P7                 # 只跑指定项
+ *   node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x   # 临时目录（默认 os.tmpdir()/dogeared-readiness）
+ *   node scripts/gates/verify-theme-readiness.mjs --all --keep          # 保留临时目录便于取证
+ *   node scripts/gates/verify-theme-readiness.mjs P3 --drill-from drill/pre-upgrade --drill-to drill/v2.1.0
  *
  * 环境前提：`pnpm` 在 PATH（找不到时脚本会尝试 `~/.nvm/versions/node/<ver>/bin` 兜底并明确报错）；
- * 需要 `git` / `node` / `python3`。P3 需要 M3-8 演练留下的 drill refs（见 docs/upgrade.md §6）。
+ * 需要 `git` / `node` / `python3`。P3 需要升级演练留下的 drill refs（见 docs/upgrade.md §6）。
  *
  * 退出码：0 = 全部 PASS；1 = 有 FAIL（含单项失败）；2 = 参数错误。
  * 汇总行固定为 `RESULT PASS  p1=PASS p2=PASS p3=PASS p7=PASS p10=PASS`，供卡验收 / CI 直接 grep。
@@ -83,14 +83,14 @@ if (!todo.length) {
 
 const TIMEOUT_MS = Number(argValue("--timeout") ?? 1800) * 1000;
 const BUDGET_MS = Number(argValue("--budget") ?? 1800) * 1000;
-const WORK = path.resolve(argValue("--work") ?? path.join(os.tmpdir(), "zcblog-m3-exit"));
+const WORK = path.resolve(argValue("--work") ?? path.join(os.tmpdir(), "dogeared-readiness"));
 const KEEP = has("--keep");
 const DRILL_FROM = argValue("--drill-from") ?? "drill/pre-upgrade";
 const DRILL_TO = argValue("--drill-to") ?? "drill/v2.1.0";
 /** 演练分支里必须带上的一句文案（§6.4 步 1 的「1 个组件文案」），用于断言 to ref 的内容真的落地。 */
 const DRILL_MARKER = "minor-drill";
 /** P2 改 title/url 用的标记值 */
-const P2_TITLE = "M3-EXIT-P2 配置演练站";
+const P2_TITLE = "DOGEARED-P2 配置演练站";
 const P2_URL = "https://p2.example.test";
 
 /* ───────────────────────── 工具 ───────────────────────── */

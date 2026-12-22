@@ -16,7 +16,7 @@ import path from "node:path";
  *  5. 空态：空数据构建（`PUBLIC_ALBUMS_STATE=empty`）下 `[data-albums-empty]` 可见、
  *     0 张卡片、页头保留。空态是构建期状态，所以用 `ALBUMS_BUILD=empty` 单独跑一遍
  *     指向空态产物的 runner（不在测试里再 build，省 4 分钟）。
- *  6. 证据截图 → `docs/_reviews/M8-3a/screens/`。
+ *  6. 证据截图 → `docs/_reviews/albums-grid/screens/`。
  *
  * 图片一律 route 成 1×1 PNG：图床是外网域名，本卡证明的是版式而不是图床今天是否在线。
  */
@@ -35,7 +35,9 @@ const CARD = "[data-album-item]";
 const FILTER = ".gallery-filter";
 const TAG = ".filter-tag";
 
-const SCREENS = process.env.M83A_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-3a/screens");
+const SCREENS =
+    process.env.ALBUMS_GRID_EVIDENCE_DIR ??
+    path.resolve(ROOT, "test-results/reviews/albums-grid/screens");
 
 const PIXEL = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwB/wFz0q1kAAAAASUVORK5CYII=",
@@ -375,7 +377,7 @@ test("满态守卫：非空构建里空态不出现", async ({ page }) => {
 
 /* ───────────────────────── 5. 证据截图 ───────────────────────── */
 
-test("证据截图：375 / 768 / 1280 × light / dark → docs/_reviews/M8-3a/screens/", async ({
+test("证据截图：375 / 768 / 1280 × light / dark → docs/_reviews/albums-grid/screens/", async ({
     page,
 }) => {
     test.skip(VARIANT !== "full", "截图只在常规构建上跑（空态另有 1 张）");

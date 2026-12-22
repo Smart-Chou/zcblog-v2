@@ -25,7 +25,7 @@
 | 12 | `verify-overlay.mjs` | git + 清单 | 8（O0–O7） | **PASS** `unclassified=0` |
 | 13 | `verify-og.mjs` | dist + 行为探针 | 7（O1–O7） | 5/7：O6/O7 因探针模块加载失败而红 |
 | 14 | `verify-deploy-artifacts.mjs` | dist | 8 组（A0–A7） | PASS `stubs=276/276` |
-| 15 | `verify-m3-exit.mjs` | 装配 + 真实安装 | 5（P1/P2/P3/P7/P10） | 未在本机跑（需 `pnpm`/`git`，单项墙钟 ≤30:00） |
+| 15 | `verify-theme-readiness.mjs` | 装配 + 真实安装 | 5（P1/P2/P3/P7/P10） | 未在本机跑（需 `pnpm`/`git`，单项墙钟 ≤30:00） |
 | 16 | `check-content-contract.py` | 内容（A2b） | 25 个允许键 | PASS（87 篇 0 未知键） |
 | 17 | `check-legacy-keys.py` | 内容（A2） | 14 个旧键 | PASS（87 篇 0 遗留键） |
 | 18 | `check-relative-assets.py` | 内容（A3） | 1 类判据 | PASS（22/22 可解析） |
@@ -41,7 +41,7 @@
 
 **顺序与 `package.json` 的 `gates:all` 一致**：`verify-overlay` 靠后来自 D-0191 的排序（图标门禁前移、清单层收尾），`verify-waline-entry` 追加在链尾；`verify-overlay` 曾因 2 个 licenses 未分类长期 FAIL（见 §5.1），根因已由 D-0193 修掉，当前 `RESULT PASS unclassified=0`。<!-- D-0191 · D-0193 -->
 
-**不在这 12 个里的**：`verify-component-docs`、`verify-i18n`、`verify-og`、`verify-deploy-artifacts`、`verify-m3-exit`、三道内容门禁、`perf-budget`。所以「`gates:all` 绿」≠「全部门禁绿」——内容与 dist 层要另外跑。
+**不在这 12 个里的**：`verify-component-docs`、`verify-i18n`、`verify-og`、`verify-deploy-artifacts`、`verify-theme-readiness`、三道内容门禁、`perf-budget`。所以「`gates:all` 绿」≠「全部门禁绿」——内容与 dist 层要另外跑。
 
 ## 3. 逐门判据
 
@@ -95,7 +95,7 @@ I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一�
 - **口径登记**：`config` / `remark-plugin` / `theme-template` 三个 scope 的颜色字面量只认 `style:` / `style=` 引号内的声明位置；`src/config/feature.ts` 的对象字段 `color: "#000000"` 与 `src/remark-plugin/remark-code-blocks.ts` 的 SVG `fill` / `stroke` **不在扫描面内**，登记为已知缺口。px/长度正则是文本匹配，components 里有 9 条 / 6 行非 CSS 上下文假阳性（`PostCardImage.astro:42` 的 `768px` / `860px` / `100vw`、`Toc.astro:202`、`Talk.astro:146`、`TwikooComment.astro:274`、`WalineComment.astro:184`、`BackToTop.astro:15` 的 `2rem` ×2）；块注释内不以 `*` 开头的续行仍被计入，另有 8 条 px（`AnnotationHud.astro:121`、`CultureHeatmap.astro:94`、`Header.astro:290` ×2、`Header.astro:428`、`SectionPage.astro:79`、`Hitokoto.astro:37` ×2），按整行注释的字面判法属预期。两类别合计 17 条 / 12 行，已含在基线内；要治需另开按 CSS 声明位置解析的卡。
 - **冻结流程（D-0247，2026-12-12 起）**：一次性 `--update` 冻结存量，之后沿用「只减不增」；不采用只对 diff 报新违规。卡内 finding 直接点名的违规必须当场修掉，不许写进 baseline。`src/styles/**` 仍按 D-0200 排除。冻结前逐项人工确认 intentional（D-0173）。
 
-### 3.6 `verify-entities.mjs` — C 层实体契约（E1–E11）
+### 3.6 `verify-entities.mjs` — 展示层实体契约（E1–E11）
 
 数据文件存在且导出数组 + `meta` / schema 通过 / 可选字段 present-only / `ENTITY_CONTRACT_VERSION` 等于期望值 / id 唯一 / zh+en 路由都在 / 导航入口在 / 空数组可构建 / 180 天新鲜度 WARN（**不 fail**）/ 负向自检（数据驱动 + 值级坏样例）/ 参照完整性 / **真实数据 `dropped = 0` 硬断言**。
 
@@ -152,7 +152,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 - `check-legacy-keys.py`（A2 已知旧键）：`LEGACY` 手抄清单（`mermaid mathjax katex plantuml chart markmap tabs fancybox reveal paid type palette rendering references`），只查有 `pubDate` 的真实文章。退出码 `0`/`1`。它是 A2b 的前身，**对没见过的新字段天生失明**——别把它当契约门禁。
 - `check-relative-assets.py`（A3 相对图）：三种形态（Markdown `![]()`、HTML `<img src>`、frontmatter `image.url`）都查，非 `http(s)://`、非 `/` 开头、非 `#`/`data:` 即命中；`--verify <code-repo>` 解析能否找到文件；`--expect 22` 锁处数。退出码 `0`/`1`。
 
-### 3.13 `verify-m3-exit.mjs` — M3 出口五项（重活）
+### 3.13 `verify-theme-readiness.mjs` — 主题出口五项（重活）
 
 `--all` 或指定 `P1 P7`；P1 可安装（装配 + 真实 `pnpm install --frozen-lockfile` + `astro build`，墙钟 ≤30:00）、P2 可配置（改 overlay 标题/域名后主题 0 文件变化）、P3 可升级（dry-run 计数 + 真实 apply + 回滚）、P7 质量（clean clone 0 文章构建 + 四道门禁）、P10 客户零（装配产物每个 T 文件与发布 tag 的 blob 逐字节相同）。退出码 `0`/`1`/`2`（参数错），汇总行 `RESULT PASS  p1=PASS …`。
 **只在发布/里程碑前跑**：它要联网装依赖、要 `git`、要 drill refs（`docs/upgrade.md §6`），不适合每次提交。
@@ -165,21 +165,21 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 |---|---|
 | `test` | `pnpm lint` → `type-check` → `test:unit` → `test:roles` → `verify-atoms` + `verify-atom-docs` → `verify-component-inventory` + `verify-doc-drift` |
 | `contract` | `check-tokens` → `verify-surface-tokens` → `verify-package-boundary` → `verify-waline-entry` → `verify-entities --json` → `verify-overlay` → `verify-icon-sprite` + `generate-icons.js --check` |
-| `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y + component docs a11y 82 + pages-radio e2e 19 + SPA/UI e2e 7 spec（failed 为 0、passed 非零、skipped 为 16）+ 演示页 e2e `annotations` + `quote-card` 29（21 passed / 8 skipped，annotations 14/4、quote-card 7/4）+ 相册 e2e 4 spec 37（36 passed / 1 skipped：lightbox-album 8、pages-albums-detail-grid 7、pages-albums-grid 9、pages-albums-lightbox 13）+ 友链 m85 + shortcuts 3 spec 37（37 passed：pages-friends-m85a 14、pages-friends-m85c 12、shortcuts 11）+ friends + talks-donate 2 spec 59（59 passed：pages-friends 20、pages-talks-donate 39） |
+| `visual` | 视觉基线四套（atoms 72 / pages 42 / states 36 / player 12，各连跑两遍）+ docs a11y + component docs a11y 82 + pages-radio e2e 19 + SPA/UI e2e 7 spec（failed 为 0、passed 非零、skipped 为 16）+ 演示页 e2e `annotations` + `quote-card` 29（21 passed / 8 skipped，annotations 14/4、quote-card 7/4）+ 相册 e2e 4 spec 37（36 passed / 1 skipped：lightbox-album 8、pages-albums-detail-grid 7、pages-albums-grid 9、pages-albums-lightbox 13）+ 友链视觉/申请 + shortcuts 3 spec 37（37 passed：pages-friends-visual 14、pages-friends-apply 12、shortcuts 11）+ friends + talks-donate 2 spec 59（59 passed：pages-friends 20、pages-talks-donate 39） |
 | `gates` | 真实内容构建 → `verify-build.mjs` → `verify-atom-docs --dist` → `check-legacy-keys` + `check-relative-assets --expect 22` → `perf-budget` |
 
 其余 workflow：`deploy.yml` 里 **`check-content-contract.py` 在最前（normalize 之前）**，之后 `check-tokens` → `verify-surface-tokens` → `verify-entities` → build → `verify-build.mjs` → A2/A3 → `perf-budget` → lint → **内容级 e2e（显式列 26 spec / 439 用例，依赖真实文章与完整 `dist/`，`--retries=0`；另有 `spa-singletons` 独立 step（2 用例））** → `wrangler pages deploy`，`build-and-deploy` 全绿才发版；`perf.yml` 单独跑 `perf-budget`（阈值同一份 `BUDGET`）；`demo.yml` 与 `deploy-matrix.yml`/`deploy-matrix.sh` 跑 `verify-deploy-artifacts`；`release.yml` 跑 `pnpm gates:all`；`a11y-pr.yml`/`a11y-nightly.yml` 跑 `export-audit.spec.ts`（axe strict）。<!-- 各 workflow 实测 -->
 
 **为什么内容级 e2e 只挂 deploy**：`ci.yml` 的 `visual` job 跑在 fixture（6 篇）上，`dist/article/` 只有 6 篇，而 `pages-article` / `overlays` / `quote-selection` 等 spec 依赖真实文章 slug；`gates` job 虽然也 checkout 私有内容仓并构建真实内容，但不跑这 26 个 spec。deploy 因此是**唯一在完整内容构建上跑这批 e2e** 的地方。它必须在部署**之前**跑：坏产物推上 pages.dev 就已经是「已发布」。
 
-**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-m3-exit`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。<!-- grep .github/workflows + package.json -->
+**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。<!-- grep .github/workflows + package.json -->
 
 ## 5. 哪些是阻断性的
 
 - **阻断部署**（`deploy.yml` 的 `build-and-deploy` job 任一红即中断，不许注释、不许加 `|| true`；并行的 `e2e-series` 是独立 job、无 `needs`，红了不挡部署）：A2b 内容契约、token 契约、P5 棘轮、实体契约、build、`verify-build.mjs`、A2、A3、性能预算、lint、内容级 e2e（26 spec + spa-singletons 2）。只有两个 `fetch:*` 步骤被显式容忍。<!-- D-0175 -->
 - **阻断合并**（PR 上红）：`test` / `contract` / `visual` / `gates` **四个 job 的全部步骤**（`gates` job 要 checkout 私有内容仓，需要 `ARTICLES_PAT`）。
 - **只报告不阻断**：`report-data-freshness.mjs`（数据新鲜度）、实体 E7 的 180 天 WARN、inventory 的过期快照告警、`perf-budget` 的 `TARGET` 列。
-- **里程碑门禁**：`verify-m3-exit` 五项。
+- **里程碑门禁**：`verify-theme-readiness` 五项。
 
 ### 5.1 加门禁前必须先确认「它真的会跑」
 

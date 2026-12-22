@@ -15,7 +15,7 @@ import path from "node:path";
  *   E. **移动 390**：抽屉贴底、遮罩可见、滚动锁在关闭后恢复且回到原滚动位置、
  *      点遮罩关闭、焦点回填、无横向溢出；axe serious = 0（light/dark）。
  *
- * 截图（docs/_reviews/M7-4c/screens）默认跳过，`ANNOTATIONS_HUD_SHOTS=1` 才落盘。
+ * 截图（docs/_reviews/annotations-hud/screens）默认跳过，`ANNOTATIONS_HUD_SHOTS=1` 才落盘。
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
@@ -44,7 +44,7 @@ const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
 const SHOTS = process.env.ANNOTATIONS_HUD_SHOTS === "1";
-const SHOT_DIR = path.join("docs", "_reviews", "M7-4c", "screens");
+const SHOT_DIR = path.join("docs", "_reviews", "annotations-hud", "screens");
 
 async function resetStorage(page: Page): Promise<void> {
     await page.goto(ARTICLE, { waitUntil: "domcontentloaded" });

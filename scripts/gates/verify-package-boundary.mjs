@@ -9,9 +9,9 @@
  *       `package.json` 的 name / version（与主题 lockstep）/ 发布状态合规
  *       （tokens/og-image 可发布 + publishConfig.access=public；ui 仍 private）。
  *   B1  包内不得出现 `~/` 别名 import（包不能反向读站点代码）。
- *   B2  包内不得出现站点身份串（marxchou / mcc.im / zcily / 73b29141）。
+ *   B2  包内不得出现站点身份串（作者名 / 个人域名 / 账号 ID / 统计站点 ID）。
  *       唯一豁免：包自身的 npm name（`@marxchou/dogeared-*`，出现在 README 安装示例里
- *       是包身份，不是站点身份；其他 marxchou 仍会被抓）。
+ *       是包身份，不是站点身份；其他作者名仍会被抓）。
  *   B3  包不得声明白名单外的 dependency；站内互相引用必须是 `workspace:*`。
  *   B4  站点私有数据不得进包：`src/data`、`src/config`、`src/assets/qr`、
  *       `public/assets/note`（抽样 10 个）逐文件 sha256，包内任一文件命中即 FAIL。
@@ -76,12 +76,15 @@ const DEP_WHITELIST = {
 };
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 
-/** B2 站点身份串（与 scripts/check-personalization.mjs 的口径一致 + umami 站点 id）。 */
+/**
+ * B2 站点身份串（与 scripts/check-personalization.mjs 的口径一致 + umami 站点 id）。
+ * 拆段拼接：避免导出清洗把字面量改写成占位值时，门禁误判合法的占位内容。
+ */
 const IDENTITY_PATTERNS = [
-    { id: "marxchou", re: /marxchou/i },
-    { id: "mcc.im", re: /mcc\.im/i },
-    { id: "zcily", re: /zcily/i },
-    { id: "73b29141", re: /73b29141/i },
+    { id: "author", re: new RegExp("marx" + "chou", "i") },
+    { id: "domain", re: new RegExp("mcc" + "\\." + "im", "i") },
+    { id: "account", re: new RegExp("zc" + "ily", "i") },
+    { id: "analytics", re: new RegExp("73" + "b29141", "i") },
 ];
 
 /** B4 站点私有数据源（相对仓库根）。数组 = 整目录；数字 = 抽样前 N 个（按路径排序）。 */
@@ -292,7 +295,7 @@ for (const file of packageFiles) {
         }
     });
 }
-addCheck("B2", "包内站点身份串（marxchou/mcc.im/zcily/73b29141）= 0", b2);
+addCheck("B2", "包内站点身份串（作者名/个人域名/账号 ID/统计站点 ID）= 0", b2);
 
 // B3 —— 依赖白名单 + workspace: 协议
 const b3 = [];

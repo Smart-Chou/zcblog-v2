@@ -14,7 +14,7 @@ import path from "node:path";
  *  6. prefers-reduced-motion：运行中动画 0（终端光标呼吸只在允许动效时存在）
  *  7. 断点分形态：≥1025 航标 3 列；≤640 404 变成标题背后的水印（absolute）
  *
- * 截图（默认跳过，`NF404_SHOTS=1` 时写入 docs/_reviews/M6-5a/screens/）。
+ * 截图（默认跳过，`NF404_SHOTS=1` 时写入 docs/_reviews/not-found/screens/）。
  */
 
 const AXE_SOURCE = readFileSync(
@@ -30,7 +30,7 @@ const VIEWPORTS = [
 ] as const;
 type Theme = (typeof THEMES)[number];
 
-const SCREENS_DIR = path.join(process.cwd(), "docs/_reviews/M6-5a/screens");
+const SCREENS_DIR = path.join(process.cwd(), "docs/_reviews/not-found/screens");
 
 async function open404(page: Page, theme: Theme, viewport?: { width: number; height: number }) {
     if (viewport) await page.setViewportSize(viewport);

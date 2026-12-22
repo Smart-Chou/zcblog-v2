@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * verify-entities.mjs — C 层实体契约门禁（M2-7a；M2-7b 扩到 devices / games）
+ * verify-entities.mjs — 展示层实体契约门禁（M2-7a；M2-7b 扩到 devices / games）
  *
  * 用法
  *   node scripts/gates/verify-entities.mjs               # 校验
@@ -653,7 +653,7 @@ function checkDropped(contract, entityResults) {
 /* ───────────────────────── 主流程 ───────────────────────── */
 
 async function main() {
-    console.log("zcblog-v2 · C 层实体门禁（M2-7a；M8-1b 加 E2b/E2c/E9–E11）");
+    console.log("zcblog-v2 · 展示层实体门禁（M2-7a；M8-1b 加 E2b/E2c/E9–E11）");
     console.log(`  repo   ${repoRoot}`);
     console.log(`  基准日 ${today}（VERIFY_ENTITIES_TODAY 可覆盖）`);
     console.log("");

@@ -39,8 +39,7 @@ const PAGES = [
 ] as const;
 
 const EVIDENCE_DIR =
-    process.env.FRIENDS_EVIDENCE_DIR ??
-    path.resolve(ROOT, "docs/governance/_reviews/M2-6a-friends");
+    process.env.FRIENDS_EVIDENCE_DIR ?? path.resolve(ROOT, "docs/governance/_reviews/friends");
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });

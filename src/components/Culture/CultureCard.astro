@@ -1,6 +1,6 @@
 ---
 /**
- * CultureCard — C 层（M2-9）文化聚合入口的一张卡
+ * CultureCard — 展示层（M2-9）文化聚合入口的一张卡
  *
  * 契约：只吃 `CultureEntry`（本文件导出）+ 一个分组标题，0 数据读取、0 站点私有文案。
  * 计数、年份跨度、分类构成全由页面算好传进来 —— 卡片自己再算一遍就会出现
@@ -11,7 +11,7 @@
  * 整卡可点，但 Tab 只停一次、读屏只念一次标题（不是「同一目标两个链接」）。
  *
  * 样式在 `src/styles/pages/culture.css`（`.culture-card*`），本组件不带 <style>：
- * 与 ProjectCard / DeviceCard 同一判据 —— C 层卡片的节奏归页面样式表管。
+ * 与 ProjectCard / DeviceCard 同一判据 —— 展示层卡片的节奏归页面样式表管。
  *
  * 箭头用图标而不是 `→` 字形：裸符号是「非文字字符」，axe 的 color-contrast
  * 判定不了（报 incomplete: nonBmp），双主题都会把 a11y 门禁顶红。换成已注册的

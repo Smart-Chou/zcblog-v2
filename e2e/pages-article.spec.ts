@@ -40,7 +40,7 @@ type Theme = (typeof THEMES)[number];
 
 const EVIDENCE_DIR =
     process.env.ARTICLE_EVIDENCE_DIR ??
-    path.resolve(process.cwd(), "docs/governance/_reviews/M2-3-article");
+    path.resolve(process.cwd(), "docs/governance/_reviews/article");
 
 async function openArticle(page: Page, theme: Theme, url = ARTICLE): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });

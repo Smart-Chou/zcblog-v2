@@ -46,12 +46,11 @@ const ORDER = ["bangumi", "douban", "music"] as const;
 /** 旧路由：本卡只加聚合入口，不搬正文、不做 301。 */
 const LEGACY_ROUTES = ["/bangumi/", "/douban/", "/music/"] as const;
 
-const EVIDENCE_DIR =
-    process.env.M2_9_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-9-culture");
+const EVIDENCE_DIR = process.env.CULTURE_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/culture");
 
 /** 条件构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview 与其它隔离服务。 */
-const OMIT_OUT_DIR = path.join(ROOT, "test-results/m2-9-culture-omit");
-const OMIT_PORT = Number(process.env.M2_9_OMIT_PORT ?? 4427);
+const OMIT_OUT_DIR = path.join(ROOT, "test-results/culture-omit");
+const OMIT_PORT = Number(process.env.CULTURE_OMIT_PORT ?? 4427);
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
@@ -915,7 +914,9 @@ test("M8-6-2 axe 375：light/dark 下 serious+critical=0、incomplete=0（M-13�
 });
 
 test("M8-6-2 证据：1440 light/dark、390/375 light、四段起终截图", async ({ page }) => {
-    const dir = process.env.M862_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-6-2-culture");
+    const dir =
+        process.env.CULTURE_HEATMAP_EVIDENCE_DIR ??
+        path.resolve(ROOT, "test-results/culture-heatmap");
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 
     for (const shot of [
