@@ -1,8 +1,4 @@
-/**
- * 纯文本摘要生成函数（不依赖 JSDOM/marked）
- * @param markdownContent Markdown内容
- * @returns 生成的摘要
- */
+/** 纯文本摘要生成（不依赖 JSDOM/marked） */
 export function generateSummary(markdownContent: string): string {
     const excerptLength = 160;
     const separators = ["。", "，", ".", ",", "：", ":", ")", "）", "!", "！", "?", "？"];

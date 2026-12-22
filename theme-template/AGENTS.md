@@ -21,5 +21,6 @@
 - 用户可见文案写入 `src/data/i18n/*.json`。
 - 修改设计契约或 token 时同步 `packages/tokens/tokens.json`，并运行 `pnpm gates:tokens`。
 - 新增文件后先 `git add`，再运行 `pnpm gates:all`。
+- 提交前清理不必要的注释（只保留解释 Why、契约引用、工具指令与测试锚点）；commit message 用英文。
 - 提交前运行 `pnpm lint`、`pnpm type-check`、`pnpm test:unit`、`pnpm gates:all`；修改源码后运行 `pnpm build:ci` 与 `node scripts/verify-build.mjs`。
 - 视觉基线按平台生成，公开仓库不分发 `e2e/__screenshots__/`；详见 `rules/visual-regression.md`。

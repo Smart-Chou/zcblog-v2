@@ -318,14 +318,12 @@ const hintClose = isEn ? "close" : "关闭";
             (node) => !(node instanceof HTMLElement) || node.tagName !== "DIALOG",
         );
 
-        // 创建新 modal，移入子元素
         const newModal = document.createElement("pagefind-modal");
         newModal.setAttribute("reset-on-close", "");
         for (const child of children) {
             newModal.appendChild(child);
         }
 
-        // 创建新 trigger — 从已有 DOM 读取 locale 相关的 placeholder
         const placeholder = oldTrigger.getAttribute("placeholder") || "Search";
         const newTrigger = document.createElement("pagefind-modal-trigger");
         newTrigger.setAttribute("placeholder", placeholder);
@@ -336,11 +334,9 @@ const hintClose = isEn ? "close" : "关闭";
         const fallback = oldTrigger.querySelector(".search-trigger-fallback");
         if (fallback) newTrigger.appendChild(fallback.cloneNode(true));
 
-        // 替换 DOM
         oldModal.replaceWith(newModal);
         oldTrigger.replaceWith(newTrigger);
 
-        // 重新应用模板
         applyResultTemplate();
     });
 

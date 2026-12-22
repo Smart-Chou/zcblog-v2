@@ -234,10 +234,8 @@ function registerFancybox(selector: string, fn: () => Promise<void>): void {
     _registeredSelectors.add(selector);
 
     const init = async () => {
-        // 检查当前页面是否包含目标选择器，不匹配则跳过
         if (!document.querySelector(selector)) return;
 
-        // 取消上一次的操作
         _fancyboxController?.abort();
         _fancyboxController = new AbortController();
 

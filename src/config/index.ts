@@ -1,12 +1,8 @@
-// 统一导出所有配置，保持向后兼容
-
-// 导入各个配置文件
 import * as siteConfig from "./site";
 import * as featureConfig from "./feature";
 import * as uiConfig from "./ui";
 import * as servicesConfig from "./services";
 
-// 重新导出所有配置
 export * from "./site";
 export * from "./feature";
 export * from "./ui";

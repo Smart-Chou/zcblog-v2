@@ -23,7 +23,6 @@ interface Props {
 
 const { title, url, publishedTime } = Astro.props;
 
-// 验证和格式化日期
 const parsed = publishedTime ? new Date(publishedTime) : null;
 const valid = parsed !== null && !Number.isNaN(parsed.getTime());
 const formattedDate = valid

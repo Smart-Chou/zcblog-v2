@@ -98,14 +98,15 @@ PR 里请说明：改了什么、重出了哪几套、各多少张、Linux 那�
 
 ## 7. 提交信息：Conventional Commits
 
-格式 `feat|fix|docs|test|chore|style|perf|ci|refactor(scope): 摘要`，scope 用子系统名（`gates` / `components` / `visual` / `deploy` / `i18n` / `rules`）。中文摘要可以，但前缀与 scope 必须是英文小写。
+格式 `feat|fix|docs|test|chore|style|perf|ci|refactor(scope): summary`，scope 用子系统名（`gates` / `components` / `visual` / `deploy` / `i18n` / `rules`）。前缀、scope 与摘要都用英文。
 
 ```text
-fix(gates): 让 verify-overlay 把 docs/licenses 归入 T 类
-feat(components): 给 TagList 加折叠阈值，超过 6 个标签收进「+N」
-docs(rules): 在 ci-gates 补 P5 棘轮的失败含义与修法
+fix(gates): classify docs/licenses as T in verify-overlay
+feat(components): collapse TagList beyond six tags into "+N"
+docs(rules): document P5 ratchet failure meaning and fixes in ci-gates
 ```
 
+- 提交前清理不必要的注释：只保留解释 Why、契约引用、工具指令与测试锚点（口径见 `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`）。
 - 一个提交只做一件可验证的事。门禁类工作把「脚本与 spec」和「基线产物」拆成两个提交，方便单独回退。
 - 不要写「修复了一些问题」这类无法定位的摘要；也不要在一个提交里混入 `pnpm format` 的全库改写。
 

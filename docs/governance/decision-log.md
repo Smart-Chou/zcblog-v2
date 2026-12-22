@@ -4965,3 +4965,23 @@ frame-src 'self'
   - `verify-surface-tokens` X3 因既有未提交改动 `theme-template/src/config/ui.ts`（非本次改动）FAIL，其余 8/9 PASS；本次未改该文件。
 - **可逆性**：可逆。`git rm` 两个新文件并还原 decision-log；`orca automations edit 4bbbfa8e-… --prompt <旧 prompt>` 或 `orca automations remove 4bbbfa8e-…`；`.claude/state/archive/*` 可把归档内容并回 `CURRENT.md` / `backlog.md`；不涉及视觉基线、token、`site.manifest.json`、workflow。
 - **参考**：`.claude/roles/bin/cleanup-task-state.py`、`.claude/roles/bin/tests/test_cleanup_task_state.py`、`.claude/state/_automation-daily-cleanup-20261222.txt`、`.claude/state/archive/CURRENT-archive.md`、`.claude/state/archive/backlog-archive.md`、Orca automation `4bbbfa8e-9a2c-47a9-b201-7fbb6a62cb3f`、D-0275、D-0290。
+
+## D-0295 · 提交前清理不必要的注释，commit message 用英文（2026-12-22）
+
+- **日期**：2026-12-22
+- **门**：治理（提交约定与注释清理口径）
+- **状态**：已实施（本地 `dev` 工作区，未提交）
+- **背景**：owner 2026-12-22 要求先清理不必要的注释，并规定以后每次 commit 前都要清理注释、commit message 用英文。
+- **决定**：
+  - **提交约定**：`AGENTS.md`、`rules/project-rules.md` §5、`CONTRIBUTING.md` §7、`theme-template/AGENTS.md`、`theme-template/CONTRIBUTING.md` 统一为「commit message 用英文（Conventional Commits，前缀 / scope / 摘要均英文）」；`.claude/roles/specs/builder.md`、`.claude/roles/souls/builder.md`、`.claude/skills/zcblog-dev-workflow/SKILL.md` 同步 builder 与开发流程口径；`.claude/skills/zcblog-orchestration/references/comment-cleanup.md` 新增「提交前」小节。
+  - **清理口径**：沿用 `comment-cleanup.md`——删除复述代码、调试遗留与注释掉的死代码；保留解释 Why、契约引用、工具指令、测试锚点与用户可见说明。
+  - **本次清理范围**：`src/utils/get-posts-with-meta.ts`、`src/utils/post-meta/*`、`src/utils/date-utils.ts`、`src/utils/search-template.js`、`src/utils/fancybox.ts`、`src/utils/format-posts.ts`、`src/utils/git-date.ts`、`src/config/{index,feature,site,ui,services}.ts`、`src/components/{BaseHead/JsonLd,UI/Search,UI/Archive,Layout/LanguageSwitcher}.astro`、`src/scripts/tabs.ts`、`src/types/global.d.ts`、`e2e/article.spec.ts`、`scripts/generate-icons.js` 的明显冗余注释与 JSDoc 复述。
+- **验证**：
+  - `./node_modules/.bin/prettier --check .` → `All matched files use Prettier code style!`（exit 0）；`./node_modules/.bin/tsc --noEmit` exit 0。
+  - `./node_modules/.bin/vitest run` → `Test Files 23 passed | 1 skipped (24)`、`Tests 235 passed | 4 skipped (239)`（exit 0）。
+  - `python3 -m unittest discover -s .claude/roles/bin/tests -p 'test_*.py'` → `Ran 102 tests` OK（exit 0）；`soul-sync.py --apply` → `applied=1`，`--check` → `drifted=0`。
+  - `pnpm gates:all` → `RESULT PASS classified=1957 unclassified=0`、Waline `RESULT PASS files=526 violations=0`（exit 0）。
+  - `pnpm build:ci` → `489 page(s) built`、`768 页` HTML 压缩（exit 0）。
+  - `git diff --stat`（本次改动，含 D-0295 之前的文档）：32 files changed, 23 insertions(+), 121 deletions(-)；代码文件 +4/−111。
+- **可逆性**：可逆。还原本次注释与文档改动即可；不涉及视觉基线、token、`site.manifest.json`、workflow。
+- **参考**：`AGENTS.md`、`rules/project-rules.md` §5、`CONTRIBUTING.md` §7、`theme-template/AGENTS.md`、`theme-template/CONTRIBUTING.md`、`.claude/skills/zcblog-orchestration/references/comment-cleanup.md`、`.claude/roles/specs/builder.md`、`.claude/roles/souls/builder.md`、`.claude/skills/zcblog-dev-workflow/SKILL.md`。

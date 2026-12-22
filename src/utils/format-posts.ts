@@ -20,23 +20,20 @@ export function formatPosts<T extends FormatPostInput>(
     const filteredPosts = posts.reduce((acc: T[], post: T) => {
         const { pubDate, isDraft, draft } = post.data;
 
-        // filterOutDrafts if true (supports both isDraft and draft field names)
+        // supports both isDraft and draft field names
         if (filterOutDrafts && (isDraft || draft)) {
             return acc;
         }
 
-        // filterOutFuturePosts if true
         if (filterOutFuturePosts && new Date(pubDate).getTime() > now) {
             return acc;
         }
 
-        // add post to acc
         acc.push(post);
 
         return acc;
     }, []);
 
-    // sortByDate or randomize
     if (sortByDate) {
         return sortByPubDate(filteredPosts);
     } else {

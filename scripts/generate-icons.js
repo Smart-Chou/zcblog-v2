@@ -42,7 +42,6 @@ function getAllFiles(dir, extensions = [".astro", ".ts", ".tsx"]) {
             const stat = statSync(fullPath);
 
             if (stat.isDirectory()) {
-                // 跳过 node_modules 和隐藏目录
                 if (!item.startsWith(".") && item !== "node_modules") {
                     walk(fullPath);
                 }
@@ -56,9 +55,6 @@ function getAllFiles(dir, extensions = [".astro", ".ts", ".tsx"]) {
     return files;
 }
 
-/**
- * 从文件内容中提取图标名称
- */
 function extractIconNames(content) {
     const icons = new Set();
 
@@ -92,9 +88,6 @@ function extractIconNames(content) {
     return icons;
 }
 
-/**
- * 加载图标集数据
- */
 async function loadIconSet(prefix) {
     if (iconSetCache.has(prefix)) {
         return iconSetCache.get(prefix);
@@ -107,7 +100,6 @@ async function loadIconSet(prefix) {
     }
 
     try {
-        // 动态导入图标集 JSON
         const iconSetPath = join(ROOT_DIR, "node_modules", packageName, "icons.json");
         const data = JSON.parse(readFileSync(iconSetPath, "utf-8"));
         iconSetCache.set(prefix, data);
@@ -118,9 +110,6 @@ async function loadIconSet(prefix) {
     }
 }
 
-/**
- * 获取单个图标的 SVG
- */
 async function getIconSvg(iconName) {
     const [prefix, name] = iconName.split(":");
     if (!prefix || !name) {
@@ -286,9 +275,6 @@ async function formatInMemory(content, filepath) {
     return res.stdout;
 }
 
-/**
- * 生成 icons.ts 文件
- */
 function generateIconsFile(iconsMap) {
     const iconEntries = Array.from(iconsMap.entries())
         .sort(([a], [b]) => a.localeCompare(b))
@@ -320,22 +306,16 @@ export default iconSvgData;
     return content;
 }
 
-/**
- * 主函数
- */
 async function main() {
     const CHECK = process.argv.includes("--check");
     console.log("🔍 扫描源文件中的图标使用...\n");
 
-    // 获取所有源文件
     const files = getAllFiles(SRC_DIR);
     console.log(`📁 找到 ${files.length} 个源文件\n`);
 
-    // 收集所有使用的图标
     const allIcons = new Set();
 
     for (const file of files) {
-        // 跳过 icons.ts 文件本身
         if (file.endsWith("icons.ts")) continue;
 
         const content = readFileSync(file, "utf-8");
@@ -348,7 +328,6 @@ async function main() {
 
     console.log(`🎨 发现 ${allIcons.size} 个不同的图标:\n`);
 
-    // 按图标集分组显示
     const iconsBySet = {};
     for (const icon of allIcons) {
         const [prefix] = icon.split(":");
@@ -363,7 +342,6 @@ async function main() {
     }
     console.log("");
 
-    // 获取所有图标的 SVG
     const iconsMap = new Map();
     let successCount = 0;
     let failCount = 0;

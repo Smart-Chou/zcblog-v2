@@ -54,7 +54,6 @@ function resolveIntlLocale(locale: string): string {
     return localeMap[locale.trim().toLowerCase()] || "zh-CN";
 }
 
-// 国际化日期格式化函数
 export function formatDateI18n(
     dateInput: Date | string,
     includeTime?: boolean,
@@ -88,7 +87,6 @@ export function formatDateI18n(
         : date.toLocaleDateString(intlLocale, options);
 }
 
-// 国际化日期时间格式化函数（带时分秒）
 export function formatDateI18nWithTime(dateInput: Date | string, locale = "zh"): string {
     return formatDateI18n(dateInput, true, locale);
 }

@@ -43,7 +43,7 @@ pnpm preview        # 预览 dist/，e2e 与视觉比对用的就是它
 
 ## 提交约定
 
-- Conventional commits：`type(scope): subject`，`type` 取 `feat` / `fix` / `test` / `docs` / `refactor` / `chore`。
+- Conventional commits：`type(scope): subject`，`type` 取 `feat` / `fix` / `test` / `docs` / `refactor` / `chore`，`subject` 用英文；提交前清理不必要的注释。
 - `git add -u` + 显式 `git add <新文件>`，**不要 `git add -A`**：仓根的 `.scratch-*` / `dist-*` 取证目录虽已 gitignore，但别靠它兜。
 - 门禁红不提交；**未经用户确认不要 commit / push**。
 - `src/content/article/` 永不提交 —— 它是内容仓的构建缓存，见 `zcblog-content-ops`。

@@ -82,12 +82,13 @@ pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
 
 ## 提交与 PR
 
-提交信息采用 Conventional Commits：
+提交信息采用 Conventional Commits，前缀、scope 与摘要都用英文：
 
 ```text
-feat|fix|docs|test|chore|style|perf|ci|refactor(scope): 摘要
+feat|fix|docs|test|chore|style|perf|ci|refactor(scope): summary
 ```
 
+- 提交前清理不必要的注释：只保留解释 Why、契约引用、工具指令与测试锚点，不保留复述代码、调试遗留或注释掉的死代码。
 - 一个 PR 解决一个问题，不混入无关重构或全库格式化。
 - 在 PR 中贴出验证命令与末尾汇总行。
 - 外观变化附明暗主题截图，并说明是否重新生成视觉基线。

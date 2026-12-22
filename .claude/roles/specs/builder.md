@@ -30,7 +30,7 @@
 
 ## 产出
 
-- 分支 `card/<slug>`，一个 commit；message 用 `type(scope): 中文摘要`，末尾署实际执行 agent 的署名行（`Co-Authored-By: <执行 agent 名称> <noreply@anthropic.com>`，如 codex、Claude Code）；不要照抄别的 agent 的署名。
+- 分支 `card/<slug>`，一个 commit；message 用英文的 `type(scope): summary`，提交前清理不必要的注释（口径见 `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`），末尾署实际执行 agent 的署名行（`Co-Authored-By: <执行 agent 名称> <noreply@anthropic.com>`，如 codex、Claude Code）；不要照抄别的 agent 的署名。
 - `worker_done` 只回摘要（按 `.claude/skills/zcblog-orchestration/references/handoff.md`）：commit SHA、`git diff --stat`、改动清单（白名单外标红）、验收命令表（命令→exit→关键输出）、未决问题。不贴完整日志。
 
 ## 完成证据
