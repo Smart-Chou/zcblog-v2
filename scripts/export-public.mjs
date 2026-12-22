@@ -153,7 +153,10 @@ const PUBLIC_DENY = [
 // 模板里只取 overlay 文件；package.json 过期、design-guide 与 DESIGN.md 重复，均不取
 const TEMPLATE_ALLOW = [
     "README.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
     ".gitignore",
+    ".github/workflows/ci.yml",
     ".github/workflows/deploy.yml",
     "public/**",
     "screenshots/**",
@@ -306,6 +309,16 @@ const PATH_REWRITES = [
         to: "≥ 4.5（以既有决策为准）",
     },
     {
+        file: "scripts/verify-build.mjs",
+        id: "public-feature-samples",
+        from: /const FEATURE_SAMPLES = \[[\s\S]*?\n\];/,
+        to: [
+            "const FEATURE_SAMPLES = [",
+            '    { slug: "getting-started", render: { \'class="expressive-code"\': 2 } },',
+            "];",
+        ].join("\n"),
+    },
+    {
         file: "scripts/gates/verify-doc-drift.mjs",
         id: "doc-drift-decision-marker",
         from: /\\bD-\\d\{4\}\\b/g,
@@ -337,10 +350,16 @@ const GLOBAL_REWRITES = [
     {
         id: "repo-url",
         from: /github\.com\/([A-Za-z0-9_.-]+)\/zcblog/g,
-        to: "github.com/$1/dogeared",
+        to: "github.com/smart-chou/dogeared",
     },
     { id: "articles-repo", from: /zcblog-articles/g, to: "dogeared-articles" },
-    { id: "old-account", from: /Smart-Chou/g, to: "yourname" },
+    {
+        id: "articles-slug",
+        from: /\byourname\/dogeared-articles\b/g,
+        to: "smart-chou/dogeared-articles",
+    },
+    { id: "repo-slug", from: /\byourname\/dogeared(?![\w-])/g, to: "smart-chou/dogeared" },
+    { id: "old-account", from: /Smart-Chou/g, to: "smart-chou" },
     { id: "old-repo-v2", from: /dogeared-v2/g, to: "dogeared" },
     { id: "brand-v2", from: /zcblog-v2/g, to: "dogeared" },
     { id: "brand", from: /zcblog/g, to: "dogeared" },
@@ -1449,7 +1468,8 @@ const RESIDUAL_CHECKS = [
         skipAttribution: true,
     },
     { id: "旧品牌", re: /zcblog/i },
-    { id: "旧账号 Smart-Chou", re: /Smart-Chou/i },
+    { id: "旧账号 Smart-Chou", re: /Smart-Chou/ },
+    { id: "公开仓库 slug 占位符", re: /yourname\/dogeared(?:-articles)?\b/ },
     { id: "旧品牌 Marx's Blog", re: /Marx's Blog/ },
     { id: "旧设计稿名 marx_s_blog", re: /marx_s_blog/i },
     { id: "旧仓库名 dogeared-v2", re: /dogeared-v2/i },
@@ -1500,7 +1520,7 @@ const RESIDUAL_CHECKS = [
     { id: "AI 角色路径", re: /\.claude\/|\.agents\/|\.ai\// },
     {
         id: "悬空 workflow",
-        re: /\.github\/workflows\/(?:ci|perf|a11y-pr|a11y-nightly|deploy-matrix|demo|visual-baseline-linux|notify)\.yml/,
+        re: /\.github\/workflows\/(?:perf|a11y-pr|a11y-nightly|deploy-matrix|demo|visual-baseline-linux|notify)\.yml/,
     },
     {
         id: "悬空脚本",
@@ -1942,7 +1962,7 @@ function buildPublicManifest(files) {
             package: "dogeared",
             version: pkg.version,
             ref: `v${pkg.version}`,
-            repository: "https://github.com/yourname/dogeared",
+            repository: "https://github.com/smart-chou/dogeared",
         },
         planBaseline: {
             files: files.length,
@@ -2117,7 +2137,7 @@ push("");
 push("## 模板覆盖");
 push("");
 push(
-    `- 覆盖文件：${overlay.length} 个（来自 \`${TEMPLATE_DIR}/\`，含 README / 配置 / 数据 / 内容 / 资产 / deploy.yml）`,
+    `- 覆盖文件：${overlay.length} 个（来自 \`${TEMPLATE_DIR}/\`，含 README / CONTRIBUTING / AGENTS / 配置 / 数据 / 内容 / 资产 / CI 与 deploy.yml）`,
 );
 if (templateSkipped.length > 0) {
     push(`- 模板中跳过：${templateSkipped.map((f) => `\`${f}\``).join("、")}`);
@@ -2150,12 +2170,10 @@ push(
     `- \`e2e/__screenshots__\`：330 张 PNG ${WITH_SCREENSHOTS ? "已导出" : "未导出（加 --with-screenshots 带出）"}。`,
 );
 push(
-    "- `.github/workflows/`：导出 `deploy.yml`（模板）、`release.yml` 与 `friend-link.yml`；其余 7 条工作流绑定个人站点或私有内容仓，未导出，文档中的引用已改为中性名称。",
+    "- `.github/workflows/`：导出 `ci.yml`（公开模板）、`deploy.yml`（模板）、`release.yml` 与 `friend-link.yml`；其余工作流绑定个人站点或私有内容仓，未导出，文档中的引用已改为中性名称。",
 );
 push("- `.changeset/`：只导出发布链依赖的 `config.json`；`README.md` 属私有工作流说明，未导出。");
-push(
-    "- `CONTRIBUTING.md` / `AGENTS.md` / 根 `README.md`：未按原样导出（README 取模板版；另两份视为私有工作规范）。",
-);
+push("- `CONTRIBUTING.md` / `AGENTS.md` / 根 `README.md`：取 `theme-template/` 中的公开版本。");
 push(
     "- `theme-template/package.json` 已过期（含 `tailwindcss` 依赖），未导出；公开仓库只导出 `theme-template/{src,public}` 作为 overlay 基线。",
 );
@@ -2193,7 +2211,7 @@ push(
     "- `docs/release.md` 的 npm 账号与裸 scope 指向在导出时改写为 `<npm-account>` / `<npm-scope>`；已发布包名原样保留。",
 );
 push(
-    "- `Smart-Chou`、`dogeared-v2`、`Marx's Blog`、`marx_s_blog` 在导出时改写为 `yourname`、`dogeared`、`Dogeared`、`dogeared`；负责人姓名改写为「项目负责人」。",
+    "- `Smart-Chou`、`dogeared-v2`、`Marx's Blog`、`marx_s_blog` 在导出时改写为 `smart-chou`、`dogeared`、`Dogeared`、`dogeared`；仓库 slug 占位符 `yourname/dogeared` 与 `yourname/dogeared-articles` 改写为 `smart-chou/dogeared` 与 `smart-chou/dogeared-articles`；负责人姓名改写为「项目负责人」。",
 );
 push("");
 push("## 内部治理引用口径");

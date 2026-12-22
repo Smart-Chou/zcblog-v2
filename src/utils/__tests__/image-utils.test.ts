@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildTransformUrl, getPicImageUrl, PLACEHOLDER_IMAGE } from "../image-utils";
+import { imageService } from "../../config/site";
 
 describe("buildTransformUrl", () => {
     const base = "https://example.com";
@@ -40,6 +41,11 @@ describe("getPicImageUrl", () => {
     });
 
     it("joins relative paths onto the image service base", () => {
-        expect(getPicImageUrl("/x/y.png")).toContain("/api/pic/x/y.png");
+        const result = getPicImageUrl("/x/y.png");
+        if (imageService.baseUrl) {
+            expect(result).toContain(`${imageService.picPath}/x/y.png`);
+        } else {
+            expect(result).toBe("/x/y.png");
+        }
     });
 });

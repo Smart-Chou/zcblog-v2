@@ -1,0 +1,112 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+    check:
+        name: lint · type-check · unit · gates
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v6
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "24"
+                  cache: "pnpm"
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Lint
+              run: pnpm lint
+
+            - name: TypeScript check
+              run: pnpm type-check
+
+            - name: Unit tests
+              run: pnpm test:unit
+
+            - name: Repository gates
+              run: pnpm gates:all
+
+    build:
+        name: build · verify-build · perf-budget
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v6
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "24"
+                  cache: "pnpm"
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Content contract
+              run: python3 scripts/gates/check-content-contract.py src/content/article
+
+            - name: Build
+              run: pnpm build:ci
+
+            - name: Verify build output
+              run: node scripts/verify-build.mjs
+
+            - name: Verify atom docs output
+              run: node scripts/gates/verify-atom-docs.mjs --dist
+
+            - name: Performance budget
+              run: python3 scripts/gates/perf-budget.py dist
+
+    demo:
+        name: demo overlay build
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v6
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "24"
+                  cache: "pnpm"
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Assemble and build demo overlay
+              env:
+                  SITE_URL: https://demo.example.com
+              run: node scripts/create-site.mjs --overlay apps/demo --out "$RUNNER_TEMP/demo" --build
+
+            - name: Verify deployment artifacts
+              run: |
+                  node scripts/gates/verify-deploy-artifacts.mjs "$RUNNER_TEMP/demo/dist" \
+                    --target cloudflare --expect-site "https://demo.example.com"
