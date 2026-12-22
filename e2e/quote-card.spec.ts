@@ -15,7 +15,7 @@ import path from "node:path";
  *   4. 0 第三方请求、0 控制台报错、0 canvas 污染（getImageData 不抛 SecurityError）；
  *   5. 390/1440 无横向溢出；axe serious/critical = 0（light/dark）。
  *
- * 截图（docs/_reviews/M7-3d-1/screens）默认跳过，`QUOTE_CARD_SHOTS=1` 才落盘。
+ * 截图（docs/_reviews/quote-card/screens）默认跳过，`QUOTE_CARD_SHOTS=1` 才落盘。
  */
 
 const PAGE_PATH = "/design/components/quote-card/";
@@ -329,7 +329,7 @@ for (const theme of THEMES) {
 
 /* ───────────── 6. 证据截图（QUOTE_CARD_SHOTS=1 才跑） ───────────── */
 
-const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/M7-3d-1/screens");
+const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/quote-card/screens");
 
 test.describe("金句卡证据截图", () => {
     test.skip(process.env.QUOTE_CARD_SHOTS !== "1", "set QUOTE_CARD_SHOTS=1 to capture");

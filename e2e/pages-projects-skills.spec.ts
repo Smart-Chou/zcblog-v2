@@ -18,7 +18,7 @@ import { startStaticServer } from "./_support/static-server";
  *      · 技能 —— 组数 = `data-skills-groups`、技能数 = `data-skills-total`；每行有文字分档 + 装饰刻度
  *  7. 导航：新增两个入口在桌面/移动断点都不溢出、点击 200
  *  8. 空数据：**隔离构建**（`PUBLIC_PROJECTS_STATE=empty` / `PUBLIC_SKILLS_STATE=empty`，
- *     `--outDir test-results/m2-7a-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
+ *     `--outDir test-results/projects-skills-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
  *  9. 4 张证据截图（两页 × light 1440 + projects dark 1440 + skills light 390）
  */
 
@@ -44,11 +44,11 @@ const SKILLS = {
 const PAGES = [PROJECTS, SKILLS] as const;
 
 const EVIDENCE_DIR =
-    process.env.M27A_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m2-7a-projects-skills");
+    process.env.PROJECTS_SKILLS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/projects-skills");
 
 /** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
-const EMPTY_OUT_DIR = path.join(ROOT, "test-results/m2-7a-empty");
-const EMPTY_PORT = Number(process.env.M27A_EMPTY_PORT ?? 4430);
+const EMPTY_OUT_DIR = path.join(ROOT, "test-results/projects-skills-empty");
+const EMPTY_PORT = Number(process.env.PROJECTS_SKILLS_EMPTY_PORT ?? 4430);
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });

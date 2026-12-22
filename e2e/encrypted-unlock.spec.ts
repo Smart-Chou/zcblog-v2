@@ -46,7 +46,7 @@ const AXE_SOURCE = readFileSync(
     "utf8",
 );
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const SHOT_DIR = path.join(process.cwd(), "docs/_reviews/M7-5b/screens");
+const SHOT_DIR = path.join(process.cwd(), "docs/_reviews/encrypted-unlock/screens");
 const SHOTS = process.env.ENCRYPTED_SHOTS === "1";
 
 test.beforeAll(() => {

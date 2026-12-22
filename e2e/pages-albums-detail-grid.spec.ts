@@ -17,7 +17,7 @@ import path from "node:path";
  *  5. 灯箱不受影响（M8-3c 接手前不得回退）：点照片 → Fancybox 打开且主视图是**原图**；
  *     Esc 关闭后焦点回到被点的那一张。
  *  6. 缩略图 / 原图分离不回退：`a[href]` = `img[src]` = photos.length，缩略图仍是 width=640。
- *  7. 证据截图 → `docs/_reviews/M8-3b/screens/`（3 视口 × 2 主题 + 灯箱打开态）。
+ *  7. 证据截图 → `docs/_reviews/albums-detail/screens/`（3 视口 × 2 主题 + 灯箱打开态）。
  *
  * 图片一律 route 成 1×1 PNG：图床与站点 /cdn-cgi/image 都是外网域名，
  * 本卡要证明的是版式与布局稳定性，不是图床今天是否在线。
@@ -39,7 +39,9 @@ type Theme = (typeof THEMES)[number];
 const RATIO_MIN = 1.28;
 const RATIO_MAX = 1.38;
 
-const SCREENS = process.env.M83B_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-3b/screens");
+const SCREENS =
+    process.env.ALBUMS_DETAIL_EVIDENCE_DIR ??
+    path.resolve(ROOT, "test-results/reviews/albums-detail/screens");
 
 const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\//;
 const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
@@ -405,7 +407,7 @@ test("缩略图与原图分离不回退：数量对账 + width=640 缩略图", a
 
 /* ───────────────────────── 6. 证据截图 ───────────────────────── */
 
-test("证据截图：375 / 768 / 1280 × light / dark + 灯箱打开态 → docs/_reviews/M8-3b/screens/", async ({
+test("证据截图：375 / 768 / 1280 × light / dark + 灯箱打开态 → docs/_reviews/albums-detail/screens/", async ({
     page,
 }) => {
     mkdirSync(SCREENS, { recursive: true });

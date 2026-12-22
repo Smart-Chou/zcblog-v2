@@ -36,7 +36,7 @@ node scripts/create-site.mjs --check-overlay apps/demo
 | `src/content/article/hello-world.md` | 唯一一篇示例文章（frontmatter v4 必填项齐全） | **不动**（O） |
 | `src/data/typewriter.json` | 首页打字机文案（覆盖基线占位值） | **不动**（O） |
 | `src/data/entities/projects.ts` | 示例项目数据，覆盖主题作者自带项目 | **不动**（O） |
-| `public/_headers` | CF Pages 缓存头（`/assets` / `/_astro` 长缓存，HTML 回源） | **不动**（O） |
+| `public/_headers` | CF Pages 缓存头（`/assets` / `/_astro` / `/icons.svg` 长缓存，HTML 回源） | **不动**（O） |
 | `public/_redirects` | CF Pages 的 4 条 `/tag/:tag` → `/tags/:tag/` 301 | **不动**（O） |
 
 契约：`site.manifest.json` 把 `apps/demo/**` 归 O（`docs/overlay-contract.md`）。
@@ -97,9 +97,9 @@ alias 仍为 <https://demo.zcblog-v2.pages.dev>（deployment `6ca30ded`）。
   命中 **0** 次（判据 `node scripts/check-personalization.mjs --mode=dist --dir=<dist|overlay>`，
   与 CI 同一条命令）；`/projects/` 已由 overlay 的 `src/data/entities/projects.ts` 覆盖，
   404 的 `ping` 行读 `site.url`，设计文档页的示例值已改成 Demo Author / example.com。
-  产物里仍会有若干行 `marxchou`（全小写），全部是 `@marxchou/dogeared-*` npm 包名链接，
+  产物里仍会出现已发布包的 npm scope 行（`@marxchou/dogeared-*`，全小写），全部是包名链接，
   不是站点身份——dist 模式把这类命中单独计数，不判红。
 - **`src/data/i18n/**` 清单归 T**：当前示例未命中作者身份串；新增 i18n 文案时仍需复核。
-- **overlay 配置的形状真值取主题当前版本**（`src/config/*.ts`），不是 `theme-template/src/config/*`：
-  后者是 2026-01 的分发快照，比主题代码旧（缺 `talksPage` / `donatePage` 等导出，照它写会构建失败）——
-  这正是 R-50「demo 与主题配置漂移」的实体。
+- **overlay 配置的形状真值取主题当前版本**（`src/config/*.ts`）；`theme-template/src/config/*` 已补齐
+  `comments` / `twikoo` / `talksPage` / `donatePage` 等导出，与当前主题配置同构。新增主题配置导出时，
+  仍需同步更新 `apps/demo` 与 `theme-template`，避免再次出现 R-50「demo 与主题配置漂移」。

@@ -108,8 +108,8 @@ const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
     "utf8",
 );
-const SCREENS_DIR = path.join(process.cwd(), "docs/_reviews/M7-1a/screens");
-const SHOTS = process.env.M71A_SHOTS === "1";
+const SCREENS_DIR = path.join(process.cwd(), "docs/_reviews/search/screens");
+const SHOTS = process.env.SEARCH_SHOTS === "1";
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
@@ -241,7 +241,7 @@ for (const theme of THEMES) {
 }
 
 test("证据截图：1440 / 390 × light / dark", async ({ page }) => {
-    test.skip(!SHOTS, "设置 M71A_SHOTS=1 才写 docs/_reviews/M7-1a/screens/");
+    test.skip(!SHOTS, "设置 SEARCH_SHOTS=1 才写 docs/_reviews/search/screens/");
     mkdirSync(SCREENS_DIR, { recursive: true });
     for (const [label, viewport] of Object.entries(VIEWPORTS)) {
         for (const theme of THEMES) {

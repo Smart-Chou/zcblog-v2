@@ -323,7 +323,7 @@
  *      被 hover 阶梯占着，借来当静止态就把 hover 的区分度吃掉了。
  *      所以这里改成**正文色 + 强调色下划线**：字 9.39 / 8.27 两主题都过，
  *      链接身份由下划线（装饰，不设门槛）承载。要不要新增 link-on-raised 一档
- *      是 token 侧的判断，见 t_72873bbc。
+ *      是 token 侧的判断。
  */
 .music-player__link {
     color: var(--color-fg-default);

@@ -17,7 +17,7 @@
  *   3. 像素结构（sharp 解码后扫行/列）：页脚在底部留白内、文字不越右留白、
  *      顶部留白干净、中间存在 flexGrow 空档（说明没有块被挤/被裁）、tags 胶囊行存在。
  *
- * 同时把 poster.png / og-1200x630.png 写到 `docs/_reviews/M7-3b-1/`，并打印
+ * 同时把 poster.png / og-1200x630.png 写到 `docs/_reviews/poster/`，并打印
  * `POSTER_METRICS`（耗时 / RSS / 字节数 / sha256），供 report.md 引用。
  */
 import assert from "node:assert/strict";
@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkgRoot = path.resolve(here, "..");
 const repoRoot = path.resolve(pkgRoot, "..", "..");
-const outDir = path.join(repoRoot, "docs", "_reviews", "M7-3b-1");
+const outDir = path.join(repoRoot, "docs", "_reviews", "poster");
 
 const pkg = await import(path.join(pkgRoot, "dist", "index.js"));
 const { default: sharp } = await import("sharp");

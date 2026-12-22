@@ -16,12 +16,12 @@ import path from "node:path";
  *  6. 前端不持 token、不调 API：CTA 只指向 .github/ISSUE_TEMPLATE/friend-link.yml，
  *     整个交互 0 外部请求。
  *
- * 运行：PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-m85c.spec.ts --reporter=list --retries=0（需已构建 dist/）
+ * 运行：PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-apply.spec.ts --reporter=list --retries=0（需已构建 dist/）
  */
 
 const ROOT = process.cwd();
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
-const SHOTS = path.resolve(ROOT, "docs/governance/_reviews/M8-5c/screens");
+const SHOTS = path.resolve(ROOT, "docs/governance/_reviews/friends-apply/screens");
 const TEMPLATE_URL = "https://github.com/Smart-Chou/zcblog/issues/new?template=friend-link.yml";
 
 const THEMES = ["light", "dark"] as const;

@@ -141,7 +141,7 @@ for (const p of packages) {
 
     // 3) 证明「没有真的发出去」：dry-run 输出里必须出现 dry-run 字样，且不存在真实上传成功的 201/200 回执
     const allOut = variants.map((v) => v.r.combined).join("\n");
-    if (/\+ (?:@|)(?:marxchou\/)?[a-z-]+@\d+\.\d+\.\d+/.test(allOut) && /dry-run/i.test(allOut))
+    if (/\+ (?:@?[a-z0-9-]+\/)?[a-z0-9-]+@\d+\.\d+\.\d+/.test(allOut) && /dry-run/i.test(allOut))
         c.pass(
             `D2:${p.name}`,
             "输出含 dry-run 回执（+ pkg@version + dry-run 标记），无 registry 写入",

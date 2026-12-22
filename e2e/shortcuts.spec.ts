@@ -17,7 +17,7 @@ const AXE_SOURCE = readFileSync(
     "utf8",
 );
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const SHOTS = path.join(process.cwd(), "docs/governance/_reviews/M7-5a/screens");
+const SHOTS = path.join(process.cwd(), "docs/governance/_reviews/shortcuts/screens");
 const DIALOG = "#shortcut-help";
 const OPEN = '[data-overlay="shortcuts"]';
 const CHUNK = /\/_astro\/(overlay|shortcuts)[\w-]*\.[\w-]+\.js/;

@@ -2,7 +2,7 @@
 /**
  * C-1 技能（M2-7a，中文路由）
  * ------------------------------------------------------------------
- * 与 `/projects/` 同源同构：实体契约归一化 → C 层分组组件 → 页面级三态。
+ * 与 `/projects/` 同源同构：实体契约归一化 → 展示层分组组件 → 页面级三态。
  * 空态 / 错误态都是页面状态：路由永远 200。
  * 构建期可用 `PUBLIC_SKILLS_STATE=empty|error` 预览另两态。
  */
@@ -11,7 +11,7 @@ import "~/styles/pages/entities.css";
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
 import Alert from "~/components/UI/atom/Alert.astro";
-import SkillGroup from "~/components/C/SkillGroup.astro";
+import SkillGroup from "~/components/Display/SkillGroup.astro";
 import { skills, skillsMeta } from "~/data/entities/skills";
 import {
     SKILL_LEVEL_RANK,

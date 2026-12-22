@@ -14,7 +14,7 @@ import path from "node:path";
  *  6. 触摸：移动端左右滑动切图（真 CDP touch 序列，不是鼠标模拟）。
  *  7. 0 横向溢出（1440 / 390，灯箱打开态）。
  *  8. axe light/dark：serious/critical = 0。
- *  9. 证据截图 → `docs/_reviews/M8-3c/screens/`。
+ *  9. 证据截图 → `docs/_reviews/albums-lightbox/screens/`。
  *
  * 图片一律 route 成 1600×1200 的 SVG：灯箱是「按原图比例 contain」，
  * 用 1×1 PNG 量出来的盒子只有 1px，等于什么都没测。
@@ -28,7 +28,9 @@ const TOTAL = 12;
 const DIALOG = "dialog.fancybox__dialog";
 const READY = ".fancybox__container.is-ready";
 
-const SCREENS = process.env.M83C_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/m8-3c/screens");
+const SCREENS =
+    process.env.ALBUMS_LIGHTBOX_EVIDENCE_DIR ??
+    path.resolve(ROOT, "test-results/reviews/albums-lightbox/screens");
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
 
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#c1440e"/></svg>`;

@@ -210,7 +210,7 @@ for (const theme of THEMES) {
             expect(axe.serious, `axe serious: ${axe.violations.join(",")}`).toBe(0);
             /**
              * `incomplete` 只记录、不判红 —— 这是本项目 M2-12 定下的政策原文
-             * （`docs/_reviews/M2-12/audit.md:14`：「incomplete 单独列，不判红」）。
+             * （`docs/_reviews/a11y-audit/audit.md:14`：「incomplete 单独列，不判红」）。
              * 这里原先是 `expect(axe.incomplete).toBe(0)`，与政策冲突，实测在
              * `b8803a0a` 上就已经红了 2 条（search @light / @dark）。
              *
@@ -399,7 +399,7 @@ test.describe("prefers-reduced-motion", () => {
 
 const EVIDENCE_DIR =
     process.env.OVERLAY_EVIDENCE_DIR ??
-    path.resolve(process.cwd(), "docs/governance/_reviews/M2-5-overlays");
+    path.resolve(process.cwd(), "docs/governance/_reviews/overlays");
 
 test.describe("overlay 证据截图", () => {
     test.skip(process.env.OVERLAY_SHOTS !== "1", "set OVERLAY_SHOTS=1 to capture");

@@ -1,7 +1,7 @@
 /* =========================================
    Components — Editorial cards & layout
 
-   M6-1（t_b112fa5a）：原子表面语言统一到 `--shell-*`（语义 token 优先、
+   M6-1：原子表面语言统一到 `--shell-*`（语义 token 优先、
    旧名兜底，见 base.css 顶部）。四类表面：
      · 卡片    .card / .card--interactive / .card--plain / .card--flush
      · 徽章    .badge-section / .badge-status-dot

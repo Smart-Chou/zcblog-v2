@@ -61,7 +61,7 @@ jobs:
                   node scripts/gates/verify-component-inventory.mjs
                   node scripts/gates/verify-doc-drift.mjs
 
-    # ---- 契约门禁：token / 表面棘轮 / C 层实体（源码级，不读 dist、不碰内容仓）----
+    # ---- 契约门禁：token / 表面棘轮 / 展示层实体（源码级，不读 dist、不碰内容仓）----
     # 单独成 job 而不是塞进 test：这三条是数据/Tokens 契约，红要能一眼归因；
     # 也不该被 lint 之类的格式漂移挡住（格式债在 test 里单独算）。
     # 三条命令与本地 `pnpm gates:tokens|gates:surfaces|gates:entities` 完全同源。
@@ -102,7 +102,7 @@ jobs:
             - name: Waline widget entry ban
               run: node scripts/gates/verify-waline-entry.mjs
 
-            # M2-7a：C 层实体契约（E1–E8）。依赖 src/types/entities.ts 的 ESM 转译，不读 dist；
+            # M2-7a：展示层实体契约（E1–E8）。依赖 src/types/entities.ts 的 ESM 转译，不读 dist；
             # dropped > 0 即 FAIL（运行时宽容、CI 严格，同一份校验器）。
             # --json 把 SUMMARY {...} 打在最后一行，grep 出来归档到 step summary。
             - name: Entity contract gates (E1–E8)
@@ -474,25 +474,25 @@ jobs:
                     exit 1
                   fi
 
-            # H-13 接线卡 5/6：友链 m85a/m85c + shortcuts 3 个 e2e spec 共 37 条
-            # （pages-friends-m85a 14、pages-friends-m85c 12、shortcuts 11），fixture 构建即可全绿。
+            # H-13 接线卡 5/6：友链视觉/申请 + shortcuts 3 个 e2e spec 共 37 条
+            # （pages-friends-visual 14、pages-friends-apply 12、shortcuts 11），fixture 构建即可全绿。
             # 复用同一 fixture 构建 + preview，看条数不看退出码。
-            - name: Friends e2e · m85a/m85c + shortcuts · 37 (37 passed)
+            - name: Friends e2e · visual/apply + shortcuts · 37 (37 passed)
               shell: bash
               run: |
                   set -o pipefail
                   pnpm exec playwright test \
-                    e2e/pages-friends-m85a.spec.ts e2e/pages-friends-m85c.spec.ts \
+                    e2e/pages-friends-visual.spec.ts e2e/pages-friends-apply.spec.ts \
                     e2e/shortcuts.spec.ts \
-                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-m85-e2e.log"
-                  if ! grep -qE "^ +37 passed" "$RUNNER_TEMP/friends-m85-e2e.log"; then
-                    echo "::error::友链 m85 + shortcuts e2e 用例数不是 37 passed"
-                    tail -40 "$RUNNER_TEMP/friends-m85-e2e.log"
+                    --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-e2e.log"
+                  if ! grep -qE "^ +37 passed" "$RUNNER_TEMP/friends-e2e.log"; then
+                    echo "::error::友链 + shortcuts e2e 用例数不是 37 passed"
+                    tail -40 "$RUNNER_TEMP/friends-e2e.log"
                     exit 1
                   fi
-                  if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/friends-m85-e2e.log"; then
-                    echo "::error::友链 m85 + shortcuts e2e 存在 failed 用例"
-                    tail -40 "$RUNNER_TEMP/friends-m85-e2e.log"
+                  if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/friends-e2e.log"; then
+                    echo "::error::友链 + shortcuts e2e 存在 failed 用例"
+                    tail -40 "$RUNNER_TEMP/friends-e2e.log"
                     exit 1
                   fi
 

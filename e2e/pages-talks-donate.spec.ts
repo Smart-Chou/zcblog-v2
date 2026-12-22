@@ -34,8 +34,8 @@ const DONATE = { key: "donate", url: "/donate/", en: "/en/donate/", shell: ".don
 const PAGES = [TALKS, DONATE] as const;
 
 const EVIDENCE_DIR =
-    process.env.M26B_EVIDENCE_DIR ??
-    path.resolve(ROOT, "docs/governance/_reviews/M2-6b-talks-donate");
+    process.env.TALKS_DONATE_EVIDENCE_DIR ??
+    path.resolve(ROOT, "docs/governance/_reviews/talks-donate");
 
 async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     const response = await page.goto(url, { waitUntil: "load" });
@@ -227,7 +227,7 @@ async function runAxe(
 for (const page_ of PAGES) {
     test(`axe ${page_.key}（页面主体 serious=0 / incomplete=0，双主题）`, async ({ page }) => {
         test.setTimeout(120_000);
-        const axeDir = path.join(ROOT, "test-results", "axe-m26b");
+        const axeDir = path.join(ROOT, "test-results", "axe-talks-donate");
         if (!existsSync(axeDir)) mkdirSync(axeDir, { recursive: true });
 
         for (const theme of THEMES) {
@@ -1078,7 +1078,7 @@ test("随笔移动（375/390）：单列、0 横向溢出、外链命中区 ≥4
  * 再直接读产物 HTML 断言。单次构建实测 40~150s（sharp 走缓存）。
  */
 function buildFixture(kind: "talks" | "donate", state: string): string {
-    const outDir = path.join(ROOT, "test-results", `m26b-${kind}-${state}`);
+    const outDir = path.join(ROOT, "test-results", `talks-donate-${kind}-${state}`);
     rmSync(outDir, { recursive: true, force: true });
     const env =
         kind === "talks"

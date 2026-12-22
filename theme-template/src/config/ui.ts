@@ -36,6 +36,38 @@ export interface FriendsPageConfig {
     title: string; // 标题
     note: string; // 描述
     friendLinkApplyUrl?: string; // 友链申请入口（如 GitHub Issue 表单链接；留空则不显示按钮）
+    dataFile?: string; // 友链数据槽位：src/data/ 下的 JSON 文件名
+}
+
+/**
+ * 随笔页面配置
+ */
+export interface TalksPageConfig {
+    dataFile?: string; // 随笔数据槽位：src/data/ 下的 JSON 文件名
+    sourceUrl?: string; // 随笔来源入口链接；留空不渲染
+    sourceName?: string; // 来源名（缺省 Blinko）
+}
+
+/**
+ * 赞赏收款方式
+ */
+export interface DonateAccountItem {
+    id?: string; // 稳定键（i18n 回退/去重）
+    label?: string; // 展示名；缺省时页面按 id 查 i18n
+    icon?: string; // iconify 图标名
+    kind?: "qr" | "link"; // 缺省按「有二维码=qr，有链接=link」推断
+    qr?: string; // 二维码文件名（src/assets/qr/ 下）
+    href?: string; // 跳转目标（绝对 http(s)）
+    account?: string; // 账号文本（如邮箱）
+    note?: string; // 一句说明
+}
+
+/**
+ * 赞赏页面配置
+ */
+export interface DonatePageConfig {
+    dataFile?: string; // 账本槽位：src/data/ 下的 JSON 文件名
+    accounts?: DonateAccountItem[]; // 收款方式；空数组 = 一种都不渲染
 }
 
 /**
@@ -57,6 +89,14 @@ export interface FooterItem {
 export const navLinks: NavLink[] = [
     { label: "首页", href: "/" },
     { label: "博客", href: "/blog/1/" },
+    { label: "项目", href: "/projects/" },
+    { label: "技能", href: "/skills/" },
+    { label: "设备", href: "/devices/" },
+    { label: "游戏", href: "/games/" },
+    { label: "时间线", href: "/timeline/" },
+    { label: "音乐", href: "/music/" },
+    { label: "电台", href: "/radio/" },
+    { label: "文化", href: "/culture/" },
     { label: "随笔", href: "/talks/" },
     { label: "相册", href: "/albums/" },
     { label: "番剧", href: "/bangumi/" },
@@ -73,14 +113,14 @@ export const categories: CategoryItem[] = [
     {
         url: "/albums/",
         title: "📷 Albums",
-        style: "color: #3498db",
+        style: "color: var(--color-fg-link)",
         target: "_self",
         svg: "tabler:photo",
     },
     {
         url: "/friends/",
         title: "🧑🏿‍🚒 Friends",
-        style: "color: #06a878",
+        style: "color: var(--color-fg-link)",
         target: "_self",
         svg: "tabler:message-chatbot-filled",
     },
@@ -113,13 +153,13 @@ export const socialLinks: SocialLinkItem[] = [
     {
         url: "//x.com/yourname",
         title: "🔗 @yourname",
-        style: "color: #1da1f2",
+        style: "color: var(--color-fg-link)",
         svg: "logos:twitter",
     },
     {
         url: "//t.me/yourname",
         title: "🔗 @yourname",
-        style: "color: #179cde",
+        style: "color: var(--color-fg-link)",
         svg: "logos:telegram",
     },
 ];
@@ -132,6 +172,27 @@ export const friendsPage: FriendsPageConfig = {
     note: "欢迎申请友链，在评论区留下你的博客信息即可。",
     // 可选：GitHub Issue 表单形式的友链申请入口（配套 .github/ISSUE_TEMPLATE/friend-link.yml）
     friendLinkApplyUrl: "",
+    dataFile: "friends.json",
+};
+
+/**
+ * 随笔页面配置
+ */
+export const talksPage: TalksPageConfig = {
+    dataFile: "talks.json",
+    sourceUrl: "",
+    sourceName: "Blinko",
+};
+
+/**
+ * 赞赏页面配置
+ */
+export const donatePage: DonatePageConfig = {
+    dataFile: "donators.json",
+    accounts: [
+        { id: "wechat", icon: "mingcute:wechat-pay-line", qr: "wechat-pay.png" },
+        { id: "alipay", icon: "mingcute:alipay-line", qr: "alipay.jpg" },
+    ],
 };
 
 /**
@@ -141,20 +202,20 @@ export const footerList: FooterItem[] = [
     {
         title: "Astro",
         text: "Generator",
-        color: "Lime",
+        color: "var(--color-bg-surface)",
         logo: "astro",
-        logoColor: "red",
-        labelColor: "pink",
+        logoColor: "var(--color-fg-muted)",
+        labelColor: "var(--color-bg-muted)",
         url: "//astro.build",
     },
     {
         title: "Dogeared",
         text: "Theme",
-        color: "Lime",
+        color: "var(--color-bg-surface)",
         logo: "astro",
-        logoColor: "red",
-        labelColor: "cyan",
-        url: "//github.com/Smart-Chou/dogeared",
+        logoColor: "var(--color-fg-muted)",
+        labelColor: "var(--color-bg-muted)",
+        url: "//github.com/yourname/dogeared",
     },
 ];
 

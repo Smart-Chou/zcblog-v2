@@ -392,7 +392,7 @@ test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关�
 
 /* ───────────── 5. 证据截图（SHARE_SHOTS=1 才跑） ───────────── */
 
-const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/M7-3a/screens");
+const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/share/screens");
 
 test.describe("分享换壳证据截图", () => {
     test.skip(process.env.SHARE_SHOTS !== "1", "set SHARE_SHOTS=1 to capture");

@@ -10,7 +10,7 @@ import { test, expect, type Page } from "@playwright/test";
  *  2. 390 关闭态：不请求 Waline JS/CSS；打开才加载；关闭后 0 新请求（保留现有懒加载行为）
  *  3. 1440 打开/关闭：仍是内联评论区，无 fixed 遮罩；桌面版式不变
  *  4. axe 打开态 serious/critical = 0（作用域 `#comment-wrapper`）
- *  5. 截图：390 open/closed × light/dark、1440 closed light（`M72A_SHOTS=1` 时写入 docs/_reviews/M7-2a/screens/）
+ *  5. 截图：390 open/closed × light/dark、1440 closed light（`COMMENTS_SHOTS=1` 时写入 docs/_reviews/comments/screens/）
  *
  * 本文件只跑评论抽屉，不碰搜索 / 视觉基线 / 门禁（那几个套件各自的卡在管）。
  */
@@ -21,12 +21,12 @@ const DESKTOP = { width: 1440, height: 900 } as const;
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
-const SHOTS = process.env.M72A_SHOTS === "1";
-const SHOT_DIR = path.join(process.cwd(), "docs/_reviews/M7-2a/screens");
+const SHOTS = process.env.COMMENTS_SHOTS === "1";
+const SHOT_DIR = path.join(process.cwd(), "docs/_reviews/comments/screens");
 
-/** M7-2b：桌面 1440 打开态证据截图（`M72B_SHOTS=1` 时写入 docs/_reviews/M7-2b/screens/） */
-const SHOTS_B = process.env.M72B_SHOTS === "1";
-const SHOT_DIR_B = path.join(process.cwd(), "docs/_reviews/M7-2b/screens");
+/** M7-2b：桌面 1440 打开态证据截图（`COMMENTS_DESKTOP_SHOTS=1` 时写入 docs/_reviews/comments-desktop/screens/） */
+const SHOTS_B = process.env.COMMENTS_DESKTOP_SHOTS === "1";
+const SHOT_DIR_B = path.join(process.cwd(), "docs/_reviews/comments-desktop/screens");
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
@@ -143,7 +143,7 @@ test("390 关闭态：不请求 Waline 运行时，抽屉不可见、不拦交�
 
     await page.locator("#waline-toggle").scrollIntoViewIfNeeded();
     await page.waitForTimeout(150);
-    await shot(page, "m72a-390-closed-light");
+    await shot(page, "comments-390-closed-light");
 });
 
 /* ─────────────────────────── 390：打开态 ─────────────────────────── */
@@ -377,7 +377,7 @@ test("1440 关闭态：外壳零占位（display: contents）、无 dialog 语�
 
     await page.locator("#waline-toggle").scrollIntoViewIfNeeded();
     await page.waitForTimeout(150);
-    await shot(page, "m72a-1440-closed-light");
+    await shot(page, "comments-1440-closed-light");
 });
 
 test("1440 打开/关闭：评论内联展开，无 fixed 遮罩、不锁滚动", async ({ page }) => {
@@ -437,7 +437,7 @@ for (const theme of THEMES) {
             (violation) => violation.impact === "serious" || violation.impact === "critical",
         );
         expect(blocking, `[comments:390:${theme}] ${JSON.stringify(blocking)}`).toEqual([]);
-        await shot(page, `m72a-390-open-${theme}`);
+        await shot(page, `comments-390-open-${theme}`);
     });
 }
 
@@ -488,16 +488,16 @@ for (const theme of THEMES) {
         await page.locator("#waline").scrollIntoViewIfNeeded();
         await page.evaluate(() => window.scrollBy(0, -72));
         await page.waitForTimeout(200);
-        await shotDesktop(page, `m72b-1440-open-${theme}`);
+        await shotDesktop(page, `comments-desktop-1440-open-${theme}`);
     });
 }
 
 /* ─────────────────────────── 截图（暗色关闭态） ─────────────────────────── */
 
 test("390 关闭态（dark）证据截图", async ({ page }) => {
-    test.skip(!SHOTS, "设置 M72A_SHOTS=1 才写 docs/_reviews/M7-2a/screens/");
+    test.skip(!SHOTS, "设置 COMMENTS_SHOTS=1 才写 docs/_reviews/comments/screens/");
     await openArticle(page, MOBILE, "dark");
     await page.locator("#waline-toggle").scrollIntoViewIfNeeded();
     await page.waitForTimeout(150);
-    await shot(page, "m72a-390-closed-dark");
+    await shot(page, "comments-390-closed-dark");
 });
