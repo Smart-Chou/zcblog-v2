@@ -25,7 +25,7 @@ git -C <worktree> show --stat HEAD
 
 1. 越界 / 敏感停审：白名单外文件、顺手重构 → 越界，直接 `CHANGES_REQUESTED`；白名单内命中下方「敏感改动停审」→ 停审交 Manager，不自行放行
 2. 行为：目标是否达成；空数据 / 长文本 / 移动端边界；高风险编辑（迁移、删除、权限、启动逻辑、共享状态、公开 API）
-3. 测试：e2e / unit 是否真会失败；有没有只断言「页面能打开」
+3. 测试 / 红检：e2e / unit 是否真会失败；有没有只断言「页面能打开」；新增 / 修改用例要有 handoff 的真实 FAIL 原文，缺证据或证据是编译错误 / 跳过 / 0 tests → `CHANGES_REQUESTED`（或列阻断项）
 4. 可访问性：焦点环、键盘顺序、aria、axe serious/critical；`contrast incomplete` 不算通过
 5. 硬规则里门禁不判的部分：分层单向 import、语义 token 使用合理性、i18n、`!important` 是否合规。机器可判项（`--palette-*`/hex/尺寸字面量/`<script>`/`client:*`/硬编码中文）由 `gates:all` 判——核对 gate-runner 的结果与例外，不重复判定
 6. 声明真实性：handoff 里的 PASS 是否有 exit 0 证据；gate-runner 结果是否齐全、例外是否说明
