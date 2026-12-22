@@ -93,9 +93,11 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 卡片标题 / `--ask` 写清「主管要做什么」，`--comment-file` 放背景与证据（验收命令 → exit code、commit SHA）；已有 item 复用不要新建。Orca Bot Inbox 插件会弹桌面通知并显示按钮；owner 点选后答案作为 item mail 回到主管，item 回到 in-progress。普通回报与按规则可答的 worker 提问不弹窗。
 
+**reviewer 停审**：reviewer 遇到白名单内但敏感的改动（`.github/**`、发布链、容器/部署入口、新增外发请求/遥测/上传、新增依赖、二进制/blob、凭据字面量、`tokens*` / `site.manifest.json` / 视觉基线）会停审并回 `STOPPED — 敏感改动待 owner 授权`（清单与动作见 `.claude/roles/specs/reviewer.md`）。你核对命中项，按本节决定是否发 needs-you 卡片；owner 同意后才回 reviewer 继续评审。白名单外文件仍是越界，直接 `CHANGES_REQUESTED`。
+
 ## 5. 验收（顺序不能省）
 
-1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。
+1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。命中敏感改动停审清单时停审交你（见 §4 owner 同意）。
 2. **gate-runner**：按卡片规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
 3. **主管复跑**：合入后在集成树上重跑 `pnpm gates:all`、`pnpm lint`、`pnpm type-check`，以及卡片指定的定向 e2e。**worker 说 PASS 不算数，只认这里 exit 0。**
 
@@ -107,8 +109,8 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 1. 确认 worker 的 commit 只包含规格白名单内的文件。
 2. **owner 同意后才合入 / push**：先发 needs-you 卡片等 owner 回答，同意才继续。
-3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。
-4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。
+3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` 的 head SHA（也就是该 `dev` → `main` PR 当时的 PR head）；合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash）。
+4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。若开 PR 后又向 `origin/dev` 推了新提交（PR head 变动），旧审查结论作废，必须对新 head 重跑 reviewer + gate-runner 后才能合入，不沿用旧 `reviewed sha`。
 5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
 6. 需要记的新决策追加到 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。

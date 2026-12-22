@@ -4777,3 +4777,139 @@ frame-src 'self'
   - 集成树（`26a30ea`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
 - **可逆性**：可逆。revert `c3efbdb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
 - **参考**：`.github/workflows/ci.yml:453/:477-498`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-m85-shortcuts-20261221.md`、PR #62、D-0220、D-0246、D-0275、D-0282、Orca items #140 #161。
+
+## D-0284 · H-13 卡 6 合入：`ci.yml` visual 接入 friends 与 talks-donate 2 spec 59 例（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI 覆盖（`.github/workflows/ci.yml` visual job）+ 文档同步（`rules/ci-gates.md:168`）
+- **状态**：已生效并合入 `main`（`5ffa037`，PR #63）
+- **决定**（owner 2026-12-21 在 item 162 同意合入）：
+  - 卡 6 `e2e-ci-wiring-friends-talks-20261221`（Builder `ce963d7` → `dev` `cf59dcb`）：`.github/workflows/ci.yml` `visual` job 在卡 5 的 `Friends e2e · m85a/m85c + shortcuts · 37 (37 passed)`（`:480`）之后、`# ---- S4 门禁`（`:519`）之前新增 step `Friends/Talks e2e · friends + talks-donate 59 (59 passed)`，复用该 job 既有 fixture 构建与 preview：`pnpm exec playwright test e2e/pages-friends.spec.ts e2e/pages-talks-donate.spec.ts --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-talks-e2e.log"`，硬断言 `^ +59 passed` 与无 `^ +[1-9][0-9]* failed`（+20）；`rules/ci-gates.md:168` `visual` 行尾追加 `+ friends + talks-donate 2 spec 59（59 passed：pages-friends 20、pages-talks-donate 39）`（+1/−1）。未改任何 spec、`e2e/fixtures/**`、`scripts/**`、`src/**`、`playwright.config.ts`、`package.json`、`deploy.yml` 或其它 workflow；无新增构建 step、无 `|| true`、未动既有 step。
+- **验证**：
+  - Builder（`ce963d7`，worktree `e2e-ci-wiring-friends-talks-20261221`）：fixture 构建 135 页；2 次实跑 `59 passed`（3.0m / 5.7m，第二轮有 2.3m 单构建延迟），0 skipped / 0 failed；`--list` `Total: 59 tests in 2 files`；`lint` / `type-check` 0。
+  - Reviewer PASS（无阻断）：范围、位置（`:502`，Friends e2e 后、S4 前、仍在 visual job）、断言（`shell: bash` + `set -o pipefail`、`--retries=0`）、文档同步、既有 step 未动；`pnpm lint` 0、`pnpm type-check` 0、`git diff --check` 0。
+  - Gate-runner PASS（独立复跑）：fixture 构建 exit 0；两次 `PW_PREVIEW_PORT=4449 ... --reporter=list --retries=0` 均 exit 0（`59 passed`，4m26.6s / 3m14.6s），无 failed/skipped/flaky；`DIST_UNCHANGED`；`grep -qE "^ +59 passed"` 两次命中、failed 未命中；YAML `jobs.visual.steps` 末 4 项含卡 5 与卡 6 新 step，jobs `test/contract/visual/gates`；`rules/ci-gates.md:168` 行尾含本卡段；`git status --porcelain docs/_reviews` 空；跑后 worktree clean。
+  - 合入：cherry-pick `ce963d7` → `dev` `cf59dcb`（`git diff bd6162c cf59dcb` 与 `git diff ce963d7^ ce963d7` 逐字节一致 `EQ_PATCH`），push `origin/dev`；PR #63（dev → main，head `cf59dcb`）checks 全 pass（`visual` 13m24s），`gh pr merge 63 --merge` → `main` `5ffa037`（2026-12-21）；`dev` fast-forward 对齐 `5ffa037` 并 push（`rev-list` 0/0）。
+  - 集成树（`5ffa037`）：`pnpm lint` 0、`pnpm type-check` 0、`pnpm gates:all` 0（`RESULT PASS  files=517 violations=0`）。
+- **可逆性**：可逆。revert `cf59dcb`（移除新 step 与 `rules/ci-gates.md:168` 追加段）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/ci.yml:480-518`、`rules/ci-gates.md:168`、`.claude/state/cards/e2e-ci-wiring-friends-talks-20261221.md`、PR #63、D-0220、D-0246、D-0275、D-0283、Orca items #140 #162。
+
+## D-0285 · 新增「参考项目跟踪」巡检 bot：每周跟踪 Shirone / Fuwari / Firefly 并产出功能候选（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（巡检 bot、上游来源配置与人工确认链路）
+- **状态**：已生效（Orca bot、automation、SOUL、bot home 配置与仓内治理文档已写；仓库改动未 commit、未 push）
+- **背景**：
+  - owner 要求新增一个 bot，定时记录最初借鉴项目的新版本、提交与新增功能，整理成可采纳的功能候选，并保留人工确认。
+  - owner 确认来源为 `LyraVoid/Shirone`、`saicaca/fuwari`、`CuteLeaf/Firefly`；记录方式为 bot home memory + Orca 周报，不写入仓库 digest。
+  - owner 确认候选流程：参考项目跟踪 bot 交 Manager → Manager 发 owner needs-you 卡片 → owner 同意后由 Manager 交 Planner 写卡；owner 拒绝则停止。
+- **决定**：
+  - **来源注册表**：新增 `docs/governance/upstream-sources.json`（`schemaVersion: 1`、时区 `Asia/Shanghai`、计划 `0 10 * * 4`、每轮最多 1 条 Manager 候选）。三条来源的 `repo`、默认分支、许可证、`borrowFocus`、`watchPaths`、`watchTopics`、`ignore` 与署名要求均以该文件为唯一真源；`gh api` 实测 Shirone `main`/MIT、Fuwari `main`/MIT、Firefly `master`/MIT。
+  - **Orca bot**：`参考项目跟踪`，id `3bdd451f-8705-494e-adfe-bd42f770398d`，agent `codex`，effort `medium`，bot home `~/.orca/bots/bot-7`；不进入 `.claude/roles/team.json` 的卡流水线。Look around 在新 bot 创建时默认开启，已用 `orca bot look-around set --bot '参考项目跟踪' --off --json` 关闭，运行时复核 `lookAround.on=false`。
+  - **SOUL 与权限**：真源为 `.claude/roles/souls/bot-7.md`，同步到 `~/.orca/bots/bot-7/SOUL.md`。bot sandbox 开启，只写 `~/.orca/bots/bot-7`、`~/.cache` 与 `/tmp/bot-scratch-upstream`，不写仓库；`gh` 仅放行读取 `repos/...`、release 与 repo view，写方法与 PR/issue/workflow 操作列入 deny。游标与摘要写入 `~/.orca/bots/bot-7/memory/upstream-state.json`、`upstream-digest.md`；候选正文写入 `memory/candidates/`。首次无游标看最近 7 天；后续以 `lastCheckedAt - 1h` 取增量；API 失败保持旧游标。
+  - **automation**：创建并启用 `参考项目跟踪：每周巡检`，id `f07224ad-5450-452d-8f00-ec438e6f5e57`，bot id `3bdd451f-8705-494e-adfe-bd42f770398d`，`agentId=codex`、`effort=medium`、`timezone=Asia/Shanghai`、`rrule=0 10 * * 4`、`runsIn=new`、`resultsTo=chat`；下次运行 `2026-12-24 10:00 Asia/Shanghai`（`2026-12-24T02:00:00Z`）。Prompt 原文保存在 gitignored 的 `.claude/state/_automation-upstream-watch-20261221.txt`。
+  - **人工确认链路**：参考项目跟踪每轮最多向 Manager 交 1 条 handoff；Manager 先查重，再建/复用 item 并设 `needs-you`，用 `--comment-file` 给足上游证据、现状与许可信息，询问 owner 是否同意交 Planner 写规格。owner 同意后才 `orchestration send --to bot:Planner`；拒绝则记录原因结束，参考项目跟踪不改仓库、不建卡、不派工、不设 needs-you。
+  - **治理文档同步**：更新 `AGENTS.md`、`.claude/roles/playbook.md`（§0.6）、`.claude/roles/souls/bot-6.md`（Manager）、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`docs/governance/12-product-charter.md`。
+- **验证**：
+  - `jq empty docs/governance/upstream-sources.json`：exit 0；三条来源 `enabled=true`。
+  - `orca bot list --json` 与 RuntimeClient `bots.list`：name `参考项目跟踪`、agent `codex`、folder `bot-7`、launch `effort=medium`、`lookAround.on=false`。
+  - `python3 .claude/roles/bin/soul-sync.py --apply`：`applied=1 skipped-missing-bot=0`（同步 Manager）；`--check`：`missing-bot=0 missing=0 drifted=0`。
+  - 手动触发 automation run `eedf8f7e-9fac-4893-8035-2d15ab6639f7`（run 1）：`status=completed`、`error=null`；在 bot home 生成 `upstream-state.json`、`upstream-digest.md` 与 `candidates/2026-12-21-firefly-764-friend-exit.md` 三个文件，仓库无写入。周报列出三来源 Releases/Tags 均为 0，Shirone 3 条非功能 commit、Fuwari 0 commit、Firefly 0 commit、13 个 PR，并只提交 1 条候选（Firefly #764 友链离站确认弹窗，P2）。
+  - 候选 handoff `msg_20c9e7dddf29` 已到 Manager；Manager 创建 item #165（`status=needs_you`，问题「同意主管把 Firefly #764 友链离站确认弹窗交 Planner 写卡规格吗？」），核对时没有向 Planner 的 Firefly 派工消息，人工确认闸门有效。
+  - `pnpm lint`：exit 0（Prettier all matched files）；`pnpm type-check`：exit 0；`pnpm gates:all`：exit 0（overlay `RESULT PASS classified=1943 unclassified=0`，Waline `files=517 violations=0`）；`git diff --cached --check`：exit 0。
+- **可逆性**：可逆。仓库侧撤回本次文档与注册表文件即可；运行态可删除该 automation 与 bot，bot home 的 `memory/` 可独立备份或清除。未改源码、token、设计契约、视觉基线与部署配置。
+- **参考**：`docs/governance/upstream-sources.json`、`.claude/roles/souls/bot-7.md`、`.claude/roles/souls/bot-6.md`、`.claude/roles/playbook.md`、`.claude/skills/zcblog-orchestration/references/team-roster.md`、`AGENTS.md`、`docs/governance/12-product-charter.md`、`~/.orca/bots/bot-7/memory/`、Orca automation `f07224ad-5450-452d-8f00-ec438e6f5e57`、run `eedf8f7e-9fac-4893-8035-2d15ab6639f7`、Manager item #165、D-0260、D-0277、D-0280。
+
+## D-0286 · 合入流程加 head 锁：`reviewed sha` 与 `--match-head-commit`（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（合入流程文档：playbook / orchestration SKILL / Manager SOUL）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 171 同意合入）：
+  - 卡 1 `gov-merge-head-lock-20261221`（Builder `5baaac9` → `dev` `503c2c3`）：`.claude/roles/playbook.md:151`（§7 第 3–4 步）、`.claude/skills/zcblog-orchestration/SKILL.md:110`（§6 第 3–4 步）、`.claude/roles/souls/bot-6.md:69`（第 4 条）三处写明合入 head 锁：`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` 的 head SHA（该 `dev` → `main` PR 当时的 PR head）；合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash）；开 PR 后又向 `origin/dev` 推了新提交（PR head 变动）则旧审查结论作废，须对新 head 重跑 reviewer + gate-runner，不沿用旧 `reviewed sha`；保留 D-0275 顺序。3 文件 +5/−5，净新增 0；未改 §0.5、未写新 D-xxxx、未碰 `AGENTS.md` / `rules/**` / `docs/**` / `.github/**` / `site.manifest.json`。
+- **验证**：
+  - Builder（`5baaac9`，worktree `gov-merge-head-lock-20261221`）：`grep -c 'match-head-commit'` 三文件各 1；`soul-sync.py --apply` 写入 `~/.orca/bots/bot-6/SOUL.md`；`--check` 0；`pnpm run test:roles` 83 tests OK；`pnpm lint` 0；`pnpm gates:all` 0（`RESULT PASS classified=1941 unclassified=0`）；`pnpm type-check` 0。
+  - Reviewer PASS（0 findings）：三处口径一致、四点齐；未改 §0.5、未写新 D-xxxx；`soul-sync --check` 0、`test:roles` 0、`lint` 0、`type-check` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 3 文件 +5/−5；`grep -c 'match-head-commit'` 3 个 1；`soul-sync --apply` 0（`applied=0` 已同步）、`--check` 0；`test:roles` 83 tests OK；`lint` 0；`gates:all` 0（`RESULT PASS files=517 violations=0`）；`type-check` 0；跑后 worktree clean。
+  - 合入：cherry-pick `5baaac9` → `dev` `503c2c3`（dev 上 `822e0a2` 在文件前部新增行导致 hunk 行号偏移，去掉 hunk header 后 diff 内容逐字节一致），push `origin/dev`；与卡 4 / 6 / 7 同一 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `503c2c3`（三处恢复原文）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.claude/roles/playbook.md:151-152`、`.claude/skills/zcblog-orchestration/SKILL.md:110-111`、`.claude/roles/souls/bot-6.md:69`、`.claude/state/cards/gov-merge-head-lock-20261221.md`、PR #66、D-0149、D-0275、Orca item #171。
+
+## D-0287 · 踩坑记录增加 `Seen` 复盘记录与晋升规则（`rules/pitfalls.md` §9）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（`rules/pitfalls.md` 记录口径）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 166 同意按提案）：
+  - 卡 4 `gov-pitfalls-seen-record-20261221`（Builder `6028836` → `dev` `6f879d7`）：`rules/pitfalls.md:6` 文首计数改为实测「全文 9 章 28 条」；文末新增 `## 9. 复盘记录与晋升（Seen）`（`:280-285`）：记录格式 `Seen：N 次（YYYY-MM-DD, …）`（同一天多次只计 1 个日期、可写「同日 ×k」，首见 `Seen 1×`）；同一模式累计 3 个不同日期晋升为规则条款（写入 `rules/<领域>.md` 或落成机器门禁）并追加 `已晋升 → <目标>`；既有 28 条保持原样不补造；写入方在每日复盘 automation 落地前由新增坑时人工填写。1 文件 +10/−1，净新增 9；未新增坑条目、未碰其它 `rules/**` / `AGENTS.md` / `docs/**` / `.claude/**` / `.github/**` / `scripts/**`。
+- **验证**：
+  - Builder（`6028836`，worktree `gov-pitfalls-seen-record-20261221`）：`grep -c '^## '` = 9、`grep -c '^### '` = 28；`grep -n 'Seen'` 命中 §9；`lint` / `gates:all` / `type-check` 0。
+  - Reviewer PASS（0 findings）：diff 只有文首计数行与文末 §9，既有 28 条正文未动，计数与实测一致；`lint` 0、`type-check` 0、`gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 1 文件 +10/−1；`^## ` = 9、`^### ` = 28；`Seen` 命中 `rules/pitfalls.md:280-285`；`lint` 0；`gates:all` 0（`RESULT PASS files=517 violations=0`）；`type-check` 0；跑后 worktree clean。
+  - 合入：cherry-pick `6028836` → `dev` `6f879d7`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `6f879d7`（恢复文首计数并删 §9）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`rules/pitfalls.md:6`、`rules/pitfalls.md:280-285`、`.claude/state/cards/gov-pitfalls-seen-record-20261221.md`、PR #66、D-0149、D-0275、Orca items #166 #167。
+
+## D-0288 · `ci.yml` 在 `main` 上不取消并发（`theme` 与 PR 保持取消）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：CI 覆盖（`.github/workflows/ci.yml`）+ 文档同步（`rules/ci-gates.md`）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 168 同意合入）：
+  - 卡 6 `gov-ci-main-no-cancel-20261221`（Builder `627aa8d` → `dev` `d06d03f`）：`.github/workflows/ci.yml:16` `cancel-in-progress` 从 `true` 改为 `${{ github.ref != 'refs/heads/main' }}`，`main` 上 CI 不再被后续 push 取消，`theme` 分支与 PR 保持取消；`group` 仍 `ci-${{ github.ref }}`，job / step / 触发面 / `timeout-minutes` / env 未动；`rules/ci-gates.md:218` 句末追加「（`ci.yml` 在 `main` 上不取消并发，其它 ref（`theme`、PR）保持取消）」。2 文件 +2/−2，净新增 0；未碰 `deploy.yml`、`deploy-matrix.yml`、`demo.yml`、`perf.yml`、`a11y-pr.yml`、`release.yml`。
+- **验证**：
+  - Builder（`627aa8d`，worktree `gov-ci-main-no-cancel-20261221`）：`grep -n 'cancel-in-progress' .github/workflows/ci.yml` → `16:    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`；YAML 解析 exit 0，得 `{"group":"ci-${{ github.ref }}","cancel-in-progress":"${{ github.ref != 'refs/heads/main' }}"}`；真值表 `refs/heads/main → false`、`refs/heads/theme → true`、`refs/pull/63/merge → true`；`lint` / `gates:all` / `type-check` 0。
+  - Reviewer PASS（0 findings）：范围仅 2 文件 +2/−2；`ci.yml:16` 仅一行改动，`group` 与触发面未动；表达式与 GitHub event ref 语义一致；`rules/ci-gates.md:218` 仅句末追加括注；`lint` / `type-check` / `gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 2 文件 +2/−2；grep 输出一致；YAML 解析 exit 0 得同一对象；真值表 3 行符合预期；`lint` 0；`gates:all` 0（`RESULT PASS files:517 violations=0`）；`type-check` 0；跑后 worktree clean。
+  - 合入：cherry-pick `627aa8d` → `dev` `d06d03f`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `d06d03f`（`ci.yml:16` 恢复 `true` 并删 `rules/ci-gates.md:218` 括注）；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/ci.yml:16`、`rules/ci-gates.md:218`、`.claude/state/cards/gov-ci-main-no-cancel-20261221.md`、PR #66、D-0175、D-0220、D-0275、Orca items #168 #169。
+
+## D-0289 · 发布 tag 前校验被 tag 提交的 CI、祖先关系与 pack 产物（`release.yml` + `docs/release.md` + `scripts/release`）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：发布流程（`.github/workflows/release.yml`、`scripts/release/**`）+ 文档同步（`docs/release.md`）
+- **状态**：已生效并合入 `main`（`dbb65d235322446321617dae1385ed981977e8a0`，PR #66）
+- **决定**（owner 2026-12-21 在 item 169 同意合入，含「CI 全绿后再打 tag」）：
+  - 卡 7 `gov-release-tag-ci-verify-20261221`（Builder `9825237` → `dev` `f3f02c5`）：新增离线校验脚本 `scripts/release/verify-tag-ci.mjs`（178 行，无 fetch/http，`RELEASE_SUMMARY` 末行，exit 0/1/2；T1 祖先、T2 必需 check-runs（`github-actions`，7 项前缀）、T3 四个 push workflow runs、T4 pack 产物、T5 workflow 契约；支持 `--workflow-only` / `--artifacts-only`）；`.github/workflows/release.yml`（+19）workflow 级 `permissions` 加 `checks: read`，`preflight` job 在 `Verify versions & tag` 后、`Preflight (check mode)` 前插 `Verify tag commit CI`（`set -euo pipefail`，无 tag 跳过 curl 与脚本 exit 0，curl 失败即 exit 1），在 `Pack` 后、`Upload pack dir` 前插 `Verify pack artifacts`（`--artifacts-only --pack-dir "$PACK_DIR" --strict-artifacts`）；`scripts/release/verify-guards.mjs`（+86）加 G5h（删两步骤必红）与 G7a–G7f 离线负向 fixture；`docs/release.md`（+8/−3）§2 矩阵一行、§4 步骤 3 改为发布提交走 `dev` → PR → `main`、CI 全绿后再 `git tag vX.Y.Z <main-sha>` 且只 `git push origin vX.Y.Z`、§8 用法。4 文件 +291/−3，净新增 288；未改 `preflight.mjs`、`lib.mjs`、`verify-workflow.mjs`、`verify-versions.mjs`、`verify-changeset-loop.mjs`、`package.json`、其它 workflow、`rules/**`、`docs/governance/**`、`site.manifest.json`、`src/**`、`e2e/**`；历史 tag 不回补。
+- **验证**：
+  - Builder（`9825237`，worktree `gov-release-tag-ci-verify-20261221`）：`--help` 0；`--workflow-only` 0（T5 PASS）；正向 fixture 0（T1/T2/T3/T5 PASS、T4 SKIP）；`verify-guards` 0（`PASS 25 / FAIL 0`，G5h 与 G7a–G7f 负向 exit 1 且命中 mustMention）；`release:selftest` 0（临时设 `init.defaultBranch=main` 后恢复）；`lint` / `gates:all` / `type-check` 0；worktree clean。
+  - Reviewer PASS（0 findings）：范围 4 文件 +291/−3；脚本离线无网络、T1–T5 判据与卡规格一致；`release.yml` 步骤位置与参数、触发面未动；G5h/G7 必红；`lint` / `type-check` / `gates:all` 0、`verify-workflow` 28 PASS（W10 未破坏）。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 4 文件 +291/−3；`--help` 0；`--workflow-only` 0（`[PASS] T5`）；正向 fixture 0（T1/T2/T3/T5 PASS、T4 SKIP）；`verify-guards` 0（`PASS 25 / FAIL 0`；G5h、G7a–G7f 均 exit 1、FAIL 原文命中）；`lint` 0；`gates:all` 0（`RESULT PASS files=518 violations=0`）；`type-check` 0；跑后 clean。原样 `pnpm release:selftest` 在本机全局 `init.defaultBranch=master` 下 L3 `changeset status` FAIL 属环境前置；Gate 用 env-only `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0=main` 覆盖后 exit 0、L1–L8 8/8 PASS，未改任何配置。
+  - 合入：cherry-pick `9825237` → `dev` `f3f02c5`（`EQ_PATCH`），push `origin/dev`；随 PR #66（dev → main，head `f3f02c5`）合入 `main` `dbb65d235322446321617dae1385ed981977e8a0`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `f3f02c5`（删 `scripts/release/verify-tag-ci.mjs`，撤 `release.yml` 的 `checks: read` 与两步骤，撤 `verify-guards.mjs` 的 G5h/G7a–G7f，撤 `docs/release.md` 三节）；历史 tag 不回补；不涉及视觉基线、token、`site.manifest.json`。
+- **参考**：`.github/workflows/release.yml`、`scripts/release/verify-tag-ci.mjs`、`scripts/release/verify-guards.mjs`、`docs/release.md`、`.claude/state/cards/gov-release-tag-ci-verify-20261221.md`、PR #66、D-0175、D-0275、D-0288、Orca items #168 #169。
+
+## D-0290 · 新增「每日复盘：每日巡检」automation（挂「文档保鲜」巡检 bot，只读 Seen 建议）（2026-12-21）
+
+- **日期**：2026-12-21
+- **门**：治理（巡检 automation、Seen 复盘与人工裁定链路）
+- **状态**：已生效（Orca automation 已配置并验证 run 1；仓库登记改动未 commit、未 push）
+- **背景**：owner 2026-12-21 在 item #167 两次同意（挂现有巡检 bot「文档保鲜」、不新建 bot；由 Planner 写卡把这些登记写入治理文档并追加新 D-xxxx）；Manager 已配置 automation 并人工触发验证 run 1。
+- **决定**：
+  - **automation**：id `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`，名称「每日复盘：每日巡检」，`provider=dsh`，归属 `文档保鲜`（bot id `0f8f7e02-0549-4542-a548-5ff208cf3332`，bot home `~/.orca/bots/bot-3`），`rrule=30 23 * * *`、时区 `Asia/Shanghai`（每日 23:30 CST）、`runsIn=new`、`resultsTo=chat`、`enabled=true`、`workspaceId=folder:67859be9-0648-4011-9658-a5e7ffcf56ad`。Prompt 原文在 gitignored `.claude/state/_automation-daily-review-20261221.txt`，不入库。
+  - **行为与只读边界**：只读复盘当天（Asia/Shanghai）合入 `main` 的提交；对照 `rules/pitfalls.md` 既有 28 条与 `~/.orca/bots/bot-3/memory/daily-review.md`，命中建议在原条目追加 Seen 日期，首次发现的新模式建议新增条目；按 `rules/pitfalls.md` §9 口径累计同一模式，出现在 3 个不同日期标「建议晋升」（晋升目标写 `rules/<领域>.md` 或机器门禁，由主管交 owner 裁定）；每条四项（规则 / 原因 / 证据 / Seen 日期），每轮最多 5 条建议，无发现写 `0 findings`。不改仓库、不直接改 `rules/**`、不 commit / push、不派工、不设 needs-you。
+  - **输出与交接**：追加写 `~/.orca/bots/bot-3/memory/daily-review.md`，同一份写到 `~/.orca/bots/bot-3/memory/daily-review-last.md` 后 `orca orchestration send --to bot:Manager --type handoff` 交 Manager。Seen 口径与 3 个不同日期晋升阈值依赖 `rules/pitfalls.md` §9（dev `6f879d7`，卡 `gov-pitfalls-seen-record-20261221`）。
+- **验证**：
+  - `orca automations show 2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`：`provider: dsh`、`enabled: true`、`runs in: new`、`results to: the bot's Chat`、`rrule: 30 23 * * *`、`schedule: Daily at 11:30 PM`（23:30 Asia/Shanghai）、`workspaceId: folder:67859be9-0648-4011-9658-a5e7ffcf56ad`；`orca bot list --json`：`文档保鲜` id `0f8f7e02-0549-4542-a548-5ff208cf3332`。
+  - run 1 `a28a554f-8474-4507-9526-9c93a2a59932`：`status=completed`、`error=null`；产出 5 条新模式 Seen 建议（均为 1/3 日期，未达晋升阈值），handoff `msg_f1035aadc262` 已到 Manager；仓库无写入（Manager 2026-12-21 报告）。
+  - Builder 验收：`soul-sync.py --apply`（bot-3、reviewer applied，`applied=2`）、`--check` exit 0、`diff -q` exit 0；`pnpm run test:roles` 83 tests OK；`pnpm lint`、`pnpm gates:all`（`RESULT PASS files=518 violations=0`）、`pnpm type-check` exit 0；`git diff --stat origin/dev...HEAD` 3 文件 +27。
+- **可逆性**：可逆。撤销本次 3 文件文档改动即可；运行态可 `orca automations remove` 删除 automation，`~/.orca/bots/bot-3/memory/daily-review.md` 可独立清理；未改源码、token、视觉基线、workflow、`site.manifest.json`。
+- **参考**：`.claude/skills/zcblog-orchestration/references/team-roster.md`、`.claude/roles/souls/bot-3.md`、`rules/pitfalls.md` §9、Orca automation `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`、run `a28a554f-8474-4507-9526-9c93a2a59932`、handoff `msg_f1035aadc262`、Manager item #167、D-0261、D-0275、D-0277、D-0280、D-0285。
+
+## D-0291 · reviewer 增加「敏感改动停审清单」：白名单内敏感改动停审交 Manager 决定 needs-you（2026-12-22）
+
+- **日期**：2026-12-22
+- **门**：治理（reviewer 评审口径：`specs/reviewer.md`、`souls/reviewer.md`、`playbook.md`、`SKILL.md`）
+- **状态**：已生效并合入 `main`（`5b70f0546bbe235e5f0916146b9324c287b20f88`，PR #67）
+- **决定**（owner 2026-12-22 在 item 176 同意合入）：
+  - 卡 2 `gov-sensitive-change-stop-review-20261221`（Builder `c85701c` → `dev` `96582cd`）：给 reviewer 加显式「敏感改动停审清单」，区分「越界」（改白名单外文件仍直接 `CHANGES_REQUESTED`）与「白名单内但敏感」。
+  - `.claude/roles/specs/reviewer.md:29` 审查清单第 1 条改为「越界 / 敏感停审」，`:36` 新增 `## 敏感改动停审清单`：8 类可勾选清单（`.github/**`；发布链 `scripts/release/**` / `docs/release.md` / `release.yml`；容器/部署入口 `Dockerfile` / `docker-compose*` / `deploy/**` / `site/**`；新增对外网络地址 / 外发请求 / 预取 / 上报 / 遥测 / 统计信标 / 文件上传 / 凭据外发；新增依赖；二进制 / blob / 大文件；凭据 / 密钥 / token 字面量；既有 needs-you 项 `tokens*` / `site.manifest.json` / 视觉基线）；命中动作（`:53`）：停止评审、不改代码 / 不改卡规格，结论首行 `STOPPED — 敏感改动待 owner 授权` 并列命中项（`file:line` + 清单条目），用 `orca orchestration send --to bot:Manager --type handoff` 交 Manager，worker 不设 `needs-you`、自己 item 保持 `in-progress` / `waiting`；Manager 核对后按 §0.5 决定是否发 needs-you，owner 同意后才回 reviewer 继续。
+  - `.claude/roles/souls/reviewer.md:26` 与 `:33` 同步紧凑版停审清单与同一套停审动作；`.claude/roles/playbook.md:62`（§0.5 末尾）与 `:141`（§6 第 3 条）补 Manager 处理动作；`.claude/skills/zcblog-orchestration/SKILL.md:96`（owner 同意节）与 `:100`（§5 第 1 条）补同一口径。4 文件 +46/−5，净新增 41；未改卡 1 的 `--match-head-commit` 段落与 §0.5 既有 needs-you 触发项，未写新 D-xxxx（本记录由主管另记）。
+- **验证**：
+  - Builder（`c85701c`，worktree `gov-sensitive-change-stop-review-20261221`）：`git diff --stat origin/main...HEAD` 4 文件 +46/−5；`grep -c '停审'` = 4/2/2/2；`grep -c 'STOPPED'` = 2/1；`soul-sync.py --apply` 0（同步本机 `~/.orca/bots/reviewer/SOUL.md` 与 `bot-6` home）、`--check` 0；`pnpm run test:roles` 83 tests OK；`pnpm lint` 0；`pnpm gates:all` 0（`RESULT PASS files=518 violations=0`）；`pnpm type-check` 0；worktree clean。
+  - Reviewer PASS（0 findings）：8 类齐全、四处口径一致、与越界边界写清、未改卡 1 段落与 §0.5 既有触发项；`grep -c` 4/2/2/2 与 2/1；`soul-sync --check` 0（`drifted=0`）；`test:roles` 83 OK；`lint` / `type-check` / `gates:all` 0。
+  - Gate-runner PASS（独立只读复跑）：`git diff --stat origin/main...HEAD` 4 文件 +46/−5；`grep -c '停审'` 4/2/2/2、`STOPPED` 2/1；`soul-sync --apply` 0（`applied=0` 已同步）、`--check` 0；`test:roles` 83 tests OK；`lint` 0；`gates:all` 0（18/18、10/10、14/14 PASS；`RESULT PASS files=518 violations=0`；overlay `classified=1944 unclassified=0`；I7b 4 条预存过期快照提示与本卡无关）；`type-check` 0；跑后 clean。
+  - 合入：cherry-pick `c85701c` → `dev` `96582cd`（`EQ_PATCH`），push `origin/dev`；与每日复盘登记卡（`e65aaba`，D-0290）同一 PR #67（dev → main，head `96582cd`）合入 `main` `5b70f0546bbe235e5f0916146b9324c287b20f88`；`dev` fast-forward 对齐 `main` 并 push。
+- **可逆性**：可逆。revert `96582cd`（撤 4 文件停审清单改动，恢复审查清单第 1 条与各处补句）；不涉及视觉基线、token、`site.manifest.json`、workflow。
+- **参考**：`.claude/roles/specs/reviewer.md:29/:36-55`、`.claude/roles/souls/reviewer.md:26/:33`、`.claude/roles/playbook.md:62/:141`、`.claude/skills/zcblog-orchestration/SKILL.md:96/:100`、`.claude/state/cards/gov-sensitive-change-stop-review-20261221.md`、PR #67、D-0261、D-0275、D-0280、Orca items #167 #176。

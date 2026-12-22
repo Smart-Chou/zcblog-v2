@@ -182,7 +182,7 @@
 | Content-ops | Orca bot `Content-ops`（claude） | 内容运营：文章、frontmatter、内容仓 |
 | Reviewer | Orca bot `Reviewer`（kimi） | 独立评审：对照卡规格与硬规则，在 builder worktree 只读 |
 | Gate-runner | Orca bot `Gate-runner`（dsh） | 门禁复跑：在 builder worktree 给出命令与 exit code，先跑后写结论 |
-| 巡检 bot（7 个） | 安全检查 / 工作区清理 / 文档保鲜 / 部署监控 / CI 失败 / PR 评审 / 未评审的智能体工作 | 按 automation 触发巡检；不领取卡。除工作区清理经 owner 授权执行删除外，均为只读或只写各自 bot home（D-0260） |
+| 巡检 bot（9 个，含 1 个已停用） | 安全检查 / 工作区清理 / 文档保鲜 / 注释清理 / 部署监控 / CI 失败 / PR 评审 / 未评审的智能体工作 / 参考项目跟踪 | 按 automation 触发巡检；不领取卡。除工作区清理经 owner 授权执行删除外，均为只读或只写各自 bot home（D-0260）；参考项目跟踪每轮最多交 1 条上游功能候选，owner 经 needs-you 同意后由 Manager 交 Planner |
 
 - 每张卡只有一个 builder worktree；Builder 负责实现，Reviewer 与 Gate-runner 在同一个 worktree 只读运行；主管负责 cherry-pick 与最终合入，Gate 回复未到不合入（D-0261）。
 - 团队真源：`.claude/roles/`（`team.json`、`specs/`、`playbook.md`、`gates.md`、`souls/`、`bin/soul-sync.py`）；名册与巡检 bot 职责见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。

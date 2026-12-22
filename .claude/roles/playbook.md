@@ -59,6 +59,15 @@ content-ops（独立根，内容任务单启）
 - 普通 status / handoff / worker_done 回报、能按规格与规则直接回答的 worker 提问，不弹窗、不计入 needs-you。
 - 不在普通聊天里口头问了就算同意；owner 没在卡片上回答前不做需要授权的事。
 
+**reviewer 停审**：reviewer 遇到白名单内但敏感的改动会停审（`.github/**`、发布链、容器/部署入口、新增外发请求/预取/上报/遥测/上传/凭据外发、新增依赖、二进制/blob、凭据字面量、`tokens*` / `site.manifest.json` / 视觉基线），回 `STOPPED — 敏感改动待 owner 授权`。你核对停审报告里的命中项（`file:line` + 清单条目）：命中就按本节发 needs-you 卡片，owner 同意后才回 reviewer 继续评审；不命中就回 reviewer 继续。白名单外文件仍是越界，直接 `CHANGES_REQUESTED`。
+
+## 0.6 参考项目上游候选
+
+- 「参考项目跟踪」每周四 10:00 巡检 Shirone、Fuwari、Firefly（来源注册表 `docs/governance/upstream-sources.json`），结果写 bot home，每轮最多向 Manager 交 1 条功能候选。
+- 收到候选后先查重：现有 open item / 建议、`docs/governance/decision-log.md`，Shirone 另查 `docs/governance/14-feature-parity.md`；已实现、已否决或重复主题不派工。
+- 候选仍值得采纳时，Manager 建或复用 item 并设 `needs-you`，用 `--comment-file` 写清上游版本与链接、解决的问题、Dogeared 现状、可借鉴机制、与现有约束的冲突、许可与署名要求、建议优先级；`--ask` 问 owner 是否同意交 Planner 写规格。
+- owner 同意后，才用 `orca orchestration send --to bot:Planner --type handoff` 交 Planner 写卡；owner 拒绝则记录原因并结束。Planner 写卡之后的实现、评审与门禁按 §1–§9 执行。
+
 ## 1. 建 DAG（run + 5 个 task）
 
 `.claude/roles/bin/setup.py --goal "..."` 自动做下面这些。运行态写入 `.claude/state/team-run/`（已 gitignore）。手动等价：
@@ -129,7 +138,7 @@ content-ops（独立根，内容任务单启）
 
 1. **planner** 交卡规格（`.claude/state/cards/<slug>.md` + 调度）。
 2. **builder** 交 commit + handoff（按 `references/handoff.md`，白名单外标红）。
-3. **reviewer**：干净上下文审 diff，只看规格 / diff / 规则，不看 builder 自述；核对 gate-runner 结果与门禁不判的例外。
+3. **reviewer**：干净上下文审 diff，只看规格 / diff / 规则，不看 builder 自述；核对 gate-runner 结果与门禁不判的例外。命中敏感改动停审清单时停审交你，按 §0.5 处理。
 4. **gate-runner**：按卡规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
 5. **主管复跑**：合入后在集成树重跑 `pnpm gates:all` + `pnpm lint` + `pnpm type-check` + 定向 e2e。**worker 说 PASS 不算数，只认你这里 exit 0。**
 
@@ -141,8 +150,8 @@ content-ops（独立根，内容任务单启）
 
 1. 确认 worker 的 commit 只含白名单文件。
 2. **先拿 owner 同意**：发 needs-you 卡片（见 §0.5），等 owner 回答同意后才 continue。
-3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply` 到主工作区的 `dev` 分支；冲突手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` 的 PR；`main` 只接受 PR 合入，合入后自动部署（D-0175 / D-0275）。
-4. 集成树（`dev`）复跑验收；通过后才更新 `.claude/state/CURRENT.md`。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 把 `dev` 对齐到 `main`（PR 用 merge commit，不用 squash；D-0275）。
+3. `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply` 到主工作区的 `dev` 分支；冲突手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` 的 PR；`main` 只接受 PR 合入，合入后自动部署（D-0175 / D-0275）。`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` 的 head SHA（也就是该 `dev` → `main` PR 当时的 PR head）；合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash）。
+4. 集成树（`dev`）复跑验收；通过后才更新 `.claude/state/CURRENT.md`。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 把 `dev` 对齐到 `main`（PR 用 merge commit，不用 squash；D-0275）。若开 PR 后又向 `origin/dev` 推了新提交（PR head 变动），旧审查结论作废，必须对新 head 重跑 reviewer + gate-runner 后才能合入，不沿用旧 `reviewed sha`。
 5. 视觉基线：worker 只报告哪几张变、为何 intentional；重出前先经 owner needs-you 同意，重出只在 Linux 且由主管逐张确认。
 6. 新决策追加 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）；写新 D-xxxx 前先经 owner needs-you 同意。
 7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留。（工作区清理 bot 也会按 D-0260 / D-0271 执行同样的清理。）

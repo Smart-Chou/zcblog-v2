@@ -30,7 +30,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 - 主管是 Orca bot「Manager」（`bot:Manager`，claude）；主线程是 owner 直接对话的入口，有卡的活转给主管。需要 owner 决定或授权（合入 main / push / 部署 / 改基线 / 写 D-xxxx / 范围变更等）时，主管发 Orca needs-you 卡片（`orca bot item set <n> --status needs-you --ask ... --option '同意' --option '拒绝'`）等 owner 回答，同意前不做。
 - 只有主管（Manager）可以发 needs-you 卡片：其它 bot 不得把 item 设为 `needs-you`（含 `orca bot item set ... --status needs-you`）；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
 - 角色定义在 `.claude/roles/`：`team.json` + `specs/<role>.md` + `playbook.md` + `gates.md`（门禁速查表）+ `souls/*.md`（`bin/soul-sync.py --apply` 生成 `~/.orca/bots/<bot>/SOUL.md`）。本机运行态（`.claude/state/team-run/`）gitignored。
-- 巡检边界：流水线/协调 bot（Planner / Builder / Content-ops / Reviewer / Gate-runner / Manager）关闭 Look around；巡检 bot 按域分工（安全检查 / CI 失败 / 部署监控 / PR 评审 / 工作区清理 / 文档保鲜 / 注释清理），每轮只提交本域建议并先查重。部署失败根因归 CI 失败，部署监控只做生产影响验证；Dependabot 合并巡检并入安全检查；未评审智能体工作并入工作区清理；PR 评审排除 dependabot[bot]。完整表见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
+- 巡检边界：流水线/协调 bot（Planner / Builder / Content-ops / Reviewer / Gate-runner / Manager）关闭 Look around；巡检 bot 按域分工（安全检查 / CI 失败 / 部署监控 / PR 评审 / 工作区清理 / 文档保鲜 / 注释清理 / 参考项目跟踪），每轮只提交本域建议并先查重。部署失败根因归 CI 失败，部署监控只做生产影响验证；Dependabot 合并巡检并入安全检查；未评审智能体工作并入工作区清理；PR 评审排除 dependabot[bot]。参考项目跟踪每轮最多交 1 条上游功能候选，Manager 发 owner needs-you 卡片，owner 同意后交 Planner。完整表见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
 - 关键结论写 `docs/governance/decision-log.md`；`CURRENT.md` 只放会过期的现场，≤40 行。
 - 本文件目标 <200 行；新增内容先判断该进 `rules/`、`docs/` 还是技能，别把总纲写成手册。
 
