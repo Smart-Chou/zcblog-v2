@@ -345,6 +345,50 @@ const PATH_REWRITES = [
         from: /`friend-link\.mjs`、`ISSUE_TEMPLATE\/friend-link\.yml`/g,
         to: "`.github/scripts/friend-link.mjs`、`.github/ISSUE_TEMPLATE/friend-link.yml`",
     },
+    {
+        file: "docs/package-boundary.md",
+        id: "public-package-boundary-ci",
+        from: /CI：`\.github\/workflows\/ci\.yml` 的 `contract` job（源码级契约，不读 `dist`、不需要构建），与 `check-tokens` \/ `surface-tokens` \/ `entities` 同源。/,
+        to: "CI：`.github/workflows/ci.yml` 的 `check` job 运行 `pnpm gates:all`，包含 `verify-package-boundary`；`check-tokens` / `surface-tokens` / `entities` 同属这套源码级契约（不读 `dist`、不需要构建）。",
+    },
+    {
+        file: "rules/ci-gates.md",
+        id: "public-ci-jobs-section",
+        from: /## 4\. CI 里各门的位置[\s\S]*?(?=## 5\. 哪些是阻断性的)/,
+        to: [
+            "## 4. CI 里各门的位置",
+            "",
+            "`.github/workflows/ci.yml` 三个 job：",
+            "",
+            "| job | 步骤里的门禁 |",
+            "|---|---|",
+            "| `check` | `pnpm lint` → `pnpm type-check` → `pnpm test:unit` → `pnpm gates:all` |",
+            "| `build` | `check-content-contract.py src/content/article` → `pnpm build:ci` → `verify-build.mjs` → `verify-atom-docs --dist` → `perf-budget.py dist` |",
+            "| `demo` | `create-site.mjs --overlay apps/demo --out … --build` → `verify-deploy-artifacts.mjs --target cloudflare` |",
+            "",
+            "其余 workflow：`deploy.yml` 在 push 到 `main` 或手动 dispatch 时执行 `pnpm build` 并发布 GitHub Pages；`release.yml` 负责三包发布，publish job 前运行 `pnpm gates:all`。",
+            "",
+            "**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。<!-- grep .github/workflows + package.json -->",
+            "",
+            "",
+        ].join("\n"),
+    },
+    {
+        file: "rules/ci-gates.md",
+        id: "public-blocking-section",
+        from: /- \*\*阻断部署\*\*[\s\S]*?- \*\*阻断合并\*\*[^\n]*\n/,
+        to: [
+            "- **阻断部署**（`deploy.yml` 的 `build-and-deploy` job 任一红即中断，不许注释、不许加 `|| true`）：`pnpm build` 与 Pages 发布步骤；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。",
+            "- **阻断合并**（PR 上红）：`check` / `build` / `demo` **三个 job 的全部步骤**。",
+            "",
+        ].join("\n"),
+    },
+    {
+        file: "rules/ci-gates.md",
+        id: "public-icons-check-rationale",
+        from: /\*\*为什么这个洞特别隐蔽\*\*[\s\S]*?(?=\n\n\*\*红 = 跑 `pnpm run icons`)/,
+        to: "**为什么这个洞特别隐蔽**：视觉基线构建脚本直接 spawn `astro build`，**绕过 `pnpm build` 的 `fetch:all`**。所以只升 iconify 不重跑生成器时，CI 拿旧图标比旧基线 → 绿；而部署会重跑 `fetch:all` 出新的 → 线上是新图形。**门禁与线上静默分叉**。",
+    },
 ];
 
 // 全局替换：先长串后短串
@@ -382,6 +426,7 @@ const GLOBAL_REWRITES = [
 ];
 
 // 悬空引用：未导出的 workflow / 私有脚本 / 不存在的脚本路径改为中性表述
+// 已导出（PUBLIC_ALLOW / TEMPLATE_ALLOW）的 ci.yml、deploy.yml、release.yml、friend-link.yml 不在表内。
 const WORKFLOW_LABELS = {
     perf: "性能流水线",
     "a11y-pr": "无障碍 PR 流水线",
@@ -395,8 +440,8 @@ const WORKFLOW_LABELS = {
 const DANGLING_REWRITES = [
     {
         id: "workflow-ref",
-        from: /\.github\/workflows\/\{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix\}\.yml/g,
-        to: "CI 与辅助流水线",
+        from: /`\.github\/workflows\/\{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix\}\.yml`/g,
+        to: "`.github/workflows/ci.yml`、`.github/workflows/friend-link.yml` 与其余辅助流水线",
     },
     {
         id: "workflow-ref",
@@ -1659,6 +1704,7 @@ function protectCode(text) {
 
 function applyRewrites(rel, buf, stats) {
     let text = buf.toString("utf8");
+    const originalText = text;
     const record = (id, count) => {
         if (!count) return;
         const entry = stats.get(id) ?? { files: new Set(), count: 0 };
@@ -1712,7 +1758,14 @@ function applyRewrites(rel, buf, stats) {
         for (const rule of INTERNAL_CODE_CLEANUP) apply(rule);
     }
     for (const rule of ACCEPTANCE_REF_REWRITES) apply(rule);
-    return guarded.restore(text);
+    const restored = guarded.restore(text);
+    for (const name of exportedWorkflowNames) {
+        const workflowPath = `.github/workflows/${name}`;
+        if (originalText.split(workflowPath).length > restored.split(workflowPath).length) {
+            workflowViolations.push({ rel, name });
+        }
+    }
+    return restored;
 }
 
 function rewritePackageJson(buf, droppedScripts) {
@@ -2030,6 +2083,8 @@ if (!DRY_RUN) {
 
 // 组装导出内容（内存中完成改写，dry-run 也能得到完整统计）
 const rewriteStats = new Map();
+const workflowViolations = [];
+let exportedWorkflowNames = new Set();
 const droppedScripts = [];
 const written = [];
 const outBuffers = new Map();
@@ -2059,6 +2114,12 @@ const addFile = (rel, abs, isTemplate) => {
         writeFileSync(dest, out);
     }
 };
+
+exportedWorkflowNames = new Set(
+    [...selected, ...overlay.map(({ rel }) => rel), ...baseline.map(({ rel }) => rel)]
+        .filter((rel) => rel.startsWith(".github/workflows/") && rel.endsWith(".yml"))
+        .map((rel) => rel.slice(".github/workflows/".length)),
+);
 
 for (const rel of selected) addFile(rel, path.join(ROOT, rel), false);
 for (const { rel, src } of overlay) addFile(rel, src, true);
@@ -2263,6 +2324,13 @@ if (failed.length > 0) {
     push("");
     for (const f of failed) push(`- \`${f.rel}\`：${f.reason}`);
 }
+if (workflowViolations.length > 0) {
+    push("");
+    push("## 已导出 workflow 被改写");
+    push("");
+    for (const v of workflowViolations)
+        push(`- \`${v.rel}\`：\`.github/workflows/${v.name}\` 被改写`);
+}
 push("");
 const report = `${lines.join("\n")}\n`;
 
@@ -2293,6 +2361,13 @@ const residualFiles = new Set();
 for (const entry of residuals.values()) {
     for (const rel of entry.files) residualFiles.add(rel);
 }
-const summary = `RESULT ${gatePass === false ? "FAIL" : "PASS"} files=${exportedFiles.length} overlay=${overlay.length} rewrites=${rewriteStats.size} residuals=${residualFiles.size}`;
+const failedExport = gatePass === false || workflowViolations.length > 0;
+const summary = `RESULT ${failedExport ? "FAIL" : "PASS"} files=${exportedFiles.length} overlay=${overlay.length} rewrites=${rewriteStats.size} residuals=${residualFiles.size} workflowViolations=${workflowViolations.length}`;
 console.log(summary);
-process.exit(gatePass === false ? 1 : 0);
+if (workflowViolations.length > 0) {
+    console.error("✗ 已导出的 workflow 路径被改写规改掉：");
+    for (const v of workflowViolations) {
+        console.error(`  - ${v.rel}: .github/workflows/${v.name}`);
+    }
+}
+process.exit(failedExport ? 1 : 0);

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { buildTransformUrl, getPicImageUrl, PLACEHOLDER_IMAGE } from "../image-utils";
+import {
+    buildPicImageUrl,
+    buildTransformUrl,
+    getPicImageUrl,
+    PLACEHOLDER_IMAGE,
+} from "../image-utils";
 import { imageService } from "../../config/site";
 
 describe("buildTransformUrl", () => {
@@ -32,6 +37,32 @@ describe("buildTransformUrl", () => {
         expect(buildTransformUrl("https://img.example.com/a.png", 480, `${base}/`)).toContain(
             "https://example.com/cdn-cgi/image/",
         );
+    });
+});
+
+describe("buildPicImageUrl", () => {
+    it("keeps the placeholder for an empty path", () => {
+        expect(buildPicImageUrl("", "https://img.example.com", "/api/pic")).toBe(PLACEHOLDER_IMAGE);
+    });
+
+    it("joins relative paths onto the image service base", () => {
+        expect(buildPicImageUrl("/x/y.png", "https://img.example.com", "/api/pic")).toBe(
+            "https://img.example.com/api/pic/x/y.png",
+        );
+    });
+
+    it("returns relative paths untouched when no base URL is configured", () => {
+        expect(buildPicImageUrl("/x/y.png", "", "/api/pic")).toBe("/x/y.png");
+    });
+
+    it("passes absolute URLs through even with a base URL configured", () => {
+        expect(
+            buildPicImageUrl(
+                "https://cdn.example.com/a.png",
+                "https://img.example.com",
+                "/api/pic",
+            ),
+        ).toBe("https://cdn.example.com/a.png");
     });
 });
 
