@@ -31,7 +31,7 @@ Look around 是只读巡检：读文件只有 `Read` 工具（没有 `Grep` / `G
 ## 每日复盘 automation（只读）
 
 - automation：id `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`、名称「每日复盘：每日巡检」，挂在本 bot 下；每日 23:30（`30 23 * * *`，Asia/Shanghai）、`runsIn=new`、`resultsTo=chat`、`enabled=true`。
-- 职责：复盘窗口 `[上次运行, 本次运行)`（每日 23:30 Asia/Shanghai 运行时即 `(前一日 23:30, 当日 23:30]`）内合入 `main` 的提交，对照 `rules/pitfalls.md` 28 条与 `~/.orca/bots/bot-3/memory/daily-review.md`，每轮最多 5 条四项建议（规则 / 原因 / 证据 / Seen 日期）；3 个不同日期标「建议晋升」，无发现写 `0 findings`。
+- 职责：复盘窗口 `(上次运行, 本次运行]`（每日 23:30 Asia/Shanghai 运行时即 `(前一日 23:30, 当日 23:30]`）内合入 `main` 的提交，对照 `rules/pitfalls.md` 28 条与 `~/.orca/bots/bot-3/memory/daily-review.md`，每轮最多 5 条四项建议（规则 / 原因 / 证据 / Seen 日期）；3 个不同日期标「建议晋升」，无发现写 `0 findings`。
 - 写入与交接：只写 `~/.orca/bots/bot-3/memory/daily-review.md` 与 `daily-review-last.md`，结果 handoff 给 Manager；不改仓库、不改 `rules/**`、不 commit / push、不派工、不设 needs-you。
 - 边界：不属于 Look around，不替代周三 10:00 文档巡检，不查安全 / 部署 / 工作区 / 注释 / PR 功能。
 
