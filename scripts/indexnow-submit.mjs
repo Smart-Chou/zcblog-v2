@@ -1,22 +1,22 @@
 /**
  * indexnow-submit.mjs
- * 将「新/更新文章」的 URL 主动推送给搜索引擎（IndexNow 协议，经 api.indexnow.org
- * 扇出 Bing / Yandex / Seznam / Naver / Yep）；可选同步推送百度「普通收录」。
+ * Proactively push URLs for 'new/updated posts' to search engines (IndexNow protocol, via api.indexnow.org,
+ * fanning out to Bing / Yandex / Seznam / Naver / Yep); optionally also push to Baidu 'normal inclusion'.
  *
- * 用法：
- *   node scripts/indexnow-submit.mjs              # 窗口模式：pubDate/upDate 在近 N 小时内的文章
- *   node scripts/indexnow-submit.mjs --all        # 全量引导：提交 dist sitemap 内全部 URL
- *   node scripts/indexnow-submit.mjs --dry-run    # 只打印计划，不发送
+ * Usage:
+ *  node scripts/indexnow-submit.mjs # Window mode: pubDate/upDate posts within the last N hours
+ *  node scripts/indexnow-submit.mjs --all # Full bootstrap: submit all URLs in the dist sitemap
+ *  node scripts/indexnow-submit.mjs --dry-run # Print plan only; do not send
  *
- * 环境变量：
- *   SITE_URL              站点根 URL（优先于 src/config/site.ts）
- *   INDEXNOW_KEY          IndexNow key（缺失时静默跳过；验证文件 public/<key>.txt 需已部署）
- *   INDEXNOW_SINCE_HOURS  窗口模式的时间窗（默认 26 小时）
- *   BAIDU_TOKEN           百度普通收录 token（可选；缺失时跳过百度）
+ * Environment variables:
+ *  SITE_URL Site root URL (takes precedence over src/config/site.ts)
+ *  INDEXNOW_KEY IndexNow key (silently skip if missing; verification file public/<key>.txt must already be deployed)
+ *  INDEXNOW_SINCE_HOURS Time window for window mode (default 26 hours)
+ *  BAIDU_TOKEN Baidu standard indexing token (optional; skip Baidu if missing)
  *
- * 设计：作为部署后置步骤运行（GitHub Pages 部署完成后再提交，避免引擎抓到旧站）；
- * 任何网络失败只告警不影响部署。文章 URL 规则见 src/utils/article-url.ts
- * （zh: /article/<slug>/，en: /en/article/<slug>/）。
+ * Design: run as a post-deploy step (submit only after the GitHub Pages deployment completes to avoid crawlers fetching the old site);
+ * Any network failure is warning-only and does not block deploy. See src/utils/article-url.ts for post URL rules.
+ * (zh: /article/<slug>/, en: /en/article/<slug>/).
  */
 
 import { readdir, readFile, access } from "node:fs/promises";
@@ -30,8 +30,8 @@ const SINCE_HOURS_DEFAULT = 26;
 const REQUEST_TIMEOUT = 15000;
 
 /**
- * 读取站点根 URL：部署时 deploy.yml 传入生产域名 SITE_URL；
- * 本地 / 旧调用未设置时回退 src/config/site.ts（与 friend-link.mjs 同一策略）。
+ * Read the site root URL: on deploy, deploy.yml passes the production domain as SITE_URL;
+ * Local / legacy calls without it fall back to src/config/site.ts (same policy as friend-link.mjs).
  */
 async function readSiteUrl() {
     const fromEnv = (process.env.SITE_URL || "").trim().replace(/\/+$/, "");
@@ -53,7 +53,7 @@ function parseDate(value) {
     return isNaN(d.getTime()) ? null : d;
 }
 
-/** 解析 frontmatter 需要的最小字段：lang/draft/pubDate/upDate */
+/** Minimum fields required to parse frontmatter: lang/draft/pubDate/upDate */
 function parseFrontmatter(text) {
     const fm = text.split(/^---\s*$/m)[1] || "";
     const pick = (key) => {
@@ -77,7 +77,7 @@ async function exists(p) {
     }
 }
 
-/** 窗口模式：收集新/更新文章的 URL（并确认对应构建产物存在，草稿/未构建自动排除） */
+/** Window mode: collect URLs for new/updated posts (and confirm corresponding build artifacts exist; draft/unbuilt posts are excluded automatically) */
 async function collectWindowUrls(sinceHours) {
     const files = await readdir(ARTICLE_DIR);
     const cutoff = Date.now() - sinceHours * 3600 * 1000;
@@ -101,7 +101,7 @@ async function collectWindowUrls(sinceHours) {
     return urls;
 }
 
-/** --all 模式：从 dist sitemap 提取全部可收录 URL（首次引导用） */
+/** --all mode: extract all indexable URLs from the dist sitemap (for initial bootstrap) */
 async function collectAllUrls() {
     for (const file of ["dist/sitemap-0.xml", "dist/sitemap.xml"]) {
         if (!(await exists(file))) continue;
@@ -119,13 +119,15 @@ async function main() {
 
     const key = (process.env.INDEXNOW_KEY || process.env.INDEXNOW_API_KEY || "").trim();
     if (!key) {
-        console.log("⚠ 未配置 INDEXNOW_KEY，跳过 SEO 主动推送");
+        console.log("⚠ INDEXNOW_KEY not configured, skipping SEO active push");
         return;
     }
 
     const siteUrl = await readSiteUrl();
     if (!siteUrl) {
-        console.warn("⚠ 未配置 SITE_URL 且无法从 src/config/site.ts 读取站点 URL，跳过推送");
+        console.warn(
+            "⚠ SITE_URL not configured and cannot read site URL from src/config/site.ts, skipping push",
+        );
         return;
     }
 
@@ -135,17 +137,17 @@ async function main() {
         : (await collectWindowUrls(sinceHours)).map((p) => siteUrl + p);
 
     if (urls.length === 0) {
-        console.log(`ℹ ${all ? "--all" : `近 ${sinceHours} 小时`} 无待推送 URL，跳过`);
+        console.log(`ℹ ${all ? "--all" : `last ${sinceHours} hours`} No pending URLs, skipping`);
         return;
     }
 
-    console.log(`→ IndexNow 计划提交 ${urls.length} 条 URL${dryRun ? "（dry-run）" : ""}`);
+    console.log(`→ IndexNow planning to submit ${urls.length} URLs${dryRun ? " (dry-run)" : ""}`);
     if (dryRun) {
         for (const u of urls.slice(0, 200)) console.log(`  ${u}`);
         return;
     }
 
-    // IndexNow（api.indexnow.org 扇出到全部参与引擎；200/202 均为已受理）
+    // IndexNow (api.indexnow.org fans out to all participating engines; all 200/202 are accepted)
     try {
         const res = await fetch("https://api.indexnow.org/indexnow", {
             method: "POST",
@@ -158,12 +160,12 @@ async function main() {
             }),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT),
         });
-        console.log(`✓ IndexNow 提交完成：HTTP ${res.status}（${urls.length} 条）`);
+        console.log(`✓ IndexNow submission complete: HTTP ${res.status} (${urls.length} items)`);
     } catch (err) {
-        console.warn(`⚠ IndexNow 提交失败：${err.message}`);
+        console.warn(`⚠ IndexNow submission failed:${err.message}`);
     }
 
-    // 百度普通收录（可选）
+    // Baidu regular indexing (optional)
     const baiduToken = (process.env.BAIDU_TOKEN || "").trim();
     if (baiduToken) {
         try {
@@ -177,9 +179,9 @@ async function main() {
                 },
             );
             const body = await res.text();
-            console.log(`✓ 百度提交完成：HTTP ${res.status} ${body.slice(0, 200)}`);
+            console.log(`✓ Baidu submission complete: HTTP ${res.status} ${body.slice(0, 200)}`);
         } catch (err) {
-            console.warn(`⚠ 百度提交失败：${err.message}`);
+            console.warn(`⚠ Baidu submission failed:${err.message}`);
         }
     }
 }

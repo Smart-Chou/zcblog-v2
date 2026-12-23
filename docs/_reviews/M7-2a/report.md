@@ -1,113 +1,113 @@
-# M7-2a · 移动评论抽屉（桌面保持内联）
+# M7-2a · Mobile comment drawer (desktop stays inline)
 
-- 卡：`t_6a93bec0`（blog2 板）· assignee `blog-fe` · 2026-11-09
-- 工作区：`/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
-- 结论：**完成** —— `e2e/pages-comments.spec.ts` 12 passed（生产构建 + 真实 Waline API）；axe 打开态（作用域 `#comment-wrapper`）light/dark serious/critical = 0；桌面 1440 内联评论区几何与改动前逐值一致。
-- 选型依据：`selection.md` §4.23 —— 桌面 `marx_s_blog_toc` 的页内评论区（无抽屉）、移动 `waline_comments_drawer`（706×1600 移动稿）。
+- Card: `t_6a93bec0` (blog2 board) · assignee `blog-fe` · 2026-11-09
+- Workspace: `/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
+- Verdict: **done** — `e2e/pages-comments.spec.ts` 12 passed (production build + real Waline API); axe open state (scope `#comment-wrapper`) light/dark serious/critical = 0; desktop 1440 inline comment geometry matches pre-change values exactly.
+- Choice rationale: `selection.md` §4.23 — desktop `marx_s_blog_toc` in-page comment section (no drawer), mobile `waline_comments_drawer` (706×1600 mobile mock).
 
-## 1. 做了什么
+## 1. What was done
 
-一套 DOM、两个断点。抽屉外壳只在 ≤640 变成贴底 sheet；≥641 外壳整体 `display: contents`（零盒子），评论仍是正文流里的内联块 —— 桌面没有新增任何 wrapper、遮罩或 JS 分支。
+One DOM, two breakpoints. The drawer shell becomes a bottom sheet only at ≤640; at ≥641 the entire shell `display: contents` (zero boxes), and comments remain an inline block in the body flow — desktop gains no new wrapper, overlay, or JS branch.
 
-| 断点 | 形态 | 结构 |
+| Breakpoints | Form | Structure |
 | --- | --- | --- |
-| ≥641（含 1440） | 内联评论区（原样） | 外壳 `display: contents`；工具条/遮罩 `display: none`；`#waline-toggle` → `#waline` 的懒加载、`onPageReady` 重置、`destroy` 生命周期一行未改 |
-| ≤640（390） | 贴底抽屉 | 88dvh sheet、顶部圆角 16、抓手条 + 「评论 / Waline · 按需加载」工具条 + 40px 圆形关闭键；正文在 `.comment-drawer__body` 内滚动；遮罩铺满视口 |
+| ≥641 (including 1440) | Inline comment section (as-is) | Shell `display: contents`; toolbar/overlay `display: none`; `#waline-toggle` → `#waline` lazy loading, `onPageReady` reset, `destroy` lifecycle — not one line changed |
+| ≤640（390） | Bottom sheet | 88dvh sheet, top radius 16, grab handle + "Comments / Waline · load on demand" toolbar + 40px round close button; body scrolls inside `.comment-drawer__body`; overlay fills the viewport |
 
-保留的行为（逐条实测，见 §3）：
+Preserved behaviors (verified one by one, see §3):
 
-- 关闭态不请求 Waline JS/CSS（`#waline` 子节点 0、`waline.*.js|css` 资源条目 0）；
-- 点击才加载；关闭只隐藏、**不销毁实例**，因此关闭后 0 新请求（重新打开不再拉一次）；
-- `#waline-toggle` 在关闭态可点、可再次打开，`aria-expanded` 同步；
-- `onPageReady` 复位抽屉 + 内联两种形态；`astro:before-swap` / `beforeunload` 仍 `destroy()`。
+- Closed state requests no Waline JS/CSS (`#waline` child nodes 0, `waline.*.js|css` resource entries 0);
+- Loads only on click; close only hides, **does not destroy the instance**, so 0 new requests after closing (reopen does not fetch again);
+- `#waline-toggle` is clickable in the closed state and can reopen; `aria-expanded` stays in sync;
+- `onPageReady` resets both drawer + inline forms; `astro:before-swap` / `beforeunload` still `destroy()`.
 
-### 交互细节
+### Interaction details
 
-- 打开：记录 `window.scrollY` → `html.comment-drawer-open`（`overflow: hidden`）→ 焦点落在关闭键 → 抽屉 `role="dialog" aria-modal="true" aria-labelledby="waline-drawer-title"`（**只在小屏打开时才挂**，桌面不挂）。
-- 关闭：Esc / 关闭键 / 点遮罩 → 解除滚动锁 → `window.scrollTo(0, savedY)` → 焦点回填 `#waline-toggle`。
-- 焦点陷阱：Tab / Shift+Tab 在抽屉内循环。
-- 视口跨过 640：自动关闭抽屉，桌面不残留 fixed 遮罩。
-- 动效：`translateY(100%) → 0`（`@starting-style` 起帧），`prefers-reduced-motion` 下关闭过渡。
+- Open: record `window.scrollY` → `html.comment-drawer-open` (`overflow: hidden`) → focus lands on the close button → drawer `role="dialog" aria-modal="true" aria-labelledby="waline-drawer-title"` (**mounted only when opened on small screens**, not on desktop).
+- Close: Esc / close button / overlay click → release the scroll lock → `window.scrollTo(0, savedY)` → focus restored to `#waline-toggle`.
+- Focus trap: Tab / Shift+Tab cycle inside the drawer.
+- Viewport crossing 640: drawer auto-closes; no fixed overlay lingers on desktop.
+- Motion: `translateY(100%) → 0` (`@starting-style` start frame), close transition under `prefers-reduced-motion`.
 
-## 2. 源文件清单（3 个源文件，未越界）
+## 2. Source file list (3 source files, no scope creep)
 
 ```
-src/components/UI/WalineComment.astro   抽屉 DOM + 开合逻辑（+ 移动端 Waline 皮肤/DOM 修补）
-src/styles/comments.css                 新文件（~275 行）：外壳零占位基线 + ≤640 抽屉 + 移动端 Waline token
-src/scripts/comment-drawer.ts           新文件：移动抽屉交互的按需模块（开合/焦点/滚动锁）
-e2e/pages-comments.spec.ts              新文件（~420 行）：12 条用例 + 截图门控
+src/components/UI/WalineComment.astro Drawer DOM + open/close logic (+ mobile Waline skin/DOM patch)
+src/styles/comments.css New file (~275 lines): shell zero-placeholder baseline + ≤640 drawer + mobile Waline token
+src/scripts/comment-drawer.ts New file: on-demand module for mobile drawer interactions (open/close/focus/scroll lock)
+e2e/pages-comments.spec.ts New file (~420 lines): 12 cases + screenshot gate
 ```
 
-`comment-drawer.ts` 是 operator 收口时补的第 4 个源文件：抽屉交互从主组件拆成动态 import，只在移动端首次点击时下载。否则 WalineComment 的页内 JS 会把 donate/friends/talks 的 page JS 推到 **30.4 KB**（门禁 30 KB），perf 6 页超预算。
+`comment-drawer.ts` is the 4th source file added at operator close-out: drawer interaction split out of the main component into a dynamic import, downloaded only on first mobile click. Otherwise WalineComment's in-page JS would push donate/friends/talks's page JS to **30.4 KB** (gate 30 KB), putting the 6 perf pages over budget.
 
-未触碰：`MarkdownLayout.astro`、`FriendsContent/TalksContent/DonateContent`、`overlays.css`、`article.css`、`package.json`、Waline server/config、内容 schema、tokens、视觉基线。
+Untouched: `MarkdownLayout.astro`, `FriendsContent/TalksContent/DonateContent`, `overlays.css`, `article.css`, `package.json`, Waline server/config, content schema, tokens, visual baseline.
 
-### 为什么用 `display: contents` 而不是 `display: none`（桌面）
+### Why use `display: contents` instead of `display: none` (desktop)
 
-桌面要求「评论仍是正文流内联，不改」。新外壳（drawer → sheet → body → bar/scrim）必须占 0 盒子：`display: contents` 让三层 wrapper 不生成盒子、子节点直接参与 `#comment-wrapper` 的流；工具条与遮罩 `display: none`。实测 `#comment-wrapper` 与 `#waline-toggle` 的 rect 与改动前完全一致（`y=12917.69 / w=355 / h=46.80`）。
+Desktop requires "comments remain inline in body flow, no change". New shell (drawer → sheet → body → bar/scrim) must occupy 0 box: `display: contents` makes three wrapper layers generate no box, children directly participate in `#comment-wrapper` flow; toolbar and overlay `display: none`. Measured `#comment-wrapper` and `#waline-toggle` rects identical to pre-change (`y=12917.69 / w=355 / h=46.80`).
 
-### 两处「不照搬设计稿」
+### Two places "not copying design mockup"
 
-- **评论数徽章（稿里写死 18）**：编造数字，不做。工具条只写真实状态「Waline · 按需加载」。
-- **筛选项（全部 / 只看作者 / 技术讨论）**：Waline 没有这个数据维度，属于行为改动，不在本卡（只做外壳）。
+- **Comment count badge (hardcoded 18 in mockup)**: fabricated number, not done. Toolbar only shows real state "Waline · on-demand load".
+- **Filter items (All / Author only / Technical discussion)**: Waline lacks this data dimension, belongs to behavior change, not in this card (shell only).
 
-## 3. 验收命令与实测
+## 3. Acceptance commands and testing
 
 ```bash
-corepack pnpm run build:ci                       # ✓ 477 pages · 26,002,495 B（collapse 后）
+corepack pnpm run build:ci                       # ✓ 477 pages · 26,002,495 B (after collapse)
 M72A_SHOTS=1 corepack pnpm exec playwright test e2e/pages-comments.spec.ts --reporter=line
 # → 12 passed (28.2s)
 ```
 
-| 项 | 结果 |
+| Item | Results |
 | --- | --- |
-| 390 关闭态 | `#waline` 子节点 **0**；Waline 运行时资源条目 **0**（`performance.getEntriesByType('resource')`，排除常驻的 `waline-pageview`）；抽屉 `visibility: hidden`、无 `role` |
-| 390 打开态几何 | sheet **390 × 742.72**（88dvh）、`top = 101.28`、`left = 0`、上圆角 **16px** / 下 **0px**；遮罩 **390×844**、`opacity 1`、非透明 |
-| 滚动锁 | `html` 有 `comment-drawer-open`、`overflow: hidden`；滚轮打在遮罩上 `scrollY` **不变** |
-| 抽屉内滚动 | `.comment-drawer__body` `overflow-y: auto`；注入 1200px 探针后 `scrollTop 320` 生效，`window.scrollY` 不变 |
-| 关闭恢复 | 打开前 `scrollY` → 关闭后差值 **≤ 2px**；焦点回 `#waline-toggle`；文案回「展开评论」；可再次点开 |
-| 关闭后请求 | 打开阶段 N 条 Waline 流量，关闭后 1.5s 内 **仍为 N**（0 新请求） |
-| 横向溢出（390 开/关） | `scrollWidth - clientWidth` **≤ 1px**（实测 0） |
-| 1440 关闭态 | drawer/sheet `display: contents`、`position: static`；bar/scrim `display: none`；`#comment-wrapper` 内 fixed 元素 **0**；Waline 资源 **0** |
-| 1440 打开态 | `#waline` `display: block`、宽 **706.66**（= 正文栏）；无 `role=dialog`、未锁滚动、fixed 元素 **0** |
-| axe（390 打开，light / dark） | **0 violations（serious/critical = 0）**，作用域 `#comment-wrapper`，wcag2a/aa + 21a/aa + 22aa |
+| 390 closed state | `#waline` child nodes **0**; Waline runtime resource entries **0** (`performance.getEntriesByType('resource')`, excluding resident `waline-pageview`); drawer `visibility: hidden`, no `role` |
+| 390 open state geometry | sheet **390 × 742.72** (88dvh), `top = 101.28`, `left = 0`, top radius **16px** / bottom **0px**; overlay **390×844**, `opacity 1`, opaque |
+| Scroll lock | `html` has `comment-drawer-open`, `overflow: hidden`; wheel on overlay `scrollY` **unchanged** |
+| Scrolling inside drawer | `.comment-drawer__body` `overflow-y: auto`; after injecting 1200px probe `scrollTop 320` takes effect, `window.scrollY` unchanged |
+| Close restoration | Pre-open `scrollY` → post-close delta **≤ 2px**; focus returns to `#waline-toggle`; label returns to "Expand comments"; can reopen |
+| Requests after close | During open phase N Waline requests, within 1.5s after close **still N** (0 new requests) |
+| Horizontal overflow (390 open/close) | `scrollWidth - clientWidth` **≤ 1px** (measured 0) |
+| 1440 closed state | drawer/sheet `display: contents`, `position: static`; bar/scrim `display: none`; `#comment-wrapper` fixed elements **0**; Waline resources **0** |
+| 1440 open state | `#waline` `display: block`, width **706.66** (= content column); no `role=dialog`, scroll not locked, fixed elements **0** |
+| axe (390 open, light / dark) | **0 violations (serious/critical = 0)**, scope `#comment-wrapper`, wcag2a/aa + 21a/aa + 22aa |
 
-证据截图（生产构建 + 真实 Waline API；`docs/_reviews/M7-2a/screens/`）：
+Evidence screenshots (production build + real Waline API; `docs/_reviews/M7-2a/screens/`):
 
 - `m72a-390-open-light.png` / `m72a-390-open-dark.png`
 - `m72a-390-closed-light.png` / `m72a-390-closed-dark.png`
 - `m72a-1440-closed-light.png`
 
-## 4. Waline 皮肤：为什么在抽屉里换色（以及为什么桌面不换）
+## 4. Waline skin: why color swap in drawer (and why not on desktop)
 
-Waline 3.16 默认皮在深色/浅色下都有 9 个 serious 节点（全部来自它自己的皮肤，不是抽屉外壳）：
+Waline 3.16 default skin has 9 serious nodes in both dark/light (all from its own skin, not drawer shell):
 
-| 规则 | 命中 | 实测 |
+| Rules | Hits | Measured |
 | --- | --- | --- |
-| `color-contrast` ×8 | `#999` 字数/排序/Powered by、`#27ae60` 提交键与「按正序」 | **2.71–2.87:1** |
-| `aria-prohibited-attr` ×1 | `label[for=wl-image-upload][aria-label]`（无 role） | 上传入口本身是死按钮（`imageUploader` 直接 reject） |
+| `color-contrast` ×8 | `#999` word count/sort/Powered by, `#27ae60` submit key and "chronological" | **2.71–2.87:1** |
+| `aria-prohibited-attr` ×1 | `label[for=wl-image-upload][aria-label]` (no role) | Upload entry itself is dead button (`imageUploader` direct reject) |
 
-处理（都只在移动抽屉内，`#comment-wrapper #waline [data-waline]` 覆盖变量）：
+Handling (all only in mobile drawer, `#comment-wrapper #waline [data-waline]` override variables):
 
-- 皮肤变量改站内 token：`--waline-theme-color: --color-accent`、`--waline-info-color/light-grey: --color-muted`、`--waline-bg-color: --color-bg-surface` 等，值全部走 token，`[data-theme="dark"]` 自动翻转。实测对比度：muted on surface **6.34:1**（light）/ **6.18:1**（dark）；accent on surface **4.99:1** / **5.32:1**；白字 on accent **5.11:1**。
-- 死上传入口：移动端初始化后用 MutationObserver 摘掉 `label[for="wl-image-upload"]`（死按钮 + 该 aria 违规同时消失）；桌面保持原样。
+- Skin variables to site tokens: `--waline-theme-color: --color-accent`, `--waline-info-color/light-grey: --color-muted`, `--waline-bg-color: --color-bg-surface`, etc., values all via tokens, `[data-theme="dark"]` auto-flip. Measured contrast: muted on surface **6.34:1** (light) / **6.18:1** (dark); accent on surface **4.99:1** / **5.32:1**; white on accent **5.11:1**.
+- Dead upload entry: on mobile after init use MutationObserver to remove `label[for="wl-image-upload"]` (dead button + its aria violation disappear together); desktop unchanged.
 
-**桌面（1440）不改这层皮肤** —— 卡面要求桌面评论维持内联现状，所以桌面仍带 Waline 原有 9 个 serious 节点。这是既有债务（本卡之前就存在），**留 M7-2b（Waline 换皮）统一处理**。因此 spec 里 1440 只验形态与懒加载，不跑 axe；axe 门禁只针对本次新做的移动抽屉。
+**Desktop (1440) does not change this skin layer** — card requires desktop comments stay inline as-is, so desktop still carries Waline's original 9 serious nodes. This is existing debt (existed before this card), **leave to M7-2b (Waline reskin) to handle uniformly**. Therefore spec at 1440 only verifies shape and lazy-load, no axe run; axe gate only targets the new mobile drawer.
 
-## 5. 遗留（不在本卡边界内）
+## 5. Leftovers (outside this card boundary)
 
-1. **桌面 Waline 皮肤 a11y 债务**：见 §4，9 个 serious 节点（8 对比度 + 1 aria），需 M7-2b 换皮卡在桌面一并收口；届时 `#comment-wrapper #waline [data-waline]` 的覆盖块可以从 ≤640 提到两断点。
-2. **Waline 反应行在 390 太挤**：6 列表情在 350px 内容宽下标签折两行（`牛逼哄 / 哄`）。属 Waline 内部布局，本卡只给抽屉加内边距；若要做「横向滚动反应条」需要新卡。
-3. **关闭动效在无 `@starting-style` 的浏览器**：退化为直接出现/消失（Chrome 117+ / Safari 17.4+ 有动效）。
-4. **抽屉内焦点陷阱是轻量版**：只做首尾循环，不做「背景 inert」。`aria-modal="true"` 已声明，但读屏软件对背景的隔离依赖其对 aria-modal 的支持。
+1. **Desktop Waline skin a11y debt**: see §4, 9 serious nodes (8 contrast + 1 aria), need M7-2b reskin card to close on desktop together; then `#comment-wrapper #waline [data-waline]` overlay block can move from ≤640 to both breakpoints.
+2. **Waline reaction row too cramped at 390**: 6 emoji columns wrap to two lines at 350px content width (`牛逼哄 / 哄`). This is Waline internal layout; card only adds drawer padding; if "horizontal scroll reaction bar" needed, new card required.
+3. **Close animation in browsers without `@starting-style`**: degrades to instant appear/disappear (Chrome 117+ / Safari 17.4+ have animation).
+4. **The in-drawer focus trap is a lightweight version**: it only cycles first-to-last, with no "background inert". `aria-modal="true"` is declared, but screen reader isolation of the background depends on its support for aria-modal.
 
-## 6. 复现
+## 6. Reproduce
 
 ```bash
 corepack pnpm run build:ci
 M72A_SHOTS=1 corepack pnpm exec playwright test e2e/pages-comments.spec.ts --reporter=line
 ```
 
-worker 未跑全量 `pages.visual` / `gates:all` / Linux 容器（按卡面）；operator 收口时已补跑 `gates:all` 8/8、`gates:surfaces` PASS、`type-check` PASS、`build:ci` 477 页、`perf-budget` over=0、本机 `pages.visual` 42 passed。
+The worker did not run the full `pages.visual` / `gates:all` / Linux container suite (per the card); at operator close-out, `gates:all` 8/8 was re-run, `gates:surfaces` PASS, `type-check` PASS, `build:ci` 477 pages, `perf-budget` over=0, local `pages.visual` 42 passed.
 
-> 构建说明（D-0150）：迭代用 `astro dev`；收口共 `build:ci` 四次 —— 首版通过后查出关闭键圆角被 `.post button:focus-visible`（pages/article.css，(0,2,1)）压成 4px，修 CSS 后第二次构建；prettier 后第三次确认 dist=源；operator 为 perf 把抽屉交互拆成动态模块后第四次重建。除这四次外没有再构建。最终 perf：`over=0`，page JS max **30.0 KB**（门禁 30）；本地 `pages.visual` 42 passed。
+> Build notes (D-0150): iteration used `astro dev`; close-out ran `build:ci` four times — after the first version passed, the close-button radius was found squashed to 4px by `.post button:focus-visible` (pages/article.css, (0,2,1)), so a second build after the CSS fix; a third after prettier confirmed dist=source; a fourth rebuild after the operator split drawer interactions into a dynamic module for perf. No builds beyond these four. Final perf: `over=0`, page JS max **30.0 KB** (gate 30); local `pages.visual` 42 passed.

@@ -1,7 +1,7 @@
-// UI相关配置（模板占位值——社交链接请替换为你自己的）
+// UI configuration (template placeholder values — replace social links with your own)
 
 /**
- * 主导航链接
+ * Main navigation links
  */
 export interface NavLink {
     label: string;
@@ -9,82 +9,82 @@ export interface NavLink {
 }
 
 /**
- * 导航栏配置项
+ * Navigation bar configuration items
  */
 export interface CategoryItem {
-    url: string; // 链接
-    title: string; // 标题
-    style?: string; // 颜色样式
-    target: string; // 目标
+    url: string; // Link
+    title: string; // Title
+    style?: string; // Color style
+    target: string; // Goal
     svg: string; // icon
 }
 
 /**
- * 社交链接配置项
+ * Social links configuration items
  */
 export interface SocialLinkItem {
-    url: string; // 链接
-    title: string; // 标题
-    style: string; // 颜色样式
+    url: string; // Link
+    title: string; // Title
+    style: string; // Color style
     svg: string; // icon
 }
 
 /**
- * 友链页面配置
+ * Friend links page configuration
  */
 export interface FriendsPageConfig {
-    title: string; // 标题
-    note: string; // 描述
-    friendLinkApplyUrl?: string; // 友链申请入口（如 GitHub Issue 表单链接；留空则不显示按钮）
-    dataFile?: string; // 友链数据槽位：src/data/ 下的 JSON 文件名
+    title: string; // Title
+    note: string; // Description
+    friendLinkApplyUrl?: string; // Friend link application entry (e.g., GitHub Issue form link; leave empty to hide button)
+    dataFile?: string; // Friends links data slot: JSON filename under src/data/
 }
 
 /**
- * 随笔页面配置
+ * Notes page configuration
  */
 export interface TalksPageConfig {
-    dataFile?: string; // 随笔数据槽位：src/data/ 下的 JSON 文件名
-    sourceUrl?: string; // 随笔来源入口链接；留空不渲染
-    sourceName?: string; // 来源名（缺省 Blinko）
+    dataFile?: string; // Notes data slot: JSON filename under src/data/
+    sourceUrl?: string; // Notes source entry link; empty = not rendered
+    sourceName?: string; // Source name (default Blinko)
 }
 
 /**
- * 赞赏收款方式
+ * Donation payment methods
  */
 export interface DonateAccountItem {
-    id?: string; // 稳定键（i18n 回退/去重）
-    label?: string; // 展示名；缺省时页面按 id 查 i18n
-    icon?: string; // iconify 图标名
-    kind?: "qr" | "link"; // 缺省按「有二维码=qr，有链接=link」推断
-    qr?: string; // 二维码文件名（src/assets/qr/ 下）
-    href?: string; // 跳转目标（绝对 http(s)）
-    account?: string; // 账号文本（如邮箱）
-    note?: string; // 一句说明
+    id?: string; // Stable key (i18n fallback/deduplication)
+    label?: string; // Display name; defaults to page looking up i18n by id
+    icon?: string; // Iconify icon name
+    kind?: "qr" | "link"; // Defaults to inferring from "has QR code = qr, has link = link"
+    qr?: string; // QR code filename (under src/assets/qr/)
+    href?: string; // Jump target (absolute http(s))
+    account?: string; // Account text (e.g., email)
+    note?: string; // A brief description
 }
 
 /**
- * 赞赏页面配置
+ * Donation page configuration
  */
 export interface DonatePageConfig {
-    dataFile?: string; // 账本槽位：src/data/ 下的 JSON 文件名
-    accounts?: DonateAccountItem[]; // 收款方式；空数组 = 一种都不渲染
+    dataFile?: string; // Ledger slot: src/data/ JSON filename
+    accounts?: DonateAccountItem[]; // Payment method; empty array = render neither
 }
 
 /**
- * 页脚配置项
+ * Footer configuration item
  */
 export interface FooterItem {
-    title: string; // 标题
-    text: string; // 描述
-    color: string; // 背景颜色样式
-    logo: string; // iconify-json icons 图标
-    logoColor: string; // 图标颜色样式
-    labelColor: string; // 标签背景颜色
-    url: string; // 链接
+    title: string; // Title
+    text: string; // Description
+    color: string; // Background color style
+    logo: string; // Iconify-json icons
+    logoColor: string; // Icon color style
+    labelColor: string; // Tag background color
+    url: string; // Link
 }
 
 /**
- * 主导航链接
+ * Main navigation links
  */
 export const navLinks: NavLink[] = [
     { label: "首页", href: "/" },
@@ -107,7 +107,7 @@ export const navLinks: NavLink[] = [
 ];
 
 /**
- * 导航栏配置
+ * Navbar configuration
  */
 export const categories: CategoryItem[] = [
     {
@@ -141,7 +141,7 @@ export const categories: CategoryItem[] = [
 ];
 
 /**
- * 社交链接配置
+ * Social links configuration
  */
 export const socialLinks: SocialLinkItem[] = [
     {
@@ -165,18 +165,18 @@ export const socialLinks: SocialLinkItem[] = [
 ];
 
 /**
- * 友链页面配置
+ * Friend links page configuration
  */
 export const friendsPage: FriendsPageConfig = {
     title: "Friends",
     note: "欢迎申请友链，在评论区留下你的博客信息即可。",
-    // 可选：GitHub Issue 表单形式的友链申请入口（配套 .github/ISSUE_TEMPLATE/friend-link.yml）
+    // Optional: Friend link application entry in GitHub Issue form (paired with .github/ISSUE_TEMPLATE/friend-link.yml)
     friendLinkApplyUrl: "",
     dataFile: "friends.json",
 };
 
 /**
- * 随笔页面配置
+ * Notes page configuration
  */
 export const talksPage: TalksPageConfig = {
     dataFile: "talks.json",
@@ -185,7 +185,7 @@ export const talksPage: TalksPageConfig = {
 };
 
 /**
- * 赞赏页面配置
+ * Donation page configuration
  */
 export const donatePage: DonatePageConfig = {
     dataFile: "donators.json",
@@ -196,7 +196,7 @@ export const donatePage: DonatePageConfig = {
 };
 
 /**
- * 页脚配置
+ * Footer configuration
  */
 export const footerList: FooterItem[] = [
     {
@@ -220,7 +220,7 @@ export const footerList: FooterItem[] = [
 ];
 
 /**
- * 侧边栏导航配置项
+ * Sidebar navigation configuration item
  */
 export interface SidebarItem {
     label: string;
@@ -232,7 +232,7 @@ export interface SidebarItem {
 }
 
 /**
- * 侧边栏导航配置
+ * Sidebar navigation configuration
  */
 export const sidebarConfig: SidebarItem[] = [
     {

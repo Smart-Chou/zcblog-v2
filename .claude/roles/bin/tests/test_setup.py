@@ -230,7 +230,7 @@ class SetupTest(unittest.TestCase):
         result = self.run_setup("--goal", "cycle")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("deps", result.stderr)
-        self.assertIn("环", result.stderr)
+        self.assertIn("cycle", result.stderr)
         self.assertEqual(list((self.state / "tasks").iterdir()), [])
 
     def test_unknown_dependency_fails(self):
@@ -241,7 +241,7 @@ class SetupTest(unittest.TestCase):
         result = self.run_setup("--goal", "unknown-dep")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("ghost", result.stderr)
-        self.assertIn("不存在", result.stderr)
+        self.assertIn("missing role", result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_missing_spec_fails(self):
@@ -250,7 +250,7 @@ class SetupTest(unittest.TestCase):
         )
         result = self.run_setup("--goal", "missing-spec")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("spec 不存在", result.stderr)
+        self.assertIn("spec does not exist", result.stderr)
         self.assertIn("missing.md", result.stderr)
         self.assertEqual(self.calls(), [])
 
@@ -273,7 +273,7 @@ class SetupTest(unittest.TestCase):
                 result = self.run_setup("--goal", "refuse")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("--new", result.stderr)
-                self.assertIn("运行态", result.stderr)
+                self.assertIn("Existing run state", result.stderr)
                 self.assertEqual(self.calls(), [])
                 if state_label == "run_id":
                     self.assertEqual(

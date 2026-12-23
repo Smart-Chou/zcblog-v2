@@ -3,16 +3,16 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * M7-2a · 移动评论抽屉（≤640）验收
+ * M7-2a · Mobile comment drawer (≤640) acceptance
  *
- * 判据（卡面）：
- *  1. 390 打开态：抽屉从底部出现、可滚动、关闭后滚动位置恢复；`#waline-toggle` 仍可操作；横向溢出 0
- *  2. 390 关闭态：不请求 Waline JS/CSS；打开才加载；关闭后 0 新请求（保留现有懒加载行为）
- *  3. 1440 打开/关闭：仍是内联评论区，无 fixed 遮罩；桌面版式不变
- *  4. axe 打开态 serious/critical = 0（作用域 `#comment-wrapper`）
- *  5. 截图：390 open/closed × light/dark、1440 closed light（`COMMENTS_SHOTS=1` 时写入 docs/_reviews/comments/screens/）
+ * Criteria (card face):
+ *  1. 390 open: drawer appears from bottom, scrollable, scroll position restored on close; `#waline-toggle` still operable; horizontal overflow 0
+ *  2. 390 closed: no Waline JS/CSS request; loads on open; 0 new requests after close (retain existing lazy-load behavior)
+ *  3. 1440 open/close: still inline comment area, no fixed overlay; desktop layout unchanged
+ *  4. axe open serious/critical = 0 (scope `#comment-wrapper`)
+ *  5. Screenshots: 390 open/closed × light/dark, 1440 closed light (write to docs/_reviews/comments/screens/ when `COMMENTS_SHOTS=1`)
  *
- * 本文件只跑评论抽屉，不碰搜索 / 视觉基线 / 门禁（那几个套件各自的卡在管）。
+ * This file runs only the comment drawer and does not touch search / visual baseline / gate (each of those suites is managed by its own card).
  */
 
 const ARTICLE = "/article/bitwarden/";
@@ -24,7 +24,7 @@ type Theme = (typeof THEMES)[number];
 const SHOTS = process.env.COMMENTS_SHOTS === "1";
 const SHOT_DIR = path.join(process.cwd(), "docs/_reviews/comments/screens");
 
-/** M7-2b：桌面 1440 打开态证据截图（`COMMENTS_DESKTOP_SHOTS=1` 时写入 docs/_reviews/comments-desktop/screens/） */
+/** M7-2b: desktop 1440 open-state evidence screenshot (written to docs/_reviews/comments-desktop/screens/ at `COMMENTS_DESKTOP_SHOTS=1`) */
 const SHOTS_B = process.env.COMMENTS_DESKTOP_SHOTS === "1";
 const SHOT_DIR_B = path.join(process.cwd(), "docs/_reviews/comments-desktop/screens");
 
@@ -33,8 +33,8 @@ const AXE_SOURCE = readFileSync(
     "utf8",
 );
 
-/** Waline 的运行时代码 / 样式（不含文章页常驻的 `waline-pageview` 计数脚本、
- *  开发服务器里 `?url` 的模块解析、以及组件自己的 WalineComment 脚本块）。 */
+/** Waline runtime code / styles (excluding the always-present `waline-pageview` counter script on post pages,
+ *  module resolution of `?url` in the development server, and the component's own WalineComment script block). */
 function isWalineRuntime(url: string): boolean {
     if (/pageview/i.test(url) || /waline[-_]pv\b/i.test(url)) return false;
     if (/WalineComment/i.test(url)) return false;
@@ -43,7 +43,7 @@ function isWalineRuntime(url: string): boolean {
     return /\/waline(?:[-.][\w-]+)?\.(?:js|css)(?:\?|$)/i.test(url);
 }
 
-/** 任何发往 Waline 的流量（含接口），用于「关闭后 0 新请求」的增量断言。 */
+/** Any traffic to Waline (including APIs), used for incremental assertion of '0 new requests after close'. */
 function isWalineTraffic(url: string): boolean {
     if (/pageview/i.test(url)) return false;
     if (/\?url(?:&|$)/.test(url)) return false;
@@ -68,7 +68,7 @@ async function openArticle(
     await page.waitForTimeout(300);
 }
 
-/** 程序化点击：避免 Playwright 的 scrollIntoView 在「记录滚动位置」类用例里偷偷改 scrollY。 */
+/** Programmatic click: avoid Playwright's scrollIntoView silently changing scrollY in 'record scroll position' test cases. */
 async function clickToggleByDom(page: Page) {
     await page.evaluate(() => document.getElementById("waline-toggle")?.click());
 }
@@ -121,18 +121,23 @@ async function shotDesktop(page: Page, name: string, fullPage = false) {
     await page.screenshot({ path: path.join(SHOT_DIR_B, `${name}.png`), fullPage });
 }
 
-/* ─────────────────────────── 390：关闭态 ─────────────────────────── */
+/* ─────────────────────────── 390: Closed State ─────────────────────────── */
 
-test("390 关闭态：不请求 Waline 运行时，抽屉不可见、不拦交互", async ({ page }) => {
+test("390 closed: no Waline runtime request, drawer invisible, does not intercept interactions", async ({
+    page,
+}) => {
     await openArticle(page, MOBILE);
 
-    expect(await walineRequests(page), "关闭态不应出现任何 waline 资源请求").toEqual([]);
+    expect(
+        await walineRequests(page),
+        "Closed state should not trigger any Waline resource requests",
+    ).toEqual([]);
     expect(await page.evaluate(() => document.getElementById("waline")!.children.length)).toBe(0);
 
     const drawer = page.locator("#waline-drawer");
     await expect(drawer).toHaveAttribute("data-state", "closed");
     await expect(drawer).toBeHidden();
-    // 关闭态没有 dialog 语义（桌面/移动一致：只有打开时才挂 role）
+    // Closed state has no dialog semantics (desktop/mobile consistent: role only attached when open)
     expect(await drawer.getAttribute("role")).toBeNull();
 
     const toggle = page.locator("#waline-toggle");
@@ -146,9 +151,11 @@ test("390 关闭态：不请求 Waline 运行时，抽屉不可见、不拦交�
     await shot(page, "comments-390-closed-light");
 });
 
-/* ─────────────────────────── 390：打开态 ─────────────────────────── */
+/* ─────────────────────────── 390: Open State ─────────────────────────── */
 
-test("390 打开态：抽屉贴底出现、遮罩铺满、锁页面滚动、焦点落在关闭键", async ({ page }) => {
+test("390 open: drawer appears bottom-anchored, overlay covers viewport, page scroll locked, focus on close button", async ({
+    page,
+}) => {
     await openArticle(page, MOBILE);
     await clickToggleByDom(page);
 
@@ -191,7 +198,7 @@ test("390 打开态：抽屉贴底出现、遮罩铺满、锁页面滚动、焦�
         };
     });
 
-    // 贴底、满宽、88dvh（844 × 0.88 = 742.72）
+    // Bottom-anchored, full-width, 88dvh (844 × 0.88 = 742.72)
     expect(geometry.sheet.bottom).toBeCloseTo(MOBILE.height, 0);
     expect(geometry.sheet.width).toBeCloseTo(MOBILE.width, 0);
     expect(geometry.sheet.left).toBeCloseTo(0, 0);
@@ -205,7 +212,7 @@ test("390 打开态：抽屉贴底出现、遮罩铺满、锁页面滚动、焦�
     ).toBe(true);
     expect(geometry.sheet.background).not.toBe("rgba(0, 0, 0, 0)");
 
-    // 遮罩铺满视口且确实着色
+    // Overlay covers viewport and is visibly colored
     expect(geometry.scrim.top).toBeCloseTo(0, 0);
     expect(geometry.scrim.left).toBeCloseTo(0, 0);
     expect(geometry.scrim.width).toBeCloseTo(MOBILE.width, 0);
@@ -213,18 +220,18 @@ test("390 打开态：抽屉贴底出现、遮罩铺满、锁页面滚动、焦�
     expect(geometry.scrim.opacity).toBe("1");
     expect(geometry.scrim.background).not.toBe("rgba(0, 0, 0, 0)");
 
-    // 锁滚动 + 焦点
+    // Lock scroll + focus
     expect(geometry.htmlClass).toBe(true);
     expect(geometry.htmlOverflow).toBe("hidden");
     expect(geometry.activeClass).toContain("comment-drawer__close");
 
     const scrollLocked = await page.evaluate(async () => {
-        // 先离开顶部，滚轮才有方向可测
+        // First leave top, then wheel has direction to test
         window.scrollTo(0, 800);
         await new Promise((resolve) => requestAnimationFrame(resolve));
         return window.scrollY;
     });
-    // 滚轮落在遮罩上（sheet 之上），页面本身不应该动
+    // Wheel on overlay (above sheet), page itself should not move
     await page.mouse.move(195, 40);
     await page.mouse.wheel(0, 500);
     await page.waitForTimeout(400);
@@ -233,7 +240,7 @@ test("390 打开态：抽屉贴底出现、遮罩铺满、锁页面滚动、焦�
     expect(await overflowPx(page)).toBeLessThanOrEqual(1);
 });
 
-test("390 打开态：正文在抽屉内滚动，页面本身不动", async ({ page }) => {
+test("390 open: content scrolls inside drawer, page itself does not move", async ({ page }) => {
     await openArticle(page, MOBILE);
     await clickToggleByDom(page);
     await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "open");
@@ -264,7 +271,9 @@ test("390 打开态：正文在抽屉内滚动，页面本身不动", async ({ p
     expect(result.after.winY).toBe(result.before.winY);
 });
 
-test("390 关闭：滚动位置恢复、按钮可再次打开、无横向溢出", async ({ page }) => {
+test("390 close: scroll position restored, button reopenable, no horizontal overflow", async ({
+    page,
+}) => {
     await openArticle(page, MOBILE);
     const toggle = page.locator("#waline-toggle");
     await toggle.scrollIntoViewIfNeeded();
@@ -289,13 +298,13 @@ test("390 关闭：滚动位置恢复、按钮可再次打开、无横向溢出"
     expect(after.activeId).toBe("waline-toggle");
     expect(after.toggleText).toBe("展开评论");
 
-    // 关掉之后按钮仍然可用：再点一次，抽屉重新出现
+    // After closing, button still usable: click again, drawer reappears
     await toggle.click();
     await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "open");
     expect(await overflowPx(page)).toBeLessThanOrEqual(1);
 });
 
-test("390 关闭后 0 新 Waline 请求（实例保留，只隐藏）", async ({ page }) => {
+test("390 after close 0 new Waline requests (instance retained, only hidden)", async ({ page }) => {
     const requested: string[] = [];
     page.on("request", (request) => requested.push(request.url()));
 
@@ -305,7 +314,7 @@ test("390 关闭后 0 新 Waline 请求（实例保留，只隐藏）", async ({
     await page.waitForTimeout(2500);
 
     const afterOpen = requested.filter(isWalineTraffic).length;
-    expect(afterOpen, "打开后应真正加载 Waline 运行时").toBeGreaterThan(0);
+    expect(afterOpen, "Should actually load Waline runtime when opened").toBeGreaterThan(0);
 
     await page.locator(".comment-drawer__close").click();
     await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "closed");
@@ -313,15 +322,15 @@ test("390 关闭后 0 新 Waline 请求（实例保留，只隐藏）", async ({
 
     expect(
         requested.filter(isWalineTraffic).length,
-        "关闭只隐藏、不重建实例，因此不应有新请求",
+        "Closing only hides, does not rebuild instance, so no new requests should occur",
     ).toBe(afterOpen);
-    // 内容还在 DOM 里（重新打开不必再加载）
+    // Content still in DOM (reopen no need to reload)
     expect(
         await page.evaluate(() => document.getElementById("waline")!.children.length),
     ).toBeGreaterThan(0);
 });
 
-test("390 Esc 关闭抽屉并回填焦点", async ({ page }) => {
+test("390 Esc closes drawer and restores focus", async ({ page }) => {
     await openArticle(page, MOBILE);
     await clickToggleByDom(page);
     await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "open");
@@ -333,7 +342,7 @@ test("390 Esc 关闭抽屉并回填焦点", async ({ page }) => {
     );
 });
 
-test("390 点击遮罩关闭抽屉", async ({ page }) => {
+test("390 click overlay closes drawer", async ({ page }) => {
     await openArticle(page, MOBILE);
     await clickToggleByDom(page);
     await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "open");
@@ -342,9 +351,11 @@ test("390 点击遮罩关闭抽屉", async ({ page }) => {
     await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "closed");
 });
 
-/* ─────────────────────────── 1440：桌面保持内联 ─────────────────────────── */
+/* ─────────────────────────── 1440: desktop stays inline ─────────────────────────── */
 
-test("1440 关闭态：外壳零占位（display: contents）、无 dialog 语义", async ({ page }) => {
+test("1440 closed state: shell zero placeholder (display: contents), no dialog semantics", async ({
+    page,
+}) => {
     await openArticle(page, DESKTOP);
 
     const state = await page.evaluate(() => {
@@ -380,7 +391,9 @@ test("1440 关闭态：外壳零占位（display: contents）、无 dialog 语�
     await shot(page, "comments-1440-closed-light");
 });
 
-test("1440 打开/关闭：评论内联展开，无 fixed 遮罩、不锁滚动", async ({ page }) => {
+test("1440 open/close: comments inline expand, no fixed overlay, no scroll lock", async ({
+    page,
+}) => {
     await openArticle(page, DESKTOP);
     const toggle = page.locator("#waline-toggle");
     await expect(toggle).toBeVisible();
@@ -412,7 +425,7 @@ test("1440 打开/关闭：评论内联展开，无 fixed 遮罩、不锁滚动"
     expect(opened.htmlClass).toBe(false);
     expect(opened.htmlOverflow).not.toBe("hidden");
     expect(opened.fixedCount).toBe(0);
-    // 内联态宽度来自 article.css 的 --content-width / 正文栏，不是 390 抽屉
+    // Inline state width from article.css's --content-width / body column, not 390 drawer
     expect(opened.width).toBeGreaterThan(600);
     expect(opened.width).toBeLessThanOrEqual(opened.wrapperWidth + 1);
 
@@ -426,11 +439,11 @@ test("1440 打开/关闭：评论内联展开，无 fixed 遮罩、不锁滚动"
 /* ─────────────────────────── axe ─────────────────────────── */
 
 for (const theme of THEMES) {
-    test(`390 打开态 axe（${theme}）serious/critical = 0`, async ({ page }) => {
+    test(`390 open state axe (${theme})serious/critical = 0`, async ({ page }) => {
         await openArticle(page, MOBILE, theme);
         await clickToggleByDom(page);
         await expect(page.locator("#waline-drawer")).toHaveAttribute("data-state", "open");
-        await page.waitForTimeout(2500); // 等 Waline 把表单渲染完，别审半截 DOM
+        await page.waitForTimeout(2500); // Wait for Waline to finish rendering form, don't audit half DOM
 
         const violations = await axeViolations(page, "#comment-wrapper");
         const blocking = violations.filter(
@@ -441,19 +454,19 @@ for (const theme of THEMES) {
     });
 }
 
-/* 桌面（1440）打开态 axe 门禁（M7-2b）：
-   M7-2a 把 Waline 皮肤 token 与死上传隐藏只放在 ≤640；桌面内联评论区因此仍有
-   8 个 color-contrast（#999 / #27ae60，2.7–2.9:1）+ 1 个 aria-prohibited-attr。
-   M7-2b 把同一套覆盖提到全断点（只改颜色变量 + 隐藏死入口），桌面也纳入门禁。 */
+/* Desktop (1440) open state axe gate (M7-2b):
+   M7-2a puts Waline skin token and dead upload hidden only at ≤640; desktop inline comments therefore still have
+   8 color-contrast (#999 / #27ae60, 2.7–2.9:1) + 1 aria-prohibited-attr.
+   M7-2b promotes same overlay to all breakpoints (only change color vars + hide dead entry), desktop also gated. */
 
 for (const theme of THEMES) {
-    test(`1440 打开态 axe（${theme}）serious/critical = 0`, async ({ page }) => {
+    test(`1440 open state axe (${theme})serious/critical = 0`, async ({ page }) => {
         await openArticle(page, DESKTOP, theme);
         await clickToggleByDom(page);
         await expect(page.locator("#waline-toggle")).toHaveAttribute("aria-expanded", "true");
-        await page.waitForTimeout(3000); // 等 Waline 把表单/列表渲染完，别审半截 DOM
+        await page.waitForTimeout(3000); // Wait for Waline to finish rendering form/list, don't audit half DOM
 
-        // 桌面皮肤换了颜色，但形态仍是内联：无 fixed 遮罩、不锁滚动、无 dialog 语义
+        // Desktop skin changed colors but remains inline: no fixed overlay, no scroll lock, no dialog semantics
         const structure = await page.evaluate(() => {
             const waline = document.getElementById("waline")!;
             return {
@@ -492,9 +505,9 @@ for (const theme of THEMES) {
     });
 }
 
-/* ─────────────────────────── 截图（暗色关闭态） ─────────────────────────── */
+/* ─────────────────────────── Screenshots (Dark Closed) ─────────────────────────── */
 
-test("390 关闭态（dark）证据截图", async ({ page }) => {
+test("390 closed state (dark) evidence screenshot", async ({ page }) => {
     test.skip(!SHOTS, "设置 COMMENTS_SHOTS=1 才写 docs/_reviews/comments/screens/");
     await openArticle(page, MOBILE, "dark");
     await page.locator("#waline-toggle").scrollIntoViewIfNeeded();

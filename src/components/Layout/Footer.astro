@@ -10,15 +10,15 @@ import { navHref } from "~/utils/nav";
 
 const currentYear = new Date().getFullYear();
 
-// 自行从 URL 推语言，不依赖调用方传 prop（与 Header 同口径）。
+// Infer language from URL directly instead of relying on props (consistent with Header).
 const loc = getLocale(Astro.currentLocale || "zh");
 const isEn = contentLocaleOf(loc) === "en";
 const rssUrl = isEn ? "/en/rss.xml" : "/rss.xml";
 
-// D-0224 拍板②：统计取「当前语言」口径，与 /en/archives/ 的数字一致。
-// Astro frontmatter 每页都会重跑，而 Footer 全站每页渲染；逐页重算 reading-time
-// 会把构建拖到几十分钟。这里用 globalThis 按正文语言缓存一次（构建期单进程），
-// 与 getArticleStats 的模块级缓存同思路。
+// D-0224 decision ②: Statistics use "current language" scope, matching /en/archives/ numbers.
+// Astro frontmatter re-runs per page, while Footer renders site-wide; reading-time is recalculated per page.
+// Would drag the build to tens of minutes. Here we cache once per body language via globalThis (single process at build time).
+// Same idea as getArticleStats module-level cache.
 interface LocaleArticleStats {
     posts: number;
     tags: number;
@@ -69,7 +69,7 @@ const stats = [
     },
 ];
 
-// 页脚 Umami 计数：构建期静态数字（site-stats.json）+ 访问时实时追平（scripts/umami-counter.ts）
+// Footer Umami count: static build-time number (site-stats.json) + real-time catch-up on visit (scripts/umami-counter.ts).
 const showUmami = umami.enable && umami.umamiBaseUrl !== "" && umami.shareSlug !== "";
 const umamiViews =
     typeof siteStats?.pageviews === "number" && siteStats.pageviews > 0
@@ -79,8 +79,8 @@ const umamiViews =
 
 <footer class="footer" role="contentinfo">
     <!-- Stats bar — custom crafted, no external images -->
-    <!-- role="group"：aria-label 挂在无 role 的 div 上不受支持（axe 记 incomplete，全站 546 页），
-         group 是最贴近「一组统计入口」的容器角色，不改变布局与读屏顺序。 -->
+    <!-- role="group": aria-label on a div without role is unsupported (axe reports incomplete, 546 pages site-wide).
+         group is the closest container role for "a set of stat entries"; does not change layout or screen-reader order. -->
     <div class="footer-stats" role="group" aria-label={t(loc, "footer.statsAriaLabel")}>
         {
             stats.map((stat) => (
@@ -175,8 +175,8 @@ const umamiViews =
 </script>
 
 <style>
-    /* M6-1：页脚与 shell 同宽（1140）、同一条 24px 外边距；三段（统计 / 技术栈 / 备案）
-       全部走 `--shell-*`，等宽数字与标签统一到 `.mono-*` 的排印口径。 */
+    /* M6-1: footer same width as shell (1140), same 24px margin; three sections (stats / tech stack / ICP).
+       All use `--shell-*`; tabular figures and labels unified to `.mono-*` typographic spec. */
     .footer {
         display: flex;
         flex-direction: column;
@@ -263,7 +263,7 @@ const umamiViews =
         }
     }
 
-    /* ---- Tech badges row — 等宽标签胶囊 ---- */
+    /* ---- Tech badges row — equal-width label pills ---- */
     .footer-tech {
         display: flex;
         flex-wrap: wrap;
@@ -301,7 +301,7 @@ const umamiViews =
         flex-shrink: 0;
     }
 
-    /* Umami 计数：保持小写 k（与上方统计行一致），不参与徽章 uppercase 转换 */
+    /* Umami count: keep lowercase k (consistent with stats row above), not subject to badge uppercase transform. */
     .tech-badge [data-umami-counter] {
         text-transform: none;
     }

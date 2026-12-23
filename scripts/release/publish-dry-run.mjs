@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// M4-4 · 发布命令的 dry-run 证据（**绝不写 registry**）
+// M4-4 · dry-run evidence for publish commands (**never writes to registry**)
 //
 //   node scripts/release/publish-dry-run.mjs [--out <dir>] [--json]
 //
-// 做法：npm pack 出真 tarball → 对同一批 tarball 跑 `npm publish --dry-run`。
-// dry-run 不会发起写入请求；这里只证明「发布命令能跑通、发的是哪些文件、多大」。
-// 真 `changeset publish` 需要 npm 登录态与 registry 写入，本卡不做（见 docs/release.md）。
+// Method: npm pack produces real tarballs → run `npm publish --dry-run` against the same tarballs.
+// dry-run does not initiate write requests; it only proves that the "publish command works, and identifies which files are sent and their size".
+// The real `changeset publish` requires npm login state and registry writes, which this card does not perform (see docs/release.md).
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -32,7 +32,7 @@ for (const p of packages) {
     const dest = path.join(outDir, p.dir.replace("/", "-"));
     mkdirSync(dest, { recursive: true });
 
-    // 1) 真打包（dry-run 的输入必须是真 tarball，而不是目录）
+    // 1) Real packaging (dry-run input must be a real tarball, not a directory)
     const pack = runSync("npm", ["pack", "--pack-destination", dest, "--ignore-scripts"], {
         cwd: pkgDir,
         allowFail: true,
@@ -41,7 +41,7 @@ for (const p of packages) {
     const tgz = path.join(dest, tgzName);
     const packed = pack.code === 0 && tgzName.endsWith(".tgz") && readFileSync(tgz).length > 0;
     if (!packed) {
-        c.fail(`D0:${p.name}`, `npm pack 失败`, pack.combined.slice(0, 800));
+        c.fail(`D0:${p.name}`, `npm pack failed`, pack.combined.slice(0, 800));
         continue;
     }
     const bytes = readFileSync(tgz);
@@ -49,15 +49,15 @@ for (const p of packages) {
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     c.pass(
         `D0:${p.name}`,
-        `npm pack 产出 ${tgzName}（${bytes.length} B, sha256 ${sha256.slice(0, 12)}…）`,
+        `npm pack produced ${tgzName} (${bytes.length} B, sha256 ${sha256.slice(0, 12)}…)`,
     );
 
-    // 2a) 包目录里直接 publish --dry-run（M4-3 提醒：private 时它 exit 0 也不报 EPRIVATE）
+    // 2a) Direct publish --dry-run (M4-3 in the package directory. Note: it exits 0 without reporting EPRIVATE when private
     const inDir = runSync("npm", ["publish", "--dry-run", "--ignore-scripts"], {
         cwd: pkgDir,
         allowFail: true,
     });
-    // 2b) 对 tarball 显式 publish --dry-run（带 access/tag，等价 CI 里 changeset 调用的 npm 参数）
+    // 2b) Explicit publish --dry-run (with access/tag on the tarball, equivalent to the npm argument called by changeset in CI
     const fromTgz = runSync(
         "npm",
         ["publish", tgz, "--dry-run", "--access", "public", "--tag", "latest", "--ignore-scripts"],
@@ -85,8 +85,8 @@ for (const p of packages) {
     let allAlreadyPublished = true;
     for (const v of variants) {
         const ok = v.r.code === 0 && !/npm (err|ERR)/i.test(v.r.combined);
-        // "You cannot publish over the previously published versions" = 这个版本已经在 registry 上。
-        // 那不是包坏了，也不是命令坏了——是本轮没有新版本可发（例如仓库版本刚发过、只等新包首发）。
+        // "You cannot publish over the previously published versions" = this version already exists in the registry.
+        // This is not a package failure or a command failure—it means there are no new versions to publish in this round (e.g., the repo version was just published, waiting for the first package release).
         const alreadyPublished =
             v.r.code !== 0 &&
             /cannot publish over the previously published version/i.test(v.r.combined);
@@ -107,7 +107,7 @@ for (const p of packages) {
         else if (!alreadyPublished)
             c.warn(
                 `D1:${p.name}:${v.variant}`,
-                `${v.cmd} exit ${v.r.code}（该变体不可作为发布证据）`,
+                `${v.cmd} exit ${v.r.code}(this variant cannot serve as publish evidence)`,
                 v.r.combined
                     .split("\n")
                     .filter((l) => /err|EPRIVATE|E404|ENEEDAUTH/i.test(l))
@@ -118,10 +118,10 @@ for (const p of packages) {
     if (anyOk)
         c.pass(
             `D1:${p.name}`,
-            `至少一个 publish --dry-run 变体成功（${record.variants
+            `At least one publish --dry-run variant succeeded (${record.variants
                 .filter((v) => v.ok)
                 .map((v) => v.variant)
-                .join(", ")}）`,
+                .join(", ")})`,
             record.variants
                 .map(
                     (v) =>
@@ -132,35 +132,45 @@ for (const p of packages) {
     else if (allAlreadyPublished)
         c.skip(
             `D1:${p.name}`,
-            `${p.name}@${p.version} 已在 registry 上：同一版本无法重新发布，本包本轮不产生 dry-run 发布证据（版本没 bump 时的正常结果）`,
+            `${p.name}@${p.version} Already on registry: same version cannot be republished, this package produces no dry-run publish evidence this round (normal when version not bumped)`,
             record.variants
-                .map((v) => `${v.variant}: exit ${v.exit}（already published）`)
+                .map((v) => `${v.variant}: exit ${v.exit} (already published)`)
                 .join("\n"),
         );
-    else c.fail(`D1:${p.name}`, "所有 publish --dry-run 变体都失败，发布命令不可用");
+    else
+        c.fail(
+            `D1:${p.name}`,
+            "All publish --dry-run variants failed, publish command unavailable",
+        );
 
-    // 3) 证明「没有真的发出去」：dry-run 输出里必须出现 dry-run 字样，且不存在真实上传成功的 201/200 回执
+    // 3) Proving "nothing was actually sent": the dry-run output must contain the "dry-run" string, and no real successful 201/200 receipt should exist
     const allOut = variants.map((v) => v.r.combined).join("\n");
     if (/\+ (?:@?[a-z0-9-]+\/)?[a-z0-9-]+@\d+\.\d+\.\d+/.test(allOut) && /dry-run/i.test(allOut))
         c.pass(
             `D2:${p.name}`,
-            "输出含 dry-run 回执（+ pkg@version + dry-run 标记），无 registry 写入",
+            "Output contains dry-run receipt (+ pkg@version + dry-run marker), no registry write",
         );
     else if (allAlreadyPublished)
-        c.skip(`D2:${p.name}`, `${p.name}@${p.version} 已在 registry，dry-run 回执不存在（同 D1）`);
+        c.skip(
+            `D2:${p.name}`,
+            `${p.name}@${p.version} Already on registry, dry-run receipt absent (same as D1)`,
+        );
     else
         c.info(
             `D2:${p.name}`,
-            "dry-run 回执文本不完整，已原样留档",
+            "Dry-run receipt text incomplete, archived as-is",
             allOut.split("\n").slice(-6).join("\n"),
         );
 
     evidence.push(record);
 }
-report("publish --dry-run（不写 registry）", c.results, { json, extra: { outDir, evidence } });
+report("publish --dry-run (does not write registry", c.results, {
+    json,
+    extra: { outDir, evidence },
+});
 writeFileSync(
     path.join(outDir, "dry-run-evidence.json"),
     JSON.stringify({ outDir, evidence }, null, 2),
 );
-console.log(`\n证据落盘：${path.join(outDir, "dry-run-evidence.json")}`);
+console.log(`\nEvidence persisted:${path.join(outDir, "dry-run-evidence.json")}`);
 process.exit(c.results.some((r) => r.level === "FAIL") ? 1 : 0);

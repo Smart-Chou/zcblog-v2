@@ -13,7 +13,7 @@ const { title, description, image, imageAlt, modifiedTime } = Astro.props;
 
 const fullUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
-/** 无有效时间 → null（不输出该 meta）。不要用构建时刻兜底：那会让产物不可复现。 */
+/** Browser and search engine related */
 const getSafeModifiedTime = (time: Date | string | null | undefined): string | null => {
     if (time instanceof Date) return Number.isNaN(time.getTime()) ? null : time.toISOString();
     if (typeof time === "string") {

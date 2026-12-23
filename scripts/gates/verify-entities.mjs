@@ -1,37 +1,37 @@
 #!/usr/bin/env node
 /**
- * verify-entities.mjs — 展示层实体契约门禁（M2-7a；M2-7b 扩到 devices / games）
+ * verify-entities.mjs — Presentation Layer Entity Contract Gate (M2-7a; M2-7b extended to devices / games)
  *
- * 用法
- *   node scripts/gates/verify-entities.mjs               # 校验
- *   node scripts/gates/verify-entities.mjs --json        # 附机器可读汇总（CI 归档用）
- *   VERIFY_ENTITIES_TODAY=2027-01-01 node …              # 钉住新鲜度基准（负向自测/演示用）
+ * Usage
+ *  node scripts/gates/verify-entities.mjs # validate
+ *  node scripts/gates/verify-entities.mjs --json # with machine-readable summary (for CI archive)
+ *  VERIFY_ENTITIES_TODAY=2027-01-01 node … # pin freshness baseline (negative self-test / demo)
  *
- * 退出码：0 = 全 PASS（warning 不影响）；1 = 有 FAIL
+ * Exit codes: 0 = all PASS (warnings don't affect); 1 = any FAIL
  *
- * 门禁清单
- *   E1 数据文件存在且导出数组 + meta
- *   E2 schema 通过（`src/types/entities.ts` 里该实体的 validate；meta 必填含 owner）
- *   E2b 可选字段 present-only：`spec.optionalFields` 逐字段缺省仍须合法（条件必填对连触发字段一起删）
- *   E2c 契约版本断言：`ENTITY_CONTRACT_VERSION` 必须等于门禁期望值；`--json` 汇总带 `contractVersion`
- *   E3 条目 id 唯一（页面锚点与去重的前提）
- *   E4 页面路由存在（zh + en 两份都要）
- *   E5 导航入口存在（`src/config/ui.ts` 的 navLinks）
- *   E6 空数据可构建：[] → empty 态、不抛异常
- *   E7 新鲜度 warning：meta 或任一条目超过 180 天 → WARN（**不 fail**，14 §7 规则 3）
- *   E8 负向自检（数据驱动）：从注册表 + 各 spec 的 `requiredFields` 自动生成「逐字段删除」样例，
- *      再叠加各 spec 自带的 `negatives()` 值级坏样例；旧数据必须判 stale 且不 fail
- *   E9 可选字段负向自检（门禁生成）：类型错 / 枚举越界 / 正则 / 数值越界 / 跨字段矛盾，
- *      样例由 `sample()` + `optionalFields` 声明组装，门禁里没有一份硬编码样例
- *   E10 参照完整性：`Skill.relatedProjects ⊂ projects.id` 悬空 = FAIL；`relatedArticles` 内容仓不可用时 WARN
- *   E11 真实数据 `dropped = 0` 硬断言（逐实体进 `--json` 与报告头）
+ * Gate checklist
+ *  E1 data file exists and exports array + meta
+ *  E2 schema passes (`src/types/entities.ts` validate for that entity; meta must include owner)
+ *  E2b optional fields present-only: `spec.optionalFields` per-field defaults must still be valid (conditional required fields deleted together with trigger fields)
+ *  E2c contract version assertion: `ENTITY_CONTRACT_VERSION` must equal gate expected value; `--json` summary includes `contractVersion`
+ *  E3 entry id unique (prerequisite for page anchors and dedup)
+ *  E4 page route exists (both zh + en required)
+ *  E5 nav entry exists (`src/config/ui.ts`'s navLinks)
+ *  E6 empty data buildable: [] → empty state, no exception
+ *  E7 freshness warning: meta or any entry > 180 days → WARN (**not fail**, rule 3 of 14 §7)
+ *  E8 negative self-check (data-driven): auto-generate "per-field deletion" samples from registry + each spec's `requiredFields`,
+ *  then layer each spec's built-in `negatives()` value-level bad samples; legacy data must be judged stale and not fail
+ *  E9 optional field negative self-check (gate-generated): type error / enum out of range / regex / numeric overflow / cross-field contradiction,
+ *  samples assembled from `sample()` + `optionalFields` declarations; no hard-coded samples in gate
+ *  E10 referential integrity: `Skill.relatedProjects ⊂ projects.id` dangling = FAIL; `relatedArticles` content repo unavailable → WARN
+ *  E11 real data `dropped = 0` hard assertion (per entity into `--json` and report header)
  *
- * E8 为什么改成数据驱动（M2-7a 会签）：旧版把坏样例硬编码在两个 validate 上，新增实体即使
- * 校验器形同虚设也照样 PASS。现在加一个实体 = 在 ENTITIES 加一条 + spec 里给出 requiredFields
- * 与 sample()，负向覆盖自动长出来，漏写就会红。
+ * E8 why data-driven (M2-7a co-signed): old version hard-coded bad samples in two validators; new entity passed even if
+ * validator was a no-op. Now add entity = one line in ENTITIES + spec provides requiredFields
+ * and sample(), negative coverage auto-grows; missing → red.
  *
- * 设计取舍：运行时（页面）对坏条目宽容（丢弃 + 错误态），CI 对坏条目严格（dropped > 0 即红）。
- * 两者共用同一份校验器，避免「页面能跑、门禁说没事、数据其实烂了」。
+ * Design trade-off: runtime (pages) tolerant of bad entries (drop + error state), CI strict on bad entries (dropped > 0 → red).
+ * Both share same validator, avoiding "page runs, gate says ok, data actually rotten".
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -47,14 +47,14 @@ const asJson = argv.includes("--json");
 
 const TYPES_REL = "src/types/entities.ts";
 const UI_CONFIG_REL = "src/config/ui.ts";
-const FRESHNESS_DAYS = 180; // 与 src/types/entities.ts 的 ENTITY_FRESHNESS_DAYS 对齐（E8 会核对）
-const EXPECTED_CONTRACT_VERSION = 2; // M8-1b：契约 v2 是数据契约 v2 的前提，降回去必须门禁先红
+const FRESHNESS_DAYS = 180; // Aligned with src/types/entities.ts's ENTITY_FRESHNESS_DAYS (E8 cross-checks)
+const EXPECTED_CONTRACT_VERSION = 2; // M8-1b: contract v2 is prerequisite for data contract v2; downgrade must make gate red first
 
-/** 实体注册表：新增实体只在这里加一条 + 在契约里给出对应 spec。 */
+/** Entity registry: add entity only here + provide corresponding spec in contract. */
 const ENTITIES = [
     {
         kind: "projects",
-        label: "项目",
+        label: "Projects",
         file: "src/data/entities/projects.ts",
         dataExport: "projects",
         metaExport: "projectsMeta",
@@ -64,7 +64,7 @@ const ENTITIES = [
     },
     {
         kind: "skills",
-        label: "技能",
+        label: "Skill",
         file: "src/data/entities/skills.ts",
         dataExport: "skills",
         metaExport: "skillsMeta",
@@ -74,7 +74,7 @@ const ENTITIES = [
     },
     {
         kind: "devices",
-        label: "设备",
+        label: "Devices",
         file: "src/data/entities/devices.ts",
         dataExport: "devices",
         metaExport: "devicesMeta",
@@ -84,7 +84,7 @@ const ENTITIES = [
     },
     {
         kind: "games",
-        label: "游戏",
+        label: "Games",
         file: "src/data/entities/games.ts",
         dataExport: "games",
         metaExport: "gamesMeta",
@@ -94,7 +94,7 @@ const ENTITIES = [
     },
     {
         kind: "timeline",
-        label: "时间线",
+        label: "Timeline",
         file: "src/data/entities/timeline.ts",
         dataExport: "timeline",
         metaExport: "timelineMeta",
@@ -104,7 +104,7 @@ const ENTITIES = [
     },
     {
         kind: "music",
-        label: "音乐",
+        label: "Music",
         file: "src/data/entities/music.ts",
         dataExport: "music",
         metaExport: "musicMeta",
@@ -114,7 +114,7 @@ const ENTITIES = [
     },
     {
         kind: "albums",
-        label: "相册",
+        label: "Album",
         file: "src/data/entities/albums.ts",
         dataExport: "albums",
         metaExport: "albumsMeta",
@@ -136,7 +136,7 @@ const check = (id, title, detail, problems) => ({
 });
 const today = process.env.VERIFY_ENTITIES_TODAY ?? new Date().toISOString().slice(0, 10);
 
-/* ───────────────────────── TS → ESM（node 里直接跑数据文件） ───────────────────────── */
+/* ───────────────────────── TS → ESM (run data files directly in node) ───────────────────────── */
 
 const TMP_DIR = path.join(repoRoot, ".astro", "verify-entities");
 
@@ -151,13 +151,13 @@ function transpile(source, fileName) {
             removeComments: false,
         },
     });
-    // 数据文件用 `~/types/entities` 取类型；转译后指到同目录的 entities.mjs。
+    // Data files use `~/types/entities` for types; transpiled points to same-dir entities.mjs.
     return outputText.replace(/["']~\/types\/entities["']/g, '"./entities.mjs"');
 }
 
 async function loadContract() {
     if (!existsSync(path.join(repoRoot, TYPES_REL))) {
-        return { ok: false, error: `缺少 ${TYPES_REL}` };
+        return { ok: false, error: `missing ${TYPES_REL}` };
     }
     rmSync(TMP_DIR, { recursive: true, force: true });
     mkdirSync(TMP_DIR, { recursive: true });
@@ -182,28 +182,32 @@ async function loadContract() {
             modules.set(entity.kind, await import(`${pathToFileURL(out).href}?v=${Date.now()}`));
         }
     } catch (error) {
-        return { ok: false, error: `转译/加载失败：${error.message}`, modules };
+        return { ok: false, error: `Transform/load failed:${error.message}`, modules };
     }
     return { ok: true, modules };
 }
 
-/* ───────────────────────── 逐实体校验 ───────────────────────── */
+/* ───────────────────────── Per-Entity Validation ───────────────────────── */
 
 function checkEntity(entity, contract, module) {
     const problems = [];
     const stats = { kind: entity.kind, total: 0, dropped: 0, stale: false, ageDays: null };
 
     if (!module) {
-        return { ...stats, id: `E1-${entity.kind}`, problems: [`缺少数据文件 ${entity.file}`] };
+        return {
+            ...stats,
+            id: `E1-${entity.kind}`,
+            problems: [`Missing data file ${entity.file}`],
+        };
     }
 
     const raw = module[entity.dataExport];
     const meta = module[entity.metaExport];
     const spec = contract[entity.specExport];
 
-    if (!spec) problems.push(`契约里没有 ${entity.specExport}`);
-    if (!Array.isArray(raw)) problems.push(`${entity.dataExport} 不是数组`);
-    if (!meta || typeof meta !== "object") problems.push(`${entity.metaExport} 缺失`);
+    if (!spec) problems.push(`Not in contract ${entity.specExport}`);
+    if (!Array.isArray(raw)) problems.push(`${entity.dataExport} Not an array`);
+    if (!meta || typeof meta !== "object") problems.push(`${entity.metaExport} Missing`);
 
     if (problems.length > 0) return { ...stats, id: `E1-${entity.kind}`, problems };
 
@@ -221,69 +225,71 @@ function checkEntity(entity, contract, module) {
     // E2 schema
     if (collection.status === "error") {
         problems.push(
-            `归一化失败（${collection.issue?.code}）：${collection.issue?.detail ?? "未知"}`,
+            `Normalization failed (${collection.issue?.code}): ${collection.issue?.detail ?? "unknown"}`,
         );
     }
     if (collection.dropped > 0) {
-        problems.push(`dropped=${collection.dropped}；坏条目必须修数据，不许靠运行时丢弃`);
+        problems.push(
+            `dropped=${collection.dropped}; bad entries must fix data, not rely on runtime discard`,
+        );
         problems.push(...collection.problems.slice(0, 6));
     }
 
-    // E3 id 唯一
+    // E3 id unique
     const seen = new Map();
     for (const item of collection.items) {
         const key = spec.keyOf(item);
         seen.set(key, (seen.get(key) ?? 0) + 1);
     }
     for (const [key, count] of seen) {
-        if (count > 1) problems.push(`id 重复：${key}（${count} 次）`);
+        if (count > 1) problems.push(`Duplicate id:${key} (${count} times)`);
     }
 
-    // E4 页面
+    // E4 page
     for (const page of entity.pages) {
-        if (!existsSync(path.join(repoRoot, page))) problems.push(`缺少页面 ${page}`);
+        if (!existsSync(path.join(repoRoot, page))) problems.push(`Missing page ${page}`);
     }
 
-    // E5 导航
+    // E5 nav
     const uiConfig = existsSync(path.join(repoRoot, UI_CONFIG_REL))
         ? readFileSync(path.join(repoRoot, UI_CONFIG_REL), "utf8")
         : "";
     if (!uiConfig.includes(`href: "${entity.nav}"`)) {
-        problems.push(`${UI_CONFIG_REL} 的 navLinks 里没有 ${entity.nav}`);
+        problems.push(`${UI_CONFIG_REL} not in navLinks ${entity.nav}`);
     }
 
-    // E7 新鲜度（warning）
+    // E7 freshness (warning)
     const staleEntries = [];
     for (const item of collection.items) {
         const updated = spec.updatedOf(item);
         if (!updated) {
-            warnings.push(`${entity.kind}[${spec.keyOf(item)}] 没有 updated 日期`);
+            warnings.push(`${entity.kind}[${spec.keyOf(item)}] missing updated date`);
             continue;
         }
         const age = Math.floor(
             (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${updated}T00:00:00Z`)) / 86400000,
         );
-        if (age > FRESHNESS_DAYS) staleEntries.push(`${spec.keyOf(item)} ${updated}（${age} 天）`);
+        if (age > FRESHNESS_DAYS) staleEntries.push(`${spec.keyOf(item)} ${updated} (${age} days)`);
     }
     if (collection.stale) {
         warnings.push(
-            `${entity.kind} 数据整体 ${collection.updated} 已 ${collection.ageDays} 天未更新（阈值 ${FRESHNESS_DAYS} 天）`,
+            `${entity.kind} overall data ${collection.updated} done ${collection.ageDays} days not updated (threshold ${FRESHNESS_DAYS} days)`,
         );
     }
-    for (const entry of staleEntries) warnings.push(`${entity.kind} 条目过期：${entry}`);
+    for (const entry of staleEntries) warnings.push(`${entity.kind} entries expired:${entry}`);
 
     return {
         ...stats,
         id: `E1-${entity.kind}`,
         title: `${entity.label} schema`,
         problems,
-        detail: `${stats.total} 条${stats.dropped ? ` · 丢弃 ${stats.dropped}` : ""} · updated ${collection.updated ?? "—"}${
-            collection.ageDays === null ? "" : `（${collection.ageDays} 天）`
+        detail: `${stats.total} items${stats.dropped ? ` · dropped ${stats.dropped}` : ""} · updated ${collection.updated ?? "—"}${
+            collection.ageDays === null ? "" : ` (${collection.ageDays} days)`
         }`,
     };
 }
 
-/* ───────────────────────── E6 空数据可构建 ───────────────────────── */
+/* ───────────────────────── E6 Empty Data Buildable ───────────────────────── */
 
 function checkEmptyBuild(contract) {
     const problems = [];
@@ -295,46 +301,46 @@ function checkEmptyBuild(contract) {
                 now: today,
             });
             if (empty.status !== "empty")
-                problems.push(`${entity.kind}: [] 的期望状态是 empty，实得 ${empty.status}`);
+                problems.push(`${entity.kind}: [] expected empty, got ${empty.status}`);
             if (empty.total !== 0)
-                problems.push(`${entity.kind}: [] 的 total 应为 0，实得 ${empty.total}`);
+                problems.push(`${entity.kind}: [] total should be 0, got ${empty.total}`);
             const missing = contract.normalizeCollection(undefined, null, spec, { now: today });
             if (missing.status !== "error")
-                problems.push(
-                    `${entity.kind}: undefined 的期望状态是 error，实得 ${missing.status}`,
-                );
+                problems.push(`${entity.kind}: undefined expected error, got ${missing.status}`);
         } catch (error) {
             problems.push(
-                `${entity.kind}: 空数据归一化抛异常（${error.message}）——空数据必须能构建`,
+                `${entity.kind}: empty data normalization throws (${error.message}) — empty data must build`,
             );
         }
     }
     return {
         id: "E6",
-        title: "空数据可构建",
+        title: "empty data builds",
         ok: problems.length === 0,
-        detail: `${ENTITIES.length} 实体 · [] → empty · undefined → error（均不抛异常）`,
+        detail: `${ENTITIES.length} entity · [] → empty · undefined → error (no throws)`,
         problems,
     };
 }
 
-/* ───────────────────────── E2c 契约版本 ───────────────────────── */
+/* ───────────────────────── E2c Contract Version ───────────────────────── */
 
 function checkContractVersion(contract) {
     const actual = contract.ENTITY_CONTRACT_VERSION;
     return check(
         "E2c",
-        "契约版本断言",
-        `ENTITY_CONTRACT_VERSION = ${actual}（期望 ${EXPECTED_CONTRACT_VERSION}）· --json 带 contractVersion`,
+        "contract version assertion",
+        `ENTITY_CONTRACT_VERSION = ${actual}(expected ${EXPECTED_CONTRACT_VERSION}) · --json with contractVersion`,
         actual === EXPECTED_CONTRACT_VERSION
             ? []
-            : [`版本 ${actual} ≠ ${EXPECTED_CONTRACT_VERSION}：先对齐 entities.ts 与 docs/28 §2.3`],
+            : [
+                  `Version ${actual} ≠ ${EXPECTED_CONTRACT_VERSION}: align entities.ts with docs/28 §2.3 first`,
+              ],
     );
 }
 
-/* ───────────────────────── E2b / E9 可选字段 ───────────────────────── */
+/* ───────────────────────── E2b / E9 Optional Fields ───────────────────────── */
 
-/** `items[0].percent` → `["items", 0, "percent"]`；路径语法只有 `.` 与 `[n]`。 */
+/** `items[0].percent` → `["items", 0, "percent"]`; path syntax only `.` and `[n]`. */
 const splitPath = (p) =>
     p
         .replace(/\[(\d+)\]/g, ".$1")
@@ -351,7 +357,7 @@ function locate(root, path) {
     return { node, key, ok: Boolean(node) && typeof node === "object" && key !== undefined };
 }
 
-/** 回填或删除（`undefined` = 删）一个/多个可选字段；修的是克隆，样例本身不动。 */
+/** Backfill or delete (`undefined` = delete) one/multiple optional fields; fixes clone, sample itself unchanged. */
 function settle(fixture, paths, value) {
     const copy = structuredClone(fixture);
     for (const path of paths) {
@@ -363,13 +369,13 @@ function settle(fixture, paths, value) {
     return copy;
 }
 
-/** 与合法值类型不同的替换值：类型错样例按现值自动生成，不写在契约里。 */
+/** Replacement values differing from valid value type: type-error samples auto-generated from current value, not written in contract. */
 const WRONG_TYPE = { string: 12345, number: "not-a-number", boolean: "not-a-boolean" };
 const wrongType = (value) => WRONG_TYPE[typeof value] ?? "not-an-object";
 
 /**
- * E2b 缺省必须绿（条件必填对连触发字段一起删才算缺省）；E9 有值必须校验（类型 / 值级边界 /
- * 跨字段矛盾）。坏样例由门禁组装，不硬编码。
+ * E2b: missing values must be green (conditional required pairs must be deleted together to count as missing); E9: existing values must be validated (type / value boundaries /
+ * cross-field contradictions). Bad samples are assembled by the gate, not hard-coded.
  */
 function checkOptionalFields(contract) {
     const present = [];
@@ -383,7 +389,7 @@ function checkOptionalFields(contract) {
         const sample = spec.sample();
         const sampleProblems = spec.validate(sample);
         if (sampleProblems.length > 0) {
-            present.push(`${entity.kind}: 全量样例被误杀 —— ${sampleProblems[0]}`);
+            present.push(`${entity.kind}: full samples false positive — ${sampleProblems[0]}`);
             continue;
         }
         const conditional = conditionalNames(spec);
@@ -392,7 +398,9 @@ function checkOptionalFields(contract) {
             const path = pathOf(field);
             const { node, key, ok } = locate(sample, path);
             if (!ok || node[key] === undefined) {
-                present.push(`${entity.kind}: sample() 缺可选字段 ${path}（E2b/E9 无基准）`);
+                present.push(
+                    `${entity.kind}: sample() missing optional fields ${path}(E2b/E9 no baseline)`,
+                );
                 continue;
             }
             const name = field.name;
@@ -400,25 +408,27 @@ function checkOptionalFields(contract) {
             const paths = conditional.has(field.name) ? [path, ...triggers] : [path];
             const missing = spec.validate(settle(sample, paths, undefined));
             if (missing.length > 0)
-                present.push(`${entity.kind}: 缺省 ${paths.join(" + ")} 仍被判红 —— ${missing[0]}`);
+                present.push(
+                    `${entity.kind}: default ${paths.join(" + ")} still flagged — ${missing[0]}`,
+                );
             checked += 1;
 
             const alternatives = field.alternatives ?? [];
             const cases = [
-                ["类型错", settle(sample, [path], wrongType(node[key]))],
+                ["type error", settle(sample, [path], wrongType(node[key]))],
                 ...(field.invalid ?? []).map((bad) => [
-                    `坏值 ${JSON.stringify(bad)?.slice(0, 40)}`,
+                    `bad value ${JSON.stringify(bad)?.slice(0, 40)}`,
                     settle(sample, [path], bad),
                 ]),
                 ...(field.requires ?? []).map((name) => [
-                    `缺 ${name}`,
+                    `Missing ${name}`,
                     settle(sample, [pathByName(name)], undefined),
                 ]),
                 ...(alternatives.length === 0
                     ? []
                     : [
                           [
-                              `与 ${alternatives.join("+")} 同时缺`,
+                              `and ${alternatives.join("+")} both missing`,
                               settle(sample, [path, ...alternatives.map(pathByName)], undefined),
                           ],
                       ]),
@@ -426,35 +436,35 @@ function checkOptionalFields(contract) {
             for (const [label, fixture] of cases) {
                 generated += 1;
                 if (spec.validate(fixture).length === 0)
-                    negative.push(`${entity.kind}: ${field.name} 放过「${label}」`);
+                    negative.push(`${entity.kind}: ${field.name} allow "${label}"`);
             }
         }
     }
     return [
         check(
             "E2b",
-            "可选字段 present-only（缺省必须合法）",
-            `${checked} 个可选字段 · 缺省不报错`,
+            "optional field present-only (default must be valid)",
+            `${checked} optional fields · default no error`,
             present,
         ),
         check(
             "E9",
-            "可选字段负向自检（门禁生成）",
-            `${generated} 个生成式坏样例全部被判出`,
+            "optional field negative self-check (gate generation)",
+            `${generated} generated bad samples all caught`,
             negative,
         ),
     ];
 }
 
-/* ───────────────────────── E8 负向自检（数据驱动） ───────────────────────── */
+/* ───────────────────────── E8 Negative Self-test (Data-driven) ───────────────────────── */
 
 /**
- * 负向样例不再硬编码：每个实体的坏样例由三部分构成
- *   ① `requiredFields` 里每个字段删掉一次（漏必填必须判出）
- *   ② 样例里**没**列进 `requiredFields` 的字段也删掉一次（删掉必须仍然合法）
- *      —— 反方向也查：事实必填却漏登记的字段会在这里红
- *   ③ 各 spec 的 `negatives()`：枚举越界、日期格式、交叉字段矛盾等值级坏样例
- * ② 是本次改数据驱动的关键：只查 ① 的话，`requiredFields` 少写一个字段永远不会被发现。
+ * Negative samples are no longer hard-coded: each entity's bad sample consists of three parts
+ *  ① Delete each field in `requiredFields` once (missing required fields must be detected)
+ * ② Also delete fields in the example that are **not** listed in `requiredFields` (deletion must still result in valid syntax)
+ *  — Reverse check: fields that are factually required but missing from registration will trigger errors here
+ *  ③ `negatives()` for each spec: value-level bad samples like enum out-of-bounds, date formats, and cross-field contradictions
+ * ② is the key to this data-driven change: if only ① is checked, a missing field in `requiredFields` will never be discovered.
  */
 function checkNegative(contract) {
     const problems = [];
@@ -463,12 +473,12 @@ function checkNegative(contract) {
     for (const entity of ENTITIES) {
         const spec = contract[entity.specExport];
         if (!spec) {
-            problems.push(`${entity.kind}: 契约里没有 ${entity.specExport}`);
+            problems.push(`${entity.kind}: not in contract ${entity.specExport}`);
             continue;
         }
         if (typeof spec.sample !== "function" || !Array.isArray(spec.requiredFields)) {
             problems.push(
-                `${entity.kind}: ${entity.specExport} 缺 sample() 或 requiredFields（E8 无法生成负向样例）`,
+                `${entity.kind}: ${entity.specExport} : missing sample() or requiredFields (E8 cannot generate negative samples)`,
             );
             continue;
         }
@@ -476,12 +486,12 @@ function checkNegative(contract) {
         const sample = spec.sample();
         const sampleProblems = spec.validate(sample);
         if (sampleProblems.length !== 0) {
-            problems.push(`${entity.kind}: 合法样例被误杀 —— ${sampleProblems[0]}`);
+            problems.push(`${entity.kind}: valid sample false positive — ${sampleProblems[0]}`);
             continue;
         }
 
         const required = [...spec.requiredFields];
-        if (required.length === 0) problems.push(`${entity.kind}: requiredFields 为空`);
+        if (required.length === 0) problems.push(`${entity.kind}: requiredFields empty`);
 
         for (const field of required) {
             const fixture = { ...sample };
@@ -489,50 +499,57 @@ function checkNegative(contract) {
             generated += 1;
             if (spec.validate(fixture).length === 0)
                 problems.push(
-                    `${entity.kind}: 删掉必填字段 ${field} 后仍通过校验（requiredFields 与 validate 脱节）`,
+                    `${entity.kind}: remove required field ${field} still passes validation (requiredFields and validate disconnected)`,
                 );
         }
 
         const conditional = conditionalNames(spec);
         for (const field of Object.keys(sample)) {
             if (required.includes(field)) continue;
-            // 条件必填对（affiliateLink ↔ affiliateDisclosure）单删会跟着红：正面由 E2b（成对缺省）
-            // 与 E9（跨字段矛盾）验，这里跳过，否则 E8 会把 disclosure 误判成「事实上必填」。
+            // Conditional required pairs (affiliateLink ↔ affiliateDisclosure) will trigger errors if deleted individually: positive validation is handled by E2b (paired missing values)
+            // and E9 (cross-field contradictions); skipped here to prevent E8 from misidentifying disclosure as 'factually required'.
             if (conditional.has(field)) continue;
             const fixture = { ...sample };
             delete fixture[field];
             generated += 1;
             if (spec.validate(fixture).length !== 0)
-                problems.push(`${entity.kind}: 字段 ${field} 事实上必填，但 requiredFields 没登记`);
+                problems.push(
+                    `${entity.kind}: field ${field} actually required but not in requiredFields`,
+                );
         }
 
         if (typeof spec.negatives !== "function") {
-            problems.push(`${entity.kind}: ${entity.specExport} 缺 negatives()（值级坏样例）`);
+            problems.push(
+                `${entity.kind}: ${entity.specExport} : missing negatives() (value-level bad samples)`,
+            );
             continue;
         }
         for (const [name, fixture] of spec.negatives()) {
             generated += 1;
             if (spec.validate(fixture).length === 0)
-                problems.push(`${entity.kind}: 放过「${name}」`);
+                problems.push(`${entity.kind}: allow "${name}"`);
         }
     }
 
-    // meta 必填（14 §7 规则 4：归属到人）
+    // meta is required (Rule 4 of 14 §7 rules: attribution to person)
     const metaRequired = contract.META_REQUIRED_FIELDS ?? [];
     const validMeta = { updated: today, owner: "someone" };
     const metaProblems = contract.validateMeta(validMeta);
-    if (metaProblems.length > 0) problems.push(`validateMeta 误杀合法 meta —— ${metaProblems[0]}`);
+    if (metaProblems.length > 0)
+        problems.push(`validateMeta false positive valid meta — ${metaProblems[0]}`);
     if (!metaRequired.includes("owner"))
-        problems.push("META_REQUIRED_FIELDS 必须包含 owner（14 §7 规则 4）");
+        problems.push("META_REQUIRED_FIELDS must include owner (14 §7 rule 4)");
     for (const field of metaRequired) {
         const fixture = { ...validMeta };
         delete fixture[field];
         generated += 1;
         if (contract.validateMeta(fixture).length === 0)
-            problems.push(`meta 缺 ${field} 仍通过（META_REQUIRED_FIELDS 与 validateMeta 脱节）`);
+            problems.push(
+                `meta missing ${field} still passes (META_REQUIRED_FIELDS and validateMeta disconnected)`,
+            );
     }
 
-    // 旧数据必须判 stale，但状态仍是 ok（warning 不 fail）—— 四个实体逐个验
+    // Old data must be flagged as stale, but status remains ok (warning, not fail) — validate four entities one by one
     for (const entity of ENTITIES) {
         const spec = contract[entity.specExport];
         if (!spec || typeof spec.sample !== "function") continue;
@@ -544,31 +561,31 @@ function checkNegative(contract) {
                 now: today,
             },
         );
-        if (!stale.stale) problems.push(`${entity.kind}: 2020-01-01 的数据没有被判 stale`);
+        if (!stale.stale) problems.push(`${entity.kind}: 2020-01-01 data not flagged stale`);
         if (stale.status !== "ok")
             problems.push(
-                `${entity.kind}: stale 数据的状态应为 ok（warning 不 fail），实得 ${stale.status}`,
+                `${entity.kind}: stale data status should be ok (warning not fail), got ${stale.status}`,
             );
     }
 
     if (contract.ENTITY_FRESHNESS_DAYS !== FRESHNESS_DAYS) {
         problems.push(
-            `契约阈值 ${contract.ENTITY_FRESHNESS_DAYS} 与门禁阈值 ${FRESHNESS_DAYS} 不一致（两处必须同源）`,
+            `contract threshold ${contract.ENTITY_FRESHNESS_DAYS} and gate threshold ${FRESHNESS_DAYS} inconsistent (both must share source)`,
         );
     }
 
     return {
         id: "E8",
-        title: "负向自检（数据驱动）",
+        title: "negative self-check (data-driven)",
         ok: problems.length === 0,
-        detail: `${ENTITIES.length} 实体 · ${generated} 个自动生成坏样例被判出 · meta 必填 ${metaRequired.join("+")} · stale 不 fail`,
+        detail: `${ENTITIES.length} entity · ${generated} auto-generated bad samples caught · meta required ${metaRequired.join("+")} · stale not fail`,
         problems,
     };
 }
 
-/* ───────────────────────── E10 参照完整性 ───────────────────────── */
+/* ───────────────────────── E10 Referential Integrity ───────────────────────── */
 
-/** 引用检查：真实数据与自检样例共用一份口径（= 页面上点了会不会 404）。 */
+/** Reference check: real data and self-test samples share the same logic (= will it 404 if clicked on the page?) */
 function checkSkillRefs(groups, projectIds, articleSlugs) {
     const problems = [];
     const warnings = [];
@@ -576,12 +593,14 @@ function checkSkillRefs(groups, projectIds, articleSlugs) {
         for (const item of group.items ?? []) {
             const where = `skills[${group.id}].${item.name}`;
             for (const id of item.relatedProjects ?? [])
-                if (!projectIds.has(id)) problems.push(`${where}.relatedProjects 悬空：${id}`);
+                if (!projectIds.has(id)) problems.push(`${where}.relatedProjects dangling:${id}`);
             for (const slug of item.relatedArticles ?? []) {
                 if (articleSlugs === null)
-                    warnings.push(`${where}.relatedArticles 未校验（内容仓不可用）`);
+                    warnings.push(
+                        `${where}.relatedArticles not validated (content repo unavailable)`,
+                    );
                 else if (!articleSlugs.has(slug))
-                    warnings.push(`${where}.relatedArticles 指向不存在的文章：${slug}`);
+                    warnings.push(`${where}.relatedArticles points to missing article:${slug}`);
             }
         }
     }
@@ -592,7 +611,7 @@ function checkReferences(modules) {
     const problems = [];
     const projects = modules.get("projects")?.projects ?? [];
     const projectIds = new Set(projects.map((project) => project.id));
-    const dir = path.join(repoRoot, "src/content/article"); // gitignore 的私有内容
+    const dir = path.join(repoRoot, "src/content/article"); // Private content in.gitignore
     const files = existsSync(dir) ? readdirSync(dir).filter((file) => /\.mdx?$/.test(file)) : [];
     const articleSlugs =
         files.length > 0 ? new Set(files.map((file) => file.replace(/\.mdx?$/, ""))) : null;
@@ -600,7 +619,7 @@ function checkReferences(modules) {
     problems.push(...real.problems);
     warnings.push(...real.warnings);
 
-    // 自检：悬空必须判出、合法不许误判、坏文章 slug 必须 WARN —— 否则这层门禁是摆设。
+    // Self-test: dangling references must be detected, valid ones must not be misidentified, and bad article slugs must WARN — otherwise, this gate is useless.
     const probe = (extra) =>
         checkSkillRefs(
             [{ id: "probe", items: [{ name: "probe", level: "solid", ...extra }] }],
@@ -608,23 +627,25 @@ function checkReferences(modules) {
             articleSlugs,
         );
     if (probe({ relatedProjects: ["no-such-project"] }).problems.length === 0)
-        problems.push("自检失败：悬空的 relatedProjects 没被判出");
+        problems.push("self-check failed: dangling relatedProjects not caught");
     if (projectIds.size > 0 && probe({ relatedProjects: [projects[0].id] }).problems.length > 0)
-        problems.push(`自检失败：合法 relatedProjects 被误判（${projects[0].id}）`);
+        problems.push(
+            `self-check failed: valid relatedProjects false positive (${projects[0].id})`,
+        );
     if (
         articleSlugs !== null &&
         probe({ relatedArticles: ["no-such-article"] }).warnings.length === 0
     )
-        problems.push("自检失败：不存在的 relatedArticles 没被 WARN");
+        problems.push("Self-check failed: non-existent relatedArticles not WARNed");
 
     const source =
         articleSlugs === null
-            ? "内容仓不可用 → relatedArticles 降级 WARN"
-            : `${articleSlugs.size} 篇文章可校验`;
+            ? "Content repo unavailable → relatedArticles downgraded to WARN"
+            : `${articleSlugs.size} articles verifiable`;
     return check(
         "E10",
-        "参照完整性（relatedProjects ⊂ projects.id）",
-        `${projectIds.size} 个 project.id · ${source}`,
+        "Referential integrity (relatedProjects ⊂ projects.id)",
+        `${projectIds.size} project.id entries · ${source}`,
         problems,
     );
 }
@@ -634,7 +655,7 @@ function checkReferences(modules) {
 function checkDropped(contract, entityResults) {
     const problems = entityResults
         .filter((result) => result.dropped !== 0)
-        .map((result) => `${result.kind}: dropped=${result.dropped}（真实数据逐条必须 0）`);
+        .map((result) => `${result.kind}: dropped=${result.dropped}(real data must be 0 per item)`);
 
     const spec = contract.deviceSpec;
     const probe = contract.normalizeCollection(
@@ -644,23 +665,30 @@ function checkDropped(contract, entityResults) {
         { now: today },
     );
     if (probe.dropped !== 1)
-        problems.push(`自检失败：混入 1 条坏条目后 dropped=${probe.dropped}（期望 1）`);
+        problems.push(
+            `Self-check failed: after injecting 1 bad entry dropped=${probe.dropped}(expected 1)`,
+        );
 
     const detail = entityResults.map((result) => `${result.kind} ${result.dropped}`).join(" · ");
-    return check("E11", "真实数据 dropped = 0（硬断言）", `${detail} · 自检计数器可动`, problems);
+    return check(
+        "E11",
+        "Real data dropped = 0 (hard assertion)",
+        `${detail} · Self-check counters mutable`,
+        problems,
+    );
 }
 
-/* ───────────────────────── 主流程 ───────────────────────── */
+/* ───────────────────────── Main Flow ───────────────────────── */
 
 async function main() {
-    console.log("zcblog-v2 · 展示层实体门禁（M2-7a；M8-1b 加 E2b/E2c/E9–E11）");
+    console.log("zcblog-v2 · Presentation-layer entity gate (M2-7a; M8-1b plus E2b/E2c/E9–E11)");
     console.log(`  repo   ${repoRoot}`);
-    console.log(`  基准日 ${today}（VERIFY_ENTITIES_TODAY 可覆盖）`);
+    console.log(`  Baseline date ${today}(VERIFY_ENTITIES_TODAY overridable)`);
     console.log("");
 
     const loaded = await loadContract();
     if (!loaded.ok) {
-        console.log(`  FAIL  E0    契约加载  —  ${loaded.error}`);
+        console.log(`  FAIL E0 Contract load —  ${loaded.error}`);
         rmSync(TMP_DIR, { recursive: true, force: true });
         return 1;
     }
@@ -669,9 +697,9 @@ async function main() {
         const result = checkEntity(entity, contract, loaded.modules.get(entity.kind));
         return { ...result, ok: result.problems.length === 0 };
     });
-    console.log(`  契约版本 v${contract.ENTITY_CONTRACT_VERSION} · ${TYPES_REL}`);
+    console.log(`  Contract version v${contract.ENTITY_CONTRACT_VERSION} · ${TYPES_REL}`);
     console.log(
-        `  真实数据 dropped  ${entityResults.map((r) => `${r.kind} ${r.dropped}`).join(" · ")}`,
+        `  Real data dropped  ${entityResults.map((r) => `${r.kind} ${r.dropped}`).join(" · ")}`,
     );
     console.log("");
 
@@ -698,9 +726,11 @@ async function main() {
     const failed = results.length - passed;
     console.log("");
     console.log(
-        `  结果：${passed}/${results.length} PASS · ${failed} FAIL · ${warnings.length} WARN`,
+        `  result:${passed}/${results.length} PASS · ${failed} FAIL · ${warnings.length} WARN`,
     );
-    console.log("  warning 不阻断构建（14 §7 规则 3）；FAIL 才是数据要修。");
+    console.log(
+        "  warning does not block build (14 §7 rules 3); only FAIL means data must be fixed.",
+    );
 
     const summary = {
         today,

@@ -3,22 +3,22 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-3a 相册索引栅格（相册第一刀）
+ * M8-3a Album index grid (initial album cut).
  * ------------------------------------------------------------------
- * 契约（`docs/governance/28-m8-card-split.md` §5.3 M8-3a）：
- *  1. 列数：< 768 → 1 列 · 768 → 2 列 · ≥ 1280 → 3 列（**不是 auto-fill**，
- *     列数由断点决定，断出来的数字才有契约意义）。
- *  2. 375 / 768 / 1280 × light / dark：0 横向溢出（整页 scrollWidth 与越界元素两路）。
- *  3. 筛选后卡片数正确：点每个地点按钮，可见卡片数 = 全量卡片里 data-tags 含该地点的数量；
- *     点「全部」（重置）全部回来 —— 筛选不因栅格改动回退。
- *  4. 卡片几何锁定：封面 4:3、同一面墙所有卡片等高、标题 2 行 / 元信息 1 行截断后
- *     卡片高度不变（用长标题 + 长地名压一遍，证明截断是真的在工作，不是碰巧数据短）。
- *  5. 空态：空数据构建（`PUBLIC_ALBUMS_STATE=empty`）下 `[data-albums-empty]` 可见、
- *     0 张卡片、页头保留。空态是构建期状态，所以用 `ALBUMS_BUILD=empty` 单独跑一遍
- *     指向空态产物的 runner（不在测试里再 build，省 4 分钟）。
- *  6. 证据截图 → `docs/_reviews/albums-grid/screens/`。
+ * Contract (`docs/governance/28-m8-card-split.md` §5.3 M8-3a):
+ *  1. Columns: < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols (**not auto-fill**;
+ *  column count is determined by breakpoints, making the resulting number contractually significant).
+ *  2. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (verified via page scrollWidth and overflowing elements).
+ *  3. Correct card count after filtering: clicking each location button must show cards where data-tags include that location;
+ *  clicking "All" (reset) must restore all cards — filtering must not regress due to grid changes.
+ *  card height unchanged (test with long title + long place name to prove truncation actually works, not just short data).
+ *  Card height unchanged (stress-test with a long title + long place name to prove truncation is working, not that the data just happens to be short).
+ *  5. Empty state: with an empty-data build (`PUBLIC_ALBUMS_STATE=empty`), `[data-albums-empty]` is visible,
+ *  6. Evidence screenshots → `ALBUMS_BUILD=empty`.
+ * Images all routed to 1×1 PNG: image host is external domain, this card proves layout not whether image host is up today.
+ *  6. Evidence screenshot → `docs/_reviews/albums-grid/screens/`.
  *
- * 图片一律 route 成 1×1 PNG：图床是外网域名，本卡证明的是版式而不是图床今天是否在线。
+ * All images route to 1×1 PNG: the image host is an external domain; this card proves the layout, not whether the image host is online today.
  */
 
 const ROOT = process.cwd();
@@ -67,12 +67,12 @@ async function openAlbums(page: Page, theme: Theme, width: number): Promise<void
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题过渡最长 --duration-slow：没落定就量，量到的是插值中间态
+    // Theme transition max --duration-slow: measuring before it settles captures a mid-interpolation state.
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/** 页面级横向溢出：整页 scrollWidth + 越界元素（祖先已有裁剪的不算）。 */
+/** Page-level horizontal overflow: total page scrollWidth + overflowing elements (excluding those already clipped by ancestors). */
 async function overflowReport(page: Page) {
     return page.evaluate(() => {
         const doc = document.documentElement;
@@ -104,7 +104,7 @@ async function overflowReport(page: Page) {
     });
 }
 
-/** 栅格 + 卡片几何：列数、封面比例、卡片等高、筛选条是否越界。 */
+/** Grid + card geometry: column count, cover ratio, equal-height cards, whether filter bar overflows. */
 async function gridReport(page: Page) {
     return page.evaluate(
         ({ wallSel, cardSel, filterSel }) => {
@@ -144,44 +144,55 @@ async function gridReport(page: Page) {
     );
 }
 
-/* ───────────────────────── 1. 列数 + 几何 + 溢出（双主题 × 三视口） ───────────────────────── */
+/* ───────────────────────── 1. Column count + geometry + overflow (dual-theme × three viewports) ───────────────────────── */
 
 for (const theme of THEMES) {
-    test(`栅格契约 ${theme}：375 → 1、768 → 2、1280 → 3 列，0 横向溢出`, async ({ page }) => {
+    test(`Grid contract ${theme}: 375 → 1, 768 → 2, 1280 → 3 columns, 0 horizontal overflow`, async ({
+        page,
+    }) => {
         for (const width of VIEWPORTS) {
             await openAlbums(page, theme, width);
             const grid = await gridReport(page);
             const over = await overflowReport(page);
 
-            expect(grid.display, `${width}px (${theme}): 相册墙必须是 grid`).toBe("grid");
-            expect(grid.tracks, `${width}px (${theme}): 列数（${grid.columns}）`).toBe(
+            expect(grid.display, `${width}px (${theme}): Album wall must be grid`).toBe("grid");
+            expect(grid.tracks, `${width}px (${theme}): Column count (${grid.columns})`).toBe(
                 COLUMNS[width],
             );
-            expect(grid.cards, `${width}px (${theme}): 卡片数不该为 0`).toBeGreaterThan(0);
+            expect(grid.cards, `${width}px (${theme}): Card count must not be 0`).toBeGreaterThan(
+                0,
+            );
 
-            // 封面 4:3 比例锁：任何列数都不改比例
-            expect(grid.ratioMin, `${width}px (${theme}): 封面比例过小`).toBeGreaterThan(1.28);
-            expect(grid.ratioMax, `${width}px (${theme}): 封面比例过大`).toBeLessThan(1.38);
+            // Cover 4:3 ratio lock: ratio unchanged at any column count
+            expect(
+                grid.ratioMin,
+                `${width}px (${theme}): Cover aspect ratio too small`,
+            ).toBeGreaterThan(1.28);
+            expect(
+                grid.ratioMax,
+                `${width}px (${theme}): Cover aspect ratio too large`,
+            ).toBeLessThan(1.38);
 
-            // 卡片高度锁定：同一面墙所有卡片等高（行高 1fr + 卡片撑满）
+            // Card height lock: all cards on same wall equal height (row height 1fr + cards fill)
             expect(
                 grid.heightMax - grid.heightMin,
-                `${width}px (${theme}): 卡片不等高 ${grid.heightMin}–${grid.heightMax}`,
+                `${width}px (${theme}): Cards not equal height ${grid.heightMin}–${grid.heightMax}`,
             ).toBeLessThanOrEqual(1);
 
-            // 筛选条整条在视口内（左右都不越界）
-            expect(grid.filterRect, `${width}px (${theme}): 筛选条缺失`).not.toBeNull();
+            // Filter bar fully within viewport (no horizontal overflow)
+            expect(grid.filterRect, `${width}px (${theme}): Filter bar missing`).not.toBeNull();
             const box = grid.filterRect!;
-            expect(box.x, `${width}px (${theme}): 筛选条左边越界 ${box.x}`).toBeGreaterThanOrEqual(
-                -1,
-            );
+            expect(
+                box.x,
+                `${width}px (${theme}): Filter bar overflow left ${box.x}`,
+            ).toBeGreaterThanOrEqual(-1);
             expect(
                 box.x + box.width,
-                `${width}px (${theme}): 筛选条右边越界 ${Math.round(box.x + box.width)} > ${grid.clientWidth}`,
+                `${width}px (${theme}): Filter bar overflow right ${Math.round(box.x + box.width)} > ${grid.clientWidth}`,
             ).toBeLessThanOrEqual(grid.clientWidth + 1);
 
-            // 0 横向溢出：整页 + 逐元素两路
-            expect(over.offenders, `${width}px (${theme}): 越界元素`).toEqual([]);
+            // 0 horizontal overflow: whole page + per-element both ways
+            expect(over.offenders, `${width}px (${theme}): out-of-bounds element`).toEqual([]);
             expect(
                 over.scrollWidth,
                 `${width}px (${theme}): scrollWidth ${over.scrollWidth} > clientWidth ${over.clientWidth}`,
@@ -196,19 +207,19 @@ for (const theme of THEMES) {
     });
 }
 
-/* ───────────────────────── 2. 筛选（三个视口都要数对） ───────────────────────── */
+/* ───────────────────────── 2. Filter (counts must match across three viewports) ───────────────────────── */
 
 for (const width of VIEWPORTS) {
-    test(`筛选 @${width}：每个地点按钮的可见卡片数 = data-tags 命中数，「全部」= 重置`, async ({
+    test(`Filter @${width}: visible card count per location button = data-tags hit count, 'All' = reset`, async ({
         page,
     }) => {
         await openAlbums(page, "light", width);
 
         const cards = page.locator(CARD);
         const total = await cards.count();
-        expect(total, "示例数据应有相册").toBeGreaterThan(1);
+        expect(total, "Sample data should have albums").toBeGreaterThan(1);
 
-        // 期望值从 DOM 自己算：不写死数字，数据变了断言也不假红
+        // Expected values computed from DOM: no hard-coded numbers, assertions don't false-pass when data changes
         const expected = await cards.evaluateAll((nodes) =>
             Object.fromEntries(
                 [...document.querySelectorAll(".filter-tag")]
@@ -223,7 +234,7 @@ for (const width of VIEWPORTS) {
             ),
         );
         const tags = Object.keys(expected);
-        expect(tags.length, "筛选按钮不该只有「全部」").toBeGreaterThan(0);
+        expect(tags.length, 'Filter buttons must not be only "All"').toBeGreaterThan(0);
 
         const visibleCount = () =>
             cards.evaluateAll(
@@ -236,36 +247,44 @@ for (const width of VIEWPORTS) {
                 "aria-pressed",
                 "true",
             );
-            expect(await visibleCount(), `${tag}: 筛选后卡片数`).toBe(expected[tag]);
+            expect(await visibleCount(), `${tag}: Card count after filter`).toBe(expected[tag]);
 
-            // 筛完之后栅格列数不变、仍然 0 溢出（列数由 CSS 决定，不是 JS 算的）
+            // After filtering, grid column count unchanged, still 0 overflow (column count determined by CSS, not JS)
             const grid = await gridReport(page);
-            expect(grid.tracks, `${tag} @${width}: 栅格列数不该被筛选改掉`).toBe(COLUMNS[width]);
+            expect(
+                grid.tracks,
+                `${tag} @${width}: Grid column count must not be changed by filter`,
+            ).toBe(COLUMNS[width]);
             const over = await overflowReport(page);
-            expect(over.offenders, `${tag} @${width}: 筛选后出现越界元素`).toEqual([]);
+            expect(
+                over.offenders,
+                `${tag} @${width}: Out-of-bounds elements appear after filter`,
+            ).toEqual([]);
             expect(over.scrollWidth).toBeLessThanOrEqual(over.clientWidth + 1);
 
             console.log(`[filter] @${width} ${tag}: ${expected[tag]}/${total} 张卡片`);
         }
 
-        // 「全部」= 重置按钮：不新增控件，点回全部就是重置
+        // 'All' = reset button: no new control, clicking 'All' again resets
         await page.locator(`${TAG}[data-tag="all"]`).click();
         await expect(page.locator(`${TAG}[data-tag="all"]`)).toHaveAttribute(
             "aria-pressed",
             "true",
         );
-        expect(await visibleCount(), "点回「全部」必须全部回来（重置）").toBe(total);
+        expect(await visibleCount(), 'Clicking "All" must restore all (reset)').toBe(total);
     });
 }
 
-/* ───────────────────────── 3. 截断稳定性（长标题 + 长地名） ───────────────────────── */
+/* ───────────────────────── 3. Truncation stability (long titles + long place names) ───────────────────────── */
 
-test("长标题 / 长地名：2 行 + 1 行截断，卡片高度不变且不撑破栅格", async ({ page }) => {
+test("Long title / long place name: 2 lines + 1 line truncation, card height unchanged and does not break the grid.", async ({
+    page,
+}) => {
     for (const width of VIEWPORTS) {
         await openAlbums(page, "light", width);
         const before = await gridReport(page);
 
-        // 把第一张卡改成极端内容：长相册名 + 长地名 + 长描述（数据里没有，所以现场改 DOM）
+        // Change the first card to extreme content: long album name + long place name + long description (not in data, so modify DOM on site).
         await page
             .locator(CARD)
             .first()
@@ -287,7 +306,7 @@ test("长标题 / 长地名：2 行 + 1 行截断，卡片高度不变且不撑�
 
         const after = await gridReport(page);
 
-        // 标题 2 行截断：盒内不出现横向滚动，且高度不超过 2 行
+        // Title 2-line truncation: no horizontal scrolling inside the box, and height does not exceed 2 lines.
         const name = await page
             .locator(CARD)
             .first()
@@ -301,14 +320,14 @@ test("长标题 / 长地名：2 行 + 1 行截断，卡片高度不变且不撑�
                     line,
                 };
             });
-        expect(name.scrollW, `${width}px: 长标题溢出卡片宽度`).toBeLessThanOrEqual(
+        expect(name.scrollW, `${width}px: Long title overflows card width`).toBeLessThanOrEqual(
             name.clientW + 1,
         );
-        expect(name.h, `${width}px: 长标题超过 2 行（${name.h}px）`).toBeLessThanOrEqual(
+        expect(name.h, `${width}px: Long title exceeds 2 lines (${name.h}px)`).toBeLessThanOrEqual(
             name.line * 2 + 1,
         );
 
-        // 元信息锁一行：地点被省略，不换行、不越界
+        // Meta information locked in one line: location is omitted, no line break, no overflow.
         const meta = await page
             .locator(CARD)
             .first()
@@ -318,16 +337,16 @@ test("长标题 / 长地名：2 行 + 1 行截断，卡片高度不变且不撑�
                 scrollW: el.scrollWidth,
                 clientW: el.clientWidth,
             }));
-        expect(meta.h, `${width}px: 元信息换行了`).toBeLessThanOrEqual(24);
-        expect(meta.scrollW, `${width}px: 元信息溢出`).toBeLessThanOrEqual(meta.clientW + 1);
+        expect(meta.h, `${width}px: Meta wraps`).toBeLessThanOrEqual(24);
+        expect(meta.scrollW, `${width}px: Meta overflows`).toBeLessThanOrEqual(meta.clientW + 1);
 
-        // 卡片高度仍然锁定（等高），且墙面没有因长文本变宽/溢出
+        // Card height remains locked (equal height), and the wall does not widen/overflow due to long text.
         expect(
             after.heightMax - after.heightMin,
-            `${width}px: 长文本后卡片不等高 ${after.heightMin}–${after.heightMax}`,
+            `${width}px: Cards unequal height after long text ${after.heightMin}–${after.heightMax}`,
         ).toBeLessThanOrEqual(1);
         const over = await overflowReport(page);
-        expect(over.offenders, `${width}px: 长文本撑出横向溢出`).toEqual([]);
+        expect(over.offenders, `${width}px: Long text causes horizontal overflow`).toEqual([]);
         expect(over.scrollWidth).toBeLessThanOrEqual(over.clientWidth + 1);
 
         console.log(
@@ -337,9 +356,11 @@ test("长标题 / 长地名：2 行 + 1 行截断，卡片高度不变且不撑�
     }
 });
 
-/* ───────────────────────── 4. 空态（只在空态产物上跑） ───────────────────────── */
+/* ───────────────────────── 4. Empty state (run only on empty-state artifact) ───────────────────────── */
 
-test(`空态：0 张卡片、空态文案可见、页头保留（ALBUMS_BUILD=${VARIANT}）`, async ({ page }) => {
+test(`Empty state: 0 cards, empty-state copy visible, header retained (ALBUMS_BUILD=${VARIANT})`, async ({
+    page,
+}) => {
     test.skip(VARIANT !== "empty", "本用例只在空数据构建上运行（ALBUMS_BUILD=empty）");
 
     await openAlbums(page, "light", 1280);
@@ -350,12 +371,12 @@ test(`空态：0 张卡片、空态文案可见、页头保留（ALBUMS_BUILD=${
     await expect(page.locator("[data-albums-empty]")).toBeVisible();
     await expect(page.locator(CARD)).toHaveCount(0);
     await expect(page.locator(WALL)).toHaveCount(0);
-    // 空态是页面状态，不是异常：页头 / h1 必须还在
+    // Empty state is a page state, not an error: header / h1 must remain
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator(FILTER)).toHaveCount(0);
 
     const over = await overflowReport(page);
-    expect(over.offenders, "空态：越界元素").toEqual([]);
+    expect(over.offenders, "Empty state: out-of-bounds elements").toEqual([]);
     expect(over.scrollWidth).toBeLessThanOrEqual(over.clientWidth + 1);
 
     mkdirSync(SCREENS, { recursive: true });
@@ -367,7 +388,7 @@ test(`空态：0 张卡片、空态文案可见、页头保留（ALBUMS_BUILD=${
     console.log("[empty] 0 张卡片 · 空态可见 · h1 保留 · 0 溢出");
 });
 
-test("满态守卫：非空构建里空态不出现", async ({ page }) => {
+test("Non-empty guard: empty state does not appear in non-empty builds", async ({ page }) => {
     test.skip(VARIANT !== "full", "只在常规构建上运行");
     await openAlbums(page, "light", 1280);
     await expect(page.locator("[data-albums-status]")).toHaveAttribute("data-albums-status", "ok");
@@ -375,9 +396,9 @@ test("满态守卫：非空构建里空态不出现", async ({ page }) => {
     await expect(page.locator(CARD).first()).toBeVisible();
 });
 
-/* ───────────────────────── 5. 证据截图 ───────────────────────── */
+/* ───────────────────────── 5. Evidence screenshots ───────────────────────── */
 
-test("证据截图：375 / 768 / 1280 × light / dark → docs/_reviews/albums-grid/screens/", async ({
+test("Evidence screenshots: 375 / 768 / 1280 × light / dark → docs/_reviews/albums-grid/screens/", async ({
     page,
 }) => {
     test.skip(VARIANT !== "full", "截图只在常规构建上跑（空态另有 1 张）");

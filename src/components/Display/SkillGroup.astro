@@ -1,15 +1,15 @@
 ---
 /**
- * SkillGroup — 展示层（M2-7a）一组技能
+ * SkillGroup — display layer (M2-7a) a group of skills
  *
- * 契约：只吃 `SkillGroup`（src/types/entities.ts）+ locale。
- * 结构：组标题 / 一句说明 / 条目数 → 技能行（图标 · 名称 · 分档 · 刻度 · 备注）。
+ * Contract: only consumes `SkillGroup` (src/types/entities.ts) + locale.
+ * Structure: group title / one-line description / item count → skill rows (icon · name · tier · scale · note).
  *
- * v2 接线（C27）：`icon` 渲染在名称前（装饰，名称才是语义）；`highlight` 置顶并加
- * 「主线」标记。标记文案由页面传入，组件不内置第二份词典。
+ * v2 wiring (C27): `icon` rendered before name (decorative, name is semantic); `highlight` pinned and marked
+ * "Mainline" label. Label copy passed by page, component does not embed a second dictionary.
  *
- * a11y：分档既给文字（探索中 / 常用 / 熟练 / 深耕）也给 4 段刻度；刻度是纯装饰
- * （aria-hidden），文字标签才是语义 —— 只靠颜色/长度表达等级会被读屏吞掉。
+ * a11y: tier provides both text (Exploring / Regular / Proficient / Deep) and 4-segment scale; scale is purely decorative
+ * (aria-hidden), text label is semantic — relying only on color/length to express level gets swallowed by screen readers.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import {
@@ -23,9 +23,9 @@ import {
 interface Props {
     group: SkillGroupData;
     locale: EntityLocale;
-    /** 组序号（从 1 起），用于视觉编号。 */
+    /** Group index (starting from 1), used for visual numbering. */
     index: number;
-    /** 「主线」标记文案（页面给，组件不查词典）。 */
+    /** "Mainline" label copy (provided by page, component does not query dictionary). */
     highlightLabel: string;
 }
 
@@ -34,7 +34,7 @@ const { group, locale, index, highlightLabel } = Astro.props;
 const title = pick(group.title, locale);
 const summary = pick(group.summary, locale);
 const countUnit = locale === "en" ? "skills" : "项";
-// 主线技能置顶；sort 是稳定的，同一档内保持数据原顺序。
+// Mainline skills pinned to top; sort is stable, preserves original data order within same tier.
 const skills = [...group.items].sort(
     (a, b) => Number(Boolean(b.highlight)) - Number(Boolean(a.highlight)),
 );

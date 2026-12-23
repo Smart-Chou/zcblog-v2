@@ -1,69 +1,69 @@
-# M4 出口验收（Dogeared 2.1.0 / 2.1.1）
+# M4 exit acceptance (Dogeared 2.1.0 / 2.1.1)
 
-- 日期：2026-11-06
-- 结论：**PASS（功能与发布链）**；`2.1.1` README-only patch 已关闭 registry 文档债
-- 范围：`@marxchou/dogeared-tokens` + `@marxchou/dogeared-og-image` `2.1.0` 首发、`2.1.1` 文档补丁
-- 不发布：`@marxchou/dogeared-ui`（保持 `private:true`，D-0120）
-- 生产站：**不切换**（D-0125；`Smart-Chou/zcblog` `origin/main` = `1d6843b`）
+- Date: 2026-11-06
+- Conclusion: **PASS (functionality & release chain)**; `2.1.1` README-only patch closed registry doc debt
+- Scope: `@marxchou/dogeared-tokens` + `@marxchou/dogeared-og-image` `2.1.0` first release, `2.1.1` doc patch
+- Not releasing: `@marxchou/dogeared-ui` (keep `private:true`, D-0120)
+- Production site: **no switch** (D-0125; `Smart-Chou/zcblog` `origin/main` = `1d6843b`)
 
-## 1. 发布事实
+## 1. Release facts
 
-| 项 | 结果 |
+| Item | Results |
 | --- | --- |
-| 首发 release run | `42175493474`，`success`；提交 `5ccc00b` |
-| 2.1.1 release run | `42189584179`，`success`；提交 `5191ccf`；tag `pkg-v2.1.1` |
-| 发布方式 | `workflow_dispatch`：`dry_run=false` / `confirm_publish=PUBLISH` / `provenance=false` |
-| tokens | `2.1.1`（当前 latest），npm access = `public` |
-| og-image | `2.1.1`（当前 latest），npm access = `public` |
-| ui | registry 查询 404，未发布 |
-| GitHub secret | `npm-publish` environment 内有 `NPM_TOKEN`（值不记录） |
+| First release run | `42175493474`, `success`; commit `5ccc00b` |
+| 2.1.1 release run | `42189584179`, `success`; commit `5191ccf`; tag `pkg-v2.1.1` |
+| Release method | `workflow_dispatch`：`dry_run=false` / `confirm_publish=PUBLISH` / `provenance=false` |
+| tokens | `2.1.1` (current latest), npm access = `public` |
+| og-image | `2.1.1` (current latest), npm access = `public` |
+| ui | registry query 404, not published |
+| GitHub secret | `npm-publish` environment has `NPM_TOKEN` (value not recorded) |
 
-## 2. 门禁证据
+## 2. Gate evidence
 
 - `pnpm gates:all` → `RESULT PASS classified=1108 unclassified=0`
-- `verify-guards.mjs` → `15/15 PASS`（G4a/G4b 用临时 workspace；G4e 用 9.9.9 防“已发布版本”导致空 plan）
+- `verify-guards.mjs` → `15/15 PASS` (G4a/G4b uses temp workspace; G4e uses 9.9.9 to prevent 'already published version' causing empty plan)
 - `verify-workflow.mjs` → `25/25 PASS`
-- `verify-changeset-loop.mjs` → `8/8 PASS`（L8：真仓库三包与 root 同为 `2.1.1`；ui 仍 private）
-- `preflight.mjs --mode=publish` → `PASS 33 / FAIL 0 / WARN 0 / INFO 2`；publish-plan 只含
+- `verify-changeset-loop.mjs` → `8/8 PASS` (L8: real repo three packages same as root `2.1.1`; ui still private)
+- `preflight.mjs --mode=publish` → `PASS 33 / FAIL 0 / WARN 0 / INFO 2`; publish-plan only contains
   tokens + og-image（2.1.1）
-- `packages/og-image` 测试 → `10/10 pass`
-- 最新文档提交 `b7c3a35`：CI / Perf / A11y PR smoke 均 `success`（A11y 首次 apt 卡住，取消重跑成功）
+- `packages/og-image` test → `10/10 pass`
+- Latest doc commit `b7c3a35`: CI / Perf / A11y PR smoke all `success` (A11y first apt stuck, cancelled rerun succeeded)
 
-## 3. registry 消费验证
+## 3. Registry consumption verification
 
-- 空目录安装（npm **10.9.8** 与 **11.15.0** 都验证）：
-  `npm i @marxchou/dogeared-tokens@2.1.1 @marxchou/dogeared-og-image@2.1.1` → 成功
-- `npm view …@2.1.1 readme` 已显示 `published` 与 `@marxchou` 安装说明（2.1.0 的旧占位已消失）
-- `tokens.css` = **11,384 B**；`createOgImageRoute` 可 import
-- 2.1.0 `npm pack` 产物：tokens **20,954 B / 8 files**；og-image **12,456 B / 13 files**
-- 两个 tarball 均含 `LICENSE`、`NOTICE`、`README.md`；无本机绝对路径、无私钥/token 字面量
-- consumer `npm audit` 仍有 **3 moderate**（satori → fflate），属 D-0121 A+ 的已知口径；
-  `packages/og-image/README.md` 已提供 npm / pnpm / Yarn 作用域 override 配方
+- Empty directory installation (verified with npm **10.9.8** and **11.15.0**):
+  `npm i @marxchou/dogeared-tokens@2.1.1 @marxchou/dogeared-og-image@2.1.1` → Success
+- `npm view …@2.1.1 readme` displays `published` and `@marxchou` installation instructions (old 2.1.0 placeholders removed)
+- `tokens.css` = **11,384 B**; `createOgImageRoute` is importable
+- 2.1.0 `npm pack` artifacts: tokens **20,954 B / 8 files**; og-image **12,456 B / 13 files**
+- Both tarballs contain `LICENSE`, `NOTICE`, and `README.md`; no local absolute paths, no private key/token literals
+- consumer `npm audit` still has **3 moderate** (satori → fflate), consistent with D-0121 A+ known scope;
+  `packages/og-image/README.md` provides npm / pnpm / Yarn scope override recipe
 
-## 4. 残余风险与后续
+## 4. Residual risks and follow-ups
 
-1. **README 文档债已关闭**：`2.1.1`（run `42189584179`，commit `5191ccf`）已把 tokens /
-   og-image 的 README 回填到 registry；`npm view …@2.1.1 readme` 显示 “published” 与
-   `@marxchou` 安装说明。本报告主体仍记录 2.1.0 首发事实。
-2. **24h 复查**：发布日已即时验证安装；24 小时后需再查一次 registry 可安装性与 404/权限。
-3. **`0.0.0-stage` 占位**：npm staged publishing 产生的占位版本仍可查询；`npm stage list` 为空，
-   `latest=2.1.1`，不影响安装。清理需要 `npm unpublish` + OTP/单独审批，本次未执行。
-4. **provenance 缺失（历史）**：`2.1.0` / `2.1.1` 发布时 repository 为 private，显式关闭；
-   2026-11-06 仓库已转 public，下一次发布可切回 `provenance=true`。
-5. **token 生命周期**：`NPM_TOKEN` 为 granular token，`2027-02-04` 到期；npm 的 bypass-2FA
-   直发限制在 `2027-01` 生效，需在此之前迁移 trusted publishing / staged publishing。
-6. **environment 保护规则已补（2026-11-06）**：转 public 后已配置 required reviewer
-   `Smart-Chou`（`prevent_self_review=false`；`can_admins_bypass=false`）；真发布仍要 `confirm_publish=PUBLISH` 并等待环境批准。
-7. **生产站不切换**：D-0125；本报告不包含生产合并、DNS 或 CF 缓存操作。
+1. **README documentation debt closed**: `2.1.1` (run `42189584179`, commit `5191ccf`) backfilled tokens /
+   og-image README to registry; `npm view …@2.1.1 readme` shows "published" and
+   `@marxchou` installation instructions. This report primarily records 2.1.0 initial release facts.
+2. **24h review**: Installation verified immediately on release day; re-check registry installability and 404/permissions after 24 hours.
+3. **`0.0.0-stage` placeholder**: Placeholder version generated by npm staged publishing is still queryable; `npm stage list` is empty,
+   `latest=2.1.1`, does not affect installation. Cleanup requires `npm unpublish` + OTP/separate approval; not executed this time.
+4. **Missing provenance (historical)**: `2.1.0` / `2.1.1` repository was private during release and explicitly disabled;
+   Repository turned public on 2026-11-06; next release can enable `provenance=true`.
+5. **Token lifecycle**: `NPM_TOKEN` is a granular token, `2027-02-04` expired; npm's bypass-2FA
+   direct release restriction is active for `2027-01`; migrate to trusted publishing / staged publishing before then.
+6. **Environment protection rules added (2026-11-06)**: Required reviewer configured after turning public
+   `Smart-Chou` (`prevent_self_review=false`; `can_admins_bypass=false`); production release still requires `confirm_publish=PUBLISH` and environment approval.
+7. **Production site unchanged**: D-0125; this report excludes production merge, DNS, or CF cache operations.
 
 ## 5. Exit checklist
 
-- [x] 发布 workflow 真跑通过（非 dry-run）
-- [x] 首发两包在 registry 可安装（npm 10 / 11）
-- [x] 第三方干净安装 + 公开导出验证
-- [x] tarball 含 LICENSE / NOTICE / README，文件白名单通过
-- [x] 源码 README 已回填实际 scope 与发布状态
-- [x] registry 页面 README 回填（`2.1.1` patch release）
-- [x] ui 未发布且保持 private
-- [x] 生产站未变（`1d6843b`）
-- [ ] 发布后 24h registry 复查（发布后运维项，不阻塞本次发布日 PASS）
+- [x] Release workflow passed (not dry-run)
+- [x] Initial two packages installable from registry (npm 10 / 11)
+- [x] Third-party clean install + public export verification
+- [x] tarball contains LICENSE / NOTICE / README, file whitelist passed
+- [x] source README backfilled with actual scope and release status
+- [x] registry page README backfilled (`2.1.1` patch release)
+- [x] ui unpublished and kept private
+- [x] production site unchanged (`1d6843b`)
+- [] 24h post-release registry recheck (post-release ops item, does not block this release day PASS)

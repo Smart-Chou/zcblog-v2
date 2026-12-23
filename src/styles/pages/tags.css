@@ -1,16 +1,16 @@
 /* ============================================================
-   P-03 · 标签（M2-4 / M6-4）
+   P-03 · Tag (M2-4 / M6-4)
    ------------------------------------------------------------
-   三个页面共用本文件（同一套「badge + serif 标题 + lede」页头语言，
-   列表页视觉只有一个出处）：
-   - `.tags-hub`      标签索引（M6-4：把归档右栏的标签云按整页重排 ——
-                      272+ 标签纯 CSS 分列，无 JS 图谱 / d3）
-   - `.tag-detail`    单个标签的文章列表（复用 TagsPostCard）
-   - `.tag-detail__hero` 单标签页头变体
-   系列（P-05）的 `.series-*` 已于 M8-6-5 抽到 `series.css` —— 原先寄居此处，
-   改系列会连带标签页，拆开后两侧互不影响。
-   约束：只消费 tokens.css 语义 token；0 hex / rgb() / hsl()；
-   尺寸走 --space-* / --text-*；px 仅 1px / 2px 与断点。
+   Three pages share this file (same "badge + serif title + lede" header language,
+   list page visuals have single source):
+   - `.tags-hub` Tag index (M6-4: reflow archive sidebar tag cloud into full page —
+                      272+ tags pure CSS columns, no JS graph / d3)
+   - `.tag-detail` Single tag post list (reuses TagsPostCard)
+   - `.tag-detail__hero` Single tag header variant
+   Series (P-05) `.series-*` moved to `series.css` in M8-6-5 — previously lived here,
+   changing series would affect tag page; split keeps both sides independent
+   Constraint: consume only tokens.css semantic tokens; no hex / rgb() / hsl()
+   Sizes use --space-* / --text-*; px only for 1px / 2px and breakpoints.
    ============================================================ */
 
 .tags-hub,
@@ -26,7 +26,7 @@
     min-inline-size: 0;
 }
 
-/* ── 页头（与归档同一套：badge + serif 标题 + lede） ─────── */
+/* ── Header (same as archive: badge + serif title + lede) ─────── */
 
 .tags-hero,
 .tag-detail__hero {
@@ -111,7 +111,7 @@
     }
 }
 
-/* ── 视图胶囊（仅移动，与 /archives/ 同一套）──────────────── */
+/* ── View capsule (mobile only, same as /archives/) ──────────────── */
 
 .tags-switch {
     display: none;
@@ -146,7 +146,7 @@
     color: var(--color-fg-on-accent);
 }
 
-/* ── 标签统计（3 张窄卡）──────────────────────────────────── */
+/* ── Tag stats (3 narrow cards) ──────────────────────────────────── */
 
 .tags-stats {
     display: grid;
@@ -178,7 +178,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 区块标题 ─────────────────────────────────────────────── */
+/* ── Section title ─────────────────────────────────────────────── */
 
 .tags-section-header {
     display: flex;
@@ -238,10 +238,10 @@
     }
 }
 
-/* ── 标签矩阵：纯 CSS 分列 ────────────────────────────────── */
+/* ── Tag matrix: pure CSS columns ────────────────────────────────── */
 
-/* `columns` 用 min 宽度而不是固定列数：1092 上自动 4 列、768 上 2–3 列、
-   390 上 1 列，靠浏览器平衡列高 —— 无脚本、无测量、无 CLS。 */
+/* `columns` uses min-width instead of fixed column count: auto 4 cols at 1092, 2–3 at 768, 1 at 390, browser balances column heights — no script, no measurement, no CLS
+   First 12 primary themes each on own line: multicol would pack them all into first column, visually left-heavy */
 .tag-cloud {
     columns: 15rem;
     column-gap: var(--space-4);
@@ -250,7 +250,7 @@
     list-style: none;
 }
 
-/* 前 12 个主主题单独成行：multicol 会把它们全塞进第一列，视觉上左重右轻。 */
+/* Capsules must not break across columns */
 .tag-cloud--featured {
     display: flex;
     flex-wrap: wrap;
@@ -263,14 +263,14 @@
 }
 
 .tag-cloud__item {
-    /* 胶囊不能被拆到两列 */
+    /* Capsule cannot be split across two columns */
     break-inside: avoid;
     max-inline-size: 100%;
     margin-block-end: 2px;
 }
 
-/* 长尾标签不画胶囊，但链接必须是 inline-flex：否则 flex 会把整列宽度撑满，
-   计数被 margin-inline-start:auto 推到列的另一端，两个标签看起来像断开的表格。 */
+/* count pushed to far end by margin-inline-start:auto, two tags look like broken table
+   The count is pushed to the far end of the column by margin-inline-start:auto, making the two labels look like a broken table. */
 .tag-cloud--tail .tag-cloud__link {
     display: inline-flex;
 }
@@ -296,7 +296,7 @@
         color var(--duration-fast) var(--ease-standard);
 }
 
-/* 「#」用伪元素画，不进 HTML：272 个标签 × 一个 <span> 就是 13KB */
+/* Use pseudo-elements to draw "#", not in HTML: 272 tags × one <span> = 13KB */
 .tag-cloud__link::before {
     content: "#";
     flex: none;
@@ -311,7 +311,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 权重分级：Top12 实底强调，13–48 常规，长尾收灰（只影响视觉，不改排序） */
+/* Weight tiers: Top 12 solid emphasis, 13–48 regular, long tail grayed out (visual only, no reorder) */
 .tag-cloud__item[data-weight="3"] .tag-cloud__link {
     border-color: var(--color-border-accent);
     background-color: var(--color-accent-subtle);
@@ -341,7 +341,7 @@
     }
 }
 
-/* ── 标签详情：文章列表 ───────────────────────────────────── */
+/* Tag detail: article list */
 
 .tag-detail .posts {
     display: flex;
@@ -350,13 +350,13 @@
     width: 100%;
 }
 
-/* axe 的 color-contrast 在 content-visibility:auto 的卡片上是 incomplete（背景不可判定，
-   与 M2-3 目录滚动裁边同源）。标签页卡片数量有限（≤37），关掉渲染跳过让对比度可测。 */
+/* axe color-contrast on content-visibility:auto cards is incomplete (background indeterminate,
+   same root as M2-3 TOC scroll clipping). Tag page has limited cards (≤37), disable render skip to make contrast testable. */
 .tag-detail .post-card {
     content-visibility: visible;
 }
 
-/* ── 焦点环：收口到 --color-ring-focus（global.css 的旧 --color-accent 会晚加载） ── */
+/* ── Focus Ring: Consolidated to --color-ring-focus (global.css old --color-accent loads later) ── */
 
 .tags-hub a[href]:focus-visible,
 .tags-hub button:focus-visible,
@@ -368,7 +368,7 @@
     outline-offset: 2px;
 }
 
-/* ── 断点 ─────────────────────────────────────────────────── */
+/* ── Breakpoints ─────────────────────────────────────────────────── */
 
 @media (max-width: 1024px) {
     .tags-switch {
@@ -425,8 +425,8 @@
     }
 }
 
-/* 暗色下 `.badge-section` 的 accent-400 落在 accent-subtle 上只有 4.25:1（axe critical）
-   → 提到 accent-300（5.37:1）；只作用于标签页，不改 M6-1 的共享 atom。 */
+/* Dark mode: `.badge-section` accent-400 on accent-subtle is 4.25:1 (axe critical)
+   Raise to accent-300 (5.37:1); only for tag page, does not change M6-1 shared atom. */
 html[data-theme="dark"] .tags-hub .badge-section,
 html[data-theme="dark"] .tag-detail .badge-section {
     color: var(--color-accent-solid-hover);

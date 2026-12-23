@@ -1,10 +1,10 @@
 ---
 /**
- * 上一篇 / 下一篇（M2-3 / P-02）
+ * Previous / Next post (M2-3 / P-02).
  *
- * 结构契约：`.post-nav` 必须存在 —— Toc.astro 的滚动定位用
- * `document.querySelector(".post-nav")` 算文章底部，缺了它目录会直接不初始化。
- * 链接类名 `.post-nav-link.prev/.next` 保留（旧样式/浮动布局的回退点）。
+ * Structural contract: `.post-nav` must exist — Toc.astro uses it for scroll positioning.
+ * `document.querySelector(".post-nav")` marks article bottom; without it the TOC won't initialize.
+ * Link class `.post-nav-link.prev/.next` retained (fallback for legacy styles / float layout).
  */
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
 import { getAllArticles } from "~/utils/article-stats";
@@ -15,15 +15,15 @@ interface Props {
 
 const { slug } = Astro.props;
 
-// 语言由当前 URL 推导（英文文章页在 /en/article/ 下）
+// Language inferred from current URL (English article pages under /en/article/).
 const isEn = Astro.url.pathname.startsWith("/en/");
 const articlePrefix = isEn ? "/en/article" : "/article";
 const toArticleUrl = (id: string) => `${articlePrefix}/${isEn ? id.replace(/-en$/, "") : id}/`;
 
-// 用 getAdjacentPosts 获取同语言相邻文章 slug（模块级缓存，O(1) 索引查找）
+// Use getAdjacentPosts to fetch same-language adjacent article slugs (module-level cache, O(1) index lookup).
 const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, isEn ? "en" : "zh");
 
-// getAllArticles 由 Astro 内容层缓存，无额外开销
+// getAllArticles cached by Astro content layer, no extra overhead.
 const allPosts = await getAllArticles();
 const prevPost = prevSlug ? (allPosts.find((p) => p.id === prevSlug) ?? null) : null;
 const nextPost = nextSlug ? (allPosts.find((p) => p.id === nextSlug) ?? null) : null;
@@ -48,4 +48,4 @@ const nextPost = nextSlug ? (allPosts.find((p) => p.id === nextSlug) ?? null) : 
     )
 }
 
-<!-- 样式已移到 src/styles/pages/article.css（M2-3：文章页自己的页面级样式表） -->
+<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->

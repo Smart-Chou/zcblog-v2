@@ -488,7 +488,7 @@ class SweepWorktreesTest(unittest.TestCase):
         self.assertEqual(text.returncode, 0, text.stdout + text.stderr)
         self.assertIn("BRANCH_ACTION", text.stdout)
         self.assertIn("keep (non-card)", text.stdout)
-        self.assertIn("非 card/* 分支始终保留", text.stdout)
+        self.assertIn("non-card/* branches are always kept", text.stdout)
 
         self.log.unlink(missing_ok=True)
         result = self.run_apply_delete(repo, FAKE_ORCA_RM_RESPONSE='{"result": {}}')

@@ -110,7 +110,7 @@
     --cb-admonition-color-lighten: var(--cb-color-danger-lighten);
 }
 
-/* ── 暗色模式：标题/图标色提亮（原色在暗色 tint 上对比仅 1.7~3.0，2026-10 审计提至 ≥4.9）── */
+/* ── Dark mode: title/icon colors brightened (original colors on dark tint contrast only 1.7~3.0, raised to ≥4.9 in 2026-10 audit)── */
 html[data-theme="dark"] {
     --cb-color-info: #b8b1aa;
     --cb-color-note: #6cb2ff;
@@ -120,10 +120,10 @@ html[data-theme="dark"] {
     --cb-color-tip: #2fd39b;
 }
 
-/* M2-13a：aside 里的正文内链走全局 a 的 accent，在两套主题的 tint 上都不够：
-   浅色 accent（#c2413b 系）在蓝色 note tint 上 3.88:1、绿色 tip tint 上 4.36:1；
-   暗色 accent（亮珊瑚）在暗绿 tint 上 3.9:1。统一改用 code-accent（浅 #8b3a36 = 5.8:1，
-   暗 #f0a8a2 = 5.97:1）。 */
+/* M2-13a: aside body links use global a accent, insufficient on both theme tints:
+   Light accent (#c2413b family) on blue note tint 3.88:1, green tip tint 4.36:1;
+   Dark accent (bright coral) on dark green tint 3.9:1. Unified to code-accent (light #8b3a36 = 5.8:1,
+   dark #f0a8a2 = 5.97:1). */
 .remark-aside .remark-aside-content a {
     color: var(--color-code-accent);
 }

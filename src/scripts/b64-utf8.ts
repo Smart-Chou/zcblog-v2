@@ -1,8 +1,8 @@
 /**
- * 将 Base64 字符串解码为 UTF-8 字符串。
+ * Decode Base64 string to UTF-8 string.
  *
- * 浏览器的 atob() 只能正确解码 Latin-1（单字节），
- * 中文等多字节 UTF-8 字符需要通过 TextDecoder 转换。
+ * Browser atob() only correctly decodes Latin-1 (single-byte);
+ * multi-byte UTF-8 characters like Chinese require TextDecoder conversion.
  */
 export function b64ToUtf8(b64: string): string {
     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));

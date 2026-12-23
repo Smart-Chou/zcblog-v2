@@ -1,7 +1,7 @@
 /**
- * 包 `dogeared-og-image` 的公开类型。
+ * Public types of package `dogeared-og-image`.
  *
- * 接口按 `docs/governance/21-m3-plan.md` §3.3 冻结：
+ * Interface frozen according to `docs/governance/21-m3-plan.md` §3.3:
  *
  * ```ts
  * createOgImageRoute(options: {
@@ -12,53 +12,53 @@
  * }): APIRoute
  * ```
  *
- * 冻结的四个键都是必填。冻结之外只允许**可选**字段（下方标 `可选扩展`），
- * 用于「抽取时不改图」——版式默认值与抽取前逐像素一致，站点想改才需要传。
+ * The four frozen keys are required. Only **optional** fields (marked `optional extension` below) are allowed outside the freeze,
+ * used for "extract without modifying images"—layout defaults match pre-extraction pixel-by-pixel; sites only need to pass values if they want to change.
  */
 
-/** 单篇文章（OG 图渲染只需要 slug/title/可选 description；tags/pubDate 留给下游消费者）。 */
+/** Single article (OG image rendering only needs slug/title/optional description; tags/pubDate reserved for downstream consumers). */
 export interface OgImagePost {
     slug: string;
     title: string;
     tags: string[];
     pubDate: Date;
-    /** 可选扩展：缺省时回退到 `site.description`。 */
+    /** Optional extension: defaults to `site.description` when omitted. */
     description?: string;
 }
 
-/** 站点身份。包内不读站点配置，全部由主题侧注入。 */
+/** Site identity. Package does not read site configuration; all injected by the theme side. */
 export interface OgImageSite {
     title: string;
     author: string;
     url: string;
-    /** 可选扩展：文章没有 description 时的兜底文案。 */
+    /** Optional extension: fallback copy when an article has no description. */
     description?: string;
 }
 
 /**
- * 调色板。主题色不得从 tokens 包 import（§3.4 依赖方向），
- * 只能由主题侧以字面量传入。
+ * Palette. Theme color must not be imported from the tokens package (dependency direction §3.4),
+ * only passed as a literal by the theme side.
  */
 export interface OgImageTheme {
-    /** 画布底色；未传 `gradient` 时用它生成 135° 渐变。 */
+    /** Canvas background color; generates a 135° gradient when `gradient` is not provided. */
     background: string;
-    /** 标题色。 */
+    /** Title color. */
     foreground: string;
-    /** 强调色（左侧竖条、分隔线、右上装饰圆按 alpha 派生）。 */
+    /** Accent color (left vertical bar, divider, top-right decorative circle derived by alpha). */
     accent: string;
-    /** 可选扩展：摘要文字色，默认 `#8b949e`。 */
+    /** Optional extension: summary text color, defaults to `#8b949e`. */
     muted?: string;
-    /** 可选扩展：页脚 url / 站点名色，默认 `#5c6370`。 */
+    /** Optional extension: footer URL/site name color, defaults to `#5c6370`. */
     subtle?: string;
-    /** 可选扩展：页脚分隔线色，默认 `rgba(255,255,255,0.08)`。 */
+    /** Optional extension: footer divider color, defaults to `rgba(255,255,255,0.08)`. */
     divider?: string;
-    /** 可选扩展：完整 CSS background-image；缺省 `linear-gradient(135deg, bg 0%, bg 40%, bg 100%)`。 */
+    /** Optional extension: full CSS background-image; default `linear-gradient(135deg, bg 0%, bg 40%, bg 100%)`. */
     gradient?: string;
 }
 
 /**
- * 字体来源：`http(s)://` 走下载（缓存在 `fontCacheDir`），其余按本地文件路径读。
- * 下载/读取失败一律抛错并提示「可用 options.fonts 覆盖」，不静默降级。
+ * Font source: `http(s)://` downloads (cached in `fontCacheDir`), others read via local file paths.
+ * Download/read failures always throw and prompt "override via options.fonts", no silent fallback.
  */
 export interface OgImageFonts {
     regular: string;
@@ -69,16 +69,16 @@ export interface OgImageOptions {
     posts: OgImagePost[];
     site: OgImageSite;
     theme: OgImageTheme;
-    /** 可选扩展：缺省用 Noto Sans SC 的 CDN 地址（受限网络请传本地路径）。 */
+    /** Optional extension: default uses Noto Sans SC CDN URL (restricted networks: pass local path). */
     fonts?: OgImageFonts;
-    /** 可选扩展：CDN 字体缓存目录，默认 `<cwd>/.astro/fonts`。 */
+    /** Optional extension: CDN font cache directory, default `<cwd>/.astro/fonts`. */
     fontCacheDir?: string;
     /**
-     * 可选扩展（M7-3b）：`true` 时同一模板改渲染 **3:4 竖版分享海报 1200×1600**
-     * ——顶部站点/日期元信息行、更大标题、摘要块、tags 胶囊行、页脚 url + 作者。
+     * Optional extension (M7-3b): when `true`, same template renders **3:4 portrait share poster 1200×1600**
+     *  — Top site/date meta row, larger title, excerpt block, tags pill row, footer url + author.
      *
-     * 缺省（或 `false`）保持现有 **1200×630** OG 图；默认分支的渲染树、字号、边距
-     * 与抽取前逐像素一致（见包内 smoke 测试的 golden sha256）。
+     * Default (or `false`) keeps existing **1200×630** OG image; default branch render tree, font sizes, margins
+     * pixel-identical to pre-extraction (see package smoke test golden sha256).
      */
     poster?: boolean;
 }

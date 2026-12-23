@@ -1,10 +1,10 @@
 ---
 /**
- * P-05 系列（英文）· `/en/series/` + `/en/series/<slug>/` —— M5-12 · N-1a · D-0145
+ * P-05 series (English) · `/en/series/` + `/en/series/<slug>/` — M5-12 · N-1a · D-0145
  *
- * 与中文页同一套数据层与组件；英文文章里没有系列时 `getStaticPaths` 返回 `[]`，
- * 因此不会出现 `/en/series/` 空页（与 `/en/tags/` 那种「固定空态页」的区别是：
- * 系列页没有内容就没有意义，而标签页是站点结构的一部分）。
+ * Same data layer and components as Chinese pages; when an English article has no series, `getStaticPaths` returns `[]`.
+ * so there will be no `/en/series/` empty page (the difference from `/en/tags/`'s "fixed empty state page" is:
+ * a series page without content is meaningless, while a tag page is part of the site structure).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/series.css";
@@ -34,7 +34,7 @@ export async function getStaticPaths() {
     const groups = collectSeriesByLang(articles, "en");
     if (groups.length === 0) return [];
 
-    // 中文对照只决定 zh hreflang：en 有、zh 没有的系列不输出 /series/<slug>/ 的 alternate
+    // Chinese alignment only determines zh hreflang: en has, zh lacks series, no alternate for /series/<slug>/
     const zhSlugs = new Set(collectSeriesByLang(articles, "zh").map((group) => group.slug));
 
     return [

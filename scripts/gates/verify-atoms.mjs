@@ -1,38 +1,38 @@
 #!/usr/bin/env node
 /**
- * verify-atoms.mjs — DESIGN.md §5.6 自检门禁（P1–P10）+ 组件落地检查（A1–A8）
+ * verify-atoms.mjs — DESIGN.md §5.6 self-check gate (P1–P10) + component landing checks (A1–A8)
  *
- * 用法：
+ * Usage:
  *   node scripts/gates/verify-atoms.mjs
  *
- * 退出码：0 = 全 PASS；1 = 有 FAIL
+ * Exit codes: 0 = all PASS; 1 = any FAIL
  *
- * 文档门禁（DESIGN.md §5.6.13-C 的 P1–P10，全部在仓库内可复跑，不依赖 worker scratch）：
- *   P1  12 个组件小节都在
- *   P2  五个字段各 12 次
- *   P3  本节无字面颜色
- *   P4  本节无 palette 引用
- *   P5  token 名都来自 tokens.json
- *   P6  尺寸字面量只剩白名单（1px / 2px）
- *   P7  状态词是 §5.4 闭集（8 个词）
- *   P8  没有 Tailwind 语法（D-0100）
- *   P9  本节没有 utility 类名
- *   P10 白名单自洽（每组件非禁止段 token − 该组件白名单 = ∅）
+ * Doc gate (DESIGN.md §5.6.13-C's P1–P10, all reproducible in repo, no worker scratch dependency):
+ *  P1 All 12 component sections present
+ *  P2 Five fields each appear 12 times
+ *  P3 No literal colors in this section
+ *  P4 No palette references in this section
+ *  P5 Token names all from tokens.json
+ *  P6 Size literals only allowlist (1px / 2px)
+ *  P7 State words are §5.4 closed set (8 words)
+ *  P8 No Tailwind syntax (D-0100)
+ *  P9 No utility class names in this section
+ *  P10 Allowlist self-consistent (per-component non-prohibited tokens − component allowlist = ∅)
  *
- * 组件门禁（M1-3 落地的 12 个组件，同样是 §5.6.0 的硬约束）：
- *   A1  12 个组件文件都在（10 atom + 2 molecule）
- *   A2  组件里 0 字面颜色（N1）
- *   A3  组件里 0 Tailwind 语法（N1/D-0100）
- *   A4  组件引用的 --token 都存在于 tokens.json
- *   A5  组件 0 JS（G8：无 <script>、无 client:* 指令）
- *   A6  交互组件都有统一焦点环（G4：outline 2px + ring-focus）
- *   A7  组件尺寸字面量只在白名单内（G3：0 / 1px / 2px / 百分比 / auto）
- *   A8  组件里没有硬编码自然语言（G1）
+ * Component gate (M1-3 12 landed components, also hard constraints of §5.6.0):
+ *  A1 All 12 component files present (10 atom + 2 molecule)
+ *  A2 0 literal colors in components (N1)
+ *  A3 0 Tailwind syntax in components (N1/D-0100)
+ *  A4 Component-referenced --token all exist in tokens.json
+ *  A5 0 JS in components (G8: no <script>, no client:* directives)
+ *  A6 Interactive components have unified focus ring (G4: outline 2px + ring-focus)
+ *  A7 Component size literals only in allowlist (G3: 0 / 1px / 2px / percentage / auto)
+ *  A8 No hard-coded natural language in components (G1)
  *
- * 与 DESIGN.md 里那几条 shell 单行命令的差异（都是 doc bug，不是放水）：
- *   - P2：整篇 grep 得 13（§5.1 模板也有一组五个字段）；本脚本只数 §5.6.1–§5.6.12 → 12。
- *   - P4：整篇 grep 得 2，两处都是「禁止 palette」的规则原文（G2 行与 P4 自查行）；
- *         本脚本排除这两行，同时把 raw 计数一并打印，便于审计。
+ * Differences from the few shell one-liners in DESIGN.md (all doc bugs, not leniency):
+ *  - P2: Full grep yields 13 (§5.1 template also has a set of five fields); this script counts only §5.6.1–§5.6.12 → 12.
+ *  - P4: Full grep yields 2, both are the "prohibit palette" rule text (G2 line and P4 self-check line);
+ *  This script excludes those two lines, and also prints raw counts for audit.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -61,7 +61,7 @@ const SPECS = [
     { n: 12, name: "Skeleton", file: `${ATOM_DIR}/Skeleton.astro` },
 ];
 
-const FIELDS = ["Props", "Slots", "States", "可访问性", "消费的 token"];
+const FIELDS = ["Props", "Slots", "States", "Accessibility", "consumed tokens"];
 const STATE_WORDS = new Set([
     "default",
     "hover",
@@ -78,7 +78,7 @@ const results = [];
 const add = (r) => results.push(r);
 const rel = (p) => path.relative(repoRoot, p);
 
-/* ───────────────────────── 解析 DESIGN.md ───────────────────────── */
+/* ───────────────────────── Parse DESIGN.md ───────────────────────── */
 
 const md = readFileSync(path.join(repoRoot, designDocRel), "utf8");
 const lines = md.split(/\r?\n/);
@@ -89,9 +89,9 @@ function headingIndex(re, from = 0) {
 }
 
 const start56 = headingIndex(/^###\s+5\.6\s/);
-// §5.6 的右边界必须是「下一个 ### 小节」或 §6，取更早的那个：
-// M8-4 在 §5.6 之后新开了 §5.7（organism 规格族），若仍只认 `## 6.`，
-// §5.7 里的 60px / rgb() 会被算到 §5.6 头上，P3/P6 误报。
+// §5.6 right boundary must be "next ### subsection" or §6, whichever comes first:
+// M8-4 added §5.7 (organism spec family) after §5.6; if still only recognizing `## 6.`,
+// §5.7's 60px / rgb() would be attributed to §5.6, causing P3/P6 false positives.
 const end56BySection = start56 < 0 ? -1 : headingIndex(/^###\s+5\.7\s/, start56 + 1);
 const end56ByChapter = start56 < 0 ? -1 : headingIndex(/^##\s+6\./, start56 + 1);
 const end56Candidates = [end56BySection, end56ByChapter].filter((i) => i > start56);
@@ -103,7 +103,7 @@ const endComponents = headingIndex(/^####\s+5\.6\.13\s/, startComponents);
 const componentRegion =
     startComponents >= 0 ? lines.slice(startComponents, endComponents).join("\n") : "";
 
-/** 每个组件小节的正文（从自己的 #### 标题到下一个 #### 之前） */
+/** Each component subsection body (from its #### heading to before the next ####) */
 function componentSlice(n) {
     const start = headingIndex(new RegExp(`^####\\s+5\\.6\\.${n}\\s`), start56);
     if (start < 0) return "";
@@ -117,7 +117,7 @@ function componentSlice(n) {
     return lines.slice(start, end).join("\n");
 }
 
-/* ───────────────────────── token 集合 ───────────────────────── */
+/* ───────────────────────── token set ───────────────────────── */
 
 const tokens = JSON.parse(readFileSync(path.join(repoRoot, tokensRel), "utf8"));
 const tokenKeys = new Set([
@@ -128,8 +128,8 @@ const tokenKeys = new Set([
 ]);
 
 /**
- * 抽取 token 名。按 §5.6.13 的紧凑写法约定展开 `--space-2 / 3 / 4`，
- * 并把反引号里的 `--color-*` 这类通配（只出现在 G2 规则行）排除在比对之外。
+ * Extract token names. Expand `--space-2 / 3 / 4` per §5.6.13 compact notation convention,
+ * And exclude backtick-wrapped `--color-*`-style wildcards (only appear in G2 rule lines) from comparison.
  */
 function extractTokens(text) {
     const out = new Set();
@@ -149,7 +149,7 @@ function extractTokens(text) {
             rest = rest.replace(m[0], " ");
         }
         for (const token of rest.match(/--[a-z][a-z0-9-]*/g) ?? []) {
-            if (token.endsWith("-")) continue; // `--color-*` / `--shadow-*` 这类前缀通配
+            if (token.endsWith("-")) continue; // Prefix wildcards like `--color-*` / `--shadow-*`
             out.add(token);
         }
     }
@@ -163,18 +163,19 @@ function gateP1() {
     const problems = [];
     for (const spec of SPECS) {
         const re = new RegExp(`^####\\s+5\\.6\\.${spec.n}\\s+${spec.name}\\s*$`);
-        if (!lines.some((line) => re.test(line))) problems.push(`缺 §5.6.${spec.n} ${spec.name}`);
+        if (!lines.some((line) => re.test(line)))
+            problems.push(`missing §5.6.${spec.n} ${spec.name}`);
         else found.push(spec.n);
     }
     const count = section56
         .split(/\r?\n/)
         .filter((line) => /^####\s+5\.6\.(1|2|3|4|5|6|7|8|9|10|11|12)\s+/.test(line)).length;
-    if (count !== 12) problems.push(`§5.6.1–§5.6.12 共 ${count} 个小节，期望 12`);
+    if (count !== 12) problems.push(`§5.6.1–§5.6.12 total ${count} subsections, expected 12`);
     return {
         id: "P1",
-        title: "12 个小节都在",
+        title: "All 12 subsections present",
         ok: problems.length === 0,
-        detail: `找到 ${found.length}/12 个组件小节（§5.6 下 #### 共 ${count} 个）`,
+        detail: `Found ${found.length}/12 component subsections (§5.6 under #### total ${count} )`,
         problems,
     };
 }
@@ -185,13 +186,13 @@ function gateP2() {
     for (const field of FIELDS) {
         const c = componentRegion
             .split(/\r?\n/)
-            .filter((line) => line.startsWith(`**${field}`)).length;
+            .filter((line) => line.toLowerCase().startsWith(`**${field}`.toLowerCase())).length;
         counts[field] = c;
-        if (c !== 12) problems.push(`**${field}** 出现 ${c} 次，期望 12`);
+        if (c !== 12) problems.push(`**${field}** Occurrences ${c} times, expected 12`);
     }
     return {
         id: "P2",
-        title: "五个字段各 12 次",
+        title: "Five fields each 12 times",
         ok: problems.length === 0,
         detail: FIELDS.map((f) => `${f}=${counts[f]}`).join(" · "),
         problems,
@@ -207,9 +208,9 @@ function gateP3() {
     });
     return {
         id: "P3",
-        title: "本节无字面颜色",
+        title: "No literal colors in this section",
         ok: hits.length === 0,
-        detail: `§5.6 内 hex/rgb()/hsl() 命中 ${hits.length}`,
+        detail: `§5.6 hex/rgb()/hsl() hits ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
@@ -219,15 +220,15 @@ function gateP4() {
     const hits = [];
     section56.split(/\r?\n/).forEach((line, i) => {
         if (!line.includes("--palette-")) return;
-        // 规则原文（G2 行、P4 自查行）是在说「禁止 palette」，不是引用
-        if (/违规|本节无 palette 引用/.test(line)) return;
+        // Rule text (G2 lines, P4 self-check lines) says "prohibit palette", not reference
+        if (/违规|本节无 palette 引用|violations?|no palette references/i.test(line)) return;
         hits.push(`L${start56 + i + 1}: ${line.trim().slice(0, 100)}`);
     });
     return {
         id: "P4",
-        title: "本节无 palette 引用",
+        title: "No palette references in this section",
         ok: hits.length === 0,
-        detail: `§5.6 内 --palette- 原始命中 ${raw}（其中 2 行是规则原文）· 实际引用 ${hits.length}`,
+        detail: `§5.6 --palette- raw hits ${raw}(2 lines are rule source) · actual refs ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
@@ -237,10 +238,10 @@ function gateP5() {
     const missing = [...used].filter((t) => !tokenKeys.has(t)).sort();
     return {
         id: "P5",
-        title: "token 名都来自 tokens.json",
+        title: "All token names come from tokens.json",
         ok: missing.length === 0,
-        detail: `§5.6.1–§5.6.12 引用 ${used.size} 个 token · 差集 ${missing.length}`,
-        problems: missing.map((t) => `tokens.json 里没有：${t}`),
+        detail: `§5.6.1–§5.6.12 refs ${used.size} tokens · diff ${missing.length}`,
+        problems: missing.map((t) => `Not in tokens.json:${t}`),
     };
 }
 
@@ -251,13 +252,13 @@ function gateP6() {
     for (const v of all) tally[v] = (tally[v] ?? 0) + 1;
     return {
         id: "P6",
-        title: "尺寸字面量只剩白名单",
+        title: "Size literals limited to allowlist",
         ok: unexpected.length === 0,
         detail: Object.entries(tally)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([v, c]) => `${v}×${c}`)
             .join(" · "),
-        problems: unexpected.map((v) => `白名单外的尺寸字面量：${v}`),
+        problems: unexpected.map((v) => `Size literals outside allowlist:${v}`),
     };
 }
 
@@ -268,7 +269,7 @@ function gateP7() {
         const body = componentSlice(spec.n);
         const at = body.split(/\r?\n/).findIndex((line) => line.startsWith("**States**"));
         if (at < 0) {
-            problems.push(`§5.6.${spec.n} 找不到 **States** 段`);
+            problems.push(`§5.6.${spec.n} Cannot find **States** section`);
             continue;
         }
         const rows = [];
@@ -279,18 +280,18 @@ function gateP7() {
         }
         for (const row of rows) {
             const first = row.split("|")[1]?.replace(/`/g, "").replace(/\s+/g, " ").trim();
-            if (!first || /^-+$/.test(first) || first === "状态") continue;
+            if (!first || /^-+$/.test(first) || first === "state") continue;
             seen.add(first);
             if (!STATE_WORDS.has(first)) {
-                problems.push(`§5.6.${spec.n} 状态词不在 §5.4 闭集：${first}`);
+                problems.push(`§5.6.${spec.n} State words not in §5.4 closed set:${first}`);
             }
         }
     }
     return {
         id: "P7",
-        title: "状态词是 §5.4 闭集",
+        title: "State terms form a closed set (§5.4)",
         ok: problems.length === 0,
-        detail: `抽到 ${seen.size} 个状态词：${[...seen].sort().join(" / ")}`,
+        detail: `Sampled ${seen.size} state words:${[...seen].sort().join(" / ")}`,
         problems,
     };
 }
@@ -308,7 +309,7 @@ function gateP8() {
             } else if (/\.(astro|css|scss|js|mjs|ts|tsx|jsx)$/.test(entry.name)) {
                 const text = readFileSync(full, "utf8");
                 text.split(/\r?\n/).forEach((line, i) => {
-                    // 与 DESIGN.md 的单行命令同口径：大小写敏感，注释里的 "Tailwind" 不算语法
+                    // Same caliber as DESIGN.md single-line command: case-sensitive, "Tailwind" in comments doesn't count as syntax
                     if (/tailwind|@apply|@theme/.test(line)) {
                         hits.push(`${rel(full)}:${i + 1}: ${line.trim().slice(0, 100)}`);
                     }
@@ -319,9 +320,9 @@ function gateP8() {
     roots.forEach(walk);
     return {
         id: "P8",
-        title: "没有 Tailwind 语法",
+        title: "No Tailwind syntax",
         ok: hits.length === 0,
-        detail: "扫描 src/components + src/styles（.astro/.css/.js/.ts）",
+        detail: "Scanning src/components + src/styles (.astro/.css/.js/.ts)",
         problems: hits.slice(0, 10),
     };
 }
@@ -329,7 +330,7 @@ function gateP8() {
 const UTILITY_RE =
     /^(?:[-a-z0-9]+:)*(?:gap|gap-x|gap-y|px|py|pt|pb|pl|pr|p|mt|mb|ml|mr|mx|my|m|w|h|size|text|bg|border|rounded|font|leading|tracking|flex|grid|items|justify|space-x|space-y|divide|shadow|opacity|z|top|left|right|bottom|inset|overflow)-(?:\[[^\]]+\]|[a-z0-9./-]+)$/;
 
-/** Tailwind 的取值形态：数字 / T 恤码 / 颜色-数字 / 分数。`bg-surface` 是色对简写，不是 utility。 */
+/** Tailwind value forms: number / t-shirt size / color-number / fraction. `bg-surface` is color-pair shorthand, not a utility. */
 const UTILITY_VALUES = [
     /^\d+(\.\d+)?$/,
     /^(xs|sm|md|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|base|full|screen|min|max|fit|none|auto|px|prose|tight|snug|normal|relaxed|loose)$/,
@@ -359,9 +360,9 @@ function gateP9() {
     });
     return {
         id: "P9",
-        title: "本节没有 utility 类名",
+        title: "No utility class names in this section",
         ok: hits.length === 0,
-        detail: `反引号片段里的 utility 名命中 ${hits.length}`,
+        detail: `Utility name hits in backtick fragments ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
@@ -373,9 +374,9 @@ function gateP10() {
         const body = componentSlice(spec.n);
         const whitelistStart = body
             .split(/\r?\n/)
-            .findIndex((line) => line.startsWith("**消费的 token"));
+            .findIndex((line) => line.toLowerCase().startsWith("**consumed tokens"));
         if (whitelistStart < 0) {
-            problems.push(`§5.6.${spec.n} 找不到消费 token 白名单段`);
+            problems.push(`§5.6.${spec.n} Consumed token allowlist section not found`);
             continue;
         }
         const bodyLines = body.split(/\r?\n/);
@@ -389,8 +390,8 @@ function gateP10() {
         const whitelist = extractTokens(bodyLines.slice(whitelistStart, whitelistEnd).join("\n"));
         const allowed = new Set([...whitelist]);
         const used = new Set();
-        // 「禁止（本组件专属）」是一整段编号列表，不是单个标题行
-        const banStart = bodyLines.findIndex((line) => line.startsWith("**禁止"));
+        // "Prohibited (component-exclusive)" is one entire numbered list, not a single heading line
+        const banStart = bodyLines.findIndex((line) => /^\*\*prohibitions?\b/i.test(line));
         const banEnd =
             banStart < 0
                 ? -1
@@ -398,19 +399,24 @@ function gateP10() {
         bodyLines.forEach((line, i) => {
             if (i >= whitelistStart && i < whitelistEnd) return;
             if (banStart >= 0 && i >= banStart && (banEnd < 0 || i < banEnd)) return;
-            if (/不采用|不用|不能用|禁止|不要/.test(line)) return;
+            if (
+                /不采用|不用|不能用|禁止|不要|\b(?:do not|don't|must not|never|prohibit(?:ed)?|forbidden|not allowed)\b/i.test(
+                    line,
+                )
+            )
+                return;
             for (const token of extractTokens(line)) used.add(token);
         });
         const extra = [...used].filter((t) => !allowed.has(t));
         rows.push(
-            `${spec.name}: 白名单 ${whitelist.size} / 正文 ${used.size} / 超出 ${extra.length}`,
+            `${spec.name}: allowlist ${whitelist.size} / body ${used.size} / excess ${extra.length}`,
         );
         for (const token of extra)
-            problems.push(`§5.6.${spec.n} ${spec.name} 用了白名单外 token：${token}`);
+            problems.push(`§5.6.${spec.n} ${spec.name} Used tokens outside allowlist:${token}`);
     }
     return {
         id: "P10",
-        title: "白名单自洽",
+        title: "Whitelist self-consistency",
         ok: problems.length === 0,
         detail: rows.join(" · "),
         problems: problems.slice(0, 20),
@@ -426,13 +432,13 @@ function readComponent(file) {
 
 function gateA1() {
     const problems = SPECS.filter((s) => !existsSync(path.join(repoRoot, s.file))).map(
-        (s) => `缺文件：${s.file}`,
+        (s) => `Missing files:${s.file}`,
     );
     return {
         id: "A1",
-        title: "12 个组件文件都在",
+        title: "All 12 component files present",
         ok: problems.length === 0,
-        detail: `${SPECS.length - problems.length}/12（10 atom + 2 molecule）`,
+        detail: `${SPECS.length - problems.length}/12 (10 atom + 2 molecule)`,
         problems,
     };
 }
@@ -443,7 +449,7 @@ function gateA2() {
         const text = readComponent(spec.file);
         if (text === null) continue;
         text.split(/\r?\n/).forEach((line, i) => {
-            if (/^\s*(\*|\/\*|\/\/|<!--)/.test(line)) return; // 注释
+            if (/^\s*(\*|\/\*|\/\/|<!--)/.test(line)) return; // Comment
             if (/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(line)) {
                 hits.push(`${spec.file}:${i + 1}: ${line.trim().slice(0, 100)}`);
             }
@@ -451,9 +457,9 @@ function gateA2() {
     }
     return {
         id: "A2",
-        title: "组件里 0 字面颜色",
+        title: "0 literal colors in components",
         ok: hits.length === 0,
-        detail: `扫描 12 个组件 · hex/rgb()/hsl() 命中 ${hits.length}`,
+        detail: `Scanning 12 components · hex/rgb()/hsl() hits ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
@@ -471,9 +477,9 @@ function gateA3() {
     }
     return {
         id: "A3",
-        title: "组件里 0 Tailwind 语法",
+        title: "0 Tailwind syntax in components",
         ok: hits.length === 0,
-        detail: `扫描 12 个组件 · 命中 ${hits.length}`,
+        detail: `Scanning 12 components · hits ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
@@ -483,8 +489,8 @@ function gateA4() {
     for (const spec of SPECS) {
         const text = readComponent(spec.file);
         if (text === null) continue;
-        // 只认真正的自定义属性用法：var(--x) 与 `--x: value` 声明。
-        // BEM 修饰符 `button--loading` 里的 `--loading` 不是 token。
+        // Only recognize genuine custom property usage: var(--x) and `--x: value` declarations.
+        // The `--loading` inside BEM modifier `button--loading` is not a token.
         const refs = new Set();
         for (const m of text.matchAll(/var\(\s*(--[a-z][a-z0-9-]*)/g)) refs.add(m[1]);
         for (const m of text.matchAll(/^\s*(--[a-z][a-z0-9-]*)\s*:/gm)) refs.add(m[1]);
@@ -497,10 +503,10 @@ function gateA4() {
     }
     return {
         id: "A4",
-        title: "组件引用的 token 都存在",
+        title: "All component-referenced tokens exist",
         ok: missing.size === 0,
-        detail: `tokens.json 共 ${tokenKeys.size} 个键`,
-        problems: [...missing].map(([t, files]) => `${t}（${files.join(", ")}）`),
+        detail: `tokens.json total ${tokenKeys.size} keys`,
+        problems: [...missing].map(([t, files]) => `${t} (${files.join(", ")})`),
     };
 }
 
@@ -517,14 +523,14 @@ function gateA5() {
     }
     return {
         id: "A5",
-        title: "组件 0 JS",
+        title: "Component 0 JS",
         ok: hits.length === 0,
-        detail: `扫描 12 个组件 · <script>/client:* 命中 ${hits.length}`,
+        detail: `Scanning 12 components · <script>/client:* hits ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
 
-// Alert 没有自己的交互元素（dismiss 用嵌套 Button，焦点环由 Button 承担），不在本检查内。
+// Alert has no interactive elements of its own (dismiss uses nested Button, focus ring handled by Button), not in this check.
 const FOCUS_COMPONENTS = ["Button", "Link", "Tag", "Input", "Pagination"];
 
 function gateA6() {
@@ -534,21 +540,21 @@ function gateA6() {
         const spec = SPECS.find((s) => s.name === name);
         const text = readComponent(spec.file);
         if (text === null) {
-            problems.push(`缺文件：${spec.file}`);
+            problems.push(`Missing files:${spec.file}`);
             continue;
         }
         const style = text.slice(text.indexOf("<style>"));
-        // Input 的环画在 .field__control 上（:focus-within），覆盖边框 + 前置图标，属等价替代
+        // Input ring drawn on.field__control (:focus-within), covers border + leading icon, counts as equivalent replacement
         const hasFocus = /:focus-visible|:focus-within/.test(style);
         const hasRing = /outline:\s*2px\s+solid\s+var\(--color-ring-focus\)/.test(style);
         rows.push(`${name}${hasFocus && hasRing ? "✓" : "✗"}`);
-        if (!hasFocus) problems.push(`${name} 没有 :focus-visible / :focus-within 规则`);
+        if (!hasFocus) problems.push(`${name} No:focus-visible /:focus-within rules`);
         else if (!hasRing)
-            problems.push(`${name} 的焦点环不是 outline 2px solid var(--color-ring-focus)`);
+            problems.push(`${name} focus ring is not outline 2px solid var(--color-ring-focus)`);
     }
     return {
         id: "A6",
-        title: "交互组件统一焦点环",
+        title: "Unified focus ring for interactive components",
         ok: problems.length === 0,
         detail: rows.join(" "),
         problems,
@@ -562,7 +568,7 @@ function gateA7() {
         const text = readComponent(spec.file);
         if (text === null) continue;
         text.split(/\r?\n/).forEach((line, i) => {
-            if (/^\s*(\*|\/\/)/.test(line)) return; // 注释
+            if (/^\s*(\*|\/\/)/.test(line)) return; // Comment
             for (const m of line.matchAll(/\b(\d+(?:\.\d+)?(?:px|rem|em))\b/g)) {
                 if (!whitelist.test(m[1])) hits.push(`${spec.file}:${i + 1}: ${m[1]}`);
             }
@@ -570,9 +576,9 @@ function gateA7() {
     }
     return {
         id: "A7",
-        title: "组件尺寸字面量只在白名单内",
+        title: "Component size literals only in allowlist",
         ok: hits.length === 0,
-        detail: `白名单 0 / 1px / 2px · 命中 ${hits.length}`,
+        detail: `Allowlist 0 / 1px / 2px · hits ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
@@ -590,18 +596,18 @@ function gateA8() {
     }
     return {
         id: "A8",
-        title: "组件里没有硬编码自然语言",
+        title: "No hard-coded natural language in components",
         ok: hits.length === 0,
-        detail: `扫描 12 个组件 · 中文字面量命中 ${hits.length}`,
+        detail: `Scanning 12 components · Chinese literal hits ${hits.length}`,
         problems: hits.slice(0, 10),
     };
 }
 
-/* ───────────────────────── 主流程 ───────────────────────── */
+/* ───────────────────────── Main Flow ───────────────────────── */
 
 function main() {
     if (start56 < 0 || end56 < 0) {
-        console.log(`FAIL  找不到 DESIGN.md §5.6 / §6 边界（${designDocRel}）`);
+        console.log(`FAIL Cannot find DESIGN.md §5.6 / §6 boundaries (${designDocRel})`);
         return 1;
     }
 
@@ -624,10 +630,10 @@ function main() {
     add(gateA7());
     add(gateA8());
 
-    console.log("zcblog-v2 · atom gates（DESIGN.md §5.6.13 P1–P10 + 组件落地 A1–A8）");
+    console.log("zcblog-v2 · atom gates (DESIGN.md §5.6.13 P1–P10 + component landing A1–A8)");
     console.log(`  repo        ${repoRoot}`);
     console.log(`  designDoc   ${designDocRel} · §5.6 L${start56 + 1}–L${end56}`);
-    console.log(`  tokens.json ${tokensRel} · ${tokenKeys.size} 个键`);
+    console.log(`  tokens.json ${tokensRel} · ${tokenKeys.size} keys`);
     console.log("");
 
     for (const r of results) {
@@ -638,7 +644,7 @@ function main() {
     const passed = results.filter((r) => r.ok).length;
     const failed = results.length - passed;
     console.log("");
-    console.log(`  结果：${passed}/${results.length} PASS · ${failed} FAIL`);
+    console.log(`  result:${passed}/${results.length} PASS · ${failed} FAIL`);
     return failed === 0 ? 0 : 1;
 }
 

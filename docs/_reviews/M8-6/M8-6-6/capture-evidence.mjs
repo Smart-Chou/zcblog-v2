@@ -1,12 +1,12 @@
 /**
- * M8-6-6 证据采集（一次性脚本，不进构建）
+ * M8-6-6 evidence capture (one-off script, not part of the build)
  *
- * 产出（docs/_reviews/M8-6/M8-6-6/evidence/）：
- *  - 4 路由 × light/dark = 8 张 375×812（§2.6 证据要求）
- *  - 390×844 溢出日志（4 路由 × 2 主题，越界元素清单 + scrollWidth/clientWidth）
- *  - 375 双主题 axe（serious/critical/incomplete 计数）
- *  - 交互截图：TOC 开 / 关、灯箱开、四段横滑起 / 终
- *  - 底栏量测：4 入口命中区尺寸 + 相邻间距 + aria-current + body 底部留白
+ * Output (docs/_reviews/M8-6/M8-6-6/evidence/):
+ *  - 4 routes × light/dark = 8 screenshots at 375×812 (§2.6 evidence requirement)
+ *  - 390×844 overflow log (4 routes × 2 themes, out-of-bounds element list + scrollWidth/clientWidth)
+ *  - 375 dual-theme axe (serious/critical/incomplete count)
+ *  - Interaction screenshots: TOC open / closed, lightbox open, 4-segment horizontal swipe start / end
+ *  - Bottom bar measurements: 4 entries' hit-area sizes + adjacent spacing + aria-current + body bottom whitespace
  */
 import { chromium } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -50,7 +50,7 @@ for (const [name, url] of ROUTES) {
         await setTheme(page, theme);
         await page.screenshot({ path: path.join(OUT, `${name}-375-${theme}.png`) });
 
-        // axe 375 双主题（M-13）
+        // axe 375 dual themes (M-13)
         await page.addScriptTag({ content: AXE });
         const axe = await page.evaluate(async () => {
             const r = await window.axe.run(document, {
@@ -71,7 +71,7 @@ for (const [name, url] of ROUTES) {
         await page.close();
     }
 
-    // 390×844 溢出日志
+    // 390×844 overflow log
     for (const theme of THEMES) {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
         await page.goto(BASE + url, { waitUntil: "domcontentloaded" });
@@ -101,7 +101,7 @@ for (const [name, url] of ROUTES) {
     }
 }
 
-/* ── 底栏量测（375 / 640 / 768） ─────────────────────────── */
+/* ── Bottom bar measurements (375 / 640 / 768) ─────────────────────────── */
 for (const width of [375, 640, 768]) {
     const page = await browser.newPage({ viewport: { width, height: 812 } });
     await page.goto(BASE + "/talks/", { waitUntil: "domcontentloaded" });
@@ -127,7 +127,7 @@ for (const width of [375, 640, 768]) {
     await page.close();
 }
 
-/* ── 交互截图 ─────────────────────────────────────────────── */
+/* ── Interaction screenshots ─────────────────────────────────────────────── */
 const shot = async (file, fn) => {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
     await fn(page);

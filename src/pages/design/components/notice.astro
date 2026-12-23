@@ -1,13 +1,13 @@
 ---
 /**
- * /design/components/notice/ — Notice 文档页（M2-10b）
- * 数据：src/pages/design/_docs/data/components/notice.json
+ * Example area is a real instance (config design/components/notice, M2-10b empty → mounts on every page).
+ * Data: src/pages/design/_docs/data/components/notice.json
  *
- * 示例区是真实实例（配置 `notice.enable: true`，`path` 为空 → 每个页面都挂）。
- * 组件自带一段同步内联脚本，放在公告条 DOM 之后：首绘前读存储决定显隐，未读时写入
- * `notice-height`；点「知道了」写 localStorage，之后再打开本页不再出现。
+ * Demo area is a real instance (config `notice.enable: true`, `path` empty → mounts on every page).
+ * Component includes a synchronous inline script placed after the announcement bar DOM: reads storage before first paint to decide visibility, writes when unread.
+ * Mounts only once: component uses hard-coded `notice-height`, mounting twice duplicates id (axe flags serious).
  *
- * 只挂一次：组件用写死的 `id="global-notice"`，挂两次就是重复 id（axe 会判 serious）。
+ * Mounts only once: component uses hard-coded `id="global-notice"`; mounting twice duplicates id (axe flags serious).
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -20,23 +20,24 @@ const doc = byComponentSlug("notice");
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="stack"
-        caption="真实实例：文案取自 src/config/feature.ts 的 notice 配置，按钮是「知道了」这一档（confirm=true）"
+        caption="Real example: copy taken from src/config/feature.ts notice config, button is 'Got it' tier (confirm=true)"
     >
         <Notice />
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="脚本时序：首绘前同步脚本读存储 → 已读则 display: none 且 notice-height 置 0；未读则公告条入流并写 notice-height → 关闭时写存储并把 notice-height 置 0（关掉 JS 不出现）"
+        caption="Script sequence: pre-first-paint sync script reads storage → if read, display: none and notice-height set to 0; if unread, notice bar enters flow and writes notice-height → on close writes storage and sets notice-height to 0 (disabling JS hides it)"
     >
         <p>
-            点一次「知道了」再刷新本页，公告条不会再出现——那是 localStorage
-            命中，不是组件坏了。想让它回来，清掉
-            <code>notice-ai-writing</code> 这个键。
+            Click "Got it" once and refresh this page, the announcement bar won't reappear — that's
+            localStorage hit, not a broken component. To bring it back, clear
+            <code>notice-ai-writing</code> this key.
         </p>
         <p>
-            字体、圆角、hover 反馈都在组件里；底色与边框声明指向 tokens.json 里不存在的旧键 （见第 6
-            节的 token 白名单），所以实际底色是透明的，白字落在画布上。
+            Font, radius, hover feedback are in the component; background and border declarations
+            point to legacy keys missing from tokens.json (see section 6 token allowlist), so actual
+            background is transparent, white text on canvas.
         </p>
     </DemoFrame>
 </ComponentDoc>

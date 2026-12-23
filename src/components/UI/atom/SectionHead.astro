@@ -1,25 +1,25 @@
 ---
 /**
- * SectionHead — DESIGN.md §5.6.14（atom，M8-6-0）
+ * SectionHead — DESIGN.md §5.6.14 (atom, M8-6-0)
  *
- * 分组小标题行：`title` + 右侧 `meta` 说明 + 右侧 `action` 链接。
- * 只出标题行，`<section>` 与 `aria-labelledby` 归页面；`id` 必填，页面依赖它。
+ * Group subtitle row: `title` + right `meta` description + right `action` link.
+ * Title row only; `<section>` and `aria-labelledby` belong to page; `id` required, page depends on it.
  *
- * 断点契约（@media 只允许 450 / 768 / 1024）：
- *   ≥768  一行两端对齐，底边 1px border-subtle，padding-block-end --space-3
- *   ≤768  改两行（column，gap --space-2），避免长 meta 在 375 挤压标题
+ * Breakpoint contract (@media only 450 / 768 / 1024):
+ *  ≥768 single row space-between, bottom 1px border-subtle, padding-block-end --space-3
+ *  ≤768 two rows (column, gap --space-2), prevents long meta squeezing title at 375
  *
- * `meta` 是纯文本（不是 Tag 胶囊），计数/排序文案由页面注入（i18n 不进组件）。
- * 依赖白名单：无（action slot 由页面传入 Link）。JS 0 字节。
+ * `meta` is plain text (not Tag pill); count/sort copy injected by page (i18n not in component).
+ * Dependency allowlist: none (action slot receives Link from page). 0 bytes JS.
  */
 export interface Props {
-    /** 标题文本。 */
+    /** Title text. */
     title: string;
-    /** 右侧说明（如「固定顺序」「最新在上」）；纯文本。 */
+    /** Right description (e.g., "fixed order", "latest first"); plain text. */
     meta?: string;
-    /** h2 / h3 的 id，必填：页面的 `<section aria-labelledby>` 依赖它。 */
+    /** h2 / h3 id, required: page's `<section aria-labelledby>` depends on it. */
     id: string;
-    /** 标题层级，默认 2；系列详情用 3 时不得跳级。 */
+    /** Heading level, default 2; series detail uses 3 but must not skip levels. */
     level?: 2 | 3;
     class?: string;
 }

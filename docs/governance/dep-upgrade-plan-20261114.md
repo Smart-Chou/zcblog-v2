@@ -1,219 +1,219 @@
-# 依赖升级拆分方案（替代 PR #9）
+# Dependency upgrade split plan (replacing PR #9)
 
-> 生成日期 2026-11-14。原 PR #9 把 22 个依赖一并升级，按 PO 决定关闭并拆分。
-> 依据：D-0190（浏览器版本变化的视觉影响）。
+> Generated 2026-11-14. Original PR #9 upgraded 22 dependencies at once; closed and split per PO decision.
+> Basis: D-0190 (visual impact of browser version changes).
 
-## 风险分级原则
+## Risk classification principles
 
-| 级别 | 判据 | 验证方式 |
+| Level | Criterion | Verification methods |
 |---|---|---|
-| A 无风险 | patch 级、纯工具、不参与构建产物 | 单元测试 + lockfile diff 目视 |
-| B 低风险 | patch/minor 级、参与构建但无 API 变更 | 完整 gates + 视觉基线应保持绿 |
-| C 高风险 | 跨多个 minor、影响渲染或浏览器二进制 | 需重出基线 + 人工看 diff |
+| A No risk | patch-level, pure tools, not part of build artifacts | Unit tests + visual lockfile diff |
+| B Low risk | patch/minor-level, involved in build but no API changes | Full gates + visual baseline must remain green |
+| C High risk | Spans multiple minors, affects rendering or browser binary | Requires re-baseline + manual diff review |
 
-## 批次 1（A 级 · 无风险）—— ✅ 已完成，main `755b4b63`（PR #13）
+## Batch 1 (Grade A · Zero risk) — ✅ Done, main `755b4b63` (PR #13)
 
-这些不参与构建产物、或只影响开发工具：
+These do not participate in build artifacts, or only affect dev tools:
 
-| 包 | 变化 | 说明 |
+| Package | Change | Description |
 |---|---|---|
-| `prettier` | 3.9.9 → 3.9.10 | patch，格式化工具 |
-| `sanitize-html` | 2.18.0 → 2.18.1 | patch，但参与构建（需验证） |
-| `hast-util-to-html` | 9.0.5 → 9.0.6 | patch，参与构建 |
-| `hastscript` | 9.0.1 → 9.0.3 | patch，参与构建 |
-| `unist-util-visit` | 5.1.0 → 5.2.0 | minor，但纯遍历工具 |
-| `katex` | 0.19.0 → 0.19.1 | patch（注意 overrides 钉在 ^0.19.0） |
-| `@iconify-json/*` × 3 | patch | 图标数据，只增图标 |
+| `prettier` | 3.9.9 → 3.9.10 | patch, formatting tool |
+| `sanitize-html` | 2.18.0 → 2.18.1 | patch, but participates in build (needs verification) |
+| `hast-util-to-html` | 9.0.5 → 9.0.6 | patch, participates in build |
+| `hastscript` | 9.0.1 → 9.0.3 | patch, participates in build |
+| `unist-util-visit` | 5.1.0 → 5.2.0 | minor, but pure traversal tool |
+| `katex` | 0.19.0 → 0.19.1 | patch (note overrides pinned at ^0.19.0) |
+| `@iconify-json/*` × 3 | patch | icon data, icons only added |
 | `@waline/client` | 3.16.0 → 3.16.2 | patch |
-| `@astrojs/check` | 0.9.10 → 0.9.12 | patch，只做类型检查 |
+| `@astrojs/check` | 0.9.10 → 0.9.12 | patch, type-check only |
 
-**验证**：`pnpm test:unit` + `pnpm gates:all` + 视觉基线应全绿（无渲染变化）。
-**预期**：应该一次过。如果视觉红了，说明某个 package 的 patch 改了输出，需单独排查。
+**Verification**: `pnpm test:unit` + `pnpm gates:all` + visual baseline all green (no rendering changes).
+**Expected**: should pass in one go. If visual turns red, a package's patch changed output, investigate separately.
 
-## 批次 2（B 级 · 低风险）—— ✅ 已完成，main `5f4231d0`（PR #14）
+## Batch 2 (B-tier · low risk) — ✅ Done, main `5f4231d0` (PR #14)
 
-| 包 | 变化 | 风险点 |
+| Package | Change | Risk points |
 |---|---|---|
-| `astro` | 7.3.6 → 7.4.10 | **跨 minor**，可能有行为变化 |
+| `astro` | 7.3.6 → 7.4.10 | **Cross minor**, possible behavior changes |
 | `@astrojs/markdown-remark` | 7.3.2 → 7.3.7 | patch |
 | `vite` | 7.3.7 → 7.3.8 | patch |
 | `vitest` | 4.1.11 → 4.1.12 | patch |
-| `marked` | 18.1.0 → 18.2.0 | minor，Markdown 渲染 |
-| `pagefind` + `@pagefind/component-ui` | 1.5.2 → 1.6.0 | **minor，搜索索引格式可能变** |
+| `marked` | 18.1.0 → 18.2.0 | minor, Markdown rendering |
+| `pagefind` + `@pagefind/component-ui` | 1.5.2 → 1.6.0 | **minor, search index format may change** |
 
-**验证**：完整 `gates:all` + 视觉基线 + 手动验证搜索与 Markdown 渲染。
+**Verification**: full `gates:all` + visual baseline + manual verify search and Markdown rendering.
 
-## 批次 3（C 级 · 高风险，单独做）
+## Batch 3 (C-tier · high risk, do separately)
 
-| 包 | 变化 | 风险 |
+| Package | Change | Risks |
 |---|---|---|
-| `@playwright/test` | 1.63.0 → 1.65.0 | **连带 Chrome 141→158，字体栅格化变化 → 42 张页面级基线全红** |
-| `@expressive-code/plugin-*` × 2 | 0.41.7 → 0.44.3 | **跨 3 个 minor，且与 `astro-expressive-code`(0.44.2→0.44.3) 脱节** |
+| `@playwright/test` | 1.63.0 → 1.65.0 | **Plus Chrome 141→158, font rasterization change → 42 page-level baselines all red** |
+| `@expressive-code/plugin-*` × 2 | 0.41.7 → 0.44.3 | **Cross 3 minors, and decoupled from `astro-expressive-code`(0.44.2→0.44.3)** |
 
-### 3a：playwright（必须单独）
+### 3a: playwright (must do separately)
 
-- 按 D-0190：`ci.yml` 已补 `playwright install`，不会再报 Executable doesn't exist
-- 但仍需**两平台重出全部 162 张基线 × 2**（因为 Chrome 141→158 的字体渲染变了）
-- 重出前用 vision 抽查 2–3 张 diff 图确认只在文字边缘
-- 同时要把 `ci.yml` 与 `rules/visual-regression.md` 的镜像 tag `v1.63.0` → `v1.65.0`
+- Per D-0190: `ci.yml` already patched `playwright install`, won't report Executable doesn't exist anymore
+- But still need **re-generate all 162 baselines × 2 on two platforms** (Chrome 141→158 font rendering changed)
+- Before re-gen, use vision to spot-check 2–3 diff images confirm only text edges
+- Also bump `ci.yml` and `rules/visual-regression.md` image tags `v1.63.0` → `v1.65.0`
 
-### 3b：expressive-code 插件 —— ✅ 已完成，main `c1e6f0be`（PR #15）
+### 3b: expressive-code plugin — ✅ Done, main `c1e6f0be` (PR #15)
 
-~~这是修错配，不是升风险~~
+~~This fixes misconfig, not upgrade risk~~
 
-**当前是错配状态，已实测确认**：
+**Current state is misconfig, confirmed by testing**:
 
 ```
 astro-expressive-code        0.44.2
-@expressive-code/plugin-*    0.41.7   ← 落后 3 个 minor
-node_modules/.pnpm/ 里同时存在：
+@expressive-code/plugin-* 0.41.7 ← behind 3 minors
+node_modules/.pnpm/ contains both:
   @expressive-code+core@0.41.7
-  @expressive-code+core@0.44.2   ← 两份 core 并存
+  @expressive-code+core@0.44.2 ← two cores coexist
 ```
 
-`plugin-*@0.44.3` 的 peerDependency 是 `@expressive-code/core: ^0.44.3`，而当前插件锁在 0.41.7、只能配 0.41.7 那份 core。所以装了两份 core，插件走旧的、主包走新的。
+`plugin-*@0.44.3` peerDependency is `@expressive-code/core: ^0.44.3`, but plugin locked at 0.41.7, can only pair with that core. So two cores installed, plugin uses old, main uses new.
 
-**升级后才是配套状态**：`astro-expressive-code@0.44.3` + `plugin-*@0.44.3` + 单份 `core@0.44.3`。
+**After upgrade is matched state**: `astro-expressive-code@0.44.3` + `plugin-*@0.44.3` + single `core@0.44.3`.
 
-这解释了为什么这个 PR 里插件跳了 3 个 minor 而主包只动 patch——**dependabot 在把脱节的版本拉齐**。
+This explains why plugin jumped 3 minors in this PR while main only moved patch — **dependabot aligning decoupled versions**.
 
-**但仍需看视觉**：代码块渲染走 expressive-code，插件版本变了会改变折叠区/行号的 DOM 与样式，可能影响 `pages` 与 `articles` 的基线。合之前要确认视觉是绿的，红了要先判断是不是真的渲染变化。
+**Still need visual check**: code block rendering goes through expressive-code, plugin version change alters collapse/line-number DOM and styles, may affect `pages` and `articles` baselines. Before merge confirm visual green, if red determine if real rendering change.
 
-## 执行顺序
+## Execution order
 
-1. 批次 1 → 合  
-2. 批次 2 → 合  
-3. 批次 3b（expressive-code 配套）→ 合  
-4. 批次 3a（playwright + 重出基线）→ 最后做，因为它要动 324 张图
+1. Batch 1 → merge  
+2. Batch 2 → merge  
+3. Batch 3b (expressive-code matched) → merge  
+4. Batch 3a (playwright + re-gen baselines) → last, because it touches 324 images
 
-每批之间至少等一次完整 CI 绿，确认没有蝴蝶效应。
+Wait for at least one full CI green between each batch to confirm no butterfly effects.
 
 ---
 
-## 执行记录
+## Execution log
 
-### 批次 1 ✅ 2026-11-14 · PR #13 · main `755b4b63`
+### Batch 1 ✅ 2026-11-14 · PR #13 · main `755b4b63`
 
-11 个包升级，**全部验证通过**：
+11 packages upgraded, **all verifications passed**:
 
-| 验证 | 结果 |
+| Verification | Results |
 |---|---|
-| `pnpm test:unit` | 14 文件 / 163 用例全过 |
-| `pnpm gates:all` | 88 PASS（唯一 FAIL 是既有 2 个 licenses 未分类） |
-| `pnpm build` | 767 页成功 |
-| `pages.visual.spec.ts` | **42/42 全过**（证明零渲染影响） |
-| PR #13 CI | 11 项全绿（含 visual），MERGEABLE/CLEAN |
+| `pnpm test:unit` | 14 files / 163 cases all pass |
+| `pnpm gates:all` | 88 PASS (only FAIL is pre-existing 2 unclassified licenses) |
+| `pnpm build` | 767 pages succeeded |
+| `pages.visual.spec.ts` | **42/42 all pass** (proves zero rendering impact) |
+| PR #13 CI | 11 items all green (incl. visual), MERGEABLE/CLEAN |
 
-实际升级版本比方案里写的更新一些（pnpm update 取到了更新的 patch）：
-prettier 3.9.9→3.10.1（方案写 3.9.10）、@iconify-json/logos →1.2.20（方案写 1.2.19）、
-tabler →1.2.45（方案写 1.2.44）、sanitize-html →2.18.2（方案写 2.18.1）。
-都是 patch 级偏移，不影响风险分级。
+Actual upgraded versions newer than plan (pnpm update picked up newer patches):
+prettier 3.9.9→3.10.1 (plan wrote 3.9.10), @iconify-json/logos →1.2.20 (plan wrote 1.2.19),
+tabler →1.2.45 (plan wrote 1.2.44), sanitize-html →2.18.2 (plan wrote 2.18.1).
+All patch-level drift, no impact on risk tier.
 
-katex 被 `pnpm-workspace.yaml` 的 overrides 钉在 `^0.19.0`，`pnpm update` 未改动它，符合预期。
+katex pinned by `pnpm-workspace.yaml` overrides at `^0.19.0`, `pnpm update` didn't touch it, as expected.
 
-### 下一批
+### Next batch
 
-批次 2（6 个 B 级）。注意 `astro 7.3.6 → 7.4.10` 是跨 minor，是本批最大风险点；
-`pagefind` + `@pagefind/component-ui` 同步升到 1.6.0，需验证搜索索引格式。
+Batch 2 (6 B-tier). Note `astro 7.3.6 → 7.4.10` is cross minor, biggest risk in this batch;
+`pagefind` + `@pagefind/component-ui` sync upgrade to 1.6.0, verify search index format.
 
-### 批次 2 ✅ 2026-11-14 · PR #14 · main `5f4231d0`
+### Batch 2 ✅ 2026-11-14 · PR #14 · main `5f4231d0`
 
-7 个包，**全部验证通过**：
+7 packages, **all verifications passed**:
 
-| 验证 | 结果 |
+| Verification | Results |
 |---|---|
-| `pnpm build` | 767 页成功，Pagefind 索引 491 文件 |
-| `pnpm test:unit` | 14 文件 / 163 用例全过 |
+| `pnpm build` | 767 pages succeeded, Pagefind index 491 files |
+| `pnpm test:unit` | 14 files / 163 cases all pass |
 | `pnpm gates:all` | 88 PASS |
-| `pages.visual.spec.ts` | **42/42 全过** |
-| PR #14 CI | 11 项全绿 |
+| `pages.visual.spec.ts` | **42/42 all pass** |
+| PR #14 CI | 11 items all green |
 | main CI / Deploy | success |
 
-实际装到 astro **7.4.11**（`^7.4.10` caret 取最新），markdown-remark **7.3.8**。
+Actually installed astro **7.4.11** (`^7.4.10` caret took latest), markdown-remark **7.3.8**.
 
-#### 升级前查 breaking 的结论（重要）
+#### Pre-upgrade breaking check conclusions (important)
 
-拉 Astro 官方 CHANGELOG 逐条比对 7.3.6 → 7.4.12：**breaking 命中 0 次**。
-7.4.0 的 Minor Changes 全是新增功能，没有破坏性改动。
+Pulled the official Astro CHANGELOG and compared 7.3.6 → 7.4.12 line by line: **0 breaking hits**.
+7.4.0's Minor Changes are all new features; no breaking changes.
 
-但两个修复让行为**变严格**，才是真正需要盯的地方：
+But two fixes make behavior **stricter** — those are what really need watching:
 
-1. `glob()` loader 以前吞掉 remark/rehype 插件异常，甚至 `astro build` 退出码 0；
-   7.4.0 起真抛错（#18353）
-2. prerender 出错以前写成空 HTML 且构建成功；7.4.0 起构建失败（#18355）
+1. The `glob()` loader used to swallow remark/rehype plugin exceptions, even `astro build` exit code 0;
+   Actually throws errors starting in 7.4.0 (#18353)
+2. prerender errors previously wrote empty HTML and the build succeeded; starting in 7.4.0 the build fails (#18355)
 
-本仓有自定义 remark/rehype 插件 + 多个 `astro:build:done` 集成，这两条是唯一
-可能由绿变红的路径。实测未触发。
+This repo has a custom remark/rehype plugin + multiple `astro:build:done` integrations; these two are the only
+paths that could flip from green to red. Not triggered in actual testing.
 
-#### 环境陷阱
+#### Environment pitfalls
 
-`pnpm update <包名>` 被 Hermes 的 terminal 过滤器误判为「启动长驻 server/watch 进程」
-并直接拒绝执行（因为参数里有 `vite`）。改用「直接编辑 package.json 版本 + `pnpm install`」
-绕开。后续批次沿用这个做法。
+`pnpm update <包名>` was misjudged by Hermes's terminal filter as "starting a long-running server/watch process"
+and refused to run outright (because the arguments contained `vite`). Switched to "directly edit package.json version + `pnpm install`"
+to bypass it. Later batches follow this approach.
 
-### 剩余：批次 3
+### Remaining: batch 3
 
-- **3a（playwright 1.63→1.65）**：连带 Chrome 141→158 的字体栅格化变化，
-  **必须两平台重出全部 324 张基线**；同时把 `ci.yml` 与 `rules/visual-regression.md`
-  里的镜像 tag `v1.63.0` → `v1.65.0`
-- **3b（expressive-code 配套）**：修错配（plugin 0.41.7 配 core 0.44.2，装了两份 core）
+- **3a (playwright 1.63→1.65)**: brings along Chrome 141→158 font rasterization changes,
+  **must regenerate all 324 baselines on both platforms**; also update `ci.yml` and `rules/visual-regression.md`
+  image tags `v1.63.0` → `v1.65.0`
+- **3b (expressive-code companion)**: fix the mismatch (plugin 0.41.7 paired with core 0.44.2, two copies of core installed)
 
-### 批次 3b ✅ 2026-11-14 · PR #15 · main `c1e6f0be`
+### Batch 3b ✅ 2026-11-14 · PR #15 · main `c1e6f0be`
 
-**这是修错配，不是升风险**（已实测确认）。
+**This fixes a mismatch, not an upgrade risk** (verified by testing).
 
-#### 错配现状 → 修复后
+#### Mismatch before → after fix
 
-升级前 `.pnpm` 里同时存在 `core@0.41.7`（插件用）与 `core@0.44.2`（主包用）。
-升级到三包对齐 0.44.3 后，`pnpm list @expressive-code/core --depth=10` 显示
-**6 条路径全部解析到 core@0.44.3**：两个插件 + astro-expressive-code + rehype
+Before the upgrade, `.pnpm` contained both `core@0.41.7` (used by the plugin) and `core@0.44.2` (used by the main package).
+After upgrading to all three packages aligned at 0.44.3, `pnpm list @expressive-code/core --depth=10` shows
+**all 6 paths resolve to core@0.44.3**: two plugins + astro-expressive-code + rehype
 + expressive-code + plugin-frames/shiki/text-markers。
 
-#### 变更其实极小
+#### The change is actually tiny
 
-三包 CHANGELOG：0.41.7 → 0.44.3 期间插件本身**只有「Updated dependencies」**，
-零功能改动。真正变化在 core：0.44.1 修滚动条白角、0.44.3 更新 postcss-nested。
+Three-package CHANGELOGs: from 0.41.7 → 0.44.3 the plugin itself **only has "Updated dependencies"**,
+zero functional changes. The real changes are in core: 0.44.1 fixes scrollbar white corners, 0.44.3 updates postcss-nested.
 
-#### 逐字节验证
+#### Byte-by-byte verification
 
-用旧版（0.41.7/0.44.2）与新版（0.44.3）**各构建一次**，比对
-`dist/article/expressive-code/index.html`（190,662 字节 / 5,116 标签）：
-difflib 只报 1 处不同，是随机图片 API 的 URL 参数 → **代码块渲染逐字节相同**。
+Built **once each** with the old version (0.41.7/0.44.2) and the new (0.44.3), compared
+`dist/article/expressive-code/index.html` (190,662 bytes / 5,116 tags):
+difflib reports only 1 difference — a URL parameter from the random image API → **code block rendering is byte-for-byte identical**.
 
 ---
 
-## 附带修复：批次 1 遗漏的图标产物（同一 PR）
+## Incidental fix: Batch 1 missed icon artifacts (same PR)
 
-批次 1 升 `@iconify-json/mingcute` 1.2.8→1.2.10 后图标图形变了，但只提交了
-`package.json` 与 lock，漏了 `public/icons.svg` / `Icons/index.ts` / `Icons/sprite.ts`。
+After Batch 1 upgraded `@iconify-json/mingcute` 1.2.8→1.2.10 icon glyphs changed, but only committed
+`package.json` and lock, missing `public/icons.svg` / `Icons/index.ts` / `Icons/sprite.ts`.
 
-### 为什么会漏，以及为什么 CI 没抓到
+### Why they were missed, and why CI didn't catch them
 
-**根因是同一个机制**：`pnpm build` 是
-`normalize:content && fetch:all && astro build`，而 `fetch:all` 含 `icons`。
-所以本地每次 `pnpm build` 都会重新生成这三个文件并留在工作区。
+**Same root mechanism**: `pnpm build` is
+`normalize:content && fetch:all && astro build`, while `fetch:all` contains `icons`.
+So every local `pnpm build` regenerates those three files and leaves them in the working tree.
 
-而 `ci.yml` 的 visual job 跑 `scripts/visual/build-pages-baseline.mjs`，它直接
-spawn `astro build`（第 63 行），**绕过 `fetch:all`**。第 70 行注释写着
-「视觉运行不碰第三方抓取」。
+But `ci.yml`'s visual job runs `scripts/visual/build-pages-baseline.mjs`, which directly
+spawn `astro build` (line 63), **bypass `fetch:all`**. Comment on line 70 says
+"Visual run does not touch third-party fetching."
 
-**结果：CI 用仓里已提交的旧图标，与旧基线一致，所以绿；只有本地会脏。**
-这是一个覆盖面缺口——图标变化不会被 visual 门禁发现。
+**Result: CI uses old icons already committed in repo, consistent with old baseline, so green; only local gets dirty.**
+This is a coverage gap—icon changes won't be caught by visual gate.
 
-### 实际影响：14 张 Linux 基线需重出
+### Actual impact: 14 Linux baselines need regeneration
 
-补提图标产物后 CI 才真正用新图标渲染，14 个用例红。逐个分析确认不是布局问题：
+CI only renders with new icons after icon artifacts are committed; 14 tests fail. Per-test analysis confirms not a layout issue:
 
-- 375 视口包围盒 199×2442 看着大，区域内明显差异只有 1 个像素、轻微 80 个，
-  差异点分布在热力图两端把包围盒撑开
-- 768/1280 的 140×15 横带，逐列统计差异只在第 0-14 与 126-139 列，
-  中间 111 列全一致 → 左右两个独立图标
-- 暗像素 201 → 177（-24），与「描边变细」一致
-- vision 比对放大图：零位移、零错位
+- 375 viewport bbox 199×2442 looks large; only 1 obvious diff pixel, 80 minor in region,
+  Diff points at heatmap ends expand bbox
+- 768/1280 140×15 strip; per-column diff only in cols 0-14 and 126-139,
+  Middle 111 cols identical → two separate icons on left/right
+- Dark pixels 201 → 177 (-24), consistent with stroke thinning
+- Vision compare zoomed: zero shift, zero misalignment
 
-14 张明显差异合计 908 像素 / 5600 万像素 = 0.0016%。
+14 obvious diffs total 908 px / 56M px = 0.0016%.
 
-#### 重出方式（关键：必须用 CI 同镜像）
+#### Regeneration method (critical: must use same CI image)
 
 ```bash
 docker run --rm --ipc=host \
@@ -226,14 +226,14 @@ docker run --rm --ipc=host \
             corepack pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
 ```
 
-产出恰好 14 张，与 CI 失败的 14 个用例一一对应。macOS 基线未动。
+Produced exactly 14, mapping 1:1 to CI failing tests. macOS baselines unchanged.
 
-#### 一处自我更正（教训）
+#### One self-correction (lesson)
 
-我先看到 diff 里 `fill="none"` 消失，判断成「stroke 变 fill 风格」。用 vision
-比对渲染图后发现**新旧都是线形图标**，只是新版描边粗细统一、圆角一致。
-**不能靠字符串特征判断视觉变化，要看渲染结果。**
+First saw `fill="none"` disappear in diff, judged as 'stroke to fill style'. Used vision
+compare renders: **both old and new are line icons**, just new stroke weight unified, corners consistent.
+**Cannot judge visual changes by string features; must inspect render output.**
 
-### 剩余：批次 3a
+### Remaining: batch 3a
 
-playwright 1.63→1.65（连带 Chrome 141→158），需两平台重出全部 324 张基线。
+Playwright 1.63→1.65 (Chrome 141→158), requires full 324 baseline regeneration on both platforms.

@@ -1,79 +1,79 @@
-# M5-7b · overlay 清单 + demo 漂移收口（R-47 / R-50）
+# M5-7b · overlay checklist + demo drift closure (R-47 / R-50)
 
-> 卡：`blog2.0/docs/24-m5-plan.md` §M5-7b · 依赖 M5-7a（`ab6e15f`）· decision：D-0138 · 代码提交 `1b8d309` / 报告提交 `0d24ca7`
-> 日期：2026-11-07 · 执行：blog-platform
+> Card: `blog2.0/docs/24-m5-plan.md` §M5-7b · depends on M5-7a (`ab6e15f`) · decision: D-0138 · code commit `1b8d309` / report commit `0d24ca7`
+> Date: 2026-11-07 · Execution: blog-platform
 
-## 0. 结论
+## 0. Conclusion
 
-两条产品化风险都从「文档里写了规则」变成「代码里挡住了」：
+Both productization risks shifted from 'rules documented' to 'enforced in code':
 
-| 目标 | 判据 | 结果 |
+| Goal | Criterion | Results |
 |---|---|---|
-| R-47 `unclassified=0` | `RESULT PASS classified=1141 unclassified=0 theme=723 overlay=302 exclude=116` | ✅ 0 未分类 / 0 歧义 |
-| R-47 `site.manifest.json` 是唯一清单 | `theme-sync` / `create-site` 都 import 门禁分类器，O5 反向核对三类计数 | ✅ 单一真值 |
-| R-47 清单变更写 decision log | 新增必填 `changeLog`（`D-NNNN` + 日期 + 说明），格式错即 O0 红 | ✅ 由判据管，不再只靠自觉 |
-| R-47 禁止 `--force` 通行 | CLI 只认 `--report` / `--root <dir>`，其余参数 exit 2 | ✅ 参数面 = 能力面 |
-| R-50 本地与 demo CI 同口径 | 四步命令与 `demo.yml` 逐条相同；CI/本地跑出同样的数字 | ✅ dist 224 文件、overlay 10 文件均 0 命中 |
-| R-50 身份串扫描 = 0 | `check-personalization --mode=dist`（原 CI 内联 grep 的判据） | ✅ 0（`@marxchou/` 包名单独计数） |
-| R-50 部署产物与当前 commit 一致 | `pages deployment list` source = `1b8d309` = HEAD；线上与本地 `dist` 抽样逐字节比对 | ✅ 仅差 build 时间戳 |
-| 验收 `gates:all` PASS | 9 个门禁 | ✅ |
-| 验收 demo workflow 绿 | run `42259005676`（build + deploy 两个 job） | ✅ |
-| 验收 无生产站变更 | `deploy.yml` 仅 `workflow_dispatch`；本次无 Deploy run（最近一次 2026-10-31） | ✅ |
+| R-47 `unclassified=0` | `RESULT PASS classified=1141 unclassified=0 theme=723 overlay=302 exclude=116` | ✅ 0 uncategorized / 0 ambiguous |
+| R-47 `site.manifest.json` is the only checklist | `theme-sync` / `create-site` both import the gate classifier; O5 reverse-checks three category counts | ✅ single source of truth |
+| R-47 checklist changes logged in decision log | Added required `changeLog` (`D-NNNN` + date + description); format error causes O0 to fail | ✅ Enforced by criteria, not just self-discipline |
+| R-47 blocks `--force` from passing | CLI only accepts `--report` / `--root <dir>`; other parameters exit 2 | ✅ Parameter surface = capability surface |
+| R-50 local and demo CI aligned | Four-step commands match `demo.yml` item by item; CI/local produce identical numbers | ✅ dist 224 files, overlay 10 files all 0 hits |
+| R-50 identity string scan = 0 | `check-personalization --mode=dist` (original CI inline grep criteria) | ✅ 0 (`@marxchou/` package names counted separately) |
+| R-50 deployment artifact matches current commit | `pages deployment list` source = `1b8d309` = HEAD; online and local `dist` sampled byte-by-byte comparison | ✅ Only difference is build timestamp |
+| Acceptance `gates:all` PASS | 9 gates | ✅ |
+| Acceptance demo workflow green | run `42259005676` (build + deploy two jobs) | ✅ |
+| Acceptance: no production site changes | `deploy.yml` only `workflow_dispatch`; no Deploy run this time (most recent 2026-10-31) | ✅ |
 
-## 1. 改了什么
+## 1. What changed
 
-| 文件 | 改动 | 为什么 |
+| File | Changes | Why |
 |---|---|---|
-| `site.manifest.json` | 新增必填 `changeLog: [{decision, date, summary}]`（首条 `D-0138`）；`$comment` 写明留痕要求 | 清单是唯一真值，「改动要写 decision log」就该留在这份文件里，而不是只写在文档 |
-| `scripts/gates/verify-overlay.mjs` | ① `loadManifest()` 增 `changeLog` 判据（`D-NNNN`、`YYYY-MM-DD`、说明 ≥8 字、decision 不复用、日期不倒序）；② CLI 拒绝未定义参数（`--force` / `--skip` / `--allow-unclassified` → exit 2）；③ O0 打印最新 changeLog 条目 | ①把流程规则变成可执行判据；②原先未知参数被静默忽略，`--force` 不改变行为却让人以为拿到了通行证 |
-| `scripts/check-personalization.mjs` | 新增 `--mode=dist`：大小写敏感的昵称/缩写/个人域名三串（与原 `demo.yml` grep 同判据），`@marxchou/` 包名单列计数；`--mode=dist` 必须配 `--dir` | 身份扫描原本只存在于 workflow 的内联 shell 里，本地无法复用 → 这是 R-50「本地与 CI 各一套」的根 |
-| `.github/workflows/demo.yml` | 身份扫描 step 改为调 `check-personalization.mjs --mode=dist`（dist + `apps/demo` 两次）；`paths` 补该脚本 | CI 与本地共用一条命令；判据脚本变了才触发，防止「改了判据 CI 不跑」 |
-| `apps/demo/README.md` | 本地部署段补成与 CI 逐条对应的四步（含两次身份扫描）；已知限制一节的数字改成复测结论；说明文字里不再出现身份串 | 原 README 少了身份扫描一步；而 overlay 源目录也被扫描，README 里写身份串就会红 |
-| `docs/overlay-contract.md` | 计数 1046→1141（T723/O302/X116）+ §2.3 增量的逐目录明细；§3 判据表加 `changeLog` 与 **CLI** 两行；§5 增「改清单必须同时写 changeLog + decision-log」 | 契约文档必须与判据同步，否则又是「文档写了没人查」 |
+| `site.manifest.json` | Added required `changeLog: [{decision, date, summary}]` (first entry `D-0138`); `$comment` spells out the audit-trail requirement | The checklist is the single source of truth; "changes must be recorded in the decision log" belongs in this file, not only in docs |
+| `scripts/gates/verify-overlay.mjs` | ① `loadManifest()` adds `changeLog` criteria (`D-NNNN`, `YYYY-MM-DD`, description ≥8 characters, decision not reused, dates not out of order); ② CLI rejects undefined arguments (`--force` / `--skip` / `--allow-unclassified` → exit 2); ③ O0 prints the latest changeLog entry | ① Turn process rules into executable criteria; ② previously unknown arguments were silently ignored — `--force` changed no behavior yet made people think they had a pass |
+| `scripts/check-personalization.mjs` | Added `--mode=dist`: three case-sensitive strings — nickname/abbreviation/personal domain (same criteria as the original `demo.yml` grep); `@marxchou/` package names counted in a separate column; `--mode=dist` must be paired with `--dir` | The identity scan previously existed only as inline shell in the workflow, not reusable locally → this is the root of R-50 "one setup for local, another for CI" |
+| `.github/workflows/demo.yml` | The identity scan step now calls `check-personalization.mjs --mode=dist` (dist + `apps/demo`, twice); `paths` adds the script | CI and local share a single command; it triggers only when the criteria script changes, preventing "criteria changed but CI never runs" |
+| `apps/demo/README.md` | The local deploy section now mirrors CI step by step in four steps (including two identity scans); numbers in the Known Limitations section updated to retest results; identity strings no longer appear in the explanatory text | The original README lacked the identity scan step; and since the overlay source directory is also scanned, identity strings written in the README would go red |
+| `docs/overlay-contract.md` | Count 1046→1141 (T723/O302/X116) + per-directory breakdown of the §2.3 delta; §3 criteria table adds rows for `changeLog` and **CLI**; §5 adds "editing the checklist requires writing changeLog + decision-log at the same time" | The contract doc must stay in sync with the criteria, otherwise it's "documented but never checked" all over again |
 
-没有改：`src/**`、`packages/*/src/**`（0 改动）、性能/视觉预算、包版本、发布流水线。**分类规则一条未改**——1141 与 1046 的差额（+95：M5 期 86 个新增文件 + 本卡 9 个评审档案）全部落进既有规则。
+Unchanged: `src/**`, `packages/*/src/**` (0 changes), performance/visual budgets, package versions, release pipeline. **Not a single classification rule changed** — the 1141 vs 1046 delta (+95: 86 new files from the M5 period + 9 review artifacts from this card) all falls under existing rules.
 
-## 2. R-47：分类与清单
+## 2. R-47: classification and checklist
 
-`gates:all`（完整日志 `gates-all.log`，计数含本卡落盘的 9 个评审档案）：
+`gates:all` (full log `gates-all.log`, count includes the 9 review artifacts committed by this card):
 
 ```
 RESULT PASS  classified=1141 unclassified=0 theme=723 overlay=302 exclude=116 plan_baseline=998 delta=+143
-O0  site.manifest.json 自洽 + 版本 lockstep   PASS
-    · changeLog 1 条，最新 D-0138 2026-11-07
-O1  tracked 文件全覆盖（unclassified=0）      PASS
-O2  唯一归属（ambiguous=0）                   PASS
-O3  规则活性（T/O 无死规则）                   PASS
-O4  锚点分类符合声明（31 个）                  PASS
-O5  theme-sync --list 与门禁同口径            PASS
-O6  分类探针（含 override / 未分类）           PASS
-O7  示例 overlay 字段完整（1 个）              PASS
+O0 site.manifest.json self-consistent + version lockstep PASS
+    · changeLog 1 entry, latest D-0138 2026-11-07
+O1 tracked files fully covered (unclassified=0) PASS
+O2 unique ownership (ambiguous=0) PASS
+O3 rule liveness (T/O no dead rules) PASS
+O4 anchor classification matches declaration (31) PASS
+O5 theme-sync --list same scope as gate PASS
+O6 classification probes (incl. override / unclassified) PASS
+O7 demo overlay fields complete (1) PASS
     · apps/demo files=10 configs=4 articles=1 data=1 → PASS
 ```
 
-**唯一清单的证据**（不是「我认为」）：`scripts/theme-sync.mjs` 与 `scripts/create-site.mjs` 都从 `verify-overlay.mjs` 导入 `loadManifest / compileManifest / classifyWith`，没有第二份通配实现；O5 再把 `theme-sync --list theme|overlay|exclude` 的行数与门禁计数逐类对齐（723/302/107），两边只要各拿一份真值就立刻红。
+**Evidence of the single checklist** (not "I think so"): `scripts/theme-sync.mjs` and `scripts/create-site.mjs` both import `loadManifest / compileManifest / classifyWith` from `verify-overlay.mjs`, with no second wildcard implementation; O5 further aligns `theme-sync --list theme|overlay|exclude` line counts with gate counts per category (723/302/107) — the moment either side holds its own source of truth, it goes red.
 
-## 3. R-47 负向探针（证明新判据真的会红）
+## 3. R-47 negative probes (proving the new criteria actually go red)
 
-原始输出：`negative-probes.txt`。
+Raw output: `negative-probes.txt`.
 
-| 探针 | 期望 | 实测 |
+| Probe | Expected | Measured |
 |---|---|---|
-| `changeLog: []` | 红 | `changeLog 缺失或为空` ✅ |
-| 条目缺 `date` / `summary` | 红 | 2 项 ✅ |
-| `decision: "D-13"`（非四位） | 红 | `不是 D-NNNN 形式` ✅ |
-| 日期倒序（11-07 后跟 11-01） | 红 | `早于上一条 2026-11-07` ✅ |
-| decision 复用 | 红 | `重复（decision 不可复用）` ✅ |
-| `summary: "改"` | 红 | `summary 太短` ✅ |
-| 合法条目 | 绿 | 0 项 ✅ |
-| 真 repo 副本删掉 `changeLog` + `--root` | O0 红、exit 1 | `缺字段 changeLog` + `changeLog 缺失或为空` ✅ |
-| `verify-overlay.mjs --force` | 拒绝 | `不支持参数：--force` + 「没有绕过参数」，exit **2** ✅ |
-| `verify-overlay.mjs --allow-unclassified` | 拒绝 | 同上，exit **2** ✅ |
-| `check-personalization --mode=dist` 扫注入身份串的目录 | 红 | 3 处命中（昵称/域名/缩写各 1），exit 1 ✅ |
+| `changeLog: []` | Red | `changeLog 缺失或为空` ✅ |
+| Entry missing `date` / `summary` | Red | 2 items ✅ |
+| `decision: "D-13"` (not four digits) | Red | `不是 D-NNNN 形式` ✅ |
+| Date descending (11-07 followed by 11-01) | Red | `早于上一条 2026-11-07` ✅ |
+| Reuse decision | Red | `重复（decision 不可复用）` ✅ |
+| `summary: "改"` | Red | `summary 太短` ✅ |
+| Valid entries | Green | 0 items ✅ |
+| Delete source repo copy `changeLog` + `--root` | O0 red, exit 1 | `缺字段 changeLog` + `changeLog 缺失或为空` ✅ |
+| `verify-overlay.mjs --force` | Rejection | `不支持参数：--force` + "no bypass parameter", exit **2** ✅ |
+| `verify-overlay.mjs --allow-unclassified` | Rejection | Same as above, exit **2** ✅ |
+| `check-personalization --mode=dist` scans site identity string directory | Red | 3 hits (nickname/domain/abbreviation 1 each), exit 1 ✅ |
 
-## 4. R-50：本地 = CI（同一条命令）
+## 4. R-50: local = CI (same command)
 
-本地实跑（`demo-build.log` 全量日志）：
+Local run (full `demo-build.log` logs):
 
 ```
 $ SITE_URL="https://demo.zcblog-v2.pages.dev" \
@@ -91,67 +91,67 @@ $ node scripts/check-personalization.mjs --mode=dist --dir=apps/demo
 RESULT PASS  scanned=10 identity_hits=0 package_identity_lines=3
 ```
 
-CI 同一条命令、同样数字（run `42259005676` build job）：
+CI same command, same number (run `42259005676` build job):
 
 ```
-Assemble demo (real install)     RESULT PASS html=118 … build=9.6s（Linux 更快）
+Assemble demo (real install) RESULT PASS html=118... build=9.6s (Linux faster)
 Verify Cloudflare artifacts      RESULT PASS target=cloudflare stubs=3/3 fails=0
 Scan identity leaks (dist+overlay) dist:  scanned=224 identity_hits=0 package_identity_lines=2
                                    overlay: scanned=10  identity_hits=0 package_identity_lines=3
 ```
 
-`--install` 是真实 `pnpm install --frozen-lockfile`（不是软链），所以「消费者拿到主题 + overlay 能装能构建」在本地也是真验的。
+`--install` is a real `pnpm install --frozen-lockfile` (not a symlink), so "consumer gets theme + overlay and can install/build" is truly verified locally.
 
-## 5. R-50：部署产物与当前 commit 一致
+## 5. R-50: deploy artifact matches current commit
 
-1. **source commit**：`wrangler pages deployment list`（`pages-deployments.txt`）——demo 分支最新部署 `f3c234cb-0037-49e0-8e87-0b834e3cbf6e`，Source `1b8d309` = 当前 HEAD。
-   推送前的上一次部署是 `2ba4ea88` / Source `64ad348`；`64ad348..ab6e15f` 的差异只有 `docs/_reviews/**`、`.github/workflows/ci.yml`，都不进 `dist`，所以那时线上产物同样对应当前运行时。
-2. **逐字节比对**：用同一 `SITE_URL` 本地构建，再抓线上同路径（6 个文件）：
+1. **source commit**: `wrangler pages deployment list` (`pages-deployments.txt`) — latest demo branch deploy `f3c234cb-0037-49e0-8e87-0b834e3cbf6e`, Source `1b8d309` = current HEAD.
+   Last deploy before push was `2ba4ea88` / Source `64ad348`; `64ad348..ab6e15f` differences are only `docs/_reviews/**` and `.github/workflows/ci.yml`, neither enter `dist`, so online artifacts then also matched current runtime.
+2. **Byte-by-byte comparison**: build locally with same `SITE_URL`, then fetch online from same path (6 files):
 
-| 路径 | 结果 |
+| Path | Results |
 |---|---|
-| `/` `index.html` | 61212 vs 61212 B，15 B 不同，4 个窗口全在 `og:updated_time` |
-| `/article/hello-world/` | 80744 vs 80744 B，16 B 不同，4 个窗口全在 `article:published_time` / `modified_time` / 页面「更新于」时间 |
-| `/projects/` | 53882 vs 53882 B，6 B 不同，1 个窗口在 JSON-LD `dateModified` |
-| `/tags/` | 49704 vs 49704 B，24 B 不同，4 个窗口全在 JSON-LD `dateModified` |
-| `/rss.xml` | **逐字节相同**（1766 B） |
-| `/sitemap-index.xml` | **逐字节相同**（259 B） |
+| `/` `index.html` | 61212 vs 61212 B, 15 B difference, all 4 windows in `og:updated_time` |
+| `/article/hello-world/` | 80744 vs 80744 B, 16 B difference, all 4 windows in `article:published_time` / `modified_time` / page "updated at" time |
+| `/projects/` | 53882 vs 53882 B, 6 B difference, 1 window in JSON-LD `dateModified` |
+| `/tags/` | 49704 vs 49704 B, 24 B difference, all 4 windows in JSON-LD `dateModified` |
+| `/rss.xml` | **Byte-by-byte identical** (1766 B) |
+| `/sitemap-index.xml` | **Byte-by-byte identical** (259 B) |
 
-分类脚本结论：`RESULT PASS 时间戳之外差异=0`（`live-vs-local-diff.txt`）。凡是 build 时钟决定的字段之外，线上与本地一致——没有「线上还挂着旧产物」的漂移。
+Classification script conclusion: `RESULT PASS 时间戳之外差异=0` (`live-vs-local-diff.txt`). Except for fields determined by build time, online and local environments are consistent—no drift from "old artifacts still hanging online."
 
-## 6. CI 实跑
+## 6. CI actual run
 
-代码提交 `1b8d309`（判据改动）与报告提交 `0d24ca7`（仅 `docs/**`）：
+Code commit `1b8d309` (criteria change) and report commit `0d24ca7` (`docs/**` only):
 
-| workflow | run | HEAD | 结果 |
+| workflow | run | HEAD | Results |
 |---|---|---|---|
-| Demo site | `42259005676` | `1b8d309` | **success** — `assemble + build + verify` / `deploy preview (demo branch)` 两个 job 全绿，产出部署 `f3c234cb`（source `1b8d309`） |
-| CI | `42261057484` | `0d24ca7` | **success** — `test`（prettier / type-check / unit）/ `gates`（含 `gates:all`）/ `visual (design/atoms · linux baselines)` / `contract` 四 job 全绿 |
-| Perf | `42261057543` | `0d24ca7` | **success**（M5-7a 的 list p95 24.5KB 未被打破） |
+| Demo site | `42259005676` | `1b8d309` | **success** — both `assemble + build + verify` / `deploy preview (demo branch)` jobs passed, producing deploy `f3c234cb` (source `1b8d309`) |
+| CI | `42261057484` | `0d24ca7` | **success** — all four jobs `test` (prettier / type-check / unit) / `gates` (incl. `gates:all`) / `visual (design/atoms · linux baselines)` / `contract` passed |
+| Perf | `42261057543` | `0d24ca7` | **success** (M5-7a list p95 24.5KB remains unbroken) |
 | A11y PR smoke | `42261057685` | `0d24ca7` | **success** |
-| Deploy matrix | `42259005664` | `1b8d309` | 由 `apps/**` 触发（只构建断言，不部署）：`vercel` job success；`gh-pages` / `cloudflare` 两个 job 自 17:09Z 起卡在 **`Install system dependencies`**（apt/字体下载），最终 `cancelled`。该 step 在构建之前，与本次 diff 无关（M5-7a 已记录过 runner 侧 apt 源抖动）；它不在本卡验收项内，也不产出部署。 |
+| Deploy matrix | `42259005664` | `1b8d309` | Triggered by `apps/**` (build assertions only, no deploy): `vercel` job success; `gh-pages` / `cloudflare` jobs stuck at **`Install system dependencies`** (apt/font download) since 17:09Z, eventually `cancelled`. This step occurs before build and is unrelated to this diff (M5-7a already recorded runner-side apt source jitter); it is not in this card's acceptance scope and produces no deploy. |
 
-补记（最终 HEAD `ad4065b`，仍为 docs-only）：CI `42261766754` success、A11y `42261766775` success、Perf `42261766672` success。
+Addendum (final HEAD `ad4065b`, still docs-only): CI `42261766754` success, A11y `42261766775` success, Perf `42261766672` success.
 
-`0d24ca7` 只加 `docs/_reviews/**` 与 `docs/overlay-contract.md`，不在 demo workflow 的 `paths` 里，所以没有第二次 demo run——运行时输入与 `1b8d309` 完全相同，上面那次 demo 绿即当前状态。
+`0d24ca7` only adds `docs/_reviews/**` and `docs/overlay-contract.md`, which are not in the demo workflow's `paths`, so there is no second demo run—runtime input is identical to `1b8d309`; the previous green demo represents the current state.
 
-Deploy（生产）workflow 本次未触发：它只有 `workflow_dispatch`，最近一次 run 是 2026-10-31。
+Deploy (production) workflow was not triggered: it only contains `workflow_dispatch`, and the last run was 2026-10-31.
 
-## 7. 边界 / 未做
+## 7. Boundaries / Not implemented
 
-- **不动生产站**：`deploy.yml` 未触发；`apps/demo` 只发 CF Pages `demo` 分支。
-- **不动主题渲染**：`src/**` 与 `packages/*/src/**` 零改动，视觉基线不受影响。
-- **不改分类规则**：只加 `changeLog` 字段与 CLI 参数约束；1132 的增量全部来自既有规则命中新文件。
-- **身份串判据仍是那三串**（昵称 / 昵称缩写 / 个人域名），大小写敏感，与 M3-6 起的口径一致；没有顺手扩成「全小写 domain 也算」——那会把 `@marxchou/` 包名一起判红，需要先给包名单独开口子，属于契约变更，留到有需要时单独决策。
-- **未做**：把身份扫描接进 `gates:all`。理由：它依赖一次装配产物（`create-site --build`），套进静态门禁会让 `gates:all` 从秒级变分钟级；现在它挂在 demo workflow 与本地四步上，判据与 CI 同一份实现。
+- **No production site changes**: `deploy.yml` was not triggered; `apps/demo` only deploys to CF Pages `demo` branch.
+- **No theme rendering changes**: zero changes to `src/**` and `packages/*/src/**`, visual baseline unaffected.
+- **No classification rule changes**: only added `changeLog` fields and CLI parameter constraints; the 1132 increment comes entirely from existing rules hitting new files.
+- **Identity string criteria remain the same three strings** (nickname / nickname abbreviation / personal domain), case-sensitive, consistent with M3-6; did not expand to "lowercase domain also counts"—that would flag the `@marxchou/` package name as red, requiring a separate exception for the package name, which is a contract change to be decided separately when needed.
+- **Not implemented**: integrating identity scanning into `gates:all`. Reason: it depends on an assembly artifact (`create-site --build`); adding it to static gatekeeping would increase `gates:all` from seconds to minutes. Currently, it is attached to the demo workflow and local four-step process, sharing the same implementation as CI.
 
-## 8. 复现
+## 8. Reproduce
 
 ```bash
 cd ~/Documents/WebSiteCode/zcblog-v2
-node scripts/gates/verify-overlay.mjs --report          # O0–O7 + 分类分布
-node scripts/gates/verify-overlay.mjs --force           # 期望 exit 2（没有绕过参数）
-npm run gates:all                                       # 9 个门禁
+node scripts/gates/verify-overlay.mjs --report          # O0–O7 + classification distribution
+node scripts/gates/verify-overlay.mjs --force           # Expected exit 2 (no bypass parameters)
+npm run gates:all                                       # 9 gates
 
 W=$(mktemp -d)
 SITE_URL="https://demo.zcblog-v2.pages.dev" \
@@ -163,15 +163,15 @@ node scripts/check-personalization.mjs --mode=dist --dir=apps/demo
 npx wrangler pages deployment list --project-name zcblog-v2 | head -6
 ```
 
-## 9. 附件
+## 9. Attachments
 
-| 文件 | 内容 |
+| File | Content |
 |---|---|
-| `gates-all.log` | 9 个门禁完整输出 |
-| `gates-overlay.txt` | `verify-overlay --report`（含分类分布与按目录 Top24） |
-| `negative-probes.txt` | changeLog 7 例 + 参数拒绝 + 临时 root + 身份负向 |
-| `demo-build.log` | 本地 `create-site --build --install` 全量日志（118 页） |
-| `verify-deploy-artifacts.txt` | 产物契约 A0–A7 |
-| `identity-scan.txt` | dist + overlay 两次身份扫描 |
-| `pages-deployments.txt` | CF Pages 最近部署（含 source commit） |
-| `live-vs-local-diff.txt` | 线上 vs 本地逐字节比对结论 |
+| `gates-all.log` | Full output of 9 gates |
+| `gates-overlay.txt` | `verify-overlay --report` (incl. classification distribution and Top24 by directory) |
+| `negative-probes.txt` | 7 changeLog examples + parameter rejection + temporary root + identity negative cases |
+| `demo-build.log` | Full local `create-site --build --install` logs (118 pages) |
+| `verify-deploy-artifacts.txt` | Artifact contract A0–A7 |
+| `identity-scan.txt` | Two identity scans for dist + overlay |
+| `pages-deployments.txt` | CF Pages recent deployment (including source commit) |
+| `live-vs-local-diff.txt` | Online vs local byte-by-byte comparison conclusion |

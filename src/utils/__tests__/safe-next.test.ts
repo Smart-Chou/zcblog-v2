@@ -3,7 +3,7 @@ import { safeNextPath } from "../safe-next";
 
 const ORIGIN = "https://blog.example";
 
-/** 按真实链路取值：查询串先经 URLSearchParams 解码，再交给判定函数。 */
+/** Value taken per real pipeline: query string first decoded via URLSearchParams, then passed to decision function. */
 function fromQuery(value: string): string {
     return safeNextPath(new URLSearchParams(`next=${value}`).get("next"), ORIGIN);
 }
@@ -23,36 +23,36 @@ describe("safeNextPath", () => {
     ] as const;
 
     for (const [name, value] of hostile) {
-        it(`拒绝 ${name}：${value}`, () => {
+        it(`Rejection ${name}: ${value}`, () => {
             expect(fromQuery(value)).toBe("");
         });
     }
 
-    it("前导控制字符不构成站外跳转", () => {
-        // Task 描述里的 %09/evil.example：解码后没有开头的 /，URL 解析器剥掉制表符，
-        // 结果是同源的 /evil.example —— 关键是 origin 不变，而不是必须回落空串。
+    it("Leading control characters do not constitute off-site navigation", () => {
+        // In Task description, %09/evil.example: after decoding no leading /, URL parser strips tab,
+        // result is same-origin /evil.example — key is origin unchanged, not mandatory fallback to empty string.
         for (const value of ["%09/evil.example", "%0a/evil.example", "%0d/evil.example"]) {
             expect(sameOrigin(fromQuery(value))).toBe(true);
         }
     });
 
-    it("接受站内绝对路径", () => {
+    it("Accepts on-site absolute paths", () => {
         expect(fromQuery("/blog/2/")).toBe("/blog/2/");
     });
 
-    it("保留 query 与 hash", () => {
+    it("Preserves query and hash", () => {
         expect(fromQuery("/x?a=1#h")).toBe("/x?a=1#h");
     });
 
-    it("同源绝对地址只取路径部分", () => {
+    it("Same-origin absolute URL takes only path portion", () => {
         expect(safeNextPath("https://blog.example/a/b?q=1", ORIGIN)).toBe("/a/b?q=1");
     });
 
-    it("拒绝同源但路径以 // 开头的地址", () => {
+    it("Reject same-origin URLs starting with //", () => {
         expect(safeNextPath("http://blog.example//evil.example", ORIGIN)).toBe("");
     });
 
-    it("空值与无法解析的值回落空串", () => {
+    it("Null or unparsable values fall back to empty string", () => {
         expect(safeNextPath("", ORIGIN)).toBe("");
         expect(safeNextPath(null, ORIGIN)).toBe("");
         expect(safeNextPath(undefined, ORIGIN)).toBe("");

@@ -1,15 +1,15 @@
 ---
 /**
- * 评论选路组件（N-2b）。
+ * Comment routing component (N-2b).
  *
- * 为什么不把选路逻辑复制到四个调用点（`MarkdownLayout` / `FriendsContent` /
- * `TalksContent` / `DonateContent`）：那四处原本都写成 `waline.enable && <WalineComment>`，
- * 每处都要改成三段条件判断，改一处漏三处的风险太高。一个选路组件把
- * 「provider → 具体实现」的映射收敛在一个地方，调用点只写 `<Comments locale>`。
+ * Why not duplicate routing logic at four call sites (`MarkdownLayout` / `FriendsContent` /
+ * `TalksContent` / `DonateContent`): all four originally wrote `waline.enable && <WalineComment>`,
+ * each would need three-branch condition; risk of fixing one but missing three is too high. One routing component
+ * converges "provider → concrete implementation" mapping in one place; call sites only write `<Comments locale>`.
  *
- * 为什么用 `Astro.props.provider` 而不是在模板里读 `comments.provider`：
- * `apps/demo` 的 tsconfig 没有 `vite/client` 类型，`import.meta.env` 在那边不可用
- * （N-2a 已踩过这个坑，O7 门禁拦下）。所以判断读 `src/config` 的常量，不读 env。
+ * Why use `Astro.props.provider` instead of reading `comments.provider` in template:
+ * `apps/demo` tsconfig lacks `vite/client` types; `import.meta.env` unavailable there
+ * (N-2a already hit this snag, O7 gate caught it). So we read the constant from `src/config`, not env.
  */
 import { comments } from "~/config";
 import WalineComment from "~/components/UI/WalineComment.astro";

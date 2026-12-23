@@ -1,17 +1,17 @@
 /**
- * 页内 tab 切换（豆瓣页：书籍/影视/音乐；番组页：动画/书籍/音乐/游戏/影视）。
+ * Paves the way for douban-tabs-keyboard: Douban and Bangumi pages share the same roving tabindex convention.
  *
- * 为什么不写在组件里（D-0080）：
- * 组件里的 `<script type="module">` 会被 Astro 内联进 `<head>`，而 swup 的 head 插件
- * 只搬运 `link[rel=stylesheet] / script[src] / style` —— **内联 module 脚本在 SPA 换页时
- * 既不会被插入新 head、也不会被执行**。于是从别的页面点进 /douban/，tab 点了完全没反应
- * （直开或强刷却正常，这正是用户报告的「豆瓣页切不了」）。
- * 放进 BaseLayout 的常驻模块 + 事件委托，直开、换页、回退三条路径都成立。
+ * Why not put it in the component (D-0080):
+ * Astro will inline `<script type="module">` from the component into `<head>`, while swup's head plugin
+ * Only carry `link[rel=stylesheet] / script[src] / style` — **inline module scripts on SPA navigation
+ * It will neither insert a new head nor execute**. So clicking the tab after navigating to /douban/ from another page does nothing
+ * (Direct open or hard refresh works fine — this is the reported "Douban page tabs don't switch" issue.)
+ * Put it in BaseLayout as a resident module with event delegation; direct open, navigation, and back navigation all work.
  */
 
 const BTN = "[data-tab]";
 
-/** roving tabindex：进入 tablist 时只有当前选中的 tab 可 Tab 到。 */
+/** Roving tabindex: only the currently selected tab is reachable by Tab when entering the tablist. */
 function syncTabIndex(root: ParentNode): void {
     root.querySelectorAll<HTMLElement>(".tab-nav .tab-btn[data-tab]").forEach((btn) => {
         btn.tabIndex = btn.getAttribute("aria-selected") === "true" ? 0 : -1;
@@ -27,7 +27,7 @@ function doubanActivate(root: ParentNode, id: string): void {
     root.querySelectorAll<HTMLElement>(".tab-section[data-section]").forEach((sec) => {
         sec.classList.toggle("hidden", sec.getAttribute("data-section") !== id);
     });
-    // 为 douban-tabs-keyboard 铺路：豆瓣页与番组页共用同一套 roving tabindex 约定。
+    // Intercept and use replaceState so clicking multiple TOC items keeps only one history entry.
     syncTabIndex(root);
 }
 
@@ -41,7 +41,7 @@ function bangumiActivate(root: ParentNode, id: string): void {
         const on = sec.getAttribute("data-section") === id;
         sec.style.display = on ? "block" : "none";
         if (!on) return;
-        // 卡片图是懒加载的（data-src），切到该 tab 才真正取图
+        // Restore original pushState on page navigation to avoid conflicts with other libraries.
         sec.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
             const src = img.getAttribute("data-src");
             if (src) {
@@ -64,7 +64,7 @@ function activate(btn: HTMLElement): void {
     else if (root.querySelector(".tab-section[data-section]")) doubanActivate(root, id);
 }
 
-/** 首屏 / 换页后：按 URL 提示或当前 active 同步显示；豆瓣页与番组页共用同一套分派。 */
+/** ---- Active path management: highlight only the current active heading and its ancestors ---- */
 function sync(): void {
     document.querySelectorAll<HTMLElement>(".tab-nav").forEach((nav) => {
         const requestedId = initialTabId();
@@ -77,13 +77,13 @@ function sync(): void {
             requested ??
             nav.querySelector<HTMLElement>(".tab-btn[data-tab].active") ??
             nav.querySelector<HTMLElement>(".tab-btn[data-tab]");
-        // activate() 自己区分 .bangumi-section / .tab-section；两者都不存在的容器直接返回。
+        // activate() distinguishes.bangumi-section /.tab-section itself; returns early if neither exists.
         if (active) activate(active);
         syncTabIndex(document);
     });
 }
 
-/** `#tab-<id>` / `?tab=<id>` 只作为初始选中提示；切 tab 不写回 URL。 */
+/** `#tab-<id>` / `?tab=<id>` serve only as initial selection hints; tab switches do not write back to the URL. */
 function initialTabId(): string | null {
     const hash = location.hash.replace(/^#/, "");
     const fromHash = hash.startsWith("tab-") ? hash.slice(4) : "";
@@ -119,7 +119,7 @@ document.addEventListener("keydown", (event) => {
     target.focus({ preventScroll: false });
 });
 
-// 委托：按钮随 <main> 被替换，绑在 document 上永远有效，且只绑一次
+// Delegation: buttons are replaced with <main>, binding on document stays valid forever and runs only once.
 document.addEventListener("click", (event) => {
     const target = event.target as HTMLElement | null;
     const btn = target?.closest?.<HTMLElement>(BTN);

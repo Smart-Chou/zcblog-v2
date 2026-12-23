@@ -3,7 +3,7 @@
     --heatmap-gap: 2px;
     --heatmap-radius: 3px;
 
-    /* 热力等级色 — GitHub 风格绿阶 */
+    /* Heat level colors — GitHub-style green ramp */
     --heatmap-empty: #d6d8db;
     --heatmap-level-1: #9ad99b;
     --heatmap-level-2: #68be67;
@@ -12,16 +12,16 @@
     --heatmap-hover-outline: #555;
 }
 
-/* 高度必须一开始就占住。
+/* Height must be reserved from the start.
  *
- * 原来用 `content-visibility: auto` + `contain-intrinsic-size` 撑高度，是错的：
- * 占位尺寸**只在元素被跳过渲染时**生效。热力图在视口内，一进入渲染分支、而 JS 还没把格子填进去，
- * 容器真实高度就是 0 —— 下面所有内容整体上跳一次；等 JS 填好又跳回来。
- * /archives/ 那两段 CLS（0.097 + 0.070）就是这一上一下。
+ * Previously, using `content-visibility: auto` + `contain-intrinsic-size` to reserve height was wrong:
+ * Placeholder size **only applies when the element is skipped during rendering**. For an in-viewport heatmap, once it enters the render branch before JS has filled in the cells,
+ * The container's actual height is 0 — all content below it jumps up once as a whole; once JS fills it, the content jumps back down.
+ * The two CLS scores on /archives/ (0.097 + 0.070) are this up-and-down jump.
  *
- * 真实高度 = 月份行 18 + 网格 7×(格 + 2 间隙) + 8 间距 + 图例 17 + 12 上边距
- *          = 144（桌面，格 11px）/ 130（≤768px，格 9px，见文件末尾媒体查询）。
- * 改 --heatmap-cell-size 时这些值要一起改。
+ * Actual height = month row 18 + grid 7×(cell + 2 gaps) + 8 spacing + legend 17 + 12 top margin
+ *  = 144 (desktop, cell 11px) / 130 (≤768px, cell 9px, see media query at the end of the file).
+ * When changing --heatmap-cell-size, update these values in tandem.
  */
 .heatmap-container {
     min-height: 144px;
@@ -30,9 +30,9 @@
 
 .heatmap-months {
     display: grid;
-    /* M6-4：月份行不能写死 53 列 —— 移动端只渲染 26 周（heatmap.ts 的 <768 窗口），
-       写死 53 列的隐式网格会让这一行比网格宽 300px，整个卡片在手机上可横向滚动。
-       改成「按需生成列」：宽度只由真实周数决定。 */
+    /* M6-4: The month row must not hard-code 53 columns — mobile renders only 26 weeks (the <768 window in heatmap.ts); 
+       an implicit grid with 53 hard-coded columns makes this row 300px wider than the grid, so the whole card can scroll horizontally on mobile.
+       Switch to "generate columns on demand": width is determined solely by the actual week count. */
     grid-auto-columns: var(--heatmap-cell-size);
     gap: var(--heatmap-gap);
     margin-left: 1.25rem;
@@ -139,7 +139,7 @@
         --heatmap-gap: 2px;
     }
 
-    /* 高度跟着这个断点的真实高度走（小屏网格溢出容器是**有意的设计**，不要加 overflow 裁剪） */
+    /* Height tracks the actual height at this breakpoint (the grid overflowing its container on small screens is **intentional design**; do not add overflow clipping). */
     .heatmap-container {
         min-height: 130px;
     }

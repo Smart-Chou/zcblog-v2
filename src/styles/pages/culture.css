@@ -1,19 +1,19 @@
 /* ============================================================
-   C-2 · 文化聚合（M2-9）
+   C-2 · Culture Aggregation (M2-9)
    ------------------------------------------------------------
-   版式：索引条幅。一页三张，不是三张孤零零的卡：每张是一整行
-   「序号 | 来源·标题·一句说明 | 统计 | 分类构成」，宽屏下像目录页，
-   窄屏收成一列。这样 1440 下不会出现「三张卡片浮在 1200 宽的格子里」。
+   Layout: index banner. Three per page, not three isolated cards: each is a full row
+   'Index | Source·Title·One-liner | Stats | Category Composition', on wide screens resembles a catalog page,
+   on narrow screens collapses to a single column. This prevents 'three cards floating in a 1200-wide grid' at 1440.
 
-   为什么不用 auto-fill 网格：条目数恒为 3（且可能因缺数据变成 2 或 1），
-   auto-fill 的列数是视口算出来的，卡数一变就留空位；这里干脆固定
-   「一条一行」，列数不参与契约（与 albums 的判据相反，因为那边条目是几十个）。
+   Why not auto-fill grid: item count fixed at 3 (may become 2 or 1 due to missing data),
+   auto-fill column count is viewport-derived, changing card count leaves gaps; here we simply fix it
+   'One item per row', column count not part of contract (opposite of albums criteria, where items number in dozens).
 
-   约束（与 entities.css / entities-b.css 同一判据）：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 整张卡是标题链接的 ::after 热区（stretched link）：一张卡只有一个
-     Tab 停靠点，读屏只念一次标题。
+   Constraints (same criteria as entities.css / entities-b.css):
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - Entire card is title link's::after hit area (stretched link): one card only one
+     Tab stop; screen reader announces title only once.
    ============================================================ */
 
 .culture-grid {
@@ -29,7 +29,7 @@
     min-inline-size: 0;
 }
 
-/* ── 条幅 ─────────────────────────────────────────────────── */
+/* Banner. */
 
 .culture-card {
     position: relative;
@@ -112,7 +112,7 @@
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
-/* 整张卡是热区：一张卡一个链接、一个 Tab 停靠点 */
+/* Entire card is hot zone: one link per card, one tab stop. */
 .culture-card__title-link::after {
     content: "";
     position: absolute;
@@ -127,8 +127,8 @@
 }
 
 .culture-card__arrow {
-    /* 基线对齐会让 24px 的箭头比 CJK 字面高出一截（CJK 的墨迹中心在基线之上约 0.38em），
-       改成在自己那一行里居中：两种字号下都落在标题的视觉中线上。 */
+    /* Baseline alignment makes 24px arrow sit higher than CJK glyphs (CJK ink center ~0.38em above baseline).
+       Change to center within its own line: lands on title's visual midline at both font sizes. */
     align-self: center;
     color: var(--color-fg-muted);
     transition:
@@ -136,10 +136,10 @@
         color var(--duration-fast) var(--ease-standard);
 }
 
-/* 箭头跟标题同一字号级：24px 下面板（标题 24px）、32px 宽屏（标题 32px）。
-   Icon 的 size 档是给相邻正文用的，这里显式跟上标题大小，免得箭头成了脚注。
-   选择器写到四级：Icon 自己的 `.icon--md` 带 Astro 作用域属性，同权重下组件样式
-   后注入会赢，所以这里刻意加长链。 */
+/* Arrow matches title font-size tier: 24px for narrow panel (title 24px), 32px for wide (title 32px).
+   Icon size tokens are for adjacent body copy; here explicitly tied to title size so arrow doesn't become a footnote.
+   Selector goes four levels deep: Icon's own `.icon--md` carries Astro scope attribute; under equal specificity component styles
+   injected later win, so chain deliberately lengthened here. */
 .culture-card .culture-card__title-link .culture-card__arrow .icon {
     font-size: var(--text-2xl);
 }
@@ -152,7 +152,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── 统计 ─────────────────────────────────────────────────── */
+/* Stats. */
 
 .culture-card__stats {
     grid-area: stats;
@@ -186,7 +186,7 @@
     color: var(--color-fg-heading);
 }
 
-/* ── 分类构成 ─────────────────────────────────────────────── */
+/* Category composition. */
 
 .culture-card__breakdown {
     grid-area: foot;
@@ -210,7 +210,7 @@
     color: var(--color-border-strong);
 }
 
-/* ── 脚注 ─────────────────────────────────────────────────── */
+/* Footnotes. */
 
 .culture-note {
     margin: 0;
@@ -222,7 +222,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 宽屏：目录条幅（序号 | 主栏 | 统计右栏） ─────────────── */
+/* ── Wide screen: directory banner (index | main column | stats right column) ─────────────── */
 
 @media (min-width: 1024px) {
     .culture-card {
@@ -257,9 +257,9 @@
     }
 }
 
-/* ── 降低动效 ─────────────────────────────────────────────── */
+/* ── Reduce motion ─────────────────────────────────────────────── */
 
-/* ── 文化生活四段轨（M8-6-2） ─────────────────────────────── */
+/* ── Cultural life four-track (M8-6-2) ─────────────────────────────── */
 
 .culture-rails {
     display: flex;
@@ -305,7 +305,7 @@
     gap: var(--space-4);
 }
 
-/* 轨道：桌面 = 追更轨（横滑），≤768 = 四段 snap 段之一。同一份 DOM，纯 CSS。 */
+/* Track: desktop = update track (horizontal swipe), ≤768 = one of four snap segments. Same DOM, pure CSS. */
 .culture-rail__track {
     display: flex;
     align-items: stretch;
@@ -351,7 +351,7 @@
     }
 }
 
-/* 封面层：占位层始终在底层；有图时图片盖上去，加载失败就露出占位（0 JS） */
+/* Cover layer: placeholder layer always at bottom; image covers it when available, reveals placeholder on load failure (0 JS) */
 .culture-media__cover {
     position: relative;
     display: block;
@@ -360,7 +360,7 @@
     background-color: var(--color-bg-sunken);
 }
 
-/* 占位层用 CSS 画（不占 HTML 字节）：图片加载中或失败时露出这块底图 */
+/* Placeholder layer drawn with CSS (no HTML bytes): shows this background when image loads or fails */
 .culture-media__cover::before {
     content: "";
     position: absolute;
@@ -395,7 +395,7 @@
     min-inline-size: 0;
 }
 
-/* 海报轨（番剧 / 电影）：整幅海报在上、文字在下，卡更窄 */
+/* Poster track (anime / movie): full poster on top, text below, narrower card */
 @media (min-width: 769px) {
     .culture-rail[data-culture-rail="anime"] .culture-media__cell,
     .culture-rail[data-culture-rail="cinema"] .culture-media__cell {
@@ -408,7 +408,7 @@
     aspect-ratio: 2 / 3;
 }
 
-/* 缩略图轨（书架 / 音乐）：小封面在左、文字在右，一屏能看到更多条目 */
+/* Thumbnail track (bookshelf / music): small cover on left, text on right, more items per screen */
 .culture-rail[data-culture-rail="bookshelf"] .culture-media,
 .culture-rail[data-culture-rail="music"] .culture-media {
     flex-direction: row;
@@ -457,7 +457,7 @@
     line-height: var(--leading-snug);
 }
 
-/* 触控目标 ≥44×44（G-22）：文字链接靠 padding 补足，不靠鼠标悬停才出现 */
+/* Touch target ≥44×44 (G-22): text links padded to meet size, not relying on hover */
 .culture-media__link {
     display: inline-flex;
     align-items: center;
@@ -481,7 +481,7 @@
     border-radius: var(--radius-xs);
 }
 
-/* 箭头也用 CSS 画：每张卡一个 sprite 图标，35 张会吃掉 ~8KB HTML 预算 */
+/* Arrows drawn with CSS: one sprite icon per card, 35 cards consume ~8KB HTML budget */
 .culture-media__arrow {
     display: inline-block;
     flex: none;
@@ -509,7 +509,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── 豆瓣入账热力图（M8-6-2） ─────────────────────────────── */
+/* ── Douban entry heatmap (M8-6-2) ─────────────────────────────── */
 
 .culture-heatmap {
     display: flex;
@@ -563,7 +563,7 @@
     background-color: var(--color-bg-muted);
 }
 
-/* 自有的横滑容器：53 列在 375 下必然超宽，滚它自己，不让整页溢出（G-19 例外项） */
+/* Own horizontal scroll container: 53 columns at 375px inevitably overflow, scrolls itself, not page (G-19 exception) */
 .culture-heatmap__frame {
     display: flex;
     gap: var(--space-2);
@@ -580,8 +580,8 @@
     box-sizing: border-box;
 }
 
-/* 53 列在 375 下必然横滑：滚它自己，且必须能用键盘聚焦后滚动
-   （axe `scrollable-region-focusable` 是 serious；role="img" 给它一个名字） */
+/* 53 columns at 375px inevitably scroll horizontally: scrolls itself, must be keyboard-focusable and scrollable
+   (axe `scrollable-region-focusable` is serious; role="img" gives it a name) */
 .culture-heatmap__body:focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: var(--space-1);
@@ -599,10 +599,10 @@
     white-space: nowrap;
 }
 
-/* 月份行是纯装饰（已是 aria-hidden，语义摘要由 role="img" 的 aria-label 承担）。
-   文字走 `data-month` + ::before：格子只有 12px 宽、53 列在 375 下必然被滚动
-   容器裁切，真文本节点会让 axe 的 color-contrast 判 incomplete（裁切导致
-   背景不可采），而视觉与读屏口径都不受影响。 */
+/* Month row is purely decorative (already aria-hidden, semantic summary handled by role="img" aria-label).
+   Text uses `data-month` +::before: grid only 12px wide, 53 columns at 375px inevitably scroll
+   Container clips, real text nodes cause axe color-contrast to be incomplete (clipping prevents background adoption), but visual and screen reader unaffected.
+   Color ramp derived entirely from accent token (0 hex): opacity mix defines tiers */
 .culture-heatmap__month::before {
     content: attr(data-month);
 }
@@ -646,7 +646,7 @@
     background-color: transparent;
 }
 
-/* 色阶全部从 accent token 派生（0 hex）：opacity 混色即档位 */
+/* ── Breakpoint: ≤768 single column + four snap (card alignment between segments) ──────────── */
 .culture-heatmap__cell--1,
 .culture-heatmap__swatch--1 {
     background-color: color-mix(in oklab, var(--color-accent-solid) 22%, var(--color-bg-surface));
@@ -683,7 +683,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 断点：≤768 单列 + 四段 snap（段间整卡对齐） ──────────── */
+/* ── Breakpoint: ≤768 single column + four-stop snap (whole-card alignment between stops) ──────────── */
 
 @media (max-width: 768px) {
     .culture-rails {
@@ -694,12 +694,12 @@
         gap: var(--space-8);
     }
 
-    /* 卡宽 78% + 4px 间隙：滑到头不会留半张卡（P2-06「不裁半张卡」） */
+    /* Card width 78% + 4px gap: scrolling to the end won't leave a half card (P2-06 "No Half Cards") */
     .culture-media__cell {
         flex-basis: 78%;
     }
 
-    /* 海报轨不跟文字卡同宽：2:3 海报铺满 78% 会一张占满一屏，改成 ~2–3 张可见 */
+    /* Poster track uses a different width from text cards: 2:3 posters filling 78% would make one card fill the screen; change to ~2–3 cards visible */
     .culture-rail[data-culture-rail="anime"] .culture-media__cell,
     .culture-rail[data-culture-rail="cinema"] .culture-media__cell {
         flex-basis: clamp(9.5rem, 34vw, 11rem);

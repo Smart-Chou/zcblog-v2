@@ -1,5 +1,5 @@
 /**
- * 初始化随笔图片的 Fancybox 支持。
+ * Initialize Fancybox support for essay images
  */
 
 import { initEssayFancybox } from "~/utils/fancybox";

@@ -1,33 +1,33 @@
 #!/usr/bin/env node
 /**
- * build-tokens.mjs — tokens.json → tokens.css（零依赖 · Node ESM）
+ * build-tokens.mjs — tokens.json → tokens.css (zero dependencies · Node ESM)
  *
- * 位置：本文件属 tokens 包（packages/tokens/scripts/），
- *       tokens.json / tokens.css 同在包根，包**零运行时依赖**。
+ * Location: this file belongs to the tokens package (packages/tokens/scripts/),
+ *  tokens.json / tokens.css are both at the package root; the package has **zero runtime dependencies**.
  *
- * 用法：
- *   node packages/tokens/scripts/build-tokens.mjs           # 生成 / 更新 tokens.css
- *   node packages/tokens/scripts/build-tokens.mjs --check    # 只校验磁盘上的 tokens.css 是否与 JSON 一致
+ * Usage:
+ *  node packages/tokens/scripts/build-tokens.mjs # generate / update tokens.css
+ *  node packages/tokens/scripts/build-tokens.mjs --check # only verify that on-disk tokens.css matches JSON
  *   node packages/tokens/scripts/build-tokens.mjs --help
  *
- * 退出码：0 = 成功 / 一致；1 = 不一致或数据不合法；2 = 用法错误
+ * Exit codes: 0 = success / match; 1 = mismatch or invalid data; 2 = usage error
  *
- * ── 输出顺序（DESIGN.md §3.12.2，固定不变，diff 才可读）────────────────────
+ * ── Output order (DESIGN.md §3.12.2, fixed, diff-readable)────────────────────
  *   :root{palette} → :root{primitive} → :root{semantic.light}
  *   → [data-theme="dark"]{semantic.dark} → @media{responsive}
  *
- * ── designDoc 解析规则（tokens.json.designDoc = "docs/DESIGN.md"）──────────
- *   1. 只接受**仓库内相对路径**；绝对路径或含 `..` 逃逸 → 直接报错。
- *      （不允许把本机绝对路径写进仓库来源文件）
- *   2. 默认以仓库根解析，仓库根 = 包根向上两级（packages/tokens → 仓库根）。
- *      包被装进 `node_modules` 时向上两级是 `node_modules`，此时继续向上找
- *      `pnpm-workspace.yaml`（最多 4 层）作为仓库根；`TOKENS_REPO_ROOT` 可显式指定。
- *   3. 环境变量 `TOKENS_DESIGN_DOC` 是**严格覆盖**（相对仓库根或绝对路径）：设置后只认该路径，
- *      写错立刻报错，不静默回落到默认 docs/DESIGN.md。用于临时校验另一份 DESIGN.md。
- *   4. 未设 env 时候选路径依次为：<repoRoot>/docs/DESIGN.md → <repoRoot>/DESIGN.md；
- *      全都不存在则报错并列出尝试过的路径。
- *   `DESIGN.md` 不进包（179KB 设计文档属仓库 docs/），所以解析必须落到仓库根。
- *   仓库内 `docs/DESIGN.md` 是设计契约的唯一真源（门禁 G-S6 校验其可解析）。
+ * ── designDoc parsing rules (tokens.json.designDoc = "docs/DESIGN.md")──────────
+ *  1. Only **repository-relative paths** are accepted; absolute paths or those containing `..` escape → immediate error.
+ *  (local absolute paths must not be written into repository source files)
+ *  2. Default resolution is from the repository root; repository root = package root up two levels (packages/tokens → repository root).
+ *  When the package is placed in `node_modules`, two levels up is `node_modules`; then continue upward to find
+ *  `pnpm-workspace.yaml` (max 4 levels) as repository root; `TOKENS_REPO_ROOT` can be explicitly specified.
+ *  3. Environment variable `TOKENS_DESIGN_DOC` is a **strict override** (relative to repository root or absolute): when set, only that path is recognized,
+ *  errors immediately if wrong, no silent fallback to default docs/DESIGN.md. Used to temporarily validate another DESIGN.md.
+ *  4. When env is not set, candidate paths in order: <repoRoot>/docs/DESIGN.md → <repoRoot>/DESIGN.md;
+ *  If none exist, error and list attempted paths.
+ *  `DESIGN.md` is not bundled (179KB design doc belongs to repo docs/), so resolution must reach the repository root.
+ *  `docs/DESIGN.md` in the repository is the sole source of truth for the design contract (gate G-S6 verifies it is parsable).
  */
 
 import { createHash } from "node:crypto";
@@ -45,19 +45,19 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-/** 包根（packages/tokens/scripts → packages/tokens）：tokens.json / tokens.css 的住所 */
+/** Package root (packages/tokens/scripts → packages/tokens): tokens.json / tokens.css residence */
 export const packageRoot = path.resolve(HERE, "..");
 export const tokensPath = path.join(packageRoot, "tokens.json");
 export const cssPath = path.join(packageRoot, "tokens.css");
-/** 仓库相对路径，写进生成物头部（不用绝对路径，换机器 diff 不变） */
+/** Repo-relative path, written into generated artifact header (no absolute paths; diff stable across machines). */
 export const tokensRel = "packages/tokens/tokens.json";
 export const cssRel = "packages/tokens/tokens.css";
 
 /**
- * 仓库根。默认 = 包根向上两级（packages/tokens → 仓库根，计划 §3.1 口径）。
- * 包被安装进 node_modules 时（向上两级是 node_modules），继续向上找
- * `pnpm-workspace.yaml` 作为仓库根；`TOKENS_REPO_ROOT` 可显式覆盖。
- * 只用于解析 `docs/DESIGN.md`（不进包）与门禁 G-T4 的站点目录扫描。
+ * Repo root. Default = package root up two levels (packages/tokens → repo root, planned §3.1 convention).
+ * When package installed in node_modules (up two levels is node_modules), continue upward to find
+ * `pnpm-workspace.yaml` as repo root; `TOKENS_REPO_ROOT` can explicitly override.
+ * Used only to resolve `docs/DESIGN.md` (not bundled) and gate G-T4 site directory scan.
  */
 function resolveRepoRoot() {
     const env = (process.env.TOKENS_REPO_ROOT ?? "").trim();
@@ -76,10 +76,10 @@ function resolveRepoRoot() {
 
 export const repoRoot = resolveRepoRoot();
 
-/** v1.0 只允许这一个 token 使用 responsive 覆盖（DESIGN.md §3.12.1 约束 5） */
+/** v1.0 allows only this one token to use responsive override (DESIGN.md §3.12.1 constraint 5) */
 const RESPONSIVE_ALLOWED_TOKENS = new Set(["--layout-header-height"]);
 
-/* ─────────────────────────── 工具 ─────────────────────────── */
+/* ─────────────────────────── Tooling ─────────────────────────── */
 
 export function sha256(buf) {
     return createHash("sha256").update(buf).digest("hex");
@@ -89,21 +89,21 @@ export function md5(buf) {
     return createHash("md5").update(buf).digest("hex");
 }
 
-/** 行数按 `wc -l` 口径（结尾换行不算多一行） */
+/** Line count per `wc -l` convention (trailing newline does not add a line). */
 export function lineCount(text) {
     const s = String(text);
     const breaks = s.split("\n").length;
     return s.endsWith("\n") ? breaks - 1 : breaks;
 }
 
-/** palette 的 step：全为数字时按数值升序（0→950），否则保留 JSON 里的书写顺序 */
+/** Palette step: if all numeric, sort by value ascending (0→950); otherwise preserve JSON write order. */
 function orderedSteps(group) {
     const keys = Object.keys(group);
     const allNumeric = keys.every((k) => /^\d+$/.test(k));
     return allNumeric ? [...keys].sort((a, b) => Number(a) - Number(b)) : keys;
 }
 
-/* ─────────────────────────── 载入 / 校验 ─────────────────────────── */
+/* ─────────────────────────── Load / Validate ─────────────────────────── */
 
 export function loadTokens(file = tokensPath) {
     const raw = readFileSync(file);
@@ -116,9 +116,9 @@ const COLOR_MIX =
 const LITERAL_COLOR = /^(?:#[0-9a-f]{3,8}|rgba?\([^()]*\)|hsla?\([^()]*\))$/i;
 
 /**
- * responsive 段解析（渲染与门禁共用）
- * 返回 { groups: [{ bp, px, bpToken, decls: [[token, value]] }], problems }
- * 只有 `max-<bp>` 会输出成 @media；`base` 必须与 primitive 同值，不重复输出。
+ * responsive segment parsing (shares rendering and gate)
+ * return { groups: [{ bp, px, bpToken, decls: [[token, value]] }], problems }
+ * Only `max-<bp>` emits to @media; `base` must equal primitive, no duplicate output.
  */
 export function parseResponsive(tokens) {
     const problems = [];
@@ -129,45 +129,45 @@ export function parseResponsive(tokens) {
     for (const [tokenName, entry] of Object.entries(responsive)) {
         if (!RESPONSIVE_ALLOWED_TOKENS.has(tokenName)) {
             problems.push(
-                `${tokenName}: v1.0 responsive 只允许 --layout-header-height（§3.12.1 约束 5）`,
+                `${tokenName}: v1.0 responsive only allows --layout-header-height (§3.12.1 constraint 5)`,
             );
             continue;
         }
         if (!(tokenName in primitive)) {
-            problems.push(`${tokenName}: primitive 里没有该键，无处可覆盖`);
+            problems.push(`${tokenName}: key not in primitive, nowhere to override`);
             continue;
         }
         if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
-            problems.push(`${tokenName}: 值必须是 { base?, max-<bp>: value } 对象`);
+            problems.push(`${tokenName}: value must be { base?, max-<bp>: value } object`);
             continue;
         }
         for (const [key, value] of Object.entries(entry)) {
             if (key === "base") {
                 if (value !== primitive[tokenName]) {
                     problems.push(
-                        `${tokenName}.base = ${value}，但 primitive = ${primitive[tokenName]}（base 必须与 primitive 同值）`,
+                        `${tokenName}.base = ${value}, but primitive = ${primitive[tokenName]}(base must equal primitive)`,
                     );
                 }
                 continue;
             }
             const m = /^max-([a-z0-9]+)$/.exec(key);
             if (!m) {
-                problems.push(`${tokenName}.${key}: 只允许 base 或 max-<bp>`);
+                problems.push(`${tokenName}.${key}: only base or max-<bp> allowed`);
                 continue;
             }
             const bpToken = `--bp-${m[1]}`;
             const pxRaw = primitive[bpToken];
             if (pxRaw === undefined) {
-                problems.push(`${tokenName}.${key}: primitive 里没有 ${bpToken}`);
+                problems.push(`${tokenName}.${key}: not in primitive ${bpToken}`);
                 continue;
             }
             const px = Number.parseInt(String(pxRaw), 10);
             if (!Number.isFinite(px) || px <= 0) {
-                problems.push(`${tokenName}.${key}: ${bpToken} = ${pxRaw} 不是可用的 px 数值`);
+                problems.push(`${tokenName}.${key}: ${bpToken} = ${pxRaw} is not a valid px value`);
                 continue;
             }
             if (typeof value !== "string" || value.trim() === "") {
-                problems.push(`${tokenName}.${key}: 值为空`);
+                problems.push(`${tokenName}.${key}: value is empty`);
                 continue;
             }
             if (!buckets.has(px)) buckets.set(px, { px, bpName: m[1], bpToken, decls: [] });
@@ -175,14 +175,14 @@ export function parseResponsive(tokens) {
         }
     }
 
-    // 宽断点先、窄断点后：窄屏覆盖宽屏（上限语义，与 §3.10 一致）
+    // Wide breakpoints first, narrow after: narrow overrides wide (max-width semantics, consistent with §3.10).
     const groups = [...buckets.values()].sort((a, b) => b.px - a.px);
     return { groups, problems };
 }
 
 /**
- * 结构 / schema 校验（DESIGN.md §3.12.1 六条约束 + §3.4 值语法）
- * 返回 [{ id, title, ok, detail, problems }]
+ * Structure/schema validation (DESIGN.md §3.12.1 six constraints + §3.4 value syntax).
+ * Returns [{ id, title, ok, detail, problems }]
  */
 export function structureChecks(tokens) {
     const results = [];
@@ -191,7 +191,7 @@ export function structureChecks(tokens) {
     const palette = tokens.palette ?? {};
     const primitive = tokens.primitive ?? {};
 
-    // G-T2 深浅键对齐
+    // G-T2 light/dark key alignment
     {
         const lk = new Set(Object.keys(light));
         const dk = new Set(Object.keys(dark));
@@ -199,17 +199,17 @@ export function structureChecks(tokens) {
         const extraInDark = [...dk].filter((k) => !lk.has(k));
         results.push({
             id: "G-T2",
-            title: "深浅键对齐",
+            title: "light/dark key alignment",
             ok: missingInDark.length === 0 && extraInDark.length === 0,
             detail: `light ${lk.size} / dark ${dk.size}`,
             problems: [
-                ...missingInDark.map((k) => `dark 缺 ${k}`),
-                ...extraInDark.map((k) => `dark 多 ${k}`),
+                ...missingInDark.map((k) => `dark missing ${k}`),
+                ...extraInDark.map((k) => `dark extra ${k}`),
             ],
         });
     }
 
-    // G-S1 palette 值域：全是 hex（约束 2）
+    // G-S1 palette value domain: all hex (constraint 2).
     {
         const problems = [];
         let count = 0;
@@ -217,32 +217,34 @@ export function structureChecks(tokens) {
             for (const [step, value] of Object.entries(group)) {
                 count += 1;
                 if (!/^#[0-9a-fA-F]{6}$/.test(String(value))) {
-                    problems.push(`--palette-${hue}-${step} = ${value}（palette 只允许 6 位 hex）`);
+                    problems.push(
+                        `--palette-${hue}-${step} = ${value}(palette only allows 6-digit hex)`,
+                    );
                 }
             }
         }
         results.push({
             id: "G-S1",
-            title: "palette 值域",
+            title: "palette value domain",
             ok: problems.length === 0,
-            detail: `${count} 键 · 全 hex`,
+            detail: `${count} keys · all hex`,
             problems,
         });
     }
 
-    // G-S2 primitive 键名自带 --（约束 3）
+    // G-S2 primitive keys include -- (Constraint 3)
     {
         const bad = Object.keys(primitive).filter((k) => !k.startsWith("--"));
         results.push({
             id: "G-S2",
-            title: "primitive 键名",
+            title: "primitive key names",
             ok: bad.length === 0,
-            detail: `${Object.keys(primitive).length} 键 · 均以 -- 开头`,
-            problems: bad.map((k) => `${k}: primitive 键必须已带 --`),
+            detail: `${Object.keys(primitive).length} keys · all start with --`,
+            problems: bad.map((k) => `${k}: primitive keys must already have --`),
         });
     }
 
-    // G-S3 semantic 值语法（约束 4）+ palette 引用完整性
+    // G-S3 semantic value syntax (Constraint 4) + palette reference integrity
     {
         const paletteNames = new Set();
         for (const [hue, group] of Object.entries(palette)) {
@@ -258,36 +260,38 @@ export function structureChecks(tokens) {
                 count += 1;
                 const v = String(value).trim();
                 if (v.includes("--color-")) {
-                    problems.push(`${theme}.${key}: 引用了另一个语义键（禁止语义互相引用）`);
+                    problems.push(
+                        `${theme}.${key}: references another semantic key (semantic cross-references prohibited)`,
+                    );
                     continue;
                 }
                 if (!(PALETTE_VAR.test(v) || COLOR_MIX.test(v) || LITERAL_COLOR.test(v))) {
-                    problems.push(`${theme}.${key}: 值不符合允许形式 ${v}`);
+                    problems.push(`${theme}.${key}: value does not match allowed forms ${v}`);
                     continue;
                 }
                 for (const ref of v.matchAll(/var\((--palette-[a-z0-9-]+)\)/g)) {
                     if (!paletteNames.has(ref[1]))
-                        problems.push(`${theme}.${key}: 引用了不存在的 ${ref[1]}`);
+                        problems.push(`${theme}.${key}: references non-existent ${ref[1]}`);
                 }
             }
         }
         results.push({
             id: "G-S3",
-            title: "semantic 值语法",
+            title: "semantic value syntax",
             ok: problems.length === 0,
-            detail: `${count} 键 · 只引用 palette`,
+            detail: `${count} keys · reference palette only`,
             problems,
         });
     }
 
-    // G-S4 responsive 键合法（约束 5）
+    // G-S4 responsive key validity (Constraint 5)
     {
         const { problems, groups } = parseResponsive(tokens);
         results.push({
             id: "G-S4",
-            title: "responsive 键",
+            title: "responsive keys",
             ok: problems.length === 0,
-            detail: `${groups.length} 个断点块 · ${Object.keys(tokens.responsive ?? {}).length} token`,
+            detail: `${groups.length} breakpoint blocks · ${Object.keys(tokens.responsive ?? {}).length} token`,
             problems,
         });
     }
@@ -295,7 +299,7 @@ export function structureChecks(tokens) {
     return results;
 }
 
-/* ─────────────────────────── 渲染 ─────────────────────────── */
+/* ─────────────────────────── Rendering ─────────────────────────── */
 
 function declList(pairs, indent) {
     return pairs.map(([k, v]) => `${indent}${k}: ${v};`);
@@ -303,7 +307,7 @@ function declList(pairs, indent) {
 
 export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}) {
     const { groups, problems } = parseResponsive(tokens);
-    if (problems.length > 0) throw new Error(`responsive 不合法：\n  - ${problems.join("\n  - ")}`);
+    if (problems.length > 0) throw new Error(`responsive invalid:\n - ${problems.join("\n  - ")}`);
 
     const out = [];
     out.push("/* ==========================================================================");
@@ -318,7 +322,9 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("");
 
     // 1. palette
-    out.push("/* ---------- L0 · palette（只允许 tokens.css 自身引用 --palette-*） ---------- */");
+    out.push(
+        "/* ---------- L0 · palette (only tokens.css self-references --palette-*) ---------- */",
+    );
     out.push(":root {");
     for (const [hue, group] of Object.entries(tokens.palette ?? {})) {
         out.push(`  /* ${hue} */`);
@@ -330,7 +336,9 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("");
 
     // 2. primitive
-    out.push("/* ---------- L2 · primitive（度量 / 字族，键名即 CSS 变量名） ---------- */");
+    out.push(
+        "/* ---------- L2 · primitive (metrics / font families, key names are CSS variable names) ---------- */",
+    );
     out.push(":root {");
     for (const [key, value] of Object.entries(tokens.primitive ?? {})) {
         out.push(...declList([[key, value]], "  "));
@@ -339,14 +347,16 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("");
 
     // 3. semantic.light
-    out.push("/* ---------- L1 · semantic · light（组件唯一的颜色来源） ---------- */");
+    out.push(
+        "/* ---------- L1 · semantic · light (sole color source for components) ---------- */",
+    );
     out.push(":root {");
     out.push(...declList(Object.entries(tokens.semantic?.light ?? {}), "  "));
     out.push("}");
     out.push("");
 
     // 4. semantic.dark
-    out.push("/* ---------- L1 · semantic · dark（键集合与 light 完全相等） ---------- */");
+    out.push("/* ---------- L1 · semantic · dark (key set identical to light) ---------- */");
     out.push('[data-theme="dark"] {');
     out.push(...declList(Object.entries(tokens.semantic?.dark ?? {}), "  "));
     out.push("}");
@@ -355,10 +365,12 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     // 5. responsive
     if (groups.length > 0) {
         out.push(
-            "/* ---------- responsive（§3.10 上限语义：width <= Npx 即 max-width: Npx） ---------- */",
+            "/* ---------- responsive (§3.10 upper-bound semantics: width <= Npx means max-width: Npx) ---------- */",
         );
         for (const g of groups) {
-            out.push(`/* ${g.bpToken} = ${g.px}px（含等号，与 --bp-* 的「到 N 为止」一致） */`);
+            out.push(
+                `/* ${g.bpToken} = ${g.px}px (inclusive, consistent with --bp-* "up to N") */`,
+            );
             out.push(`@media (width <= ${g.px}px) {`);
             out.push("  :root {");
             out.push(...declList(g.decls, "    "));
@@ -368,12 +380,12 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
         }
     }
 
-    // 恰好一个结尾换行
+    // Exactly one trailing newline
     while (out.length > 0 && out[out.length - 1] === "") out.pop();
     return `${out.join("\n")}\n`;
 }
 
-/* ─────────────────────────── 生成物自检 ─────────────────────────── */
+/* ─────────────────────────── Artifact Self-check ─────────────────────────── */
 
 function expectedDeclarations(tokens) {
     const expected = new Map();
@@ -388,7 +400,7 @@ function expectedDeclarations(tokens) {
     return expected;
 }
 
-/** 声明守恒：生成物里的每个 --x: 出现次数必须与 JSON 期望完全相等（不多不少） */
+/** Declaration conservation: The occurrence count of each --x in the artifact must exactly match the JSON expectation (no more, no less) */
 export function declarationCheck(tokens, css) {
     const actual = new Map();
     for (const m of css.matchAll(/^[ \t]+(--[a-z0-9-]+)\s*:/gm)) {
@@ -398,39 +410,39 @@ export function declarationCheck(tokens, css) {
     const problems = [];
     for (const [name, want] of expected) {
         const got = actual.get(name) ?? 0;
-        if (got !== want) problems.push(`${name}: 期望 ${want} 次，实际 ${got} 次`);
+        if (got !== want) problems.push(`${name}: expected ${want} times, actual ${got} Run`);
     }
     for (const [name, got] of actual) {
-        if (!expected.has(name)) problems.push(`${name}: 生成物多出 ${got} 次`);
+        if (!expected.has(name)) problems.push(`${name}: generated output has extra ${got} Run`);
     }
     const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
     return { ok: problems.length === 0, total: sum(actual), expected: sum(expected), problems };
 }
 
-/* ─────────────────────────── designDoc 解析 ─────────────────────────── */
+/* ─────────────────────────── designDoc Parsing ─────────────────────────── */
 
 export function designDocCandidates(tokens, root = repoRoot) {
     const raw = typeof tokens.designDoc === "string" ? tokens.designDoc.trim() : "";
-    if (!raw) return { error: "tokens.json.designDoc 缺失或不是字符串", candidates: [] };
+    if (!raw) return { error: "tokens.json.designDoc missing or not a string", candidates: [] };
     if (path.isAbsolute(raw)) {
         return {
-            error: `designDoc 不允许绝对路径：${raw}（仓库内文件不能用本机绝对路径）`,
+            error: `designDoc must not use absolute paths:${raw}(repo files cannot use local absolute paths)`,
             candidates: [],
         };
     }
     if (raw.split(/[\\/]/).includes("..")) {
-        return { error: `designDoc 不允许 .. 逃逸仓库：${raw}`, candidates: [] };
+        return { error: `designDoc must not escape repository:${raw}`, candidates: [] };
     }
     const candidates = [];
     const env = (process.env.TOKENS_DESIGN_DOC ?? "").trim();
-    // 显式覆盖：设置了就只认它（写错即报错，不静默回落到默认 docs/DESIGN.md）
+    // Explicit override: If set, only that value is recognized (errors on typos; no silent fallback to default docs/DESIGN.md)
     if (env) return { candidates: [path.isAbsolute(env) ? env : path.resolve(root, env)] };
     candidates.push(path.resolve(root, raw));
     candidates.push(path.resolve(root, "DESIGN.md"));
     return { candidates };
 }
 
-/** 返回 { ok, path?, candidates, error? }，找不到文件时不抛异常，交由调用方决定怎么报 */
+/** Returns { ok, path?, candidates, error? }; does not throw exceptions if files are not found, leaving error reporting to the caller */
 export function resolveDesignDoc(tokens, root = repoRoot) {
     const { candidates, error } = designDocCandidates(tokens, root);
     if (error) return { ok: false, candidates: [], error };
@@ -439,13 +451,13 @@ export function resolveDesignDoc(tokens, root = repoRoot) {
         return {
             ok: false,
             candidates,
-            error: `找不到 tokens.json.designDoc 指向的文件；尝试过：\n  - ${candidates.join("\n  - ")}`,
+            error: `Cannot find file pointed by tokens.json.designDoc; tried:\n - ${candidates.join("\n  - ")}`,
         };
     }
     return { ok: true, path: hit, candidates };
 }
 
-/* ─────────────────────────── 差异定位 ─────────────────────────── */
+/* ─────────────────────────── Diff Localization ─────────────────────────── */
 
 export function firstDiff(expected, actual) {
     const len = Math.min(expected.length, actual.length);
@@ -457,14 +469,14 @@ export function firstDiff(expected, actual) {
     const slice = expected.subarray(0, offset);
     const text = slice.toString("utf8");
     const line = text.split("\n").length;
-    // 注意：offset 是**字节**偏移，而字符串下标是 UTF-16 码元；含中文注释时两者不等。
-    // 列号必须在同一坐标系里算，否则（3 字节字符）会报出偏移量级的假列号。
+    // Note: offset is in **bytes**, while string indices are UTF-16 code units; these differ when Chinese comments are present.
+    // Column numbers must be calculated in the same coordinate system, otherwise (3-byte characters) will report false column numbers at the offset scale.
     const col = text.length - (text.lastIndexOf("\n") + 1) + 1;
 
     const expLines = expected.toString("utf8").split("\n");
     const actLines = actual.toString("utf8").split("\n");
-    const expLine = expLines[line - 1] ?? "(文件已结束)";
-    const actLine = actLines[line - 1] ?? "(文件已结束)";
+    const expLine = expLines[line - 1] ?? "(end of file)";
+    const actLine = actLines[line - 1] ?? "(end of file)";
 
     let differing = 0;
     const max = Math.max(expLines.length, actLines.length);
@@ -485,13 +497,13 @@ export function firstDiff(expected, actual) {
 
 const USAGE = `tokens.json → tokens.css
 
-  node packages/tokens/scripts/build-tokens.mjs            生成 / 更新 tokens.css
-  node packages/tokens/scripts/build-tokens.mjs --check     校验磁盘 tokens.css 是否与 JSON 逐字节一致
+  node packages/tokens/scripts/build-tokens.mjs generate / update tokens.css
+  node packages/tokens/scripts/build-tokens.mjs --check verify disk tokens.css matches JSON byte-for-byte
   node packages/tokens/scripts/build-tokens.mjs --help
 
-环境变量：
-  TOKENS_DESIGN_DOC   严格覆盖 designDoc 路径（相对仓库根或绝对路径），写错即报错；默认 docs/DESIGN.md
-  TOKENS_REPO_ROOT    覆盖仓库根探测（包被安装进 node_modules 时用）`;
+Environment variables:
+  TOKENS_DESIGN_DOC strictly overrides designDoc path (relative to repo root or absolute), fails if invalid; default docs/DESIGN.md
+  TOKENS_REPO_ROOT overrides repo root detection (used when package installed into node_modules)`;
 
 export function build({ check = false, log = console.log } = {}) {
     const { tokens, raw } = loadTokens();
@@ -505,7 +517,9 @@ export function build({ check = false, log = console.log } = {}) {
         if (!c.ok) for (const p of c.problems.slice(0, 10)) log(`         ${p}`);
     }
     if (failed.length > 0) {
-        log(`[FAIL] 结构校验未通过（${failed.length}/${checks.length}），拒绝生成 tokens.css`);
+        log(
+            `[FAIL] structure validation failed (${failed.length}/${checks.length}), refuses to generate tokens.css`,
+        );
         return 1;
     }
 
@@ -519,31 +533,33 @@ export function build({ check = false, log = console.log } = {}) {
     const css = renderCss(tokens, { sourceSha });
     const decl = declarationCheck(tokens, css);
     if (!decl.ok) {
-        log(`[FAIL] G-S5 声明守恒 — ${decl.total} 条（期望 ${decl.expected}）`);
+        log(
+            `[FAIL] G-S5 declaration conservation — ${decl.total} items (expected ${decl.expected})`,
+        );
         for (const p of decl.problems.slice(0, 10)) log(`         ${p}`);
         return 1;
     }
-    log(`[OK]   G-S5 声明守恒 — ${decl.total} 条声明`);
+    log(`[OK] G-S5 declaration conservation — ${decl.total} declarations`);
 
     if (!check) {
         const before = existsSync(cssPath) ? readFileSync(cssPath) : null;
         if (before && before.equals(Buffer.from(css, "utf8"))) {
             log(
-                `[SKIP] ${cssRel} 已是最新（${before.length} bytes · sha256 ${sha256(before).slice(0, 12)}…）`,
+                `[SKIP] ${cssRel} already latest (${before.length} bytes · sha256 ${sha256(before).slice(0, 12)}…)`,
             );
             return 0;
         }
         writeFileSync(cssPath, css);
         const buf = readFileSync(cssPath);
         log(`[WRITE] ${cssRel} — ${buf.length} bytes · sha256 ${sha256(buf).slice(0, 12)}…`);
-        if (before) log(`         覆盖前 ${before.length} bytes`);
+        if (before) log(`         before overlay ${before.length} bytes`);
         return 0;
     }
 
-    // --check：真写临时文件再逐字节比对（走一次磁盘，连编码问题一起验）
+    // --check: Write actual temporary files and perform byte-by-byte comparison (involves disk I/O to verify encoding issues simultaneously)
     if (!existsSync(cssPath)) {
         log(
-            `[FAIL] G-T1 生成物一致 — ${cssRel} 不存在；先运行 node packages/tokens/scripts/build-tokens.mjs`,
+            `[FAIL] G-T1 artifact consistency — ${cssRel} does not exist; run node packages/tokens/scripts/build-tokens.mjs first`,
         );
         return 1;
     }
@@ -555,18 +571,18 @@ export function build({ check = false, log = console.log } = {}) {
         const onDisk = readFileSync(cssPath);
         if (fresh.equals(onDisk)) {
             log(
-                `[OK]   G-T1 生成物一致 — ${cssRel} ${onDisk.length} bytes · sha256 ${sha256(onDisk).slice(0, 12)}…`,
+                `[OK] G-T1 artifact consistency — ${cssRel} ${onDisk.length} bytes · sha256 ${sha256(onDisk).slice(0, 12)}…`,
             );
             return 0;
         }
         const d = firstDiff(fresh, onDisk);
-        log(`[FAIL] G-T1 生成物一致 — ${cssRel} 与 tokens.json 不一致`);
+        log(`[FAIL] G-T1 artifact consistency — ${cssRel} differs from tokens.json`);
         log(
-            `       首个差异：第 ${d.line} 行 第 ${d.col} 列（字节偏移 ${d.offset}，共 ${d.differing} 行不同）`,
+            `       first diff: line ${d.line} col ${d.col} (byte offset ${d.offset}, total ${d.differing} lines differ)`,
         );
-        log(`         生成应为: ${d.expectedLine.trim() || "(空行)"}`);
-        log(`         磁盘实际: ${d.actualLine.trim() || "(空行)"}`);
-        log(`       修法：node packages/tokens/scripts/build-tokens.mjs`);
+        log(`         expected artifact: ${d.expectedLine.trim() || "(empty line)"}`);
+        log(`         actual on disk: ${d.actualLine.trim() || "(empty line)"}`);
+        log(`       fix: node packages/tokens/scripts/build-tokens.mjs`);
         return 1;
     } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -576,7 +592,7 @@ export function build({ check = false, log = console.log } = {}) {
 const invokedDirectly = (() => {
     if (process.argv[1] === undefined) return false;
     try {
-        // realpath 两侧都解析：macOS 的 /var → /private/var、符号链接目录下运行都能正确判定
+        // Resolve realpath on both sides: correctly handles macOS /var → /private/var and execution within symlinked directories
         return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
     } catch {
         return false;
@@ -591,7 +607,7 @@ if (invokedDirectly) {
     }
     const unknown = args.filter((a) => a !== "--check");
     if (unknown.length > 0) {
-        console.error(`未知参数：${unknown.join(" ")}\n\n${USAGE}`);
+        console.error(`unknown arg:${unknown.join(" ")}\n\n${USAGE}`);
         process.exit(2);
     }
     process.exit(build({ check: args.includes("--check") }));

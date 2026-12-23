@@ -1,64 +1,64 @@
-# 05 · 威胁模型（G3）
+# 05 · Threat Model (G3)
 
-- 门：G3
-- 方法：STRIDE 分类 + 本项目实际攻击面
-- 范围：**V1 的静态站 + 构建流水线**；付费网关不在 V1 范围（在未合并分支），单列 §4
+- Gate: G3
+- Method: STRIDE classification + this project's actual attack surface
+- Scope: **V1 static site + build pipeline**; the payment gateway is out of V1 scope (on an unmerged branch), listed separately §4
 
-> 原则：只列「这个系统里真实存在」的威胁。教科书式全覆盖对单人博客没有价值，**能落到一个具体文件或一行命令的才算**。
+> Principle: only list threats that actually exist in this system. Textbook-style full coverage is worthless for a one-person blog; **only what maps to a specific file or a single command line counts**.
 
 ---
 
-## 1. 资产（要保护什么）
+## 1. Assets (what to protect)
 
-| 资产 | 在哪 | 泄露/损坏的后果 |
+| Asset | Where | Impact if leaked/damaged |
 |---|---|---|
-| 文章内容 | v2 仓（私有） | 未发布内容外泄；草稿误发 |
-| CI 密钥 | GitHub Secrets | 内容仓被写、第三方 API 被滥用 |
-| 读者数据 | Waline 数据库（自托管） | 邮箱/IP 泄露 |
-| 站点可用性 | GitHub Pages + CDN | 读者打不开 |
-| 域名与证书 | Cloudflare DNS | 钓鱼/劫持 |
+| Article content | v2 repo (private) | Unreleased content leaks; drafts published by mistake |
+| CI secrets | GitHub Secrets | Content repo written to; third-party API abused |
+| Reader data | Waline database (self-hosted) | Email/IP leaks |
+| Site availability | GitHub Pages + CDN | Readers can't open the site |
+| Domain and certificate | Cloudflare DNS | Phishing/hijacking |
 
-## 2. 威胁表
+## 2. Threat table
 
-| ID | 类别 | 威胁 | 可能性 | 影响 | 缓解 | 状态 |
+| ID | Category | Threat | Likelihood | Impact | Mitigation | state |
 |---|---|---|---|---|---|---|
-| **T-01** | Tampering | 内容仓被写入恶意 md（含 `<script>`），构建后进 HTML | 低（私有仓 + PAT） | 高（XSS 全站） | 文章正文是**作者可控**，`sanitize-html` **只用于 feed 生成**（实测 4 个文件：`src/pages/rss.xml.ts`、`feed.json.ts`、`en/rss.xml.ts`、`en/feed.json.ts`），正文渲染完全不过滤；PAT 最小权限 + 2FA | 接受（单人作者） |
-| **T-02** | Spoofing | 评论接口被机器人刷 | **高** | 低（噪音） | Waline 侧验证码/审核；V1 不改 | 待 G4 确认配置 |
-| **T-03** | Information disclosure | CI 日志泄漏 secrets（`echo $TOKEN`、错误堆栈带 URL 参数） | 中 | 高 | secrets 只经 `env:` 注入；抓取脚本失败日志需检查是否打印完整 URL | **G4 逐脚本审一遍** |
-| **T-04** | Tampering | XSS 经第三方脚本 / CSP 不足 | 中 | 高 | **已有 meta CSP**（实测 `default-src 'self'; script-src 'self' 'unsafe-inline' …`），但 `'unsafe-inline'` 让脚本策略形同虚设，且 meta 管不到 `frame-ancestors` / `report-to`；站点在 **Cloudflare 代理**后面（实测 `cf-ray` + `x-github-request-id`），可用 Transform Rules 下发**响应头级** CSP | **V1 可缓解**（ADR-0004） |
-| **T-05** | Elevation | 供应链：依赖被投毒（40+ 直接依赖，含 `sanitize-html`、`sharp`） | 低 | 高 | `pnpm-lock.yaml` + `--frozen-lockfile`；无自动升级 bot | 接受 |
-| **T-06** | DoS | 构建期抓取把上游打死，或上游限制我们 | 中 | 中 | 7 个脚本并发、无重试退避 | ADR-0007 只加时效检查，**V2 再解耦** |
-| **T-07** | Availability | `s3.marxchou.com`（R2）失效 → 59 张正文图全挂 | 低 | 高 | 自定义域 + immutable 缓存；无本地兜底 | 接受（监控归属 G6） |
-| **T-08** | Tampering | 草稿误发布（`draft` 字段漏标） | **中** | 中 | v2 仓已修 3 篇；**产物断言能拦住**：`ls -d dist/article/*/ \| wc -l` = **85**（main；`feature/paid-reading` 上会多一个 `paid-demo-local`，故 86）。注意 ADR-0002 的「md 文件数 = 89」拦不住这个——漏标 draft 不改变文件数，两个断言各管一件事 | 已缓解 |
-| **T-09** | Information disclosure | 私有内容仓 PAT 泄露 → 全量草稿外泄 | 低 | 中 | 单仓细粒度 token 优先；当前是 `ARTICLES_PAT` | **G4 核对 scope** |
-| **T-10** | Repudiation | 迁移/切换无审计（谁在什么时候改了什么） | 中 | 中 | v2 仓 git 历史 + decision-log 只增不改 | 已缓解 |
-| **T-11** | Tampering | Service Worker 缓存旧页面/旧付费内容 | 低 | 中 | PWA 预缓存 414 个 HTML / 总量 25.2MB（见 06 §2 预算）；`/api/` 走 NetworkOnly | 接受（V1 无付费） |
-| **T-12** | Spoofing | 域名劫持 / DNS 投毒 | 低 | 高 | Cloudflare + 2FA（`cloudflare` token 在 BW） | 接受（G6 年度复核）|
+| **T-01** | Tampering | Malicious md written into the content repo (containing `<script>`), enters HTML after build | Low (private repo + PAT) | High (site-wide XSS) | Article body is **author-controlled**, `sanitize-html` **used only for feed generation** (verified 4 files: `src/pages/rss.xml.ts`, `feed.json.ts`, `en/rss.xml.ts`, `en/feed.json.ts`), body rendering completely unfiltered; PAT minimal permissions + 2FA | Accepted (single author) |
+| **T-02** | Spoofing | Comment API flooded by bots | **High** | Low (noise) | Waline-side captcha/moderation; no change in V1 | Awaiting G4 to confirm configuration |
+| **T-03** | Information disclosure | CI logs leaking secrets (`echo $TOKEN`, error stacks with URL parameters) | Medium | High | secrets injected only via `env:`; check whether fetch script failure logs print full URLs | **G4 review each script one by one** |
+| **T-04** | Tampering | XSS via third-party scripts / insufficient CSP | Medium | High | **Meta CSP already in place** (verified `default-src 'self'; script-src 'self' 'unsafe-inline' …`), but `'unsafe-inline'` renders the script policy ineffective, and meta cannot govern `frame-ancestors` / `report-to`; the site sits behind a **Cloudflare proxy** (verified `cf-ray` + `x-github-request-id`), so Transform Rules can deliver a **response-header-level** CSP | **Mitigable in V1** (ADR-0004) |
+| **T-05** | Elevation | Supply chain: dependency poisoning (40+ direct dependencies, including `sanitize-html`, `sharp`) | Low | High | `pnpm-lock.yaml` + `--frozen-lockfile`; no auto-upgrade bot | Accepted |
+| **T-06** | DoS | Build-time fetching overwhelming the upstream, or the upstream restricting us | Medium | Medium | 7 scripts running concurrently, no retry backoff | ADR-0007 only adds a freshness check, **decouple in V2** |
+| **T-07** | Availability | `s3.marxchou.com` (R2) failure → all 59 body images break | Low | High | Custom domain + immutable cache; no local fallback | Accepted (monitoring owned by G6) |
+| **T-08** | Tampering | Draft accidentally published (`draft` field left unmarked) | **Medium** | Medium | v2 repo has fixed 3 posts; **artifact assertions can catch this**: `ls -d dist/article/*/ \| wc -l` = **85** (main; `feature/paid-reading` adds one more `paid-demo-local`, so 86). Note ADR-0002's "md file count = 89" cannot catch this — an unmarked draft does not change the file count; the two assertions each cover one thing | Mitigated |
+| **T-09** | Information disclosure | Private content repo PAT leak → all drafts leaked | Low | Medium | Single-repo fine-grained token preferred; currently `ARTICLES_PAT` | **G4 verify scope** |
+| **T-10** | Repudiation | Migration/switch lacks audit (who changed what when) | Medium | Medium | v2 repo git history + decision-log append-only | Mitigated |
+| **T-11** | Tampering | Service Worker caches stale pages/paid content | Low | Medium | PWA precaches 414 HTML / 25.2MB total (see 06 §2 budget); `/api/` uses NetworkOnly | Accepted (V1 no paid) |
+| **T-12** | Spoofing | Domain hijacking / DNS poisoning | Low | High | Cloudflare + 2FA (`cloudflare` token in BW) | Accepted (G6 annual review)|
 
 ---
 
-## 3. G4 必做项（进检查清单）
+## 3. G4 must-do (add to checklist)
 
-1. **T-03**：把 7 个抓取脚本的错误输出过一遍，确认不打印含 token 的 URL（Blinko / Umami 的 URL 可能带 query）
-2. **T-09**：确认 `ARTICLES_PAT` 是 fine-grained token，只给 `Smart-Chou/zcblog-articles` 的 `contents: read`
-3. **T-02**：确认 Waline 后台开启了评论审核或验证码
-4. **T-04**：用 **Cloudflare Transform Rules** 下发 `Content-Security-Policy-Report-Only`（ADR-0004 已确认站点在 CF 代理后）；**必须先有 `report-to` 端点**，否则「观察一周」观察不到任何东西——端点用 CF 的 Worker 或第三方 collect 服务
-5. **T-04 兜底**：即使 CF 规则没配好，也可以用 `<meta http-equiv="Content-Security-Policy">` 做弱缓解（不能管 `frame-ancestors`），并把这个缺口写进 G5 的清单
+1. **T-03**: Review error output of 7 fetch scripts, confirm no token-bearing URLs printed (Blinko/Umami URLs may have query params)
+2. **T-09**: Confirm `ARTICLES_PAT` is fine-grained token, only for `Smart-Chou/zcblog-articles`'s `contents: read`
+3. **T-02**: Confirm Waline backend has comment moderation or CAPTCHA enabled
+4. **T-04**: Use **Cloudflare Transform Rules** to deliver `Content-Security-Policy-Report-Only` (ADR-0004 confirms site behind CF proxy); **must have `report-to` endpoint first**, otherwise "observe for a week" sees nothing — endpoint via CF Worker or third-party collect service
+5. **T-04 fallback**: Even if CF rules misconfigured, can use `<meta http-equiv="Content-Security-Policy">` for weak mitigation (can't cover `frame-ancestors`), and add this gap to G5's list
 
-## 4. 付费网关（不在 V1，但架构要留位）
+## 4. Paid gateway (not in V1, but architecture must reserve slot)
 
-| ID | 威胁 | 说明 |
+| ID | Threat | Description |
 |---|---|---|
-| P-01 | 正文进构建产物 | 付费文章若在构建期渲染全文，任何人 `curl` 都能拿到——必须在构建期就把正文剔除，只留空壳 |
-| P-02 | 密钥泄露 | 文章解密密钥若在客户端生成并缓存，清除缓存即失去访问权；设计要明确「重新验证」路径 |
-| P-03 | 接口被刷 | `/api/` 必须绕开 SW 缓存（已做），但要限流 |
+| P-01 | Body goes into build artifact | If paid article renders full body at build time, anyone `curl` can fetch it — must strip body at build, leave only shell |
+| P-02 | Key leakage | If article decryption key generated and cached client-side, clearing cache loses access; design must specify re-verification path |
+| P-03 | API flooded | `/api/` must bypass SW cache (done), but needs rate limiting |
 
-**结论：付费能力在 G5 之前不合并。** 合并的前置条件是 P-01 有可验证的实现（构建产物里 grep 不到付费正文）。
+**Conclusion: Paid capability not merged before G5.** Merge precondition: P-01 has verifiable implementation (no paid body grep-able in build artifacts).
 
 ---
 
-## 5. 明确不做的事
+## 5. Explicit non-goals
 
-- 不做 WAF / DDoS 防护（静态站 + GH Pages 已有基础防护）
-- 不做内容加密（除付费分支）
-- 不做 CSP nonce（纯静态页面无法为内联脚本生成 nonce；只能 hash 或宽松策略）
+- No WAF / DDoS protection (static site + GH Pages have baseline protection)
+- No content encryption (except paid branch)
+- No CSP nonce (pure static pages cannot generate nonce for inline scripts; only hash or permissive policy)

@@ -1,7 +1,7 @@
 /**
- * 按需从 CDN 加载脚本，自动去重。
- * @param src 脚本 URL
- * @param integrity SRI hash（可选，强烈建议提供以防止 CDN 劫持）
+ * Load script from CDN on demand, auto-dedupe.
+ * @param src script URL
+ * @param integrity SRI hash (optional, strongly recommended to prevent CDN hijacking)
  */
 export function ensureScript(src: string, integrity?: string): Promise<void> {
     return new Promise((resolve) => {
@@ -10,7 +10,7 @@ export function ensureScript(src: string, integrity?: string): Promise<void> {
             return;
         }
         const s = document.createElement("script");
-        // crossorigin 必须在 src 之前设置
+        // crossorigin must be set before src
         if (integrity) {
             s.crossOrigin = "anonymous";
             s.integrity = integrity;
@@ -22,10 +22,10 @@ export function ensureScript(src: string, integrity?: string): Promise<void> {
 }
 
 /**
- * 按需从 CDN 加载样式，自动去重。
- * @param href 样式 URL
- * @param id 可选 ID 用于去重
- * @param integrity SRI hash（可选，强烈建议提供）
+ * Load stylesheet from CDN on demand, auto-dedupe.
+ * @param href stylesheet URL
+ * @param id optional ID for deduplication
+ * @param integrity SRI hash (optional, strongly recommended)
  */
 export function ensureLink(href: string, id?: string, integrity?: string): void {
     const selector = id ? `link[href="${href}"], link[id="${id}"]` : `link[href="${href}"]`;

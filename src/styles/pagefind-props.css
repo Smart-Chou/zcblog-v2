@@ -1,12 +1,12 @@
 /* ============================================
    Pagefind Component UI — Global CSS Variable Mapping
-   将站点设计 token 映射到 Pagefind 的 --pf-* 自定义属性。
-   每个 pagefind-* 元素也能单独覆盖这些变量（见 search-global.css）。
+   Map site design tokens to Pagefind's --pf-* custom properties.
+   Each pagefind-* element can also override these variables individually (see search-global.css).
    ============================================ */
 
 @layer pagefind.base {
     :root {
-        /* ── 颜色 ── */
+        /* ── Colors ── */
         --pf-text: var(--color-text);
         --pf-text-secondary: var(--color-text-muted);
         --pf-text-muted: var(--color-text-dimmed);
@@ -21,37 +21,37 @@
         --pf-skeleton: var(--color-surface-secondary);
         --pf-skeleton-shine: var(--color-bg);
 
-        /* ── 焦点环 ── */
+        /* ── Focus Ring ── */
         --pf-outline-focus: var(--color-accent);
         --pf-outline-width: 2px;
         --pf-outline-offset: 2px;
 
-        /* ── 字体 ── */
+        /* ── Fonts ── */
         --pf-font: var(--font-body);
 
-        /* ── 圆角 ── */
+        /* ── Radius ── */
         --pf-border-radius: var(--radius-lg);
 
-        /* ── 阴影 ── */
+        /* ── Shadow ── */
         --pf-shadow-sm: var(--shadow-sm);
         --pf-shadow-md: var(--shadow-md);
         --pf-shadow-lg: var(--shadow-lg);
         --pf-modal-backdrop: rgba(0, 0, 0, 0.5);
 
-        /* ── 输入框 ── */
+        /* ── Input ── */
         --pf-input-height: 38px;
         --pf-input-font-size: var(--text-base);
 
-        /* ── 排版 ── */
+        /* ── Typography ── */
         --pf-summary-font-size: var(--text-xs);
         --pf-result-title-font-size: var(--text-sm);
         --pf-result-excerpt-font-size: var(--text-sm);
 
-        /* ── 搜索结果图片 ── */
+        /* ── Search result image ── */
         --pf-image-width: 64px;
         --pf-image-height: 48px;
 
-        /* ── Modal 尺寸 ── */
+        /* ── Modal size ── */
         --pf-modal-max-width: 40rem;
         --pf-modal-max-height: min(80dvh, 800px);
         --pf-modal-top: 10dvh;
@@ -64,17 +64,17 @@
         --pf-dropdown-max-height: 280px;
         --pf-dropdown-z-index: 9999;
 
-        /* ── 错误状态 ── */
+        /* ── Error state ── */
         --pf-error-bg: var(--color-selection);
         --pf-error-border: var(--color-accent);
         --pf-error-text: var(--color-error);
         --pf-error-text-secondary: var(--color-accent);
 
-        /* ── 图标（SVG data URI）── */
+        /* ── Icon (SVG data URI) ── */
         --pf-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");
     }
 
-    /* ── 暗色模式 ── */
+    /* ── Dark mode ── */
     [data-theme="dark"] {
         --pf-text: var(--color-text);
         --pf-text-secondary: var(--color-text-muted);

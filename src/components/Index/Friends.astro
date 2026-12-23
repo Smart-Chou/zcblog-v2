@@ -1,12 +1,12 @@
 ---
 /**
- * Friends — 首页侧栏「朋友连接」
+ * Friends — Home sidebar "Friends links"
  *
- * M2-2（D-0110）：最多 5 条友链更新，Card atom 包裹；列表项仍复用 FriendCard
- * （保持该组件 1 处引用，P9 清单不产生 0 引用债）。样式在 pages/home.css。
+ * M2-2 (D-0110): up to 5 friend updates, wrapped in Card atom; list items still reuse FriendCard
+ * (keeps component at 1 reference, P9 manifest produces no 0-ref debt). Styles in pages/home.css.
  *
- * M8-5b：不再静态 import 快照 —— 静态 import 遇到 JSON 语法坏了会让**整站构建失败**，
- * 首页跟着 500；改走 friends adapter，坏快照退化成空列表（整块不渲染），页面照常构建。
+ * M8-5b: no longer static-import snapshot — static import on broken JSON syntax crashes **entire site build**,
+ * home page goes 500; switch to friends adapter, broken snapshot degrades to empty list (block not rendered), page builds fine.
  */
 import FriendCard from "~/components/UI/FriendCard.astro";
 import { loadSnapshotArticles } from "~/data/adapters/friends";

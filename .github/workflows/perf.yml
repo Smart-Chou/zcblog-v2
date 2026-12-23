@@ -1,18 +1,18 @@
 name: Perf
 
-# P6 / A6：dist 层性能预算门禁（列表 / 文章 / 页面 的 HTML + JS + CSS）。
+# P6 / A6: dist layer performance budget gate (HTML + JS + CSS for lists / articles / pages).
 #
-# 为什么单独成 workflow（而不是只塞进 ci.yml 的 gates job）：
-#  1. 归因：红灯必须是「预算超支」，不能和 lint / 视觉基线 / 内容缺失混在一个 run 的结论里；
-#  2. 可复现的负向验证：workflow_dispatch 的 budget_scale 输入把阈值整体缩放
-#     （0.95 必然超支 → 红灯），不需要改源码、不需要临时改预算表；
-#  3. 与本地同一条命令：`python3 scripts/gates/perf-budget.py dist`。
+# Why it is a separate workflow (instead of just being added to the gates job in ci.yml):
+#  1. Attribution: A red light must mean 'budget exceeded', not mixed with lint / visual baseline / missing content conclusions in one run;
+#  2. Reproducible negative verification: The budget_scale input for workflow_dispatch scales thresholds overall
+#     (0.95 guarantees exceeding → red light), without modifying source code or temporarily changing the budget table;
+#  3. Same command as local: `python3 scripts/gates/perf-budget.py dist`.
 #
-# ci.yml 的 gates job 里仍保留同一条命令（已有 dist，零额外成本），作为第二道保险；
-# 两处阈值都来自 scripts/gates/perf-budget.py 的 BUDGET，不存在第二份真值。
+# The gates job in ci.yml still retains this same command (dist already exists, zero extra cost) as a second line of defense;
+# Thresholds at both locations come from scripts/gates/perf-budget.py's BUDGET; there is no second source of truth.
 #
-# 不做：LCP / CLS / TBT。那套是 D-0077 的机房口径（hostdzire + Lighthouse 12 移动预设 +
-# 3 次中位数），GitHub runner 的数值与它不可比，详见 docs/_reviews/M2-12/perf.md。
+# Not included: LCP / CLS / TBT. That set follows the hostdzire + Lighthouse 12 mobile preset metrics for D-0077.
+# 3 medians); GitHub runner values are not comparable to it, see docs/_reviews/M2-12/perf.md for details.
 
 on:
     push:
@@ -22,7 +22,7 @@ on:
     workflow_dispatch:
         inputs:
             budget_scale:
-                description: "阈值缩放（负向验证用，例 0.95 必红；留空 = 1.0 真实门禁）"
+                description: "Threshold scaling (for negative verification, e.g., 0.95 always red; empty = 1.0 real gate)"
                 required: false
                 default: ""
 
@@ -43,10 +43,10 @@ jobs:
             - name: Checkout zcblog
               uses: actions/checkout@v7
 
-            # 文章页/列表页的预算只有带真实内容才有意义；内容仓缺失时 article 页会归零，
-            # 门禁变成「什么都没测」。所以和 ci.yml gates job 用同一套内容准备步骤。
-            # 外部 fork 的 PR 拿不到 secrets，无 PAT 时跳过（否则 Authentication failed 让 CI 全红）。
-            # 内容落空由下面 Copy 步骤的 fixture 兜底。secrets 不能直接进 if，经 env 中转。
+            # Budgets for article/list pages are only meaningful with real content; when the content repo is missing, article pages go to zero,
+            # making the gate 'measured nothing'. So it uses the same content preparation steps as the ci.yml gates job.
+            # PRs from external forks cannot access secrets; skip if no PAT (otherwise Authentication failed turns CI entirely red).
+            # Content fallback is handled by the fixture in the Copy step below. Secrets cannot go directly into if statements; they pass through env.
             - name: Checkout articles (private)
               if: ${{ env.ARTICLES_PAT != '' }}
               uses: actions/checkout@v7
@@ -64,15 +64,16 @@ jobs:
                   cp _articles/*.md src/content/article/ 2>/dev/null || true
                   cp _articles/*.mdx src/content/article/ 2>/dev/null || true
                   cp -r _articles/assets/* src/assets/ 2>/dev/null || true
-                  # 外部 PR 无私有仓访问权时用仓内 fixture 兜底，否则 0 篇文章会让断言退化成假绿。
+                  # Fall back to the repository fixture when an external PR cannot access the private repository;
+                  # otherwise 0 articles makes the assertion trivially pass.
                   if [ -z "$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null)" ]; then
-                    echo "⚠️ 无私有内容仓访问权（外部 PR），改用仓内 fixture 文章"
+                    echo "⚠️ No access to the private content repository (external PR); using fixture articles."
                     cp -r e2e/fixtures/pages-visual/content/article/*.md src/content/article/ 2>/dev/null || true
                   fi
-                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) 篇文章"
-                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) 张图片"
+                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
+                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"
 
-            - name: Normalize frontmatter (v1 布尔键 → v2 features)
+            - name: Normalize frontmatter (v1 boolean keys → v2 features)
               run: node scripts/normalize-frontmatter.mjs src/content/article
 
             - name: Install system dependencies
@@ -90,7 +91,7 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            # 与 ci.yml gates job 同一套 env：perf 量的是「线上会发出去的那份 dist」。
+            # Same env as the ci.yml gates job: perf measures 'the dist that will be served online'.
             - name: Build
               env:
                   CI: true
@@ -109,9 +110,9 @@ jobs:
                   BUILD_CONCURRENCY: 1
               run: pnpm run build
 
-            # 阈值只有一个来源：scripts/gates/perf-budget.py 的 BUDGET（棘轮只许往下）。
-            # PERF_BUDGET_SCALE 留空 = 1.0；dispatch 输入或仓库变量都可以把它按比例压下来，
-            # 用来证明「超预算确实会红」。--summary 把 p95 表写进 job summary。
+            # There is only one source for thresholds: scripts/gates/perf-budget.py's BUDGET (ratchet only allows downward movement).
+            # PERF_BUDGET_SCALE empty = 1.0; dispatch input or repo variable can scale it down proportionally,
+            # used to prove 'exceeding budget indeed turns red'. --summary writes the p95 table into the job summary.
             - name: Performance budget (A6) · list/article/page
               env:
                   PERF_BUDGET_SCALE: ${{ inputs.budget_scale || vars.PERF_BUDGET_SCALE }}

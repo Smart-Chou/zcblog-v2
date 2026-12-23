@@ -1,25 +1,25 @@
 /* ============================================================
-   P-02 · 文章详情（M2-3 / P-02）
+   P-02 · Article detail (M2-3 / P-02)
    ------------------------------------------------------------
-   版式来源：Stitch `mobile_article_detail` + `toc`（编辑式长阅读）。
-   结构与既有行为的契约（不许动）：
-   - `.post-title-text`      文章页 h1（e2e/article.spec）
-   - `.reading-progress`     D-0089 进度条，~/scripts/reading-progress 按它取元素
-   - `.waline-pageview-count[data-path]`  D-0090 浏览量回填
-   - `.post-nav`             Toc.astro 的滚动定位依赖它算文章底部
+   Layout source: Stitch `mobile_article_detail` + `toc` (editorial long-read).
+   Contract between structure and existing behavior (no changes allowed):
+   - `.post-title-text` Article page h1 (e2e/article.spec)
+   - `.reading-progress` D-0089 progress bar, ~ / scripts/reading-progress picks element by it
+   - `.waline-pageview-count[data-path]` D-0090 view count backfill
+   - `.post-nav` Toc.astro scroll positioning relies on it to compute article bottom
    - `.share-bar[data-post-share]` / `.share-wechat-wrap` / `.share-pop`
-                             ~/scripts/share 的全部钩子
+                             ~/scripts/share all hooks
    - `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link`
-                             D-0082 构建期目录 + tocbot 接管
-   约定：
-   - 只消费 tokens/tokens.css 的语义 token；本文件 0 hex / 0 rgb() / 0 hsl()。
-   - px 只用 0 / 1px / 2px 与 @media 断点；其余走 --space-* / --radius-*。
-   - 全部规则收在 `.post*` / `.toc.post-toc` 作用域内，不改共享样式表。
+                             D-0082 build-time TOC + tocbot takeover
+   Conventions:
+   - Only consumes tokens/tokens.css semantic tokens; this file 0 hex / 0 rgb() / 0 hsl().
+   - px only for 0 / 1px / 2px and @media breakpoints; everything else uses --space-* / --radius-*.
+   - All rules scoped under `.post*` / `.toc.post-toc`, no changes to shared stylesheets.
    ============================================================ */
 
-/* ── 页面外壳 ─────────────────────────────────────────────── */
+/* ── Page Shell ─────────────────────────────────────────────── */
 
-/* 前缀 `.content >` 压过 components.css 里列表卡用的 `.post`（flex + gap 3.5rem） */
+/* Prefix `.content >` overrides `.post` used by list cards inside components.css (flex + gap 3.5rem) */
 .content > .post {
     box-sizing: border-box;
     display: flex;
@@ -29,10 +29,10 @@
     padding-bottom: var(--space-12);
 }
 
-/* ── 8/4 版式（M6-3，selection §4.2 `marx_s_blog_toc`） ────── */
+/* ── 8/4 Typography (M6-3, selection §4.2 `marx_s_blog_toc`) ────── */
 
-/* 桌面：12 栅格里的 8/4（1440 内容宽 1092 → 主栏 707 / 右栏 353）；
-   移动：单栏，右栏的三块落到正文之后（TOC 变右侧滑出抽屉，不占流）。 */
+/* Desktop: 8/4 in 12-col grid (1440 content width 1092 → main 707 / sidebar 353);
+   Mobile: single column, three sidebar blocks drop after body (TOC becomes right slide-out drawer, out of flow). */
 .post-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -52,8 +52,8 @@
 
 .post-rail {
     min-width: 0;
-    /* 栅格容器是 align-items:start，这里显式拉高到整行，`.post-rail__sticky` 才有
-       「可粘的距离」——否则父盒高度 = 卡片高度，sticky 一步都粘不住。 */
+    /* Grid container is align-items:start; explicitly stretched to full row height so `.post-rail__sticky` gets
+       "sticky distance" — otherwise parent box height = card height, sticky won't stick at all. */
     align-self: stretch;
 }
 
@@ -68,8 +68,8 @@
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }
 
-    /* 整列一起吸顶：只有 TOC 单独 sticky 会在滚过作者卡时叠在它上面。
-       三块总高超过视口时，右栏自己滚（不裁切、不遮挡，axe 不会判背景被挡）。 */
+    /* Whole column sticks together: if only TOC is sticky it stacks on top of author card when scrolling past.
+       When total height of three blocks exceeds viewport, sidebar scrolls itself (no clipping, no obscuring, axe won't flag background blocked). */
     .post-rail__sticky {
         position: sticky;
         top: calc(var(--shell-header-h) + var(--space-6));
@@ -80,7 +80,7 @@
     }
 }
 
-/* 页头：面包屑 → 朱红短横 → 标题 → 元信息，左对齐；与首页 masthead 同一套节奏 */
+/* Header: breadcrumb → vermilion short rule → title → meta, left-aligned; same rhythm as home masthead */
 .post-masthead {
     display: flex;
     flex-direction: column;
@@ -91,7 +91,7 @@
     text-align: start;
 }
 
-/* ── 面包屑 ──────────────────────────────────────────────── */
+/* ── Breadcrumb ──────────────────────────────────────────────── */
 
 .post-crumbs {
     max-width: 100%;
@@ -145,7 +145,7 @@
     border-radius: var(--radius-xs);
 }
 
-/* 当前页标题很长：单行省略，避免三行面包屑压住标题 */
+/* Current page title very long: single-line ellipsis to avoid three-line breadcrumb pushing down title */
 .post-crumbs__current {
     overflow: hidden;
     max-width: 22em;
@@ -156,7 +156,7 @@
     color: var(--color-fg-subtle);
 }
 
-/* ── 标题 ─────────────────────────────────────────────────── */
+/* ── Title ─────────────────────────────────────────────────── */
 
 .post-title-text {
     margin: var(--space-4) 0 0;
@@ -170,7 +170,7 @@
     overflow-wrap: anywhere;
 }
 
-/* 标题上方的朱红短横（首页 hero 同款装饰） */
+/* Vermilion short rule above title (same decoration as home hero) */
 .post-title-text::before {
     content: "";
     display: block;
@@ -181,7 +181,7 @@
     background-color: var(--color-accent-solid);
 }
 
-/* ── 元信息 ───────────────────────────────────────────────── */
+/* ── Meta ───────────────────────────────────────────────── */
 
 .post-meta {
     display: flex;
@@ -218,11 +218,11 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ── 纸面 ─────────────────────────────────────────────────── */
+/* ── Paper ─────────────────────────────────────────────────── */
 
-/* M6-3：主栏不再是一张纸卡（`toc` 稿的正文直接落在画布上），
-   圆角/边框/阴影交给右栏的目录卡与作者卡；`.post-sheet` 这个类名必须保留
-   （e2e `route-zh` 断言它恰好 1 个），所以只收表面、不收结构。 */
+/* M6-3: main column is no longer a paper card (`toc` body sits directly on canvas),
+   radius/border/shadow delegated to sidebar TOC card and author card; `.post-sheet` class name must be kept
+   (e2e `route-zh` asserts exactly 1), so only surface collected, not structure. */
 .post-sheet {
     box-sizing: border-box;
     width: 100%;
@@ -233,7 +233,7 @@
     box-shadow: none;
 }
 
-/* ── 移动端目录入口（M6-3） ───────────────────────────────── */
+/* ── Mobile TOC Entry (M6-3) ───────────────────────────────── */
 
 .post-toolbar {
     display: none;
@@ -284,7 +284,7 @@
     outline-offset: 2px;
 }
 
-/* ── 评论区（M6-3 只挪位：主栏底部；交互仍归 M7-2） ───────── */
+/* ── Comments (M6-3 only moves position: bottom of main column; interaction still owned by M7-2) ───────── */
 
 .post-comments {
     max-width: var(--layout-article);
@@ -293,7 +293,7 @@
     border-block-start: 1px solid var(--color-border-subtle);
 }
 
-/* ── 封面 ─────────────────────────────────────────────────── */
+/* ── Cover ─────────────────────────────────────────────────── */
 
 .post-cover {
     margin: 0 0 var(--space-8);
@@ -309,7 +309,7 @@
     block-size: auto;
 }
 
-/* ── 导语（frontmatter.summary） ───────────────────────────── */
+/* ── Lead (frontmatter.summary) ───────────────────────────── */
 
 .post-lede {
     max-width: var(--layout-article);
@@ -323,9 +323,9 @@
     text-wrap: pretty;
 }
 
-/* ── 正文 ─────────────────────────────────────────────────── */
+/* ── Body ─────────────────────────────────────────────────── */
 
-/* 阅读栏宽 = --layout-article（780）；旧 .article-content 的 860 收窄 */
+/* Reading column width = --layout-article (780); old.article-content 860 narrowed */
 .post-sheet .article-content {
     max-width: var(--layout-article);
     margin-inline: auto;
@@ -342,16 +342,16 @@
     border: 1px solid var(--color-border-subtle);
 }
 
-/* 过期警告（天数由 MarkdownLayout 计算） */
+/* Stale warning (days calculated by MarkdownLayout) */
 .post-stale {
     max-width: var(--layout-article);
     margin: 0 auto var(--space-6);
 }
 
-/* ── 页脚：标签 + 版权 ─────────────────────────────────────── */
+/* ── Footer: tags + copyright ─────────────────────────────────────── */
 
-/* 页脚两列在窄屏堆叠；前缀 `.post-sheet` 是为了压过共享 article.css 的
-   `.post-footer` / `.post-card-tags-lists`（那张表在 BaseLayout 里，晚于本文件加载） */
+/* Footer two columns stack on narrow screens; prefix `.post-sheet` to override shared article.css's
+   `.post-footer` / `.post-card-tags-lists` (that table lives in BaseLayout, loads after this file) */
 .post-sheet .post-footer {
     display: flex;
     flex-wrap: wrap;
@@ -376,7 +376,7 @@
     min-width: max-content;
 }
 
-/* 版权：协议徽章 + 一句话 + 年份 */
+/* Copyright: license badge + one-liner + year */
 .post-license {
     display: flex;
     flex-wrap: wrap;
@@ -433,7 +433,7 @@
     color: var(--color-fg-subtle);
 }
 
-/* ── 分享条 ───────────────────────────────────────────────── */
+/* ── Share Bar ───────────────────────────────────────────────── */
 
 .post-sheet .share-bar {
     display: flex;
@@ -454,8 +454,8 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* 12px 小字放在 --color-bg-sunken 上：--color-fg-muted 只有 4.4:1（light）/ 4.24:1（dark），
-       过不了 WCAG AA，这里改正文色（axe: .share-label） */
+    /* 12px small text on --color-bg-sunken: --color-fg-muted only 4.4:1 (light) / 4.24:1 (dark),
+       fails WCAG AA; fixed to body color here (axe:.share-label) */
     color: var(--color-fg-default);
 }
 
@@ -504,9 +504,9 @@
     outline-offset: 2px;
 }
 
-/* 系统分享按钮：桌面隐藏，share.ts 在支持的移动端加 .share-visible
-   （必须在这里重新声明，否则上面 .post-sheet .share-icon 的 display 会把
-   legacy 的 .share-icon--native{display:none} 压掉） */
+/* Native share button: hidden on desktop, share.ts adds.share-visible on supported mobile
+   (must redeclare here, otherwise.post-sheet.share-icon display above would override
+   legacy.share-icon--native{display:none}) */
 .post-sheet .share-icon--native {
     display: none;
 }
@@ -515,7 +515,7 @@
     display: inline-flex;
 }
 
-/* 微信二维码弹层（行为见 ~/scripts/share：只加/删 .open） */
+/* WeChat QR modal (behavior see ~/scripts/share: only add/remove.open) */
 .post-sheet .share-card {
     inline-size: 14rem;
     padding: var(--space-3);
@@ -548,12 +548,12 @@
     background-color: var(--color-accent-solid);
 }
 
-/* ── 系列导航（M5-13 · N-1b）───────────────────────────────── */
+/* ── Series Nav (M5-13 · N-1b)───────────────────────────────── */
 
-/* 系列导航：页脚（标签/版权）之后、分享条之前。
-   刻意**不铺底色**：`--color-bg-sunken` 上的 `--color-fg-muted` 只有 4.41（light）/
-   4.24（dark），12px 小字过不了 AA（同 `.share-label` 的坑）。留白 + 上下细线分隔，
-   文字全部落在 `.post-sheet` 的 surface 上（muted 4.87 / 4.71，accent 6.04 / 4.72）。 */
+/* Series nav: after footer (tags/copyright), before share bar.
+   Deliberately **no background**: `--color-fg-muted` on `--color-bg-sunken` only 4.41 (light) /
+   4.24 (dark), 12px small text fails AA (same pitfall as `.share-label`). Whitespace + thin top/bottom rules separate,
+   all text sits on `.post-sheet` surface (muted 4.87 / 4.71, accent 6.04 / 4.72). */
 .series-nav {
     max-width: var(--layout-article);
     margin: var(--space-8) auto 0;
@@ -620,7 +620,7 @@
     padding-block: var(--space-2);
 }
 
-/* 序号列固定宽度：两位数字 + tabular-nums，标题左边缘对齐 */
+/* Index column fixed width: two digits + tabular-nums, title left edges aligned */
 .series-nav__marker {
     flex: none;
     inline-size: 2ch;
@@ -641,7 +641,7 @@
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
-/* 当前篇：不可点（`<span aria-current="page">`），用 accent 序号 + 标题色强调 */
+/* Current post: non-clickable (`<span aria-current="page">`), accent index + title color for emphasis */
 .series-nav__item.is-current .series-nav__marker {
     color: var(--color-fg-link);
 }
@@ -673,7 +673,7 @@
     border-radius: var(--radius-xs);
 }
 
-/* 上/下篇：两列；只有一侧存在时仍落在自己那一列（下一篇靠右），语义不跑位 */
+/* Prev/Next: two columns; when only one side exists it still stays in its own column (next aligns right), semantics don't shift */
 .series-nav__pager {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -713,7 +713,7 @@
     color: var(--color-fg-muted);
 }
 
-/* 箭头走 CSS（与 `.post-nav-link__eyebrow` 同一处理：DOM 里不留纯符号文本节点） */
+/* Arrows via CSS (same handling as `.post-nav-link__eyebrow`: no symbol-only text nodes left in DOM) */
 .series-nav__pager-link.prev .series-nav__pager-eyebrow::before {
     content: "←";
 }
@@ -733,10 +733,10 @@
     color: var(--color-fg-heading);
 }
 
-/* ── 上一篇 / 下一篇 ───────────────────────────────────────── */
+/* ── Prev / Next ───────────────────────────────────────── */
 
-/* 上一篇 / 下一篇：两列卡；前缀 `.post-sheet` 压过共享 article.css 的浮动版
-   `.post-nav` / `.post-nav-link.prev|next`（那张表晚于本文件加载） */
+/* Prev / Next: two-column cards; prefix `.post-sheet` overrides shared article.css floating version
+   `.post-nav` / `.post-nav-link.prev|next` (that table loads after this file) */
 .post-sheet .post-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -797,7 +797,7 @@
     color: var(--color-fg-muted);
 }
 
-/* 箭头用 CSS 生成：DOM 里不留「只有符号」的文本节点（axe 会对它报 color-contrast incomplete） */
+/* Arrows generated via CSS: DOM contains no "symbol-only" text nodes (axe would report color-contrast incomplete) */
 .post-sheet .post-nav-link__eyebrow::before {
     content: "←";
 }
@@ -821,10 +821,10 @@
     color: var(--color-fg-heading);
 }
 
-/* ── 相关文章 ─────────────────────────────────────────────── */
+/* ── Related Posts ─────────────────────────────────────────────── */
 
-/* 相关文章：三列 Card；前缀 `.post-sheet` 压过共享 article.css 里的
-   `.related-posts*` 旧规则（同一批类名，那张表晚于本文件加载） */
+/* Related posts: three-col Cards; prefix `.post-sheet` overrides shared article.css's
+   `.related-posts*` legacy rules (same class names, that table loads after this file) */
 .post-sheet .related-posts {
     max-width: var(--layout-article);
     margin: var(--space-10) auto 0;
@@ -866,7 +866,7 @@
     height: 100%;
 }
 
-/* 整张卡片可点：伪元素铺满 Card 的 padding 区 */
+/* Whole card clickable: pseudo-element covers Card padding area */
 .post-sheet .related-posts-link {
     display: flex;
     flex-direction: column;
@@ -918,15 +918,15 @@
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
     line-height: var(--leading-snug);
-    /* 芯片在卡片 surface 上，12px muted 只有 4.28:1（dark）→ 用正文色 */
+    /* Chip on card surface, 12px muted only 4.28:1 (dark) → use body color */
     color: var(--color-fg-default);
 }
 
-/* ── 目录（D-0082：构建期结构 + tocbot 增强） ─────────────── */
+/* ── TOC (D-0082: build-time structure + tocbot enhancement) ─────────────── */
 
-/* M6-3：目录从「固定悬浮在视口右侧」改成 8/4 右栏里的一张卡片；
-   吸顶由 `.post-rail__sticky` 整列负责（见上），这里只画表面。
-   选择器前缀 .toc.post-toc 的权重高于 toc.css 的 .toc-* 链，改版不依赖打包顺序。 */
+/* M6-3: TOC changed from "fixed floating on viewport right" to 8/4 card inside right column;
+   sticky handled by `.post-rail__sticky` whole column (see above), this file only paints surface.
+   Selector prefix.toc.post-toc has higher specificity than toc.css's.toc-* links; refactor does not depend on bundle order. */
 .toc.post-toc {
     box-sizing: border-box;
     position: static;
@@ -963,14 +963,14 @@
 }
 
 .toc.post-toc .toc-content {
-    /* 收在 48vh 以内：目录底边要留在 #back-to-top（bottom:40px）上方，
-       否则 axe 判「背景被其它元素遮挡」→ color-contrast incomplete */
+    /* Contain within 48vh: TOC bottom must stay above #back-to-top (bottom:40px).
+       Otherwise axe flags "background obscured by other elements" → color-contrast incomplete. */
     max-block-size: min(48vh, 26rem);
     margin: 0;
     padding-inline-end: var(--space-1);
-    /* tocbot 的 updateTocScroll 用 activeItem.offsetTop 算滚动量，offsetTop 是相对
-       **最近的定位祖先**。不给这一层定位，祖先会落到 `.toc`（position:relative），
-       算出来的值把卡片头部高度也加进去 —— 首屏列表会莫名下滚 34px（第一个章节消失）。 */
+    /* tocbot's updateTocScroll uses activeItem.offsetTop to calculate scroll amount; offsetTop is relative to
+       **nearest positioned ancestor**. Without positioning this layer, ancestor falls to `.toc` (position:relative).
+       Calculated value includes card header height → initial list mysteriously scrolls down 34px (first section disappears). */
     position: relative;
 }
 
@@ -979,7 +979,7 @@
     opacity: 1;
 }
 
-/* 一级项：左侧细竖条 + 文本；激活时竖条变朱红 */
+/* Level-1 items: left thin bar + text; bar turns vermilion when active. */
 .toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-link {
     display: flex;
     align-items: center;
@@ -992,8 +992,8 @@
     font-weight: var(--font-weight-medium);
     line-height: var(--leading-snug);
     color: var(--color-fg-muted);
-    /* 不透明底色：目录是可滚动容器，边缘条目会被裁掉一部分，
-       背景色只能从元素自己身上取（否则 axe 判「背景被其它元素遮挡」→ color-contrast incomplete） */
+    /* Opaque background: TOC is a scroll container; edge items get partially clipped.
+       Background color must come from the element itself (otherwise axe flags "background obscured by other elements" → color-contrast incomplete). */
     background-color: var(--color-bg-surface);
     text-decoration: none;
     transition:
@@ -1019,7 +1019,7 @@
     font-weight: var(--font-weight-semibold);
 }
 
-/* 二级项：缩进 + 更弱的字色 */
+/* Level-2 items: indent + weaker text color. */
 .toc.post-toc .toc-content > .toc-list > .toc-list-item > .toc-list > .toc-list-item > .toc-link {
     display: flex;
     align-items: center;
@@ -1057,10 +1057,10 @@
     color: var(--color-fg-link);
 }
 
-/* ── 目录抽屉（M6-3）：桌面 = 普通块，移动 = 右侧滑出 ─────── */
+/* TOC drawer (M6-3): desktop = regular block, mobile = slide-in from right. */
 
-/* `popover` 的 UA 样式默认 `display:none` + fixed/inset/margin auto；桌面要它当普通
-   卡片参与右栏栅格，所以把 UA 那层一律还原成静态块（选择器带 [popover] 表意）。 */
+/* `popover` UA styles default `display:none` + fixed/inset/margin auto; desktop needs it as a regular block.
+   Card participates in right-rail grid, so revert UA layer entirely to static block (selector includes [popover] for semantics). */
 .post-toc-drawer[popover] {
     display: block;
     position: static;
@@ -1081,7 +1081,7 @@
     display: none;
 }
 
-/* ── 右栏：目录卡 / 作者卡 / 相关阅读 ─────────────────────── */
+/* Right rail: TOC card / Author card / Related reading. */
 
 .post-rail__card {
     padding: var(--space-5);
@@ -1090,7 +1090,7 @@
     background-color: var(--color-bg-surface);
 }
 
-/* 作者卡：Author.astro 的 DOM 不动，这里把它从「页脚居中简介」收成右栏竖排 */
+/* Author card: Author.astro DOM unchanged; here it moves from "footer centered bio" to right-rail vertical stack. */
 .post-rail .author {
     margin: 0;
     padding: 0;
@@ -1134,11 +1134,11 @@
     min-block-size: var(--space-9);
 }
 
-/* 相关阅读（rail 版式 = 竖排条目）：日期 + 标签 → 标题，条目间细线分隔。
-   位置回到正文末尾（`.post-sheet` 内），版式取自 `toc` 稿右栏的「相关阅读推荐」卡。
-   右栏只留目录 + 作者卡，是因为 900px 视口塞不下三块吸顶卡。
-   统一带 `.post-sheet` 前缀（0,3,0）：同一批类名的 grid 版式写在更晚加载的
-   `src/styles/article.css` 里，不压一级就会被它的三列网格盖掉。 */
+/* Related reading (rail layout = vertical entries): date + tags → title; thin separator between entries.
+   Position returns to end of main content (inside `.post-sheet`); layout borrowed from `toc` spec right-rail "Related Reading Recommendation" card.
+   Right rail keeps only TOC + Author card because 900px viewport cannot fit three sticky cards.
+   Unified `.post-sheet` prefix (0,3,0): same batch of class names' grid layout written in later-loaded
+   `src/styles/article.css`; without overriding L1 it would be covered by its three-column grid. */
 .post-sheet .related-posts--rail {
     max-width: var(--layout-article);
     margin: var(--space-10) auto 0;
@@ -1196,7 +1196,7 @@
     text-decoration: none;
 }
 
-/* 取消 grid 版式铺满卡片的伪元素（竖排条目整行就是链接，不需要覆盖层） */
+/* Remove grid layout pseudo-element that covers full card (vertical entries are full-row links; overlay not needed). */
 .post-sheet .related-posts--rail .related-posts-link::after {
     content: none;
 }
@@ -1248,10 +1248,10 @@
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
-/* ── 键盘可达：目录链接的焦点环（tocbot 用 a[href] 生成，浏览器默认环在新版被去掉） ── */
+/* Keyboard reachable: TOC link focus ring (tocbot generates a[href]; browser default ring removed in newer versions). */
 .toc.post-toc .toc-link:focus-visible,
-/* 焦点环收口：global.css 的 `:focus-visible` 用旧 --color-accent（晚于本文件加载），
-   `.post` / `.toc` 内的元素一律改用 --color-ring-focus（§3.0-5 的判据） */
+/* Focus ring consolidation: global.css's `:focus-visible` uses old --color-accent (loads after this file).
+   Elements inside `.post` / `.toc` all switch to --color-ring-focus (§3.0-5 criteria). */
 .post a[href]:focus-visible,
 .post button:focus-visible,
 .post summary:focus-visible,
@@ -1261,26 +1261,26 @@
     border-radius: var(--radius-xs);
 }
 
-/* 正文里的原生控件（expressive-code 的复制按钮、tabs、折叠 summary）也要有统一焦点环 */
+/* Native controls in main content (expressive-code copy button, tabs, disclosure summary) also need unified focus ring. */
 .post-sheet .article-content :is(button, summary, a[href]):focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;
     border-radius: var(--radius-xs);
 }
 
-/* 阅读进度（D-0089；节流策略在 JS 里，别在这里动）
-   `.content` 前缀压过共享 article.css 的同名 `.reading-progress`（晚于本文件加载） */
+/* Reading progress (D-0089; throttle strategy in JS, don't touch here).
+   `.content` prefix overrides shared article.css's same-named `.reading-progress` (loads after this file). */
 .content .reading-progress {
     height: 2px;
     background: var(--color-accent-solid);
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* Responsive. */
 
 @media (width <= 1023px) {
-    /* 断点必须与上面的 `min-width: 1024px` 严丝合缝：两边都写 1024 时，
-       1024 宽的窗口会同时拿到两栏版式和移动抽屉，目录卡会凭空消失。 */
-    /* 目录抽屉：桌面是右栏卡，≤1023 变右侧滑出浮层（`marx_s_blog_slide_over_toc_sheet`） */
+    /* Breakpoints must align seamlessly with the above `min-width: 1024px`: when both sides are set to 1024,
+       a 1024-wide viewport gets both the two-column layout and the mobile drawer, causing the TOC card to vanish. */
+    /* TOC drawer: on desktop it's a right-column card; at ≤1023 it becomes a right-side slide-out overlay (`marx_s_blog_slide_over_toc_sheet`) */
     .post-toolbar {
         display: block;
         position: sticky;
@@ -1305,8 +1305,8 @@
         box-shadow: var(--shadow-5);
         overflow-y: auto;
         overscroll-behavior: contain;
-        /* 关闭态必须**不占视口**：`translateX(100%)` 会留下一个 343px 宽的盒子，
-           e2e 的「elements past the viewport」会把它判成横向溢出。 */
+        /* Closed state must **not occupy viewport**: `translateX(100%)` leaves a 343px-wide box,
+           e2e's 'elements past the viewport' flags it as horizontal overflow. */
         display: none;
         transform: translateX(100%);
         transition: transform var(--duration-normal) var(--ease-standard);
@@ -1317,7 +1317,7 @@
         transform: none;
     }
 
-    /* 滑入：允许从「display:none + 位移」起始（Chrome 117+ / Safari 17.4+） */
+    /* Slide-in: allow starting from 'display:none + transform' (Chrome 117+ / Safari 17.4+) */
     @starting-style {
         .post-toc-drawer[popover]:popover-open {
             transform: translateX(100%);
@@ -1374,7 +1374,7 @@
         outline-offset: 2px;
     }
 
-    /* 抽屉里的目录不再是「卡」：标题/计数已经在抽屉头部，列表放开高度 */
+    /* TOC inside drawer is no longer a 'card': title/count already in drawer header, list height unrestricted */
     .post-toc-drawer .toc.post-toc {
         padding: 0;
         border: 0;
@@ -1391,12 +1391,12 @@
         max-block-size: none;
     }
 
-    /* 抽屉整块是不透明的 surface，条目改透明底（不再是一颗颗白方块） */
+    /* Entire drawer is an opaque surface; items get transparent backgrounds (no longer individual white blocks) */
     .post-toc-drawer .toc.post-toc .toc-link {
         background-color: transparent;
     }
 
-    /* 抽屉里放行字号：一级条目 14px + 正文色，二级 12px + muted，层级一眼可辨 */
+    /* Drawer typography: level-1 items 14px + body color, level-2 12px + muted, hierarchy instantly clear */
     .post-toc-drawer .toc.post-toc .toc-content > .toc-list > .toc-list-item {
         margin-block-end: var(--space-2);
     }
@@ -1436,7 +1436,7 @@
         row-gap: var(--space-1);
     }
 
-    /* 移动端：面包屑单行可横向滚动，不把标题往下压 */
+    /* Mobile: breadcrumb single-line horizontally scrollable, doesn't push title down */
     .post-crumbs__list {
         overflow-x: auto;
         scrollbar-width: none;
@@ -1461,9 +1461,9 @@
         font-size: var(--text-base);
     }
 
-    /* M8-6-6 / M-02：admonition 的左右负外边距（remark-aside.css 里为「贴卡片边缘」
-       设计的 `calc(0em - var(--space))`）在窄屏会把整块推出视口 —— 390 宽下实测
-       left=-6 / width=387，`scrollWidth` 越界。窄屏取消横向出血，块落回正文列内。 */
+    /* Admonition negative horizontal margins (in remark-aside.css called 'flush to card edge'
+       design's `calc(0em - var(--space))`) pushes entire block out of viewport on narrow screens — measured at 390 width
+       left=-6 / width=387, `scrollWidth` out of bounds. Narrow screens drop horizontal bleed, block falls back into content column. */
     .post-sheet .remark-aside {
         margin-inline: 0;
     }
@@ -1497,7 +1497,7 @@
         text-align: start;
     }
 
-    /* 系列导航：窄屏上下篇堆成一列，下一篇回到左侧（与相邻文章导航同构） */
+    /* Series nav: on narrow screens prev/next stack vertically, next returns to left (isomorphic to adjacent post nav) */
     .series-nav__pager {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1541,7 +1541,7 @@
     }
 }
 
-/* ── 减弱动画（§3.0-6）：只关动效，不隐藏内容 ─────────────── */
+/* ── Reduced motion (§3.0-6): only disables animation, doesn't hide content ─────────────── */
 
 @media (prefers-reduced-motion: reduce) {
     .post-crumbs__link,

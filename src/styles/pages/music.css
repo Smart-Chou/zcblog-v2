@@ -1,15 +1,15 @@
 /* ============================================================
-   C-2 · 音乐（M2-8b）
+   C-2 · Music (M2-8b)
    ------------------------------------------------------------
-   版式：编辑式页头（复用 entities.css）→ 作品列表（序号 / 封面 / 正文 / 动作）
-        → 播放器挂载区（关闭态只有一句说明，点「试听」后才长出面板）。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl() / --palette-*。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 规则收在 `.music-*` / `.music-player*` 作用域内，**不复制** entities.css 的页头/三态外壳。
-   - 关闭态不许有任何「占位音频控件」：容器没内容时也不给高度，避免 CLS，
-     同时让 e2e 能直接断言 `document.querySelector("audio") === null`。
-   - 播放器的 DOM 由 ~/scripts/music-player.ts 在点击后创建，这里只给样式。
+   Layout: editorial header (reuse entities.css) → work list (ordinal / cover / body / action)
+        → player mount area (closed state only one line of copy, panel grows only after "Preview" click).
+   Constraints:
+   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - Rules scoped to `.music-*` / `.music-player*`, **do not copy** entities.css header/three-state shell.
+   - Closed state must not have any "placeholder audio controls": container gets no height when empty, avoids CLS,
+     Also lets e2e directly assert `document.querySelector("audio") === null`.
+   - Player DOM created by ~/scripts/music-player.ts on click, here only styles.
    ============================================================ */
 
 .music-list {
@@ -185,7 +185,7 @@
     outline-offset: 2px;
 }
 
-/* 数据来源说明：放在列表下方，交代「为什么没有试听源」 */
+/* Data source note: placed below list, explains "why no preview sources" */
 .music-note {
     margin: 0;
     max-inline-size: var(--measure-prose);
@@ -198,7 +198,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 播放器（关闭态只有一句说明） ─────────────────────────── */
+/* ── Player (closed state only one line of copy) ─────────────────────────── */
 
 .music-player {
     display: flex;
@@ -220,10 +220,10 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    /* §3.8 Border Ground Rule 的纸边：装饰性 1px，只负责「这是一个抬升面」，
-       不承担「识别控件」职责 → 用 border-subtle（登记豁免，不设 3:1 门槛）。
-       原来用的 border-default 在 bg-raised(dark=ink-800) 上只有 2.59，反而低于它
-       自己承担的 3:1 契约；控件边界见下面 __close。 */
+    /* §3.8 Border Ground Rule paper edge: decorative 1px, only responsible for "this is an elevated surface",
+       Does not carry "identify control" duty → use border-subtle (registered exemption, no 3:1 threshold).
+       Previously used border-default on bg-raised(dark=ink-800) only 2.59, even below its own
+       3:1 contract; control boundary see __close below. */
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
     background-color: var(--color-bg-raised);
@@ -247,8 +247,8 @@
     font-size: var(--text-xs);
     text-transform: uppercase;
     letter-spacing: var(--tracking-wide);
-    /* 落在 bg-raised 上：fg-muted 在 dark 只有 4.02（< 4.5），改用 fg-subtle
-       （light 4.87 / dark 5.39）。light 两个 token 同值，所以亮色零视觉变化。 */
+    /* On bg-raised: fg-muted in dark only 4.02 (< 4.5), switch to fg-subtle
+       (light 4.87 / dark 5.39). Light both tokens same value, so zero visual change in light mode. */
     color: var(--color-fg-subtle);
 }
 
@@ -267,9 +267,9 @@
     appearance: none;
     margin-inline-start: auto;
     padding: var(--space-1) var(--space-3);
-    /* 真控件：按钮自身底色（bg-surface）与卡片底色（bg-raised）只差 1.17，
-       边界是它唯一「我按得动」的线索 → 按 1.4.11 必须 ≥3:1。
-       border-default 在这里只有 dark 2.59，故用 border-strong（light 4.87 / dark 4.02）。 */
+    /* Real control: button's own bg (bg-surface) vs card bg (bg-raised) only 1.17 diff,
+       Boundary is its only "I'm pressable" cue → per 1.4.11 must be ≥3:1.
+       border-default here only dark 2.59, so use border-strong (light 4.87 / dark 4.02). */
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-pill);
     background-color: var(--color-bg-surface);
@@ -312,18 +312,18 @@
     color: var(--color-fg-default);
 }
 
-/* 说明文字里的行内链接（浮层内）
+/* Inline links in caption (inside overlay)
  *
- * 这里有两处既有缺陷，是修上面两个 token 时用 axe 扫面板才暴露的：
- *   1. 1.4.1：行内链接只靠颜色区分（DESIGN §Link：「正文里的链接必须常驻下划线」）
- *      → 下划线改成常驻，不再等 hover。
- *   2. 1.4.3：dark 下 `fg-link`(accent-400) 落在 bg-raised 上只有 4.02 < 4.5
- *      （DESIGN 的契约只算过 fg-link / bg-canvas 5.15 与 / bg-surface 4.72）。
- *      系统里没有「raised 上的链接文字」这一档：再上一档 accent-300 是 fg-link-hover，
- *      被 hover 阶梯占着，借来当静止态就把 hover 的区分度吃掉了。
- *      所以这里改成**正文色 + 强调色下划线**：字 9.39 / 8.27 两主题都过，
- *      链接身份由下划线（装饰，不设门槛）承载。要不要新增 link-on-raised 一档
- *      是 token 侧的判断。
+ * Two defects here, both exposed when scanning panel with axe while fixing the two tokens above:
+ *  1. 1.4.1: inline links differentiated by color only (DESIGN §Link: "links in body must have persistent underline")
+ * → Underline becomes persistent, no longer hover-only.
+ * 2. 1.4.3: In dark, `fg-link` (accent-400) on bg-raised is only 4.02 < 4.5
+ * (DESIGN contract only covered fg-link / bg-canvas 5.15 and / bg-surface 4.72).
+ * System lacks a "link text on raised" tier: next tier accent-300 is fg-link-hover,
+ * occupied by hover step; using it for static state would erase hover distinction.
+ * So change this to **body color + accent underline**: both themes pass at 9.39 / 8.27.
+ * link identity carried by underline (decoration, no threshold). Whether to add link-on-raised tier is a token-side decision.
+ * Whether to add link-on-raised tier is a token-side decision.
  */
 .music-player__link {
     color: var(--color-fg-default);
@@ -346,20 +346,20 @@
     outline-offset: 2px;
 }
 
-/* 出错时用状态色说清楚（不是静默失败） */
+/* On error, use status color to communicate clearly (no silent failure) */
 .music-player[data-music-player-state="error"] .music-player__body {
     border-color: var(--color-status-danger-border);
     background-color: var(--color-status-danger-bg);
 }
 
-/* 错误态把底换成 danger-bg，`fg-subtle` 的浅色档在上面只有 3.86（< 4.5）
-   —— 次级标签在这里必须回到正文色（7.44 / 9.15）。只改颜色，不动层级语义：
-   面板进入错误态本来就不是「正在播放」的次级状态。 */
+/* Error state swaps background to danger-bg; `fg-subtle` light tier on top is only 3.86 (< 4.5)
+    — Secondary label here must revert to body color (7.44 / 9.15). Color only, no hierarchy semantics change:
+   Panel entering error state was never a "playing" secondary state. */
 .music-player[data-music-player-state="error"] .music-player__label {
     color: var(--color-fg-default);
 }
 
-/* ── 中屏：动作移到正文下方一行 ───────────────────────────── */
+/* ── Mid-screen: actions move to a row below body ───────────────────────────── */
 
 @media (max-width: 768px) {
     .music-track {
@@ -381,7 +381,7 @@
     }
 }
 
-/* ── 窄屏：序号 + 封面收窄，动作行跟正文列对齐（不挂到页面左边缘） ── */
+/* ── Narrow: index + cover narrow, action row aligns with body column (not pinned to page left edge) ── */
 
 @media (max-width: 450px) {
     .music-track {

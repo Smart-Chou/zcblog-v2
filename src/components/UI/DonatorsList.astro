@@ -1,13 +1,13 @@
 ---
 /**
- * DonatorsList —— 赞赏者名单（P-07 · M2-6b）
+ * DonatorsList — Donors list (P-07 · M2-6b)
  *
- * 只渲染 adapter 归一化后的 `Donator[]`（名字必填、金额已校验、日期已归一）。
- * 设计取舍（相对旧版）：
- * - 日期不再「只在 hover 时显示」：hover 才可见的信息在触摸/键盘下等于不存在。
- * - 没有头像就渲染闭集里的 user-circle 图标（不是首字）：首字在 1 个字符时会让
- *   axe 的对比度检查降级成 incomplete，且「张三」这类名字取两个字会和名字重复。
- * - 金额为 0 表示「心意已收、未记账」，此时不渲染 ¥0.00。
+ * Only render the `Donator[]` normalized by the adapter (name required, amount validated, date normalized).
+ * Design trade-offs (vs. old version):
+ * - Date no longer "show only on hover": info visible only on hover is non-existent for touch/keyboard users.
+ * - Render the closed-set user-circle icon when no avatar (not initials): initials at 1 char cause axe contrast check to downgrade to incomplete, and names like "Zhang San" taking two chars duplicate the name.
+ *  axe's contrast check to downgrade to incomplete, and names like "Zhang San" taking two chars would duplicate the name.
+ * - Amount 0 means "received, not booked"; do not render ¥0.00 in that case.
  */
 import type { Donator } from "~/data/adapters/donate";
 import Icon from "~/components/UI/atom/Icon.astro";
@@ -15,7 +15,7 @@ import type { Locale } from "~/utils/i18n";
 
 interface Props {
     donators: Donator[];
-    /** 币种符号（adapter 给，缺省 ¥）。 */
+    /** Currency symbol (provided by adapter, default ¥). */
     currency?: string;
     locale?: Locale;
 }
@@ -109,7 +109,7 @@ const formatDate = (date: string) => {
         border-radius: var(--radius-pill);
         overflow: hidden;
         background-color: var(--color-accent-subtle);
-        /* 占位图标压在 accent-subtle 上：--color-fg-link 在暗色只有 3.52 → 用默认前景色 */
+        /* Placeholder icon on accent-subtle: --color-fg-link is only 3.52 in dark mode → use default foreground color */
         color: var(--color-fg-default);
     }
 

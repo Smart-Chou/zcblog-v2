@@ -1,27 +1,27 @@
 /**
- * M7-3d-2 · 文章选中文字 → 金句卡弹层（行为）
+ * M7-3d-2 · Article text selection → quote card overlay (behavior)
  *
- * 本模块由 `QuoteSelection.astro` 的内联 bootstrap 在**正文里第一次出现非空选区**
- * 之后才 `import()`；渲染器 `~/scripts/quote-card` 再晚一步 —— 只有点了
- * 「做成金句卡」才加载。因此：
- *   · 关闭态：0 个 `[data-overlay]`、0 个 quote-card 请求；
- *   · 选中态：只多一个本模块 + overlay 基座（~2KB gz）；
- *   · 打开态：才拉渲染器。
+ * Module bootstrapped by `QuoteSelection.astro` inline bootstrap only after **first non-empty selection in article body**
+ * Only after `import()`; the renderer `~/scripts/quote-card` runs one step later — only when clicked
  *
- * 只在正文里工作：选区必须完整落在 `#post-content .article-content` 内，
- * 导航 / 目录 / 评论 / 分享条 / 弹层自身的选区一律忽略。
+ *  · Closed: 0 `[data-overlay]`, 0 quote-card requests
+ *  · Selected: only this module + overlay base (~2KB gz)
+ *  · Opened: renderer fetched
  *
- * 弹层开合交给 `overlay.ts`（[data-overlay="quote"] 标记、Tab 循环、遮罩锁滚、
- * Esc、焦点归还）；这里只做「选区 → 文案 → canvas → 下载」这条业务线，
- * 以及关闭后把焦点落回选区所在段落（比工具栏按钮更接近用户原来的位置）。
+ * Works only in article body: selection must be fully inside `#post-content .article-content`
+ * Nav / TOC / comments / share bar / overlay selections all ignored
+ *
+ * Overlay open/close handled by `overlay.ts` ([data-overlay="quote"] marker, tab trap, scroll lock,
+ * Esc, focus return); this module only handles "selection → copy → canvas → download" flow
+ * and returns focus to selection's paragraph on close (closer to user's original position than toolbar button)
  */
 
 import { open as openOverlay } from "./overlay";
 
-/** 正文容器：与 MarkdownLayout 的 `#post-content > .article-content` 对齐。 */
+/** Body container: aligned with MarkdownLayout's `#post-content > .article-content`. */
 const BODY_SELECTOR = "#post-content .article-content";
 
-/** 选区所在块级元素：关闭弹层后把焦点还给它（tabindex=-1，不进 Tab 序列）。 */
+/** Selection's block element: focus returned to it on close (tabindex=-1, not in tab order) */
 const BLOCK_SELECTOR = "p, li, h2, h3, h4, h5, blockquote, pre, td, figcaption";
 
 interface SelectionInfo {
@@ -55,7 +55,7 @@ function roots(): Roots | null {
     return { root, toolbar, trigger, dialog, canvas, status, download };
 }
 
-/** 当前选区；不合法（空 / 不在正文）一律返回 null。 */
+/** Current selection; invalid (empty / not in article) returns null */
 function currentSelection(): SelectionInfo | null {
     const selection = document.getSelection();
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
@@ -87,10 +87,10 @@ function hideToolbar(ui: Roots): void {
 }
 
 /**
- * 把工具条摆到选区附近。
+ * Position toolbar near selection
  *
- * 默认贴最后一行的下方（右缘对齐），视口下方放不下时才翻到第一行上方；
- * 左右各留 8px，窄屏也不会被切掉。
+ * Default below last line (right-aligned), flips above first line only if no viewport space below
+ * 8px horizontal margins, won't be clipped on narrow screens
  */
 function showToolbar(ui: Roots, range: Range): void {
     const rects = Array.from(range.getClientRects()).filter(
@@ -172,7 +172,7 @@ async function paint(ui: Roots, quote: string): Promise<void> {
     }
 }
 
-/** 打开弹层：先清选区（工具条随之收起），再把焦点交给弹层。 */
+/** Open overlay: clear selection first (toolbar collapses), then move focus to overlay. */
 function openDialog(ui: Roots, info: SelectionInfo): void {
     hideToolbar(ui);
     document.getSelection()?.removeAllRanges();
@@ -182,7 +182,7 @@ function openDialog(ui: Roots, info: SelectionInfo): void {
     ui.dialog.removeAttribute("aria-hidden");
     ui.dialog.dataset.quoteState = "busy";
 
-    // 焦点归还目标：选区所在段落（tabindex=-1 不进 Tab 序列，但可被脚本聚焦）
+    // Focus return target: paragraph containing selection (tabindex=-1 keeps it out of Tab order but script-focusable).
     info.block.tabIndex = -1;
     openOverlay(ui.dialog, "quote", {
         returnTo: info.block,
@@ -203,11 +203,11 @@ function closeDialog(ui: Roots): void {
     hideToolbar(ui);
 }
 
-/* ───────────────────────── 事件 ───────────────────────── */
+/* Desktop popover has no overlay: click outside to close (trigger button handled by branch above). */
 
 let frame = 0;
 
-/** 弹层关闭广播（Esc / 遮罩 / 关闭键）→ 本模块收尾。View Transition 换 DOM 后要重绑。 */
+/** Overlay close broadcast (Esc / scrim / close button) → module teardown. Re-bind after View Transition swaps DOM. */
 function bindClose(): void {
     const ui = roots();
     if (!ui || ui.dialog.dataset.quoteCloseBound === "1") return;
@@ -224,7 +224,7 @@ function onSelectionChange(): void {
         const ui = roots();
         if (!ui) return;
         bindClose();
-        if (!ui.dialog.hidden) return; // 弹层开着时不管页面选区
+        if (!ui.dialog.hidden) return; // Ignore page selection while overlay is open.
         const info = currentSelection();
         if (info) showToolbar(ui, info.range);
         else hideToolbar(ui);
@@ -267,7 +267,7 @@ export function initQuoteSelection(): void {
     if (!roots()) return;
 
     if (guarded.__quoteSelectionBound) {
-        // 事件已在 document 上，只补一次「新 DOM 的绑定与当前选区」
+        // Event already on document; only add binding for new DOM and current selection once.
         bindClose();
         onSelectionChange();
         return;

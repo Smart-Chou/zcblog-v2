@@ -1,58 +1,58 @@
 /**
- * friends adapter —— 友链数据的唯一入口（M2-6a · P-05）
+ * Friends adapter -- sole entry point for friend link data (M2-6a · P-05)
  *
- * 职责边界（D-0101-1「产品内置页 + 数据适配器」）：
- * - 只做形状归一化与状态判定，**不抛异常**：构建期任何脏数据都退化成 status，
- *   页面因此永远能出 200（空态/错误态是页面状态，不是构建失败）。
- * - 不含任何站点/私人数据：站点把自己的 JSON 放在 `src/data/<friendsPage.dataFile>`
- *   （默认 `friends.json`），由 `loadSiteFriends()` 按槽位取用；槽位缺失 = 空态。
- * - 兼容两种历史形状：
- *     · 站点友链：`{ id, link, avatar, style }`（style 是旧的内联配色，已废弃不读）
- *     · 通用/注入：`{ name, url, avatar?, description? }`，也接受 `{ items: [...] }` 包裹
+ * Responsibility boundaries (D-0101-1 "built-in page + data adapter"):
+ * - Only perform shape normalization and state judgment, **do not throw exceptions**: any dirty data during build time degrades to status,
+ * The page will therefore always return 200 (empty state/error state is page state, not build failure).
+ * - Contains no site/private data: the site places its own JSON in `src/data/<friendsPage.dataFile>`
+ * (default `friends.json`), taken by `loadSiteFriends()` by slot; missing slot = empty state.
+ * - Compatible with two historical shapes:
+ *  · Site friend links: `{ id, link, avatar, style }` (style is old inline colors, deprecated, not read)
+ *  · Generic/injected: `{ name, url, avatar?, description? }`, also accepts `{ items: [...] }` wrapper
  *
- * 为什么状态是「三态」而不是「有/无」：错误态必须与空态视觉可分（运维能看出是数据坏了，
- * 而不是站点还没交朋友），但两者都不许影响页面其余部分（申请入口、评论区照常渲染）。
+ * Why status is "three-state" not "present/absent": error state must be visually distinct from empty state (ops can tell data is broken,
+ * Not that the site hasn't made friends yet, but neither may affect the rest of the page (apply entry, comments still render).
  *
- * M8-5b 追加「友圈文章快照」（fetch-friends.mjs 产出的 `friends-articles.json`）的同一套口径：
- * 快照缺失/损坏/过期都不许炸构建，过期与失败退化为状态（详见文件末尾）。
+ * M8-5b Apply the same criteria to the "Friends Circle Article Snapshots" (`friends-articles.json` produced by fetch-friends.mjs):
+ * Snapshot missing/corrupted/expired must not blow up the build; expiry and failure degrade to state (see end of file).
  */
 
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 
-/** 一条友链（adapter 归一化后的最小契约，页面只消费这些字段）。 */
+/** One friend link (minimum contract after adapter normalization; page only consumes these fields). */
 export interface FriendLink {
-    /** 站点名；历史数据里的 `id` 可能是 `@handle`，原样保留。 */
+    /** Site name; historical data's `id` may be `@handle`, keep as-is. */
     name: string;
-    /** 绝对 http(s) URL；协议相对写法会被补成 https。 */
+    /** Absolute http(s) URL; protocol-relative form gets upgraded to https. */
     url: string;
-    /** 头像：http(s) / data:image / 站点内绝对路径；非法值直接丢弃（页面回退首字母）。 */
+    /** Avatar: http(s) / data:image / site-internal absolute path; invalid values discarded (page falls back to initial). */
     avatar?: string;
-    /** 一句话简介；站点数据里通常没有，页面回退显示 host。 */
+    /** One-line description; usually absent in site data, page falls back to showing host. */
     description?: string;
 }
 
 export type FriendsStatus = "ok" | "empty" | "error";
 
-/** 机器可读的状态原因（页面按 code 选文案，不直接展示英文/堆栈）。 */
+/** Machine-readable status reason (page picks copy by code, does not show raw English/stack). */
 export type FriendsIssueCode =
     "slot-disabled" | "source-missing" | "source-empty" | "source-not-array" | "no-valid-entries";
 
 export interface FriendsFeed {
     status: FriendsStatus;
     items: FriendLink[];
-    /** 可用条目数（= items.length，方便模板不重复取长度）。 */
+    /** Available item count (= items.length, convenient for templates to avoid recomputing length). */
     total: number;
-    /** 被丢弃的条目数（缺字段 / 非 http(s) / 重复 URL）。 */
+    /** Dropped item count (missing fields / non-http(s) / duplicate URL). */
     dropped: number;
-    /** 非 ok 时的原因，供页面选文案与日志排查。 */
+    /** Reason when not ok, for page copy selection and log troubleshooting. */
     issue?: { code: FriendsIssueCode; detail?: string };
 }
 
-/** 站点数据槽位文件名（`src/data/` 下）。构建期只登记这一个槽位。 */
+/** Site data slot filename (under `src/data/`). Only this slot is registered during build. */
 export const FRIENDS_SLOT = "friends.json";
 
-/** 构建期只登记站点友链这一个槽位：glob 是静态的，不能按运行时字符串扩张。 */
+/** Build-time only registers this one slot for site friend links: glob is static, cannot expand by runtime string. */
 const SITE_SLOTS = import.meta.glob<{ default: unknown }>("../friends.json", { eager: true });
 
 const SLOT_PREFIX = "../";
@@ -65,7 +65,7 @@ function readText(value: unknown): string | undefined {
     return trimmed === "" ? undefined : trimmed;
 }
 
-/** 只接受 http(s)；协议相对（`//host/x`）补 https，其余协议（javascript:/data:）一律拒绝。 */
+/** Only accept http(s); protocol-relative (`//host/x`) upgraded to https, other protocols (javascript:/data:) rejected outright. */
 function toHttpUrl(value: string): string | undefined {
     const candidate = value.startsWith("//") ? `https:${value}` : value;
     try {
@@ -78,7 +78,7 @@ function toHttpUrl(value: string): string | undefined {
     }
 }
 
-/** 头像可以是远程图、内联 SVG（data:image/…）或站点内绝对路径；其他形状丢弃。 */
+/** Avatar can be remote image, inline SVG (data:image/...), or site-internal absolute path; other shapes discarded. */
 function toAvatar(value: string | undefined): string | undefined {
     if (!value) return undefined;
     if (value.startsWith("/") && !value.startsWith("//")) return value;
@@ -86,7 +86,7 @@ function toAvatar(value: string | undefined): string | undefined {
     return toHttpUrl(value);
 }
 
-/** 去重键：host + path（忽略大小写与结尾斜杠），query/hash 不参与。 */
+/** Dedup key: host + path (ignore case and trailing slash), query/hash not included. */
 function dedupeKey(url: string): string {
     try {
         const parsed = new URL(url);
@@ -98,8 +98,8 @@ function dedupeKey(url: string): string {
 }
 
 /**
- * 单条归一化：缺名字/缺 URL/非 http(s) → null（由调用方计入 dropped）。
- * 不读 `style`：旧数据的内联配色会绕过主题与对比度校验，P-05 起统一由 token 上色。
+ * Single normalization: missing name/missing URL/non-http(s) → null (caller counts as dropped).
+ * Do not read `style`: old data's inline colors bypass theme and contrast checks; from P-05 unified coloring by token.
  */
 export function normalizeFriend(raw: unknown): FriendLink | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -115,7 +115,7 @@ export function normalizeFriend(raw: unknown): FriendLink | null {
     const avatar = toAvatar(
         readText(record.avatar) ?? readText(record.avatarUrl) ?? readText(record.image),
     );
-    // title 已被名字回退用过，简介只认显式字段，避免 RSS 条目的文章标题变成简介
+    // title already used for name fallback; description only accepts explicit field to avoid RSS entry article titles becoming description.
     const description =
         readText(record.description) ?? readText(record.desc) ?? readText(record.intro);
 
@@ -130,7 +130,7 @@ export function normalizeFriend(raw: unknown): FriendLink | null {
 type ListRead =
     { list: unknown[]; code?: undefined } | { list: null; code: FriendsIssueCode | null };
 
-/** 拆包裹：数组直接用；对象按 default/items/friends/list 找一个数组。 */
+/** Unwrap: array used directly; object finds an array by default/items/friends/list. */
 function readList(raw: unknown): ListRead {
     if (raw === undefined || raw === null) return { list: null, code: null };
     if (Array.isArray(raw)) return { list: raw };
@@ -143,7 +143,7 @@ function readList(raw: unknown): ListRead {
             if (value === undefined || value === null) return { list: null, code: null };
             return { list: null, code: "source-not-array" };
         }
-        // 空对象 / 认不出的对象：视为「站点还没放数据」，不是错误
+        // Empty object / unrecognized object: treated as "site hasn't placed data yet", not an error.
         return { list: null, code: null };
     }
     return { list: null, code: "source-not-array" };
@@ -164,10 +164,10 @@ function errorFeed(code: FriendsIssueCode, detail?: string): FriendsFeed {
 }
 
 /**
- * 纯函数入口：吃站点注入的任意值，吐出三态之一。永不抛异常。
+ * Pure function entry: consumes arbitrary site-injected value, emits one of three states. Never throws.
  *
- * @param raw 站点数据（通常是 JSON 模块的 default）
- * @param options.minItems 低于该条数按空态处理（默认 1）
+ * @param raw Site data (usually JSON module default)
+ * @param options.minItems Below this count treated as empty state (default 1)
  */
 export function loadFriends(raw: unknown, options: { minItems?: number } = {}): FriendsFeed {
     const minItems = options.minItems ?? 1;
@@ -207,7 +207,7 @@ export function loadFriends(raw: unknown, options: { minItems?: number } = {}): 
     return { status: "ok", items, total: items.length, dropped };
 }
 
-/** 构建期 fixture：CI/验收要预览空态与错误态，但不许改站点数据。 */
+/** Build-time fixture: CI/acceptance need to preview empty and error states, but must not modify site data. */
 export function staticFeed(state: "empty" | "error"): FriendsFeed {
     return state === "error"
         ? errorFeed("no-valid-entries", "PUBLIC_FRIENDS_STATE=error（构建期 fixture）")
@@ -215,8 +215,8 @@ export function staticFeed(state: "empty" | "error"): FriendsFeed {
 }
 
 /**
- * 构建期状态开关（验收/预览用）：`PUBLIC_FRIENDS_STATE=empty|error`。
- * 只影响页面状态，不改数据文件，所以两种态都能在真实构建里被截图/跑 axe。
+ * Build-time state switch (for acceptance/preview): `PUBLIC_FRIENDS_STATE=empty|error`.
+ * Only affects page state, not data files, so both states can be screenshotted/axe-tested in real builds.
  */
 function previewState(): "empty" | "error" | null {
     const env = (import.meta as ImportMeta & { env?: Record<string, unknown> }).env;
@@ -225,10 +225,10 @@ function previewState(): "empty" | "error" | null {
 }
 
 /**
- * 按站点配置的槽位取数：
- * - `file` 为空串 → 槽位未启用（空态），构建照常通过；
- * - 槽位文件缺失（glob 未命中）→ 空态，构建照常通过；
- * - 文件存在但内容坏 → 错误态。
+ * Read from site-configured slots:
+ * - `file` is empty string -> slot not enabled (empty state), build passes;
+ * - Slot file missing (glob no match) -> empty state, build passes;
+ * - File exists but content bad → error state.
  */
 export function loadSiteFriends(file: string | undefined = FRIENDS_SLOT): FriendsFeed {
     const forced = previewState();
@@ -239,9 +239,9 @@ export function loadSiteFriends(file: string | undefined = FRIENDS_SLOT): Friend
     return loadFriends(module?.default);
 }
 
-/* ──────────────────────────── 友圈文章快照（M8-5b） ──────────────────────────── */
+/* ──────────────────────────── Friends Circle Article Snapshot (M8-5b) ──────────────────────────── */
 
-/** 一条友圈文章（`friends-articles.json` 归一化后的最小契约，与 FriendCard 的 props 同形）。 */
+/** One friends circle article (minimum contract after `friends-articles.json` normalization, same shape as FriendCard props). */
 export interface FriendsArticle {
     site: string;
     title: string;
@@ -259,14 +259,14 @@ export type FriendsArticlesIssueCode =
     | "snapshot-fallback";
 
 export interface FriendsArticlesFeed {
-    /** 三态口径与友链一致：ok=有可用条目（stale 也算有），empty=快照缺失/空，error=快照在但不可用。 */
+    /** Three-state semantics aligned with friend links: ok=usable entries exist (stale counts), empty=snapshot missing/empty, error=snapshot present but unusable. */
     status: FriendsStatus;
     articles: FriendsArticle[];
     total: number;
     dropped: number;
-    /** 数据本身仍可用但超出新鲜度阈值：照常渲染（last-known-good），不做成空壳。 */
+    /** Data itself still usable but exceeds freshness threshold: render normally (last-known-good), do not turn into empty shell. */
     stale: boolean;
-    /** 快照年龄（天）；拿不到时间戳时为 null（不做新鲜度判定）。 */
+    /** Snapshot age (days); null when timestamp unavailable (no freshness judgment). */
     ageDays: number | null;
     maxAgeDays: number;
     source: "snapshot" | "last-known-good" | "none";
@@ -274,13 +274,13 @@ export interface FriendsArticlesFeed {
 }
 
 export const FRIENDS_ARTICLES_SLOT = "friends-articles.json";
-/** 与 `scripts/verify-data.mjs` 的 `maxAgeDays` 同口径（7 天）。 */
+/** Same caliber as `scripts/verify-data.mjs`'s `maxAgeDays` (7 days). */
 export const FRIENDS_ARTICLES_MAX_AGE_DAYS = 7;
 export const FRIENDS_ARTICLES_LIMIT = 6;
 
 /**
- * `?raw` 而不是静态 JSON import：静态 import 在 JSON 语法坏掉时是**构建失败**，
- * 页面就拿不到「错误态」了；`?raw` 让损坏退化成字符串 → 由 loadFriendsArticles 判死。
+ * `?raw` instead of static JSON import: static import is a **build failure** when JSON syntax breaks,
+ * page cannot get "error state"; `?raw` lets corruption degrade to string → loadFriendsArticles judges.
  */
 const ARTICLE_SLOTS = import.meta.glob<string>("../friends-articles.json", {
     eager: true,
@@ -288,7 +288,7 @@ const ARTICLE_SLOTS = import.meta.glob<string>("../friends-articles.json", {
     import: "default",
 });
 
-/** 单条归一化：缺站名/标题/非 http(s) URL → null（丢弃，不展示半张卡）。 */
+/** Single normalization: missing site name/title/non-http(s) URL → null (discard, no half-card). */
 export function normalizeFriendsArticle(raw: unknown): FriendsArticle | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const record = raw as Record<string, unknown>;
@@ -320,7 +320,7 @@ function articlesFeed(
     };
 }
 
-/** 快照年龄：文件 mtime（快照里只有「17 小时前」这种相对串，抓取后就不再刷新）。 */
+/** Snapshot age: file mtime (snapshot only has relative strings like "17 hours ago", no refresh after fetch). */
 function snapshotMtimeMs(): number | null {
     try {
         return statSync(resolve(process.cwd(), "src/data", FRIENDS_ARTICLES_SLOT)).mtimeMs;
@@ -329,15 +329,15 @@ function snapshotMtimeMs(): number | null {
     }
 }
 
-/** 同进程内上一次通过的快照：本轮快照坏掉时拿它顶上，没有才是空态/错误态。 */
+/** Last in-process good snapshot: used to top up when current snapshot breaks, otherwise empty/error state. */
 let articlesLastGood: FriendsArticlesFeed | null = null;
 
 /**
- * 纯函数入口：吃快照原文（字符串或已解析的 JSON），吐出三态 + 新鲜度。永不抛异常。
+ * Pure function entry: consumes snapshot raw (string or parsed JSON), emits three states + freshness. Never throws.
  *
- * - 缺失 / 损坏 / 非数组 / 全条目非法 → 有 last-known-good 就沿用（source=last-known-good），
- *   否则返回明确空态或错误态；两种情况都不渲染空壳。
- * - 过期（ageDays > maxAgeDays）→ status 仍是 ok，`stale=true`，照常渲染。
+ * - Missing / corrupted / non-array / all items illegal → if last-known-good exists reuse (source=last-known-good),
+ *  otherwise return explicit empty or error state; neither renders empty shell.
+ * - Expired (ageDays > maxAgeDays) → status still ok, `stale=true`, render normally.
  */
 export function loadFriendsArticles(
     raw: unknown,
@@ -416,7 +416,7 @@ export function loadFriendsArticles(
     return feed;
 }
 
-/** 构建期 fixture（`PUBLIC_FRIENDS_ARTICLES_STATE=empty|error|stale`）：不改数据文件也能截图/跑 axe。 */
+/** Build-time fixture (`PUBLIC_FRIENDS_ARTICLES_STATE=empty|error|stale`): screenshot/axe without modifying data files. */
 function articlesPreviewState(): "empty" | "error" | "stale" | null {
     const env = (import.meta as ImportMeta & { env?: Record<string, unknown> }).env;
     const value = env?.PUBLIC_FRIENDS_ARTICLES_STATE;
@@ -424,8 +424,8 @@ function articlesPreviewState(): "empty" | "error" | "stale" | null {
 }
 
 /**
- * 页面唯一入口：读 `src/data/friends-articles.json` 快照。
- * 槽位缺失（glob 未命中）/ 构建期 fixture 都不会让 `/friends/` 失败。
+ * Page single entry: reads `src/data/friends-articles.json` snapshot.
+ * Slot missing (glob miss) / build-time fixture will not make `/friends/` fail.
  */
 export function loadSnapshotArticles(
     options: { maxAgeDays?: number; now?: number; limit?: number } = {},

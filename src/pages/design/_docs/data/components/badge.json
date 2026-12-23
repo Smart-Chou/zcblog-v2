@@ -2,138 +2,138 @@
     "slug": "badge",
     "kind": "ui",
     "name": "Badge",
-    "cn": "徽标",
+    "cn": "badge",
     "layer": "ui",
-    "spec": "packages/ui/src/Badge.astro（以实现为准 · M2-10a，M3-3a 迁入 packages/ui）",
+    "spec": "packages/ui/src/Badge.astro (implementation-led · M2-10a, M3-3a migrated to packages/ui)",
     "source": "packages/ui/src/Badge.astro",
-    "purpose": "行内状态/分类标记：跟在标题、列表项或卡片后面，用一个读得完的短词说明「这条是什么」。视觉上是一枚 pill，不该抢主体的字重。",
+    "purpose": "Inline status/category badge: follows headings, list items, or cards, using a short, readable word to explain \"what this is\". Visually a pill; should not compete with the main body font weight.",
     "notFor": [
-        "可点击的导航或筛选 → `Tag`（atom）或 Button：徽标没有 `href`，不进 Tab 序列。",
-        "可删除的标签 → `Tag` 的 closable 形态。",
-        "承载唯一信息（例如「已下线」只写在徽标里）：徽标是视觉复制，正文必须能读到同一件事。",
-        "计数（评论数 / 阅读量）→ 用等宽数字进正文，不要塞进 pill。",
-        "表格里的状态列 → 那是 `Skeleton` / `Alert` 之外的数据表达，先确认列宽与对齐。"
+        "Clickable navigation or filter → `Tag` (atom) or Button: logo has no `href` and is not in the Tab sequence.",
+        "Removable tag → closable variant of `Tag`.",
+        "Carrying unique information (e.g., \"Offline\" written only in the badge): badge is a visual duplicate; the main text must convey the same information.",
+        "Counters (comment count / view count) → use monospaced numbers in main text, do not pack into a pill.",
+        "Status column in tables → this is data expression outside of `Skeleton` / `Alert`; confirm column width and alignment first."
     ],
     "props": [
         {
             "name": "variant",
             "type": "`\"default\" | \"note\" | \"tip\" | \"danger\" | \"success\" | \"warning\"`",
             "default": "`\"default\"`",
-            "values": "6 个语义色调",
-            "notes": "色义对应 §5.5 的 tone 词表（`default` 是中性）。`tip` 走一组写死的蓝，不受主题 token 控制。"
+            "values": "6 semantic tones",
+            "notes": "Color semantics correspond to §5.5 tone dictionary (`default` is neutral). `tip` uses a hard-coded blue set, not controlled by theme tokens."
         },
         {
             "name": "size",
             "type": "`\"sm\" | \"md\" | \"lg\"`",
             "default": "`\"md\"`",
             "values": "sm / md / lg",
-            "notes": "只改字号与内边距；页面里不要用 `class` 覆盖尺寸（§6.1 N3）。"
+            "notes": "Only modify font size and padding; do not use `class` to override dimensions in pages (§6.1 N3)."
         }
     ],
     "slots": [
         {
-            "name": "default（唯一 slot）",
-            "required": "是",
-            "notes": "纯文本，或「一个图标 + 文本」。插 `<a>` 会把徽标变成链接容器——那属于 `Tag`。"
+            "name": "default (single slot)",
+            "required": "Yes",
+            "notes": "Plain text, or \"one icon + text\". Inserting `<a>` turns the badge into a link container—that belongs to `Tag`."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "`variant` 决定底色/字色；圆角靠旧键 `radius-full`（tokens.json 无此键 → 实测是直角）",
+            "visual": "`variant` determines bg/fg color; radius relies on old key `radius-full` (tokens.json lacks this key → tested as square corners)",
             "aria": "—"
         },
         {
             "state": "hover",
             "trigger": "—",
-            "visual": "不适用：徽标没有指针交互",
+            "visual": "N/A: logo has no pointer interaction",
             "aria": "—"
         },
         {
             "state": "focus-visible",
             "trigger": "—",
-            "visual": "不适用：不可聚焦",
+            "visual": "N/A: not focusable",
             "aria": "—"
         },
         {
             "state": "disabled",
             "trigger": "—",
-            "visual": "不适用：徽标没有禁用态——不要用低透明度假装禁用",
+            "visual": "N/A: badge has no disabled state—do not use low-opacity \"vacation mode\" disabled style",
             "aria": "—"
         },
         {
             "state": "selected",
             "trigger": "—",
-            "visual": "不适用：用 `variant` 表达语义，不要用「选中」表达分类",
+            "visual": "N/A: use `variant` for semantics, do not use \"selected\" for categorization",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<span>` 行内元素。视觉上是 pill，语义上仍是正文的一部分——读屏按顺序念出「文章标题 已更新」。",
-        "keyboard": "不可聚焦，键盘无操作；也没有 hover 态。",
-        "aria": "不加任何 ARIA：徽标不是 `role=\"status\"`（它不随请求变化），也不需要 `aria-label`。若徽标是唯一的状态来源，改在正文里写一句话。",
+        "semantics": "`<span>` inline element. Visually a pill, semantically part of the main text—screen readers read \"Article Title Updated\" in order.",
+        "keyboard": "Not focusable, no keyboard interaction; no hover state.",
+        "aria": "No ARIA added: badge is not a `role=\"status\"` (it does not change with requests) and does not need `aria-label`. If the badge is the sole source of status, write a sentence in the main text.",
         "contrast": [
             {
-                "pair": "tip 变体：字 hsl(210,50%,75%) / 底 hsla(210,50%,30%,.2) 压纸底",
+                "pair": "tip variant: text hsl(210,50%,75%) / bg hsla(210,50%,30%,.2) layered on paper bg",
                 "light": "1.36",
                 "dark": "8.71",
-                "threshold": "债 · 未达 4.5"
+                "threshold": "Debt · below 4.5"
             },
             {
-                "pair": "danger 变体：字色取 hue 缺省 0（S 50% / L 70%），底为同 hue 的 L 30% + alpha .2",
+                "pair": "danger variant: text color uses default hue 0 (S 50% / L 70%), bg is same hue L 30% + alpha.2",
                 "light": "1.81",
                 "dark": "6.65",
-                "threshold": "债 · 未达 4.5"
+                "threshold": "Debt · below 4.5"
             },
             {
-                "pair": "success 变体：字 hsl(140,40%,65%) / 底 hsla(140,50%,30%,.2)",
+                "pair": "success variant: text hsl(140,40%,65%) / bg hsla(140,50%,30%,.2)",
                 "light": "1.46",
                 "dark": "8.10",
-                "threshold": "债 · 未达 4.5"
+                "threshold": "Debt · below 4.5"
             },
             {
-                "pair": "warning 变体：字 hsl(40,60%,70%) / 底 hsla(40,60%,30%,.2)",
+                "pair": "warning variant: text hsl(40,60%,70%) / bg hsla(40,60%,30%,.2)",
                 "light": "1.28",
                 "dark": "9.20",
-                "threshold": "债 · 未达 4.5"
+                "threshold": "Debt · below 4.5"
             },
             {
-                "pair": "default / note：旧键全缺 → 实际继承正文色 / 画布底",
+                "pair": "default / note: all old keys missing → actually inherits body color / canvas bg",
                 "light": "8.95",
                 "dark": "10.57",
-                "threshold": "≥ 4.5（继承读数）"
+                "threshold": "≥ 4.5 (inherited reading)"
             }
         ],
-        "focusRing": "不适用（不可聚焦）。",
-        "target": "不适用（不是交互控件）。",
-        "reducedMotion": "不适用：组件没有过渡与动画。",
+        "focusRing": "N/A (not focusable).",
+        "target": "N/A (not an interactive control).",
+        "reducedMotion": "N/A: component has no transitions or animations.",
         "notes": [
-            "实测口径：半透明底先与页面底色合成再算比值（light 底取 `--color-bg-canvas` 的纸底，dark 取同键的暗值），色值由 `tokens.json` 的 palette 与组件里的 hsla 字面量解出，2 位小数。",
-            "四个彩色变体在 light 主题全部低于 4.5（axe 在浏览器里实测 1.28–1.81），dark 主题反而达标——这正是「写死色值、不跟主题」的后果。收敛方向是 §3.4.5 的 `--color-status-*` 三件套（bg / fg / border），归 M2-10b。",
-            "`default` / `note` 两个变体之所以「能过」，是因为它们的旧键（`bg-elevated` / `text-muted` / `accent`）在 tokens.json 里不存在，颜色声明整体失效、退回继承正文色——不是设计达标，是没生效。"
+            "Measured metric: translucent bg is composited with page bg before calculating ratio (light bg uses `--color-bg-canvas` paper bg, dark uses same key's dark value), color value derived from `tokens.json` palette and component hsla literals, 2 decimal places.",
+            "All four color variants in light theme are below 4.5 (axe measured 1.28–1.81 in browser), while dark theme passes—this is the consequence of \"hard-coded colors, no theme connection\". Convergence direction: §3.4.5's `--color-status-*` trio (bg / fg / border), unified to M2-10b.",
+            "The reason `default` / `note` variants \"pass\" is that their old keys (`bg-elevated` / `text-muted` / `accent`) do not exist in tokens.json, causing color declarations to fail and fallback to inherited body color—it's not design compliance, it's a failure to apply."
         ]
     },
     "tokens": {
         "color": [],
         "metric": ["--font-weight-medium", "--text-xs", "--text-sm"],
-        "none": "颜色：0 个 token。组件里用的 `bg-elevated` / `text-muted` / `accent` 三个旧键在 tokens.json 里都不存在，四个彩色变体是 hsla 字面量（已按 §6.2 记为债，收敛归 M2-10b）。度量上 `text-body-sm` 与 `radius-full` 同样缺失。"
+        "none": "Color: 0 tokens. The three old keys `bg-elevated` / `text-muted` / `accent` used in the component do not exist in tokens.json; the four color variants are hsla literals (already recorded as debt per §6.2, to be converged to M2-10b). Metrics `text-body-sm` and `radius-full` are also missing."
     },
     "sizes": {
-        "title": "尺寸（实现实测，均为字面量）",
-        "columns": ["尺寸", "字号", "内边距", "圆角"],
+        "title": "Dimensions (measured implementation, all literals)",
+        "columns": ["size", "Font size", "Padding", "Radius"],
         "rows": [
-            ["sm", "`--text-xs`（12）", "2px 7px", "旧键 `radius-full` 缺失 → 直角"],
-            ["md", "`--text-sm`（14）", "3px 10px", "同上"],
-            ["lg", "旧键 `text-body-sm` 缺失 → 继承 16", "5px 14px", "同上"]
+            ["sm", "`--text-xs` (12)", "2px 7px", "Old key `radius-full` missing → square corners"],
+            ["md", "`--text-sm` (14)", "3px 10px", "Same as above"],
+            ["lg", "Old key `text-body-sm` missing → inherits 16", "5px 14px", "Same as above"]
         ]
     },
     "forbidden": [
-        "在页面里用 `class` 覆盖尺寸或颜色（§6.1 N3）。",
-        "用徽标替代正文里的状态说明——颜色不是第二通道。",
-        "给徽标加 `href` / `onclick`：那属于 `Tag` 或 Button。",
-        "新增第 7 个 `variant`：色调闭集由 §5.5 的 tone 词表决定。",
-        "把徽标做成唯一的可访问名称（例如图标按钮里只留 Badge）。"
+        "Using `class` to override dimensions or colors in pages (§6.1 N3).",
+        "Using badges to replace status descriptions in main text—color is not a secondary channel.",
+        "Adding `href` / `onclick` to badges: that belongs to `Tag` or Button.",
+        "Add a 7th `variant`: the color tone closed set is determined by §5.5 tone dictionary.",
+        "Make the badge the sole accessible name (e.g., leave only Badge in an icon button)."
     ],
     "related": ["tag", "skeleton"]
 }

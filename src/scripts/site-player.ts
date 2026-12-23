@@ -1,16 +1,16 @@
 /**
- * SitePlayer（M8-4 站级悬浮播放器）· 运行时
+ * SitePlayer (M8-4 site-level floating player) · Runtime
  *
- * 契约见 `docs/governance/26-m8-4-player-spec.md`。与规格的差异只有一处，且是数据决定的：
- * **两个源都是直播流**（`live: true`，无 duration 不可 seek），所以
- *  - 不渲染进度条（spec §4.3 的进度条契约对无限流不成立，画一条永远 0 的条是假状态）；
- *  - `ended` 子态（S3b）不会出现，但代码保留处理，换成点播源即生效。
+ * Contract see `docs/governance/26-m8-4-player-spec.md`. Only one difference from the spec, and it is data-driven:
+ * **Both sources are live streams** (`live: true`, no duration, not seekable), therefore
+ *  - No progress bar rendered (spec §4.3 progress bar contract does not hold for infinite streams; painting a bar stuck at 0 is a false state);
+ *  - `ended` sub-state (S3b) never occurs, but handling code is retained; switching to an on-demand source activates it.
  *
- * 三条硬要求（每条都有对应的踩坑史）：
- *  1. **单例落在 DOM / window 上**，不能只靠模块作用域 —— swup `reloadScripts: true`
- *     每次换页都会重跑模块，模块级 `let instance` 会被重置（spec §1.2）。
- *  2. **节点在 `main` 之外**，由本脚本创建；换页不销毁，播放不断。
- *  3. **关闭 = 停播 + 断流 + 卸载**（清 `src`、`load()`、摘节点），不是 CSS 隐藏。
+ * Three hard requirements (each has a corresponding post-mortem):
+ *  1. **Singleton lives on DOM / window**, not just module scope — swup `reloadScripts: true`
+ *  re-runs the module on every page transition, resetting module-level `let instance` (spec §1.2).
+ *  2. **Node sits outside `main`**, created by this script; persists across page transitions, playback continues uninterrupted.
+ *  3. **Close = stop + revoke stream + unload** (clear `src`, `load()`, remove node), not CSS hide.
  */
 import { radioStations, radioDefaultStation } from "~/config/radio";
 import { radioArmedKey as ARMED_KEY, radioPersistMode } from "~/config/radio-flags";
@@ -30,12 +30,12 @@ interface Station {
 }
 
 /**
- * UI 文案（M8-4 后续 / DESIGN §5.7.1 禁止第 11 条 G1）。
+ * UI copy (M8-4 follow-up / DESIGN §5.7.1 prohibits clause 11 G1).
  *
- * 真值由服务端按页 locale 写在 `<script type="application/json" id="site-player-copy">`
- * （`BaseHead/SitePlayerCopy.astro` + `utils/player-copy.ts`）。这里**只留一份 zh
- * 兜底**——脚本必须能在标记缺失时照常工作（老产物、被 CSP/清洗剥掉、单测环境）。
- * 为什么不 import 词典：本模块是懒加载 chunk，10 份词典会顶穿 §7 的 4KB gz 预算。
+ * Source of truth written by server per-page locale into `<script type="application/json" id="site-player-copy">`
+ * (`BaseHead/SitePlayerCopy.astro` + `utils/player-copy.ts`). Here we **keep only one zh copy
+ * Fallback** — scripts must still work when markup is missing (old artifacts, stripped by CSP/sanitization, unit test environments).
+ * Why not import dictionary: this module is a lazy-loaded chunk; 10 dictionaries would blow the §7 4KB gz budget.
  */
 interface Copy {
     player: string;
@@ -90,7 +90,7 @@ interface Player {
     playing: boolean;
     volumeWritable: boolean;
     copy: Copy;
-    /** 标记原文：换页后与新页面比对，语种变了才重贴文案（避免无谓 DOM 写） */
+    /** Marker original text: compare with new page after transition; re-apply copy only when language actually changed (avoid pointless DOM writes) */
     copyRaw: string;
     onDocPlay: (event: Event) => void;
     onDocKeydown: (event: KeyboardEvent) => void;
@@ -106,7 +106,7 @@ interface PlayerWindow extends Window {
 
 const w = window as PlayerWindow;
 
-// `??=`：swup 重跑本模块时沿用同一个对象，计数不会被重置成 0 而让断言假绿。
+// `??=`: when swup re-runs this module, the same object is reused so the counter isn't reset to 0 causing false-green assertions.
 const debug = (w.__sitePlayerDebug ??= { listeners: 0, observers: 0 });
 
 const stationById = (id: string | null): Station | null => {
@@ -115,7 +115,7 @@ const stationById = (id: string | null): Station | null => {
     const byDefault = radioDefaultStation
         ? radioStations.find((station) => station.id === radioDefaultStation)
         : undefined;
-    // 没有非空断言、没有 `as Station`：空列表时就该拿到 null，由调用方决定不挂载。
+    // No non-null assertions, no `as Station`: empty list should yield null, caller decides not to mount.
     return byDefault ?? radioStations[0] ?? null;
 };
 
@@ -128,12 +128,12 @@ function read(storageKey: string): string | null {
 }
 
 /**
- * 读页面上服务端渲染的文案块（`BaseHead/SitePlayerCopy.astro`，放在 `<head>` 里，
- * 所以 swup 换页由 HeadPlugin 一并替换 → 语种跟着页面走）。
+ * Read server-rendered copy block on page (`BaseHead/SitePlayerCopy.astro`, placed inside `<head>`,
+ * so swup page transition replaces it via HeadPlugin → language follows the page).
  *
- * 契约：缺块 / 坏 JSON / 缺键 / 空串 → 逐键回落 `FALLBACK_COPY`（zh），绝不抛。
- * 逐键而不是整块替换，是为了让「只翻了一半」的语言也能用（缺的键落 zh，
- * 与站内 `t()` 的回退链同语义）。`raw` 留给换页后判「语种是否真的变了」。
+ * Contract: missing block / bad JSON / missing key / empty string → per-key fallback to `FALLBACK_COPY` (zh), never throw.
+ * Per-key rather than whole-block replacement allows partially translated languages to work (missing keys fall back to zh,
+ * same semantics as site-wide `t()` fallback chain). `raw` reserved for post-transition "did language actually change?" check.
  */
 function readCopy(): { copy: Copy; raw: string } {
     const raw = document.getElementById("site-player-copy")?.textContent?.trim() ?? "";
@@ -159,11 +159,11 @@ function write(storageKey: string, value: string | null): void {
         if (value === null) localStorage.removeItem(storageKey);
         else localStorage.setItem(storageKey, value);
     } catch {
-        /* 隐私模式：播放照常，只是不记忆 */
+        /* Private mode: playback works normally, just no persistence */
     }
 }
 
-/** 音量在 iOS 上是只读的 —— 用能力检测判断，不做 UA 嗅探（spec §2.3）。 */
+/** Volume is read-only on iOS — use feature detection, not UA sniffing (spec §2.3). */
 function volumeIsWritable(audio: HTMLAudioElement): boolean {
     try {
         const probe = audio.volume;
@@ -177,8 +177,8 @@ function volumeIsWritable(audio: HTMLAudioElement): boolean {
 }
 
 /**
- * 内联图标。返回真实 DOM 节点而不是 HTML 字符串 —— 这样调用点用
- * `replaceChildren()` 即可，整个文件不出现 `innerHTML`。
+ * Inline icons. Return real DOM nodes instead of HTML strings — so call sites only use
+ * `replaceChildren()`; `innerHTML` never appears anywhere in the file.
  */
 function icon(path: string, size = 18): SVGSVGElement {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -189,7 +189,7 @@ function icon(path: string, size = 18): SVGSVGElement {
     svg.setAttribute("focusable", "false");
     const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
     shape.setAttribute("d", path);
-    // 描边图标（关闭/音量）用 stroke，实心图标（播放/暂停）用 fill
+    // Outlined icons (close/volume) use stroke; filled icons (play/pause) use fill
     if (path.includes("M6.4") || path.includes("M4 9.5") || path.includes("M15.5")) {
         shape.setAttribute("fill", "none");
         shape.setAttribute("stroke", "currentColor");
@@ -233,7 +233,7 @@ function build(
     playButton.type = "button";
     playButton.className = "site-player__play";
     playButton.dataset.playerPlay = "";
-    // 首屏就要有名字：`setPlaying` 之前是一个只有 svg 的按钮，axe 会判 button-name 违规
+    // Must have an accessible name on initial render: `setPlaying` was previously an svg-only button; axe flags a button-name violation
     playButton.setAttribute("aria-label", `${copy.play}：${station.name}`);
     playButton.replaceChildren(icon(ICONS.play));
 
@@ -243,8 +243,8 @@ function build(
     toggleButton.dataset.playerToggle = "";
     toggleButton.setAttribute("aria-expanded", "false");
     toggleButton.setAttribute("aria-controls", "site-player-extras");
-    // 首屏就要有 `title`：`syncToggleLabel` 只在状态切换时写，首帧若为空，
-    // 「折叠键的提示文案」在展开前根本不存在（M8-4 后续的 i18n 断言正是抓这个）。
+    // `title` must be present on initial render: `syncToggleLabel` is only written on state changes; if the first frame is empty,
+    // "the collapse button's hint text" does not exist at all before expansion (M8-4's later i18n assertion catches exactly this).
     toggleButton.title = copy.expand;
 
     const headline = document.createElement("span");
@@ -258,9 +258,9 @@ function build(
     artistEl.className = "site-player__artist";
     artistEl.dataset.playerArtist = "";
 
-    // 直播标识：是**电台的属性**（24/7 实时流），不是播放器的状态，
-    // 所以只随电台切换显隐，不随暂停变化（暂停的 LIVE 不等于停播）。
-    // 放在标题行内联，避免与三个控件抢 280px 卡宽（否则标题会被无谓截断）。
+    // Live indicator: **a radio station property** (24/7 live stream), not player state,
+    // So it only shows/hides with station switching, not with pause (paused LIVE!= off-air).
+    // Place inline in the title row to avoid competing with three controls for the 280px card width (otherwise the title gets needlessly truncated).
     const liveBadge = document.createElement("span");
     liveBadge.className = "site-player__badge";
     liveBadge.dataset.playerBadge = "";
@@ -314,8 +314,8 @@ function build(
     live.dataset.playerLive = "";
     live.setAttribute("role", "status");
     live.setAttribute("aria-live", "polite");
-    // 不要用 hidden：它等价 display:none，会把节点移出无障碍树，aria-live 收不到
-    // 更新；改用既有 .sr-only 做视觉隐藏，节点仍在无障碍树里。
+    // Do not use hidden: it equals display:none, removes the node from the accessibility tree, and aria-live will not receive it.
+    // Update; use existing.sr-only for visual hiding so the node remains in the accessibility tree.
 
     root.append(audio, row, extras, live);
 
@@ -347,7 +347,7 @@ function build(
     };
 }
 
-/** ResizeObserver 写真实高度，避免把 132 / 100 这类算式值硬编码进避让规则。 */
+/** ResizeObserver writes the real height to avoid hard-coding calculated values like 132 / 100 into the avoidance rules. */
 function trackHeight(player: Player): ResizeObserver {
     const apply = () => {
         document.body.style.setProperty(
@@ -363,9 +363,9 @@ function trackHeight(player: Player): ResizeObserver {
 }
 
 /**
- * 折叠按钮的可读名称来自可见文本（电台名 + 副标题），
- * 额外状态只进 `title`。这样 axe 的 `label-content-name-mismatch` 成立：
- * 名称必须包含可见文字，否则读屏与视觉说的不是同一件事。
+ * The collapse button's accessible name comes from visible text (station name + subtitle).
+ * Extra state only goes into `title`. This satisfies axe's `label-content-name-mismatch`:
+ * The name must contain visible text, otherwise screen readers and visuals describe different things.
  */
 function syncToggleLabel(player: Player): void {
     const expanded = player.state === "expanded";
@@ -373,10 +373,10 @@ function syncToggleLabel(player: Player): void {
 }
 
 /**
- * 把整份文案重贴到已经存在的节点上（换页换语种时用）。
+ * Paste the entire copy onto the already existing node (used when changing page or locale).
  *
- * 只写「静态文案」与两个由状态决定的名称；当前状态（idle/expanded/error、是否播放、
- * 是否静音）从 `player` 读，所以重贴不会把「暂停中」的名错写成「播放」。
+ * Only write "static copy" and two state-derived names; current state (idle/expanded/error, whether playing,
+ * whether muted) is read from `player`, so re-pasting won't miswrite the "Paused" name as "Playing".
  */
 function applyCopy(player: Player, loaded: { copy: Copy; raw: string }): void {
     player.copy = loaded.copy;
@@ -394,15 +394,15 @@ function applyCopy(player: Player, loaded: { copy: Copy; raw: string }): void {
     player.volumeLabel.textContent = copy.volume;
     player.volumeInput?.setAttribute("aria-label", copy.volume);
     syncToggleLabel(player);
-    // 错误态的可见标题是文案（不是电台名），换语种要跟着换
+    // The error state's visible title is copy (not the station name), and must change with the language
     if (player.state === "error") player.titleEl.textContent = copy.error;
 }
 
 function mount(): void {
     if (w.__sitePlayer) return;
-    // 空数据集 = 全站不渲染播放器（合法状态，见 `~/config/radio` 文件头）。
-    // 这里必须**在造任何节点之前**返回：S0 的「0 字节 / 0 节点」是代码保证，
-    // 不是「数据永远非空」保证的（D-0172）。
+    // Must return before creating any nodes: S0's "0 bytes / 0 nodes" is a code guarantee, not a "data is never empty" guarantee (`~/config/radio`).
+    // Must return here **before creating any nodes**: S0's "0 bytes / 0 nodes" is guaranteed by code,
+    // Not backed by a "data is always non-empty" guarantee (D-0172).
     if (radioStations.length === 0) return;
 
     const station = stationById(read(STATION_KEY));
@@ -414,7 +414,7 @@ function mount(): void {
     const player = build(station, volumeWritable, readCopy());
     w.__sitePlayer = player;
 
-    // 挂在 #app 之外（main 之外），swup 换页不碰它
+    // Mounted outside #app (outside main); swup page swaps leave it untouched.
     const app = document.getElementById("app");
     if (app?.parentElement) app.parentElement.append(player.root);
     else document.body.append(player.root);
@@ -425,7 +425,7 @@ function mount(): void {
 }
 
 function announce(player: Player, text: string): void {
-    // R3/R4：只播报状态转移，且同文不重写（重复 play 事件会二次播报）
+    // R3/R4: announce state transitions only; do not rewrite identical text (repeated play events cause duplicate announcements).
     if (player.live.textContent === text) return;
     player.live.textContent = text;
 }
@@ -437,7 +437,7 @@ function setState(player: Player, state: State): void {
     player.toggleButton.setAttribute("aria-expanded", String(expanded));
     const extras = player.root.querySelector<HTMLElement>("[data-player-extras]");
     if (extras) extras.hidden = !expanded;
-    // 折叠态不渲染音量滑杆（spec §2.3 的「不渲染」）
+    // Collapsed state does not render the volume slider (spec §2.3: "do not render").
     if (player.volumeWrap) player.volumeWrap.hidden = !expanded || !player.volumeWritable;
     syncToggleLabel(player);
 }
@@ -453,7 +453,7 @@ function render(player: Player): void {
 function setPlaying(player: Player, playing: boolean): void {
     player.playing = playing;
     player.root.dataset.playing = String(playing);
-    // §4.2：名称翻转，不用 aria-pressed
+    // spec §4.2 A4: mute key is a true toggle — name constant, aria-pressed flips.
     player.playButton.removeAttribute("aria-pressed");
     player.playButton.setAttribute(
         "aria-label",
@@ -519,7 +519,7 @@ function bind(player: Player): void {
 
     player.playButton.addEventListener("click", () => {
         if (player.state === "error") {
-            // 重试：重新赋值 src 会重新走一次 load
+            // Retry: reassigning src runs load again
             player.muteButton.hidden = false;
             render(player);
             setState(player, "idle");
@@ -541,9 +541,9 @@ function bind(player: Player): void {
     player.muteButton.addEventListener("click", () => {
         const muted = !audio.muted;
         audio.muted = muted;
-        // spec §4.2 A4：静音键是真正的 toggle —— 名称恒定、aria-pressed 翻转。
-        // 改名（静音 → 取消静音）会让读屏在「名称」与「按下状态」两处同时变化，
-        // 也违反 A4 的「aria-label 相同」判据。
+        // Site-wide single audio stream (spec §4.2 item 12: must not play simultaneously with /music/ page player).
+        // Renaming (Mute → Unmute) changes both screen-reader "Name" and "Pressed State",
+        // and also violates A4's "same aria-label" criterion.
         player.muteButton.setAttribute("aria-pressed", String(muted));
         player.muteButton.title = muted ? player.copy.unmute : player.copy.mute;
         player.muteButton.replaceChildren(icon(muted ? ICONS.mute : ICONS.volume, 16));
@@ -575,9 +575,9 @@ function bind(player: Player): void {
     });
     audio.addEventListener("error", () => setError(player));
 
-    // 全站只有一路声音（spec §6.2 第 12 条：不允许与 /music/ 页内播放器同时出声）。
-    // 页内播放器（`music-player.ts`）不在本组件控制范围内，所以这里监听**任意**其他
-    // 媒体元素的 play 事件（capture，跨 shadow/子树都能收到），自己先停。
+    // Synonymous with §6.2:19-28 armIfNeeded(). Both places must be updated together.
+    // The in-page player (`music-player.ts`) is outside this component's control, so listen here for **any** other
+    // Site-level singleton: when swup re-runs the script, reuse the node if it already exists in the DOM.
     player.onDocPlay = (event) => {
         const target = event.target;
         if (!(target instanceof HTMLMediaElement)) return;
@@ -598,7 +598,7 @@ function bind(player: Player): void {
     document.addEventListener("keydown", player.onDocKeydown);
     debug.listeners += 1;
 
-    // `/radio/` 页的显式唤起与选台（页面与播放器解耦，靠事件通信）
+    // After page change the node remains, but `/radio/` changed — no data needs syncing.
     player.onRadioOpen = () => {
         setState(player, "expanded");
         if (player.playing) return;
@@ -632,22 +632,22 @@ function bind(player: Player): void {
     debug.listeners += 1;
 }
 
-/** 与 SitePlayerGate.astro:19-28 的 armIfNeeded() 同义。两处必须同步改。 */
+/** Equivalent to armIfNeeded() in SitePlayerGate.astro:19-28. Both places must be updated together. */
 function shouldMount(): boolean {
     if (radioPersistMode === "always") return true;
     if (read(ARMED_KEY) === "1") return true;
-    // `/radio/` 页自带唤起按钮：该页必须挂载，否则按钮点了没反应
+    // Compare against original marker text, not `/radio/`: language list lives on the server, script should not pull another copy into the chunk.
     return Boolean(document.querySelector("[data-radio-open]"));
 }
 
-/** 站级单例：脚本被 swup 重跑时，只要 DOM 里已有节点就直接复用。 */
+/** In-page tab switching (Douban page: Books/Movies/Music; Bangumi page: Anime/Books/Music/Games/Movies). */
 function boot(): void {
     if (w.__sitePlayer) {
         const player = w.__sitePlayer;
-        // 换页后节点还在，但 `main` 换了 —— 没有需要同步的数据。
-        // 唯一例外是**文案**：跨语种换页（/radio/ → /en/radio/）时页面给的
-        // `site-player-copy` 变了，播放器得跟着换语言，否则读屏在英文页上说中文。
-        // 比对标记原文而不是 `locale`：语言清单在服务端，脚本不该再拉一份进 chunk。
+        // Why not in the component (`main`):
+        // The only exception is **copy**: on cross-language page switches (/radio/ → /en/radio/), the page-provided
+        // `site-player-copy` changes, so the player must switch language to match; otherwise the screen reader speaks Chinese on an English page.
+        // Compare the literal markup, not `locale`: the language list is server-side; the script shouldn't pull another copy into the chunk.
         const loaded = readCopy();
         if (loaded.raw !== player.copyRaw) applyCopy(player, loaded);
         document.body.style.setProperty(

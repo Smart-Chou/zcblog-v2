@@ -1,13 +1,13 @@
 /**
- * remark-image-grid — 图片画廊网格
+ * remark-image-grid — Image gallery grid
  *
- * 新语法 (统一到 ::: 容器体系):
+ * New syntax (unified to::: container system):
  * :::grid
- * ![描述1](url1)
- * ![描述2](url2)
+ * ![Description 1](url1)
+ * ![Description 2](url2)
  * :::
  *
- * 根据图片数量自动生成响应式网格 (1-4列)
+ * Automatically generates responsive grids (1-4 columns) based on image count
  */
 import { visit } from "unist-util-visit";
 

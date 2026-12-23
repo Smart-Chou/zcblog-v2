@@ -12,8 +12,8 @@ export async function GET(context: { site: URL }) {
         ({ data }: { data: { lang?: string } }) => data.lang === "en",
     );
     const formattedBlogs = formatPosts(article);
-    // 不通过 rss() 的 stylesheet 选项 —— 手动注入显式 type="text/css" 的处理指令：
-    // XSLT 已被各浏览器弃用（Chrome 158 起停用）；缺省 type 的 PI 各浏览器行为不一致，显式最稳。
+    // Not via rss() stylesheet option — manually inject explicit type="text/css" processing instruction:
+    // XSLT deprecated by browsers (disabled from Chrome 158); default-type PI behaves inconsistently across browsers, explicit is most stable.
     const response = await rss({
         xmlns: { atom: "http://www.w3.org/2005/Atom" },
         title: `${site.title} (English)`,

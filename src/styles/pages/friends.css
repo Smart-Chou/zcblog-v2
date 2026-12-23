@@ -1,18 +1,18 @@
 /* ============================================================
-   P-05 · 友链（M2-6a）
+   P-05 · Friends (M2-6a)
    ------------------------------------------------------------
-   版式：编辑式页头（mono kicker + 衬线标题 + accent 短尺）→ 友人卡片网格
-        → 申请双栏（本站信息 / 三步流程）→ 注意事项四宫格。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 全部规则收在 `.friends` 作用域内（另加两条 :has() 收口页面宽度）。
-   - 空态与错误态是页面状态，不是异常：两者都保留申请入口与评论区。
+   Layout: editorial header (mono kicker + serif title + accent short rule) → friends card grid
+        → two-column application (site info / three-step process) → precautions grid.
+   Constraints:
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules are scoped to `.friends` (plus two:has() rules to cap page width).
+   - Empty and error states are page states, not exceptions: both retain the apply entry and comment area.
    ============================================================ */
 
-/* 默认 .content 是文章正文宽度；友链页要 1200 的双栏。
-   `.main` 带 margin-inline:auto（auto 外边距吃掉 stretch），宽度会退成
-   fit-content —— 页面卡必须显式撑满，否则 1440 下只有 849px。 */
+/* Default.content is article body width; friends page needs 1200 two-column.
+   `.main` with margin-inline:auto (auto margin eats stretch), width falls back to
+   fit-content — page card must explicitly fill, otherwise 1440 only 849px. */
 .main:has(> .content > .friends) {
     width: 100%;
 }
@@ -28,12 +28,12 @@
     padding-block: var(--space-6) var(--space-16);
 }
 
-/* 列向 flex 的子项默认 min-width:auto，长 URL / 长站点名会把整页撑宽 */
+/* Column flex children default min-width:auto, long URL / long site name will stretch whole page */
 .friends > * {
     min-inline-size: 0;
 }
 
-/* ── 页头 ─────────────────────────────────────────────────── */
+/* ── Header ─────────────────────────────────────────────────── */
 
 .friends-hero {
     display: flex;
@@ -100,8 +100,8 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* 12px 小字压在 --color-bg-muted 上：--color-fg-muted 实测 4.17（light）/ 4.34（dark），
-       都差 0.16~0.33 不到 4.5:1 → 这里用默认前景色，层级由字号/字重承担。 */
+    /* 12px small text on --color-bg-muted: --color-fg-muted measured 4.17 (light) / 4.34 (dark),
+       both short 0.16~0.33 below 4.5:1 → use default foreground color, hierarchy by font-size/weight. */
     color: var(--color-fg-default);
     white-space: nowrap;
 }
@@ -123,7 +123,7 @@
     text-underline-offset: var(--space-1);
 }
 
-/* ── 区块外壳 ─────────────────────────────────────────────── */
+/* ── Payment methods (3 columns ≥1024 / 2 columns 769–1023 / 1 column ≤768) ────── */
 
 .friends-section {
     display: flex;
@@ -143,7 +143,7 @@
     border-block-end: 1px solid var(--color-border-subtle);
 }
 
-/* accent 短尺压在分隔线上（与首页 section-header / 归档同一条语言） */
+/* accent short scale on divider (same language as home section-header / archive) */
 .friends-section__head::after {
     content: "";
     position: absolute;
@@ -173,7 +173,7 @@
     text-align: end;
 }
 
-/* ── 友人网格 ─────────────────────────────────────────────── */
+/* ── Friends Grid ─────────────────────────────────────────────── */
 
 .friends-grid {
     display: grid;
@@ -184,7 +184,7 @@
     list-style: none;
 }
 
-/* ── 友圈文章（M8-5a） ────────────────────────────────────── */
+/* ── Friends Articles (M8-5a) ────────────────────────────────────── */
 
 .friends-articles {
     display: grid;
@@ -243,7 +243,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     line-height: var(--leading-snug);
-    /* 小字压在 bg-raised 上：--color-fg-muted 只有 4.01:1（dark）→ 用默认前景色 */
+    /* Small text on bg-raised: --color-fg-muted only 4.01:1 (dark) → use default foreground color */
     color: var(--color-fg-default);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -274,7 +274,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── 空态 / 错误态 ────────────────────────────────────────── */
+/* ── Empty State / Error State ────────────────────────────────────────── */
 
 .friends-state {
     display: flex;
@@ -288,7 +288,7 @@
     text-align: center;
 }
 
-/* 错误态里是 Alert 块：居中排版会把它压成窄条，改为撑满左对齐 */
+/* Error state has Alert block: centered layout squeezes it into narrow strip, change to full-width left-aligned */
 .friends-state[data-friends-error] {
     align-items: stretch;
     text-align: start;
@@ -312,7 +312,7 @@
     max-inline-size: var(--measure-prose);
     font-size: var(--text-sm);
     line-height: var(--leading-relaxed);
-    /* --color-fg-muted 在 sunken 底上是 4.41（light）/ 4.24（dark）→ 差一点点，用默认前景色 */
+    /* --color-fg-muted on sunken base is 4.41 (light) / 4.24 (dark) → just short, use default foreground color */
     color: var(--color-fg-default);
 }
 
@@ -346,7 +346,7 @@
     border-color: var(--color-accent-solid);
 }
 
-/* ── 申请双栏 ─────────────────────────────────────────────── */
+/* ── Apply Two-Column ─────────────────────────────────────────────── */
 
 .friends-apply {
     display: grid;
@@ -359,7 +359,7 @@
     min-inline-size: 0;
 }
 
-/* ── 本站信息 ─────────────────────────────────────────────── */
+/* ── Site Info ─────────────────────────────────────────────── */
 
 .friends-identity {
     display: flex;
@@ -418,7 +418,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* 同 .friends-count：--color-fg-muted 在 --color-bg-muted 上不达 4.5:1 */
+    /* Same as.friends-count: --color-fg-muted on --color-bg-muted fails 4.5:1 */
     color: var(--color-fg-default);
 }
 
@@ -441,7 +441,7 @@
     white-space: nowrap;
 }
 
-/* ── 复制按钮（本站信息 4 个 + 模板 1 个） ────────────────── */
+/* ── Copy Buttons (Site Info 4 + Template 1) ────────────────── */
 
 .friends-copy {
     display: inline-flex;
@@ -471,8 +471,8 @@
     color: var(--color-status-success-fg);
 }
 
-/* 两个字形各自成 wrapper：直接给 Icon 加 display 会跟 Icon 自己的
-   `.icon{display:inline-flex}` 抢同一层特异性，换页加载顺序一变就翻车。 */
+/* Two glyphs each in own wrapper: giving Icon display directly would share same-layer specificity with Icon's own
+   `.icon{display:inline-flex}`, page-load order change breaks it. */
 .friends-copy__glyph--done {
     display: none;
 }
@@ -485,7 +485,7 @@
     display: inline-flex;
 }
 
-/* ── 三步流程 ─────────────────────────────────────────────── */
+/* ── Three-Step Flow ─────────────────────────────────────────────── */
 
 .friends-steps {
     display: flex;
@@ -501,9 +501,9 @@
     padding-inline-start: var(--space-1);
 }
 
-/* 序号走原生 list marker：DOM 里没有 1~2 个字符的文本节点，
-   axe 的 color-contrast 就不会把它判成 "text too short → incomplete"，
-   而 <ol> 的语义仍然完整（屏幕阅读器会读「列表 3 项」）。 */
+/* Numbers use native list marker: DOM has no 1~2 char text nodes,
+   so axe color-contrast won't flag "text too short → incomplete",
+   while <ol> semantics remain complete (screen reader reads "list 3 items"). */
 .friends-step::marker {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
@@ -534,7 +534,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 申请模板 ─────────────────────────────────────────────── */
+/* ── Apply Template ─────────────────────────────────────────────── */
 
 .friends-template {
     position: relative;
@@ -554,8 +554,8 @@
     font-size: var(--text-xs);
     line-height: var(--leading-relaxed);
     color: var(--color-fg-default);
-    /* 390 宽下最后一行（头像链接）比容器长：宁可折行也不要被裁掉半个 URL。
-       复制的内容是 data-copy 里的原串，折行只影响观感。 */
+    /* At 390 width last line (avatar link) longer than container: prefer wrap over clipping half a URL.
+       Copied content is raw string in data-copy, wrap only affects appearance. */
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
@@ -576,7 +576,7 @@
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    /* M8-5c：暗色下 fg-muted 在 bg-canvas 上只有 3.49:1，申请入口是 <a> 文本 → 默认前景色。 */
+    /* M8-5c: dark fg-muted on bg-canvas only 3.49:1, apply entry is <a> text → default foreground color. */
     color: var(--color-fg-default);
     text-decoration: none;
     transition:
@@ -589,7 +589,7 @@
     border-color: var(--color-border-strong);
 }
 
-/* ── 注意事项 ─────────────────────────────────────────────── */
+/* ── Notes ─────────────────────────────────────────────── */
 
 .friends-notes {
     display: grid;
@@ -622,14 +622,14 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 焦点环（页面内所有可聚焦元素同一套：2px + ring token） ── */
+/* ── Focus Ring (all focusable elements on page share one set: 2px + ring token) ── */
 
 .friends :where(a[href], button, [tabindex]):focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* Responsive. */
 
 @media (min-width: 768px) {
     .friends-notes {
@@ -667,7 +667,7 @@
     }
 }
 
-/* ── reduced-motion：只留下颜色变化，不做位移 ─────────────── */
+/* ── reduced-motion: keep only color change, no transform ─────────────── */
 
 @media (prefers-reduced-motion: reduce) {
     .friends-jump,
@@ -680,11 +680,11 @@
     }
 }
 
-/* ── 友链申请弹层（M8-5c） ─────────────────────────────────────
-   桌面 = 居中卡片；≤640 = 贴底 sheet（含 safe-area 兜底）。
-   关闭态用 `[hidden]` 显式 display:none：UA 只有 `dialog:not([open])`，
-   作者样式一旦给 display 就会把「关闭」顶掉。
-   颜色一律语义 token → 暗色自动可读；尺寸走 --space-*，px 只有 1px 边框与断点。 */
+/* ── Friends Apply Modal (M8-5c) ─────────────────────────────────────
+   Desktop = centered card; ≤640 = bottom sheet (with safe-area fallback).
+   Closed state uses `[hidden]` explicit display:none: UA only has `dialog:not([open])`,
+   author style setting display overrides "closed".
+   Colors all semantic tokens → dark auto-readable; sizes use --space-*, px only 1px border and breakpoints. */
 
 .fa[hidden] {
     display: none !important;
@@ -824,8 +824,8 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* 同 .friends-field__label：--color-fg-subtle 在 --color-bg-sunken 上 axe 判
-       color-contrast serious（实测 4 个 label 全中），deep 档用 default。 */
+    /* Same as.friends-field__label: --color-fg-subtle on --color-bg-sunken axe flags
+       color-contrast serious (measured 4 labels all hit), deep tier uses default. */
     color: var(--color-fg-default);
 }
 
@@ -836,7 +836,7 @@
     margin: var(--space-1) 0 0;
 }
 
-/* 长 URL / 长头像地址：必须在弹层内换行，否则 390 下必然横向溢出 */
+/* Long URL / long avatar address: must wrap inside modal, otherwise 390 guaranteed horizontal overflow */
 .fa__field-text {
     flex: 1 1 auto;
     min-inline-size: 0;
@@ -905,7 +905,7 @@
     background-color: var(--color-accent-solid-hover);
 }
 
-/* 复制结果：成功 / 失败都必须**看得见**（失败还带手动复制的选中态） */
+/* Copy result: success/failure must be **visible** (failure includes a manually selectable state for copy) */
 .fa__status {
     margin: 0;
     font-size: var(--text-sm);
@@ -929,7 +929,7 @@
     outline-offset: 2px;
 }
 
-/* ≤640：贴底 sheet —— 关掉左右边框（content-box 下 100% + 2px 会顶出横向滚动） */
+/* ≤640: bottom sheet — turn off left/right borders (under content-box, 100% + 2px will cause horizontal scroll) */
 @media (max-width: 640px) {
     .fa {
         inline-size: 100%;

@@ -1,7 +1,7 @@
 ---
 /**
- * /design/atoms/input/ — Input 文档页（M1-6）
- * 数据：src/pages/design/_docs/data/input.json · 契约：DESIGN.md §5.6.4
+ * /design/atoms/input/ — Input doc page (M1-6)
+ * Data: src/pages/design/_docs/data/input.json · Contract: DESIGN.md §5.6.4
  */
 import AtomDoc from "../_docs/AtomDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -16,21 +16,21 @@ const doc = bySlug("input");
     <DemoFrame layout="grid" caption="default / hint / required / size">
         <Input
             name="doc-search"
-            label="搜索"
+            label="Search"
             type="search"
             size="md"
-            placeholder="搜索归档"
-            hint="hint 通过 aria-describedby 关联。"
+            placeholder="Search archive"
+            hint="hint associated via aria-describedby"
         >
             <Icon slot="prefix" name="tabler:focus-centered" size="sm" />
         </Input>
         <Input
             name="doc-email"
-            label="邮箱"
+            label="Email"
             type="email"
             size="sm"
             required
-            requiredLabel="（必填）"
+            requiredLabel="(required)"
             autocomplete="email"
             placeholder="you@example.com"
         />
@@ -40,20 +40,20 @@ const doc = bySlug("input");
             type="url"
             size="lg"
             value="https://example.com/"
-            hint="value 由父级渲染。"
+            hint="value rendered by parent"
         />
     </DemoFrame>
 
     <DemoFrame layout="grid" caption="disabled / readonly / invalid">
-        <Input name="doc-disabled" label="Disabled" size="md" value="不可编辑" disabled />
-        <Input name="doc-readonly" label="Readonly" size="md" value="只读值" readonly />
+        <Input name="doc-disabled" label="Disabled" size="md" value="non-editable" disabled />
+        <Input name="doc-readonly" label="Readonly" size="md" value="Read-only value" readonly />
         <Input
             name="doc-error"
             label="Email"
             type="email"
             size="md"
             value="not-an-email"
-            error="请输入有效的邮箱地址。"
+            error="Please enter a valid email address."
         />
     </DemoFrame>
 </AtomDoc>

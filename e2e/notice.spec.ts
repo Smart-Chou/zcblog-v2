@@ -1,19 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * C01 · 全站公告条（AI 辅助写作声明）—— 回归点
+ * C01 · Site-wide announcement bar (AI-assisted writing disclosure) — regression point
  *
- * 公告条随 SSR 直接入流（`.notice-banner` 默认可见），组件在 `</aside>` 后带一段同步内联脚本：
- * 首绘前读存储决定显隐，未读时把高度写进 `<html>` 的 `--notice-height`；已读访客在首绘前即被
- * 隐藏；关掉 JS 时由 `@media (scripting: none)` 兜底不出现。这里锁住五件事：
- *   1. 首次访问（fresh storage）公告条真的可见，页头被 `--notice-height` 推到公告条下方；
- *   2. 首次访问首绘前已就位，没有把 `#app` 推下的 layout-shift；
- *   3. 已读访客首绘前隐藏，无位移、无闪现；
- *   4. 点「知道了」后隐藏，并把已读状态写进 localStorage，刷新后保持隐藏；
- *   5. 关掉 JS 时公告条不出现。
+ * Announcement bar streams directly with SSR (`.notice-banner` visible by default), component includes a synchronous inline script after `</aside>`:
+ * Before first paint, read storage to decide visibility; if unread, write height into `<html>`'s `--notice-height`; read visitors hidden before first paint
+ * Hidden; when JS disabled, `@media (scripting: none)` fallback prevents appearance. Five things locked here:
+ *  1. First visit (fresh storage) announcement bar truly visible, header pushed below announcement bar by `--notice-height`;
+ *  2. First visit positioned before first paint, no layout-shift pushing `#app` down;
+ *  3. Read visitors hidden before first paint, no shift, no flash;
+ *  4. Click 'Got it' hides, writes read state to localStorage, stays hidden after refresh;
+ *  5. Announcement bar does not appear when JS disabled.
  *
- * 公告条本身是站点配置（`notice` in src/config），文案不在这里断言全量，只认标题。
- * 视觉基线（pages.visual.spec.ts）预设已读状态，避免公告文案改动把 42 张主题基线一起 churn。
+ * The announcement bar itself is site config (`notice` in src/config); copy is not fully asserted here, only the title is verified.
+ * Visual baseline (pages.visual.spec.ts) presets read state to avoid announcement copy changes churning all 42 theme baselines.
  */
 
 const STORAGE_KEY = "notice-ai-writing";
@@ -51,7 +51,9 @@ async function readLayoutShift(page: Page): Promise<LayoutShiftSample> {
     });
 }
 
-test("C01 首次访问：公告条可见，页头被 --notice-height 推开", async ({ page }) => {
+test("C01 first visit: announcement bar visible, header pushed down by --notice-height", async ({
+    page,
+}) => {
     await page.goto("/", { waitUntil: "load" });
 
     const banner = page.locator("#global-notice");
@@ -61,11 +63,11 @@ test("C01 首次访问：公告条可见，页头被 --notice-height 推开", as
     await page.evaluate(() => document.fonts.ready);
 
     const bannerBox = await banner.boundingBox();
-    expect(bannerBox, "公告条有布局盒").not.toBeNull();
-    expect(bannerBox!.height, "公告条有高度").toBeGreaterThan(0);
+    expect(bannerBox, "Announcement bar has layout box").not.toBeNull();
+    expect(bannerBox!.height, "Announcement bar has height").toBeGreaterThan(0);
 
-    // 首访时 --notice-height 已在首绘前写好，页头 `top` 不会因它走过渡；保留 poll 是因为
-    // 窗口缩放 / 字体加载后的 ResizeObserver 更新仍会让 `top` 走 --duration-slow 过渡。
+    // On first visit --notice-height is already written before first paint, header `top` does not transition because of it; poll is retained because
+    // Window resize / ResizeObserver updates after font load still cause `top` to run --duration-slow transition.
     await expect
         .poll(
             async () => {
@@ -80,7 +82,9 @@ test("C01 首次访问：公告条可见，页头被 --notice-height 推开", as
         .toBeGreaterThanOrEqual(bannerBox!.y + bannerBox!.height - 1);
 });
 
-test("C01 首访：首绘前已就位，无 layout-shift（#app 不被推下）", async ({ page }) => {
+test("C01 first visit: in place before first paint, no layout shift (#app not pushed down)", async ({
+    page,
+}) => {
     await trackLayoutShift(page);
     await page.setViewportSize({ width: 390, height: 900 });
 
@@ -100,23 +104,28 @@ test("C01 首访：首绘前已就位，无 layout-shift（#app 不被推下）"
     expect(fs.sources).not.toContain("aside#global-notice");
 
     const bannerBox = await banner.boundingBox();
-    expect(bannerBox, "公告条有布局盒").not.toBeNull();
+    expect(bannerBox, "Announcement bar has layout box").not.toBeNull();
     const noticeHeight = await page.evaluate(() =>
         parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--notice-height")),
     );
-    expect(Number.isFinite(noticeHeight), "--notice-height 已在首绘前写入").toBe(true);
+    expect(
+        Number.isFinite(noticeHeight),
+        "--notice-height already written before first paint",
+    ).toBe(true);
     expect(
         Math.abs(noticeHeight - bannerBox!.height),
-        "--notice-height 与公告条高度一致",
+        "--notice-height matches announcement bar height",
     ).toBeLessThanOrEqual(1);
 });
 
-test("C01 回访（已读）：首绘前隐藏，无位移、无闪现", async ({ page }) => {
+test("C01 return visit (read): hidden before first paint, no displacement, no flash", async ({
+    page,
+}) => {
     await page.addInitScript(() => {
         try {
             localStorage.setItem("notice-ai-writing", "1");
         } catch {
-            /* 存储不可用则跳过本用例前置 */
+            /* Skip this test case precondition if storage unavailable */
         }
     });
     await trackLayoutShift(page);
@@ -128,8 +137,8 @@ test("C01 回访（已读）：首绘前隐藏，无位移、无闪现", async (
 
     await expect(page.locator("#global-notice")).toBeHidden();
     const appBox = await page.locator("#app").boundingBox();
-    expect(appBox, "#app 有布局盒").not.toBeNull();
-    expect(Math.abs(appBox!.y), "#app 仍在页面顶部").toBeLessThanOrEqual(0.5);
+    expect(appBox, "#app has layout box").not.toBeNull();
+    expect(Math.abs(appBox!.y), "#app still at page top").toBeLessThanOrEqual(0.5);
 
     const fs = await readLayoutShift(page);
     console.log(
@@ -139,7 +148,7 @@ test("C01 回访（已读）：首绘前隐藏，无位移、无闪现", async (
     expect(fs.sources).toEqual([]);
 });
 
-test("C01 关闭：点「知道了」隐藏，刷新后保持隐藏", async ({ page }) => {
+test('C01 close: click "Got it" to hide, stays hidden after refresh', async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
 
     const banner = page.locator("#global-notice");
@@ -154,10 +163,12 @@ test("C01 关闭：点「知道了」隐藏，刷新后保持隐藏", async ({ p
     expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe("1");
 });
 
-test.describe("C01 无 JS", () => {
+test.describe("C01 no JS", () => {
     test.use({ javaScriptEnabled: false });
 
-    test("C01 无 JS：公告条不出现（scripting: none 兜底）", async ({ page }) => {
+    test("C01 no JS: announcement bar does not appear (scripting: none fallback)", async ({
+        page,
+    }) => {
         await page.goto("/", { waitUntil: "load" });
         await expect(page.locator("#global-notice")).toBeHidden();
     });

@@ -1,190 +1,190 @@
-# content overlay 契约（T / O / X）· 判据与升级工具
+# content overlay contract (T / O / X)· criteria and upgrade tool
 
-> M3-5 产物 · 依据 `docs/governance/21-m3-plan.md` §4（D-0116 范围冻结）· 门禁 `node scripts/gates/verify-overlay.mjs --report` · 升级工具 `node scripts/theme-sync.mjs`
+> M3-5 artifact · based on `docs/governance/21-m3-plan.md` §4 (D-0116 range freeze)· gate `node scripts/gates/verify-overlay.mjs --report` · upgrade tool `node scripts/theme-sync.mjs`
 >
-> 修订（M4-7）：补 `NOTICE` 与发布链三条路径（`.changeset/**`、`docs/release.md`、`.github/workflows/release.yml`）的归属判据；顺带把 §2 的实测计数从 M3-5 收口的 1016 推进到今天的 1046。判据脚本未改一行——只改清单与本文档。
+> Revision (M4-7): add `NOTICE` and the ownership criteria for the three release-chain paths (`.changeset/**`, `docs/release.md`, `.github/workflows/release.yml`); also advance §2's measured count from M3-5's closed 1016 to today's 1046. The criteria script was not changed line‑by‑line—only the list and this document were updated.
 >
-> 修订（M5-7b）：R-47 收口——清单加 `changeLog`（每次改清单必须留一条 `D-NNNN` 记录，漏写即 O0 红）；门禁 CLI 拒绝一切未定义参数（`--force` / `--skip` / `--allow-unclassified` 不存在，退出码 2）；§2 计数推进到 1141。规则本身一条未改。
+> Revision (M5-7b): R-47 closure — manifest add `changeLog` (every manifest change must leave one `D-NNNN` record, missing = O0 red); gate CLI rejects all undefined args (`--force` / `--skip` / `--allow-unclassified` don't exist, exit code 2); §2 count advances to 1141. Rules themselves unchanged.
 >
-> 这一页是 §4.1「三类路径」的**可执行版本**：每条路径归属都由 `site.manifest.json` 声明，由门禁逐文件核对。没有「文档写了但没人检查」的条目；反向也成立——脚本里出现的每条检查都在这里解释为什么存在。
+> This page is §4.1 "three path types" **executable version**: each path ownership declared by `site.manifest.json`, verified per-file by gate. No "doc written but nobody checks" entries; reverse also holds — every check appearing in scripts is explained here why it exists.
 
-## 1. 一句话
+## 1. In one sentence
 
-主题升级只允许改 **T**；**O** 是站点的身份/内容/数据/资产，一个字节都不许动；**X** 是构建缓存与评审档案，两边都不入清单。
+Theme upgrade only allows changing **T**; **O** is site identity/content/data/assets, not a single byte may move; **X** is build cache and review archives, neither side enters manifest.
 
-升级的自动化判据是两条命令，不是靠人记：
+The automation criteria for upgrade are two commands, not memorized by people:
 
 ```bash
-node scripts/gates/verify-overlay.mjs --report   # 每个 tracked 文件都要落到 T/O/X 之一
-node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_changed 必须为 0
+node scripts/gates/verify-overlay.mjs --report   # Each tracked file must fall into one of T/O/X
+node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_changed must be 0
 ```
 
-## 2. 三类路径
+## 2. Three path types
 
-| 类 | 含义 | 升级行为 | 今天实测文件数（`git ls-files` 口径） |
+| Category | Meaning | Upgrade behavior | Today's measured file count (`git ls-files` metric) |
 |---|---|---|---|
-| **T · theme** | 主题代码与主题工具链 | `theme-sync --apply` 覆盖 | 1052 |
-| **O · overlay** | 站点身份 / 内容 / 数据 / 资产 / 部署适配 | 永不触碰（工具不写、门禁报红） | 302 |
-| **X · exclude** | 构建产物、缓存、评审档案、Agent 上下文 | 不动、不入任一清单 | 450 |
+| **T · theme** | Theme code and theme toolchain | `theme-sync --apply` overlay | 1052 |
+| **O · overlay** | Site identity / content / data / assets / deployment adaptation | Never touch (tools don't write, gate reports red) | 302 |
+| **X · exclude** | Build artifacts, cache, review files, Agent context | No movement, not included in any list | 450 |
 
-合计 **1804** = `git ls-files` 当前总数；`unclassified=0`、`ambiguous=0`。这三个数字不是手写的：`--report` 每次重新数，写进文档的是 docs-misc-sync 收口时的那一次（`RESULT PASS classified=1804 unclassified=0 theme=1052 overlay=302 exclude=450 plan_baseline=998 delta=+806`）。M5-7b 收口时是 723 / 302 / 116 = 1141。M3-5 收口时是 677 / 290 / 49 = 1016，M4-7 是 694 / 299 / 53 = 1046，差异见 §2.1、§2.2、§2.3。
+Total **1804** = `git ls-files` current total; `unclassified=0`, `ambiguous=0`. These three numbers aren't handwritten: `--report` recounts each time, written into doc is the one at docs-misc-sync closure (`RESULT PASS classified=1804 unclassified=0 theme=1052 overlay=302 exclude=450 plan_baseline=998 delta=+806`). M5-7b closure was 723 / 302 / 116 = 1141. M3-5 closure was 677 / 290 / 49 = 1016, M4-7 was 694 / 299 / 53 = 1046, diffs see §2.1, §2.2, §2.3.
 
-### 2.1 计划基线 998 → 实测 1016（delta +18）
+### 2.1 Planned baseline 998 → measured 1016 (delta +18)
 
-§4.1 的 998 是**计划冻结时**的实测值。此后四张卡各自新增了 T 文件，一件没删：
+§4.1's 998 is the measured value at **planned freeze**. After that, each of the four cards added a T file, none deleted:
 
-| 来源卡 | 新增 tracked 文件 |
+| Source card | New tracked files |
 |---|---|
 | M3-1 | `docs/package-boundary.md`、`scripts/gates/verify-package-boundary.mjs` |
-| M3-2 | `packages/tokens/{package.json,tokens.json,tokens.css}`（`variables.css`/`build-tokens.mjs` 是 rename，不计新增） |
+| M3-2 | `packages/tokens/{package.json,tokens.json,tokens.css}` (`variables.css`/`build-tokens.mjs` are renames, not counted as new) |
 | M3-3a/3b | `packages/ui/{package.json,src/index.ts,src/Badge.astro,src/Button.astro}` |
 | M3-4 | `packages/og-image/{package.json,src/index.ts,src/route.ts,src/types.ts}`、`scripts/gates/verify-og.mjs` |
 | M3-5 | `site.manifest.json`（O）、`scripts/theme-sync.mjs`、`scripts/gates/verify-overlay.mjs`、`docs/overlay-contract.md`（T） |
 
-在 M3-5 开工时的 HEAD（`e857860`）上量：`git diff --name-status --diff-filter=A c2d894a^ e857860 | wc -l` = **14**（`--diff-filter=D` = 0），998 + 14 = 1012 完全对上；再加 M3-5 的 4 个新文件 = **1016**。门禁把两个数字一起打印（`plan_baseline=998 delta=+18`），delta 只会因为**新增 tracked 文件**变化——那一刻正是契约需要重新确认的时刻。
+Measured on HEAD at M3-5 start (`e857860`): `git diff --name-status --diff-filter=A c2d894a^ e857860 | wc -l` = **14** (`--diff-filter=D` = 0), 998 + 14 = 1012 exact match; plus M3-5's 4 new files = **1016**. Gate prints both numbers together (`plan_baseline=998 delta=+18`), delta only changes due to **new tracked files** — that moment is exactly when contract needs re-confirmation.
 
-### 2.2 M3-5 之后又长出来的 30 个（1016 → 1046）
+### 2.2 30 more grew after M3-5 (1016 → 1046)
 
-同为「只增不删」：`git diff --name-status --diff-filter=A c13c321 10cf92b` = **30 个新增、0 删除、0 改名**（同一命令换成 `e857860` 起点是 34 个，因为 M3-1..M3-5 的 18 个已在 1016 里）。按卡拆开：
+Both are "add‑only": `git diff --name-status --diff-filter=A c13c321 10cf92b` = **30 new, 0 deleted, 0 renamed** (the same command replaced by `e857860` starts at 34 because the 18 of M3-1..M3-5 are already in 1016). Split by card:
 
-| 来源卡 | 新增 tracked 文件 | 数 |
+| Source card | New tracked files | Count |
 |---|---|---|
 | M3-6 | `apps/demo/**`（10）、`scripts/create-site.mjs` | 11 |
 | M3-7 | `.github/workflows/deploy-matrix.yml`、`docs/deploy-matrix.md`、`public/_redirects`、`scripts/deploy-matrix.sh`、`scripts/gates/verify-deploy-artifacts.mjs` | 5 |
 | M3-8 | `CHANGELOG.md`、`docs/upgrade.md`、`scripts/gates/verify-theme-readiness.mjs`、`docs/_reviews/M3-exit/report.md` | 4 |
 | M4-1 | `NOTICE`、`packages/{tokens,ui,og-image}/{LICENSE,NOTICE,README.md}`（3×3）、`docs/_reviews/M4-1/report.md` | 11 |
 | M4-2 / M4-3 | `docs/_reviews/M4-2/report.md`、`docs/_reviews/M4-3/report.md` | 2 |
-| 合计（自 1016） | | **30** |
+| Total (since 1016) | | **30** |
 
-这 30 个里 **29 个当时就归好了类**，只有根 `NOTICE` 漏了 T 规则（`LICENSE` 在规则里、`NOTICE` 不在），于是 `gates:all` 从 `d2abf72`（M4-1）起一直红在 O1 那一行——M4-4 跑发布链门禁时把它顶出来，M4-7 补上（见 §4、§6 第 4 行）。
+Of these 30, **29 were already categorized**; only the root `NOTICE` missed the T rule (`LICENSE` is in the rule, `NOTICE` is not), so `gates:all` from `d2abf72` (M4-1) onward stayed red on the O1 line—M4-4 surfaced it during the release chain gate, M4-7 fixed it (see §4, §6 line 4).
 
-### 2.3 M5 系列又长出来的 95 个（1046 → 1141）
+### 2.3 M5 series grew another 95 (1046 → 1141)
 
-`git diff --name-status --diff-filter=A 10cf92b..ab6e15f` = **86 个新增、0 删除**，全部落进**已有**规则，一条新规则都没加（这正是「规则收敛住了」的证据）：
+`git diff --name-status --diff-filter=A 10cf92b..ab6e15f` = **86 new, 0 deleted**, all fell into **existing** rules, no new rule added (this is evidence that 'rules converged'):
 
-| 来源 | 新增 tracked 文件 | 数 |
+| Source | New tracked files | Count |
 |---|---|---|
-| `docs/_reviews/**`（M4-5..M5-7a 各卡报告与数据） | X | 54 |
-| `scripts/release/**`（M4-4/M5-3/M5-5/M5-6 发布链脚本） | T `scripts/**` | 12 |
+| `docs/_reviews/**` (M4-5..M5-7a card reports and data) | X | 54 |
+| `scripts/release/**` (M4-4/M5-3/M5-5/M5-6 release chain scripts) | T `scripts/**` | 12 |
 | `packages/ui/**`（5）、`packages/og-image/**`（4）、`packages/tokens/**`（2） | T `packages/**` | 11 |
-| `apps/demo/**`（M5-6 重建示例站） | O `apps/demo/**` | 3 |
-| `.github/workflows/**`（deploy-matrix、release 相关） | T | 2 |
-| `.changeset/**` | T `reserved`→命中 | 2 |
-| `docs/release.md`（T `reserved`→命中）、`docs/npm-consumer.md`（T `rules`） | T | 2 |
-| 合计 | | **86** |
+| `apps/demo/**` (M5-6 rebuild demo site) | O `apps/demo/**` | 3 |
+| `.github/workflows/**` (deploy-matrix, release related) | T | 2 |
+| `.changeset/**` | T `reserved` → hit | 2 |
+| `docs/release.md` (T `reserved` → hit), `docs/npm-consumer.md` (T `rules`) | T | 2 |
+| Total | | **86** |
 
-1046 + 86 = 1132；M5-7b 本身再新增 9 个 `docs/_reviews/M5-7b/**`（X）→ **1141**，与门禁实测一致；delta 相对计划基线 998 是 **+143**。
+1046 + 86 = 1132; M5-7b itself adds 9 more `docs/_reviews/M5-7b/**` (X) → **1141**, matching gate measurement; delta relative to planned baseline 998 is **+143**.
 
-## 3. 判据表（`scripts/gates/verify-overlay.mjs`）
+## 3. Decision table (`scripts/gates/verify-overlay.mjs`)
 
-| # | 判据 | 命中后果 | 怎么改 |
+| # | Criterion | Hit consequence | How to change |
 |---|---|---|---|
-| **O0** | `site.manifest.json` 可解析；`manifestVersion=1`；`theme` / `planBaseline` / `classes` / `overrides` / `anchors` / `changeLog` 齐；`theme.version` 与根 `package.json` 的 `version`、`theme.package` 与 `name` lockstep；`overrides` 无重复/非法类；`changeLog` 每条都是 `D-NNNN` + `YYYY-MM-DD` + 说明（decision 不重复、日期不倒序） | FAIL | 改清单；版本随主题一起 bump（M3-1 的 W0 已经在管三包 lockstep）；每次改清单追加一条 changeLog |
-| **O1** | `git ls-files -z` 的每个文件恰好命中一类 → `unclassified=0` | FAIL | 见 §5：先判断归属，再往 `classes.*.rules` 加一条，不要往 T 里默认塞 |
-| **O2** | 同一路径不得同时命中 T/O/X → `ambiguous=0`（`overrides` 精确路径优先，合法） | FAIL | 收紧规则（例：`src/data/**` 会与 `src/data/i18n/**` 撞车，所以拆成 `src/data/*.json` + `entities` + `adapters`） |
-| **O3** | T/O 的每条 `rules` 至少命中 1 个 tracked 文件（死规则 = 契约漂移）；`reserved` 允许 0 命中 | FAIL（仅 `rules`） | 路径已消失就删规则；路径将出现就写进 `reserved` |
-| **O4** | `anchors` 逐个存在且分类符合声明；T/O/X 三侧都要有代表路径 | FAIL | 补锚点（锚点是「契约没被写成一段空话」的样本） |
-| **O5** | `theme-sync --list theme\|overlay\|exclude` 的行数与门禁计数完全一致 | FAIL | 说明工具和门禁各拿了一份真值——R-47 的直接成因。工具必须继续 import 门禁的分类器 |
-| **O6** | 7 个合成探针（T / O / override / X / 构建目录 / 未分类）落到预期类 | FAIL | 分类器本身坏了，先修分类器 |
-| **CLI** | 只接受 `--report` / `--root <dir>`；任何其他参数（含 `--force`、`--skip`、`--allow-unclassified`）→ 打印「没有绕过参数」并 **exit 2** | 命令直接失败 | 不许加绕过开关：`unclassified>0` 就补规则（R-47） |
+| **O0** | `site.manifest.json` is parseable; `manifestVersion=1`; `theme` / `planBaseline` / `classes` / `overrides` / `anchors` / `changeLog` are all aligned; `theme.version` with root `package.json`'s `version`, `theme.package` and `name` are lockstep; `overrides` no duplicate/invalid class; `changeLog` each entry is `D-NNNN` + `YYYY-MM-DD` + description (decision not duplicate, date not reversed) | FAIL | Update the list; version bumps together with the theme (M3-1's W0 is already managing three packages lockstep); each list update adds a changeLog entry |
+| **O1** | Each file in `git ls-files -z` matches exactly one class → `unclassified=0` | FAIL | See §5: first determine ownership, then add a line to `classes.*.rules`, do not default insert into T. |
+| **O2** | The same path must not match both T/O/X and `ambiguous=0` simultaneously (`overrides` precise path takes precedence, valid). | FAIL | Tighten rules (example: `src/data/**` collides with `src/data/i18n/**`, so split into `src/data/*.json` + `entities` + `adapters`). |
+| **O3** | Each `rules` of T/O must match at least one tracked file (hard rule = contract drift); `reserved` allows zero matches. | FAIL (only `rules`). | If a path disappears, delete the rule; if a path appears, write it into `reserved`. |
+| **O4** | `anchors` exists individually and its classification matches the declaration; T/O/X must have representative paths on all three sides. | FAIL | Add anchor points (anchor points are samples where the contract is not written as empty talk). |
+| **O5** | The line count of `theme-sync --list theme\|overlay\|exclude` exactly matches the gate count | FAIL | Indicates the tool and the gate each have a copy of the truth—direct cause of R-47. The tool must continue to import the gate's classifier. |
+| **O6** | Seven synthetic probes (T / O / override / X / build directory / uncategorized) land in the expected class. | FAIL | The classifier itself is broken; fix the classifier first. |
+| **CLI** | Accept only `--report` / `--root <dir>`; any other argument (including `--force`, `--skip`, `--allow-unclassified`) → print "no bypass parameter" and **exit 2**. | The command fails immediately. | Do not add a bypass switch: `unclassified>0` is the rule addition (R-47). |
 
-汇总行固定为 `RESULT PASS  classified=<N> unclassified=0 theme=… overlay=… exclude=… plan_baseline=998 delta=+D`，FAIL 时 `RESULT FAIL …`，退出码 1。
+Summary row fixed to `RESULT PASS  classified=<N> unclassified=0 theme=… overlay=… exclude=… plan_baseline=998 delta=+D`, `RESULT FAIL …` on FAIL, exit code 1.
 
-> 为什么把「没有 `--force`」写成判据：R-47 的真实风险不是「门禁会漏判」，而是「有人急着合分支时把判据关掉」。
-> 门禁原先对未知参数是静默忽略——`--force` 不会改变行为，但会让人**以为**自己拿到了通行证；
-> 现在未定义参数一律 exit 2，参数面等于能力面。
+> Why write 'no `--force`' as a criterion: the real risk of R-47 is not that the gate will miss a decision, but that someone in a hurry to merge branches turns off the criterion.
+> Gate originally silently ignored unknown parameters—`--force` does not change this behavior, but will make people **think** they have obtained a pass;
+> Now undefined parameters always exit 2; the parameter surface equals the capability surface.
 
-## 4. 判定细则（每条都可以被追问「凭什么」）
+## 4. Decision rules (each can be asked 'on what basis?').
 
-**总原则：代码归主题（T），数据与身份归站点（O）。** §4.2 已经用同一把尺子量过「数据」层：`src/data/adapters/*.ts` 定义形状与空态、`src/data/*.json` 是站点数据——形状是代码，值是数据。这条原则推到目录级就是下表的每一行。
+**Overall principle: code belongs to theme (T), data and identity belong to site (O).** §4.2 has already been measured with the same ruler at the data layer: `src/data/adapters/*.ts` defines shape and empty state, `src/data/*.json` is site data—shape is code, value is data. Applying this principle at the directory level results in each row of the table below.
 
-| 路径 | 类 | 理由 |
+| Path | Category | Reason |
 |---|---|---|
-| `src/components/**`、`layouts`、`pages`、`styles`、`utils`、`scripts`、`integrations`、`remark-plugin`、`rehype-plugin`、`schemas`、`types` | T | §4.1 原文列举 |
-| `src/config/index.ts` | T | §1 表格已标注：`src/config/` 里只有 `index.ts` 是主题 glue，另外 4 个是站点值 |
-| `src/config/{site,feature,ui,services}.ts` | O | §4.1 原文；§4.3「用户要改的」第一行 |
-| `src/content/**`（今天 3 个法务页） | O | §4.1 原文。§4.4 的目录树把法务页写成 T「主题默认页」，两处冲突时**以 §4.1/§4.3 为准**（卡纪律：按 §4.1 分类）。要改成 T 必须先改 §4.1 并重跑门禁 |
-| `src/data/*.json`、`entities/**`、`adapters/**` | O | §4.1 原文（23 个）。`i18n/` 除外 |
-| `src/data/i18n/**`（10 个词典） | T | §4.1 原文：词典属主题（i18n 是主题能力，站点只覆盖译法时才另开 overlay） |
-| `src/assets/**`（52） | O | §4.1 原文（含 `logo.svg`、`404.svg`、`qr/*` 主题默认值仍归站点，因为站点会替换它） |
-| `public/assets/note/**`（192）、`public/images/**`（10）、`public/cover.png`、`public/a9c7….txt` | O | §4.1 原文（站点图片与站点校验文件） |
-| `public/fonts/**`、`favicon.*`、`logo.webp`、`assets/rss/**` | T | §4.1 原文 |
-| `scripts/**`（含 `gates/`、`fetch-*.mjs`、`postbuild/`） | T | §4.1 只点名了 `scripts/gates/**`，但 fetch/postbuild 是**代码**：站点值从 `src/config` 与 `.env` 读，产物（`src/data/*.json`、图标）落在 O。按「代码 T / 数据 O」归 T。见 §6 待确认第 1 条 |
-| `.github/workflows/{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix}.yml`、`friend-link.mjs`、`ISSUE_TEMPLATE/friend-link.yml` | T | §4.1「`.github/workflows/**`（除站点专属）」。友链自动化是主题特性（README「可选能力」列了它），不是某一站的发布配置 |
-| `.github/workflows/release.yml` | T | 发布链本身就写在契约里：它是「`.github/workflows/**`（除站点专属）」的正例——里面**没有一行**站点身份（无 CF Pages 项目名、无站点域名、无 `ARTICLES_PAT`），只做三包 tag 一致性校验 → preflight → `changeset publish`。换个站点用同一份主题，这个文件不需要改一个字；改它也不会改任何站点的发布目标。对照 `deploy.yml`（O）：那个文件写死了本仓发布到哪 |
-| `.github/workflows/deploy.yml` | O | 唯一的「站点专属」workflow：它写死了本仓的发布目标（CF Pages 项目 / GitHub Pages / `ARTICLES_PAT`） |
-| `vercel.json`、`public/_headers` | O | §4.2「部署」行：平台配置属站点适配层（`deploy/<platform>/` 的同类物）。M3-7 新增 `public/_redirects` 时同样归 O（已写在 `reserved`） |
-| `packages/**`（34） | T | §4.1 原文；包内边界另由 M3-1 的 B1–B4 管 |
-| `e2e/**`（398） | T | §4.1 原文 |
-| `theme-template/**`（40） | T | §4.1 原文 + D-E ①：它是示例 overlay 基线，但基线本身随主题版本走 |
-| `docs/{DESIGN.md,component-inventory.json,surface-token-baseline.json}` | T | §4.1 原文 |
-| `docs/package-boundary.md`、`docs/overlay-contract.md` | T | 主题的判据文档，随主题分发 |
-| `docs/release.md` | T | 与上一行同类：它是三包发布链的判据文档（preflight 各闸门、回滚四层、凭据要求），升级主题时该跟着 `scripts/release/**` 一起换。它**不**描述任何一个站点的发布目标——站点自己的部署写在 `docs/deploy-matrix.md`（也是 T，因为它记的是矩阵能力）与 `deploy.yml`（O）里 |
-| `.changeset/**`（`config.json`、`README.md`、将来的 changeset 词条） | T | 它声明的不是站点数据，而是**三包的版本机制**：`fixed` 组把 tokens/ui/og-image 锁成同一版本、`privatePackages.version=true` 让 private 期间也能 version。这三包是主题本体；站点下周换主题版本时用的是这套机器，不是自己另建一套。用目录通配而不是列举两个文件，是因为 `pnpm changeset` 每写一条建议就新增一个 `.changeset/<name>.md`——按文件列举会在下一条 changeset 出现时立刻漏判 |
-| `docs/_reviews/**`（429） | X | 卡纪律与 §4.1 原文：项目证据，不随主题分发 |
-| `docs/governance/**` | X | 治理仓归档文档（决策记录、计划、评审 md），随仓库归档，不随主题分发 |
-| `.claude/**`（14） | X | Agent 上下文（PRODUCT/DESIGN 摘要），既不是主题代码也不是站点身份 |
-| 根 `package.json` / `pnpm-lock.yaml` / `pnpm-workspace.yaml` / `astro.config.mjs` / `tsconfig.json` / `playwright.config.ts` / `vitest.config.ts` / `.npmrc` / `.prettierrc.mjs` / `.prettierignore` / `.editorconfig` / `.gitignore` / `.env.example` / `README.md` / `CONTRIBUTING.md` / `LICENSE` / `NOTICE` | T | §4.4 目录树把它们列在主题侧（`package.json` 的 `name`/`version` 由 overlay 覆盖，见 §7） |
-| 根 `NOTICE`（M4-7 判定：**T**，不是 O） | T | 三条理由，从强到弱：①**它是主题的法务材料，不是站点的**——内容写的是「Dogeared 主题与配套包」的 MIT 许可、Shirone 机制借鉴声明、`astro`/`satori`/`sharp` 三依赖的许可，一个字都没提站点所有者的文章与图片归属；②**它与包内副本逐字节相同**（`shasum -a 256`：根 `NOTICE` 与 `packages/{tokens,ui,og-image}/NOTICE` 全是 `9ad03bd5f8aa9190…`，三个包的 `files` 白名单也都列了 `NOTICE`）——若把根文件判 O，主题升级时包内副本随 T 更新、根文件不动，两份法务文本就会分叉；③它与 `LICENSE` 成对，而 `LICENSE` 早已是 T（上一行）。反向的代价：判 O 意味着「站点可以改这份声明」——但站点无权改主题的第三方借鉴声明 |
-| `site.manifest.json` | O | 站点自己的清单（声明本站在跟哪个主题版本）。工具**不**代写它，见 §7 |
-| 构建/缓存目录 `dist/`、`node_modules/`、`.astro/`、`.vite-cache/`、`playwright-report/`、`test-results/`、`.git/` | X | §4.1 原文；它们本来就不在 `git ls-files` 里，写成 `reserved` 是为了文档完整 |
+| `src/components/**`、`layouts`、`pages`、`styles`、`utils`、`scripts`、`integrations`、`remark-plugin`、`rehype-plugin`、`schemas`、`types` | T | §4.1 Original text enumeration |
+| `src/config/index.ts` | T | §1 Table annotated: only `index.ts` in `src/config/` is theme glue, the other 4 are site values |
+| `src/config/{site,feature,ui,services}.ts` | O | §4.1 Original text; §4.3 the first line the user wants to change |
+| `src/content/**` (today 3 legal pages) | O | §4.1 Original text. The directory tree of §4.4 writes legal pages as T 'theme default page'; when two conflicts occur **use §4.1/§4.3 as the basis** (card discipline: categorized by §4.1). To change to T must first change §4.1 and rerun gate |
+| `src/data/*.json`、`entities/**`、`adapters/**` | O | §4.1 Original text (23). Except `i18n/` |
+| `src/data/i18n/**` (10 dictionaries) | T | §4.1 Original: dictionary belongs to theme (i18n is a theme capability, site only opens an overlay when it overrides translations) |
+| `src/assets/**`（52） | O | §4.1 Original (includes `logo.svg`, `404.svg`, `qr/*` theme defaults still belong to site, because site will replace them) |
+| `public/assets/note/**`（192）、`public/images/**`（10）、`public/cover.png`、`public/a9c7….txt` | O | §4.1 Original (site images and site verification files) |
+| `public/fonts/**`、`favicon.*`、`logo.webp`、`assets/rss/**` | T | §4.1 Original |
+| `scripts/**` (including `gates/`, `fetch-*.mjs`, `postbuild/`) | T | §4.1 only named `scripts/gates/**`, but fetch/postbuild is **code**: site values are read from `src/config` and `.env`, artifacts (`src/data/*.json`, icon) land in O. Classify as T under "code T / data O". See §6 pending confirmation item 1. |
+| `.github/workflows/{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix}.yml`、`friend-link.mjs`、`ISSUE_TEMPLATE/friend-link.yml` | T | §4.1 "`.github/workflows/**` (excluding site‑specific)". Friend‑link automation is a theme feature (listed under "optional capabilities" in the README), not a publish configuration for any particular site. |
+| `.github/workflows/release.yml` | T | The publish chain is defined in the contract: it is a positive example of "`.github/workflows/**` (excluding site‑specific)". It contains **no line** of site identity (no CF Pages project name, no site domain, no `ARTICLES_PAT`), only performs three‑package tag consistency check → preflight → `changeset publish`. Switching sites with the same theme requires no changes to this file; modifying it does not alter any site's publish target. Compare `deploy.yml` (O): that file hard‑codes where this repository publishes. |
+| `.github/workflows/deploy.yml` | O | The only "site-exclusive" workflow: it hardcodes this repo's publish targets (CF Pages project / GitHub Pages / `ARTICLES_PAT`) |
+| `vercel.json`、`public/_headers` | O | §4.2 "Deploy" row: platform config belongs to site adaptation layer (`deploy/<platform>/` counterpart). M3-7 adding `public/_redirects` likewise goes to O (already in `reserved`) |
+| `packages/**`（34） | T | §4.1 original; pkg-internal boundaries separately governed by M3-1 B1–B4 |
+| `e2e/**`（398） | T | §4.1 Original |
+| `theme-template/**`（40） | T | §4.1 original + D-E ①: it's demo overlay baseline, but baseline itself moves with theme version |
+| `docs/{DESIGN.md,component-inventory.json,surface-token-baseline.json}` | T | §4.1 Original |
+| `docs/package-boundary.md`、`docs/overlay-contract.md` | T | Theme's criteria doc, distributed with theme |
+| `docs/release.md` | T | Same class as above: it's the three-pkg release chain criteria doc (preflight gates, four-layer rollback, credential requirements), upgrades with `scripts/release/**` when theme upgrades. It does **not** describe any single site's publish targets — site's own deploy in `docs/deploy-matrix.md` (also T, because it records matrix capability) and `deploy.yml` (O) |
+| `.changeset/**` (`config.json`, `README.md`, future changeset entries) | T | It declares not site data but **three-pkg version mechanism**: `fixed` group locks tokens/ui/og-image to same version, `privatePackages.version=true` lets private also version. These three pkgs are theme body; when site switches theme version next week it uses this machinery, not build its own. Using dir glob instead of listing two files because `pnpm changeset` every recommendation written adds a `.changeset/<name>.md` — listing by file would miss-judge the moment next changeset appears |
+| `docs/_reviews/**`（429） | X | Card discipline and §4.1 original: project evidence, not distributed with theme |
+| `docs/governance/**` | X | Governance-repository archive documents (decision records, plans, review md); archived with the repository, not distributed with the theme |
+| `.claude/**`（14） | X | Agent context (PRODUCT/DESIGN summary), neither theme code nor site identity |
+| Root `package.json` / `pnpm-lock.yaml` / `pnpm-workspace.yaml` / `astro.config.mjs` / `tsconfig.json` / `playwright.config.ts` / `vitest.config.ts` / `.npmrc` / `.prettierrc.mjs` / `.prettierignore` / `.editorconfig` / `.gitignore` / `.env.example` / `README.md` / `CONTRIBUTING.md` / `LICENSE` / `NOTICE` | T | §4.4 dir tree lists them on theme side (`package.json`'s `name`/`version` covered by overlay, see §7) |
+| Root `NOTICE` (M4-7 judgment: **T**, not O) | T | Three reasons, strongest first: ① **It's theme's legal material, not site's** — content says "Dogeared theme and companion pkgs" MIT license, Shirone mechanism attribution, `astro`/`satori`/`sharp` three deps' licenses, not a word about site owner's articles/images ownership; ② **It's byte-for-byte identical to pkg-internal copies** (`shasum -a 256`: root `NOTICE` and `packages/{tokens,ui,og-image}/NOTICE` are both `9ad03bd5f8aa9190…`, three pkgs' `files` allowlists all list `NOTICE`) — if root judged O, theme upgrade updates pkg copies with T, root stays, two legal texts diverge; ③ It pairs with `LICENSE`, while `LICENSE` already T (prev line). Reverse cost: judging O means "site can edit this declaration" — but site has no right to edit theme's third-party attribution |
+| `site.manifest.json` | O | Site's own manifest (declares which theme version this site follows). Tool does **not** author it, see §7 |
+| Build/cache dirs `dist/`, `node_modules/`, `.astro/`, `.vite-cache/`, `playwright-report/`, `test-results/`, `.git/` | X | §4.1 original; they were never in `git ls-files`, written as `reserved` for doc completeness |
 
-## 5. 新增/删除路径时的动作
+## 5. Actions when adding/removing paths
 
-1. 跑 `node scripts/gates/verify-overlay.mjs`。新文件会出现在 `O1 未分类` 里（**这是设计意图**：R-47 不允许默认塞进 T）。
-2. 按 §4 的原则判断归属：
-   - 主题代码 / 主题工具链 → T；站点值、站点内容、站点资产、平台配置 → O；构建缓存、评审档案 → X。
-   - 判不出来就**停下来问**，不要写进 T。写错 T 的代价是升级时静默覆盖站点文件。
-3. 加到 `site.manifest.json` 的 `classes.<T|O|X>.rules`。将来才出现的路径写 `rules` 会让 O3 判红（死规则），那种情况写 `reserved`。
-   - **「已落盘但还没 commit」= 将来才出现**：门禁的真值是 `git ls-files`，工作树里存在但不在索引里的文件，写 `rules` 同样判死规则红。M4-4 的发布链就撞在这上面（`.changeset/**`、`docs/release.md`、`release.yml` 落盘但按 git 边界不 commit）→ M4-7 把它们写进 `T.reserved`，现在 `classified` 不含它们、commit 之后自动进 T（分类结果与写在 `rules` 完全相同，差别只在 O3 的活性告警）。commit 之后可以顺手把它们从 `reserved` 提到 `rules`，不提升也不会红。
-   - **会长文件的目录用通配，不要逐文件列举**：`LICENSE` 写了、`NOTICE` 漏写就是这个错（M4-1 的既有红灯）。同理 `.changeset/**` 一旦逐条列举 `config.json`+`README.md`，`pnpm changeset` 写下一条建议时立刻又漏判。
-4. 精确路径优先于 glob：`src/styles/site.css`（§4.2 允许站点新增的唯一样式文件）写在 `overrides` 里归 O，否则会被 `src/styles/**` 判成 T。
-5. **每一次改 `site.manifest.json` 都要同时做两件事**（否则 O0 红 / 评审打回）：
-   - 在 `changeLog` 末尾追加 `{decision, date, summary}`，`decision` 指向 `docs/governance/decision-log.md` 的 `D-NNNN`；
-   - 在 `docs/governance/decision-log.md` 写下那条 decision（为什么改、改了什么、影响了哪些计数）。
-   只加规则不写 decision = 清单变更没有留痕，`changeLog` 判据会把它当漏项。
-6. 重跑门禁 + `node scripts/theme-sync.mjs --list theme` 自检。
+1. Run `node scripts/gates/verify-overlay.mjs`. New files appear in `O1 未分类` (**by design**: R-47 forbids defaulting into T).
+2. Determine ownership based on §4 principles:
+   - Theme code / Theme toolchain → T; Site values, site content, site assets, platform config → O; Build cache, review archives → X.
+   - If uncertain, **stop and ask**; do not write it into T. Misclassifying T results in silent overwriting of site files during upgrades.
+3. Add to `site.manifest.json`'s `classes.<T|O|X>.rules`. For paths that appear in the future, writing `rules` will trigger an O3 error (hard rule); use `reserved` in those cases.
+   - **"On disk but not yet committed" = future appearance**: The gate's source of truth is `git ls-files`. Files existing in the working tree but not in the index will trigger a hard rule error if written as `rules`. The M4-4 release chain hits this (`.changeset/**`, `docs/release.md`, `release.yml` are on disk but committed per git boundary) → M4-7 writes them into `T.reserved`. Currently `classified` does not contain them, but they automatically enter T after commit (classification results are identical to what is written in `rules`, with the only difference being O3's active warning). After commit, you can move them from `reserved` to `rules`; they won't trigger an error even if not promoted.
+   - **Use globs for directories with many files; do not list files individually**: This error occurs when `LICENSE` is written but `NOTICE` is omitted (existing red light in M4-1). Similarly, if `.changeset/**` lists `config.json`+`README.md` individually, `pnpm changeset` will immediately miss the judgment when writing the next item.
+4. Exact path beats glob: `src/styles/site.css` (§4.2 only stylesheet file site may add) written in `overrides` as O, otherwise `src/styles/**` would judge it T.
+5. **Every change to `site.manifest.json` requires two simultaneous actions** (otherwise O0 error / review rejection):
+   - Append `{decision, date, summary}` to the end of `changeLog`, with `decision` pointing to `docs/governance/decision-log.md`'s `D-NNNN`;
+   - Record the decision in `docs/governance/decision-log.md` (why it was changed, what was changed, and which counts were affected).
+   Adding rules without a decision leaves no trace of the list change, causing `changeLog` to flag it as a missing item.
+6. Rerun the gate + `node scripts/theme-sync.mjs --list theme` self-check.
 
-## 6. 需要 PO 确认的 5 条判断（不是默认值，是判断后写在清单里的）
+## 6. 5 judgments requiring PO confirmation (not default values, but items written in the list after judgment):
 
-| # | 判断 | 现取 | 若改成另一边的影响 |
+| # | Decision | Current fetch | Impact if changed to the other side |
 |---|---|---|---|
-| 1 | 根 `scripts/**`（fetch-*、postbuild、pagefind、verify-*）归 T | T（代码归主题、数据归 O） | 改 O 则主题修 fetch bug 永远到不了站点；改 T 后要保证脚本不写死站点身份（`check-personalization` 已在管） |
-| 2 | `public/_headers`、`vercel.json` 归 O | O（部署适配属站点） | 改 T 则主题升级会改站点缓存/重定向策略，M3-7 的三目标矩阵会互相踩 |
-| 3 | `src/content/pages/*`（3 个法务页）归 O | O（§4.1/§4.3） | 改 T 则 §4.4 的「主题默认法务页」成立，但站点改过的法务文案会在升级时被覆盖 |
-| 4 | 根 `NOTICE` 归 T（M4-7 新增判断） | T（主题法务材料，与 `LICENSE` 同尺子；与包内三份副本逐字节相同） | 改 O 则升级时根文件不动、包内副本随 T 更新 → 两份法务文本分叉；且等于承认「站点可以改主题的第三方借鉴声明」 |
-| 5 | 发布链（`.changeset/**`、`docs/release.md`、`release.yml`）归 T（M4-7 新增判断） | T（三包版本机制与发布判据属主题工程；不含任何站点身份） | 改 O 则主题升级要人工决定「跟不跟发布链」，`theme-sync` 也会把 `release.yml` 的改动记成 overlay 违约；而它其实和 `deploy.yml`（真 O）不同——一个发三包，一个发本站 |
+| 1 | Root `scripts/**` (fetch-*, postbuild, pagefind, verify-*) belongs to T | T (code belongs to theme, data belongs to O) | If O is changed, theme fetch bug fixes will never reach the site; if T is changed, ensure scripts do not hard-code site identity (already managed by `check-personalization`) |
+| 2 | `public/_headers`, `vercel.json` belong to O | O (deployment adaptation belongs to site) | If T is changed, theme upgrades will alter site cache/redirect strategies, causing M3-7's three-target matrix to conflict |
+| 3 | `src/content/pages/*` (3 legal pages) belongs to O | O（§4.1/§4.3） | If T is changed, §4.4's "theme default legal pages" will hold, but site-modified legal copy will be overwritten during upgrade |
+| 4 | Root `NOTICE` belongs to T (new judgment in M4-7) | T (theme legal materials, same scale as `LICENSE`; byte-for-byte identical to the three copies in the package) | Change to O then upgrade leaves root file static, pkg copies update with T → two legal texts diverge; also admits "site can edit theme's third-party attribution" |
+| 5 | Release chain (`.changeset/**`, `docs/release.md`, `release.yml`) goes to T (M4-7 new judgment) | T (three-pkg version mechanism and release criteria belong to theme engineering; contains no site identity) | Changing O means theme upgrades require a manual decision on "whether to follow the release chain"; `theme-sync` would also record `release.yml` changes as overlay violations, yet it differs from `deploy.yml` (true O) — one ships three packages, the other ships this site. |
 
-## 7. `theme-sync` 用法与语义
+## 7. `theme-sync` usage and semantics
 
 ```bash
-# 预览：区间内哪些文件会变，T/O 各多少（P3 可升级的判据命令）
+# Preview: which files change in the range, and how many per T/O (P3 is the command that judges upgradability)
 node scripts/theme-sync.mjs --from v2.0.0 --to HEAD --dry-run
-# 带示例站 overlay 目录：该目录整棵一律算 O（不看清单规则）
+# With demo site overlay directory: the entire tree counts as O (ignore manifest rules)
 node scripts/theme-sync.mjs --from v2.0.0 --to drill/v2.1.0 --dry-run --overlay apps/demo
-# 应用：只覆盖 T 路径；T 路径有未提交改动时拒绝
+# Apply: only cover T paths; reject if T paths have uncommitted changes
 node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --apply
-# 给 P10 用：列出某一类的全部路径
-git diff --name-only v2.1.0..HEAD -- $(node scripts/theme-sync.mjs --list theme)   # 期望 0 行
+# For P10: list all paths of a given kind
+git diff --name-only v2.1.0..HEAD -- $(node scripts/theme-sync.mjs --list theme)   # Expect 0 lines
 ```
 
-| 行为 | 判据 |
+| Behavior | Criterion |
 |---|---|
-| `overlay_changed>0` | 退出码 1。区间里出现了 O 侧变更 → 这不是纯主题升级 |
-| `unclassified_changed>0` | 退出码 1。清单漏规则（R-47），先补规则，没有绕过参数 |
-| `--apply` 写盘范围 | 只写 T；对每个待写路径先查 `git status --porcelain`，有未提交改动就整体拒绝 |
-| `--apply` 与清单 | 工具**不**改 `site.manifest.json`（它属 O）。`theme.ref` 的推进由人在复核 diff 后确认 |
-| `--from` 缺省 | 用 `site.manifest.json` 的 `theme.ref` |
-| git ref 不存在 | 退出码 2，并打印可用标签与打基线的命令 |
+| `overlay_changed>0` | Exit code 1. O-side changes appeared in the range → not a pure theme upgrade |
+| `unclassified_changed>0` | Exit code 1. Manifest missing rule (R-47); add rule first, no bypass flag |
+| `--apply` write scope | Write only T; for each target path first check `git status --porcelain`, and if there are uncommitted changes reject the whole operation. |
+| `--apply` and the manifest | The tool **does not** modify `site.manifest.json` (it belongs to O). Advancement of `theme.ref` is confirmed by a person after reviewing the diff. |
+| `--from` default | Use `site.manifest.json`'s `theme.ref` |
+| git ref does not exist | Exit with code 2 and print available tags and the baseline command |
 
-P3（跨 minor 升级 overlay 侧 0 文件变更）与 P10（主题文件与 tag 逐字节相同）都落在同一条路径上：`--list theme` 给路径，`git diff` 给结论，`overlay_changed` 给计数。
+P3 (cross‑minor upgrade overlay side with 0 file changes) and P10 (theme files and tag are byte‑for‑byte identical) both reside on the same path: `--list theme` provides the path, `git diff` provides the conclusion, `overlay_changed` provides the count.
 
-## 8. 回滚
+## 8. Rollback
 
 ```bash
 git reset --hard <M3-5 之前的 commit>
 git clean -fd site.manifest.json docs/overlay-contract.md scripts/theme-sync.mjs scripts/gates/verify-overlay.mjs
-git tag -d v2.0.0          # 只有在 M3-5 打过基线标签时才需要
+git tag -d v2.0.0          # Only needed when M3-5 has a baseline tag
 ```
 
-门禁与工具都是**只读**脚本（`--apply` 之外不写盘），回滚不涉及数据迁移。
+Gate and tool are **read‑only** scripts (no disk writes outside `--apply`), and rollback does not involve data migration.

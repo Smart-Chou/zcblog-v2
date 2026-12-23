@@ -20,7 +20,7 @@ Marx's Blog exists to share a developer's journey — tutorials, musings, tool d
 
 - **Warm:** The space feels lived-in, not sterile. Paper-like surfaces, vermillion accents, comfortable reading rhythms. Like a well-kept personal library.
 - **Editorial:** Typography leads. DM Serif headings, considered type scale, print-inspired layout. Content is treated with care — not dumped into a generic template.
-- **Playful:** Emojis in navigation, a grounded motto ("这里没有答案，但有同路人。"), anime tracking, and a willingness to be a "fellow traveler" rather than an expert. The personality is approachable, not performatively polished.
+- **Playful:** Emojis in navigation, a grounded motto ("There are no answers here, only fellow travelers."), anime tracking, and a willingness to be a "fellow traveler" rather than an expert. The personality is approachable, not performatively polished.
 
 ## Anti-references
 

@@ -1,46 +1,46 @@
-<!-- 提 PR 前请先读 CONTRIBUTING.md；一个 PR 只做一件事。 -->
+<!-- Read CONTRIBUTING.md before opening a PR. Keep one PR focused on one change. -->
 
-## 改动类型
+## Change type
 
-- [ ] Bug 修复（不破坏现有行为）
-- [ ] 新功能（不破坏现有行为）
-- [ ] 破坏性变更（改了组件 props / 内容契约 / token 名，需要同步改调用方）
-- [ ] 文档（`README.md` / `AGENTS.md` / `rules/` / `docs/`）
-- [ ] 其他（请说明）：
+- [] Bug fix (non-breaking change)
+- [] New feature (non-breaking change)
+- [] Breaking change (modifies component props / content contract / token names, requiring synchronous updates to callers)
+- [] Documentation (`README.md` / `AGENTS.md` / `rules/` / `docs/`)
+- [] Other (please specify):
 
-## 自查清单
+## Self-checklist
 
-- [ ] 我读过 `CONTRIBUTING.md`；新功能或设计改动已先开 issue 并得到维护者确认（错别字、文档修正不适用）。
-- [ ] `pnpm lint` 通过（输出已贴在下方「怎么验证的」）。
-- [ ] `pnpm type-check` 通过。
-- [ ] `pnpm test:unit` 通过，贴的是 `Tests N passed (N)` 那一行。
-- [ ] `pnpm gates:all` 通过；若有已知红项（如 `verify-overlay` 的 O1），已单独说明不是本次引入。
-- [ ] `git diff --stat` 里的文件全部与本次目的相关，没有混入格式化改写或无关文件。
-- [ ] 没有提交 `src/content/article/`、`dist/`、`packages/tokens/tokens.css`、`public/icons.svg` 等生成物。
-- [ ] 没有在文档、断言或门禁里手抄第二份计数（组件数、用例数、截图数一律引用命令输出）。
-- [ ] 改外观：附明/暗两主题截图，并说明是否重生基线、重出了哪几套。
-- [ ] 改 token：说明 `pnpm gates:surfaces` 的棘轮计数变化（新增用法为什么不能复用现有语义 token）。
-- [ ] 破坏性变更：在下方写了「迁移方法」。
+- [] I have read `CONTRIBUTING.md`; new features or design changes first opened an issue and received maintainer confirmation (typos and documentation fixes are exempt).
+- [] `pnpm lint` passed (output pasted below under "How to verify").
+- [] `pnpm type-check` passed.
+- [] `pnpm test:unit` passed; the line for `Tests N passed (N)` is pasted.
+- [] `pnpm gates:all` passed; if there are known red items (e.g., O1 in `verify-overlay`), they are explained separately as not introduced by this change.
+- [] All files in `git diff --stat` are relevant to this purpose, with no formatting rewrites or unrelated files mixed in.
+- [] No artifacts such as `src/content/article/`, `dist/`, `packages/tokens/tokens.css`, `public/icons.svg` were committed.
+- [] No second copy of counts (component count, test case count, screenshot count) was hand-copied into documentation, assertions, or gates. All counts reference command output.
+- [] UI changes: screenshots for both light and dark themes are attached, and it is stated whether the visual baseline was regenerated and which sets were re-rendered.
+- [] Token changes: explain the ratchet count change for `pnpm gates:surfaces` (why the new usage cannot reuse existing semantic tokens).
+- [] Breaking changes: a "Migration Method" is written below.
 
-## 关联 issue
+## Related issues
 
-<!-- 例：Closes #123。没有对应 issue 的 bug 修复可以写「无」。 -->
+<!-- Example: Closes #123. For a bug fix without an issue, write "None". -->
 
-## 改了什么
+## What changed
 
-<!-- 一句话说目的，再列关键改动。避免逐文件罗列 diff。 -->
+<!-- State the purpose in one sentence, then list the key changes. Do not enumerate the diff file by file. -->
 
-## 怎么验证的
+## How to verify
 
-<!-- 贴命令与末尾汇总行，不要只写「本地跑通了」。例：
+<!-- Paste commands and the final summary line; do not just write "ran locally". Example:
 pnpm test:unit  → Tests 163 passed (163)
 pnpm gates:all  → RESULT PASS
 -->
 
 ```text
-（粘贴命令与末尾几行输出）
+(Paste command and last few lines of output)
 ```
 
-## 截图（改外观时必填）
+## Screenshots (required for UI changes)
 
-<!-- 明/暗主题各一张，before / after 并列。纯逻辑改动可删掉本节。 -->
+<!-- Include one light-theme and one dark-theme screenshot, with before / after side by side. Remove this section for logic-only changes. -->

@@ -3,9 +3,9 @@ import { getAllTags, getAllArticles, normalizeTag } from "./article-stats";
 import { filterByLang, type ArticleLang } from "./article-url";
 
 /**
- * 生成按语言过滤的标签页 getStaticPaths：
- * - zh → /tags/<tag>/（仅中文文章）
- * - en → /en/tags/<tag>/（仅英文文章）
+ * Generate getStaticPaths for language-filtered tag pages:
+ * - zh → /tags/<tag>/ (Chinese articles only)
+ * - en → /en/tags/<tag>/ (English articles only)
  */
 export function makeTagPostsGetStaticPaths(lang: ArticleLang) {
     return async function tagPostsGetStaticPaths() {

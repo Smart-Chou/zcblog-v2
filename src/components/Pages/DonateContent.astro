@@ -1,23 +1,23 @@
 ---
 /**
- * P-07 · 赞赏页（M2-6b 初版；M8-6-4 视觉重做 = `donate_supporters_2` 桌面 / `donate_supporters_1` 移动）
+ * P-07 · donate page (M2-6b v1; M8-6-4 visual redesign = `donate_supporters_2` desktop / `donate_supporters_1` mobile)
  *
- * 结构（M8-6-4）：
- *   1. 页头     —— `PageHero`（kicker / h1 / lede / 统计行）；h1 保留语义类 `.donations-title`
- *   2. 收款方式 —— `SectionHead` + 3 列支付卡（wechat / alipay / paypal）；未开放 / 无收款方式走 Alert
- *   3. 年度账本 —— `SectionHead` + `<table>`（caption + `th[scope]`）；375 下改卡片列表
- *   4. 芳名录   —— `SectionHead` + `DonatorsList`（ok）/ `DataState`（empty / error）
- *   5. 赞助答疑 —— `SectionHead` + 3 条问答（文案取自 `donate_supporters_2/code.html` L521+）
- *   6. 致谢     —— 收尾块（任何一态都渲染）
+ * Structure (M8-6-4):
+ *  1. Page header — `PageHero` (kicker / h1 / lede / stat row); h1 retains semantic class `.donations-title`
+ *  2. Payment methods — `SectionHead` + 3-column payment cards (wechat / alipay / paypal); unavailable / no payment method falls back to Alert
+ *  3. Annual ledger — `SectionHead` + `<table>` (caption + `th[scope]`); card list at 375
+ *  4. Name roll — `SectionHead` + `DonatorsList` (ok) / `DataState` (empty / error)
+ *  5. Sponsor FAQ — `SectionHead` + 3 Q&A (copy from `donate_supporters_2/code.html` L521+)
+ *  6. Acknowledgements — closing block (renders in any state)
  *
- * 约束：
- * - 数据只来自 props.feed（donate adapter）+ props.qr（页面解析好的二维码资源）；
- *   本组件 0 数据读取、0 站点私有取数逻辑。
- * - 样式在 src/styles/pages/donate.css（0 颜色字面量、尺寸全部 token）。
- * - 标题层级 h1 → h2 → h3，任何一态都不跳级（e2e 覆盖）。
- * - **账本零金额**：金额列与「年度覆盖进度」只在 PO 提供真实数值时渲染。当前无数据源
- *   → 只公示开支项（名称 + 用途），不写 0、不复制设计稿样稿数字（¥1,420 / 68%）。
- * - 零客户端 JS：本组件没有 `<script>`，答疑/账本都不需要交互。
+ * Constraints:
+ * - Data comes exclusively from props.feed (donate adapter) + props.qr (page-parsed QR resource);
+ *  This component has 0 data fetching and 0 site-private data logic.
+ * - Styles are in src/styles/pages/donate.css (0 color literals, all dimensions use tokens).
+ * - Heading hierarchy h1 → h2 → h3; no skipping levels in any state (e2e covered).
+ * - **Zero-amount ledger**: Amount columns and "Annual Coverage Progress" only render when PO provides real values. Currently no data source.
+ *  → Only display expense items (name + purpose); do not write 0 or copy mockup numbers (¥1,420 / 68%).
+ * - Zero client-side JS: This component has `<script>`; neither FAQ nor ledger requires interaction.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PageHero from "~/components/UI/molecule/PageHero.astro";
@@ -35,9 +35,9 @@ import type { ImageMetadata } from "astro";
 
 interface Props {
     locale?: string;
-    /** donate adapter 的产物；缺省为空态（组件被单独渲染时也不炸）。 */
+    /** Artifact of donate adapter; defaults to empty state (does not crash when component is rendered alone). */
     feed?: DonateFeed;
-    /** 二维码文件名 → 资源（页面用 astro:assets 解析）；拿不到就不渲染 <img>。 */
+    /** QR filename → resource (parsed by astro:assets on page); if unavailable, <img> will not render. */
     qr?: Record<string, ImageMetadata>;
 }
 
@@ -56,7 +56,7 @@ const resolved: DonateFeed = feed ?? {
     issue: { code: "source-missing" },
 };
 
-/** 展示名：注入的 label 优先，其次按 id 查 i18n，最后退回 id。 */
+/** Display name: Injected label takes priority, followed by i18n lookup by id, falling back to id. */
 const accountLabel = (id: string, label?: string) => {
     if (label) return label;
     const known: Record<string, string> = {
@@ -75,8 +75,8 @@ const methodLabel = isEn
     : `${resolved.accounts.length} 种方式`;
 
 /**
- * 页头统计行：只渲染「有线报的值」。
- * 账本清零后支持者数是 0 → 整枚 chip 不渲染（不留「0 位支持者」这种空账房）。
+ * Header stats row: Only renders "values with reported data."
+ * If supporters count is 0 after ledger reset → the entire chip does not render (no "0 supporters" empty state).
  */
 const heroMeta: Array<{ icon?: string; label: string; quiet?: boolean }> = [];
 if (resolved.total > 0) {
@@ -93,9 +93,9 @@ if (resolved.accounts.length > 0) {
 }
 
 /**
- * 年度账本（结构块）：开支项 + 用途，**不含金额**。
- * `amount` 只在 PO 给出真实结算数据时才渲染 —— 现在没有数据源，所以这里连字段都没有，
- * 也就不存在「写 0」或抄样稿数字的路径（见 docs/27 §5.6）。
+ * Annual Ledger (structural block): Expense items + purpose, **excluding amounts**.
+ * `amount` only renders when PO provides real settlement data — currently no data source, so no fields exist here,
+ * eliminating any path to "writing 0" or copying mockup numbers (see docs/27 §5.6).
  */
 const ledger = isEn
     ? {
@@ -152,7 +152,7 @@ const ledger = isEn
           ],
       };
 
-/** 赞助答疑：文案取自设计稿 L521+（用途 / 如何上榜 / 匿名），逐条落地，不留空。 */
+/** Sponsorship FAQ: Copy from design mockup L521+ (Purpose / How to get listed / Anonymity), implemented item by item with no empty entries. */
 const faq = isEn
     ? {
           title: "Sponsorship FAQ & principles",

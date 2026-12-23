@@ -1,12 +1,12 @@
 ---
 /**
- * P-01 首页（[locale] 模板路由，M2-11a）
+ * P-01 home ([locale] template route, M2-11a)
  *
- * 唯一实现在 src/pages/index.astro；本文件只负责模板语言路由与 getStaticPaths。
+ * Single implementation in src/pages/index.astro; this file only handles template language routing and getStaticPaths.
  *
- * 两条边界：
- * 1. 只接管**没有手写路由**的语言：zh 无前缀、en 有 src/pages/en/**，都不在这里生成。
- * 2. 只有 5 个模板路由存在；正文回退与 noindex 由根首页按 locale 统一处理。
+ * Two boundaries:
+ * 1. Only take over languages **without hand-written routes**: zh has no prefix, en has src/pages/en/**, neither is generated here.
+ * 2. Only 5 template routes exist; article fallback and noindex handled uniformly by root home per locale.
  */
 import HomePage from "~/pages/index.astro";
 import { templateLocales } from "~/utils/i18n";

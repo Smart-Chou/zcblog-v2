@@ -1,31 +1,31 @@
 ---
 /**
- * 文章分享（构建期静态化 + 少量客户端增强）
- * - 站外分享链接在构建期拼接渲染为 <a>，无 JS 也可用
- * - 微信二维码在点击后才本地生成（share.ts 按需 import("uqr")，关闭态 0 字节 / 0 请求）
- * - 交互增强见 ~/scripts/share.ts（弹层 / 复制 / 系统分享 / 微信内提示 / Umami）
+ * Article sharing (build-time static + minimal client enhancement).
+ * - External share links assembled at build time into <a>, work without JS.
+ * - WeChat QR generated on click only (share.ts dynamic import("uqr"), closed state 0 bytes / 0 requests).
+ * - Interaction enhancements in ~/scripts/share.ts (modal / copy / system share / WeChat hint / Umami).
  *
- * M7-3a：分享入口条 + 微信二维码弹层的视觉换壳（selection §4.17 的壳子，不做海报生成）。
- * 结构与 class 钩子由 share.ts / overlay.ts 固定在契约里（D-0xxx）：
+ * M7-3a: share bar + WeChat QR modal visual reskin (selection §4.17 shell, no poster generation).
+ * Structure and class hooks fixed in contract by share.ts / overlay.ts (D-0xxx):
  *   [data-post-share] · .share-label · .share-icons · .share-icon[--native|--copy]
  *   .share-wechat-wrap[.open|.share-hidden|data-in-wechat] · .share-pop · .share-card
  *   .share-close[data-share-close] · .share-qr / .share-qr-img[data-share-qr]
  *   .share-qr-title · .share-qr-help · .share-in-wechat · .share-copied-chip
  *
- * M7-3c：弹层接 M7-3b-2 的构建期海报 `/poster/<slug>.png`（3:4 / 1200×1600）。
- *   · 桌面两栏（左海报预览 + 右 QR/平台/操作），移动单列 sheet；
- *   · 预览图**不带 src**，`data-share-poster="<slug>"` 由 share.ts 在打开弹层时才写
- *     src —— 关闭态 0 请求（e2e/share-poster.spec.ts 断言）；
- *   · 下载链接是静态 href + download（属性不触发请求）；
- *   · 「复制短链」没有短链后端：复制 canonical URL 并在 [data-share-note] 里
- *     明说降级（文案走 data-* 传给 share.ts，不动 i18n 词典）。
+ * M7-3c: modal receives M7-3b-2 build-time poster `/poster/<slug>.png` (3:4 / 1200×1600).
+ *  · Desktop two-column (left poster preview + right QR/platform/actions), mobile single-column sheet.
+ *  · Preview image has **no src**; `data-share-poster="<slug>"` written by share.ts when modal opens.
+ *  src — closed state 0 requests (e2e/share-poster.spec.ts assertion).
+ *  · Download link is static href + download (attribute triggers no request).
+ *  · "Copy short link" has no short-link backend: copies canonical URL and states fallback in [data-share-note].
+ *  Copy passed via data-* to share.ts, no i18n dictionary changes.
  */
 import { share } from "~/config";
 import { iconMarkup } from "~/components/Icons/icon-markup";
 import { t, getLocale, contentLocaleOf } from "~/utils/i18n";
-// M2-5：分享 sheet 的表皮（[data-overlay="share"] 规则在 overlays.css）
+// M2-5: share sheet skin ([data-overlay="share"] rules in overlays.css).
 import "~/styles/pages/overlays.css";
-// M7-3a：入口条 + 二维码弹层的换壳样式（只增不改 overlays.css / article.css）
+// M7-3a: bar + QR modal reskin styles (additive only, no changes to overlays.css / article.css).
 import "~/styles/pages/share.css";
 
 interface Props {
@@ -50,7 +50,7 @@ interface Platform {
 const enc = encodeURIComponent;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
 const canonical = new URL(canonicalUrl);
-/** 脚注用的站内路径（长路径在 CSS 里截断，不撑破卡片） */
+/** Footnotes use internal paths (long paths truncated in CSS, won't break card). */
 const sharePath = `${canonical.host}${canonical.pathname}`;
 
 const PLATFORMS: Record<string, Platform> = {
@@ -109,12 +109,12 @@ const items = (share.enable ? share.sites : []).flatMap((id) => {
 const shareToLabel = t(locale, "article.shareTo");
 const qrTitle = t(locale, "article.qrcode");
 const closeLabel = locale === "en" ? "Close" : "关闭";
-/** 平台计数：纯装饰的等宽小字（"10" 紧贴赤陶圆点），语言无关 */
+/** Platform counts: purely decorative monospace small text ("10" flush against terracotta dot), language-agnostic. */
 const channelCount = String(items.length).padStart(2, "0");
 
-/* ── M7-3c：海报预览 / 下载 / 短链降级（文案在组件内，不扩 i18n 词典） ── */
+/* ── M7-3c: poster preview / download / short-link fallback (copy in component, no i18n dict expansion) ── */
 const isEn = locale === "en";
-/** 构建期静态资产（M7-3b-2）；`<img>` 不带 src，打开弹层时由 share.ts 写入 */
+/** Build-time static assets (M7-3b-2); `<img>` has no src, share.ts writes it on modal open. */
 const posterPath = slug ? `/poster/${slug}.png` : "";
 const posterAlt = isEn ? `${title} — share poster` : `${title} 分享海报`;
 const downloadLabel = isEn ? "Download poster" : "下载海报";
@@ -125,9 +125,9 @@ const shortlinkDegraded = isEn
 const shortlinkError = isEn
     ? "Copy blocked by the browser — select the link at the foot of this card."
     : "浏览器拒绝了复制，请手动选取卡片底部的链接。";
-/** 移动端把同一个入口改叫「分享海报」（弹层里已是海报单，不再是纯二维码） */
+/** Mobile renames same entry to "Share Poster" (modal already shows poster sheet, not just QR). */
 const posterEntryLabel = isEn ? "Share card" : "分享海报";
-/** 弹层右栏的平台直链（与入口条同一批 href，构建期写好，无 JS 也能转发） */
+/** Right-column platform direct links in modal (same href batch as bar, build-time, work without JS). */
 const platformLinks = items.filter((item) => Boolean(item.href));
 ---
 
@@ -324,7 +324,7 @@ const platformLinks = items.filter((item) => Boolean(item.href));
     )
 }
 
-<!-- 样式链：article.css（存量骨架）→ overlays.css（弹层基座）→ share.css（M7-3a 换壳） -->
+<!-- Style chain: article.css (legacy skeleton) → overlays.css (modal base) → share.css (M7-3a reskin). -->
 
 <script>
     import "~/scripts/share";

@@ -1,21 +1,21 @@
 ---
 /**
- * P-04 · 404（M6-5a · Stitch v2）
+ * P-04 · 404 (M6-5a · Stitch v2)
  *
- * 选型（selection.md §4.16）：**不二选一**。404_2 与 404_1 是同一叙事（信标失联 +
- * 仿真终端 + 航线推荐）的两个断点，不是两套叙事 —— 所以落一套实现、按断点分形态：
- *   · ≥1025：404_2 —— 大 404 编号 + 坐标条 + 终端诊断卡 + 3 列航标卡 + 断链上报
- *   · ≤640 ：404_1 —— 404 化作标题背后的半透明水印，终端卡收窄，航标卡单列
- * 两套都不做「可注入指令」：终端里的命令行只是视觉示意，静态站不为此加载 JS。
+ * Selection (selection.md §4.16): **Not either/or**. 404_2 and 404_1 share same narrative (beacon lost +
+ * Two breakpoints for the same narrative (simulated terminal + route recommendation), not two narratives — so one implementation, forms split by breakpoint:
+ *  · ≥1025: 404_2 — large 404 number + coordinate bar + terminal diagnostic card + 3-column beacon cards + broken-link report
+ *  · ≤640: 404_1 — 404 becomes semi-transparent watermark behind title, terminal card narrows, beacon cards single-column
+ * Neither variant does "injectable commands": the command line in the terminal is only a visual hint; the static site loads no JS for it.
  *
- * 保留的三条恢复路径（卡面硬要求）：返回首页 / 检索入口 / 最近 3 篇航标。
- * 检索入口复用外壳 header 的 `<pagefind-modal-trigger>`（全站单实例，二次实例化会
- * 破坏 swup 重挂逻辑），页内以「⌘K / Ctrl K」提示指向它，不重复挂组件。
+ * Three mandatory recovery paths (card requirement): Home / Search entry / Latest 3 beacons.
+ * Search entry reuses the shell header's `<pagefind-modal-trigger>` (site-wide singleton; a second instance would
+ * break swup re-mount logic). In-page hint "⌘K / Ctrl K" points to it; no duplicate component mount.
  *
- * locale：Astro 静态站只产出一个 dist/404.html（走 noEnAlternate），没有
- * /en/404.html 或 /[locale]/404；这里按 currentLocale 取词，构建期实际回退 zh。
+ * locale: Astro static site emits only one dist/404.html (via noEnAlternate), no
+ * /en/404.html or /[locale]/404; here we pick copy by currentLocale, build-time fallback is zh.
  *
- * 数据：只用 getAllArticles + articleUrl 读取「最近 3 篇」做恢复信标，不新增数据源。
+ * Data: only getAllArticles + articleUrl to read "latest 3" as recovery beacons; no new data source.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import "~/styles/tokens/tokens.css";
@@ -52,8 +52,8 @@ const popularRaw: PopularEntry[] = Array.isArray((popularData as { items?: Popul
     : [];
 const articleById = new Map(allArticles.map((post) => [post.id, post]));
 
-// 「近期热门电波」：复用 popular.json（首页同名数据源），仅渲染仍在库中的文章。
-// 已删除/草稿的条目会被跳过；与首页 Popular 保持同一口径（按 lang 归类、取前 3）。
+// "Recent Hot Waves": reuses popular.json (same data source as home), renders only articles still in the library.
+// Deleted/draft entries are skipped; same scope as home Popular (group by lang, take top 3).
 const popularPosts =
     popularConfig.enable && popularRaw.length > 0
         ? popularRaw

@@ -1,35 +1,35 @@
 ---
 /**
- * CultureItemCard — 展示层（M8-6-2）文化生活轨上的一张条目卡
+ * CultureItemCard — presentation layer (M8-6-2) a single entry card on the cultural life track
  *
- * 契约：只吃 `CultureMedia`（本文件导出）。0 数据读取、0 站点私有文案 ——
- * 标题 / 元信息 / 评分 / 标签全由页面从真实 JSON 里算好传进来。
- * 数据诚实性：bangumi 的 `ep_status` 全库为 0（没有观看进度），所以这里**没有**
- * 进度条；设计稿上的「Ep 09 / 12」「75%」在真实数据里不存在，不画。
+ * Contract: consumes only `CultureMedia` (exported here). Zero data fetching, zero site-private copy —
+ * Title / meta / rating / tags all computed from real JSON by the page and passed in.
+ * Data honesty: bangumi's `ep_status` full library is 0 (no watch progress), so **no**
+ * progress bar; design's "Ep 09 / 12" "75%" does not exist in real data, not rendered.
  *
- * 结构：封面（海报 / 缩略图，缺失或加载失败时只剩占位层）/ 来源 kicker /
- * 标题 + 箭头（外链）/ 元信息 / 我的评分。
- * 一张卡只有一个链接，`::after` 铺满整卡做热区（与 CultureCard 同一判据）。
+ * Structure: cover (poster / thumbnail, missing or load failure leaves only placeholder layer) / source kicker /
+ * Title + arrow (external link) / meta / my rating.
+ * One link per card, `::after` covers entire card as hit area (same criterion as CultureCard).
  *
- * 样式在 `src/styles/pages/culture.css`（`.culture-media*`），本组件不带 <style>。
+ * Styles in `src/styles/pages/culture.css` (`.culture-media*`); this component carries no <style>.
  */
 export interface CultureMedia {
-    /** 稳定键（`bgm-1773` / `douban-35517044` / `music-3711014`）。 */
+    /** Stable keys (`bgm-1773` / `douban-35517044` / `music-3711014`). */
     id: string;
     title: string;
-    /** 一行元信息（「2006 · 37 话」/「豆瓣 · 2026 · 在看」）。 */
+    /** Single meta line ("2006 · 37 eps" / "Douban · 2026 · Watching"). */
     meta: string;
-    /** 我的评分（已带口径前缀）；没评分就不传，不填 0 冒充。 */
+    /** My rating (with scope prefix); omitted if absent, never faked as 0. */
     rating?: string;
-    /** 分类/来源小标签（「推理」/「单曲」/「想读」）；空则不渲染。 */
+    /** Category/source tag ("Mystery" / "Single" / "Want to Read"); omitted if empty. */
     tag?: string;
-    /** 外链（bgm.tv / douban.com），构建期已验证 http(s)。 */
+    /** External link (bgm.tv / douban.com), verified http(s) at build time. */
     href: string;
-    /** 来源名（Bangumi / 豆瓣 / 歌单），kicker 用。 */
+    /** Source name (Bangumi / Douban / Playlist), used for kicker. */
     source: string;
     /**
-     * 封面：豆瓣 / 歌单用站内 `/images/douban/...`，Bangumi 用官方图床直链。
-     * 空值 = 只有占位层。图片加载失败时，占位层留在图片下方继续兜底（0 JS）。
+     * Cover: Douban / Playlist use internal `/images/douban/...`, Bangumi uses official image host direct link.
+     * Empty value = only placeholder layer. On image load failure, placeholder stays under image as fallback (0 JS).
      */
     cover?: string;
 }

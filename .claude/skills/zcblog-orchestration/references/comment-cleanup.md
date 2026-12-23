@@ -1,93 +1,93 @@
-# 注释与说明清理口径
+# Comment and explanation cleanup guidelines
 
-> 适用于 `注释清理` bot、Planner 拆卡、Builder 执行与 Reviewer 评审。巡检只读；实际修改走 Builder 卡。
+> Applies to the `注释清理` bot (runtime identifier), Planner card splits, Builder execution, and Reviewer review. Patrol is read-only; actual modifications go through the Builder card.
 
-## 扫描范围
+## Scan scope
 
-### 纳入
+### Included
 
-- 源码注释：`src/**`、`scripts/**`、`e2e/**`、`packages/**`、`theme-template/**`、`apps/**` 下的 `.ts`、`.js`、`.mjs`、`.cjs`、`.astro`、`.css` 文件。
-- 内部说明：`README.md`、`CONTRIBUTING.md`、`apps/demo/README.md`、`packages/*/README.md`、`theme-template/README.md`、`theme-template/docs/design-guide.md`、`docs/release.md`、`docs/upgrade.md`、`docs/npm-consumer.md`。
+- Source comments: files under `src/**`, `scripts/**`, `e2e/**`, `packages/**`, `theme-template/**`, `apps/**` containing `.ts`, `.js`, `.mjs`, `.cjs`, `.astro`, `.css`.
+- Internal docs: `README.md`, `CONTRIBUTING.md`, `apps/demo/README.md`, `packages/*/README.md`, `theme-template/README.md`, `theme-template/docs/design-guide.md`, `docs/release.md`, `docs/upgrade.md`, `docs/npm-consumer.md`.
 
-### 排除
+### Excluded
 
-- 治理契约：`AGENTS.md`、`rules/**`、`docs/DESIGN.md`、`docs/governance/**`、`docs/component-inventory.json`、`docs/surface-token-baseline.json`、`docs/overlay-contract.md`、`docs/package-boundary.md`、`docs/06-performance-budget.md`、`docs/deploy-matrix.md`、`site.manifest.json`、`.github/**`。
-- 用户内容：`src/content/**`、`src/data/**`、`src/pages/design/**`、`public/**`、`src/assets/**`。
-- 生成物与依赖产物：`dist/**`、`node_modules/**`、`public/pagefind/**`、`src/styles/tokens.css`、`src/components/Icons/{index,sprite,icon-markup}.ts`、锁文件与 vendored 文件；带头部生成标记的文件一律跳过。
-- 其它：`.claude/**`、`.agents/**`、`docs/_reviews/**`、`docs/licenses/**`、`CHANGELOG.md`、各类 fixture 中的文章正文。
+- Governance contracts: `AGENTS.md`, `rules/**`, `docs/DESIGN.md`, `docs/governance/**`, `docs/component-inventory.json`, `docs/surface-token-baseline.json`, `docs/overlay-contract.md`, `docs/package-boundary.md`, `docs/06-performance-budget.md`, `docs/deploy-matrix.md`, `site.manifest.json`, `.github/**`.
+- User content: `src/content/**`, `src/data/**`, `src/pages/design/**`, `public/**`, `src/assets/**`.
+- Generated artifacts and dependency artifacts: `dist/**`, `node_modules/**`, `public/pagefind/**`, `src/styles/tokens.css`, `src/components/Icons/{index,sprite,icon-markup}.ts`, lock files, and vendored files; files with generation headers are skipped entirely.
+- Others: `.claude/**`, `.agents/**`, `docs/_reviews/**`, `docs/licenses/**`, `CHANGELOG.md`, and article bodies in various fixtures.
 
-## 分级与动作
+## Tiers and Actions
 
-### P1 删除
+### P1 Delete
 
-- 复述紧随其后的代码、标识符、类型签名或控制流，例如「设置 x 为 y」「遍历 items」「返回结果」。
-- 调试遗留：临时日志说明、调试开关、临时定位注释。
-- 已失效的 `TODO` / `FIXME`：没有关联 issue、决策号或仍有效的负责人，或引用的任务已完成。
-- 注释掉的死代码：没有决策号、没有紧邻的临时开关说明，且当前调用链不需要。
-- 无信息量的分隔标题、重复文件说明。
+- Restate code, identifiers, type signatures, or control flow immediately following, e.g., "set x to y", "iterate items", "return result".
+- Debug leftovers: temporary log statements, debug flags, temporary location comments.
+- Expired `TODO` / `FIXME`: no associated issue, decision number, or valid owner, or referenced tasks are completed.
+- Commented-out dead code: no decision number, no adjacent temporary flag explanation, and not required by the current call chain.
+- Informationless separator headings, duplicate file descriptions.
 
-### P2 压缩
+### P2 Compress
 
-- 冗长 JSDoc 只重复 prop 名、类型或参数说明，未补充行为约束；保留一句不变量或 Why，其余删除。
-- README / 内部说明重复代码、类型或另一份权威文档已写明的事实；只保留一处，其余改为指向权威来源。
-- 同一文件内多次重复同一条约束；保留最靠近实现且最完整的一处。
+- Verbose JSDoc that only repeats prop names, types, or parameter descriptions without adding behavioral constraints; keep one invariant or Why statement, delete the rest.
+- README / internal docs repeating code, types, or facts already stated in another authoritative document; keep only one instance, change others to point to the authoritative source.
+- Multiple repetitions of the same constraint within a single file; keep the one closest to the implementation and most complete.
 
-### P3 待确认
+### P3 To Confirm
 
-- 与当前代码、文件名、调用链或计数矛盾的过期说明；先给出当前事实，再建议更新或删除。
-- 目的不明的注释、看似废弃但可能承载历史约束的段落。
-- 涉及行为边界、兼容性、安全或用户可见文案的说明。
+- Outdated descriptions contradicting current code, filenames, call chains, or counts; state current facts first, then suggest updates or deletion.
+- Comments with unclear purpose, paragraphs that appear deprecated but may carry historical constraints.
+- Descriptions involving behavioral boundaries, compatibility, security, or user-visible copy.
 
-## 必须保留
+## Must Retain
 
-- 解释设计动因、取舍、不变量、已知坑或历史决策（如 `D-xxxx`）的注释。
-- 第三方库覆盖、浏览器差异、内联样式、CSS `!important` 依据、CSP/安全边界。
-- a11y、键盘顺序、焦点环、对比度相关说明。
-- 工具指令与机器标记：`@ts-expect-error`、`@ts-check`、`eslint-disable`、`prettier-ignore`、coverage/istanbul ignore、`@vitest-environment`、source map / pure 标记、生成文件头、shebang、许可证头。
-- 被测试或门禁按原文匹配的注释；先用 `rg` 在 `e2e/`、`scripts/gates/` 查原文，命中则保留。
-- 仍有效的 `TODO` / `FIXME`（带 issue、决策号或明确负责人）。
-- 用户可见说明、i18n 文案与文章正文。
+- Comments explaining design rationale, trade-offs, invariants, known pitfalls, or historical decisions (e.g., `D-xxxx`).
+- Third-party library overrides, browser differences, inline styles, CSS `!important` basis, CSP/security boundaries.
+- a11y, keyboard order, focus ring, contrast-related descriptions.
+- Tool directives and machine markers: `@ts-expect-error`, `@ts-check`, `eslint-disable`, `prettier-ignore`, coverage/istanbul ignore, `@vitest-environment`, source map / pure markers, generated file headers, shebangs, license headers.
+- Comments matched verbatim by tests or gates; first use `rg` to check original text in `e2e/`, `scripts/gates/`; if matched, retain.
+- Still-valid `TODO` / `FIXME` (with issues, decision numbers, or clear owners).
+- User-visible descriptions, i18n copy, and article bodies.
 
-## 判定要求
+## Judgment Requirements
 
-- 只处理真实注释，不把字符串、模板文本、JSON 字段或 Markdown 示例代码当注释。
-- 先读注释上下文的实现与调用关系；删掉后若读者无法安全修改代码，改为保留或 P2 压缩。
-- 源码注释与 `rules/`、`docs/DESIGN.md` 等契约重复时，源码侧保留最短指针，不改契约文档。
-- 过期说明不凭印象删除；在发现项里写明当前代码事实与证据位置。
-- 只删除或压缩，不重写技术术语，不调整无关文案风格。
+- Process only real comments; do not treat strings, template literals, JSON fields, or Markdown example code as comments.
+- Read the implementation and call relationships surrounding the comment context; if deleting it prevents readers from safely modifying the code, retain or P2 compress instead.
+- When source comments duplicate `rules/`, `docs/DESIGN.md`, etc., contracts, keep the shortest pointer on the source side and do not modify contract documents.
+- Do not delete outdated descriptions based on memory; write current code facts and evidence locations in the findings.
+- Only delete or compress; do not rewrite technical terms or adjust unrelated copy style.
 
-## 输出格式
+## Output Format
 
-每轮最多 30 条（每周巡检最多 20 条），按子系统分组：
+Maximum 30 items per round (max 20 per weekly patrol), grouped by subsystem:
 
 ```markdown
-## 扫描范围
+## Scan scope
 - commit:
-- 路径:
-- 排除:
+- Path:
+- Exclude:
 
-## 汇总
+## Summary
 - P1: N / P2: N / P3: N
 
-## 发现
-| file:line | 分级 | 动作 | 注释摘要 | 理由 | 风险 |
+## Findings
+| file:line | Classification | Action | Comment Summary | Reason | Risks |
 ```
 
-没有发现时写明扫描的 commit、路径与 `0 findings`。不输出补丁、不改文件、不提交、不推送、不改 automation。
+If nothing is found, state the scanned commit, path, and `0 findings`. Do not output patches, modify files, commit, push, or change automation.
 
-## 转成清理卡
+## Convert to Cleanup Cards
 
-- Planner 只把已批准的 P1 / P2 条目按子系统拆卡，每卡不超过 D-0149 的 4 个源文件、净新增 300 行，且只碰一个子系统。
-- Builder 只处理卡内列出的条目，不顺手扩大范围；P3 单独交主管 Manager 决定是否发 owner needs-you。
-- Reviewer 核对 diff 只涉及注释或内部说明，行为未变，Why、决策号、工具指令、契约引用与测试锚点都还在。
-- Gate-runner 至少复跑 `pnpm lint`、`pnpm type-check`、`pnpm gates:all`；涉及构建或运行时代码时补对应 `pnpm build:ci` 或定向单测 / e2e。
-- 删除 CSS 注释若改变 `verify-surface-tokens` 等冻结计数，停止并报告，不在同一张卡里改基线。
+- Planner splits approved P1 / P2 entries into cards by subsystem; each card covers no more than D-0149's 4 source files, adds net 300 lines, and touches only one subsystem.
+- Builder processes only listed items in the card, does not expand scope casually; hand off P3 separately to Manager for deciding whether to send owner needs-you.
+- Reviewer verifies diff involves only comments or internal docs, behavior unchanged, and Why, decision numbers, tool directives, contract references, and test anchors remain intact.
+- Gate-runner re-runs at least `pnpm lint`, `pnpm type-check`, `pnpm gates:all`; when build or runtime code is involved, add corresponding `pnpm build:ci` or targeted unit tests / e2e.
+- If deleting CSS comments changes frozen counts like `verify-surface-tokens`, stop and report; do not change baselines in the same card.
 
-## 运行节奏
+## Execution Rhythm
 
-- 首轮全仓基线由手动任务执行，按五个切片分开：脚本与配置、组件与样式、`src` 逻辑、`e2e`/`packages`/`theme-template`/`apps`、内部说明文档。
-- 每周自动化只扫最近 7 天内有提交的合格文件；无改动时报告当前 commit 与 `0 findings`。
+- The initial full-repo baseline is executed by manual tasks, split into five slices: scripts and configs, components and styles, `src` logic, `e2e`/`packages`/`theme-template`/`apps`, and internal documentation.
+- Weekly automation scans only qualified files committed within the last 7 days; if no changes, report current commit and `0 findings`.
 
-## 提交前
+## Before commit
 
-- 每次 commit 前对本次改动文件按本口径清理一遍：删掉复述代码、调试遗留与注释掉的死代码，保留 Why、契约引用、工具指令、测试锚点与用户可见说明。
+- Before each commit, clean up modified files according to this standard: delete code restatements, debug leftovers, and commented-out dead code; retain Why, contract references, tool directives, test anchors, and user-visible descriptions.

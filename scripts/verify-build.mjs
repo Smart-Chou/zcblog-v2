@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * S4 构建断言（CI 门禁）：A1 / A11 / A13 + pagefind 产物完整性
+ * S4 build assertions (CI gate): A1 / A11 / A13 + pagefind artifact integrity
  *
- * 为什么单独一个脚本：`astro build` 成功 ≠ 产物对。曾经出现过「构建成功但
- * 文章数少 4 篇」「features 消费方缺失导致 mermaid 静默消失」两类问题，
- * 都只有扫产物才能发现。
+ * Why a separate script: `astro build` success!= artifact correctness. Past issues: "build succeeded but
+ * 4 fewer posts" and "features consumer missing caused mermaid to silently disappear",
+ * both only detectable by scanning artifacts.
  *
- * 用法: node scripts/verify-build.mjs [dist] [contentDir]
- * 退出码: 0 = 全过；1 = 有失败项
+ * Usage: node scripts/verify-build.mjs [dist] [contentDir]
+ * Exit codes: 0 = all pass; 1 = failures present
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,7 @@ const draftFiles = contentFiles.filter((file) =>
     isDraftMarkdown(readFileSync(join(CONTENT, file), "utf8")),
 );
 
-// 未显式提供环境变量时按内容目录实际篇数计算；CI 可传入固定期望值。
+// When env vars not explicitly provided, calculate from actual post count in content dir; CI can pass fixed expected value.
 const EXPECT_CONTENT = Number(process.env.EXPECT_CONTENT ?? contentFiles.length);
 const EXPECT_ARTICLES = Number(
     process.env.EXPECT_ARTICLES ?? contentFiles.length - draftFiles.length,
@@ -37,15 +37,15 @@ const fail = (msg) => {
 };
 
 /**
- * A13 抽样。两类判据必须分开，不能混成「子串出现次数」：
- *   render — 产物里真实的渲染容器（class 由 collapse 脚本保留引号）
- *   asset  — 该页声明的特性对应的脚本/样式资源（证明消费方存在，不证明渲染）
- * 用 render 的地方不要退回成特性名子串：正文、标题、TOC 锚点、chunk 文件名都会命中。
+ * A13 sampling. The two types of criteria must be kept separate; do not conflate them into 'substring occurrence count':
+ *  render — actual rendering container in the artifact (class quotes preserved by the collapse script)
+ *  asset — script/style assets for features declared on the page (proves consumers exist, not rendering)
+ * Where render is used, don't fall back to feature-name substring matching: body text, headings, TOC anchors, and chunk filenames will all match.
  */
 const FEATURE_SAMPLES = [
     { slug: "beszel-server-monitoring-guide", render: { 'class="mermaid"': 1 } },
-    // expressive-code 声明了 [mermaid, mathjax]，但正文无图无公式，render 判据不成立；
-    // asset 只证明脚本标签在，不证明 MathJax 已挂载（渲染正确性由 e2e 覆盖）。
+    // expressive-code declares [mermaid, mathjax], but the body text has no diagrams or formulas, so the render criterion is not met;
+    // asset only proves script tag present, not that MathJax mounted (render correctness covered by e2e).
     { slug: "expressive-code", asset: { "tex-chtml.min.js": 1 } },
     {
         slug: "blog-feature-demo",
@@ -70,7 +70,7 @@ function count(haystack, needle) {
 }
 
 // ---------------------------------------------------------------- A1
-console.log("A1 文章全量产出");
+console.log("A1 Full article output");
 const articleRoot = join(DIST, "article");
 const articleDirs = existsSync(articleRoot)
     ? readdirSync(articleRoot).filter((d) => {
@@ -79,41 +79,41 @@ const articleDirs = existsSync(articleRoot)
       })
     : [];
 if (articleDirs.length === EXPECT_ARTICLES) {
-    pass(`dist/article 产出 ${articleDirs.length} 篇（期望 ${EXPECT_ARTICLES}）`);
+    pass(`dist/article produced ${articleDirs.length} posts (expected ${EXPECT_ARTICLES})`);
 } else {
-    fail(`dist/article 产出 ${articleDirs.length} 篇，期望 ${EXPECT_ARTICLES}`);
+    fail(`dist/article produced ${articleDirs.length} posts, expected ${EXPECT_ARTICLES}`);
 }
 if (articleDirs.includes("paid-demo-local")) {
-    fail("产物里出现 paid-demo-local（付费 demo 泄漏）");
+    fail("paid-demo-local found in artifacts (paid demo leak)");
 } else {
-    pass("无 paid-demo-local");
+    pass("No paid-demo-local");
 }
 
 // --------------------------------------------------------------- A11
-console.log("A11 schema 全量兼容（内容篇数）");
+console.log("A11 schema full compat (content post count)");
 const mdFiles = contentFiles;
 if (mdFiles.length === EXPECT_CONTENT) {
-    pass(`内容仓 ${mdFiles.length} 篇全部参与校验（期望 ${EXPECT_CONTENT}）`);
+    pass(`Content repo ${mdFiles.length} posts all validated (expected ${EXPECT_CONTENT})`);
 } else {
-    fail(`内容仓 ${mdFiles.length} 篇，期望 ${EXPECT_CONTENT}`);
+    fail(`Content repo ${mdFiles.length} posts, expected ${EXPECT_CONTENT}`);
 }
 
 // --------------------------------------------------------------- A13
-// 抽样是「内容仓里存在的这几篇」而不是「仓库里必须有这几篇」：外部 PR 拿不到私有仓，
-// 走 fixture 兜底时这 3 篇不会全在。因此在场的才校验，缺席的跳过。
-// 但要有下限：一篇都没抽到时判红，避免「抽样空转」被当成通过。
-// 生产构建（deploy.yml）另设 A13_REQUIRE_ALL=1，要求 3 篇全在——真实内容仓本来就都有，
-// 缺任何一篇说明内容链路出问题，不能被"跳过"掩盖。
+// Sampling is "these posts that exist in content repo" not "repo must have these posts": external PRs can't access private repos,
+// when falling back to fixtures these 3 posts won't all be present. So verify only those present, skip absent ones.
+// But need a floor: zero sampled posts fails, to avoid "empty sampling" passing as success.
+// Production build (deploy.yml) additionally sets A13_REQUIRE_ALL=1, requiring all 3 posts present — real content repo has them all,
+// missing any indicates content pipeline issue, must not be masked by "skip".
 const REQUIRE_ALL = process.env.A13_REQUIRE_ALL === "1";
 console.log(
-    `A13 features 渲染等价（抽样 ${FEATURE_SAMPLES.length} 篇${REQUIRE_ALL ? "，要求全在" : ""}）`,
+    `A13 features render parity (sample ${FEATURE_SAMPLES.length} posts${REQUIRE_ALL ? ", all required" : ""})`,
 );
 let sampled = 0;
 for (const { slug, render = {}, asset = {} } of FEATURE_SAMPLES) {
     const file = join(DIST, "article", slug, "index.html");
     if (!existsSync(file)) {
-        if (REQUIRE_ALL) fail(`${slug}: 产物缺失（生产构建要求全在）`);
-        else console.log(`  - ${slug}: 不在本次内容中，跳过`);
+        if (REQUIRE_ALL) fail(`${slug}: artifact missing (production build requires all)`);
+        else console.log(`  - ${slug}: not in this content, skipped`);
         continue;
     }
     sampled += 1;
@@ -124,70 +124,74 @@ for (const { slug, render = {}, asset = {} } of FEATURE_SAMPLES) {
     ];
     const missing = checks.filter(({ marker, min }) => count(html, marker) < min);
     if (missing.length === 0) {
-        pass(`${slug}: ${checks.map(({ marker }) => marker).join(" / ")} 均在`);
+        pass(`${slug}: ${checks.map(({ marker }) => marker).join(" / ")} all present in`);
     } else {
         fail(
-            `${slug}: 缺 ${missing
-                .map(({ kind, marker, min }) => `${kind} ${marker}（需 ≥${min}）`)
+            `${slug}: missing ${missing
+                .map(({ kind, marker, min }) => `${kind} ${marker} (requires ≥${min})`)
                 .join(" / ")}`,
         );
     }
 }
 if (REQUIRE_ALL && sampled < FEATURE_SAMPLES.length) {
-    fail(`A13 只抽到 ${sampled}/${FEATURE_SAMPLES.length} 篇，生产构建要求全部到位`);
+    fail(
+        `A13 only sampled ${sampled}/${FEATURE_SAMPLES.length} posts, production build requires all present`,
+    );
 } else if (sampled === 0) {
     fail(
-        `A13 抽样全部缺席（${FEATURE_SAMPLES.map(({ slug }) => slug).join(" / ")}）——一篇都没抽到，A13 未被真正验证`,
+        `A13 sample all absent (${FEATURE_SAMPLES.map(({ slug }) => slug).join(" / ")}) — none sampled, A13 not truly verified`,
     );
 } else {
-    pass(`A13 实际抽到 ${sampled} 篇`);
+    pass(`A13 actually sampled ${sampled} posts`);
 }
 
-// ------------------------------------------------------- pagefind 产物
-console.log("pagefind 索引");
+// ------------------------------------------------------- pagefind artifacts
+console.log("pagefind index");
 const pfEntry = join(DIST, "pagefind", "pagefind-entry.json");
 const fragDir = join(DIST, "pagefind", "fragment");
 if (existsSync(pfEntry)) {
-    pass("pagefind-entry.json 存在");
+    pass("pagefind-entry.json exists");
 } else {
-    fail("pagefind-entry.json 缺失（搜索会空）");
+    fail("pagefind-entry.json missing (search will be empty)");
 }
 const frags = existsSync(fragDir) ? readdirSync(fragDir).length : 0;
 if (frags > 0) {
-    pass(`fragment 分片 ${frags} 个`);
+    pass(`fragment shard ${frags} items`);
 } else {
-    fail("fragment 目录为空（索引未生成）");
+    fail("fragment directory empty (index not generated)");
 }
 
-// -------------------------------------------------- A17 全局样式链完整
-// 2026-10-30：`:root` 块被写到 global.css 的 @import 之前，导致其后 8 个样式文件
-// 整份没进构建（BaseLayout CSS 从 106KB 掉到 34KB），构建不报错、请求不 404，
-// 表现成「组件样式没了」。用三条最朴素的特征守住这个静默失败。
-console.log("A17 全局样式链完整");
+// -------------------------------------------------- A17 global style chain integrity
+// 2026-10-30: `:root` block written before global.css @import, causing subsequent 8 style files
+// entirely excluded from build (BaseLayout CSS dropped from 106KB to 34KB), build no error, requests no 404,
+// manifested as "component styles gone". Guard this silent failure with three simplest traits.
+console.log("A17 global style chain complete");
 const cssDir = join(DIST, "assets");
 const cssFiles = existsSync(cssDir) ? readdirSync(cssDir).filter((f) => f.endsWith(".css")) : [];
 const cssBlob = cssFiles.map((f) => readFileSync(join(cssDir, f), "utf-8")).join("");
 const cssTotal = cssBlob.length;
 if (cssTotal > 60_000) {
-    pass(`CSS 合计 ${(cssTotal / 1024).toFixed(1)}KB（阈值 60KB）`);
+    pass(`CSS total ${(cssTotal / 1024).toFixed(1)}KB (threshold 60KB)`);
 } else {
-    fail(`CSS 合计只有 ${(cssTotal / 1024).toFixed(1)}KB，global.css 的 @import 链可能整段失效`);
+    fail(
+        `CSS total only ${(cssTotal / 1024).toFixed(1)}KB, global.css @import chain may have failed entirely`,
+    );
 }
 for (const [marker, label] of [
-    ["--color-bg:", "主题变量（variables.css）"],
-    ["--pf-", "pagefind 变量（@pagefind/component-ui/css）"],
-    ["--search-text-subtle", "搜索样式（search-global.css）"],
+    ["--color-bg:", "theme variables (variables.css)"],
+    ["--pf-", "pagefind variables (@pagefind/component-ui/css)"],
+    ["--search-text-subtle", "search styles (search-global.css)"],
 ]) {
     if (cssBlob.includes(marker)) {
-        pass(`${label} 已进入构建`);
+        pass(`${label} entered build`);
     } else {
-        fail(`${label} 缺失 —— 检查 global.css 里 @import 是否被普通规则挡在后面`);
+        fail(`${label} missing — check if @import in global.css is blocked by regular rules`);
     }
 }
 
-// ---------------------------------------------------------------- 汇总
+// ---------------------------------------------------------------- Summary
 if (failed > 0) {
-    console.log(`\n❌ 构建断言失败 ${failed} 项`);
+    console.log(`\n❌ Build assertion failed ${failed} Item`);
     process.exit(1);
 }
-console.log("\n✅ 构建断言全部通过");
+console.log("\n✅ All build assertions passed");

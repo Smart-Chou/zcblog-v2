@@ -1,19 +1,19 @@
 /**
  * fetch-site-stats.mjs
- * 从 Umami 的公开 Share 链接抓取「全站累计」统计，生成 src/data/site-stats.json，
- * 供页脚 Umami 计数使用（构建期数字；前端脚本会在访问时实时追平）。
+ * Fetch "site-wide cumulative" stats from Umami public Share link, generate src/data/site-stats.json,
+ * for footer Umami counter (build-time number; frontend script catches up in real-time on visit).
  *
- * 数据链路全部为公开信息，无需任何凭据：
+ * All data links are public; no credentials required:
  *   1) GET {UMAMI_API_URL}/api/share/{UMAMI_SHARE_SLUG} → { token, shareId }
  *   2) GET /api/websites/{UMAMI_WEBSITE_ID}/stats?startAt=0&endAt=now
- *      （携 x-umami-share-token / x-umami-share-context 头）
+ * (with x-umami-share-token / x-umami-share-context headers)
  *
- * 环境变量（未配置时静默跳过并保留旧数据）：
- *   UMAMI_API_URL        Umami 服务地址（如 https://umami.example.com）
- *   UMAMI_WEBSITE_ID     Umami 站点 ID
- *   UMAMI_SHARE_SLUG     网站公开 Share 链接的 slug（Umami 后台 → 网站 → Share URL）
+ * Environment variables (silently skipped and old data retained when unset):
+ * UMAMI_API_URL Umami service URL (e.g. https://umami.example.com)
+ *  UMAMI_WEBSITE_ID Umami website ID
+ *  UMAMI_SHARE_SLUG Public share link slug for the website (Umami dashboard → Website → Share URL)
  *
- * 用法: node scripts/fetch-site-stats.mjs
+ * Usage: node scripts/fetch-site-stats.mjs
  */
 
 import { writeFile } from "node:fs/promises";
@@ -31,19 +31,20 @@ async function main() {
     const shareSlug = process.env.UMAMI_SHARE_SLUG ?? "";
 
     if (!base || !websiteId || !shareSlug) {
-        skipFetch(OUTPUT, "未配置 UMAMI_API_URL/UMAMI_WEBSITE_ID/UMAMI_SHARE_SLUG");
+        skipFetch(OUTPUT, "UMAMI_API_URL/UMAMI_WEBSITE_ID/UMAMI_SHARE_SLUG are not configured");
     }
 
     try {
-        // 1) 公开 share 元信息（token + shareId）
+        // 1) Public share metadata (token + shareId)
         const shareRes = await fetch(`${base}/api/share/${shareSlug}`, {
             signal: AbortSignal.timeout(REQUEST_TIMEOUT),
         });
-        if (!shareRes.ok) throw new Error(`share 请求失败 HTTP ${shareRes.status}`);
+        if (!shareRes.ok) throw new Error(`share request failed with HTTP ${shareRes.status}`);
         const share = await shareRes.json();
-        if (!share?.token || !share?.shareId) throw new Error("share 响应缺少 token/shareId");
+        if (!share?.token || !share?.shareId)
+            throw new Error("share response is missing token/shareId");
 
-        // 2) 全时段聚合统计（startAt=0 表示自站点有数据以来）
+        // 2) All-time aggregated stats (startAt=0 means since the site first had data)
         const url = new URL(`${base}/api/websites/${websiteId}/stats`);
         url.searchParams.set("startAt", "0");
         url.searchParams.set("endAt", String(Date.now()));
@@ -55,12 +56,13 @@ async function main() {
             },
             signal: AbortSignal.timeout(REQUEST_TIMEOUT),
         });
-        if (!statsRes.ok) throw new Error(`stats 请求失败 HTTP ${statsRes.status}`);
+        if (!statsRes.ok) throw new Error(`stats request failed with HTTP ${statsRes.status}`);
         const stats = await statsRes.json();
 
         const pageviews = Number(stats?.pageviews);
         const visitors = Number(stats?.visitors);
-        if (!Number.isFinite(pageviews) || pageviews < 0) throw new Error("stats 响应异常");
+        if (!Number.isFinite(pageviews) || pageviews < 0)
+            throw new Error("unexpected stats response");
 
         await writeFile(
             OUTPUT,
@@ -74,10 +76,10 @@ async function main() {
                 4,
             ) + "\n",
         );
-        okFetch(OUTPUT, `浏览 ${pageviews} / 访客 ${visitors}`);
-        console.log(`✅ 全站统计已更新：浏览 ${pageviews} / 访客 ${visitors}`);
+        okFetch(OUTPUT, `pageviews ${pageviews} / visitors ${visitors}`);
+        console.log(`✅ Site statistics updated: pageviews ${pageviews} / visitors ${visitors}`);
     } catch (err) {
-        failFetch(OUTPUT, `全站统计抓取失败：${err.message}`);
+        failFetch(OUTPUT, `Site statistics fetch failed: ${err.message}`);
     }
 }
 

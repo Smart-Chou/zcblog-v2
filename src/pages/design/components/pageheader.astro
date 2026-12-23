@@ -1,13 +1,13 @@
 ---
 /**
- * /design/components/pageheader/ — PageHeader 文档页（M2-10a）
- * 数据：src/pages/design/_docs/data/components/pageheader.json
+ * /design/components/pageheader/ — PageHeader doc page (M2-10a)
+ * Data: src/pages/design/_docs/data/components/pageheader.json
  *
- * 三个示例：最小用法、带 buildTime、showIcon + icon 槽。
+ * Three demos: minimal usage, with buildTime, showIcon + icon slot.
  *
- * 文档页只引语义层 tokens.css，不加载旧别名层 variables.css：标题 / 副标题 /
- * 构建时间用的 color-title / color-text / color-muted 在这里解析为空，三者都
- * 继承正文色。生产页会解析它们，具体读数见数据文件的对比度表。
+ * Doc page only imports semantic layer tokens.css, not legacy alias layer variables.css: title / subtitle /
+ * inherit body color. Production pages resolve them; see contrast table in data file for actual values.
+ * Inherits body color. Production pages resolve them; exact values in data file contrast table.
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -19,26 +19,29 @@ const doc = byComponentSlug("pageheader");
 ---
 
 <ComponentDoc doc={doc}>
-    <DemoFrame layout="stack" caption="最小用法：title（渲染成 h1）+ subtitle；buildTime 可选">
-        <PageHeader title="归档" subtitle="按年份收起的全部文章，共 3 篇。" />
+    <DemoFrame
+        layout="stack"
+        caption="Minimal usage: title (rendered as h1) + subtitle; buildTime optional"
+    >
+        <PageHeader title="Archive" subtitle="All articles collapsed by year, 3 total." />
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="带 buildTime：旧键 color-muted 在文档页不解析 → 继承正文色 9.39:1；生产页按 token 计算 6.17:1"
+        caption="With buildTime: legacy key color-muted not parsed on doc page → inherits body color 9.39:1; production page computes via token 6.17:1"
     >
         <PageHeader
-            title="豆瓣"
-            subtitle="读过的书、看过的电影、听过的唱片。"
-            buildTime="构建于 2026-11-04"
+            title="Douban"
+            subtitle="Books read, movies watched, records listened to."
+            buildTime="Built on 2026-11-04"
         />
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="showIcon + icon 槽：图标框是实底色 --color-accent-solid，图标取 --color-fg-on-accent，两种主题都可见（6.75:1 / 5.15:1）"
+        caption="showIcon + icon slot: icon box is solid bg --color-accent-solid, icon from --color-fg-on-accent, visible in both themes (6.75:1 / 5.15:1)"
     >
-        <PageHeader title="友情链接" subtitle="交换友链请来信。" showIcon>
+        <PageHeader title="Friend Links" subtitle="For link exchange, please email." showIcon>
             <Icon slot="icon" name="tabler:users" size="lg" aria-hidden="true" />
         </PageHeader>
     </DemoFrame>

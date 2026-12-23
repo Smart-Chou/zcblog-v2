@@ -1,26 +1,26 @@
 # AGENTS.md
 
-面向在本仓库工作的 AI 编码工具。人类贡献者从 [`CONTRIBUTING.md`](CONTRIBUTING.md) 与 [`README.md`](README.md) 开始。
+For AI coding tools working in this repo. Human contributors start from [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`README.md`](README.md).
 
-## 必读文档
+## Required reading
 
-- [`rules/project-rules.md`](rules/project-rules.md)：技术栈、分层、提交约定与命令。
-- [`docs/DESIGN.md`](docs/DESIGN.md)：设计契约与 token 体系。
-- [`rules/component-api.md`](rules/component-api.md)：组件 props 与 API。
-- [`rules/content-contract.md`](rules/content-contract.md)：内容模型与 frontmatter。
-- [`docs/overlay-contract.md`](docs/overlay-contract.md)：T / O / X 边界。
-- [`docs/package-boundary.md`](docs/package-boundary.md)：子包边界。
-- [`rules/ci-gates.md`](rules/ci-gates.md)：门禁判据与失败含义。
+- [`rules/project-rules.md`](rules/project-rules.md): tech stack, layering, commit conventions and commands.
+- [`docs/DESIGN.md`](docs/DESIGN.md): design contract and token system.
+- [`rules/component-api.md`](rules/component-api.md): component props and API.
+- [`rules/content-contract.md`](rules/content-contract.md): content model and frontmatter.
+- [`docs/overlay-contract.md`](docs/overlay-contract.md): T / O / X boundaries.
+- [`docs/package-boundary.md`](docs/package-boundary.md): subpackage boundaries.
+- [`rules/ci-gates.md`](rules/ci-gates.md): gate criteria and failure meanings.
 
-## 必须遵守
+## Must Comply
 
-- 技术栈为 Astro 7、原生 CSS 与 pnpm，不引入 Tailwind 或 Svelte。
-- 颜色只使用语义 token；尺寸使用 `--space-*`、`--text-*`、`--radius-*`、`--shadow-*`。
-- 组件分层单向：atom 不 import molecule、organism 或 page；组件不 import `layouts/`；L1–L3 不 import `~/config`、`~/data`、`~/content`。
-- atom 与 molecule 保持 0 JS。
-- 用户可见文案写入 `src/data/i18n/*.json`。
-- 修改设计契约或 token 时同步 `packages/tokens/tokens.json`，并运行 `pnpm gates:tokens`。
-- 新增文件后先 `git add`，再运行 `pnpm gates:all`。
-- 提交前清理不必要的注释（只保留解释 Why、契约引用、工具指令与测试锚点）；commit message 用英文。
-- 提交前运行 `pnpm lint`、`pnpm type-check`、`pnpm test:unit`、`pnpm gates:all`；修改源码后运行 `pnpm build:ci` 与 `node scripts/verify-build.mjs`。
-- 视觉基线按平台生成，公开仓库不分发 `e2e/__screenshots__/`；详见 `rules/visual-regression.md`。
+- Tech stack is Astro 7, vanilla CSS, and pnpm; no Tailwind or Svelte.
+- Colors use semantic tokens only; sizes use `--space-*`, `--text-*`, `--radius-*`, `--shadow-*`.
+- Component layering is one-way: atom must not import molecule, organism, or page; components must not import `layouts/`; L1–L3 must not import `~/config`, `~/data`, `~/content`.
+- Atom and molecule keep 0 JS.
+- User-visible copy goes into `src/data/i18n/*.json`.
+- When modifying design contract or tokens, sync `packages/tokens/tokens.json` and run `pnpm gates:tokens`.
+- After adding files, run `git add` first, then run `pnpm gates:all`.
+- Before commit, clean up unnecessary comments (keep only Why explanations, contract references, tool directives, and test anchors); commit message in English.
+- Before commit run `pnpm lint`, `pnpm type-check`, `pnpm test:unit`, `pnpm gates:all`; after source changes run `pnpm build:ci` and `node scripts/verify-build.mjs`.
+- Visual baselines generated per platform; public repo does not distribute `e2e/__screenshots__/`; see `rules/visual-regression.md` for details.

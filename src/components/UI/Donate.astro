@@ -25,7 +25,7 @@ const wechatQR = getQRImage(donate.wechatQRCode);
 const alipayQR = getQRImage(donate.alipayQRCode);
 ---
 
-<!-- 样式已移到 src/styles/article.css（D-0085：并入全局样式链，避免文章页单独拉一份 CSS） -->
+<!-- Styles moved to src/styles/article.css (D-0085: merged into global stylesheet to avoid duplicate CSS on article pages). -->
 <div class="donate">
     <div class="reward">
         <button id="donateTrigger" class="reward-btn">
@@ -94,11 +94,11 @@ const alipayQR = getQRImage(donate.alipayQRCode);
 </div>
 
 <script>
-    // 弹窗可能是文章页里唯一"浮在 top layer"的东西，SPA 换页时必须主动收尾：
-    // 元素会随 <main> 一起被替换，dialog 的 toggle 事件不会再派发，滚动锁会留下；
-    // 而且 swup 的 before-swap 要等新页面 HTML 抓回来才派发（实测 ~450ms），
-    // 这段时间弹窗还浮在新页面上，看起来就是"一闪而过"。
-    // 所以：点击弹窗内的链接立刻收，换页事件再兜一层。
+    // The dialog may be the only thing "floating in the top layer" on the article page; during SPA navigation we must actively clean up:
+    // The element gets replaced along with <main>, the dialog's toggle event stops firing, and the scroll lock remains;
+    // Moreover, swup's before-swap only fires after the new page HTML is fetched (measured ~450ms),
+    // During that time the dialog still floats on the new page, looking like a "flash".
+    // Therefore: close immediately when a link inside the dialog is clicked, and add another guard on the navigation event.
     function closeDonateDialog() {
         const dialog = document.querySelector<HTMLDialogElement>("#donateDialog");
         if (!dialog?.open) return;
@@ -123,7 +123,7 @@ const alipayQR = getQRImage(donate.alipayQRCode);
         let unlockScrollFn: (() => void) | null = null;
 
         trigger.addEventListener("click", async () => {
-            // 延迟加载 scroll-lock：仅在用户点击捐赠按钮时才下载
+            // Lazy-load scroll-lock: only download when the user clicks the donate button
             if (!lockScrollFn) {
                 const mod = await import("~/scripts/scroll-lock");
                 lockScrollFn = mod.lockScroll;
@@ -142,7 +142,7 @@ const alipayQR = getQRImage(donate.alipayQRCode);
                 dialog.close();
                 return;
             }
-            // 弹窗里的链接（如"全部赞赏者名单"）：按下即收，不等 swup 抓完 HTML
+            // Links inside the dialog (e.g., "All Donors List"): close on press, don't wait for swup to finish fetching HTML
             const link = (e.target as HTMLElement | null)?.closest("a[href]");
             if (link) {
                 dialog.close();

@@ -1,7 +1,7 @@
 ---
 /**
- * /design/atoms/avatar/ — Avatar 文档页（M1-6）
- * 数据：src/pages/design/_docs/data/avatar.json · 契约：DESIGN.md §5.6.7
+ * /design/atoms/avatar/ — Avatar doc page (M1-6)
+ * Data: src/pages/design/_docs/data/avatar.json · Contract: DESIGN.md §5.6.7
  */
 import AtomDoc from "../_docs/AtomDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -13,15 +13,21 @@ const sizes = ["xs", "sm", "md", "lg", "xl"] as const;
 ---
 
 <AtomDoc doc={doc}>
-    <DemoFrame layout="row" caption="首字母回退 · circle（构建期分支，不需要 JS）">
+    <DemoFrame
+        layout="row"
+        caption="Initial-letter fallback · circle (build-time branch, no JS required)"
+    >
         {sizes.map((size) => <Avatar size={size} initials="MC" />)}
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="首字母回退 · rounded">
+    <DemoFrame layout="row" caption="Initial-letter fallback · rounded">
         {sizes.map((size) => <Avatar size={size} shape="rounded" initials="MC" />)}
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="图片路径：alt 是身份描述（人名），不是「头像」">
+    <DemoFrame
+        layout="row"
+        caption="Image path: alt is identity description (person name), not 'avatar'"
+    >
         <Avatar src="/favicon.svg" alt="Marx Chou" size="md" />
         <Avatar src="/favicon.svg" alt="Marx Chou" size="lg" shape="rounded" />
         <Avatar src="/favicon.svg" alt="" size="md" decorative />

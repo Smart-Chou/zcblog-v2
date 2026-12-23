@@ -5,28 +5,28 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-2 相册 验收（M2-8c）
+ * C-2 gallery acceptance (M2-8c)
  *
- * 覆盖（`19-m2-plan.md` §M2-8 的页面级判据 + 本卡专项）：
- *  1. 路由 200：`/albums/`、`/en/albums/`、中文与英文相册详情
- *  2. 中英同源：状态 / 相册数 / 张数 / 地点数一致，en 页 h1 真的是英文
- *  3. 恰好 1 个 h1；标题层级不跳级（列表页 + 详情页）
- *  4. 数据顺序：页面顺序 = 数据文件顺序（SSR 决定），reload 后不变
- *  5. **缩略图 / 原图分离**（本卡核心）：`img[src]` 走站点 `/cdn-cgi/image/…width=640`，
- *     `a[href]` 走图床原图；两组数量都等于 photos.length，且没有一个地址两边通用
- *  6. **三视口列数**（本卡核心）：390 → 1、768 → 2、1440 → 3；
- *     列表页与详情页都断 `grid-template-columns` 轨道数（M8-3b 起详情页也是 grid）
- *  7. **灯箱复用**（本卡核心）：点照片 → Fancybox 打开且显示的是**原图**；
- *     Esc 关闭 → 焦点回到点过的那一张（没有焦点返回，键盘用户就丢了位置）
- *  8. light/dark × 390/768/1440：无横向溢出（列表页 + 详情页）
- *  9. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：serious/critical = 0、incomplete = 0（双主题）
- * 10. 空数据：**真实构建**（`PUBLIC_ALBUMS_STATE=empty`）证明可构建，随后恢复常规构建
- * 11. 导航：相册入口存在、不溢出、可点击
- * 12. 证据截图（列表页 light/dark 1440 + light 390，详情页 light 1440 + 灯箱打开态）
+ * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
+ *  1. Route 200: `/albums/`, `/en/albums/`, Chinese and English gallery details
+ *  2. CN/EN parity: status / gallery count / photo count / location count match, en page h1 is actually English
+ *  3. Exactly 1 h1; heading levels don't skip (list page + detail page)
+ *  4. Data order: page order = data file order (SSR-determined), unchanged after reload
+ *  5. **Thumbnail / original image separation** (this card core): `img[src]` uses site `/cdn-cgi/image/…width=640`,
+ *  `a[href]` uses image host original; both sets count equal photos.length, and no address is shared between them
+ *  6. **Three viewport column counts** (this card core): 390 → 1, 768 → 2, 1440 → 3;
+ *  Both list and detail pages assert `grid-template-columns` track count (from M8-3b detail page is also grid)
+ *  7. **Lightbox reuse** (this card core): click photo → Fancybox opens and shows **original image**;
+ *  Esc closes → focus returns to the clicked photo (without focus return, keyboard users lose their place)
+ *  8. light/dark × 390/768/1440: no horizontal overflow (list page + detail page)
+ *  9. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious/critical = 0, incomplete = 0 (both themes)
+ * 10. Empty data: **real build** (`PUBLIC_ALBUMS_STATE=empty`) proves buildable, then restore regular build
+ * 11. Navigation: gallery entry exists, no overflow, clickable
+ * 12. Evidence screenshots (list page light/dark 1440 + light 390, detail page light 1440 + lightbox open state)
  *
- * 图片一律由 `route()` 兜住（1×1 PNG）：图床与站点 /cdn-cgi/image 都是外网域名，
- * 让 e2e 真去下载 12 张原图既不稳也没意义 —— 本卡要证明的是**地址形状与数量**，
- * 不是图床今天是否在线。
+ * All images are covered by `route()` (1×1 PNG): image host and site /cdn-cgi/image are both external domains,
+ * Having e2e actually download 12 original images is both flaky and pointless — this card aims to prove **address shape and count**,
+ * Not whether the image host is online today.
  */
 
 const ROOT = process.cwd();
@@ -48,7 +48,7 @@ const ALBUMS = {
     places: "data-albums-places",
 } as const;
 
-/** 一本张数适中的相册：详情页断言用它（12 张，不是 70 张的那本）。 */
+/** A gallery with a moderate photo count: detail page assertions use it (12 photos, not the 70-photo one). */
 const ALBUM_ID = "shenzhen_feng-huang-shan";
 const DETAIL = `/albums/${ALBUM_ID}/`;
 const DETAIL_EN = `/en/albums/${ALBUM_ID}/`;
@@ -59,24 +59,24 @@ const GRID = {
     image: ".album-grid__image",
 } as const;
 
-/** 站点边缘缩略图前缀（`getPicImageUrl(path, width)` 的产物）。 */
+/** Site edge thumbnail prefix (artifact of `getPicImageUrl(path, width)`). */
 const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\//;
-/** 图床原图前缀（不带宽度）。 */
+/** Image host original prefix (no width). */
 const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
 
 const EVIDENCE_DIR = process.env.ALBUMS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/albums");
 
-/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview 与其它隔离服务。 */
+/** Empty-state build isolation dir and port: does not overwrite deploy `dist/`, also avoids preview and other isolation services. */
 const EMPTY_OUT_DIR = path.join(ROOT, "test-results/albums-empty");
 const EMPTY_PORT = Number(process.env.ALBUMS_EMPTY_PORT ?? 4426);
 
-/** 1×1 透明 PNG：只要不是坏图，Fancybox 就会把它当图片渲染出来。 */
+/** 1x1 transparent PNG: as long as it's not a broken image, Fancybox renders it as an image. */
 const PIXEL = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/wFz0q1kAAAAAElFTkSuQmCC",
     "base64",
 );
 
-/** 图床与站点缩略图都兜住：e2e 不依赖外网（见文件头）。 */
+/** Both image host and site thumbnails covered: e2e does not depend on external network (see file header). */
 async function stubImages(page: Page): Promise<void> {
     await page.route("https://marxchou.com/cdn-cgi/image/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
@@ -100,12 +100,12 @@ async function openPage(page: Page, url: string, theme: Theme, width = 1440): Pr
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题切换有颜色过渡（最长 --duration-slow）：过渡没走完时 axe 取到的是插值中间色
+    // Theme switch has color transition (max --duration-slow): axe captures interpolated intermediate colors before transition ends
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 for (const [lang, url] of [
     ["zh", ALBUMS.url],
@@ -121,7 +121,7 @@ for (const [lang, url] of [
     });
 }
 
-test("route 200 album detail（zh + en）", async ({ page }) => {
+test("route 200 album detail (zh + en)", async ({ page }) => {
     for (const url of [DETAIL, DETAIL_EN]) {
         await stubImages(page);
         const response = await page.goto(url, { waitUntil: "load" });
@@ -131,28 +131,32 @@ test("route 200 album detail（zh + en）", async ({ page }) => {
     }
 });
 
-test("不存在的相册返回 404，详情页不依赖运行期重定向", async ({ request }) => {
+test("Non-existent album returns 404, detail page does not rely on runtime redirect", async ({
+    request,
+}) => {
     const res = await request.get("/albums/not-a-real-album/");
     expect(res.status()).toBe(404);
 });
 
-test("最新一卷：数据顺序第一本、3 张拼图、整本链接", async ({ page }) => {
+test("Latest volume: first book in data order, 3-tile mosaic, whole-book link", async ({
+    page,
+}) => {
     await openPage(page, ALBUMS.url, "light");
     const spotlight = page.locator("[data-albums-spotlight]");
     await expect(spotlight).toHaveCount(1);
 
-    // 与相册墙同一本：数据顺序第一本（页面不排序、不另选）
+    // Same as album wall: first book in data order (page does not sort or pick another)
     const firstId = await page.locator(ALBUMS.item).first().getAttribute("data-album-item");
-    expect(firstId, "相册墙第一本应有 id").toBeTruthy();
+    expect(firstId, "First album on gallery wall must have id").toBeTruthy();
     await expect(spotlight).toHaveAttribute("data-albums-spotlight", firstId!);
 
-    // 拼图恰好 3 张；两张缩略图 + 一张主图都走站点缩略图地址（不是图床原图）
+    // Exactly 3 mosaic tiles; two thumbnails + one hero all use site thumbnail URLs (not image host originals)
     const images = spotlight.locator(".albums-spotlight__image");
     await expect(images).toHaveCount(3);
     for (const src of await images.evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute("src") ?? ""),
     )) {
-        expect(src, "拼图必须是缩略图而不是原图").toMatch(THUMB);
+        expect(src, "Mosaic must use thumbnails not originals").toMatch(THUMB);
     }
 
     await expect(spotlight.locator(".albums-spotlight__mosaic")).toHaveAttribute(
@@ -162,7 +166,9 @@ test("最新一卷：数据顺序第一本、3 张拼图、整本链接", async 
     await expect(spotlight.locator(`a[href="/albums/${firstId}/"]`)).toHaveCount(2);
 });
 
-test("详情链接按页面语言生成：英文页不落回中文，中文页不回退", async ({ page }) => {
+test("Detail links generated by page language: English page does not fall back to Chinese, Chinese page does not fall back", async ({
+    page,
+}) => {
     const readLinks = async (url: string) => {
         await stubImages(page);
         const response = await page.goto(url, { waitUntil: "load" });
@@ -181,29 +187,40 @@ test("详情链接按页面语言生成：英文页不落回中文，中文页�
     };
 
     const en = await readLinks(ALBUMS.en);
-    expect(en.cards.length, "英文相册墙不该为空").toBeGreaterThan(0);
+    expect(en.cards.length, "English gallery wall must not be empty").toBeGreaterThan(0);
     for (const card of en.cards) {
-        expect(card.href, `${card.id}: 英文页相册卡必须指向 /en/albums/`).toMatch(
+        expect(card.href, `${card.id}: English album cards must point to /en/albums/`).toMatch(
             /^\/en\/albums\//,
         );
-        expect(card.href, `${card.id}: 英文页相册卡不该落回 /albums/`).not.toMatch(/^\/albums\//);
+        expect(
+            card.href,
+            `${card.id}: English album cards must not fall back to /albums/`,
+        ).not.toMatch(/^\/albums\//);
     }
-    expect(en.spotlight, "英文页 spotlight 必须指向 /en/albums/").toMatch(/^\/en\/albums\//);
-    expect(en.spotlight, "英文页 spotlight 不该落回 /albums/").not.toMatch(/^\/albums\//);
+    expect(en.spotlight, "English spotlight must point to /en/albums/").toMatch(/^\/en\/albums\//);
+    expect(en.spotlight, "English spotlight must not fall back to /albums/").not.toMatch(
+        /^\/albums\//,
+    );
 
     const zh = await readLinks(ALBUMS.url);
-    expect(zh.cards.length, "中文相册墙不该为空").toBeGreaterThan(0);
+    expect(zh.cards.length, "Chinese gallery wall must not be empty").toBeGreaterThan(0);
     for (const card of zh.cards) {
-        expect(card.href, `${card.id}: 中文页相册卡必须指向 /albums/`).toMatch(/^\/albums\//);
-        expect(card.href, `${card.id}: 中文页相册卡不该带 /en/`).not.toContain("/en/");
+        expect(card.href, `${card.id}: Chinese album cards must point to /albums/`).toMatch(
+            /^\/albums\//,
+        );
+        expect(card.href, `${card.id}: Chinese album cards must not contain /en/`).not.toContain(
+            "/en/",
+        );
     }
-    expect(zh.spotlight, "中文页 spotlight 必须指向 /albums/").toMatch(/^\/albums\//);
-    expect(zh.spotlight, "中文页 spotlight 不该带 /en/").not.toContain("/en/");
+    expect(zh.spotlight, "Chinese spotlight must point to /albums/").toMatch(/^\/albums\//);
+    expect(zh.spotlight, "Chinese spotlight must not contain /en/").not.toContain("/en/");
 });
 
-/* ───────────────────────── 2. 中英同源 ───────────────────────── */
+/* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("中英两页同源：状态 / 相册数 / 张数 / 地点数一致，en 页 h1 是英文", async ({ page }) => {
+test("ZH/EN pages same source: status / album count / photo count / location count consistent, EN page h1 is English", async ({
+    page,
+}) => {
     const read = async (url: string) => {
         await stubImages(page);
         await page.goto(url, { waitUntil: "load" });
@@ -220,11 +237,11 @@ test("中英两页同源：状态 / 相册数 / 张数 / 地点数一致，en �
     const zh = await read(ALBUMS.url);
     const en = await read(ALBUMS.en);
 
-    expect(zh.status, "示例数据应为 ok").toBe("ok");
-    expect(en.status, "status 中英不一致").toEqual(zh.status);
-    expect(en.total, "相册数中英不一致").toEqual(zh.total);
-    expect(en.photos, "张数中英不一致").toEqual(zh.photos);
-    expect(en.places, "地点数中英不一致").toEqual(zh.places);
+    expect(zh.status, "Sample data should be ok").toBe("ok");
+    expect(en.status, "Status inconsistent between EN and ZH").toEqual(zh.status);
+    expect(en.total, "Album count inconsistent between EN and ZH").toEqual(zh.total);
+    expect(en.photos, "Photo count inconsistent between EN and ZH").toEqual(zh.photos);
+    expect(en.places, "Location count inconsistent between EN and ZH").toEqual(zh.places);
     expect(zh.h1).not.toEqual(en.h1);
     expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&·]*$/);
     console.log(
@@ -232,9 +249,11 @@ test("中英两页同源：状态 / 相册数 / 张数 / 地点数一致，en �
     );
 });
 
-/* ───────────────────────── 3. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（列表页 + 详情页，双语言）", async ({ page }) => {
+test("Exactly one h1; no heading level skipping (list page + detail page, bilingual)", async ({
+    page,
+}) => {
     for (const url of [ALBUMS.url, ALBUMS.en, DETAIL, DETAIL_EN]) {
         await stubImages(page);
         await page.goto(url, { waitUntil: "load" });
@@ -249,8 +268,8 @@ test("恰好 1 个 h1，标题层级不跳级（列表页 + 详情页，双语�
             };
         }, ALBUMS.shell);
 
-        expect(headings.total1, `${url}: 整页只能有 1 个 h1`).toBe(1);
-        expect(headings.inShell, `${url}: h1 必须落在页面主体内`).toBe(1);
+        expect(headings.total1, `${url}: Page must have exactly 1 h1`).toBe(1);
+        expect(headings.inShell, `${url}: h1 must reside in page main content`).toBe(1);
 
         let previous = 0;
         const skips: string[] = [];
@@ -258,28 +277,28 @@ test("恰好 1 个 h1，标题层级不跳级（列表页 + 详情页，双语�
             if (previous !== 0 && level > previous + 1) skips.push(`${previous} → ${level}`);
             previous = level;
         }
-        expect(skips, `${url}: 标题层级必须连续`).toEqual([]);
+        expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
         console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
     }
 });
 
-/* ───────────────────────── 4. 数据顺序 ───────────────────────── */
+/* ───────────────────────── 4. Data Order ───────────────────────── */
 
-test("页面顺序 = 数据顺序，reload 后不变", async ({ page }) => {
+test("Page order = data order; remains unchanged after reload", async ({ page }) => {
     await stubImages(page);
     await page.goto(ALBUMS.url, { waitUntil: "load" });
     const order = await page
         .locator(ALBUMS.item)
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-album-item")));
 
-    expect(order.length, "相册墙不该为空").toBeGreaterThan(0);
-    expect(new Set(order).size, "data-album-item 必须唯一").toBe(order.length);
+    expect(order.length, "Gallery wall must not be empty").toBeGreaterThan(0);
+    expect(new Set(order).size, "data-album-item must be unique").toBe(order.length);
 
     const shell = page.locator(ALBUMS.shell);
     const declared = Number(await shell.getAttribute(ALBUMS.total));
-    expect(order.length, "data-albums-total 必须等于墙上相册数").toBe(declared);
+    expect(order.length, "data-albums-total must equal album count on wall").toBe(declared);
 
-    // 详情页照片顺序同样来自数据文件：data-photo-index 必须是 0..n-1 的顺序
+    // Detail page photo order also comes from data files: data-photo-index must be in 0..n-1 order
     const detailOrder = await (async () => {
         await page.goto(DETAIL, { waitUntil: "load" });
         return page
@@ -288,21 +307,25 @@ test("页面顺序 = 数据顺序，reload 后不变", async ({ page }) => {
                 nodes.map((node) => Number(node.getAttribute("data-photo-index"))),
             );
     })();
-    expect(detailOrder, "照片顺序必须是数据顺序").toEqual(detailOrder.map((_, index) => index));
+    expect(detailOrder, "Photo order must follow data order").toEqual(
+        detailOrder.map((_, index) => index),
+    );
 
     await page.goto(ALBUMS.url, { waitUntil: "load" });
     await page.reload({ waitUntil: "load" });
     const again = await page
         .locator(ALBUMS.item)
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-album-item")));
-    expect(again, "两次加载顺序必须一致").toEqual(order);
+    expect(again, "Two loads must have identical order").toEqual(order);
 
     console.log(`[order] ${order.length} 本相册 · 详情 ${detailOrder.length} 张 · reload 顺序不变`);
 });
 
-/* ───────────────────────── 4b. 地点筛选（复用 GalleryFilter） ───────────────────────── */
+/* ───────────────────────── 4b. Location Filter (Reuse GalleryFilter) ───────────────────────── */
 
-test("地点筛选：点某地点只留当地相册，点回「全部」全部回来", async ({ page }) => {
+test('Location filter: selecting a location shows only local albums; selecting "All" restores all', async ({
+    page,
+}) => {
     await stubImages(page);
     await page.goto(ALBUMS.url, { waitUntil: "load" });
 
@@ -310,13 +333,13 @@ test("地点筛选：点某地点只留当地相册，点回「全部」全部�
     const total = await cards.count();
     expect(total).toBeGreaterThan(1);
 
-    // 每个筛选按钮对应一组卡片；断言「显示的卡片 data-tags 都含这个地点」
+    // Each filter button corresponds to a set of cards; assert that "displayed cards' data-tags all contain this location"
     const labels = await page
         .locator(".filter-tag")
         .evaluateAll((nodes) =>
             nodes.map((node) => node.getAttribute("data-tag") ?? "").filter((tag) => tag !== "all"),
         );
-    expect(labels.length, "地点筛选按钮不该只有「全部」").toBeGreaterThan(0);
+    expect(labels.length, 'Location filter button must not be only "All"').toBeGreaterThan(0);
 
     for (const label of labels) {
         await page.locator(`.filter-tag[data-tag="${label}"]`).click();
@@ -327,10 +350,10 @@ test("地点筛选：点某地点只留当地相册，点回「全部」全部�
                     .filter((node) => (node as HTMLElement).offsetParent !== null)
                     .map((node) => (node.getAttribute("data-tags") ?? "").split(",")),
             );
-        expect(visible.length, `${label}: 筛完不该是空的`).toBeGreaterThan(0);
+        expect(visible.length, `${label}: Filter result must not be empty`).toBeGreaterThan(0);
         expect(
             visible.every((tags) => tags.includes(label)),
-            `${label}: 筛出了别的城市的相册`,
+            `${label}: Filter returned albums from other cities`,
         ).toBe(true);
         console.log(`[filter] ${label}: ${visible.length}/${total} 本`);
     }
@@ -341,12 +364,14 @@ test("地点筛选：点某地点只留当地相册，点回「全部」全部�
         .evaluateAll(
             (nodes) => nodes.filter((node) => (node as HTMLElement).offsetParent !== null).length,
         );
-    expect(back, "点回「全部」必须全部显示").toBe(total);
+    expect(back, 'Clicking "All" again must show everything').toBe(total);
 });
 
-/* ───────────────────────── 5. 缩略图 / 原图分离（核心） ───────────────────────── */
+/* ───────────────────────── 5. Thumbnail / Original Image Separation (Core) ───────────────────────── */
 
-test("缩略图与原图分离：数量对账 + 地址形状互斥", async ({ page }) => {
+test("Thumbnail and original image separation: quantity reconciliation + mutually exclusive URL patterns", async ({
+    page,
+}) => {
     await openPage(page, DETAIL, "light");
 
     const grid = page.locator(GRID.container);
@@ -362,43 +387,51 @@ test("缩略图与原图分离：数量对账 + 地址形状互斥", async ({ pa
         })),
     );
 
-    expect(photos.length, "照片数量不该为 0").toBeGreaterThan(0);
-    expect(photos.length, "a[href] 数量必须等于 photos.length").toBe(declared);
-    expect(await page.locator(GRID.image).count(), "img[src] 数量必须等于 photos.length").toBe(
+    expect(photos.length, "Photo count must not be 0").toBeGreaterThan(0);
+    expect(photos.length, "a[href] count must equal photos.length").toBe(declared);
+    expect(await page.locator(GRID.image).count(), "img[src] count must equal photos.length").toBe(
         declared,
     );
 
     for (const photo of photos) {
-        expect(photo.href, `${photo.path}: 原图必须是图床地址`).toMatch(ORIGINAL);
-        expect(photo.href, `${photo.path}: 原图不该带宽度参数`).not.toMatch(THUMB);
+        expect(photo.href, `${photo.path}: Original must be image-host URL`).toMatch(ORIGINAL);
+        expect(photo.href, `${photo.path}: Original must not have width parameter`).not.toMatch(
+            THUMB,
+        );
         const thumb = THUMB.exec(photo.src);
-        expect(thumb, `${photo.path}: 缩略图必须是站点 /cdn-cgi/image 地址`).not.toBeNull();
-        expect(thumb?.[1], `${photo.path}: 缩略图宽度必须是 640`).toBe("640");
-        expect(photo.href, `${photo.path}: 缩略图与原图不能是同一个地址`).not.toEqual(photo.src);
-        // 图床 key 出现在两边：这是同源同图的两个尺寸，不是两张图
+        expect(thumb, `${photo.path}: Thumbnail must be site /cdn-cgi/image URL`).not.toBeNull();
+        expect(thumb?.[1], `${photo.path}: Thumbnail width must be 640`).toBe("640");
+        expect(photo.href, `${photo.path}: Thumbnail and original cannot be same URL`).not.toEqual(
+            photo.src,
+        );
+        // Image host key appears on both sides: these are two sizes of the same source, not two different images
         expect(photo.href).toContain(photo.path);
         expect(photo.src).toContain(photo.path);
-        // alt / 灯箱说明必须写出来（空 alt 在有内容的图片上是 a11y 缺陷）
-        expect(photo.alt.length, `${photo.path}: 缺 alt`).toBeGreaterThan(0);
-        expect(photo.caption, `${photo.path}: 灯箱说明缺失`).toEqual(photo.alt);
+        // alt / lightbox descriptions must be provided (empty alt on images with content is an a11y defect)
+        expect(photo.alt.length, `${photo.path}: Missing alt`).toBeGreaterThan(0);
+        expect(photo.caption, `${photo.path}: Lightbox caption missing`).toEqual(photo.alt);
     }
 
     const distinct = new Set(photos.map((photo) => photo.href));
-    expect(distinct.size, "原图地址必须唯一（同一张图不该出现两次）").toBe(photos.length);
+    expect(distinct.size, "Original URL must be unique (same image must not appear twice)").toBe(
+        photos.length,
+    );
 
-    // 缩略图数量对账：网格内每条 img 的 src 都是 640 宽缩略图（页头 og:image 那几条不算）
+    // Thumbnail quantity reconciliation: every img src in the grid must be a 640w thumbnail (excluding og:image in page header)
     const gridHtml = await page.locator(GRID.container).innerHTML();
     const thumbHits = gridHtml.match(/cdn-cgi\/image\/width=640/g) ?? [];
-    expect(thumbHits.length, "网格里 640 宽缩略图必须恰好 N 条").toBe(declared);
+    expect(thumbHits.length, "Grid must contain exactly N 640-wide thumbnails").toBe(declared);
 
     console.log(
         `[split] ${declared} 张：缩略图 ${thumbHits.length} 条（width=640）· 原图 ${distinct.size} 条（图床，无宽度）`,
     );
 });
 
-/* ───────────────────────── 6. 三视口列数（核心） ───────────────────────── */
+/* ───────────────────────── 6. Three Viewport Column Counts (Core) ───────────────────────── */
 
-test("三视口列数：390 → 1、768 → 2、1440 → 3（列表页 + 详情页）", async ({ page }) => {
+test("Three viewport column counts: 390 → 1, 768 → 2, 1440 → 3 (list page + detail page)", async ({
+    page,
+}) => {
     const expected: Record<number, number> = { 390: 1, 768: 2, 1440: 3 };
 
     for (const width of VIEWPORTS) {
@@ -411,12 +444,12 @@ test("三视口列数：390 → 1、768 → 2、1440 → 3（列表页 + 详情�
                 value: style.gridTemplateColumns,
             };
         });
-        expect(wall.display, `${width}px: 相册墙必须是 grid`).toBe("grid");
-        expect(wall.tracks, `${width}px: 相册墙列数`).toBe(expected[width]);
+        expect(wall.display, `${width}px: Album wall must be grid`).toBe("grid");
+        expect(wall.tracks, `${width}px: Album wall column count`).toBe(expected[width]);
 
         await openPage(page, DETAIL, "light", width);
-        /* M8-3b：详情页从多列瀑布流改成与索引页同一口径的 grid，
-           列数因此读轨道数（grid-template-columns），不再读 column-count。 */
+        /* M8-3b: Change detail page from multi-column masonry to a grid matching the index page's scale,
+           Column count is therefore determined by grid-template-columns, not column-count. */
         const grid = await page.locator(GRID.container).evaluate((node) => {
             const style = getComputedStyle(node);
             return {
@@ -425,8 +458,10 @@ test("三视口列数：390 → 1、768 → 2、1440 → 3（列表页 + 详情�
                 value: style.gridTemplateColumns,
             };
         });
-        expect(grid.display, `${width}px: 照片网格必须是 grid`).toBe("grid");
-        expect(grid.tracks, `${width}px: 照片网格列数（${grid.value}）`).toBe(expected[width]);
+        expect(grid.display, `${width}px: Photo grid must be grid`).toBe("grid");
+        expect(grid.tracks, `${width}px: Photo grid column count (${grid.value})`).toBe(
+            expected[width],
+        );
 
         console.log(
             `[columns] ${width}px → 墙 ${wall.tracks} 列（${wall.value}）· 照片 ${grid.tracks} 列（${grid.value}）`,
@@ -434,14 +469,16 @@ test("三视口列数：390 → 1、768 → 2、1440 → 3（列表页 + 详情�
     }
 });
 
-/* ───────────────────────── 7. 灯箱复用（核心） ───────────────────────── */
+/* ───────────────────────── 7. Lightbox Reuse (Core) ───────────────────────── */
 
-test("灯箱：点开显示原图，Esc 关闭后焦点回到被点的那一张", async ({ page }) => {
+test("Lightbox: click to show original image; Esc to close and return focus to the clicked item", async ({
+    page,
+}) => {
     await openPage(page, DETAIL, "light");
 
     const first = page.locator(GRID.item).first();
     const original = await first.getAttribute("href");
-    expect(original, "照片必须有原图地址").not.toBeNull();
+    expect(original, "Photos must have original image URL").not.toBeNull();
 
     await first.focus();
     await expect(first).toBeFocused();
@@ -450,7 +487,7 @@ test("灯箱：点开显示原图，Esc 关闭后焦点回到被点的那一张"
     const container = page.locator(".fancybox__container");
     await expect(container).toBeVisible({ timeout: 10_000 });
 
-    // 灯箱里加载的必须是原图（不带 width 的图床地址），不是缩略图
+    // Lightbox must load the original image (image host URL without width), not the thumbnail
     await expect
         .poll(
             async () =>
@@ -460,34 +497,37 @@ test("灯箱：点开显示原图，Esc 关闭后焦点回到被点的那一张"
             { timeout: 10_000 },
         )
         .toContain(original as string);
-    // 主视图（f-panzoom__content）必须是原图；底部胶片条故意复用网格缩略图（省一次下载），
-    // 所以「灯箱里出现了缩略图」本身不是缺陷 —— 缺陷是主视图拿了缩略图。
+    // Main view (f-panzoom__content) must be the original image; the bottom filmstrip intentionally reuses grid thumbnails (to save a download),
+    // so "thumbnails appearing in the lightbox" is not a defect — the defect is the main view using a thumbnail.
     const mainSrcs = await page
         .locator(".fancybox__container .f-panzoom__content")
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
-    expect(mainSrcs.length, "灯箱主视图必须有图片").toBeGreaterThan(0);
+    expect(mainSrcs.length, "Lightbox main view must have image").toBeGreaterThan(0);
     expect(
         mainSrcs.every((src) => ORIGINAL.test(src)),
-        "灯箱主视图必须全部是图床原图",
+        "Lightbox main view must all be image-host originals",
     ).toBe(true);
     expect(
         mainSrcs.some((src) => src === original),
-        "灯箱主视图必须就是被点的那张原图",
+        "Lightbox main view must be the exact original that was clicked",
     ).toBe(true);
 
     await page.keyboard.press("Escape");
     await expect(container).toHaveCount(0, { timeout: 10_000 });
-    // 焦点必须回到打开灯箱的那一张：否则键盘/读屏用户关闭后落在 body 上，位置全丢
-    await expect(first, "关闭灯箱后焦点必须回到触发照片").toBeFocused();
+    // Focus must return to the item that opened the lightbox: otherwise, keyboard/screen reader users lose their position on the body after closing
+    await expect(
+        first,
+        "Focus must return to triggering photo after closing lightbox",
+    ).toBeFocused();
 
     console.log(
         `[lightbox] 打开 → 主视图 ${mainSrcs.length} 条原图 · Esc 关闭 → 焦点归还 a[data-photo-index="0"]`,
     );
 });
 
-/* ───────────────────────── 8. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 8. Horizontal Overflow ───────────────────────── */
 
-test("overflow albums（light/dark × 390/768/1440，列表页 + 详情页）", async ({ page }) => {
+test("overflow albums (light/dark × 390/768/1440, list page + detail page)", async ({ page }) => {
     for (const url of [ALBUMS.url, DETAIL]) {
         for (const theme of THEMES) {
             for (const width of VIEWPORTS) {
@@ -524,7 +564,10 @@ test("overflow albums（light/dark × 390/768/1440，列表页 + 详情页）", 
                         offenders,
                     };
                 });
-                expect(result.offenders, `${url}@${width} (${theme}): 越界元素`).toEqual([]);
+                expect(
+                    result.offenders,
+                    `${url}@${width} (${theme}): out-of-bounds element`,
+                ).toEqual([]);
                 expect(
                     result.scrollWidth,
                     `${url}@${width} (${theme}): scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -568,10 +611,10 @@ async function runAxe(page: Page, contextSelector?: string) {
 }
 
 for (const theme of THEMES) {
-    test(`axe albums ${theme}（列表页 + 详情页）`, async ({ page }) => {
+    test(`axe albums ${theme} (list page + detail page)`, async ({ page }) => {
         for (const url of [ALBUMS.url, DETAIL]) {
             await openPage(page, url, theme);
-            // 主题过渡必须落定，否则 axe 取到插值中间色（假红）
+            // Theme transition must settle, otherwise axe captures interpolated intermediate colors (false red)
             await page.addStyleTag({
                 content: `${ALBUMS.shell} * { transition: none !important; }`,
             });
@@ -594,9 +637,9 @@ for (const theme of THEMES) {
     });
 }
 
-/* ───────────────────────── 10. 导航 ───────────────────────── */
+/* ───────────────────────── 10. Navigation ───────────────────────── */
 
-test("导航：相册入口存在、不溢出、可点击", async ({ page }) => {
+test("Navigation: album entry exists, no overflow, clickable", async ({ page }) => {
     for (const width of [390, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/", { waitUntil: "load" });
@@ -605,13 +648,13 @@ test("导航：相册入口存在、不溢出、可点击", async ({ page }) => 
         await expect(nav).toBeVisible();
 
         const link = nav.locator('a[href="/albums/"]');
-        await expect(link, `${width}px: 导航缺相册入口`).toHaveCount(1);
+        await expect(link, `${width}px: Nav missing album entry`).toHaveCount(1);
         const box = await link.boundingBox();
-        expect(box, `${width}px: 相册入口无布局盒`).not.toBeNull();
+        expect(box, `${width}px: Album entry lacks layout box`).not.toBeNull();
         const overflow = await nav.evaluate(
             (el) => el.getBoundingClientRect().right - document.documentElement.clientWidth,
         );
-        expect(overflow, `${width}px: 导航面板越界`).toBeLessThanOrEqual(1);
+        expect(overflow, `${width}px: Nav panel overflow`).toBeLessThanOrEqual(1);
 
         await stubImages(page);
         await link.click();
@@ -621,9 +664,11 @@ test("导航：相册入口存在、不溢出、可点击", async ({ page }) => 
     }
 });
 
-/* ───────────────────────── 11. 空数据（真实构建） ───────────────────────── */
+/* ───────────────────────── 11. Empty Data (Real Build) ───────────────────────── */
 
-test("空数据可构建：真实构建为空态，路由仍 200", async ({ page }) => {
+test("Empty data buildable: real build produces empty state, routes still 200", async ({
+    page,
+}) => {
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
@@ -638,11 +683,11 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     try {
         await stubImages(page);
         const response = await page.goto(`${server.origin}${ALBUMS.url}`, { waitUntil: "load" });
-        expect(response?.status(), "空态也必须 200").toBe(200);
+        expect(response?.status(), "Empty state must also return 200").toBe(200);
         await expect(page.locator(ALBUMS.shell)).toHaveAttribute(ALBUMS.status, "empty");
         await expect(page.locator("[data-albums-empty]")).toBeVisible();
         await expect(page.locator(ALBUMS.item)).toHaveCount(0);
-        // 页头仍在：空态是页面状态，不是异常
+        // Page header still present: empty state is page state, not an error
         await expect(page.locator(`${ALBUMS.shell} h1`)).toHaveCount(1);
         console.log("[empty] 隔离构建：空态、0 本相册、页头保留、路由 200");
     } finally {
@@ -650,9 +695,11 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     }
 });
 
-/* ───────────────────────── 12. 证据截图 ───────────────────────── */
+/* ───────────────────────── 12. Evidence Screenshots ───────────────────────── */
 
-test("证据截图：列表页 light/dark 1440 + light 390，详情页 + 灯箱打开态", async ({ page }) => {
+test("Evidence screenshots: list page light/dark 1440 + light 390, detail page + lightbox open", async ({
+    page,
+}) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
     const shots = [
         {
@@ -671,7 +718,7 @@ test("证据截图：列表页 light/dark 1440 + light 390，详情页 + 灯箱�
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
 
-    // 灯箱打开态也留一张：灯箱是复用组件，没有可视化基线，靠这张图评审
+    // Lightbox open also captured: lightbox is reused component, no visual baseline, relies on this image for review
     await openPage(page, DETAIL, "light", 1440);
     await page.locator(GRID.item).first().click();
     await expect(page.locator(".fancybox__container")).toBeVisible({ timeout: 10_000 });

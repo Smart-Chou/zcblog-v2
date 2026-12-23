@@ -1,33 +1,33 @@
-# M4-8 · `@marxchou/dogeared-ui` 是否在 M4 发布 —— 决策记录
+# Whether M4-8 · `@marxchou/dogeared-ui` is released in M4 — decision log
 
-- 卡：`t_28292288`（M4-8）· 决策编号 **D-0120** · 前置 M4-5 = `t_b89c4ce9`（第三方干净安装 PASS）
-- 日期：2026-11-06 03:44 CST · 基线 commit `fd6d76e`（普查时 HEAD；期间有其他卡在途提交）
-- 环境：macOS 15.7.7 · node `v26.0.0` · npm `11.12.1` · python3 3.14.9
-- 计划依据：`blog2.0/docs/23-m4-plan.md` §1「不在本阶段发布 `ui`（除非出现第二个真实消费者）」、§3 M4-F、§5 M4-6
+- Card: `t_28292288` (M4-8) · Decision No. **D-0120** · Pre-requisite M4-5 = `t_b89c4ce9` (third-party clean install PASS)
+- Date: 2026-11-06 03:44 CST · Baseline commit `fd6d76e` (HEAD at census; other in-flight card commits during period)
+- Environment: macOS 15.7.7 · node `v26.0.0` · npm `11.12.1` · python3 3.14.9
+- Plan basis: `blog2.0/docs/23-m4-plan.md` §1 "Do not release `ui` in this phase (unless a second real consumer appears)", §3 M4-F, §5 M4-6
 
-## 0. 结论（先行）
+## 0. Conclusion (upfront)
 
-**M4 不发布 `@marxchou/dogeared-ui`。** `private: true` 保持不动，站内继续用 workspace 相对路径 / 符号链接引用；M4 首发只发 `tokens` + `og-image` 两包。
+**M4 does not release `@marxchou/dogeared-ui`.** `private: true` remains unchanged; site continues to reference via workspace relative paths / symlinks; M4 initial release only publishes `tokens` + `og-image` two packages.
 
-判据逐条对照（计划 M4-F「第二个真实站点引用 Badge/Button 后再发」）：
+Criteria check item by item (plan M4-F "release after second real site references Badge/Button"):
 
-| 判据 | 实测 | 是否满足 |
+| Criterion | Measured | Satisfied? |
 | ---- | ---- | -------- |
-| 仓内有真实站点按**包名**引用 | `src/**` / `apps/**` / `theme-template/**` 命中 **0** | ❌ |
-| 仓外有第二个站点按**包名**引用 | 同机 15 个兄弟仓库命中 **0** | ❌ |
-| 第二个站点以**副本**方式使用同一对原语 | 仅 `~/Documents/WebSiteCode/dogeared`（冻结的同主题快照，非独立站点，见 §3.2） | ❌ |
-| demo 站跑通「包模式」 | `apps/demo` 是**无主题代码的 overlay**，不可能 import 原语包；以「装包」方式消费 = 0 | ❌ |
-| 包已在 registry（外部才可能消费） | `npm view` 两包均 **404** | ❌ |
+| Real site in repo references by **package name** | `src/**` / `apps/**` / `theme-template/**` hit **0** | ❌ |
+| Second site outside repo references by **package name** | 15 sibling repos on same machine hit **0** | ❌ |
+| Second site uses same pair of primitives via **copy** | Only `~/Documents/WebSiteCode/dogeared` (frozen same-theme snapshot, not independent site, see §3.2) | ❌ |
+| Demo site passes "package mode" | `apps/demo` is a **theme-less overlay**, cannot import primitive packages; consuming via "install package" = 0 | ❌ |
+| Package in registry (only then can external consume) | `npm view` both packages **404** | ❌ |
 
-五条全不满足 → 按计划口径记录「M4 暂不发布 ui」，不开 M4-7 发布卡，不 publish。
+All five unsatisfied → per plan record "M4 ui not released for now", do not open M4-7 release card, do not publish.
 
-> 目录口径说明：卡正文要求写 `docs/_reviews/M4-6/decision.md`，但 `docs/_reviews/M4-6/` 已被 `t_20a7ac2a`（包产物修复，report.md 22.7 kB）占用 —— 写进去会互相覆盖。本卡按卡片编号落在 `docs/_reviews/M4-8/`，卡号与目录名对齐。
+> Directory spec note: card body requires writing `docs/_reviews/M4-6/decision.md`, but `docs/_reviews/M4-6/` already occupied by `t_20a7ac2a` (package artifact fix, report.md 22.7 kB) — writing would overwrite each other. This card placed at `docs/_reviews/M4-8/` per card number, card number aligns with directory name.
 
-## 1. 引用普查（可复跑）
+## 1. Reference census (reproducible)
 
-普查脚本 `docs/_reviews/M4-8/census.py`（纯 stdlib，只读遍历；跳过 `node_modules`/`dist`/`.astro`/`test-results`/`.git`），产物 `evidence.json`。
+Census script `docs/_reviews/M4-8/census.py` (pure stdlib, read-only traversal; skips `node_modules`/`dist`/`.astro`/`test-results`/`.git`), output `evidence.json`.
 
-### 1.1 包名口径 `@marxchou/dogeared-ui`
+### 1.1 Package name spec `@marxchou/dogeared-ui`
 
 ```console
 $ python3 docs/_reviews/M4-8/census.py
@@ -41,40 +41,40 @@ registry probe: {'exit': 1, ...}
 wrote .../docs/_reviews/M4-8/evidence.json
 ```
 
-26 条命中的分类（`evidence.json` → `scoped_name_hits`）：
+26 hits categorized (`evidence.json` → `scoped_name_hits`):
 
-| 类别 | 条数 | 文件 | 性质 |
+| Category | Count | File | Nature |
 | ---- | ---- | ---- | ---- |
-| `package_self` | 1 | `packages/ui/package.json:2` | 包自我声明 `name` |
-| `release_infra` | 5 | `.changeset/config.json`(fixed 组)、`scripts/gates/verify-package-boundary.mjs`×2、`scripts/release/verify-changeset-loop.mjs`×2 | 发布/门禁基础设施 |
-| `docs` | 2 | `docs/package-boundary.md:12`、`docs/release.md:3` | 文档叙述 |
-| `review_evidence` | 18 | `docs/_reviews/M4-1|M4-4|M4-5|M4-6/**` | 历史卡证据与 fixture（含 M4-5 的 tarball 安装试验） |
-| **`site_runtime`** | **0** | — | **无任何站点代码按包名 import** |
+| `package_self` | 1 | `packages/ui/package.json:2` | Package self-declaration `name` |
+| `release_infra` | 5 | `.changeset/config.json` (fixed group), `scripts/gates/verify-package-boundary.mjs`×2, `scripts/release/verify-changeset-loop.mjs`×2 | Release/gate infrastructure |
+| `docs` | 2 | `docs/package-boundary.md:12`、`docs/release.md:3` | Documentation narrative |
+| `review_evidence` | 18 | `docs/_reviews/M4-1|M4-4|M4-5|M4-6/**` | Historical card evidence and fixtures (including M4-5 tarball install trial) |
+| **`site_runtime`** | **0** | — | **No site code imports by package name** |
 
-补充：计划 §5 的旧验收命令用旧包名 `zcblog-ui`，同口径复跑 = **0 命中**（D-0119 改名后旧名已清干净）。
+Note: Planned §5 old acceptance commands used old package name `zcblog-ui`, same-caliber rerun = **0 hits** (D-0119 rename cleaned up old names).
 
-### 1.2 原语的真实引用（按文件路径，而非包名）
+### 1.2 Actual primitive references (by file path, not package name)
 
-站点侧不是「装包」，而是 `src/components/UI/Badge.astro`、`Button.astro` 两条 **git 符号链接**指向 `packages/ui/src/`（`ls -la` 实测 → `../../../packages/ui/src/Badge.astro`），所以包名计数为 0，但原语确实在被用。18 条路径级命中：
+Site side is not 'install package', but `src/components/UI/Badge.astro` and `Button.astro` two **git symlinks** pointing to `packages/ui/src/` (`ls -la` measured → `../../../packages/ui/src/Badge.astro`), so package name count is 0, but primitives are indeed used. 18 path-level hits:
 
-| 文件 | 行 | 内容性质 |
+| File | Line | Nature of content |
 | ---- | -- | -------- |
-| `src/components/UI/ServiceCard.astro` | 3 | **真 import** `Badge from "../../../packages/ui/src/Badge.astro"` |
-| `src/pages/500.astro` | 3 | **真 import** `Button from "../../packages/ui/src/Button.astro"` |
-| `src/pages/design/components/badge.astro` | 13 | **真 import** `Badge from "~/components/UI/Badge.astro"`（文档站演示页） |
-| `src/pages/design/components/ui-button.astro` | 13 | **真 import** `Button from "~/components/UI/Button.astro"`（文档站演示页） |
-| `src/pages/design/_docs/data/components/{badge,ui-button}.json` | 7,8 ×2 | 文档数据里的 `spec`/`source` 字符串 |
-| `src/pages/design/components/{badge,ui-button}.astro` | 5–7 ×2 | 注释说明「站点侧是符号链接」 |
-| `CHANGELOG.md` / `site.manifest.json` / `docs/surface-token-baseline.json` / `docs/component-inventory.json` | — | 记录性元数据 |
+| `src/components/UI/ServiceCard.astro` | 3 | **Real import** `Badge from "../../../packages/ui/src/Badge.astro"` |
+| `src/pages/500.astro` | 3 | **Real import** `Button from "../../packages/ui/src/Button.astro"` |
+| `src/pages/design/components/badge.astro` | 13 | **Real import** `Badge from "~/components/UI/Badge.astro"` (docs site demo page) |
+| `src/pages/design/components/ui-button.astro` | 13 | **Real import** `Button from "~/components/UI/Button.astro"` (docs site demo page) |
+| `src/pages/design/_docs/data/components/{badge,ui-button}.json` | 7,8 ×2 | `spec`/`source` strings in docs data |
+| `src/pages/design/components/{badge,ui-button}.astro` | 5–7 ×2 | Comment notes 'site side is symlink' |
+| `CHANGELOG.md` / `site.manifest.json` / `docs/surface-token-baseline.json` / `docs/component-inventory.json` | — | Record metadata |
 
-即：**真实运行期 import 4 处，全部属于「本站」**（2 个产品页 + 2 个同仓文档页），没有第二个站点。
+That is: **4 real runtime imports, all belong to 'this site'** (2 product pages + 2 same-repo docs pages), no second site.
 
-### 1.3 仓外与 registry
+### 1.3 Outside repo and registry
 
 ```console
 $ grep -rn "dogeared-ui" --include="*.json" --include="*.md" --include="*.astro" --include="*.ts" \
     --include="*.mjs" --include="*.js" ~/Documents/WebSiteCode | grep -v "^.*/zcblog-v2/" | grep -v node_modules
-(0 行)
+(0 lines)
 
 $ npm view @marxchou/dogeared-ui version
 npm error 404  The requested resource '@marxchou/dogeared-ui@*' could not be found or you do not have permission to access it.
@@ -82,11 +82,11 @@ $ npm view @marxchou/dogeared-tokens version
 npm error 404  ...
 ```
 
-同机 15 个兄弟仓库（`zcblog`、`zcblog-articles`、`zcblog-content-v2`、`dogeared`、`homepage`、`flare-stack-blog` …）**零处按包名引用**。registry 两包 404 → 外部谁也不可能已经消费（也就意味着「发布」不是解锁任何存量消费者的动作，而是纯新增一个没人装的产品）。
+15 sibling repos on same machine (`zcblog`, `zcblog-articles`, `zcblog-content-v2`, `dogeared`, `homepage`, `flare-stack-blog`...) **zero references by package name**. Registry two packages 404 → no external consumer could have already consumed (meaning 'publish' is not unlocking any existing consumers, but purely adding a product no one installs).
 
-## 2. 三个「疑似第二消费者」逐个排除
+## 2. Three 'suspected second consumers' eliminated one by one
 
-### 2.1 `apps/demo` —— 示例 overlay，不是消费者
+### 2.1 `apps/demo` — example overlay, not a consumer
 
 ```
 apps/demo/README.md
@@ -95,90 +95,90 @@ apps/demo/src/content/article/hello-world.md
 apps/demo/src/data/typewriter.json
 ```
 
-7 个文件，**没有任何主题代码**（无 components/pages/layouts），装配方式是 `node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build`。它对 `@marxchou/dogeared-ui` 的引用数 = **0**：overlay 只是站点身份 + 内容 + 数据，原语由主题侧代码 import，装配出来的还是**同一个主题**。`13-package-boundaries.md` §12 说的「等 demo 站跑通包模式」在今天的事实上不成立 —— demo 站连包模式都没有入口。
+7 files, **no theme code at all** (no components/pages/layouts), assembly method is `node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build`. Its references to `@marxchou/dogeared-ui` = **0**: overlay is just site identity + content + data, primitives imported by theme-side code, assembled result is still **the same theme**. `13-package-boundaries.md` §12 claim 'wait for demo site to run package mode' does not hold in today's fact — demo site doesn't even have package mode entry.
 
-### 2.2 `~/Documents/WebSiteCode/dogeared` —— 冻结的 vendored 副本，不是独立站点
+### 2.2 `~/Documents/WebSiteCode/dogeared` — frozen vendored copy, not independent site
 
-这是同机上唯一「有完整主题代码 + 真的用 Badge/Button」的另一个目录，但：
+This is the only other directory on same machine with 'full theme code + actually uses Badge/Button', but:
 
-| 事实 | 实测 |
+| Fact | Measured |
 | ---- | ---- |
-| 身份 | `package.json`：`name=dogeared`, `version=1.0.0`, `private:true`；`src/config/site.ts` 标题仍是模板默认 `Dogeared` + url「部署后替换为真实域名」 |
-| 版本控制 | **无 `.git`**、无 remote（`git remote -v` 空） |
-| 冻结点 | `src/`、`dist/`、`node_modules/` 全部 mtime **2026-10-09 00:15–00:16**；`dist/` 是 10-09 的构建 |
-| 消费方式 | 复制件：`src/components/UI/Badge.astro`、`Button.astro`（3 处 import：`ServiceCard`、`TagsIndexContent`、`500`），**按包名引用 0** |
-| 与原语的一致性 | Badge `sha256 d828fa56…` **与 `packages/ui/src/Badge.astro` 逐字节相同**；Button `sha256 a7eb5405…` **≠** 包内 `a74ebfb5…` |
+| Identity | `package.json`: `name=dogeared`, `version=1.0.0`, `private:true`; `src/config/site.ts` title still template default `Dogeared` + url 'replace with real domain after deploy' |
+| Version control | **No `.git`**, no remote (`git remote -v` is empty) |
+| Freeze point | `src/`, `dist/`, `node_modules/` all mtime **2026-10-09 00:15–00:16**; `dist/` is the 10-09 build |
+| Consumption method | Copies: `src/components/UI/Badge.astro`, `Button.astro` (3 imports: `ServiceCard`, `TagsIndexContent`, `500`), **referenced by package name 0** |
+| Consistency with primitives | Badge `sha256 d828fa56…` **byte-for-byte identical to `packages/ui/src/Badge.astro`**; Button `sha256 a7eb5405…` **≠** package-internal `a74ebfb5…` |
 
-Button 的差异是 M2-13a 的可访问性修复（`color: #fff` → `var(--color-on-accent)`）。也就是说这份副本**已经领先落后于主线**：它是 M3 重构前的工作快照，不是活的第二个站点。它需要的是「合并回主题仓」，不是「装 npm 包」—— 发布 ui 对它一点帮助都没有。
+The difference in Button is the accessibility fix for M2-13a (`color: #fff` → `var(--color-on-accent)`). In other words, this copy **is already lagging behind the main line**: it is a working snapshot before the M3 refactor, not a live second site. It needs to be 'merged back to the theme repo', not 'install npm package' for release'; ui provides no help for it.
 
-### 2.3 同仓文档站 `/design/components/*` —— 文档引用
+### 2.3 Same-repo doc site `/design/components/*` — doc reference
 
-`badge.astro` / `ui-button.astro` 两个演示页 import 的是本站符号链接，性质同 §1.2，属「文档引用」。
+`badge.astro` / `ui-button.astro` two demo pages import this site's symlinks, same nature as §1.2, classified as 'doc reference'.
 
-## 3. ui 当前公共面是否足以独立发布
+## 3. Whether ui's current public surface is sufficient for independent release
 
-**机械门槛：已经够。** M4-5 已用 tarball 在空 Astro 项目里验证过：装得上（5,342 B / 15.2 kB 解包 / 11 文件）、`exports` 五个入口全部 resolve、Astro 页面渲染 Badge×3 + Button×2、裸 Node 不能 import（已在 README 与包内测试里钉成已知限制）。
+**Mechanical threshold: already met.** M4-5 verified via tarball in empty Astro project: installs (5,342 B / 15.2 kB unpacked / 11 files), `exports` all five entrypoints resolve, Astro page renders Badge×3 + Button×2, bare Node cannot import (documented as known limitation in README and package tests).
 
-**语义门槛：偏薄，现在发反而是负债。** 逐项：
+**Semantic threshold: thin; releasing now would be technical debt.** Item by item:
 
-| 维度 | 现状 | 影响 |
+| dimension | Current | Impact |
 | ---- | ---- | ---- |
-| 原语数量 | 2 个：`Badge`（6 variant × 3 size）、`Button`（2 variant，只出 `<a>`，没有 `<button>`/`type`/`disabled`） | 一个只含 2 个组件的包，语义版本号几乎没有演进空间；Button 的 API 缺口一旦有人用就得 breaking |
-| 入口 | `.` barrel + `./Badge.astro` + `./Button.astro` + `./package.json`；`dist/index.js` 415 B，只做 re-export 且目标仍是 `.astro` | 只能在 Astro/Vite 里用（裸 Node 必失败，已文档化 + 测试钉死） |
-| 包级 CHANGELOG | **无**（`packages/*/CHANGELOG.md` 全不存在，只有仓库根 `CHANGELOG.md`） | 公开包的消费者期望 per-package changelog |
-| README 状态 | 头部自述 `Status: private, not published yet.`，安装示例用 `@<npm-scope>` 占位（B2 边界禁止把组织身份写进包文件） | 发布前必须回填 scope 并删掉「未发布」段 |
-| 测试 | `packages/ui/test/smoke.test.mjs` 29 条 assert | 够用 |
-| 依赖方向 | peer `astro` optional、零运行时依赖 | 健康 |
+| Primitive count | 2: `Badge` (6 variant × 3 size), `Button` (2 variant, only `<a>` output, no `<button>`/`type`/`disabled`) | A package with only 2 components leaves almost no room for semantic version evolution; Button's API gaps would require breaking changes once used |
+| Entry points | `.` barrel + `./Badge.astro` + `./Button.astro` + `./package.json`; `dist/index.js` 415 B, only re-exports and target remains `.astro` | Usable only in Astro/Vite (bare Node guaranteed to fail, documented + test-locked) |
+| Package-level CHANGELOG | **None** (`packages/*/CHANGELOG.md` entirely absent, only repo root `CHANGELOG.md`) | Public package consumers expect per-package changelog |
+| README status | Header description `Status: private, not published yet.`, install example uses `@<npm-scope>` placeholder (B2 boundary prohibits writing org identity into package files) | Must backfill scope and remove 'unreleased' section before release |
+| Testing | `packages/ui/test/smoke.test.mjs` 29 assertions | Sufficient |
+| Dependency direction | peer `astro` optional, zero runtime dependencies | Healthy |
 
-结论写成一句：**「可发，但不该现在发」** —— 机械链路在 M4-5 已经证明可行，缺的不是能力而是消费者；先发一个无人安装的 2 组件包，等于主动承诺支持矩阵（Astro 版本、semver、issue triage），收益为 0。
+Conclusion in one sentence: **"Releaseable, but shouldn't be released now"** — the mechanical pipeline is proven viable in M4-5; the issue is lack of consumers, not capability. Releasing a 2-component package with zero installs is a proactive commitment to support a matrix (Astro version, semver, issue triage) with zero ROI.
 
-## 4. 决策的副作用（实测，必须写进后续卡）
+## 4. Side effects of decision (tested, must be documented in subsequent cards)
 
-「ui 保持 `private:true`」不是零成本状态。在 `/tmp` 副本里把 `tokens`、`og-image` 翻成 `private:false`、`ui` 保持不变，跑发布闸门：
+"Keep ui as `private:true`" is not zero-cost. In the `/tmp` replica, converting `tokens` and `og-image` to `private:false` while keeping `ui` unchanged will trigger the release gate:
 
 ```console
 $ bash docs/_reviews/M4-8/probe-private-gate.sh
-[PASS] P1         @marxchou/dogeared-tokens private:false，可发布
-[FAIL] P1         @marxchou/dogeared-ui 仍是 private:true，禁止发布
-[PASS] P1         @marxchou/dogeared-og-image private:false，可发布
-[FAIL] P5         changeset publish-plan 为空 …
+[PASS] P1 @marxchou/dogeared-tokens private:false, publishable
+[FAIL] P1 @marxchou/dogeared-ui still private:true, publish prohibited
+[PASS] P1 @marxchou/dogeared-og-image private:false, publishable
+[FAIL] P5 changeset publish-plan is empty...
 RELEASE_SUMMARY {...,"ok":false,"counts":{"PASS":32,"FAIL":2,...},"mode":"publish",...}
 ```
 
-- **P1 是全局闸门，不是「本次发布清单」闸门**：`scripts/release/preflight.mjs` 对 `loadPackages()` 的三个包逐个判 `private`，publish 模式下一律硬失败。于是「只发两包、ui 留 private」这个决策在 **tokens/og-image 首发时会把 release workflow 卡在 preflight**（`release.yml` 的 preflight 非 0 即停）。
-- P5 的 FAIL 是本探针的产物（副本里没带 changeset，plan 天然为空），**不作为本卡结论**；它只说明「空 plan 会硬失败」这条设计是生效的。
-- **ui 留 private 不会污染发布计划**（源码级确认，不是靠文档）：`node_modules/.pnpm/@changesets+cli@3.0.3/.../getPublishPlan.mjs:606` 里 `packages.filter((pkg) => !pkg.packageJson.private && !shouldSkipPackage(pkg, options))` —— 私有包在取未发布列表时就被过滤掉；`@changesets/should-skip-package@1.0.0` 的 `shouldSkipPackage` 对 `private && !allowPrivatePackages` 直接 skip，而 `privatePackages.tag=false` 连 tag 都不打。所以「只发两包」在 changesets 侧本来就成立，**唯一卡住的是 preflight 的 P1**。
-- 已开后续卡（见 §6）交 `blog-platform` 修闸门口径，**不在本卡改代码**。
-- 另记两条不需要动手的既成事实：① `.changeset/config.json` 的 `fixed` 组包含 ui，且 `privatePackages.version=true` → ui 会跟着 lockstep 推进版本号但永不 publish（changesets 跳过 private），这是预期行为；② 因此 ui 将来首次发布时 registry 上会有「2.x 版本号跳空」的心理落差（仓库 2.1.0→2.3.0，registry 首次只有一个版本），发布卡里要写清楚，不是缺陷。
+- **P1 is a global gate, not a "current release list" gate**: `scripts/release/preflight.mjs` evaluates `private` for each of the three `loadPackages()` packages individually and publish mode always hard-fails. Consequently, the decision to "release only two packages and keep ui private" will **block the release workflow at preflight during tokens/og-image's first release** (where `release.yml`'s preflight is binary).
+- The FAIL in P5 is a product of this probe (the replica lacks changesets, so the plan is naturally empty); **it is not the conclusion of this card**. It only demonstrates that the design "empty plans hard-fail" is working.
+- **Keeping ui private does not pollute the release plan** (confirmed via source code, not documentation): In `node_modules/.pnpm/@changesets+cli@3.0.3/.../getPublishPlan.mjs:606`, `packages.filter((pkg) => !pkg.packageJson.private && !shouldSkipPackage(pkg, options))` filters out private packages when fetching the unpublished list; `shouldSkipPackage` of `@changesets/should-skip-package@1.0.0` directly skips `private && !allowPrivatePackages`, and `privatePackages.tag=false` does not even create a tag. Thus, "releasing only two packages" is inherently valid for changesets; **the only blocker is P1's preflight**.
+- Subsequent cards have been opened (see §6) to fix the gate criteria for `blog-platform`; **no code changes will be made in this card**.
+- Two additional facts that require no action: ① The `fixed` group in `.changeset/config.json` includes ui, and `privatePackages.version=true` → ui will follow lockstep versioning but will never publish (changesets skips private), which is expected behavior; ② Therefore, when ui is first released, there will be a perceived "version gap" in the registry (repo 2.1.0→2.3.0, but registry only shows one version). This must be documented in the release card, not treated as a defect.
 
-## 5. 什么条件下翻案（门槛写死）
+## 5. Conditions for reversal (hard threshold)
 
-出现**任一**条件才开 M4-7 发布卡（发布卡单独做 publish，不塞进本卡）：
+Open a M4-7 release card (separate publish card, not merged into this card) only if **any** of the following occur:
 
-1. 第二个独立 Astro 站点以包名安装（`npm i <tarball|registry>`）并构建通过 —— 需要 `package.json` 里出现真实依赖项 + 该站点产物里出现 Badge/Button 的 markup；
-2. `apps/demo` 升级为「真装包」模式（`create-site.mjs --install` + overlay 里显式 `dependencies`），且装配后构建仍 PASS；
-3. `~/Documents/WebSiteCode/dogeared` 类副本复活并改为包引用（而不是 vendored 复制）。
+1. A second independent Astro site installs the package by name (`npm i <tarball|registry>`) and builds successfully — requires real dependencies in `package.json` + Badge/Button markup appearing in that site's artifacts;
+2. `apps/demo` upgrades to "real installed package" mode (explicit `dependencies` in `create-site.mjs --install` + overlay), and builds still PASS after installation;
+3. `~/Documents/WebSiteCode/dogeared`-type replicas are revived and switched to package references (instead of vendored copies).
 
-反例不算数：文档页演示、M4-x 的 fixture/探针、把 `packages/ui/src` 复制到别的目录。
+Counter-examples do not count: documentation demos, M4-x fixtures/probes, or copying `packages/ui/src` to other directories.
 
-## 6. 后续卡
+## 6. Subsequent cards
 
-| 卡 | 内容 | assignee |
+| Card | Content | assignee |
 | -- | ---- | -------- |
-| `t_49fc208e`（M4-10） | `preflight --mode=publish` 的 P1 private 闸门按「发布清单」收敛：ui 留 private 时不得硬失败；同步 `verify-guards.mjs` G4 的负向断言；补一条「两包翻转 + ui private → P1 PASS / publish-plan 只含两包」的正向用例 | blog-platform |
+| `t_49fc208e`（M4-10） | Converge `preflight --mode=publish`'s P1 private gate to the "release list": ensure ui being private does not cause hard failure; sync negative assertions for `verify-guards.mjs` G4; add a positive test case for "two-package reversal + ui private → P1 PASS / publish-plan contains only two packages" | blog-platform |
 
-## 7. 边界与未做
+## 7. Boundaries and omissions
 
-- **未 publish**：registry 全程只读（仅 `npm view` 探测，404）；未创建 dist-tag。
-- **未改包代码**：`packages/**` 一个字节没动；`private:true` 保持。所有翻转实验都在 `/tmp/m4-8-preflight` 副本里做并已清理。
-- **未 commit / 未 push**：仓库改动仅新增 `docs/_reviews/M4-8/`（`decision.md`、`evidence.json`、`census.py`、`probe-private-gate.sh`）。
-- **未碰生产**、未碰 CI、未改 `site.manifest.json`。
-- 未做：真实 registry 安装路径验证（不可能，包未发布）；跨机器/CI runner 上的复跑。
+- **No publish**: Registry remained read-only throughout (only `npm view` probe, 404); no dist-tags created.
+- **No package code changes**: `packages/**` was untouched; `private:true` remains unchanged. All reversal experiments were performed in the `/tmp/m4-8-preflight` replica and cleaned up.
+- **No commit / No push**: Repository changes only include the addition of `docs/_reviews/M4-8/` (`decision.md`, `evidence.json`, `census.py`, `probe-private-gate.sh`).
+- **No production impact**, no CI impact, no changes to `site.manifest.json`.
+- Not done: real registry install path verification (impossible, package not published); repro on cross-machine/CI runner.
 
-## 8. 复跑方式
+## 8. Repro method
 
 ```bash
 cd /Users/chowcong/Documents/WebSiteCode/zcblog-v2
-python3 docs/_reviews/M4-8/census.py        # 引用普查 → evidence.json
-bash docs/_reviews/M4-8/probe-private-gate.sh   # 发布闸门副作用探针（只写 /tmp）
+python3 docs/_reviews/M4-8/census.py        # Reference census → evidence.json
+bash docs/_reviews/M4-8/probe-private-gate.sh   # Publish gate side-effect probe (writes only to /tmp)
 ```

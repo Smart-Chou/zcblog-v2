@@ -1,100 +1,100 @@
 {
     "slug": "pagehero",
     "name": "PageHero",
-    "cn": "页头",
+    "cn": "Header",
     "layer": "molecule",
     "spec": "DESIGN.md §5.6.13",
     "source": "src/components/UI/molecule/PageHero.astro",
-    "purpose": "内容页的统一页头：kicker + h1 + lede + 统计行 + 可选底边，让六页的「第一屏骨架」只有一份实现。",
+    "purpose": "Unified content page header: kicker + h1 + lede + stats row + optional bottom border, so six pages share one first-screen skeleton.",
     "notFor": [
-        "首页主视觉 → `HeroMasthead`（organism，构图归它）。",
-        "页面内某个分组的小标题 → `SectionHead`。",
-        "文章正文页头 → 由文章模板负责。"
+        "Home page hero → `HeroMasthead` (organism, owns composition).",
+        "A group subheading within a page → `SectionHead`.",
+        "Article body header → handled by article template."
     ],
     "props": [
         {
             "name": "title",
             "type": "string",
             "default": "—",
-            "values": "**必填**",
-            "notes": "h1 文本。"
+            "values": "**Required**",
+            "notes": "h1 text."
         },
         {
             "name": "kicker",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "mono 大写标签，前置 accent 短尺；空则整行（含短尺）不渲染。"
+            "notes": "Mono uppercase label with prefixed accent short rule; if empty, entire line (including short rule) not rendered."
         },
         {
             "name": "lede",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "副文案，单段；空则不留空容器。"
+            "notes": "Subcopy, single paragraph; if empty, no empty container rendered."
         },
         {
             "name": "meta",
             "type": "array",
             "default": "`[]`",
             "values": "`{ icon?, label, quiet? }[]`",
-            "notes": "统计 / 状态行；`quiet: true` 走 `fg-muted` 弱化档；空数组则整行不渲染。"
+            "notes": "Stats / status row; `quiet: true` uses `fg-muted` muted variant; if empty array, entire row not rendered."
         },
         {
             "name": "divider",
             "type": "boolean",
             "default": "`true`",
             "values": "—",
-            "notes": "底部 1px 分隔线（`border-subtle`）；系列页传 `false`。"
+            "notes": "Bottom 1px divider (`border-subtle`); series page passes `false`."
         },
         {
             "name": "id",
             "type": "string",
             "default": "—",
-            "values": "与 `slug` 至少给一个",
-            "notes": "h1 的 id，页面 `aria-labelledby` 依赖它。"
+            "values": "Provide at least one of `slug`",
+            "notes": "h1 id; page `aria-labelledby` depends on it."
         },
         {
             "name": "slug",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "未给 `id` 时的兜底：h1 id = `${slug}-title`。"
+            "notes": "Fallback when `id` is not provided: h1 id = `${slug}-title`."
         },
         {
             "name": "titleClass",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "h1 的附加语义类（保留 `.page-hero__title`）；仅用于页面既有契约选择器，如 `donations-title` / `talks-title`，不改视觉。"
+            "notes": "Additional semantic class for h1 (preserves `.page-hero__title`); only for existing page contract selectors, e.g. `donations-title` / `talks-title`; no visual change."
         },
         {
             "name": "class",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "只允许布局类。"
+            "notes": "Only layout classes allowed."
         }
     ],
     "slots": [
         {
             "name": "default",
-            "required": "否",
-            "notes": "页头附加行（Tag 组、外链按钮）；不传则整块不渲染。"
+            "required": "No",
+            "notes": "Header extra row (tag group, external link button); if omitted, entire block not rendered."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "唯一形态：kicker `--color-fg-muted` + 短尺 `--color-accent-solid`；h1 `--color-fg-heading` + `--text-4xl`；lede `--color-fg-default` + `--text-base` + `--measure-prose`；meta 默认 `--color-fg-default`、`quiet` 档 `--color-fg-muted` + `--text-xs`；`divider` 用 `--color-border-subtle`",
-            "aria": "h1 带 `id`；页面用 `aria-labelledby` 指向它"
+            "visual": "Single form: kicker `--color-fg-muted` + rule `--color-accent-solid`; h1 `--color-fg-heading` + `--text-4xl`; lede `--color-fg-default` + `--text-base` + `--measure-prose`; meta defaults to `--color-fg-default`, `quiet` tier `--color-fg-muted` + `--text-xs`; `divider` uses `--color-border-subtle`",
+            "aria": "h1 carries `id`; the page points to it with `aria-labelledby`"
         }
     ],
     "a11y": {
-        "semantics": "外层 `<header>` + `<h1>`；kicker 是 `<p>`（不是标题，避免打乱大纲）；meta 是列表语义，图标 `aria-hidden=\"true\"`。",
-        "keyboard": "不参与（自身不可聚焦）；slot 里的控件自带状态与焦点环。",
-        "aria": "h1 必须有 `id`（`id` 或 `slug` 至少给一个），否则页面无法 `aria-labelledby`。",
+        "semantics": "Outer `<header>` + `<h1>`; kicker is `<p>` (not a heading, avoids outline disruption); meta uses list semantics, icon `aria-hidden=\"true\"`.",
+        "keyboard": "Does not participate (not focusable); slot controls bring their own states and focus rings.",
+        "aria": "h1 must have `id` (at least one of `id` or `slug`); otherwise page cannot `aria-labelledby`.",
         "contrast": [
             {
                 "pair": "h1 `fg-heading` / `bg-canvas`",
@@ -109,24 +109,24 @@
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "meta 弱化档 `fg-muted` / `bg-canvas`",
+                "pair": "Meta muted variant `fg-muted` / `bg-canvas`",
                 "light": "4.64",
                 "dark": "5.14",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "kicker 短尺（装饰） `accent-solid` / `bg-canvas`",
+                "pair": "Kicker short rule (decorative) `accent-solid` / `bg-canvas`",
                 "light": "6.43",
                 "dark": "5.15",
-                "threshold": "不设门槛（装饰，不承载信息）"
+                "threshold": "No threshold (decorative, carries no information)."
             }
         ],
-        "focusRing": "不适用（无自身交互）。",
-        "target": "不适用。",
-        "reducedMotion": "无动画、无过渡（0 个 `transition`）。",
+        "focusRing": "Not applicable (no self interaction).",
+        "target": "Not applicable.",
+        "reducedMotion": "No animations, no transitions (0 `transition`).",
         "notes": [
-            "h1 禁止 `clamp()` / `vw`（D-0149）：只允许 768 一个断点，≥768 `--text-4xl`、≤768 `--text-3xl`。",
-            "kicker 空值时短尺一起不渲染——否则会留一条无主横线。"
+            "h1 prohibits `clamp()` / `vw` (D-0149): only a single 768 breakpoint allowed; ≥768 `--text-4xl`, ≤768 `--text-3xl`.",
+            "When kicker empty, short rule also not rendered — otherwise leaves an orphan horizontal line."
         ]
     },
     "tokens": {
@@ -158,26 +158,30 @@
             "--leading-relaxed",
             "--measure-prose"
         ],
-        "none": "阴影：无（页头不是表面）。"
+        "none": "Shadow: none (header is not a surface)."
     },
     "sizes": {
-        "title": "尺寸（DESIGN.md §5.6.13）",
-        "columns": ["项", "≥768", "≤768"],
+        "title": "Size (DESIGN.md §5.6.13)",
+        "columns": ["Item", "≥768", "≤768"],
         "rows": [
             ["h1", "`--text-4xl`", "`--text-3xl`"],
-            ["kicker", "`--text-xs` + `--font-mono` + `--tracking-wide`", "同左"],
-            ["lede", "`--text-base` + `--leading-relaxed`", "不降（正文可读性优先）"],
-            ["短尺", "宽 `--space-12`、高 2px", "同左"],
-            ["纵向节奏", "上 `--space-6` / 下 `--space-6`", "≤450 下 `--space-4`"],
+            ["kicker", "`--text-xs` + `--font-mono` + `--tracking-wide`", "Same as left"],
+            [
+                "lede",
+                "`--text-base` + `--leading-relaxed`",
+                "No reduction (body readability first)"
+            ],
+            ["Accent rule", "Width `--space-12`, height 2px", "Same as left"],
+            ["Vertical rhythm", "Top `--space-6` / bottom `--space-6`", "At ≤450, `--space-4`"],
             ["meta gap", "`--space-3`", "≤450 `--space-2`"]
         ]
     },
     "forbidden": [
-        "给 h1 加 `clamp()` / `vw` / 第三个字号档（D-0149）。",
-        "在组件里写页面专属视觉（卡片、栅格、标签配色）。",
-        "用 kicker 承载导航或可点击内容。",
-        "`meta` 里塞长句（超过一行走 lede）；`quiet` 表达「次要」而不是「禁用」。",
-        "阴影 / 渐变 / 背景色块。"
+        "Add `clamp()` / `vw` / third font-size tier (D-0149) to h1.",
+        "Write page-specific visuals in component (cards, grids, tag colors).",
+        "Use kicker to carry navigation or clickable content.",
+        "`meta` stuffed with long sentence (exceeds one line → lede); `quiet` expresses \"secondary\" not \"disabled\".",
+        "Shadow / gradient / background color blocks."
     ],
     "related": ["icon", "divider", "sectionhead"]
 }

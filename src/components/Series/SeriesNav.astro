@@ -1,19 +1,19 @@
 ---
 /**
- * 文章页的系列导航（M5-13 · N-1b）
+ * Post page series navigation (M5-13 · N-1b)
  *
- * 三块信息，顺序就是阅读顺序：
- *   1. 头：系列名（链到 `/series/<slug>/`）+ 「第 02 / 05 篇」
- *   2. 目录：本系列全部成员，当前篇用 `aria-current="page"` 标出、不可点
- *   3. 上下篇：按 `seriesOrder` 的相邻两篇，第一篇没有上一篇、最后一篇没有下一篇
+ * Three info blocks, order matches reading order:
+ *  1. Head: series name (links to `/series/<slug>/`) + "Part 02 / 05"
+ *  2. TOC: all members of this series, current marked with `aria-current="page"`, not clickable
+ *  3. Prev/Next: adjacent two posts in `seriesOrder`, first has no prev, last has no next
  *
- * 三条硬约束：
- *   · **无系列零 DOM**：是否渲染由调用方（MarkdownLayout）用 `seriesContextOf` 决定，
- *     本组件不写「空态」分支 —— 没有系列就不该出现在 HTML 里（N-1 验收 1）。
- *   · **零客户端 JS**：不做折叠动画、不注入脚本，`<ol>` 直接全量输出。
- *     `swup` 换页时 `reloadScripts` 与本组件无关，导航不会「换页后失效」。
- *   · **排序只有一处**：成员顺序来自 `collectSeries`（= `/series/<slug>/` 用的同一份），
- *     这里只按下标取前后，不重新排序。
+ * Three hard constraints:
+ *  · **Zero DOM without series**: whether to render decided by caller (MarkdownLayout) via `seriesContextOf`,
+ *  component writes no "empty-state" branch — if no series, it shouldn't appear in HTML (N-1 acceptance 1).
+ *  · **Zero client JS**: no collapse animation, no script injection, `<ol>` outputs full content directly.
+ *  `swup` navigation swaps `reloadScripts` independently; navigation won't "break after page change".
+ *  · **Single source of ordering**: member order comes from `collectSeries` (= same list `/series/<slug>/` uses),
+ *  here we only take adjacent by index, no re-sorting.
  */
 import type { SeriesContext } from "~/utils/series";
 import { seriesHref, seriesStepLabel, seriesTotalLabel } from "~/utils/series";

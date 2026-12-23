@@ -1,9 +1,9 @@
 ---
 /**
- * Tag — DESIGN.md §5.6.3（atom）
+ * Tag — DESIGN.md §5.6.3 (atom)
  *
- * 给内容打一个短标记；可移除变体的状态归父级（组件只渲染触发按钮，JS 0 字节）。
- * 依赖白名单：Icons/DynamicIcon（关闭叉）。
+ * Tag content with a short label; removable variant state owned by parent (component only renders trigger button, 0 bytes JS).
+ * Dependency allowlist: Icons/DynamicIcon (close cross).
  */
 import Icon from "./Icon.astro";
 
@@ -12,9 +12,9 @@ export interface Props {
     size?: "sm" | "md";
     selected?: boolean;
     removable?: boolean;
-    /** 传入即渲染 <a>（筛选项）；不传渲染 <span>。 */
+    /** Passed => renders <a> (filter chip); omitted => renders <span>. */
     href?: string;
-    /** removable 时必填：移除按钮的 aria-label（i18n 由页面注入）。 */
+    /** When removable, required: remove button aria-label (i18n injected by page). */
     removeLabel?: string;
     class?: string;
 }

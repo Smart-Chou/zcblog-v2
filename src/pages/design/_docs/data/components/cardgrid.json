@@ -2,130 +2,130 @@
     "slug": "cardgrid",
     "kind": "ui",
     "name": "CardGrid",
-    "cn": "封面卡网格",
+    "cn": "Cover card grid",
     "layer": "ui",
-    "spec": "src/components/UI/CardGrid.astro（以实现为准 · M2-10a）",
+    "spec": "src/components/UI/CardGrid.astro (per implementation · M2-10a)",
     "source": "src/components/UI/CardGrid.astro",
-    "purpose": "一排「海报卡」的容器：把 `MediaItem[]` 摊成自适应网格，每张卡用 `ui-card`，左上角叠评分角标、底部叠标题。番剧 / 豆瓣 / 歌单页的列表都用它。",
+    "purpose": "Container for a row of \"poster cards\": spreads `MediaItem[]` into an adaptive grid, each card uses `ui-card`, with rating badge overlaid top-left and title overlaid bottom. Used for anime / Douban / playlist lists.",
     "notFor": [
-        "正文列表（标题 + 摘要）→ 用 `ui-card` 之外的行式布局。",
-        "少于 3 项 → 直接用一张 `ui-card`：网格的最小列宽会让单张卡缩成 160px。",
-        "需要分页的集合 → 网格只负责布局，分页由页面给（`Pagination`）。",
-        "需要排序/筛选交互 → 那是页面脚本的事，组件只渲染。"
+        "Main text list (title + summary) → use row-based layout other than `ui-card`.",
+        "Fewer than 3 items → use a single `ui-card` directly: grid minimum column width shrinks a single card to 160px.",
+        "Collections needing pagination → grid handles layout only; pagination supplied by page (`Pagination`).",
+        "Sorting/filtering interactions needed → that's page script's job; component only renders."
     ],
     "props": [
         {
             "name": "items",
             "type": "`MediaItem[]`",
             "default": "—",
-            "values": "必填：`{ url, rating, ratingNum?, title, link? }[]`",
-            "notes": "`rating / 10` 保留一位小数做角标；`ratingNum` 有值时原样显示（用于「9.2」这类已归一的数据）。"
+            "values": "Required: `{ url, rating, ratingNum?, title, link? }[]`",
+            "notes": "`rating / 10` keeps one decimal for badge; `ratingNum` displays as-is when present (for pre-normalized data like \"9.2\")."
         },
         {
             "name": "imageBaseUrl",
             "type": "`string`",
             "default": "`\"\"`",
-            "values": "路径前缀",
-            "notes": "拼在 `item.url` 前面再交给 `getLocalImage()` 查本地图；查不到就把拼好的字符串当 `<img src>` 用。"
+            "values": "Path prefix",
+            "notes": "Prepended to `item.url` then passed to `getLocalImage()` for local map lookup; if not found, the concatenated string is used as `<img src>`."
         }
     ],
     "slots": [
         {
             "name": "—",
             "required": "—",
-            "notes": "无 slot：每张卡的 `badges` / `overlay` 由组件内部填（评分、标题）。"
+            "notes": "No slot: each card's `badges` / `overlay` filled internally by component (rating, title)."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "`grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))`，间距 1.25rem；卡片的视觉由 `ui-card` 负责。评分角标绝对定位在封面左上，不参与网格流",
+            "visual": "`grid-template-columns: repeat(auto-fill, minmax(160px, 1fr))`, gap 1.25rem; card visuals handled by `ui-card`. Rating badge absolutely positioned at cover top-left, not in grid flow.",
             "aria": "—"
         },
         {
             "state": "hover",
-            "trigger": "指针悬停某张卡",
-            "visual": "由 `ui-card` 的 hover 承担（整卡上浮 4px，封面放大 5%）",
-            "aria": "无"
+            "trigger": "Pointer hovers a card",
+            "visual": "Handled by `ui-card` hover (whole card lifts 4px, cover scales 5%)",
+            "aria": "none"
         },
         {
             "state": "focus-visible",
-            "trigger": "键盘聚焦某张卡",
-            "visual": "由 `ui-card` 承担：没有自定义焦点环 → 浏览器默认",
-            "aria": "无（原生）"
+            "trigger": "Keyboard focuses a card",
+            "visual": "Handled by `ui-card`: no custom focus ring → browser default",
+            "aria": "None (native)"
         },
         {
             "state": "active",
             "trigger": "—",
-            "visual": "不适用",
+            "visual": "N/A",
             "aria": "—"
         },
         {
             "state": "disabled",
             "trigger": "—",
-            "visual": "不适用：容器没有禁用态",
+            "visual": "N/A: container has no disabled state",
             "aria": "—"
         },
         {
             "state": "loading",
-            "trigger": "封面图懒加载",
-            "visual": "图片 `loading=\"lazy\"`；没有骨架占位",
+            "trigger": "Cover image lazy-loaded",
+            "visual": "Image `loading=\"lazy\"`; no skeleton placeholder",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<div>` 网格，每项一个 `ui-card`（整卡是 `<a>`）。**不是 `<ul>/<li>`**：一组卡片没有列表语义，读屏只按链接顺序念。",
-        "keyboard": "Tab 依次经过每张卡（一个链接一张卡），Enter 打开。",
-        "aria": "不注入 ARIA。每张卡的可访问名称 = 封面 `alt`（即 `item.title`）+ overlay 里的同名标题 → **同一句话会被念两遍**，这是当前实现的已知噪音。",
+        "semantics": "`<div>` grid, each item a `ui-card` (whole card is `<a>`). **Not `<ul>/<li>`**: card group lacks list semantics; screen readers read links in order only.",
+        "keyboard": "Tab cycles through each card (one link per card), Enter opens.",
+        "aria": "No ARIA injected. Each card's accessible name = cover `alt` (i.e. `item.title`) + same-title in overlay → **same sentence spoken twice**, a known noise in current implementation.",
         "contrast": [
             {
-                "pair": "评分角标 `#ffd700` / 不透明底 `#000`",
+                "pair": "Rating badge `#ffd700` / opaque background `#000`",
                 "light": "14.97",
                 "dark": "14.97",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "标题白字 / 0.8 黑压白封面",
+                "pair": "Title white text / 0.8 black overlay on white cover",
                 "light": "12.63",
                 "dark": "20.28",
-                "threshold": "≥ 4.5（按最坏底色算）"
+                "threshold": "≥ 4.5 (calculated against worst-case background)"
             }
         ],
-        "focusRing": "**没有接入 G4**（继承 `ui-card` 的缺口）。",
-        "target": "每张卡 ≥ 160px 宽 × 2/3 比例高，远超 24px。",
-        "reducedMotion": "**未处理**：卡片的 hover 位移由 `ui-card` 承担，同样没有 reduced-motion 分支。",
+        "focusRing": "**Not integrated with G4** (inherits `ui-card` gaps).",
+        "target": "Each card ≥ 160px wide × 2/3 aspect ratio height, well above 24px.",
+        "reducedMotion": "**Unhandled**: card hover transform handled by `ui-card`, likewise no reduced-motion branch.",
         "notes": [
-            "评分角标的底色是不透明 `#000`、字色 `#ffd700`：比值与封面图无关，light / dark 均为 14.97。",
-            "标题在两处同时出现（`alt` + overlay），读屏会把「葬送的芙莉莲」念两遍；要修就得把 overlay 标 `aria-hidden`（归 M2-10b）。",
-            "链接在网格里固定 `target=\"_blank\"` + `rel=\"noreferrer\"`：外站条目会在新标签页打开，不再是用户可以选的。"
+            "Rating badge background is opaque `#000`, text color `#ffd700`: ratio independent of cover image, 14.97 in both light/dark.",
+            "Title appears in two places (`alt` + overlay), screen reader reads \"Frieren: Beyond Journey's End\" twice; fix by marking overlay as `aria-hidden` (unified to M2-10b).",
+            "Links in grid are fixed `target=\"_blank\"` + `rel=\"noreferrer\"`: external site entries open in new tabs, no longer user-selectable."
         ]
     },
     "tokens": {
         "color": [],
         "metric": ["--space-2"],
-        "none": "颜色仍是字面量：角标底色 `#000`、字色 `#ffd700`。度量只有角标距封面左/上的 `--space-2` 一个 token；网格 `160px` / `1.25rem`、角标 `2px 8px` 内边距 + `4px` 圆角 + `0.8rem`、标题 `0.85rem` 与 `line-height: 1.3` 全是字面量。"
+        "none": "Colors remain literals: badge bg `#000`, text color `#ffd700`. Metrics only include one token for badge offset from cover left/top `--space-2`; grid `160px` / `1.25rem`, badge padding `2px 8px` + radius `4px` + `0.8rem`, and title `0.85rem` and `line-height: 1.3` are all literals."
     },
     "sizes": {
-        "title": "尺寸（实现实测，均为字面量）",
-        "columns": ["元素", "值", "备注"],
+        "title": "Dimensions (measured implementation, all literals)",
+        "columns": ["Element", "Value", "Notes"],
         "rows": [
-            ["网格最小列宽", "160px", "`auto-fill` 自适应"],
-            ["网格间距", "1.25rem", "未 token 化"],
+            ["Grid minimum column width", "160px", "`auto-fill` adaptive"],
+            ["Grid gap", "1.25rem", "Not tokenized"],
             [
-                "评分角标",
-                "`2px 8px` 内边距 · `4px` 圆角 · `0.8rem`",
-                "绝对定位压在封面左上，距封面左/上 `--space-2`"
+                "Rating badge",
+                "`2px 8px` padding · `4px` radius · `0.8rem`",
+                "Absolutely positioned top-left of cover, offset from cover left/top by `--space-2`"
             ],
-            ["标题", "`0.85rem` · `line-height: 1.3` · 最多 2 行", "`-webkit-line-clamp: 2`"]
+            ["Title", "`0.85rem` · `line-height: 1.3` · Max 2 lines", "`-webkit-line-clamp: 2`"]
         ]
     },
     "forbidden": [
-        "把 `items` 传成空数组（会渲染一个空网格，不留占位）。",
-        "在页面里用 `class` 覆盖列宽/间距（§6.1 N3）。",
-        "指望它自己分页或排序。",
-        "传没有 `title` 的条目（`alt` 会变成空串，整卡变成无名链接）。",
-        "在卡片里再塞第二个链接（`ui-card` 只有一个 `<a>`）。"
+        "Pass `items` as an empty array (renders an empty grid, no placeholder).",
+        "Override column width/gap on the page via `class` (§6.1 N3).",
+        "Expect it to paginate or sort on its own.",
+        "Pass entries without `title` (`alt` becomes empty string, whole card turns into unnamed link).",
+        "Stuff a second link inside the card (`ui-card` has only one `<a>`)."
     ],
     "related": ["ui-card", "card"]
 }

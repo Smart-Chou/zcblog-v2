@@ -1,25 +1,25 @@
 /* =========================================
-   Comments — M7-2a · 移动评论抽屉（≤640）
+   Comments — M7-2a · Mobile comment drawer (≤640)
    =========================================
-   一套 DOM 两个断点（与 M6-3 目录抽屉同一套写法）：
+   One DOM, two breakpoints (same implementation as M6-3 TOC drawer):
 
-     桌面（≥641）：抽屉外壳全部 `display: contents` —— 不产生任何盒子，
-                   评论仍是正文流里的内联块，版面与改动前逐像素一致；
-                   `#comment-wrapper` / `#waline-toggle` / `#waline` 的基线
-                   规则继续由 `src/styles/article.css` 提供（本文件不重复声明）。
+     Desktop (≥641): Drawer shell is fully `display: contents` — generates no box model footprint,
+                   comments remain inline blocks within the main flow, pixel-perfect with the previous layout;
+                   `#comment-wrapper` / `#waline-toggle` / `#waline` baseline
+                   Rules are provided by `src/styles/article.css` (not redeclared in this file).
 
-     移动（≤640）：外壳变成贴底的 sheet（88dvh），顶部工具条 + 可滚动正文。
-                   关闭态 `visibility: hidden` + `translateY(100%)`，不占视口、
-                   不进无障碍树、不拦滚动；打开态由 JS 置 `data-state="open"`。
+     Mobile (≤640): Shell becomes a bottom sheet (88dvh) with a top toolbar + scrollable body.
+                   Closed state `visibility: hidden` + `translateY(100%)`: takes no viewport space,
+                   removed from accessibility tree, and does not block scrolling; open state is set to `data-state="open"` via JS.
 
-   为什么关闭态不用 `display: none`：抽屉要有「从底部升起」的过渡，display 无法
-   参与过渡；`visibility` 可以在关闭后把子树移出无障碍树与命中测试，同时保留动画。
+   Why not use `display: none` in closed state: the drawer needs a 'slide up from bottom' transition, which display cannot
+   animate; `visibility` can move the subtree out of the accessibility tree and hit testing after closing while preserving the animation.
 
-   样式只在本组件被渲染的页面生效（WalineComment.astro 里 `import`），
-   不改 `article.css`、不动 `overlays.css`。
+   Styles only apply to pages where this component is rendered (`import` within WalineComment.astro),
+   without modifying `article.css` or `overlays.css`.
    ========================================= */
 
-/* ---------- 桌面基线：外壳零占位 ---------- */
+/* ---------- Desktop Baseline: Zero-footprint shell ---------- */
 
 .comment-drawer,
 .comment-drawer__sheet,
@@ -33,16 +33,16 @@
 }
 
 /* =========================================
-   Waline 皮肤：全断点（M7-2b）
+   Waline skin: all breakpoints (M7-2b)
    =========================================
-   M7-2a 只在移动抽屉里换过皮；桌面内联评论区仍是 Waline 默认的 #27ae60 绿 +
-   #999 灰，1440 打开态有 8 个 color-contrast（2.7–2.9:1）和 1 个
-   aria-prohibited-attr（死上传 label）。本卡把同一套覆盖提到全局：只改颜色
-   变量，不动结构、字号、间距与交互。
+   M7-2a only reskinned mobile drawer; desktop inline comments still Waline default #27ae60 green +
+   #999 gray, 1440 open state has 8 color-contrast (2.7-2.9:1) and 1
+   aria-prohibited-attr (dead upload label). This card promotes same overrides globally: only change color
+   variables, no structure/font-size/spacing/interaction changes.
 
-   变量声明在 `[data-waline]` 上（Waline 自己的声明也在这层，必须用
-   `#comment-wrapper #waline [data-waline]` 叠够特异性才压得住）。值全部
-   引用站内 token，`[data-theme="dark"]` 下会自动跟着翻转。 */
+   Variables declared on `[data-waline]` (Waline's own declarations also here, must use
+   `#comment-wrapper #waline [data-waline]` to stack enough specificity to override). Values all
+   Reference on-site tokens; they auto-flip under `[data-theme="dark"]`. */
 
 #comment-wrapper #waline [data-waline] {
     --waline-theme-color: var(--color-accent);
@@ -62,21 +62,21 @@
     --waline-badge-color: var(--color-accent);
 }
 
-/* 图片上传仍是「暂未开放」的死入口（imageUploader 直接 reject），
-   其 <label aria-label> 没有合法 role，会在 axe 报 aria-prohibited-attr。
-   全断点隐藏（`display: none` 的子树不进无障碍树，规则随之消失）。 */
+/* Image upload remains a dead-end "not yet open" (imageUploader rejects directly).
+   Its <label aria-label> lacks a valid role, triggering axe aria-prohibited-attr.
+   Hidden at all breakpoints (`display: none` subtree excluded from accessibility tree; rule disappears with it). */
 #comment-wrapper #waline label[for="wl-image-upload"] {
     display: none;
 }
 
 /* =========================================
-   移动抽屉（≤640）
+   Mobile drawer (≤640)
    ========================================= */
 
 @media screen and (max-width: 640px) {
-    /* 打开时锁页面滚动：滚动位置在 JS 里记录/回填，关闭后原样恢复。
-       `scrollbar-gutter: stable`（base.css，仅 hover:hover 桌面）会一直占着 15px
-       槽位，导致 fixed 抽屉只有 375 宽、右侧露一条缝；锁滚动期间收回槽位。 */
+    /* On open, lock page scroll: scroll position recorded/restored in JS, restored on close.
+       `scrollbar-gutter: stable` (base.css, hover:hover desktop only) permanently occupies 15px
+       slot, leaving fixed drawer at 375px wide with a gap on the right; reclaim slot during scroll lock. */
     html.comment-drawer-open,
     html.comment-drawer-open body {
         overflow: hidden;
@@ -89,15 +89,15 @@
     .comment-drawer {
         position: fixed;
         inset: 0;
-        /* 1100 = overlays.css 的弹层基座；页头是 z-index 100，
-           抽屉必须在它之上，否则顶部 12% 的遮罩会被页头抢走点击。 */
+        /* 1100 = overlays.css overlay base; header is z-index 100,
+           Drawer must sit above it, otherwise header steals clicks on top 12% of overlay. */
         z-index: 1100;
         display: flex;
         align-items: flex-end;
         justify-content: center;
         visibility: hidden;
         pointer-events: none;
-        /* 关闭动画跑完再隐藏子树；打开时立刻可见（下面把 delay 归零） */
+        /* Hide subtree after close animation finishes; visible immediately on open (delay zeroed below). */
         transition: visibility 0s linear var(--duration-normal);
     }
 
@@ -128,7 +128,7 @@
         block-size: 88dvh;
         max-block-size: 88dvh;
         overflow: hidden;
-        /* #comment-wrapper 是 text-align:center（article.css），抽屉里的文案一律左对齐 */
+        /* #comment-wrapper is text-align:center (article.css); drawer copy forced left-aligned. */
         text-align: start;
         border-start-start-radius: var(--radius-xl);
         border-start-end-radius: var(--radius-xl);
@@ -143,14 +143,14 @@
         transform: none;
     }
 
-    /* 滑入的起始帧（Chrome 117+ / Safari 17.4+）；不支持时退化为直接出现 */
+    /* Slide-in start frame (Chrome 117+ / Safari 17.4+); degrades to instant appear if unsupported. */
     @starting-style {
         .comment-drawer[data-state="open"] .comment-drawer__sheet {
             transform: translateY(100%);
         }
     }
 
-    /* ---------- 顶部工具条 ---------- */
+    /* ---------- Top Toolbar ---------- */
 
     .comment-drawer__bar {
         display: block;
@@ -160,7 +160,7 @@
         background-color: var(--color-surface);
     }
 
-    /* 抓手条：告诉用户这是一张可下滑的 sheet（不做拖拽手势，纯视觉） */
+    /* Grip bar: indicates sheet is swipe-down (no drag gesture, visual only). */
     .comment-drawer__grip {
         display: block;
         inline-size: 40px;
@@ -214,8 +214,8 @@
         background-color: var(--color-accent);
     }
 
-    /* `#comment-wrapper` 前缀是必要的：`.post button:focus-visible`（pages/article.css）
-       的 (0,2,1) 会压过裸类选择器，把圆角改回 4px —— 抽屉打开时焦点恰好在这个键上。 */
+    /* `#comment-wrapper` prefix required: `.post button:focus-visible` (pages/article.css)
+       's (0,2,1) overrides bare class selector, resetting radius to 4px — focus lands on this key when drawer opens. */
     #comment-wrapper .comment-drawer__close {
         display: inline-flex;
         align-items: center;
@@ -243,7 +243,7 @@
         outline-offset: 2px;
     }
 
-    /* ---------- 可滚动正文 ---------- */
+    /* ---------- Scrollable Body ---------- */
 
     .comment-drawer__body {
         display: block;
@@ -256,8 +256,8 @@
         scrollbar-width: thin;
     }
 
-    /* 抽屉里的 #waline 不再是「正文流里的 38rem 占位块」，交给外层滚动容器。
-       选择器叠一层 `#comment-wrapper` 压过 article.css 的 `#waline`。 */
+    /* Drawer's #waline no longer a "38rem placeholder block in main flow"; delegated to outer scroll container.
+       Add one `#comment-wrapper` layer to selector to override article.css's `#waline`. */
     #comment-wrapper #waline {
         display: none;
         min-block-size: 0;
@@ -274,7 +274,7 @@
     }
 }
 
-/* ---------- 降低动态偏好 ---------- */
+/* ---------- Reduce Motion Preference ---------- */
 
 @media (prefers-reduced-motion: reduce) {
     .comment-drawer,

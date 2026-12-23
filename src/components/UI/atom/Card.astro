@@ -1,15 +1,15 @@
 ---
 /**
- * Card — DESIGN.md §5.6.5（atom）
+ * Card — DESIGN.md §5.6.5 (atom)
  *
- * 只做容器（无 href / image / 数据）：给一组内容一个纸面边界。
- * 依赖白名单：无（不 import 任何组件）。JS 0 字节。
+ * Container only (no href / image / data): provides a surface boundary for a group of content.
+ * Dependency whitelist: None (imports no components). 0 bytes JS.
  */
 export interface Props {
     variant?: "flat" | "raised" | "interactive";
     padding?: "none" | "md" | "lg";
     as?: "article" | "div" | "li" | "section";
-    /** 标题元素 id；article 时应传。 */
+    /** Title element id; should be passed for article. */
     labelledby?: string;
     class?: string;
 }

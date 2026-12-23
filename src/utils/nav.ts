@@ -1,13 +1,13 @@
 /**
- * 主导航解析（M6-1 / 页头内联导航）
+ * Main navigation parsing (M6-1 / header inline navigation)
  *
- * 同一份 `navLinks` 现在有两个出口：
- * - 页头内联导航（≥1280）只放 8 条高频入口，避免 17 条链接撑爆 1140 外框；
- * - 下拉菜单保留全部 17 条，小屏和低频页面仍可达。
+ * The same `navLinks` now has two outlets:
+ * - Header inline navigation (≥1280) only places 8 high-frequency entries to avoid 17 links overflowing the 1140 container;
+ * - Dropdown retains all 17 entries, accessible on small screens and for low-frequency pages.
  *
- * 这里集中 build 期的 href / 文案 / 高亮口径，Nav.astro 与 Header.astro
- * 不再各自抄一份。运行期换页后的高亮重算仍在 Nav.astro 的 script 里，
- * 判据与 `isNavActive` 保持一致。
+ * Centralize build-time href / copy / highlight logic here; Nav.astro and Header.astro
+ * no longer duplicate. Runtime re-highlight after page change remains in Nav.astro script,
+ * criteria consistent with `isNavActive`.
  */
 import { navLinks, type NavLink } from "~/config";
 import { t, hasLocaleRoute, type Locale } from "~/utils/i18n";
@@ -18,7 +18,7 @@ export interface ResolvedNavItem {
     active: boolean;
 }
 
-// href → i18n key 映射（href 以中文路径为准，en 页面统一加 /en 前缀）
+// href → i18n key mapping (href based on Chinese paths; en pages uniformly prefixed with /en)
 export const navKeyMap: Record<string, string> = {
     "/": "nav.home",
     "/blog/1/": "nav.blog",
@@ -40,8 +40,8 @@ export const navKeyMap: Record<string, string> = {
 };
 
 /**
- * 页头内联导航的 8 条：与 Stitch 稿的「首页 博客 随笔 相册 番剧 豆瓣 友人 归档」
- * 同序；本仓没有独立的豆瓣入口，用「标签」占第 6 位。全部有 zh/en 词典键。
+ * Header inline navigation 8 entries: same order as Stitch spec "Home Blog Essays Gallery Anime Douban Friends Archive"
+ * This repo has no standalone Douban entry; "Tags" occupies position 6. All have zh/en dictionary keys.
  */
 export const primaryNavHrefs = [
     "/",
@@ -55,12 +55,12 @@ export const primaryNavHrefs = [
 ] as const;
 
 /**
- * 按当前语言解析导航链接（M2-11a）。
- * - zh：原样；
- * - en：一律加 `/en` 前缀（既有手写路由，全站都有英文页）；
- * - 其余语言：只给 `[locale]` 模板真的建过的 5 个路由加前缀，其余（相册 /
- *   友人 / 番剧 …）该语言没有页面，**保持在中文路由** —— 宁可语言不一致，
- *   也不把人送进 404。
+ * Parse navigation links for current language (M2-11a).
+ * - zh: as-is;
+ * - en: always add `/en` prefix (manual routes exist, all site pages have English versions);
+ * - Other languages: only prefix the 5 routes actually built for `[locale]` template; the rest (Gallery /
+ *  Friends / Anime...) have no pages in that language — **keep Chinese routes** — prefer language inconsistency over sending users to 404.
+ *
  */
 export function navHref(href: string, loc: Locale): string {
     if (loc === "zh") return href;
@@ -69,15 +69,15 @@ export function navHref(href: string, loc: Locale): string {
     return href === "/" ? `/${loc}/` : `/${loc}${href}`;
 }
 
-// 分页路由匹配：/blog/1/ → base=/blog/，匹配 /blog/2/、/blog/3/ 等
+// Pagination route match: /blog/1/ → base=/blog/, matches /blog/2/, /blog/3/, etc.
 export function isNavActive(href: string, pathname: string): boolean {
-    // 单段链接（"/"、"/en/"、"/ja/" …）必须精确匹配：否则 "/ja/" 会把
-    // /ja/blog/1/ 也算成首页高亮（M2-11a）
+    // Single-segment links ("/", "/en/", "/ja/"...) must match exactly: otherwise "/ja/" would
+    // also count /ja/blog/1/ as home highlight (M2-11a)
     //
-    // M6-1 修正：旧写法 `/^\/[^/]*\/$/.test("/")` 是 **false**（"只有 1 个斜杠"），
-    // 于是 "/" 掉进下面的前缀分支 `currentPath.startsWith("/")` —— 全站每一页都把
-    // 「首页」算成当前页。以前只表现为颜色多亮一项；M6-1 把导航做成胶囊后当前页是
-    // 整颗填色 + aria-current="page"，同一屏会出现两颗"当前页"，读屏也会播报两次。
+    // M6-1 fix: old logic `/^\/[^/]*\/$/.test("/")` was **false** ("only 1 slash"),
+    // causing "/" to fall into the prefix branch `currentPath.startsWith("/")` — every page on the site
+    // treated "Home" as current. Previously only showed as extra color highlight; M6-1 made navigation capsules so current page is
+    // full fill + aria-current="page", two "current page" items appear on same screen, screen readers announce twice.
     const isSingleSegment = href === "/" || /^\/[^/]*\/$/.test(href);
     if (isSingleSegment && !href.startsWith("/blog/")) return pathname === href;
     const base = href.replace(/\/\d+\/$/, "/");
@@ -93,12 +93,12 @@ function resolve(link: NavLink, loc: Locale, pathname: string): ResolvedNavItem 
     };
 }
 
-/** 全部导航项（下拉菜单） */
+/** All navigation items (dropdown) */
 export function getNavItems(loc: Locale, pathname: string): ResolvedNavItem[] {
     return navLinks.map((link) => resolve(link, loc, pathname));
 }
 
-/** 页头内联导航项（只取 `primaryNavHrefs`，顺序固定） */
+/** Header inline navigation items (only take `primaryNavHrefs`, fixed order) */
 export function getPrimaryNavItems(loc: Locale, pathname: string): ResolvedNavItem[] {
     return primaryNavHrefs
         .map((href) => navLinks.find((link) => link.href === href))

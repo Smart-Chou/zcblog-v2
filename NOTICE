@@ -1,34 +1,34 @@
 # NOTICE
 
-**Dogeared（折角）** — Astro 博客主题与配套包
+**Dogeared** — Astro blog theme and companion packages
 Copyright (c) 2026 MarxChou
 
-本项目代码以 MIT 许可证发布，许可全文见仓库根目录 `LICENSE`。
-站点文章、图片、字体等**内容资产**不在 MIT 范围内，版权归各自权利人所有。
+This project's code is released under the MIT License; see the full license text at the repository root `LICENSE`.
+Site articles, images, fonts, and other **content assets** are not covered by the MIT License; their copyright belongs to their respective rights holders.
 
-## 第三方借鉴声明
+## Third-party attribution statement
 
-Shirone（Astro 博客主题，<https://github.com/LyraVoid/Shirone>，MIT 许可；
-版权 (c) 2024 saicaca、(c) 2026 matsuzaka-yuki）为本项目提供了**机制层面**的参考，
-包括：设计 token 与分层样式的组织方式、内容与配置的契约边界、组件抽取与包边界规则、
-「关闭即零请求」的负担约束，以及发布与文档的工程约定。
+Shirone (Astro blog theme, <https://github.com/LyraVoid/Shirone>, MIT License;
+Copyright (c) 2024 saicaca, (c) 2026 matsuzaka-yuki) provided **mechanism-level** reference for this project,
+including: organization of design tokens and layered styles, contract boundaries between content and configuration, component extraction and package boundary rules,
+the "zero requests on close" burden constraint, and engineering conventions for release and documentation.
 
-本项目为**独立实现**：不沿用 Shirone 的皮肤、配色方案、文案、示例内容或站点资产，
-上述机制均按本项目自身的设计文档重新实现，并由本仓库门禁（边界、token、文档漂移等）
-持续核验。
+This project is an **independent implementation**: it does not reuse Shirone's skins, color schemes, copy, sample content, or site assets,
+The above mechanisms are re-implemented according to this project's own design documents, and continuously verified by this repository's gate (boundaries, tokens, document drift, etc.)
+continuously verified.
 
-若今后直接移植 Shirone 的任何源代码，必须在派生文件头部保留原始版权声明，并在本节
-逐条补充：来源文件、原始版权行、改动摘要。
+If any source code from Shirone is directly ported in the future, the original copyright notice must be retained in the header of the derived files, and each item must be supplemented in this section with:
+supplemented item-by-item: source file, original copyright line, change summary.
 
-## 第三方依赖许可
+## Third-party dependency licenses
 
-已发布的各包通过 `package.json` 声明第三方依赖，其许可随各自分发的包携带：
+Published packages declare third-party dependencies via `package.json`; their licenses accompany the respective distributed packages:
 
-| 依赖      | 许可        | 用于                       |
+| Dependency      | License        | Used for                       |
 | --------- | ----------- | -------------------------- |
-| `astro`   | MIT         | peer 依赖（主题运行时）    |
-| `satori`  | MPL-2.0     | OG 图 HTML → SVG           |
-| `sharp`   | Apache-2.0  | OG 图 SVG → PNG            |
+| `astro`   | MIT         | peer dependency (theme runtime)    |
+| `satori`  | MPL-2.0     | OG image HTML → SVG           |
+| `sharp`   | Apache-2.0  | OG image SVG → PNG            |
 
-完整许可条文见各依赖包内的 `LICENSE`。修改 MPL-2.0 覆盖的文件（如 `satori` 内部代码）
-时，修改部分同样受 MPL-2.0 约束；本项目不修改这些依赖的源码。
+See full license texts in each dependency package's `LICENSE`. Files modified under MPL-2.0 coverage (e.g., code inside `satori`)
+are also subject to MPL-2.0 constraints for the modified parts; this project does not modify the source code of these dependencies.

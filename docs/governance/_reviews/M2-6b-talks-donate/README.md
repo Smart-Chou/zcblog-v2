@@ -1,105 +1,105 @@
-# M2-6b · P-06 随笔 / P-07 赞赏 验收包
+# M2-6b · P-06 Essays / P-07 Tips acceptance package
 
-> 卡号：`t_776bd105`（M2-6b）· 父卡 M2-6a（P-05 友链）
-> 结论：两页接入「产品内置页 + 数据适配器」链路，三态齐备，7 道门禁全绿。
-> 证据目录：本 README 同级的 6 张截图（`talks-*` / `donate-*`）。
+> Card ID: `t_776bd105` (M2-6b) · Parent card M2-6a (P-05 Friend links)
+> Conclusion: Both pages are wired into the "built-in product page + data adapter" chain, all three states are covered, and all 7 gates are green.
+> Evidence directory: 6 screenshots at the same level as this README (`talks-*` / `donate-*`).
 
 ---
 
-## 1. 做了什么
+## 1. What was done
 
-| 层 | 文件 | 说明 |
+| Layer | File | Description |
 | --- | --- | --- |
-| 数据 | `src/data/adapters/talks.ts`（新） | Blinko / memos 三形状归一化：站点形状（`datetime`+`content`+`images`）、API 原样（`createdAt`+`attachments[].url`）、包裹（`{items|data|notes|talks}`）。永不抛异常；时间倒序、不可解析时间沉底；`#话题` 抽出并从正文剔除；id 稳定（数据源 id 或 djb2 哈希）。 |
-| 数据 | `src/data/adapters/donate.ts`（新） | 两类输入：账本槽位（`donators.json`）+ 收款方式注入（`donatePage.accounts`）。收款方式只保留「有二维码 或 有 http(s) 链接」的条目——空串二维码、无目标空壳在 adapter 就被丢掉。 |
-| 测试 | `src/data/adapters/talks.test.ts`、`donate.test.ts`（新） | 25 例（13 + 12）：三态、脏数据不抛、id 稳定与去重、时间沉底、`¥`/斜杠日期归一、**「没有码图就不产生方式」**。 |
-| 配置 | `src/config/ui.ts`（+注入点） | `talksPage { dataFile, sourceUrl, sourceName }`、`donatePage { dataFile, accounts[] }`。只有槽位指针与收款方式描述，没有页面文案；`config/feature.ts`、`donators.json` 保持不动。 |
-| 组件 | `Pages/TalksContent.astro`、`Pages/DonateContent.astro` | 重新编排为 hero / 时间线 / 话题、hero / 支持方式 / 名单 / 致谢；三态都在组件内，`feed` 缺省时也不炸。 |
-| 组件 | `UI/EssayItem.astro`、`UI/DonatorsList.astro`、`UI/QrCard.astro` | 旧版重置为设计系统：0 颜色字面量、尺寸全 token、焦点环 2px、日期不再「hover 才可见」、没有码图不渲染图像。 |
-| 样式 | `src/styles/pages/talks.css`、`donate.css`（新） | 编辑式版面语言（mono kicker + 衬线标题 + accent 短尺 + 日期轨道）。0 hex/rgb/hsl，px 仅 1px 与断点。 |
-| 路由 | `src/pages/{,en/}talks/index.astro`、`src/pages/{,en/}donate/index.astro` | 只做「取数 + 解析二维码资源 + 交给组件」 |
-| 门禁 | `e2e/pages-talks-donate.spec.ts`（新） | 25 例：路由 / h1 层级 / 溢出 / axe / 键盘焦点环 / reduced-motion / CLS / 两页契约 / 图标闭集 / 空错态真实构建 / 6 张截图 |
+| Data | `src/data/adapters/talks.ts` (new) | Blinko / memos: normalize three shapes — site shape (`datetime`+`content`+`images`), API as-is (`createdAt`+`attachments[].url`), wrapped shape (`{items|data|notes|talks}`). Never throws; sort by time descending; unparseable times sink to bottom; extract `#话题` and remove from body; stable id (data source id or djb2 hash). |
+| Data | `src/data/adapters/donate.ts` (new) | Two input types: ledger slot (`donators.json`) + payment method injection (`donatePage.accounts`). Payment methods: keep only entries with a QR code or an http(s) link — empty-string QR codes and targetless shells are dropped in adapter. |
+| Testing | `src/data/adapters/talks.test.ts`, `donate.test.ts` (new) | 25 cases (13 + 12): three states, dirty data does not throw, stable id and deduplication, time pinned to bottom, `¥`/slash date normalization, **No QR code image, no payment method**. |
+| Configuration | `src/config/ui.ts` (+ injection point) | `talksPage { dataFile, sourceUrl, sourceName }`, `donatePage { dataFile, accounts[] }`. Only slot pointer and payment method description, no page copy; `config/feature.ts`, `donators.json` unchanged. |
+| Component | `Pages/TalksContent.astro`、`Pages/DonateContent.astro` | Reordered into hero / timeline / topics, hero / support methods / list / acknowledgments; all three states live in the component and it does not crash when `feed` is missing. |
+| Component | `UI/EssayItem.astro`、`UI/DonatorsList.astro`、`UI/QrCard.astro` | Legacy version reset to design system: 0 color literals, all sizing via tokens, 2px focus ring, dates no longer hover-only, no image rendered without a QR code image. |
+| Styles | `src/styles/pages/talks.css`, `donate.css` (new) | Editorial layout language (mono kicker + serif heading + short accent rule + date rail). 0 hex/rgb/hsl, px only for 1px and breakpoints. |
+| Routing | `src/pages/{,en/}talks/index.astro`、`src/pages/{,en/}donate/index.astro` | Only handle data fetching + QR code asset parsing + handoff to component. |
+| Gate | `e2e/pages-talks-donate.spec.ts` (new) | 25 cases: routing / h1 hierarchy / overflow / axe / keyboard focus ring / reduced-motion / CLS / two-page contract / closed icon set / empty and error states in a real build / 6 screenshots. |
 
-URL 未改：`/talks/`、`/en/talks/`、`/donate/`、`/en/donate/`。
+URLs unchanged: `/talks/`, `/en/talks/`, `/donate/`, `/en/donate/`.
 
-## 2. 三态怎么验的（不是 mock）
+## 2. How the three states are verified (not mock)
 
-`PUBLIC_TALKS_STATE=empty|error`、`PUBLIC_DONATE_STATE=empty|error` 只切页面状态、不改数据文件；
-e2e 用同一条 `astro build` 链产出到 `test-results/m26b-*`，再读产物 HTML 断言：
+`PUBLIC_TALKS_STATE=empty|error`, `PUBLIC_DONATE_STATE=empty|error` only switch page state; do not change data files;
+e2e uses the same `astro build` chain and outputs to `test-results/m26b-*`, then reads the artifact HTML and asserts:
 
-| 状态 | 断言 |
+| state | Assertion |
 | --- | --- |
-| talks empty | `data-talks-status="empty"`、0 张 `.essay-card`、`[data-talks-empty]`、无话题云、h1 在、zh/en 双路由 |
-| talks error | `data-talks-status="error"`、`alert--warning`、原因代码、不渲染空态块 |
-| donate empty | `data-donate-status="empty"`、`data-donate-accounts="0"`、**无 `.donations-methods`、无 `src=""`**、致谢段仍在 |
-| donate error | 同上 + `[data-donate-error]` + 原因代码；收款方式区不受影响 |
+| talks empty | `data-talks-status="empty"`, 0 `.essay-card`, `[data-talks-empty]`, no topic cloud, h1 present, zh/en dual routes |
+| talks error | `data-talks-status="error"`, `alert--warning`, reason code, empty state block not rendered |
+| donate empty | `data-donate-status="empty"`, `data-donate-accounts="0"`, **no `.donations-methods`, no `src=""`**, acknowledgments section still present |
+| donate error | Same as above + `[data-donate-error]` + reason code; payment methods area unaffected |
 
-「删掉站点数据 → 仍 200」由此等价可验；页面不依赖构建期数据存在。
+Equivalent verification: "Delete site data → still returns 200". Pages do not depend on build-time data existence.
 
-## 3. 验收数据
+## 3. Acceptance data
 
-| 项 | 结果 |
+| Item | Results |
 | --- | --- |
 | `check-tokens` | 10/10 PASS |
 | `verify-atoms` | 18/18 PASS |
-| `verify-surface-tokens` | PASS · 组件颜色字面量 61 → **47**（EssayItem 1 / DonatorsList 10 / DonateContent 3 条被 token 化后整文件清零） |
+| `verify-surface-tokens` | PASS · Component color literals 61 → **47** (EssayItem 1 / DonatorsList 10 / DonateContent 3 items zeroed out after tokenization) |
 | `vitest`（talks + donate） | **25 passed** |
 | `astro check` | 0 errors / 0 warnings / 6 hints |
-| `astro build` | 420 页 |
-| `playwright`（本卡 spec） | 25 passed |
-| `perf-budget` | 0 页超预算；page 类 p95 HTML 80.2KB（门禁 105）/ JS 29.3KB（门禁 30） |
-| `design-atoms.visual` | 72 passed（无回归） |
-| axe（页面主体） | light serious=0 incomplete=0；dark serious=0 incomplete=0 |
-| axe（整页，仅记录） | dark serious=1（共享 Header/Footer 存量，→ M2-12）、incomplete=2 |
+| `astro build` | 420 pages |
+| `playwright` (this card's spec) | 25 passed |
+| `perf-budget` | page 0 exceeds budget; page class p95 HTML 80.2KB (gate 105) / JS 29.3KB (gate 30) |
+| `design-atoms.visual` | 72 passed (no regressions) |
+| axe (page body) | light serious=0 incomplete=0；dark serious=0 incomplete=0 |
+| axe (full page, record only) | dark serious=1 (pre-existing issue shared with Header/Footer, → M2-12), incomplete=2 |
 | CLS | `/talks/` 0.0000@1440 · 0.0000@390；`/donate/` 0.0000@1440 · 0.0000@390 |
-| 键盘 | talks 壳内 9 个可聚焦、donate 1 个，焦点环均 ≥2px 且 = `--color-ring-focus` |
-| reduced-motion | 两页 0 运行中动画、位移 0 |
+| Keyboard | 9 focusable elements in the talks shell, 1 in donate; focus rings all ≥2px and = `--color-ring-focus` |
+| reduced-motion | Both pages: 0 running animations, 0 displacement |
 
-体积（gzip）：`/talks/` HTML 16.7KB、页级 CSS 1.76KB；`/donate/` HTML 16.3KB、页级 CSS 1.63KB；
-共享 `tokens.css` 2.09KB + `BaseLayout.css` 23.3KB（本卡未新增 JS chunk）。
+Size (gzip): `/talks/` HTML 16.7KB, page-level CSS 1.76KB; `/donate/` HTML 16.3KB, page-level CSS 1.63KB;
+Shared `tokens.css` 2.09KB + `BaseLayout.css` 23.3KB (no new JS chunk in this card).
 
-## 4. 证据截图
+## 4. Evidence screenshots
 
-| 文件 | 主题 / 宽度 |
+| File | Theme / width |
 | --- | --- |
-| `talks-light-1440.png` / `talks-dark-1440.png` / `talks-light-390.png` | 随笔 |
-| `donate-light-1440.png` / `donate-dark-1440.png` / `donate-light-390.png` | 赞赏 |
+| `talks-light-1440.png` / `talks-dark-1440.png` / `talks-light-390.png` | Essays |
+| `donate-light-1440.png` / `donate-dark-1440.png` / `donate-light-390.png` | Donate |
 
-> 随笔配图在本机截图里是空占位：图源 `memos.marxchou.com` 在本机网络不可达（curl HEAD 15s 超时），
-> 与页面无关。产物里 `<img>` 的 `src/width/height/alt` 齐全（e2e 已断言），外网环境下正常加载。
+> The essay image is an empty placeholder in local screenshots: image source `memos.marxchou.com` is unreachable from the local network (curl HEAD 15s timeout),
+> Unrelated to the page. The artifact contains all of `<img>`'s `src/width/height/alt` (asserted by e2e); loads normally on an external network.
 
-## 5. 卡内决策
+## 5. Decisions in this card
 
-1. **轨道的线用真实元素画，不用 `::before`**：axe 遇到绝对定位伪元素会判定「背景色无法确定」，
-   把整条时间线的对比度检查降级成 `incomplete`（实测 40+ 节点）。改用 `<span class="talks-rail">`。
-2. **对比度只在过渡落定后量**：主题切换会触发 `color` / `background-color` 过渡（最长 350ms），
-   `getComputedStyle` 在过渡中返回插值中间色，axe 会按中间色算对比度 → 假红（实测 2.89 / 1.5）。
-   e2e 在切主题后等 420ms，并在 axe 期间注入 `transition:none`。
-3. **收款方式是注入点，不是数据**：`donatePage.accounts` 描述「id/图标/二维码文件名/链接」，
-   二维码由页面用 `astro:assets` 解析；**空数组 = 一种都不渲染**，缺省不会产生空 `<img>`。
-4. **没有头像不用首字**：1 个字符的文本会让 axe 的对比度检查同样降级为 `incomplete`；
-   改用闭集图标 `tabler:user-circle`（也让「郑十一」不会显示成「郑十」）。
-5. **话题计数带单位**（`5 次` / `5×`）：同上，纯数字单字符会触发 axe 的「内容太短」降级。
-6. **图标必须来自闭集**：`Icons/index.ts` 里没有的名字会渲染成 `?` 兜底；新增 e2e 用例
-   断言两页壳内 0 个 `?`（本卡就踩到 `tabler:message-2` / `tabler:hash` 不存在）。
-7. **`data-*` 状态属性**：`data-talks-status/total`、`data-donate-status/total/accounts/enabled`，
-   让 e2e 与运维都能从产物直接读状态，不必解析文案。
+1. **The track line is drawn with real elements, not `::before`**: axe flags absolutely positioned pseudo-elements as "background color undetermined",
+   downgrading the contrast check for the entire timeline to `incomplete` (measured 40+ nodes). Switched to `<span class="talks-rail">`.
+2. **Contrast is measured only after transitions settle**: theme switching triggers `color` / `background-color` transitions (up to 350ms),
+   `getComputedStyle` returns interpolated mid-transition colors, so axe computes contrast on the mid colors → false failures (measured 2.89 / 1.5).
+   e2e waits 420ms after switching themes and injects `transition:none` during the axe run.
+3. **Payment methods are injection points, not data**: `donatePage.accounts` describes "id/icon/QR filename/link",
+   QR codes are parsed by the page with `astro:assets`; **empty array = render none**, the default never produces an empty `<img>`.
+4. **No avatar, no initial**: A single-character text string also downgrades axe contrast checks to `incomplete`;
+   Switch to closed-set icons `tabler:user-circle` (also prevents "Zheng Shiyi" from rendering as "Zheng Shi").
+5. **Topic counts include units** (`5 次` / `5×`): Similarly, pure single-digit numbers trigger axe's "content too short" downgrade.
+6. **Icons must come from the closed set**: Names not in `Icons/index.ts` render as the `?` fallback; added e2e test cases
+   Asserting 0 instances of `?` in the two page shells (this card encountered missing `tabler:message-2` / `tabler:hash`).
+7. **`data-*` state attributes**: `data-talks-status/total`, `data-donate-status/total/accounts/enabled`,
+   Allowing e2e and ops to read state directly from artifacts without parsing text.
 
-## 6. 边界与偏差
+## 6. Scope and deviations
 
-- 改动 **17 个源文件** + `docs/surface-token-baseline.json`（门禁产物：61 → 47，只减不增）。
-  卡内「10 个源文件」的预算与本卡「文件边界」列出的 17 个文件自相矛盾——按边界清单执行，
-  没有越界到 `FriendsContent` / `friends.ts` / `atom/**` / `scripts/fetch-*` / `tokens.json` / `DESIGN.md` /
-  `config/feature.ts` / `data/i18n` / `UI/Donate.astro`（已用 `git diff --name-only` 逐项核对）。
-- 测试放在 `src/data/adapters/{talks,donate}.test.ts`，而不是边界里写的 `__tests__/` 子目录：
-  验收命令给的路径就是前者（与 M2-6a 同一取舍）。
-- e2e 单次构建实测 40~150s（机器忙时更久），4 个 fixture 态让本 spec 单跑 4~8 分钟；
-  超时设为 420s/用例、600s/构建，避免假红。
+- Modified **17 source files** + `docs/surface-token-baseline.json` (gate artifacts: 61 → 47, only decreases, never increases).
+  The "10 source files" budget in the card contradicts the 17 files listed in the "File Boundary" section—executed per the boundary list,
+  No boundary violations into `FriendsContent` / `friends.ts` / `atom/**` / `scripts/fetch-*` / `tokens.json` / `DESIGN.md` /
+  `config/feature.ts` / `data/i18n` / `UI/Donate.astro` (verified item-by-item with `git diff --name-only`).
+- Tests placed in `src/data/adapters/{talks,donate}.test.ts`, not the `__tests__/` subdirectory specified in the boundary:
+  The acceptance command path is the former (same trade-off as M2-6a).
+- Single e2e build measured at 40~150s (longer when machine is busy); 4 fixture states make this spec take 4~8 minutes to run alone;
+  Timeouts set to 420s/case and 600s/build to avoid false reds.
 
-## 7. 不做的 / 交给后续
+## 7. Not doing / Deferred to later
 
-- 不迁移 Blinko 抓取脚本（`scripts/fetch-*` 未动）——抓取仍是站点侧的事，页面只吃槽位产物。
-- 不做真实账本数据（`donators.json` 原样）。
-- `--color-fg-muted` 在 `bg-muted` / `bg-sunken` 上的对比度（4.0~4.4）仍是 token 级问题 → M2-12；
-  本卡在页面层用小字改 `--color-fg-default` 规避，未改 tokens。
-- 共享 Header/Footer 的整页级 axe 存量（dark serious=1）→ M2-12。
+- Not migrating Blinko scraping scripts (`scripts/fetch-*` untouched)—scraping remains a site-side concern; pages only consume slot artifacts.
+- No real ledger data (`donators.json` unchanged).
+- `--color-fg-muted` contrast on `bg-muted` / `bg-sunken` (4.0~4.4) remains a token-level issue → M2-12;
+  This card avoids it at the page layer by using small text for `--color-fg-default`; tokens were not modified.
+- Shared Header/Footer full-page axe legacy issues (dark serious=1) → M2-12.

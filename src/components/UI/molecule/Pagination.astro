@@ -1,30 +1,30 @@
 ---
 /**
- * Pagination — DESIGN.md §5.6.10（molecule）
+ * Pagination — DESIGN.md §5.6.10 (molecule)
  *
- * 可索引路径分页（/blog/page/2/），窗口算法在构建期算完（JS 0 字节）。
- * 当前页与边界禁用项渲染为 span（不是死链）；省略号不可聚焦。
- * 依赖白名单：atom Icon（内部经 Icons/DynamicIcon；左右箭头）。
+ * Indexable path pagination (/blog/page/2/); window algorithm computed at build time (0 bytes JS).
+ * Current page and boundary disabled items render as span (not dead links); ellipsis not focusable.
+ * Dependency allowlist: atom Icon (internal via Icons/DynamicIcon; left/right arrows).
  */
 import Icon from "../atom/Icon.astro";
 
 type Item = number | "ellipsis";
 
 export interface Props {
-    /** 必填，1 起。 */
+    /** Required, starts at 1. */
     current: number;
-    /** 必填，≥1；total ≤ 1 时组件渲染为空。 */
+    /** Required, ≥1; component renders empty when total ≤ 1. */
     total: number;
-    /** 必填：第 1 页的 URL（current=1 时用它，不拼模板）。 */
+    /** Required: page 1 URL (used when current=1, no template interpolation). */
     baseHref: string;
-    /** 必填，含 {page}。 */
+    /** Required, contains {page}. */
     hrefTemplate: string;
-    /** 0–2：当前页左右各显示几页。 */
+    /** 0–2: number of pages shown on each side of current page. */
     siblings?: number;
     navLabel: string;
     prevLabel: string;
     nextLabel: string;
-    /** 必填，含 {page}：页码链接的可访问名称模板。 */
+    /** Required, contains {page}: accessible name template for page links. */
     pageLabel: string;
     class?: string;
 }

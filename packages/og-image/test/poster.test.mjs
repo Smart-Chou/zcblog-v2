@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * M7-3b-1 · 3:4 分享海报（1200×1600）渲染变体测试。
+ * 3:4 share poster (1200×1600) render variant test.
  *
  *   node --test test/poster.test.mjs
  *
- * 说明：`package.json` 的 `test` 脚本仍 `node --test test/smoke.test.mjs`（本卡禁止改
- * package.json），所以这条用例要单独跑；`pnpm --filter ./packages/og-image test`
- * 依旧只跑 smoke（默认 OG 的 golden 基线在那条链上）。
+ * Note: `package.json`'s `test` script still `node --test test/smoke.test.mjs` (this card forbids changing
+ * package.json), so this case must run separately; `pnpm --filter ./packages/og-image test`
+ * still only runs smoke (default OG golden baseline on that chain).
  *
- * 被测对象是**发布物** `dist/`，与 smoke 一致。出图断言需要真实字体：
- * `DOGEARED_OG_FONT_DIR` → 仓库 `.astro/fonts`，找不到整组 SKIP。
+ * Test subject is **release artifact** `dist/`, same as smoke. Image assertions require real fonts:
+ * `DOGEARED_OG_FONT_DIR` → repo `.astro/fonts`, skip entire set if not found.
  *
- * 断言分三层：
- *   1. 尺寸/基线：默认分支仍是 1200×630，且与 smoke 的 golden sha256 逐字节相同；
- *   2. 变体：`poster: true` 是 1200×1600，严格 3:4；
- *   3. 像素结构（sharp 解码后扫行/列）：页脚在底部留白内、文字不越右留白、
- *      顶部留白干净、中间存在 flexGrow 空档（说明没有块被挤/被裁）、tags 胶囊行存在。
+ * Assertions in three layers:
+ *  1. Dimensions/baseline: default branch still 1200×630, byte-identical to smoke golden sha256;
+ *  2. Variant: `poster: true` is 1200×1600, strict 3:4;
+ *  3. Pixel structure (sharp decode then scan rows/cols): footer within bottom padding, text not exceeding right padding,
+ *  top padding clean, middle has flexGrow gap (indicates no block squeezed/clipped), tags pill row present.
  *
- * 同时把 poster.png / og-1200x630.png 写到 `docs/_reviews/poster/`，并打印
- * `POSTER_METRICS`（耗时 / RSS / 字节数 / sha256），供 report.md 引用。
+ * Also write poster.png / og-1200x630.png to `docs/_reviews/poster/`, and print
+ * `POSTER_METRICS` (elapsed / RSS / bytes / sha256) for evidence.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -35,7 +35,7 @@ const outDir = path.join(repoRoot, "docs", "_reviews", "poster");
 const pkg = await import(path.join(pkgRoot, "dist", "index.js"));
 const { default: sharp } = await import("sharp");
 
-/* ───────────────────────── 固定输入 ───────────────────────── */
+/* ───────────────────────── FIXED INPUT ───────────────────────── */
 
 const SITE = {
     title: "Dogeared Fixture",
@@ -45,7 +45,7 @@ const SITE = {
 };
 const THEME = { background: "#0d1117", foreground: "#f0f0f0", accent: "#d4a040" };
 
-/** 与 smoke 完全一致的输入 —— 用来证明默认分支的像素基线没被这次重构动过。 */
+/** Input identical to smoke — proves default branch pixel baseline untouched by this refactor. */
 const SMOKE_POST = {
     slug: "hello-dogeared",
     title: "折角测试：OG 图从 tarball 里长出来",
@@ -54,15 +54,15 @@ const SMOKE_POST = {
     description: "这条摘要是固定输入，用来验证 satori 排版与 sharp 出图在干净消费者里一致。",
 };
 
-/** smoke 里的 golden（`test/smoke.test.mjs` 的 GOLDEN 常量，保持同源；satori 0.64.3 重定标）。 */
+/** smoke's golden (`test/smoke.test.mjs`'s GOLDEN constant, same source; satori 0.64.3 re-baselined). */
 const GOLDEN = {
     bytes: 49706,
     sha256: "73c4a74b006c0212e7454b6c064e3dda8d49f050f80b3e7c295ce9acbd0f9f31",
 };
 
 /**
- * 海报的**最坏情况**输入：标题长到必须截断（38 字预算）、摘要长到必须截断
- * （220 字预算 ≈ 7 行）、tags 多到必须换行。放得下才算版式成立。
+ * Poster's **worst-case** input: title long enough to require truncation (38-character budget), summary long enough to require truncation
+ * (220-character budget ≈ 7 lines), tags numerous enough to require wrapping. Layout is valid only if all fit.
  */
 const LONG_POST = {
     slug: "poster-worst-case",
@@ -76,7 +76,7 @@ const LONG_POST = {
         "画布；同时也证明默认的 1200×630 OG 图没有被这次变体重构动到任何一个像素。",
 };
 
-/* ───────────────────────── 字体 ───────────────────────── */
+/* ───────────────────────── Fonts ───────────────────────── */
 
 function resolveFonts() {
     const candidates = [
@@ -94,7 +94,7 @@ function resolveFonts() {
 const fonts = resolveFonts();
 const needsFonts = fonts
     ? false
-    : "没有本地字体（DOGEARED_OG_FONT_DIR 或仓库 .astro/fonts）——出图断言跳过";
+    : "No local fonts found (DOGEARED_OG_FONT_DIR or repo .astro/fonts); image assertions will be skipped";
 
 const common = {
     posts: [SMOKE_POST, LONG_POST],
@@ -113,16 +113,20 @@ const render = async (route, slug) => {
     return { res, body: Buffer.from(await res.arrayBuffer()) };
 };
 
-/* ───────────────────────── 1. 包形状（不需要字体）───────────────────────── */
+/* ───────────────────────── 1. Package shape (no fonts required) ───────────────────────── */
 
-test("exports: poster 是 options 上的可选开关，没有新增运行期导出", () => {
-    assert.deepEqual(Object.keys(pkg), ["createOgImageRoute"], "顶层导出必须保持只有 factory");
+test("exports: poster is an optional switch on options and adds no runtime export", () => {
+    assert.deepEqual(
+        Object.keys(pkg),
+        ["createOgImageRoute"],
+        "top-level exports must remain the factory only",
+    );
     assert.equal(typeof pkg.createOgImageRoute, "function");
-    // poster 走 options，不进第二条 factory：证明「同一模板 + 开关」而不是「第二套模板」
+    // Poster uses options, not the second factory: proves "same template + toggle" instead of "second template set".
     assert.equal(pkg.createOgImageRoute.length, 1);
 });
 
-test("dist: satori/sharp 只出现在 route 模块（构建期依赖不外溢到入口之外）", () => {
+test("dist: satori/sharp appear only in the route module", () => {
     const distDir = path.join(pkgRoot, "dist");
     const files = readdirSync(distDir).filter((f) => f.endsWith(".js"));
     const importsOf = (needle) =>
@@ -131,54 +135,58 @@ test("dist: satori/sharp 只出现在 route 模块（构建期依赖不外溢到
     assert.deepEqual(importsOf('from "sharp"'), ["route.js"]);
 });
 
-/* ───────────────────────── 2. 尺寸与默认基线（需要字体）───────────────────────── */
+/* ───────────────────────── 2. Dimensions and default baseline (fonts required) ───────────────────────── */
 
-test("默认分支：1200×630，与 smoke golden 逐字节相同", { skip: needsFonts }, async () => {
-    const { res, body } = await render(ogRoute, SMOKE_POST.slug);
-    assert.equal(res.status, 200);
-    assert.equal(res.headers.get("content-type"), "image/png");
-    assert.equal(body.readUInt32BE(16), 1200, "宽");
-    assert.equal(body.readUInt32BE(20), 630, "高");
-    assert.equal(body.length, GOLDEN.bytes, `字节数漂移（${body.length}）`);
-    assert.equal(
-        createHash("sha256").update(body).digest("hex"),
-        GOLDEN.sha256,
-        "默认 OG 图与 smoke golden 不再逐字节相同（版式重构改变了默认分支）",
-    );
-});
+test(
+    "default branch: 1200×630, byte-identical to the smoke golden",
+    { skip: needsFonts },
+    async () => {
+        const { res, body } = await render(ogRoute, SMOKE_POST.slug);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get("content-type"), "image/png");
+        assert.equal(body.readUInt32BE(16), 1200, "width");
+        assert.equal(body.readUInt32BE(20), 630, "height");
+        assert.equal(body.length, GOLDEN.bytes, `byte count drift (${body.length})`);
+        assert.equal(
+            createHash("sha256").update(body).digest("hex"),
+            GOLDEN.sha256,
+            "default OG image is no longer byte-identical to the smoke golden",
+        );
+    },
+);
 
-test("poster:false 与不传 poster 完全等价", { skip: needsFonts }, async () => {
+test("poster:false is exactly equivalent to omitting poster", { skip: needsFonts }, async () => {
     const a = await render(ogRoute, LONG_POST.slug);
     const b = await render(ogExplicitRoute, LONG_POST.slug);
     const [ha, hb] = [a, b].map((r) => createHash("sha256").update(r.body).digest("hex"));
-    assert.equal(ha, hb, "显式 poster:false 应与缺省走同一条渲染树");
+    assert.equal(ha, hb, "explicit poster:false must use the same render tree as the default");
 });
 
-test("poster:true：1200×1600，严格 3:4", { skip: needsFonts }, async () => {
+test("poster:true: 1200×1600, exactly 3:4", { skip: needsFonts }, async () => {
     const { res, body } = await render(posterRoute, LONG_POST.slug);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("content-type"), "image/png");
-    // PNG 签名 + IHDR
+    // PNG signature + IHDR
     assert.deepEqual(
         [...body.subarray(0, 8)],
         [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-        "PNG 签名",
+        "PNG signature",
     );
     assert.equal(body.subarray(12, 16).toString("latin1"), "IHDR");
     const width = body.readUInt32BE(16);
     const height = body.readUInt32BE(20);
-    assert.equal(width, 1200, "宽");
-    assert.equal(height, 1600, "高");
-    assert.equal(width * 4, height * 3, "宽高比必须是 3:4");
+    assert.equal(width, 1200, "width");
+    assert.equal(height, 1600, "height");
+    assert.equal(width * 4, height * 3, "aspect ratio must be exactly 3:4");
 });
 
-/* ───────────────────────── 3. 像素结构（不裁字 / 不溢出）───────────────────────── */
+/* ───────────────────────── 3. Pixel Structure (No Glyph Clipping / No Overflow) ───────────────────────── */
 
-/** 版式常量（与 src/route.ts 的 POSTER_LAYOUT 对齐；变了这条测试会先叫）。 */
+/** Layout constants (aligned with src/route.ts POSTER_LAYOUT; changing this triggers tests first). */
 const P = { width: 1200, height: 1600, paddingX: 96, paddingBottom: 80, borderLeft: 6 };
 
 test(
-    "海报像素结构：页脚在底部留白内、文字不越右留白、tags 行存在",
+    "poster pixel structure: footer inside bottom whitespace, text inside right whitespace, tags row present",
     { skip: needsFonts },
     async () => {
         const { body } = await render(posterRoute, LONG_POST.slug);
@@ -188,7 +196,7 @@ test(
             .toBuffer({ resolveWithObject: true });
         assert.equal(info.width, 1200);
         assert.equal(info.height, 1600);
-        assert.equal(info.channels, 3, "removeAlpha 之后必须是 RGB 三通道");
+        assert.equal(info.channels, 3, "removeAlpha must leave three RGB channels");
         const { width, height } = info;
         const at = (x, y) => data[(y * width + x) * 3];
         const px = (x, y) => {
@@ -196,27 +204,31 @@ test(
             return [data[i], data[i + 1], data[i + 2]];
         };
 
-        // 底色取画布左上角内侧（避开 6px 左侧强调竖条与顶部装饰圆）
+        // Background sampled from canvas top-left inset (avoids 6px left accent bar and top decorative circle).
         const bg = at(400, 10);
-        const isInk = (x, y) => at(x, y) > bg + 45; // 字形/强调色远亮于底；7% 装饰圆只有 +10
+        const isInk = (x, y) => at(x, y) > bg + 45; // Glyph/accent colors far brighter than background; 7% decorative circle only +10.
 
-        // (a) 底部留白干净：最后 30 行不得有任何字形（页脚被挤出画布时会先撞这里）
+        // (a) Clean bottom whitespace: last 30 rows must have no glyphs (footer pushed off canvas hits here first).
         let bottomInk = 0;
         for (let y = height - 30; y < height; y++) {
             for (let x = P.borderLeft; x < width; x++) if (isInk(x, y)) bottomInk++;
         }
-        assert.equal(bottomInk, 0, `底部留白出现 ${bottomInk} 个墨点：页脚溢出/被裁`);
+        assert.equal(
+            bottomInk,
+            0,
+            `${bottomInk} ink pixels in bottom whitespace: footer overflow or clipping`,
+        );
 
-        // (b) 右侧留白干净（y > 320 避开右上装饰圆）：文字撞右边界时这里会先出现墨点
+        // (b) Clean right whitespace (y > 320 avoids top-right decorative circle): ink dots appear here first when text hits right edge.
         let rightInk = 0;
         for (let y = 320; y < height; y++) {
             for (let x = width - 30; x < width; x++) if (isInk(x, y)) rightInk++;
         }
-        assert.equal(rightInk, 0, `右侧留白出现 ${rightInk} 个墨点：内容溢出右边界`);
+        assert.equal(rightInk, 0, `${rightInk} ink pixels in right whitespace: content overflow`);
 
-        // (c) 行/列墨迹profile：页脚必须落在底部留白之上，顶部又必须真的画了东西。
-        // 列范围收窄到 x < width-130：右下的强调色装饰点是刻意的（与 OG 同构），
-        // 不该被当成「文字溢出」，所以把它钉在留白内单独考（见 (a) 与 lastInkRow 的容差）。
+        // (c) Row/column ink profile: footer must land above bottom whitespace, and top must actually have drawn content.
+        // Column range narrowed to x < width-130: bottom-right accent decorative dots are intentional (isomorphic with OG),
+        // must not be treated as "text overflow", so they are pinned inside whitespace and assessed separately (see (a) and lastInkRow tolerance).
         const rowInk = new Array(height).fill(0);
         const colInk = new Array(width).fill(0);
         for (let y = 0; y < height; y++) {
@@ -231,23 +243,29 @@ test(
         const lastInkRow = height - 1 - [...rowInk].reverse().findIndex((n) => n > 0);
         const lastInkCol = width - 1 - [...colInk].reverse().findIndex((n) => n > 0);
 
-        assert.ok(firstInkRow >= 60, `顶部留白不足（首个墨点在第 ${firstInkRow} 行）`);
-        assert.ok(firstInkRow <= 130, `首个墨点在第 ${firstInkRow} 行：顶部元信息/标题上移异常`);
+        assert.ok(
+            firstInkRow >= 60,
+            `insufficient top whitespace (first ink at row ${firstInkRow})`,
+        );
+        assert.ok(
+            firstInkRow <= 130,
+            `first ink at row ${firstInkRow}: top metadata or title moved upward unexpectedly`,
+        );
         const footerBottom = height - P.paddingBottom;
         assert.ok(
             lastInkRow <= footerBottom + 2,
-            `最后墨点在第 ${lastInkRow} 行，越过页脚底边 ${footerBottom}：页脚溢出留白`,
+            `last ink at row ${lastInkRow} crosses footer bottom ${footerBottom}: footer overflow`,
         );
         assert.ok(
             lastInkRow >= footerBottom - 60,
-            `最后墨点在第 ${lastInkRow} 行，页脚没贴到底部区域（${footerBottom}）`,
+            `last ink at row ${lastInkRow}: footer is not anchored to the bottom region (${footerBottom})`,
         );
         assert.ok(
             lastInkCol <= width - P.paddingX + 4,
-            `最后墨点在第 ${lastInkCol} 列，越过右留白`,
+            `last ink at column ${lastInkCol} crosses the right whitespace`,
         );
 
-        // (d) 中间必须有 flexGrow 空档：说明摘要/tags 没有被页脚挤到重叠
+        // (d) Middle must have flexGrow gap: proves summary/tags not squeezed into overlap by footer.
         const bandStart = Math.round(height * 0.72);
         const bandEnd = footerBottom - 40;
         let best = 0;
@@ -256,9 +274,12 @@ test(
             run = rowInk[y] === 0 ? run + 1 : 0;
             best = Math.max(best, run);
         }
-        assert.ok(best >= 24, `摘要与页脚之间没有空档（最长空白 ${best} 行）：版式已被内容撑满`);
+        assert.ok(
+            best >= 24,
+            `no gap between summary and footer (longest blank run: ${best} rows)`,
+        );
 
-        // (e) tags 胶囊行真的画了：强调色底(14%)的横向色块，整行 >= 300 px 才会命中
+        // (e) Tags capsule row actually drawn: accent background (14%) horizontal color block, row >= 300 px to register.
         const chipRow = (y) => {
             let n = 0;
             for (let x = P.borderLeft; x < width; x++) {
@@ -275,75 +296,79 @@ test(
                 if (chipFirst < 0) chipFirst = y;
             }
         }
-        assert.ok(chipRows >= 24, `tags 胶囊行没画出来（命中 ${chipRows} 行）`);
+        assert.ok(chipRows >= 24, `tags pill row was not drawn (${chipRows} matching rows)`);
         assert.ok(
             chipFirst > height * 0.6,
-            `tags 行出现在第 ${chipFirst} 行：应落在底部轨道（>${Math.round(height * 0.6)}）`,
+            `tags row starts at ${chipFirst}: expected in the bottom track (>${Math.round(height * 0.6)})`,
         );
         assert.ok(
             chipFirst < lastInkRow - 40,
-            `tags 行（${chipFirst}）与页脚（${lastInkRow}）重叠或顺序错了`,
+            `tags row (${chipFirst}) and footer (${lastInkRow}) overlap or are out of order`,
         );
     },
 );
 
-/* ───────────────────────── 4. 产出物 + 指标 ───────────────────────── */
+/* ───────────────────────── 4. Artifacts + Metrics ───────────────────────── */
 
-test("产出 poster.png / og-1200x630.png 并打印耗时与内存", { skip: needsFonts }, async () => {
-    mkdirSync(outDir, { recursive: true });
+test(
+    "writes poster.png / og-1200x630.png and reports timing and memory",
+    { skip: needsFonts },
+    async () => {
+        mkdirSync(outDir, { recursive: true });
 
-    const measure = async (route) => {
-        await render(route, LONG_POST.slug); // 预热：字体只加载一次，第二次才是纯渲染成本
-        const rss0 = process.memoryUsage().rss;
-        const t0 = performance.now();
-        const { body } = await render(route, LONG_POST.slug);
-        const ms = performance.now() - t0;
-        const rss1 = process.memoryUsage().rss;
-        return {
-            ms: Math.round(ms),
-            rssDeltaMB: Number(((rss1 - rss0) / 1048576).toFixed(1)),
-            rssMB: Number((rss1 / 1048576).toFixed(1)),
-            bytes: body.length,
-            sha256: createHash("sha256").update(body).digest("hex").slice(0, 16),
-            body,
+        const measure = async (route) => {
+            await render(route, LONG_POST.slug); // Warm-up: font loads once, second run is pure render cost.
+            const rss0 = process.memoryUsage().rss;
+            const t0 = performance.now();
+            const { body } = await render(route, LONG_POST.slug);
+            const ms = performance.now() - t0;
+            const rss1 = process.memoryUsage().rss;
+            return {
+                ms: Math.round(ms),
+                rssDeltaMB: Number(((rss1 - rss0) / 1048576).toFixed(1)),
+                rssMB: Number((rss1 / 1048576).toFixed(1)),
+                bytes: body.length,
+                sha256: createHash("sha256").update(body).digest("hex").slice(0, 16),
+                body,
+            };
         };
-    };
 
-    const og = await measure(ogRoute);
-    const poster = await measure(posterRoute);
+        const og = await measure(ogRoute);
+        const poster = await measure(posterRoute);
 
-    writeFileSync(path.join(outDir, "poster.png"), poster.body);
-    writeFileSync(path.join(outDir, "og-1200x630.png"), og.body);
+        writeFileSync(path.join(outDir, "poster.png"), poster.body);
+        writeFileSync(path.join(outDir, "og-1200x630.png"), og.body);
 
-    console.log(
-        `POSTER_METRICS ${JSON.stringify({
-            generatedAt: new Date().toISOString(),
-            node: process.version,
-            fixture: {
-                slug: LONG_POST.slug,
-                titleChars: LONG_POST.title.length,
-                descChars: LONG_POST.description.length,
-                tags: LONG_POST.tags.length,
-            },
-            og: {
-                size: "1200x630",
-                ms: og.ms,
-                rssDeltaMB: og.rssDeltaMB,
-                rssMB: og.rssMB,
-                bytes: og.bytes,
-                sha256_16: og.sha256,
-            },
-            poster: {
-                size: "1200x1600",
-                ms: poster.ms,
-                rssDeltaMB: poster.rssDeltaMB,
-                rssMB: poster.rssMB,
-                bytes: poster.bytes,
-                sha256_16: poster.sha256,
-            },
-        })}`,
-    );
+        console.log(
+            `POSTER_METRICS ${JSON.stringify({
+                generatedAt: new Date().toISOString(),
+                node: process.version,
+                fixture: {
+                    slug: LONG_POST.slug,
+                    titleChars: LONG_POST.title.length,
+                    descChars: LONG_POST.description.length,
+                    tags: LONG_POST.tags.length,
+                },
+                og: {
+                    size: "1200x630",
+                    ms: og.ms,
+                    rssDeltaMB: og.rssDeltaMB,
+                    rssMB: og.rssMB,
+                    bytes: og.bytes,
+                    sha256_16: og.sha256,
+                },
+                poster: {
+                    size: "1200x1600",
+                    ms: poster.ms,
+                    rssDeltaMB: poster.rssDeltaMB,
+                    rssMB: poster.rssMB,
+                    bytes: poster.bytes,
+                    sha256_16: poster.sha256,
+                },
+            })}`,
+        );
 
-    assert.ok(og.bytes > 4096 && poster.bytes > 4096, "产物不该是空图");
-    assert.ok(poster.bytes > og.bytes, "1200×1600 的 PNG 应明显大于 1200×630");
-});
+        assert.ok(og.bytes > 4096 && poster.bytes > 4096, "artifacts must not be empty images");
+        assert.ok(poster.bytes > og.bytes, "a 1200×1600 PNG should be larger than 1200×630");
+    },
+);

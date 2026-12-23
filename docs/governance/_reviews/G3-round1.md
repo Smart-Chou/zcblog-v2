@@ -1,48 +1,48 @@
-# G3 门评审记录 · 第 1 轮
+# G3 gate review record · Round 1
 
-- 日期：2026-10-30
-- 评审角色：红队（独立会话，有否决权）
-- **结论：`REQUEST_CHANGES`**
+- Date: 2026-10-30
+- Review role: red team (independent session, veto power)
+- **Conclusion: `REQUEST_CHANGES`**
 
-## 4 条 blocking
+## 4 blocking items
 
-**B-01 · v2 仓里没有一张图。**
-我同步知识库时只同步了 89 个 `.md`，`assets/` 根本没拷。而 ADR-0002 写「v2 是唯一内容源」、04 §5 写「图片真相源 = v2」，断言写 `-ge 159`——三个都建立在「v2 有资产」这个不成立的前提上。G4 照做只有两种结果：红构建，或者被 `2>/dev/null || true` 吞成静默失败。
+**B-01 · v2 repo has zero images.**
+When syncing knowledge base I only synced 89 `.md`; `assets/` never copied. Yet ADR-0002 says "v2 is sole content source", 04 §5 says "image source of truth = v2", assertion writes `-ge 159` — all three rest on the false premise "v2 has assets". G4 executed as-is yields only two outcomes: red build, or silently swallowed by `2>/dev/null || true`.
 
-**B-02 · 性能基线来自错误的分支和配置。**
-我用的是 `feature/paid-reading` 的本地构建（8 核、跳过 `fetch:all`），却在 06 里写成「当前 main 构建」。真实 CI 的 Build 步骤是 **135/136/136/73s**，不是 62.97s——而 06 把「构建时长 ≤120s」标成了唯一的 ✅。
+**B-02 · Performance baseline from wrong branch and config.**
+I used `feature/paid-reading` local build (8-core, skipping `fetch:all`), but wrote in 06 "current main build". Real CI Build step is **135/136/136/73s**, not 62.97s — yet 06 marks "build time ≤120s" as the only ✅.
 
-**B-03 · ADR-0007 的 mtime 检查在 CI 里恒为通过。**
-GitHub Actions 每次 checkout 都是全新 clone，所有文件 mtime = 当刻。「检查数据是否超过 7 天」永远显示新鲜。**这比没有检查更糟**：它制造了「已监控」的错觉。
+**B-03 · ADR-0007's mtime check always passes in CI.**
+GitHub Actions performs a fresh clone on every checkout, so all file mtimes = now. "Check if data exceeds 7 days" always shows fresh. **This is worse than no check**: it creates the illusion of "monitored".
 
-**B-04 · PWA 预缓存没进任何预算，且 04 §6 的推理是反的。**
-SW 预缓存 415 个 HTML / 31MB，每天随 cron 重建。我在 04 §6 写「hash 文件名 → 缓存错版本 已满足」——恰恰相反：旧 HTML 引用的是旧 hash，而旧文件已随部署删除，结果是 **404**。
+**B-04 · PWA precache not in any budget, and 04 §6 reasoning is reversed.**
+SW precaches 415 HTML / 31MB, rebuilt daily via cron. In 04 §6 I wrote "hash filename → cache wrong version satisfied" — opposite: old HTML references old hash, but old files deleted on deploy, resulting in **404**.
 
-## 9 条 important（摘要）
+## 9 important items (summary)
 
-| ID | 问题 |
+| ID | Issue |
 |---|---|
-| I-01 | ADR-0001 加权分算错两行（Astro 4.55 不是 4.70，Hugo 2.90 不是 3.05）|
-| I-02 | 04 §6 把 `.strict()` 写成「已实现」，代码里根本没有 |
-| I-03 | perf-budget.py 与文档不一致：漏 page/html 规格、引用缺失当 0、内联 JS 不计 |
-| I-04 | ADR-0003 低估移除成本：36 处事件钩子，不是「一行」；「失去预取」也是错的 |
-| I-05 | 威胁模型 §3.4 与 ADR-0004 更正后的结论冲突；Report-Only 没有上报端点 |
-| I-06 | 抓取与构建的竞态（`&` 后台不 wait、`writeFile` 非原子）没建模 |
-| I-07 | 06 §3 拆解数字错（195.7 不是 185；2 个 style 块不是 6.0KB；29 个 script 不是 17）|
-| I-08 | A6=100KB 与 06=15KB 收紧 6.7 倍却无变更记录 |
-| I-09 | 风险登记册没更新；R-06 承诺被降级且无记录 |
+| I-01 | ADR-0001 weighted score miscalculated two lines (Astro 4.55 not 4.70, Hugo 2.90 not 3.05)|
+| I-02 | 04 §6 writes `.strict()` as "implemented", but code has none |
+| I-03 | perf-budget.py inconsistent with docs: missing page/html spec, missing references count as 0, inline JS not counted |
+| I-04 | ADR-0003 underestimates removal cost: 36 event hooks, not "one line"; "lose prefetch" also wrong |
+| I-05 | Threat model §3.4 conflicts with ADR-0004 corrected conclusion; Report-Only has no reporting endpoint |
+| I-06 | Race between fetch and build (`&` background no wait, `writeFile` non-atomic) not modeled |
+| I-07 | 06 §3 breakdown numbers wrong (195.7 not 185; 2 style blocks not 6.0KB; 29 scripts not 17)|
+| I-08 | A6=100KB vs 06=15KB tightened 6.7x but no change record |
+| I-09 | Risk register not updated; R-06 commitment downgraded with no record |
 
-## 整改
+## Remediation
 
-- **B-01**：v2 拷入 assets（168 文件 / 净 165，与生产内容仓集合完全相同），A3 新增 `--verify-content` 对 v2 自身解析 22/22；断言改为 `-eq 165`
-- **B-02**：06 §1 写明三个口径（分支 / 并发 / 跳过抓取），补真实 CI 时长 135–136s，构建预算拆成「本机 ≤120s / CI ≤180s」
-- **B-03**：ADR-0007 改用 JSON 内 `fetchedAt`；摸底发现 10 个数据文件里 9 个没有任何时间戳
-- **B-04**：04 §1 图补 Cloudflare + SW 层；04 §6 重写（hash 只解决一半）+ 新增 PWA 失败模式 + R-21
-- I-01～I-09 逐条修正；新增 D-0037（A6 收紧）、D-0038（R-06 降级）
+- **B-01**: v2 copies assets (168 files / net 165, identical to production content repo set), A3 adds `--verify-content` for v2 self-parsing 22/22; assertion changed to `-eq 165`
+- **B-02**: 06 §1 specifies three scopes (branch / concurrency / skip fetch), adds actual CI duration 135–136s, build budget split into "local ≤120s / CI ≤180s"
+- **B-03**: ADR-0007 switches to JSON internal `fetchedAt`; audit finds 9 of 10 data files have no timestamps
+- **B-04**: 04 §1 diagram adds Cloudflare + SW layer; 04 §6 rewritten (hash only solves half) + add PWA failure modes + R-21
+- I-01 through I-09 corrected individually; added D-0037 (A6 tightened), D-0038 (R-06 downgraded)
 
-## 这一轮学到的
+## Lessons learned this round
 
-**「我以为是现状」和「我测的是现状」之间，隔着一个分支名。**
-G3 的四个 blocking 有三个是同一件事的不同面：**我拿了一份方便拿到的数据，却把它当成权威数据**。本地 `dist/` 是这个分支的产物、知识库是我手上最全的副本、mtime 是我能想到的最简单的信号——它们都不是「真相」。
+**Between "I thought it was current" and "I tested current", lies a branch name.**
+Three of G3's four blockings are different facets of the same issue: **I took convenient data and treated it as authoritative**. Local `dist/` is this branch's artifact, knowledge base is the most complete copy I have, mtime is the simplest signal I could think of — none are "truth".
 
-这和 G2 的教训是同一个：**事实认定必须对代码/产物验收**，不能对「我记得的样子」验收。
+Same lesson as G2: **Fact determination must accept against code/artifacts**, not against "what I remember".

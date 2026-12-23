@@ -1,5 +1,5 @@
 /**
- * 初始化页面中的 Reveal.js 演示文稿
+ * Initialize Reveal.js slide deck on page.
  */
 import { b64ToUtf8 } from "~/scripts/b64-utf8";
 import { ensureScript, ensureLink } from "~/scripts/ensure-script";
@@ -63,7 +63,7 @@ function initReveal() {
     });
 }
 
-// 确保 View Transitions 跨页面导航时只注册一次监听器
+// Ensure View Transitions cross-page navigation registers listener only once.
 let _revealRegistered = false;
 if (!_revealRegistered) {
     document.addEventListener("astro:page-load", initReveal);

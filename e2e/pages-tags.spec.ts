@@ -3,18 +3,18 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M6-4 · `/tags/` + `/tags/<tag>/` 验收（archives_tags_1 右栏 + archives_tags_2 Matrix）。
+ * M6-4 · `/tags/` + `/tags/<tag>/` acceptance (archives_tags_1 right column + archives_tags_2 Matrix).
  *
- * 与 `e2e/pages-archives.spec.ts` 的分工：归档卡校验时间轴 / 热力图 / 年份折叠；
- * 本文件只盯标签侧：
- *   1. 路由 200（zh / en / 单标签），恰好 1 个 h1
- *   2. 272 级标签全量渲染、每个胶囊都指向 /tags/<tag>/、计数与统计行一致
- *   3. 纯 CSS 分列（computed column-count：1440 多列 / 390 单列），不引入 JS 图谱
- *   4. 390/768/1440 × light/dark 无文档级横向溢出
- *   5. axe（wcag2a/aa + wcag21a/aa + wcag22aa）页面主体 serious/critical/incomplete = 0
- *   6. 移动胶囊（<1024 显示、≥1024 隐藏）与 aria-current
- *   7. 无 JS 可读（关闭 JS 后 272 个链接仍在、可点）
- *   8. prefers-reduced-motion 下无运行中动画
+ * Division of labor with `e2e/pages-archives.spec.ts`: Archive card validates timeline / heatmap / year folding;
+ * this file focuses only on the tag side:
+ *  1. Route 200 (zh / en / single tag), exactly 1 h1
+ *  2. Full rendering of 272 tags, each capsule points to /tags/<tag>/, count matches statistics row
+ *  3. Pure CSS columns (computed column-count: 1440+ columns / 390 single column), no JS graph introduced
+ * 4. No document-level horizontal overflow at 390/768/1440 × light/dark
+ * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa) on page body serious/critical/incomplete = 0
+ * 6. Mobile pill (<1024 visible, ≥1024 hidden) with aria-current
+ * 7. JS-free readable (272 links remain clickable with JS off)
+ * 8. No running animations under prefers-reduced-motion
  */
 
 const AXE_SOURCE = readFileSync(
@@ -44,7 +44,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 / 标题 ───────────────────────── */
+/* ───────────────────────── 1. Routes / Titles ───────────────────────── */
 
 test.describe("routes", () => {
     for (const url of ["/tags/", "/tags/DOCKER/"] as const) {
@@ -60,7 +60,9 @@ test.describe("routes", () => {
         await expect(page.locator(".tags-hub")).toHaveCount(1);
     });
 
-    test("标签首页 / 单标签页各恰好 1 个 h1，层级不跳级", async ({ page }) => {
+    test("Tag index / single tag pages each have exactly 1 h1, no skipped hierarchy", async ({
+        page,
+    }) => {
         for (const sel of [".tags-hub", ".tag-detail"]) {
             await page.goto(sel === ".tags-hub" ? "/tags/" : "/tags/DOCKER/", {
                 waitUntil: "load",
@@ -89,9 +91,9 @@ test.describe("routes", () => {
     });
 });
 
-/* ───────────────────────── 2. 全量标签 ───────────────────────── */
+/* ───────────────────────── 2. Full Tag List ───────────────────────── */
 
-test("272+ 标签全量渲染：链接指向 /tags/<tag>/、计数自洽", async ({ page }) => {
+test("272+ tags fully rendered: links to /tags/<tag>/, counts consistent", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/tags/", { waitUntil: "load" });
 
@@ -129,20 +131,22 @@ test("272+ 标签全量渲染：链接指向 /tags/<tag>/、计数自洽", async
     console.log(
         `[tags] ${data.items} 个标签 · 计数和 ${data.sumCounts} · 列数 ${data.columnCount} · meta "${data.meta}"`,
     );
-    expect(data.items, "标签数应与统计行一致").toBe(Number((data.meta.match(/^(\d+)/) ?? [])[1]));
+    expect(data.items, "Tag count must match stats row").toBe(
+        Number((data.meta.match(/^(\d+)/) ?? [])[1]),
+    );
     expect(data.items).toBeGreaterThanOrEqual(200);
-    expect(data.badLinks, "每个胶囊都指向 /tags/<tag>/").toEqual([]);
-    expect(data.emptyNames, "标签名不能为空").toBe(0);
+    expect(data.badLinks, "Each capsule must point to /tags/<tag>/").toEqual([]);
+    expect(data.emptyNames, "tag name cannot be empty").toBe(0);
     expect(data.weights.filter((w) => w === "3")).toHaveLength(12);
     expect(data.weights.filter((w) => w === "1").length).toBeGreaterThan(0);
-    // 纯 CSS 分列：`columns: 15rem` 的 computed columnCount 是 auto，按实际列宽估算
+    // Pure CSS columns: `columns: 15rem` has computed columnCount auto, estimated by actual column width
     const estimatedColumns =
         Number(data.columnCount) ||
         (data.columnWidth > 0 ? Math.floor(data.columnBoxWidth / data.columnWidth) : 0);
-    expect(estimatedColumns, "桌面至少 3 列").toBeGreaterThanOrEqual(3);
+    expect(estimatedColumns, "desktop at least 3 columns").toBeGreaterThanOrEqual(3);
 });
 
-test("390 宽单列（columns: 1），不是脚本布的图", async ({ page }) => {
+test("390px single column (columns: 1), not script-driven", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/tags/", { waitUntil: "load" });
     const columnCount = await page.evaluate(
@@ -151,20 +155,20 @@ test("390 宽单列（columns: 1），不是脚本布的图", async ({ page }) =
     expect(Number(columnCount)).toBe(1);
 });
 
-test("标签首页不加载图谱脚本（JS 增量 0 的落点）", async ({ page }) => {
+test("Tag index doesn't load graph script (JS delta 0 endpoint)", async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (request) => {
         if (request.resourceType() === "script") requests.push(request.url());
     });
     await page.goto("/tags/", { waitUntil: "load" });
-    // 站点外壳的 umami 埋点是存量，不算图谱脚本；只拦 d3 / graph / force 类 CDN。
+    // Site shell's umami tracking is legacy, excludes graph script; only blocks d3/graph/force CDN.
     const graphish = requests.filter((url) =>
         /(?:^|\/)(?:d3|graph|force|tag-cloud)(?:[.\/-]|$)/i.test(new URL(url).pathname),
     );
-    expect(graphish, "不得引入标签图谱脚本").toEqual([]);
+    expect(graphish, "must not import tag graph script").toEqual([]);
 });
 
-/* ───────────────────────── 3. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 test.describe("no horizontal overflow", () => {
     for (const theme of THEMES) {
@@ -191,7 +195,7 @@ test.describe("no horizontal overflow", () => {
                                 ),
                         };
                     });
-                    expect(result.offenders, `${url}@${width}: 越界元素`).toEqual([]);
+                    expect(result.offenders, `${url}@${width}: out-of-bounds elements`).toEqual([]);
                     expect(
                         result.scrollWidth,
                         `${url}@${width}: scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -260,20 +264,22 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 }
                 expect(
                     serious.map((v) => `${v.id} (${v.nodes.length})`),
-                    `${url} ${theme}: serious/critical 必须为 0`,
+                    `${url} ${theme}: serious/critical must be 0`,
                 ).toEqual([]);
                 expect(
                     result.incomplete.map((v) => `${v.id} (${v.nodes.length})`),
-                    `${url} ${theme}: axe 不能留 incomplete`,
+                    `${url} ${theme}: axe must not leave incomplete`,
                 ).toEqual([]);
             });
         }
     }
 });
 
-/* ───────────────────────── 5. 移动胶囊 ───────────────────────── */
+/* ───────────────────────── 5. Mobile Pill ───────────────────────── */
 
-test("胶囊：<1024 显示 / ≥1024 隐藏，aria-current 指当前视图", async ({ page }) => {
+test("Pill: <1024 visible / ≥1024 hidden, aria-current points to current view", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/tags/", { waitUntil: "load" });
     const capsule = page.locator(".tags-switch");
@@ -283,14 +289,14 @@ test("胶囊：<1024 显示 / ≥1024 隐藏，aria-current 指当前视图", as
     await expect(items).toHaveCount(2);
     await expect(items.nth(1)).toHaveAttribute("aria-current", "page");
     await expect(items.nth(0)).not.toHaveAttribute("aria-current", "page");
-    // 「编年时空」指向既有的 /archives/（不是新建的移动路由）
+    // "Edit Timeline" links to existing /archives/ (not a new mobile route)
     await expect(items.nth(0)).toHaveAttribute("href", "/archives/");
 
     const box = await capsule.boundingBox();
     console.log(`[capsule] 390: ${Math.round(box?.width ?? 0)}×${Math.round(box?.height ?? 0)}`);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
 
-    // 反向：/archives/ 的胶囊把 Matrix 指回 /tags/
+    // Reverse: /archives/ pill points Matrix back to /tags/
     await page.goto("/archives/", { waitUntil: "load" });
     const archivesItems = page.locator(".archives-switch .archives-switch__item");
     await expect(archivesItems).toHaveCount(2);
@@ -302,12 +308,12 @@ test("胶囊：<1024 显示 / ≥1024 隐藏，aria-current 指当前视图", as
     await expect(page.locator(".tags-switch")).toBeHidden();
 });
 
-/* ───────────────────────── 6. 无 JS 可读 ───────────────────────── */
+/* ───────────────────────── 6. JS-Free Readable ───────────────────────── */
 
 test.describe("zero-JS", () => {
     test.use({ javaScriptEnabled: false });
 
-    test("/tags/ 无 JS：272 个链接与统计仍在", async ({ page }) => {
+    test("/tags/ without JS: 272 links and counts remain", async ({ page }) => {
         await page.goto("/tags/", { waitUntil: "load" });
         const count = await page.locator(".tag-cloud__item a").count();
         expect(count).toBeGreaterThan(200);
@@ -316,7 +322,7 @@ test.describe("zero-JS", () => {
         expect(href?.startsWith("/tags/")).toBe(true);
     });
 
-    test("/tags/<tag>/ 无 JS：文章卡片可点", async ({ page }) => {
+    test("/tags/<tag>/ without JS: post cards clickable", async ({ page }) => {
         await page.goto("/tags/DOCKER/", { waitUntil: "load" });
         const cards = page.locator(".tag-detail__posts .post-card");
         expect(await cards.count()).toBeGreaterThan(0);
@@ -332,7 +338,7 @@ test.describe("zero-JS", () => {
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
-    test("0 动画（标签首页 + 单标签页）", async ({ page }) => {
+    test("0 animations (tag index + single tag pages)", async ({ page }) => {
         for (const url of ["/tags/", "/tags/DOCKER/"] as const) {
             await page.goto(url, { waitUntil: "load" });
             await page.evaluate(async () => {
@@ -345,7 +351,7 @@ test.describe("prefers-reduced-motion", () => {
                     .filter((animation) => animation.playState === "running")
                     .map((animation) => animation.constructor.name),
             );
-            expect(running, `${url}: reduced-motion 下不能有运行中的动画`).toEqual([]);
+            expect(running, `${url}: no running animations under reduced-motion`).toEqual([]);
         }
     });
 });

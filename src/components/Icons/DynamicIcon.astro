@@ -1,11 +1,11 @@
 ---
 /**
- * DynamicIcon — 图标实例（sprite 引用）
+ * DynamicIcon — Icon instance (sprite reference)
  *
- * 图形本体在构建期生成的 public/icons.svg 里（scripts/generate-icons.js），这里只输出
- * `<svg viewBox><use href="/icons.svg?v=<hash>#id"></use></svg>`，每页 HTML 因此不再重复
- * 携带几百字节的 path 数据。class/width/height/style 语义与原内联版本一致；
- * 少数自带内部引用的图标（logos:telegram / mingcute:github-line）自动回退内联。
+ * The actual graphic is in the public/icons.svg generated during build (scripts/generate-icons.js); this only outputs
+ * `<svg viewBox><use href="/icons.svg?v=<hash>#id"></use></svg>`, preventing each HTML page from repeating
+ * hundreds of bytes of path data. class/width/height/style semantics match the original inline version;
+ * icons with internal references (logos:telegram / mingcute:github-line) automatically fallback to inline.
  */
 import { iconMarkup } from "~/components/Icons/icon-markup";
 

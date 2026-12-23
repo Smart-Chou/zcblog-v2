@@ -4,7 +4,7 @@ import authorImg from "~/assets/logo.svg";
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { author, categories, socialLinks, site } from "~/config";
 
-// 作者一句话简介：取站点描述的第二句，避免与 hero slogan 重复
+// Author one-liner bio: take second sentence of site description to avoid duplicate with hero slogan
 const bioParts = site.description
     .split("。")
     .map((s) => s.trim())
@@ -66,4 +66,4 @@ const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
     </p>
 </div>
 
-<!-- 样式已移到 src/styles/article.css（D-0085：并入全局样式链，避免文章页单独拉一份 CSS） -->
+<!-- Styles moved to src/styles/article.css (D-0085: merged into global stylesheet to avoid duplicate CSS on article pages). -->

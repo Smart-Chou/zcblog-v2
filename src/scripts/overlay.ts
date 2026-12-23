@@ -1,29 +1,29 @@
 /**
- * 统一 overlay 基座（M2-5 · O-01）
+ * Unified overlay base (M2-5 · O-01)
  *
- * 六件套共用同一套语义与生命周期，**关闭态 = 0 节点 / 0 请求 / 0 初始化**：
- *   搜索 spotlight（Pagefind dialog，标记式接入 watchSearch）
- *   分享 sheet（PostShare 弹层，标记式接入，见 ~/scripts/share）
- *   灯箱（Fancybox 容器，标记式接入 watchLightbox）
- *   跳转守卫（/redirect/ 页级矩形，见 redirect.astro）
- *   快捷键速查 / 手势速查（面板在 overlay-sheets.ts，按需二次 import）
+ * All six share the same semantics and lifecycle, **closed state = 0 nodes / 0 requests / 0 initialization**:
+ *  Search spotlight (Pagefind dialog, declarative hook via watchSearch)
+ *  Share sheet (PostShare overlay, declarative hook, see ~/scripts/share)
+ *  Lightbox (Fancybox container, declarative hook via watchLightbox)
+ *  Navigation guard (/redirect/ page-level rectangle, see redirect.astro)
+ *  Shortcut cheatsheet / gesture cheatsheet (panel in overlay-sheets.ts, lazy second import)
  *
- * 约定：
- *   · 打开态必有 `[data-overlay="<name>"]`，关闭态必无 —— e2e 的唯一判据。
- *   · 焦点：记录触发元素 → 关闭时归还；Tab 在遮罩内循环（原生 dialog 交给浏览器）。
- *   · 滚动：非 passive 遮罩锁 html 滚动（base.css 的 scrollbar-gutter 保证不抖动）。
- *   · 关闭广播 `ovl:close`，宿主（如 share）据此同步自己的 class / aria。
- * 手写焦点陷阱（不引第三方 focus-trap 库）：见 trap()，13 行。
+ * Conventions:
+ *  · Open state must have `[data-overlay="<name>"]`, closed state must not — sole e2e criterion.
+ *  · Focus: record trigger element → restore on close; Tab traps inside scrim (native dialog delegated to browser).
+ *  · Scroll: non-passive scrim locks html scroll (base.css scrollbar-gutter prevents jitter).
+ *  · Close broadcasts `ovl:close`, host (e.g. share) syncs its own class / aria accordingly.
+ * Hand-written focus trap (no third-party focus-trap lib): see trap(), line 13.
  */
 
 type Opts = {
-    /** 关闭后焦点归还的元素（缺省取打开前的 activeElement） */
+    /** Element to restore focus after close (defaults to activeElement before open) */
     returnTo?: HTMLElement | null;
-    /** 打开后聚焦的元素（缺省取第一个可聚焦元素） */
+    /** Element to focus after open (defaults to first focusable element) */
     focus?: HTMLElement | null;
-    /** 生命周期由第三方接管（dialog / Fancybox）：只管标记与 aria，不碰焦点 / 滚动 / Esc */
+    /** Lifecycle owned by third party (dialog / Fancybox): only manage markers and aria, do not touch focus / scroll / Esc */
     passive?: boolean;
-    /** 无可访问名时补的 aria-label（第三方 dialog 常见） */
+    /** Fallback aria-label when accessible name missing (common with third-party dialog) */
     label?: string;
 };
 
@@ -50,7 +50,7 @@ export function open(el: HTMLElement, name: string, opts: Opts = {}): void {
     if (opts.label && !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby"))
         el.setAttribute("aria-label", opts.label);
     if (opts.passive) return;
-    // 非 passive 遮罩自带 scrim（页内 sheet 用）；原生 dialog / Fancybox 有自己的 backdrop
+    // Non-passive scrim brings its own scrim (for in-page sheet); native dialog / Fancybox have their own backdrop
     if (!el.querySelector(".ovl__scrim")) {
         const scrim = document.createElement("div");
         scrim.className = "ovl__scrim";
@@ -79,12 +79,12 @@ export function close(el: HTMLElement): void {
     el.dispatchEvent(new CustomEvent("ovl:close"));
 }
 
-/** 速查表面板在 overlay-sheets 里（文案表不进首开路径） */
+/** Cheatsheet panel lives in overlay-sheets (copy stays out of critical path) */
 export function openSheet(name: "shortcuts" | "gestures", opener: HTMLElement): void {
     void import("./overlay-sheets").then((mod) => mod.render(name, opener));
 }
 
-/* ─────────────────────── 键盘：Esc / Tab / ? ─────────────────────── */
+/* ─────────────────────── Keyboard: Esc / Tab /? ─────────────────────── */
 
 function trap(event: KeyboardEvent, root: HTMLElement): void {
     const list = focusables(root);
@@ -112,7 +112,7 @@ function onKeydown(event: KeyboardEvent): void {
         }
         return;
     }
-    // 全局 `?` → 快捷键速查（输入框内、带修饰键时不抢）
+    // Global `?` → shortcut cheatsheet (no capture inside inputs or with modifiers)
     if (event.key !== "?" || event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("input,textarea,select,[contenteditable=true]")) return;
@@ -122,16 +122,16 @@ function onKeydown(event: KeyboardEvent): void {
     openSheet("shortcuts", opener);
 }
 
-/* ─────────────────────── 标记式接入 ─────────────────────── */
+/* ─────────────────────── Declarative Hooks ─────────────────────── */
 
-/** Pagefind：trigger 内按钮的 aria-expanded 是权威开合信号（模块按需加载，故用 MutationObserver） */
+/** Pagefind: trigger button's aria-expanded is the authoritative open/close signal (module lazy-loaded, so MutationObserver) */
 export function watchSearch(): void {
     const host = document.querySelector<HTMLElement>("pagefind-modal-trigger");
     if (!host || host.dataset.ovlWatch) return;
     host.dataset.ovlWatch = "1";
     const sync = () => {
         const button = host.querySelector("button");
-        // dialog 挂在 <pagefind-modal> 里（不是 trigger 里），且首次打开才创建
+        // dialog mounted inside <pagefind-modal> (not inside trigger), created on first open only
         const dialog = document.querySelector<HTMLDialogElement>("pagefind-modal dialog");
         if (!dialog) return;
         if (button?.getAttribute("aria-expanded") === "true")
@@ -148,11 +148,11 @@ export function watchSearch(): void {
         attributes: true,
         attributeFilter: ["aria-expanded"],
     });
-    // 模块是本卡才改成按需加载的：如果加载完成时弹层已经开了，这里补一次
+    // This module is the only one switched to lazy load: if load finishes while overlay already open, patch once here
     sync();
 }
 
-/** Fancybox：v5 在 body 上挂一个 <dialog class="fancybox__dialog">，监听挂载/移除即可标记 */
+/** Fancybox: v5 mounts a <dialog class="fancybox__dialog"> on body, observe mount/unmount to mark */
 export function watchLightbox(): void {
     const pick = (node: Node): HTMLElement | null =>
         node instanceof HTMLElement
@@ -163,8 +163,8 @@ export function watchLightbox(): void {
     const label = document.documentElement.lang.startsWith("en") ? "Image viewer" : "图片灯箱";
     const mark = (dialog: HTMLElement) => {
         open(dialog, "lightbox", { passive: true, label });
-        // Fancybox 在容器 div 上挂 aria-label（无 role → aria-prohibited-attr），
-        // 对话框本身已有名字，这里摘掉这条无效标注。
+        // Fancybox puts aria-label on container div (no role → aria-prohibited-attr),
+        // dialog already has a name, so strip this invalid annotation.
         dialog.querySelector(".fancybox__container")?.removeAttribute("aria-label");
     };
     new MutationObserver((records) => {
@@ -179,7 +179,7 @@ export function watchLightbox(): void {
             }
         }
     }).observe(document.body, { childList: true });
-    // 同上：模块按需加载，若灯箱已经打开则补标
+    // Same: module lazy-loaded, if lightbox already open then patch mark
     const opened = document.querySelector<HTMLElement>("dialog.fancybox__dialog");
     if (opened) mark(opened);
 }

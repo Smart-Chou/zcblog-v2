@@ -1,45 +1,45 @@
 /**
- * talks adapter —— 随笔数据的唯一入口（M2-6b · P-06）
+ * talks adapter — sole entry for notes data (M2-6b · P-06)
  *
- * 职责边界（D-0101-1「产品内置页 + 数据适配器」）：
- * - 只做形状归一化与状态判定，**不抛异常**：构建期任何脏数据都退化成 status，
- *   页面因此永远能出 200（空态/错误态是页面状态，不是构建失败）。
- * - 不含任何站点/私人数据：站点把抓取产物放在 `src/data/<talksPage.dataFile>`
- *   （默认 `talks.json`），由 `loadSiteTalks()` 按槽位取用；槽位缺失 = 空态。
- * - 兼容 Blinko / memos 家族的三种历史形状：
- *     · 列表：`[ { datetime, content, images[], url } ]`（当前站点抓取产物）
- *     · 包裹：`{ items: [...] }` / `{ data: [...] }` / `{ notes: [...] }`
- *     · API 原样：`{ id, content, createdAt, attachments: [{ url }] }`
+ * Responsibility boundaries (D-0101-1 "built-in page + data adapter"):
+ * - Only perform shape normalization and state judgment, **do not throw exceptions**: any dirty data during build time degrades to status,
+ * The page will therefore always return 200 (empty state/error state is page state, not build failure).
+ * - Contains no site/private data: site places fetch artifact in `src/data/<talksPage.dataFile>`
+ * (default `talks.json`), taken by `loadSiteTalks()` by slot; missing slot = empty state.
+ * - Compatible with three historical shapes of Blinko / memos family:
+ *  · List: `[ { datetime, content, images[], url } ]` (current site fetch artifact)
+ *  · Wrapper: `{ items: [...] }` / `{ data: [...] }` / `{ notes: [...] }`
+ *  · API as-is: `{ id, content, createdAt, attachments: [{ url }] }`
  *
- * 为什么状态是「三态」而不是「有/无」：错误态必须与空态视觉可分（运维能看出是数据坏了，
- * 而不是作者还没写随笔），但两者都不许影响页面其余部分（标签云、评论区照常）。
+ * Why status is "three-state" not "present/absent": error state must be visually distinct from empty state (ops can tell data is broken,
+ * Nor the author not having written essays yet), but neither must affect the rest of the page (tag cloud, comments work as usual).
  */
 
-/** 一条随笔（adapter 归一化后的最小契约，页面只消费这些字段）。 */
+/** One essay (the minimal contract after adapter normalization; the page only consumes these fields). */
 export interface TalkEntry {
-    /** 稳定 id：优先用数据源 id，否则由「时间 + 正文」哈希得到（用于锚点与去重）。 */
+    /** Stable id: prefer source id, otherwise hash of "time + body" (for anchors and dedup). */
     id: string;
-    /** ISO 时间；时间无法解析时保留原始字符串（页面原样显示，不猜）。 */
+    /** ISO time; if time cannot be parsed, keep the original string (display as-is on page, no guessing). */
     time: string;
-    /** 解析出的毫秒时间戳；null = 时间不可解析（排序时排到最后）。 */
+    /** Parsed millisecond timestamp; null = time unparsable (sorts to the end). */
     ts: number | null;
-    /** 正文（话题标签已剔除）。 */
+    /** Body (topic tags removed). */
     text: string;
-    /** 话题标签（`#四处逛逛/深圳` 保留层级与顺序，去重）。 */
+    /** Topic tags (`#四处逛逛/深圳` preserve hierarchy and order, dedup). */
     tags: string[];
-    /** 配图：绝对 http(s) 或站点内绝对路径；其他形状丢弃。 */
+    /** Images: absolute http(s) or site-absolute paths; other shapes discarded. */
     images: string[];
-    /** 原文链接（Blinko 分享页）；非 http(s) 丢弃。 */
+    /** Original link (Blinko share page); non-http(s) discarded. */
     url?: string;
 }
 
 export type TalksStatus = "ok" | "empty" | "error";
 
-/** 机器可读的状态原因（页面按 code 选文案与日志排查，不直接展示英文/堆栈）。 */
+/** Machine-readable status reason (page picks copy and logs by code, does not show raw English/stack). */
 export type TalksIssueCode =
     "slot-disabled" | "source-missing" | "source-empty" | "source-not-array" | "no-valid-entries";
 
-/** 标签云里的一项（计数排序后交给页面）。 */
+/** One item in the tag cloud (passed to page after count sort). */
 export interface TalksTag {
     name: string;
     count: number;
@@ -48,22 +48,22 @@ export interface TalksTag {
 export interface TalksFeed {
     status: TalksStatus;
     items: TalkEntry[];
-    /** 可用条目数（= items.length，方便模板不重复取长度）。 */
+    /** Available item count (= items.length, convenient for templates to avoid recomputing length). */
     total: number;
-    /** 被丢弃的条目数（缺正文 / 时间非法 / 重复）。 */
+    /** Number of dropped entries (missing body / invalid time / duplicate). */
     dropped: number;
-    /** 标签聚合（count 降序、同名升序）。 */
+    /** Tag aggregation (count desc, name asc for ties). */
     tags: TalksTag[];
-    /** 最新一条的时间（ISO）；空态为 null。 */
+    /** Time of the latest entry (ISO); null for empty state. */
     newest: string | null;
-    /** 非 ok 时的原因，供页面选文案与日志排查。 */
+    /** Reason when not ok, for page copy selection and log troubleshooting. */
     issue?: { code: TalksIssueCode; detail?: string };
 }
 
-/** 站点数据槽位文件名（`src/data/` 下）。构建期只登记这一个槽位。 */
+/** Site data slot filename (under `src/data/`). Only this slot is registered during build. */
 export const TALKS_SLOT = "talks.json";
 
-/** 构建期只登记站点随笔这一个槽位：glob 是静态的，不能按运行时字符串扩张。 */
+/** Build-time registers only the site essays slot: glob is static, cannot expand by runtime string. */
 const SITE_SLOTS = import.meta.glob<{ default: unknown }>("../talks.json", { eager: true });
 
 const SLOT_PREFIX = "../";
@@ -77,7 +77,7 @@ function readText(value: unknown): string | undefined {
     return trimmed === "" ? undefined : trimmed;
 }
 
-/** 只接受 http(s)；协议相对（`//host/x`）补 https，其余协议（javascript:/data:）一律拒绝。 */
+/** Only accept http(s); protocol-relative (`//host/x`) upgraded to https, other protocols (javascript:/data:) rejected outright. */
 function toHttpUrl(value: string): string | undefined {
     const candidate = value.startsWith("//") ? `https:${value}` : value;
     try {
@@ -90,7 +90,7 @@ function toHttpUrl(value: string): string | undefined {
     }
 }
 
-/** 配图可以是远程图或站点内绝对路径；`data:` 与相对路径一律丢弃（会渲染成空图）。 */
+/** Images can be remote or site-absolute paths; `data:` and relative paths are always discarded (render as empty image). */
 function toImageSource(value: string | undefined): string | undefined {
     if (!value) return undefined;
     if (value.startsWith("/") && !value.startsWith("//")) return value;
@@ -98,9 +98,9 @@ function toImageSource(value: string | undefined): string | undefined {
 }
 
 /**
- * 时间解析：先按「年月日 + 可选时分秒」手解（`2026/6/21 19:58:48` 这类非 ISO 写法
- * 在 V8 里依赖引擎宽容度，不能指望），失败再退 `Date.parse`（ISO / RFC）。
- * 返回 ts=null 表示不可解析——条目仍保留，只是排到最后、原样显示。
+ * Time parsing: first manually parse "YMD + optional HMS" (`2026/6/21 19:58:48` such non-ISO forms
+ * rely on V8 engine leniency, cannot depend on it), on failure fall back to `Date.parse` (ISO / RFC).
+ * Return ts=null for unparsable — entry is kept, just sorted last and displayed as-is.
  */
 function parseTalkTime(value: unknown): { ts: number | null; text: string } {
     if (value instanceof Date) {
@@ -110,7 +110,7 @@ function parseTalkTime(value: unknown): { ts: number | null; text: string } {
 
     if (typeof value === "number") {
         if (!Number.isFinite(value) || value <= 0) return { ts: null, text: "" };
-        // 秒级时间戳（memos/部分 Blinko 导出）与毫秒级都接受
+        // Second-level timestamps (memos/partial Blinko exports) and millisecond-level both accepted
         const ts = value < 1e11 ? value * 1000 : value;
         return { ts, text: new Date(ts).toISOString() };
     }
@@ -139,7 +139,7 @@ function parseTalkTime(value: unknown): { ts: number | null; text: string } {
     return { ts: null, text: raw };
 }
 
-/** 稳定 id：djb2 变异体，够短够稳（同一份数据构建两次必须命中同一锚点）。 */
+/** Stable id: djb2 variant, short and stable (same data built twice must hit same anchor). */
 function hashId(input: string): string {
     let hash = 5381;
     for (let index = 0; index < input.length; index += 1) {
@@ -148,7 +148,7 @@ function hashId(input: string): string {
     return `talk-${hash.toString(36)}`;
 }
 
-/** 抽 `#话题`：保留层级（`#四处逛逛/深圳`），去重且保序。 */
+/** Extract `#话题`: preserve hierarchy (`#四处逛逛/深圳`), dedup and keep order. */
 function extractTags(text: string): string[] {
     const tags: string[] = [];
     for (const match of text.matchAll(HASHTAG_RE)) {
@@ -159,7 +159,7 @@ function extractTags(text: string): string[] {
     return tags;
 }
 
-/** 剔除话题标签后的正文：压掉多余空行，避免卡片里出现大片空白。 */
+/** Body after removing topic tags: collapse extra blank lines to avoid large blank areas in cards. */
 function stripTags(text: string): string {
     return text
         .replace(HASHTAG_RE, "")
@@ -168,7 +168,7 @@ function stripTags(text: string): string {
         .trim();
 }
 
-/** 配图字段可能是字符串数组、也可能是 `{ url }` / `{ path }` / `{ src }` 对象数组。 */
+/** Image field may be string array, or `{ url }` / `{ path }` / `{ src }` object arrays. */
 function readImages(record: Record<string, unknown>): string[] {
     const raw =
         record.images ??
@@ -199,7 +199,7 @@ function readImages(record: Record<string, unknown>): string[] {
     return images;
 }
 
-/** 显式 tags 字段（字符串或 `{ name }`）与正文话题合并。 */
+/** Explicit tags field (string or `{ name }`) merged with body topics. */
 function readExplicitTags(record: Record<string, unknown>): string[] {
     const raw = record.tags ?? record.tag ?? null;
     if (!raw) return [];
@@ -219,8 +219,8 @@ function readExplicitTags(record: Record<string, unknown>): string[] {
 }
 
 /**
- * 单条归一化：缺正文 → null（由调用方计入 dropped）。
- * 时间缺失不算致命：保留条目、排到最后，总比静默吞掉一条随笔好。
+ * Single normalization: missing body → null (caller counts as dropped).
+ * Missing time not fatal: keep entry, sort last, better than silently swallowing an essay.
  */
 export function normalizeTalk(raw: unknown, index = 0): TalkEntry | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -274,7 +274,7 @@ export function normalizeTalk(raw: unknown, index = 0): TalkEntry | null {
 
 type ListRead = { list: unknown[]; code?: undefined } | { list: null; code: TalksIssueCode | null };
 
-/** 拆包裹：数组直接用；对象按 default/items/data/... 找一个数组。 */
+/** Unwrap: array used directly; object finds an array by default/items/data/.... */
 function readList(raw: unknown): ListRead {
     if (raw === undefined || raw === null) return { list: null, code: null };
     if (Array.isArray(raw)) return { list: raw };
@@ -287,13 +287,13 @@ function readList(raw: unknown): ListRead {
             if (value === undefined || value === null) return { list: null, code: null };
             return { list: null, code: "source-not-array" };
         }
-        // 空对象 / 认不出的对象：视为「站点还没抓数据」，不是错误
+        // Empty object / unrecognized object: treated as "site hasn't fetched data yet", not an error
         return { list: null, code: null };
     }
     return { list: null, code: "source-not-array" };
 }
 
-/** 标签聚合：count 降序，同 count 按名字升序（构建结果稳定，不吃引擎 sort 差异）。 */
+/** Tag aggregation: count desc, same count name asc (stable build result, no engine sort variance). */
 function summarizeTags(items: TalkEntry[]): TalksTag[] {
     const counts = new Map<string, number>();
     for (const item of items) {
@@ -329,10 +329,10 @@ function errorFeed(code: TalksIssueCode, detail?: string): TalksFeed {
 }
 
 /**
- * 纯函数入口：吃站点注入的任意值，吐出三态之一。永不抛异常。
+ * Pure function entry: consumes arbitrary site-injected value, emits one of three states. Never throws.
  *
- * @param raw 站点数据（通常是 JSON 模块的 default）
- * @param options.minItems 低于该条数按空态处理（默认 1）
+ * @param raw Site data (usually JSON module default)
+ * @param options.minItems Below this count treated as empty state (default 1)
  */
 export function loadTalks(raw: unknown, options: { minItems?: number } = {}): TalksFeed {
     const minItems = options.minItems ?? 1;
@@ -368,7 +368,7 @@ export function loadTalks(raw: unknown, options: { minItems?: number } = {}): Ta
     }
     if (items.length < minItems) return emptyFeed("source-empty");
 
-    // 时间倒序；不可解析时间的条目沉底，但保持输入顺序（稳定排序）
+    // Time desc; unparsable-time entries sink to bottom but keep input order (stable sort)
     const sorted = items
         .map((item, index) => ({ item, index }))
         .sort((a, b) => {
@@ -391,7 +391,7 @@ export function loadTalks(raw: unknown, options: { minItems?: number } = {}): Ta
     };
 }
 
-/** 构建期 fixture：CI/验收要预览空态与错误态，但不许改站点数据。 */
+/** Build-time fixture: CI/acceptance need to preview empty and error states, but must not modify site data. */
 export function staticFeed(state: "empty" | "error"): TalksFeed {
     return state === "error"
         ? errorFeed("no-valid-entries", "PUBLIC_TALKS_STATE=error（构建期 fixture）")
@@ -399,8 +399,8 @@ export function staticFeed(state: "empty" | "error"): TalksFeed {
 }
 
 /**
- * 构建期状态开关（验收/预览用）：`PUBLIC_TALKS_STATE=empty|error`。
- * 只影响页面状态，不改数据文件，所以两种态都能在真实构建里被截图/跑 axe。
+ * Build-time state switch (for acceptance/preview): `PUBLIC_TALKS_STATE=empty|error`.
+ * Only affects page state, not data files, so both states can be screenshotted/axe-tested in real builds.
  */
 function previewState(): "empty" | "error" | null {
     const env = (import.meta as ImportMeta & { env?: Record<string, unknown> }).env;
@@ -409,10 +409,10 @@ function previewState(): "empty" | "error" | null {
 }
 
 /**
- * 按站点配置的槽位取数：
- * - `file` 为空串 → 槽位未启用（空态），构建照常通过；
- * - 槽位文件缺失（glob 未命中）→ 空态，构建照常通过；
- * - 文件存在但内容坏 → 错误态。
+ * Read from site-configured slots:
+ * - `file` is empty string -> slot not enabled (empty state), build passes;
+ * - Slot file missing (glob no match) -> empty state, build passes;
+ * - File exists but content bad → error state.
  */
 export function loadSiteTalks(file: string | undefined = TALKS_SLOT): TalksFeed {
     const forced = previewState();

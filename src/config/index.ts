@@ -8,7 +8,7 @@ export * from "./feature";
 export * from "./ui";
 export * from "./services";
 
-// 导出结构与旧版 self.config.ts 保持一致（向后兼容）
+// Export structure remains consistent with legacy self.config.ts (backward compatible).
 export const { site, author, notFoundPage, tagsPage, archivesPage, redirectPage, imageService } =
     siteConfig;
 

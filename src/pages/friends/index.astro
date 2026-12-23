@@ -1,18 +1,18 @@
 ---
 /**
- * P-05 友链（中文路由）
- * M2-6a：页面视觉全部走 src/styles/pages/friends.css + tokens.css；本文件只做「取数 + 交给组件」。
+ * P-05 Friend links (Chinese route)
+ * M2-6a: Page visuals all go through src/styles/pages/friends.css + tokens.css; this file only does "data retrieval + handing over to components".
  *
- * 数据注入：
- *  - 友链本体：`src/data/<friendsPage.dataFile>`（默认 friends.json）→ friends adapter。
- *  - 友圈文章：`src/data/friends-articles.json` 快照（scripts/fetch-friends.mjs 抓 RSSHub 生成）。
- *    M8-5b：本页只消费 `loadSnapshotArticles()` —— 形状校验、过期判定、last-known-good、
- *    空态/错误态全部在 adapter 里；快照缺失/损坏/过期都不许阻塞朋友卡片栅格，路由永远 200。
- *    adapter 判定无可用数据 → articles 为空 → 组件侧不渲染「友圈」区块（不留空壳）。
+ * Data injection:
+ *  - Friend links entity: `src/data/<friendsPage.dataFile>` (default friends.json) → friends adapter.
+ *  - Friend circle articles: `src/data/friends-articles.json` snapshot (scripts/fetch-friends.mjs fetched via RSSHub).
+ *  M8-5b: this page only consumes `loadSnapshotArticles()` — shape validation, expiry check, last-known-good,
+ *  empty/error states handled in adapter; missing/corrupt/expired snapshots must not block friend card grid, routing always 200.
+ *  adapter finds no data → articles empty → component does not render "friend circle" block (no empty shell).
  *
- * 槽位文件缺失 / 内容为空 → 空态；内容坏 → 错误态；两种都是页面状态，路由永远 200。
- * 构建期可用 `PUBLIC_FRIENDS_STATE=empty|error` 预览友链两态、
- * `PUBLIC_FRIENDS_ARTICLES_STATE=empty|error|stale` 预览友圈三态（都不改数据文件）。
+ * Missing slot file / empty content → empty state; bad content → error state; both are page states, routing always 200.
+ * Build-time preview of friend links two states via `PUBLIC_FRIENDS_STATE=empty|error`,
+ * `PUBLIC_FRIENDS_ARTICLES_STATE=empty|error|stale` preview friend circle three states (no data file changes).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/friends.css";
@@ -28,11 +28,11 @@ import FriendsContent from "~/components/Pages/FriendsContent.astro";
 const locale = getLocale(Astro.currentLocale || "zh");
 const feed = loadSiteFriends(friendsPage.dataFile);
 
-/** 友圈列表上限：与首页「朋友连接」5 条同量级，太长会压过友链卡片本身。 */
+/** Friend circle list limit: same order as homepage "friend connections" 5 items; too long overwhelms friend link cards. */
 const snapshot = loadSnapshotArticles({ limit: FRIENDS_ARTICLES_LIMIT });
 const { articles } = snapshot;
 
-// 构建期留痕（不阻塞）：stale / fallback 是「数据还在但不新鲜」，必须能从日志看出来。
+// Build-time trace (non-blocking): stale / fallback means "data exists but not fresh", must be visible in logs.
 if (snapshot.issue?.code === "snapshot-fallback") {
     console.warn(
         `[friends] 友圈快照本轮不可用（${snapshot.issue.detail ?? "-"}），沿用 last-known-good`,

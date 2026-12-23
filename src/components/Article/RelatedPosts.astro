@@ -1,12 +1,12 @@
 ---
 /**
- * 相关文章（M2-3 / P-02，M6-3 收口为 rail 版式）
+ * Related posts (M2-3 / P-02, M6-3 consolidated to rail layout)
  *
- * 只保留 rail 版式（M6-3，8/4 右栏）：一张卡里的竖排条目（日期 + 标签小字 → 标题），
- * 与 `screens/marx_s_blog_toc` 右栏的「相关阅读推荐」对应。旧 grid 分支只被默认值
- * 引用、页面从未传过，已删除。
+ * Keep only rail layout (M6-3, 8/4 right rail): vertical entries in one card (date + small tag → title)
+ * Corresponds to `screens/marx_s_blog_toc` right rail "Related Reading". Old grid branch only referenced by default
+ * values, never passed by pages, deleted.
  *
- * 取数由 MarkdownLayout 的标签匹配完成；文案与日期按 locale 渲染，不加 JS。
+ * Data fetched by MarkdownLayout tag matching; copy and date rendered by locale, no JS.
  */
 import type { CollectionEntry } from "astro:content";
 import { formatDateI18n } from "~/utils/date-utils";
@@ -20,7 +20,7 @@ interface Props {
 const { relatedPosts, locale = "zh" } = Astro.props;
 
 if (relatedPosts.length === 0) {
-    // 无相关文章时不渲染任何内容
+    // Render nothing when no related posts
     return;
 }
 
@@ -59,4 +59,4 @@ const heading = t(loc, "article.related");
     </ul>
 </section>
 
-<!-- 样式已移到 src/styles/pages/article.css（M2-3：文章页自己的页面级样式表） -->
+<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->

@@ -1,34 +1,34 @@
-# G2 门评审记录 · 第 3 轮
+# G2 gate review record · Round 3
 
-- 日期：2026-10-30（**补写于第 4 轮之后**——同一类问题隔一轮又犯了一次）
-- 评审角色：红队（独立会话）
-- **结论：`REQUEST_CHANGES`**
+- Date: 2026-10-30 (**written after round 4** — same class of issue repeated after one round)
+- Reviewer role: Red Team (independent session)
+- **Conclusion: `REQUEST_CHANGES`**
 
 ## Blocking
 
-**A3 与 D-0029 互斥：同一条命令两个通过线。**
+**A3 and D-0029 mutually exclusive: same command two pass criteria.**
 
-`01-requirements.md` A3 通过线写「0 处」，而 D-0029 / 03 第 4 步写「期望 22 处（不变）」。按 D-0029 执行 A3 必然红；按 A3 执行就违反 D-0029。
+`01-requirements.md` A3 pass line writes '0 occurrences', while D-0029 / 03 step 4 writes 'expect 22 occurrences (unchanged)'. Per D-0029 running A3 inevitably red; per A3 running violates D-0029.
 
-根因：我只改了决策记录和迁移计划，没回头改验收标准表。**决策一变，所有引用它的判据都要跟着变**——这条在 G2 里犯了三次（kind、image.url、相对图）。
+Root cause: I only updated decision log and migration plan, didn't go back to update acceptance criteria table. **When decision changes, all criteria referencing it must change** — this occurred three times in G2 (kind, image.url, relative images).
 
-已改为：A3 = **22 处且全部能被构建解析，新增相对图即红**。
+Changed to: A3 = **22 occurrences and all build-parseable, new relative image triggers red**.
 
 ## Important
 
-| ID | 问题 |
+| ID | Issue |
 |---|---|
-| I01 | 03 第 3 步（真正写盘）在真实内容仓跑不通：未跟踪的 `article/` 让目标保护拒绝执行；而绕法 `--force` 会同时拆掉两道保护 |
-| I02 | `G2-round2` 台账缺失，但 decision-log 与脚本注释已经引用它 |
+| I01 | 03 step 3 (actual write) fails in real content repo: untracked `article/` causes target protection to refuse execution; workaround `--force` would remove both protections simultaneously |
+| I02 | `G2-round2` ledger missing, but decision-log and script comments already reference it |
 
 ## Minor
 
-D-0027 未标「已被 D-0033 更新」、`391` 残留在 D-0031 依据、03 §2 仍写 71–73（与 02 的 73/70/3 不一致）、`--diff` 只写在文档里未被解析、C-11 行多一列、R-19 自评说有但风险册没有、`--check` 会覆写基线、02 §7 漏 `.mdx`、「回读校验」实为写前校验。
+D-0027 not marked 'updated by D-0033', `391` remains in D-0031 basis, 03 §2 still writes 71–73 (inconsistent with 02 73/70/3), `--diff` only in docs not parsed, C-11 row has extra column, R-19 self-assessment says exists but risk register lacks it, `--check` would overwrite baseline, 02 §7 missing `.mdx`, 'read-back verify' actually pre-write verify.
 
-## 整改
+## Remediation
 
-A3/C-04 口径统一；03 第 0 步加清理并写明禁止 `--force`；C-01 归属改 G2 执行前；补 `G2-round2.md`；D-0027 标注、D-0031 改 399；R-11 84→78；实现 `--diff <file>`；`--check` 改只读；写盘后真读回。
+A3/C-04 terminology unified; 03 step 0 add cleanup and forbid `--force`; C-01 ownership changed to before G2 execution; add `G2-round2.md`; D-0027 annotated, D-0031 changed to 399; R-11 84→78; implement `--diff <file>`; `--check` changed to read-only; actual read-back after write.
 
-## 这一轮学到的
+## Lessons learned this round
 
-**决策是图，不是列表。** 改一条决策时，必须找出所有「引用它的判据」一起改；只改决策本身，留下的是两套互相打架的规则，而执行者只会撞上其中一套。
+**Decisions are a graph, not a list.** When changing a decision, must find all "criteria referencing it" and change together; changing only the decision leaves two conflicting rule sets, and the executor hits only one.

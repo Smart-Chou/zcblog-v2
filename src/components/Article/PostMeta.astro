@@ -1,13 +1,13 @@
 ---
 /**
- * 文章元信息（M2-3 / P-02）
+ * Article meta (M2-3 / P-02)
  *
- * 两种版式，互不污染：
- * - variant="card"（默认，列表卡）：保持 M2 前的原始标记与文案，博客/标签列表页零变化。
- * - variant="article"（文章页）：新的编辑式排版，样式在 src/styles/pages/article.css。
+ * Two layouts, no cross-contamination:
+ * - variant="card" (default, list card): preserves pre-M2 original markup and copy, zero change on blog/tag list pages.
+ * - variant="article" (article page): new editorial layout, styles in src/styles/pages/article.css.
  *
- * 行为：浏览量占位仍是 `.waline-pageview-count[data-path]` —— D-0090 的
- *   `~/scripts/pageview` 构建后按这个选择器回填，改类名会静默失效。
+ * Behavior: view count placeholder remains `.waline-pageview-count[data-path]` — D-0090's
+ *  `~/scripts/pageview` backfills by this selector after build; changing class name fails silently.
  */
 import { formatDateToYYYYMMDD } from "~/utils";
 import { waline } from "~/config";
@@ -18,7 +18,7 @@ interface Props {
     wordCount: number;
     readTime: string;
     currentSlug: string;
-    /** 版式：列表卡（默认）或文章页页头 */
+    /** Layout: list card (default) or article page header */
     variant?: "card" | "article";
 }
 
@@ -31,25 +31,25 @@ const {
     variant = "card",
 } = Astro.props;
 
-// 浏览计数路径：跟随当前语言前缀；英文页去掉 -en 后缀（中文页不裁剪）
+// View count path: follows current language prefix; English page drops -en suffix (Chinese page not trimmed)
 const isEnPage = Astro.url.pathname.startsWith("/en");
 const pathPrefix = isEnPage ? "/en/article" : "/article";
 const cleanSlug = isEnPage ? currentSlug.replace(/-en$/, "") : currentSlug;
 const viewPath = `${pathPrefix}/${cleanSlug}/`;
 
-/** 安全转换为 Date，用于后续比较和格式化 */
+/** Safely convert to Date for subsequent comparison and formatting */
 const safeModified: Date | null = (() => {
     if (!modifiedTime) return null;
     const d = modifiedTime instanceof Date ? modifiedTime : new Date(modifiedTime);
     return isNaN(d.getTime()) ? null : d;
 })();
 
-/** 判断更新日期是否与发布日期不同（超过 1 天才显示） */
+/** Determine if updated date differs from published date (only show if > 1 day) */
 const showUpdated =
     safeModified &&
     Math.abs(safeModified.getTime() - publishedTime.getTime()) / (1000 * 60 * 60 * 24) > 1;
 
-// reading-time 包只输出英文（"8 min read"）；中文页在展示层换掉单位，不动 utils。
+// reading-time package only outputs English ("8 min read"); Chinese pages swap units at the display layer, leaving utils untouched.
 const readLabel = isEnPage ? readTime : readTime.replace(/min read/i, "分钟");
 const isArticle = variant === "article";
 ---
@@ -82,8 +82,8 @@ const isArticle = variant === "article";
             {waline.enable && (
                 <span class="post-meta__item">
                     <span class="post-meta__key">{isEnPage ? "Views" : "浏览"}</span>
-                    {/* 占位符用 —：真实数字要等 Waline /article 接口回填（SPA 进入时约 1–3s），
-                        写 0 会让人以为「这篇没人看过」（D-0090） */}
+                    {/* Placeholder uses —: real numbers wait for Waline /article API backfill (~1–3s on SPA entry).
+                        Writing 0 makes people think "no one has read this" (D-0090). */}
                     <span class="waline-pageview-count" data-path={viewPath}>
                         —
                     </span>
@@ -112,4 +112,4 @@ const isArticle = variant === "article";
     )
 }
 
-<!-- 样式已移到 src/styles/pages/article.css（M2-3：文章页自己的页面级样式表） -->
+<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->

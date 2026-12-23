@@ -1,9 +1,9 @@
 /**
- * donate adapter 三态契约（M2-6b · P-07）
+ * donate adapter three-state contract (M2-6b · P-07)
  *
- * 与 P-06 同一套骨架，多一条硬判据：
- *   「收款二维码/账号只在注入时出现」—— 空串二维码、无链接的空壳条目、
- *   重复 id 都必须被归一化成「没有这个方式」，页面因此不会渲染空 <img>。
+ * Same skeleton as P-06, with one extra hard criterion:
+ *  "Payment QR/account only appears upon injection" — empty string QR codes, empty entries without links,
+ *  and duplicate IDs must all be normalized to "no such method"; the page will not render an empty <img>.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -17,7 +17,7 @@ import {
     type DonateFeed,
 } from "./donate";
 
-/** 站点当前形状（src/data/donators.json）：{ donators: [...] }。 */
+/** Current site shape (src/data/donators.json): { donators: [...] }. */
 const siteLedger = {
     donators: [
         {
@@ -33,7 +33,7 @@ const siteLedger = {
     ],
 };
 
-/** 注入点形状（src/config/ui.ts · donatePage.accounts）。 */
+/** Injection point shape (src/config/ui.ts · donatePage.accounts). */
 const accounts = [
     {
         id: "wechat",
@@ -58,8 +58,8 @@ const expectStatus = (feed: DonateFeed, status: DonateFeed["status"], code?: str
     if (code) expect(feed.issue?.code).toBe(code);
 };
 
-describe("normalizeDonator · 单条账本", () => {
-    it("金额与日期归一：字符串金额、斜杠日期、空白 message 不产生空字段", () => {
+describe("normalizeDonator · single ledger entry", () => {
+    it("amount and date normalization: string amount, slash date, blank message produce no empty fields", () => {
         const donator = normalizeDonator({
             name: " 王五 ",
             amount: "￥ 66.50 ",
@@ -70,7 +70,7 @@ describe("normalizeDonator · 单条账本", () => {
         expect(donator).toEqual({ name: "王五", amount: 66.5, date: "2026-02-09" });
     });
 
-    it("缺名字 / 金额非法 / 负数 —— null；0 元保留但不显示金额", () => {
+    it("missing name / invalid amount / negative — null; zero is kept but not displayed", () => {
         expect(normalizeDonator({ amount: 10 })).toBeNull();
         expect(normalizeDonator({ name: "x", amount: "很多" })).toBeNull();
         expect(normalizeDonator({ name: "x", amount: -5 })).toBeNull();
@@ -79,8 +79,8 @@ describe("normalizeDonator · 单条账本", () => {
     });
 });
 
-describe("normalizeAccounts · 收款方式注入", () => {
-    it("qr / link 两种形状都认，账号与说明按需带出", () => {
+describe("normalizeAccounts · payment method injection", () => {
+    it("recognizes both qr and link shapes and exports account and description as needed", () => {
         const [wechat, alipay, paypal] = normalizeAccounts(accounts);
         expect(wechat.kind).toBe("qr");
         expect(wechat.qr).toBe("wechat-pay.png");
@@ -90,7 +90,7 @@ describe("normalizeAccounts · 收款方式注入", () => {
         expect(paypal.account).toBe("pay@example.com");
     });
 
-    it("没有二维码也没有 http(s) 链接 → 不产生方式（页面因此没有空 <img>）", () => {
+    it("no QR code and no http(s) link → no method (so the page renders no empty <img>)", () => {
         expect(normalizeAccount({ id: "empty", qr: "   " })).toBeNull();
         expect(normalizeAccount({ id: "shell", kind: "qr" })).toBeNull();
         expect(normalizeAccount({ id: "bad-link", href: "javascript:alert(1)" })).toBeNull();
@@ -99,7 +99,7 @@ describe("normalizeAccounts · 收款方式注入", () => {
         expect(normalizeAccounts({ accounts: [] })).toEqual([]);
     });
 
-    it("id 去重：同一种方式注入两次只渲染一次", () => {
+    it("id dedupe: injecting the same method twice renders it once", () => {
         const deduped = normalizeAccounts([
             { id: "wechat", qr: "wechat-pay.png" },
             { id: "wechat", qr: "other.png" },
@@ -109,8 +109,8 @@ describe("normalizeAccounts · 收款方式注入", () => {
     });
 });
 
-describe("loadDonate · 三态", () => {
-    it("ok：账本按日期倒序、合计两位小数以内、收款方式原样带出", () => {
+describe("loadDonate · three states", () => {
+    it("ok: ledger sorted by date descending, total at most two decimals, payment methods passed through", () => {
         const feed = loadDonate(siteLedger, { accounts });
         expectStatus(feed, "ok");
         expect(feed.total).toBe(3);
@@ -121,7 +121,7 @@ describe("loadDonate · 三态", () => {
         expect(feed.enabled).toBe(true);
     });
 
-    it("只有账本、没有注入收款方式 → accounts=[] （验收「缺省不渲染」）", () => {
+    it("ledger only without injected payment methods → accounts=[] (acceptance: do not render by default)", () => {
         const feed = loadDonate(siteLedger);
         expect(feed.accounts).toEqual([]);
         expectStatus(feed, "ok");
@@ -130,7 +130,7 @@ describe("loadDonate · 三态", () => {
         expect(bare.total).toBe(0);
     });
 
-    it("裸数组与包裹形状都认得；enabled=false 只改开关不改数据", () => {
+    it("recognizes bare arrays and wrapper shapes; enabled=false toggles only the switch", () => {
         const bare = loadDonate(siteLedger.donators);
         expectStatus(bare, "ok");
         expect(bare.total).toBe(3);
@@ -139,7 +139,7 @@ describe("loadDonate · 三态", () => {
         expect(loadDonate(siteLedger, { enabled: false }).enabled).toBe(false);
     });
 
-    it("空态：undefined / null / [] / {} / { donators: null }", () => {
+    it("empty state: undefined / null / [] / {} / { donators: null }", () => {
         for (const value of [undefined, null, [], {}, { donators: null }]) {
             expectStatus(loadDonate(value, { accounts }), "empty");
         }
@@ -147,7 +147,7 @@ describe("loadDonate · 三态", () => {
         expect(loadDonate([]).issue?.code).toBe("source-empty");
     });
 
-    it("错误态：非数组、包裹里不是数组、整批记录全废（收款方式仍带出）", () => {
+    it("error state: non-array, wrapper value not an array, entire batch invalid (payment methods still passed through)", () => {
         expectStatus(loadDonate("字符串"), "error", "source-not-array");
         expectStatus(loadDonate({ donators: "nope" }), "error", "source-not-array");
         expectStatus(
@@ -158,7 +158,7 @@ describe("loadDonate · 三态", () => {
         expect(loadDonate([{ name: 1 }], { accounts }).accounts).toHaveLength(3);
     });
 
-    it("永不抛异常：脏输入都落到某个状态", () => {
+    it("never throws: dirty input resolves to a status", () => {
         const dirty: unknown[] = [
             0,
             false,
@@ -174,7 +174,7 @@ describe("loadDonate · 三态", () => {
         }
     });
 
-    it("夹具与槽位：staticFeed 三态 + 空槽位/缺失槽位不抛", () => {
+    it("fixtures and slots: staticFeed three states plus empty/missing slots do not throw", () => {
         expect(staticFeed("empty").status).toBe("empty");
         expect(staticFeed("error").status).toBe("error");
         expect(staticFeed("no-accounts").accounts).toEqual([]);

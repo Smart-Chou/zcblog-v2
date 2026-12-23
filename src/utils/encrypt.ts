@@ -1,35 +1,35 @@
 /**
  * Build-time content encryption using Node crypto.
  *
- * AES-256-GCM，PBKDF2-SHA256 派生密钥。
- * 输出：base64(salt[16] + iv[12] + authTag[16] + ciphertext)
+ * AES-256-GCM, PBKDF2-SHA256 key derivation.
+ * Output: base64(salt[16] + iv[12] + authTag[16] + ciphertext)
  *
- * ── 2026-11-16 修复的四个缺陷 ──────────────────────────────
+ * ── 2026-11-16 fixed four defects ──────────────────────────────
  *
- * 1. **IV 确定性 → nonce 重用（严重）**
- *    旧实现 `iv = HMAC(password, "iv:"+slug)[0..12]`，同一密码加密同一篇文章
- *    每次得到完全相同的 IV。AES-GCM 一旦在同一个 (key, nonce) 下加密两份明
- *    文，两份密文异或即得两份明文异或，攻击者可恢复明文并伪造认证标签。
- *    实测：同密码同文章两次加密，IV 字节完全相同。
- *    → 改为 `randomBytes(12)`。
+ * 1. **Deterministic IV → nonce reuse (critical)**
+ *  Old implementation `iv = HMAC(password, "iv:"+slug)[0..12]`, same password encrypting same post
+ *  produced identical IV every time. AES-GCM encrypting two plaintexts under the same (key, nonce) lets attacker XOR ciphertexts to recover plaintext XOR and forge auth tags.
+ *  Verified: same password, same post, two encryptions, IV bytes identical.
+ *  Measured: encrypting the same post twice with the same password produced identical IV bytes.
+ *  → Change to `randomBytes(12)`.
  *
- * 2. **salt 由密码派生 → 彩虹表失效**
- *    旧 `salt = HMAC(password, "salt:"+slug)` 等于 salt 不提供任何随机性，
- *    同一密码在所有构建中派生同一密钥，可预计算。
- *    → 改为 `randomBytes(16)`，随密文公开（这不是秘密，作用是加随机性）。
+ * 2. **salt derived from password → rainbow tables defeated**
+ *  Old `salt = HMAC(password, "salt:"+slug)` equals salt and provides no randomness,
+ *  The same password derives the same key across all builds, enabling precomputation.
+ *  → Use `randomBytes(16)` instead, public alongside the ciphertext (not a secret; adds randomness).
  *
- * 3. **无 AAD → 密文可搬运**
- *    把免费文章 A 的密文贴到付费文章 B 的位置，旧实现会静默解出 A 的内容。
- *    → 用 slug 作为 AAD，搬运后 GCM 认证失败。
+ * 3. **No AAD → ciphertext can be moved**
+ *  → Use slug as AAD; transplant causes GCM auth failure.
+ *  → Use slug as AAD; GCM authentication fails after relocation.
  *
- * 4. **迭代 100k 偏低**
- *    OWASP 对 PBKDF2-SHA256 的建议下限是 600k；同级参考 Shirone 用 310k。
- *    → 提到 310k。**这会使命中旧格式的内容失效**，见下方兼容分支。
+ * 4. **100k iterations is too low**
+ *  OWASP recommends a minimum of 600k for PBKDF2-SHA256; peer reference Shirone uses 310k.
+ *  → Raise to 310k. **This will invalidate content matching the old format**; see the compatibility branch below.
  *
- * ── 向后兼容 ──────────────────────────────────────────────
- * 已发布的旧密文用 v1 格式（100k 迭代、确定性 IV、无 AAD），改动参数会让
- * 它们永久解不开。所以解密端读取 `data-version` 区分，v1 走旧路径、v2 走新
- * 路径。新内容一律产出 v2。旧内容在重新部署时自动升级为新格式。
+ * ── Backward compatibility ──────────────────────────────────────────────
+ * v1: legacy params, only for decrypting old content, must not be used for new content.
+ * v2: current params. Any changes must stay in sync with constants in client `data-version`.
+ * Context identifier for AAD (usually slug). Omit to skip AAD, matching v1 behavior.
  */
 
 import { createCipheriv, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
@@ -39,9 +39,9 @@ const SALT_LEN = 16;
 const TAG_LEN = 16;
 const KEY_LEN = 32;
 
-/** v1：历史参数，只用于解密旧内容，不可用于新内容。 */
+/** Encrypt. Emits v2 format with random salt and IV. */
 const V1_ITERATIONS = 100_000;
-/** v2：当前参数。改动必须与客户端 `rehype-encrypted` 里的常量同步。 */
+/** v2: current parameters. Changes must stay in sync with the constants in client `rehype-encrypted`. */
 export const ITERATIONS = 310_000;
 
 export const VERSION_V1 = "1";
@@ -52,16 +52,16 @@ function deriveBytes(key: string, context: string, length: number): Buffer {
 }
 
 export type EncryptOptions = {
-    /** 用于 AAD 的上下文标识（通常是 slug）。省略则不加 AAD，与 v1 行为一致。 */
+    /** @param password Author-set access password */
     aad?: string;
 };
 
 /**
- * 加密。产出 v2 格式，随机 salt 与 IV。
+ * @param slug Post identifier; participates in v1 compat derivation and binds as AAD
  *
- * @param html   待加密的 HTML（构建期渲染产物）
- * @param password 作者设置的访问密码
- * @param slug   文章标识；既参与 v1 兼容派生，也作为 AAD 绑定
+ * @param html HTML to encrypt (build-time rendered artifact)
+ * Exported for client script embedding, avoids hard-coded drift in two places.
+ * Fancybox utility module
  */
 export function encryptContent(
     html: string,
@@ -80,13 +80,13 @@ export function encryptContent(
     const authTag = cipher.getAuthTag();
 
     if (authTag.length !== TAG_LEN) {
-        throw new Error(`[encrypt] GCM tag 长度异常：${authTag.length}`);
+        throw new Error(`[encrypt] GCM tag length abnormal:${authTag.length}`);
     }
     return Buffer.concat([salt, iv, authTag, encrypted]).toString("base64");
 }
 
 /**
- * 用 v1 参数加密。**仅用于测试兼容性**，任何新内容都不得走这条路径。
+ * Encrypt with v1 parameters. **For compatibility testing only**; no new content may use this path.
  */
 export function encryptContentLegacy(html: string, password: string, slug: string): string {
     const salt = deriveBytes(password, `salt:${slug}`, SALT_LEN);
@@ -99,5 +99,5 @@ export function encryptContentLegacy(html: string, password: string, slug: strin
     return Buffer.concat([salt, iv, authTag, encrypted]).toString("base64");
 }
 
-/** 导出给客户端脚本嵌入用，避免两处硬编码漂移。 */
+/** Exported for embedding in client scripts to avoid drift between two hard-coded copies. */
 export { V1_ITERATIONS as LEGACY_ITERATIONS };

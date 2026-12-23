@@ -1,18 +1,18 @@
 /**
- * Atom 文档页的类型定义（M1-6）。
+ * Atom doc page type definitions (M1-6).
  *
- * 数据放在 `_docs/data/<slug>.json`（15 份），页面在 `src/pages/design/atoms/<slug>.astro`。
- * 选择 JSON 而不是 TS 对象的原因：`scripts/gates/verify-atom-docs.mjs` 与 Astro 构建
- * 共用同一份数据，不需要再写一个 TS 解析器；字段齐全性由门禁脚本 + e2e 双重判定。
+ * Data in `_docs/data/<slug>.json` (15 files), pages in `src/pages/design/atoms/<slug>.astro`.
+ * Why JSON over TS objects: `scripts/gates/verify-atom-docs.mjs` and Astro build
+ * share the same data, no need for a separate TS parser; field completeness enforced by gate script + e2e dual verdict.
  *
- * 七个必填字段（对应 16-m1-brief §5 第 5 项与 DESIGN.md §5.6 的字段定义）：
- *   1. purpose / notFor   —— 用途 / 何时不用
- *   2. props              —— 名称 / 类型 / 默认 / 取值 / 说明
- *   3. slots              —— 名称 / 必需 / 说明
- *   4. states             —— 状态 / 触发 / 视觉 token / ARIA
- *   5. a11y               —— 语义元素、键盘、ARIA、对比度数字、焦点环、指针目标、reduced-motion
- *   6. tokens             —— 消费的 token 白名单（颜色 / 度量 / 其他）
- *   7. 示例               —— 页面里的真实组件实例（不是数据字段，由 <AtomDoc> 的 slot 承载）
+ * Seven required fields (matching 16-m1-brief §5 item 5 and DESIGN.md §5.6 field definitions):
+ *  1. purpose / notFor — purpose / when not to use
+ *  2. props — name / type / default / values / description
+ *  3. slots — name / required / description
+ *  4. states — state / trigger / visual token / ARIA
+ *  5. a11y — semantic elements, keyboard, ARIA, contrast numbers, focus ring, pointer target, reduced-motion
+ *  6. tokens — allowlist of consumed tokens (color / measure / other)
+ *  7. examples — real component instances in page (not a data field, carried by <AtomDoc> slot)
  */
 
 export interface PropRow {
@@ -68,13 +68,13 @@ export interface SizeTable {
 }
 
 /**
- * 文档种类（M2-1）。
+ * Doc kinds (M2-1).
  *
- * - `atom` / `molecule`：15 份组件文档（M1-6 的 12 份 + M8-6-0 的 3 份），`layer` 直接就是 kind。
- * - `ui`：M2-10 的 22 份 legacy UI 文档（`src/components/UI/*.astro`）。
+ * - `atom` / `molecule`: 15 component docs (M1-6 12 + M8-6-0 3), `layer` is directly the kind.
+ * - `ui`: M2-10 22 legacy UI docs (`src/components/UI/*.astro`).
  *
- * `kind` 在 `DocEntry` 里是可选的：15 份 atom 数据（`data/*.json`）一行不改，
- * 由 `kindOf()` 从 `layer` 派生；legacy UI 的 JSON 在 M2-10 才出现，届时显式写 `kind: "ui"`。
+ * `kind` is optional in `DocEntry`: 15 atom data files (`data/*.json`) unchanged,
+ * derived by `kindOf()` from `layer`; legacy UI JSON appears in M2-10, then `kind: "ui"` written explicitly.
  */
 export type DocKind = "atom" | "molecule" | "ui";
 

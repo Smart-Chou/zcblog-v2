@@ -1,12 +1,12 @@
 ---
 /**
- * /design/components/search/ — Search 文档页（M2-10b）
- * 数据：src/pages/design/_docs/data/components/search.json
+ * /design/components/search/ — Tutorial 1 (M2-10b)
+ * Data: src/pages/design/_docs/data/components/search.json
  *
- * 示例区是真实实例。首屏只输出一个占位按钮（tabindex=-1 + aria-hidden），
- * pagefind 的组件 UI 在悬停 / ⌘K / 点按时才按需加载。
+ * The example area uses real instances. The first screen only outputs a single placeholder button (tabindex=-1 + aria-hidden),
+ * and the pagefind component UI is loaded on demand during hover / ⌘K / click.
  *
- * 只挂一次：`document.querySelector("pagefind-modal")` 取第一个，两个实例里第二个永远打不开。
+ * Mounted only once: `document.querySelector("pagefind-modal")` takes the first one; the second of the two instances can never be opened.
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -19,22 +19,24 @@ const doc = byComponentSlug("search");
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="stack"
-        caption="折叠态（默认）：占位按钮 + 两个尚未升级的自定义元素；此时 pagefind 的 JS/CSS 都还没下载"
+        caption="Collapsed state (default): placeholder button + two not-yet-upgraded custom elements; at this point pagefind's JS/CSS not yet downloaded"
     >
         <Search />
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="交互：悬停（抢跑下载）/ ⌘K 或 Ctrl+K / 点一下，三条路径都会拉起模态框"
+        caption="Interaction: hover (prefetch download) / ⌘K or Ctrl+K / click, all three paths open modal"
     >
         <p>
-            键盘入口在脚本加载完成前只有 <code>⌘K</code>：占位按钮被显式设成
-            <code>tabindex="-1"</code> 且 <code>aria-hidden="true"</code>，Tab 是到不了的。
+            Keyboard entry before script loads only has <code>⌘K</code>: placeholder button
+            explicitly set to
+            <code>tabindex="-1"</code> and <code>aria-hidden="true"</code>, Tab can't reach it.
         </p>
         <p>
-            本页没有 <code>/pagefind/</code> 索引（那要跑 <code>pnpm pagefind</code>），
-            所以模态框里的查询会返回空——组件行为是真实的，索引数据不在这里。
+            This page has no <code>/pagefind/</code> index (that would require running <code
+                >pnpm pagefind</code
+            >), so modal queries return empty — component behavior is real, index data isn't here.
         </p>
     </DemoFrame>
 </ComponentDoc>

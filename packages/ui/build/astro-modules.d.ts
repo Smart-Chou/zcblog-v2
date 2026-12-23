@@ -1,12 +1,12 @@
 /**
- * 构建期用的 `.astro` 模块声明。
+ * Build-time `.astro` module declaration.
  *
- * 本包的可见 API 是 `.astro` 组件（Badge / Button），它们的 props 类型写在各自文件的
- * frontmatter 里，只有 Astro 的语言服务能读。这个 `.d.ts` 只服务于 `index.ts` 的桶文件编译：
- * 让 `tsc` 能把 `export { default as Badge } from "./Badge.astro"` 编译成 dist 里的 ESM，
- * 而不是报「找不到模块」。消费者侧的类型仍由 Astro 自己生成的 `*.astro` 声明提供。
+ * This package's public API is `.astro` components (Badge / Button); their prop types are written in each file's
+ * frontmatter, readable only by Astro's language service. This `.d.ts` only serves `index.ts` bucket file compilation:
+ * Allow `tsc` to compile `export { default as Badge } from "./Badge.astro"` into ESM in dist,
+ * instead of "module not found". Consumer-side types still provided by Astro's own generated `*.astro` declarations.
  *
- * 不进 `files` 白名单（只在打包时被 tsc 读取，不发布）。
+ * Not in `files` allowlist (only read by tsc at build time, not published).
  */
 declare module "*.astro" {
     const component: any;

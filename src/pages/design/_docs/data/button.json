@@ -1,16 +1,16 @@
 {
     "slug": "button",
     "name": "Button",
-    "cn": "按钮",
+    "cn": "Button",
     "layer": "atom",
     "spec": "DESIGN.md §5.6.1",
     "source": "src/components/UI/atom/Button.astro",
-    "purpose": "触发一个当前页内的动作（提交、确认、展开）；动作的结果不由组件自己承担。",
+    "purpose": "Trigger an action on current page (submit, confirm, expand); action result not borne by component itself.",
     "notFor": [
-        "跳转到另一个 URL → 用 Link（Button 不渲染 href）。",
-        "切换某个即时状态且不提交（如主题）→ 仍用 Button，状态放 `aria-pressed`，由父级维护。",
-        "危险且不可逆 → `variant=\"danger\"`，并让父级用 `<dialog>` 做二次确认。",
-        "导航项 → Link 的 `variant=\"nav\"`。"
+        "Navigate to another URL → use Link (Button does not render href).",
+        "Toggle immediate state without submit (e.g., theme) → still use Button, state in `aria-pressed`, maintained by parent.",
+        "Dangerous and irreversible → `variant=\"danger\"`, and have parent use `<dialog>` for secondary confirmation.",
+        "Navigation item → Link's `variant=\"nav\"`."
     ],
     "props": [
         {
@@ -18,166 +18,168 @@
             "type": "enum",
             "default": "`secondary`",
             "values": "`primary` / `secondary` / `ghost` / `danger`",
-            "notes": "外形与层级。默认不是 `primary`：One Accent Rule 下「什么都不填就一片赤陶」是错的。"
+            "notes": "Appearance and hierarchy. Default is not `primary`: under One Accent Rule \"fill nothing and get a sea of terracotta\" is wrong."
         },
         {
             "name": "size",
             "type": "enum",
             "default": "`md`",
             "values": "`sm` / `md` / `lg`",
-            "notes": "见附录 A 尺寸表。"
+            "notes": "See Appendix A size table."
         },
         {
             "name": "type",
             "type": "enum",
             "default": "`button`",
             "values": "`button` / `submit` / `reset`",
-            "notes": "原生属性；表单内提交必须显式传 `submit`。"
+            "notes": "Native attribute; form submit must explicitly pass `submit`."
         },
         {
             "name": "disabled",
             "type": "boolean",
             "default": "`false`",
             "values": "—",
-            "notes": "用原生 `disabled`，不传 `aria-disabled`。"
+            "notes": "Use native `disabled`, do not pass `aria-disabled`."
         },
         {
             "name": "loading",
             "type": "boolean",
             "default": "`false`",
             "values": "—",
-            "notes": "由父级状态驱动；`true` 时同时 `disabled` + `aria-busy=\"true\"`，文案不变。"
+            "notes": "Driven by parent state; when `true` simultaneously `disabled` + `aria-busy=\"true\"`, label unchanged."
         },
         {
             "name": "name",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "表单提交用；不进视觉。"
+            "notes": "For form submit; not in visual."
         },
         {
             "name": "value",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "表单提交用；不进视觉。"
+            "notes": "For form submit; not in visual."
         },
         {
             "name": "label",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "仅 icon-only 时必填，成为 `aria-label`；有 default slot 时必须为空。"
+            "notes": "Required only for icon-only, becomes `aria-label`; must be empty when default slot present."
         },
         {
             "name": "class",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "只允许布局类（`class:list`）；视觉相关类名不接受。"
+            "notes": "Only layout classes allowed (`class:list`); visual class names not accepted."
         }
     ],
     "slots": [
         {
             "name": "default",
-            "required": "是（icon-only 时否）",
-            "notes": "按钮文案；icon-only 时改传 `label`。"
+            "required": "Yes (no for icon-only)",
+            "notes": "Button label; for icon-only pass `label` instead."
         },
         {
             "name": "icon-start",
-            "required": "否",
-            "notes": "前置图标（`Icon`，装饰性，`aria-hidden` 由 Icon 负责）。"
+            "required": "No",
+            "notes": "Leading icon (`Icon`, decorative, `aria-hidden` handled by Icon)."
         },
         {
             "name": "icon-end",
-            "required": "否",
-            "notes": "后置图标（如外链箭头）。"
+            "required": "No",
+            "notes": "Trailing icon (e.g., external link arrow)."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "primary：底 `--color-accent-solid` + 字 `--color-fg-on-accent`；secondary：底透明 + 描边 `--color-border-accent` + 字 `--color-fg-link`；ghost：底透明无框 + 字 `--color-fg-default`；danger：底 `--color-status-danger-solid` + 字 `--color-fg-on-accent`",
+            "visual": "primary: bg `--color-accent-solid` + text `--color-fg-on-accent`; secondary: transparent bg + border `--color-border-accent` + text `--color-fg-link`; ghost: transparent bg no border + text `--color-fg-default`; danger: bg `--color-status-danger-solid` + text `--color-fg-on-accent`",
             "aria": "—"
         },
         {
             "state": "hover",
-            "trigger": "`@media (hover: hover)` 指针悬停",
-            "visual": "primary → 底 `--color-accent-solid-hover`；secondary → 底 `--color-accent-subtle`；ghost → 底 `--color-overlay-hover`；danger → 底 `--color-accent-solid-hover`（同色相，不新增 danger-hover 键）",
-            "aria": "无"
+            "trigger": "`@media (hover: hover)` pointer hover",
+            "visual": "primary → bottom `--color-accent-solid-hover`; secondary → bottom `--color-accent-subtle`; ghost → bottom `--color-overlay-hover`; danger → bottom `--color-accent-solid-hover` (same hue, no new danger-hover key)",
+            "aria": "none"
         },
         {
             "state": "active",
-            "trigger": "按下",
-            "visual": "同 hover 底色 + `translateY(1px)`（不新增颜色 token）",
-            "aria": "无"
+            "trigger": "pressed",
+            "visual": "Same hover background + `translateY(1px)` (no new color token)",
+            "aria": "none"
         },
         {
             "state": "focus-visible",
-            "trigger": "键盘聚焦",
-            "visual": "G4 焦点环：`outline: 2px solid var(--color-ring-focus); outline-offset: 2px`",
-            "aria": "无（原生）"
+            "trigger": "keyboard focus",
+            "visual": "G4 focus ring: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`",
+            "aria": "None (native)"
         },
         {
             "state": "disabled",
             "trigger": "`disabled`",
-            "visual": "primary/danger → 底 `--color-bg-muted` + 字 `--color-fg-disabled`；secondary/ghost → 字 `--color-fg-disabled` + 描边 `--color-border-subtle`；`cursor: not-allowed`；不响应 hover",
-            "aria": "`disabled`（原生）"
+            "visual": "primary/danger → bg `--color-bg-muted` + text `--color-fg-disabled`; secondary/ghost → text `--color-fg-disabled` + border `--color-border-subtle`; `cursor: not-allowed`; does not respond to hover",
+            "aria": "`disabled` (native)"
         },
         {
             "state": "loading",
             "trigger": "`loading=true`",
-            "visual": "文案不变 + 前置 spinner（Icon）+ 底色按当前 variant；宽度不锁死在组件里，由父级保证不抖动",
-            "aria": "`aria-busy=\"true\"` + 同时 `disabled`"
+            "visual": "Label unchanged + leading spinner (Icon) + background per current variant; width not locked in component, parent guarantees no jitter",
+            "aria": "`aria-busy=\"true\"` + simultaneous `disabled`"
         }
     ],
     "a11y": {
-        "semantics": "`<button type>`。不使用 `<a>`、也不使用 `<div role=\"button\">`。",
-        "keyboard": "Enter / Space 由原生触发；不使用 Esc 与方向键；`loading` 期间原生 `disabled` 已阻止重复触发。",
-        "aria": "`aria-busy`（loading）、`aria-label`（icon-only，来自 `label`）。不加 `role=\"button\"`（多余），不加 `aria-disabled`（有原生 `disabled`）。",
+        "semantics": "`<button type>`. Do not use `<a>`, nor `<div role=\"button\">`.",
+        "keyboard": "Enter / Space triggered natively; do not use Esc or arrow keys; during `loading` native `disabled` already prevents duplicate triggers.",
+        "aria": "`aria-busy` (loading), `aria-label` (icon-only, from `label`). Do not add `role=\"button\"` (redundant), do not add `aria-disabled` (native `disabled` exists).",
         "contrast": [
             {
-                "pair": "primary 字 `fg-on-accent` / `accent-solid`",
+                "pair": "primary text `fg-on-accent` / `accent-solid`",
                 "light": "4.66",
                 "dark": "5.15",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "primary hover 字",
+                "pair": "primary hover text",
                 "light": "6.04",
                 "dark": "6.51",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "secondary 字 `fg-link` / `bg-surface`",
+                "pair": "secondary text `fg-link` / `bg-surface`",
                 "light": "6.04",
                 "dark": "4.72",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "secondary 描边 `border-accent` / `bg-surface`",
+                "pair": "secondary border `border-accent` / `bg-surface`",
                 "light": "4.66",
                 "dark": "4.72",
-                "threshold": "≥ 3.0（非文本）"
+                "threshold": "≥ 3.0 (non-text)"
             },
             {
-                "pair": "ghost 字 `fg-default` / `bg-surface`",
+                "pair": "ghost text `fg-default` / `bg-surface`",
                 "light": "9.39",
                 "dark": "9.69",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "disabled 字 `fg-disabled` / `bg-muted`",
+                "pair": "disabled text `fg-disabled` / `bg-muted`",
                 "light": "2.33",
                 "dark": "2.29",
-                "threshold": "1.4.3 豁免"
+                "threshold": "1.4.3 exemption"
             }
         ],
-        "focusRing": "G4：`outline: 2px solid var(--color-ring-focus); outline-offset: 2px`。不用 `box-shadow` 造环；环对画布 4.44 / 5.15。",
-        "target": "`sm` 32（`--space-8`）≥ 24；`md` 40（`--space-10`）；`lg` 48（`--space-12`）≥ 44，主操作用 `lg`。",
-        "reducedMotion": "过渡时长归 0，取消 `translateY(1px)`，spinner 停止旋转（静态）。",
-        "notes": ["深色底上的字必须是 `--color-fg-on-accent`：白字在深色赤陶上只有 3.61。"]
+        "focusRing": "G4: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`. Do not use `box-shadow` to create ring; ring vs canvas 4.44 / 5.15.",
+        "target": "`sm` 32 (`--space-8`) ≥ 24; `md` 40 (`--space-10`); `lg` 48 (`--space-12`) ≥ 44, primary action uses `lg`.",
+        "reducedMotion": "Transition duration to 0, cancel `translateY(1px)`, spinner stops rotating (static).",
+        "notes": [
+            "Text on dark background must be `--color-fg-on-accent`: white text on dark terracotta only 3.61."
+        ]
     },
     "tokens": {
         "color": [
@@ -213,11 +215,11 @@
             "--duration-fast",
             "--ease-standard"
         ],
-        "none": "阴影：无（按钮不吃 shadow；hover 抬升属 N10）。"
+        "none": "Shadow: none (buttons don't take shadow; hover lift belongs to N10)."
     },
     "sizes": {
-        "title": "尺寸（DESIGN.md §5.6.1）",
-        "columns": ["size", "高度", "内边距 x", "字号", "圆角"],
+        "title": "Size (DESIGN.md §5.6.1)",
+        "columns": ["size", "Height", "Padding x", "Font size", "Radius"],
         "rows": [
             ["`sm`", "`--space-8`", "`--space-3`", "`--text-sm`", "`--radius-md`"],
             ["`md`", "`--space-10`", "`--space-4`", "`--text-sm`", "`--radius-md`"],
@@ -225,13 +227,13 @@
         ]
     },
     "forbidden": [
-        "用 `<a>` 实现按钮（跳转用 Link）。",
-        "icon-only 不传 `label`（N4）。",
-        "`loading` 时改变宽度或清空文案（抖动 + 读屏重读）。",
-        "`text-transform: uppercase`（中文无意义，英文破坏 body 风格）。",
-        "两个按钮等宽并排的营销 CTA。",
-        "hover 里加 `box-shadow` 抬升或 `translateY(-2px)`。",
-        "新增 `*-solid-hover` 这类 hover 专用语义键（§3.4 是闭集）。"
+        "Use `<a>` to implement button (navigation uses Link).",
+        "Do not pass `label` for icon-only (N4).",
+        "Changing width or clearing text during `loading` (causes jitter + screen reader re-reading).",
+        "`text-transform: uppercase` (meaningless in Chinese, breaks body style in English).",
+        "Marketing CTAs with two equal-width buttons side-by-side.",
+        "Add `box-shadow` lift or `translateY(-2px)` in hover.",
+        "Add `*-solid-hover` such hover-only semantic keys (§3.4 is closed set)."
     ],
     "related": ["link", "icon"]
 }

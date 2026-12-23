@@ -1,47 +1,47 @@
-# ADR-0001 · 框架选型：保留 Astro
+# ADR-0001 · Framework selection: keep Astro
 
-- 状态：**已接受**（2026-10-30）
-- 门：G3
-- 关联：章程 D-0005「允许跑一次正式选型，预期保留 Astro」
+- Status: **Accepted** (2026-10-30)
+- Gate: G3
+- Related: Charter D-0005 "Allow one formal selection run, expect to retain Astro"
 
-## 背景
+## Context
 
-现站是 Astro 7.3.6 + Tailwind v4，89 篇内容已迁移到 v2 仓。章程要求「技术栈允许跑一次正式选型」——不是为了换，是为了让「不换」这个决定有依据。
+Current site: Astro 7.3.6 + Tailwind v4; 89 content items migrated to the v2 repo. The charter stipulates that one formal tech-stack evaluation is allowed—not to switch, but to ground the decision not to switch.
 
-## 备选
+## Alternative
 
-| 方案 | 说明 |
+| Solution | Description |
 |---|---|
-| **A. Astro 7（现状）** | 内容层 zod 校验 + islands + 零 JS 基线 |
-| B. Next.js 15 App Router | SSG/ISR 混合，生态最大 |
-| C. Hugo | 单二进制，构建最快 |
-| D. Eleventy 3 | 最简，模板自由 |
+| **A. Astro 7 (current)** | Content-layer zod validation + islands + zero-JS baseline |
+| B. Next.js 15 App Router | SSG/ISR hybrid, largest ecosystem |
+| C. Hugo | Single binary, fastest build |
+| D. Eleventy 3 | Minimal, template freedom |
 
-## 评分（1–5，权重按本项目实际情况）
+## Score (1–5, weighted per this project's actual conditions)
 
-| 维度 | 权重 | Astro | Next | Hugo | Eleventy |
+| dimension | Weight | Astro | Next | Hugo | Eleventy |
 |---|---|---|---|---|---|
-| 迁移成本（现有 12 个 remark 插件文件 + 1 个 rehype 插件 + expressive-code + pagefind 集成） | 30% | **5** | 1 | 2 | 2 |
-| 默认 JS 体积（博客的核心指标） | 25% | **5** | 2 | **5** | **5** |
-| 内容 schema 校验能力 | 15% | **5**（zod）| 4 | 1 | 1（要自己搭）|
-| 生态与长期维护 | 15% | 4 | **5** | 4 | 3 |
-| 本次学习价值 | 15% | 3 | **5** | 2 | 2 |
-| **加权总分** | | **4.55** | **2.90** | **2.90** | **2.75** |
+| Migration cost (existing 12 remark plugin files + 1 rehype plugin + expressive-code + pagefind integration) | 30% | **5** | 1 | 2 | 2 |
+| Default JS size (core blog metric) | 25% | **5** | 2 | **5** | **5** |
+| Content schema validation capability | 15% | **5**（zod）| 4 | 1 | 1 (requires self-building)|
+| Ecosystem and long-term maintenance | 15% | 4 | **5** | 4 | 3 |
+| Learning value | 15% | 3 | **5** | 2 | 2 |
+| **Weighted total score** | | **4.55** | **2.90** | **2.90** | **2.75** |
 
-> 复算：`0.30×迁移 + 0.25×JS + 0.15×schema + 0.15×生态 + 0.15×学习`。
-> 初稿把 Astro 写成 4.70、Hugo 写成 3.05，两行都算错（红队 G3-round1 I-01 复算纠正）。**结论不变**：Astro 仍第一，且领先幅度比初稿更大（1.65 vs 1.50）。
+> Recalculation: `0.30×迁移 + 0.25×JS + 0.15×schema + 0.15×生态 + 0.15×学习`.
+> The draft had Astro at 4.70 and Hugo at 3.05; both rows were miscalculated (corrected via red team G3-round1 I-01 recalculation). **Conclusion unchanged**: Astro still first, with a larger lead than in the draft (1.65 vs 1.50).
 
-> ⚠️ **关于「zod 校验能力」这一项的注记**：Astro 的内容层支持 zod，但**当前代码仓还没开 `.strict()`**（`src/content.config.ts` 是旧 schema，24 个字段）。这项 5 分是「框架能力」评分，不是「已实现」——`.strict()` 的落地是 G4 待办（见 `04-architecture.md` §6）。
+> ⚠️ **Note on the 'zod validation capability' item**: Astro's content layer supports zod, but **the current repo has not enabled `.strict()` yet** (`src/content.config.ts` is the old schema, 24 fields). This 5-point score is for 'framework capability', not 'implemented'—`.strict()` implementation is a G4 TODO (see `04-architecture.md` §6).
 
-## 决策
+## Decision
 
-**保留 Astro 7。** 迁移成本一项就决定了结果：现有 remark 插件 12 个文件、集成 11 个，换框架等于把 G3/G4 的全部预算花在重写上，而收益是「学一个新框架」——但学习目标可以在别处达成（七道门本身就是学习载体）。
+**Keep Astro 7.** Migration cost alone decides the outcome: with 12 existing remark plugin files and 11 integrations, switching frameworks means spending the entire G3/G4 budget on rewrites, with 'learning a new framework' as the payoff—but that goal can be met elsewhere (the seven gates are themselves the learning vehicle).
 
-## 后果
+## Consequences
 
-- 继续承担 Astro 版本升级的适配成本（v6→v7 已知要处理 Vite 7 环境模型）
-- 享受 zod 内容层带来的 A11 判据（换 Hugo 就没有这层）
+- Continue bearing Astro upgrade adaptation costs (v6→v7 known to handle Vite 7 environment model)
+- Benefit from the A11 criterion enabled by the zod content layer (switching to Hugo = no such layer)
 
-## 可逆性
+## Reversibility
 
-**低**。换框架 = 全站重写 + 8 个插件重做。这个决定的价值不在「选对了」，而在「以后再也不要讨论它」。
+**Low**. Switching frameworks = full-site rewrite + 8 plugins reimplemented. The value of this decision is not "choosing right" but "never discussing it again".

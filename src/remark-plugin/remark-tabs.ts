@@ -1,16 +1,16 @@
 /**
- * Remark Tabs 插件
+ * Remark Tabs plugin
  *
- * 将 `:::tabs` 容器转换为可交互的标签页组件。
+ * Converts `:::tabs` containers into interactive tab components.
  *
- * 语法:
+ * Syntax:
  * ```md
  * :::tabs
- * @tab:标签一
- * 标签一的内容
+ * @tab:Tab One
+ * Content of Tab One
  *
- * @tab:标签二
- * 标签二的内容
+ * @tab:Tab Two
+ * Content of Tab Two
  * :::
  * ```
  */

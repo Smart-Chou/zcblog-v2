@@ -1,169 +1,169 @@
 {
     "slug": "pagination",
     "name": "Pagination",
-    "cn": "分页",
+    "cn": "Pagination",
     "layer": "molecule",
     "spec": "DESIGN.md §5.6.10",
     "source": "src/components/UI/molecule/Pagination.astro",
-    "purpose": "在可索引的路径分页之间导航（`/blog/page/2/` 这种），不产生查询串；窗口算法在构建期算完。",
+    "purpose": "Navigate between paginated indexable paths (`/blog/page/2/` style), no query strings; window algorithm computed at build time.",
     "notFor": [
-        "无限滚动 / 「加载更多」→ organism（需要 JS 与请求）。",
-        "只有两页 → 上一页/下一页两个 Link。",
-        "筛选结果分页 → 先修 URL 策略（M1 不做）。"
+        "Infinite scroll / \"load more\" → organism (requires JS and requests).",
+        "Only two pages → prev/next two Links.",
+        "Filtered results pagination → URL-first strategy (M1 does not do)."
     ],
     "props": [
         {
             "name": "current",
             "type": "number",
             "default": "—",
-            "values": "必填，1 起",
-            "notes": "当前页；越界值会被夹到 `1..max(total,1)`。"
+            "values": "Required, 1-based",
+            "notes": "Current page; out-of-bounds clamped to `1..max(total,1)`."
         },
         {
             "name": "total",
             "type": "number",
             "default": "—",
-            "values": "必填，≥ 1",
-            "notes": "总页数；`total ≤ 1` 时组件渲染为空（不占位）。"
+            "values": "Required, ≥ 1",
+            "notes": "Total pages; component renders empty when `total ≤ 1` (no placeholder)."
         },
         {
             "name": "baseHref",
             "type": "string",
             "default": "—",
-            "values": "必填",
-            "notes": "第 1 页的 URL（`current=1` 时用它，不拼 `{page}`）。"
+            "values": "Required",
+            "notes": "Page 1 URL (used when `current=1`, no `{page}` concatenation)."
         },
         {
             "name": "hrefTemplate",
             "type": "string",
             "default": "—",
-            "values": "必填，含 `{page}`",
-            "notes": "如 `/blog/page/{page}/`；替换后必须是真实可抓取路径。"
+            "values": "Required, contains `{page}`",
+            "notes": "e.g. `/blog/page/{page}/`; after replacement must be real crawlable path."
         },
         {
             "name": "siblings",
             "type": "number",
             "default": "`1`",
-            "values": "0–2（越界自动夹取）",
-            "notes": "当前页左右各显示几页；总项数由窗口算法决定。"
+            "values": "0–2 (out-of-bounds auto-clamped)",
+            "notes": "Pages shown left/right of current; total items decided by window algorithm."
         },
         {
             "name": "navLabel",
             "type": "string",
             "default": "—",
-            "values": "必填",
-            "notes": "`<nav aria-label>`（i18n）。"
+            "values": "Required",
+            "notes": "`<nav aria-label>` (i18n). "
         },
         {
             "name": "prevLabel",
             "type": "string",
             "default": "—",
-            "values": "必填",
-            "notes": "上一页的可访问名称。"
+            "values": "Required",
+            "notes": "Accessible name for previous page."
         },
         {
             "name": "nextLabel",
             "type": "string",
             "default": "—",
-            "values": "必填",
-            "notes": "下一页的可访问名称。"
+            "values": "Required",
+            "notes": "Accessible name for next page."
         },
         {
             "name": "pageLabel",
             "type": "string",
             "default": "—",
-            "values": "必填，含 `{page}`",
-            "notes": "页码链接的可访问名称模板，如「第 {page} 页」（只写数字对读屏不够）。"
+            "values": "Required, contains `{page}`",
+            "notes": "Accessible name template for page links, e.g. \"Page {page}\" (numbers alone insufficient for screen readers)."
         },
         {
             "name": "class",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "只允许布局类。"
+            "notes": "Only layout classes allowed."
         }
     ],
     "slots": [
         {
             "name": "—",
             "required": "—",
-            "notes": "无 slot：页码是算法生成的，不由页面插入。"
+            "notes": "No slot: page numbers algorithm-generated, not inserted by page."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "页码字 `--color-fg-muted`；描边 1px `--color-border-subtle`；底透明",
+            "visual": "Page-number text `--color-fg-muted`; border 1px `--color-border-subtle`; transparent background",
             "aria": "—"
         },
         {
             "state": "hover",
             "trigger": "`@media (hover: hover)`",
-            "visual": "字 `--color-fg-link` + 底 `--color-overlay-hover` + 描边 `--color-border-default`",
-            "aria": "无"
+            "visual": "Text `--color-fg-link` + background `--color-overlay-hover` + border `--color-border-default`",
+            "aria": "none"
         },
         {
             "state": "active",
-            "trigger": "按下",
-            "visual": "底 `--color-bg-selected`（瞬时）+ `translateY(1px)`",
-            "aria": "无"
+            "trigger": "pressed",
+            "visual": "Background `--color-bg-selected` (instant) + `translateY(1px)`",
+            "aria": "none"
         },
         {
             "state": "focus-visible",
-            "trigger": "键盘聚焦",
-            "visual": "G4 焦点环",
-            "aria": "无（原生）"
+            "trigger": "keyboard focus",
+            "visual": "G4 focus ring",
+            "aria": "None (native)"
         },
         {
             "state": "disabled",
-            "trigger": "上一页/下一页到达边界",
-            "visual": "字 `--color-fg-disabled`、描边 `--color-border-subtle`、`cursor: not-allowed`；不响应 hover",
-            "aria": "渲染为 `<span aria-disabled=\"true\">`，不是 `<a>`"
+            "trigger": "Prev/next reaching a boundary",
+            "visual": "Text `--color-fg-disabled`, stroke `--color-border-subtle`, `cursor: not-allowed`; no hover response",
+            "aria": "Rendered as `<span aria-disabled=\"true\">`, not `<a>`"
         },
         {
             "state": "selected",
-            "trigger": "`current` 那一项",
-            "visual": "底 `--color-bg-selected` + 字 `--color-fg-default` + `--font-weight-medium` + 描边 `--color-border-accent`（第二通道：边框 + 字重）",
-            "aria": "渲染为 `<span aria-current=\"page\">`，不是 `<a>`"
+            "trigger": "The `current` item",
+            "visual": "Background `--color-bg-selected` + text `--color-fg-default` + `--font-weight-medium` + border `--color-border-accent` (second channel: border + font weight)",
+            "aria": "Rendered as `<span aria-current=\"page\">`, not `<a>`"
         }
     ],
     "a11y": {
-        "semantics": "`<nav aria-label={navLabel}>` + `<ol>` + `<li>`；上一页/下一页是 `<a aria-label={prevLabel|nextLabel}>`（图标按钮）。",
-        "keyboard": "只有真实链接进 Tab 序列；当前页与省略号不是链接——「按 N 次 Tab 才能跳过页码」不会发生。",
-        "aria": "`aria-current=\"page\"`（当前页）、`aria-disabled=\"true\"`（边界）、`aria-label`（页码用 `pageLabel` 模板，箭头用 prev/nextLabel）；省略号 `aria-hidden=\"true\"`。不用 `title` 代替 `aria-label`。",
+        "semantics": "`<nav aria-label={navLabel}>` + `<ol>` + `<li>`; prev/next are `<a aria-label={prevLabel|nextLabel}>` (icon buttons).",
+        "keyboard": "Only real links enter Tab sequence; current page and ellipsis are not links — \"press Tab N times to skip page numbers\" will not happen.",
+        "aria": "`aria-current=\"page\"` (current), `aria-disabled=\"true\"` (boundary), `aria-label` (page numbers use `pageLabel` template, arrows use prev/nextLabel); ellipsis `aria-hidden=\"true\"`. Do not use `title` in place of `aria-label`.",
         "contrast": [
             {
-                "pair": "页码 `fg-muted` / `bg-canvas`",
+                "pair": "Page numbers `fg-muted` / `bg-canvas`",
                 "light": "4.64",
                 "dark": "5.14",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "当前页 `fg-default` / `bg-selected`",
+                "pair": "Current page `fg-default` / `bg-selected`",
                 "light": "8.09",
                 "dark": "9.39",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "hover 字 `fg-link` / `bg-canvas`",
+                "pair": "hover weight `fg-link` / `bg-canvas`",
                 "light": "5.76",
                 "dark": "5.15",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "disabled 字 `fg-disabled` / `bg-canvas`",
+                "pair": "disabled text `fg-disabled` / `bg-canvas`",
                 "light": "2.33",
                 "dark": "2.29",
-                "threshold": "1.4.3 豁免"
+                "threshold": "1.4.3 exemption"
             }
         ],
-        "focusRing": "G4；页码方块与箭头按钮都用 `outline-offset: 2px`。",
-        "target": "页码方块 `--space-10`（40 ≥ 24）；上一页/下一页 `--space-11`（44）。",
-        "reducedMotion": "`translateY(1px)` 取消、过渡归 0。",
+        "focusRing": "G4; both page number tiles and arrow buttons use `outline-offset: 2px`.",
+        "target": "Page number blocks `--space-10` (40 ≥ 24); prev/next `--space-11` (44).",
+        "reducedMotion": "`translateY(1px)` cancel, transition to 0.",
         "notes": [
-            "窗口算法（实现契约）：始终显示第 1 页与第 `total` 页；当前页左右各 `siblings` 页；窗口与两端之间缺 ≥ 1 页时渲染省略号占位（不可聚焦）；`total ≤ 2×siblings+5` 时全量显示、无省略号。",
-            "URL 必须是可索引路径（`/blog/page/2/`），不是 `?page=2`——查询串对 SEO 与 Cloudflare 缓存规则都不友好。"
+            "Window algorithm (implementation contract): always show page 1 and page `total`; current page ± `siblings` pages; render ellipsis placeholder (non-focusable) when gap between window and either end ≥ 1 page; `total ≤ 2×siblings+5` show all, no ellipsis.",
+            "URL must be an indexable path (`/blog/page/2/`), not `?page=2` — query strings are unfriendly to both SEO and Cloudflare cache rules."
         ]
     },
     "tokens": {
@@ -192,23 +192,23 @@
             "--duration-fast",
             "--ease-standard"
         ],
-        "none": "阴影：无。"
+        "none": "Shadow: none."
     },
     "sizes": {
-        "title": "尺寸（DESIGN.md §5.6.10）",
-        "columns": ["元素", "边长", "内边距 x", "字号", "圆角"],
+        "title": "Size (DESIGN.md §5.6.10)",
+        "columns": ["Element", "Side length", "Padding x", "Font size", "Radius"],
         "rows": [
-            ["页码", "`--space-10`", "0（正方形）", "`--text-sm`", "`--radius-md`"],
-            ["上一页 / 下一页", "`--space-11`", "`--space-3`", "`--text-sm`", "`--radius-md`"]
+            ["Page number", "`--space-10`", "0 (square)", "`--text-sm`", "`--radius-md`"],
+            ["Prev / next", "`--space-11`", "`--space-3`", "`--text-sm`", "`--radius-md`"]
         ]
     },
     "forbidden": [
-        "生成 `?page=` 查询串（静态站必须可索引路径）。",
-        "当前页做成链接、边界做成 `href=\"#\"`（死链 + 读屏噪音）。",
-        "省略号做成链接或可聚焦元素。",
-        "在组件里 import i18n / 站点配置取文案（D4 禁止；文案全部走 props，G1）。",
-        "内联 `<style>` 写 px 宽高。",
-        "把 `total` 全量渲染（1000 页 = 1000 个链接）。"
+        "Generate a `?page=` query string (a static site must use indexable paths).",
+        "Making the current page a link or boundaries `href=\"#\"` (dead links + screen reader noise).",
+        "Making the ellipsis a link or focusable element.",
+        "Importing i18n / site config inside the component for copy (forbidden by D4; all copy goes through props, G1).",
+        "Inline `<style>` write px width/height.",
+        "Full render `total` (1000 pages = 1000 links)."
     ],
     "related": ["link", "breadcrumb"]
 }

@@ -1,23 +1,23 @@
 ---
 /**
- * GameCard — 展示层（M2-7b；M8-6-1 视觉重做）单条游戏记录
+ * GameCard — presentation layer (M2-7b; M8-6-1 visual rework) single game record
  *
- * 契约：只吃 `Game`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
- * 外壳复用 `UI/atom/Card.astro`（D-0149 一页一主方案）：**不给 Card 加 prop**，
- * 语义钩子 `.game-card` 与 `data-game-*` 落在 `<li>` 上，Card 只负责纸面与 hover。
+ * Contract: consumes only `Game` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Shell reuses `UI/atom/Card.astro` (D-0149 one-page-one-main): **no props added to Card**,
+ * semantic hooks `.game-card` and `data-game-*` land on `<li>`, Card only handles paper and hover.
  *
- * 结构（`gaming_hub_2` 的无图版）：
- *   media  —— 16:9 色块 banner：序号（装饰）+ 平台·年份（唯一事实来源，不引第三方封面）
- *   header —— 标题 + 评分（仅 rating 有值时才出 5 格 + 「n/5」）
- *   content— 一句话评价
- *   footer —— 状态文案 + 时长文本
+ * Structure (`gaming_hub_2` no-image variant):
+ *  media — 16:9 color banner: index (decorative) + platform·year (sole factual source, no third-party cover)
+ *  header — title + rating (5 stars + "n/5" only when rating has value)
+ *  content— one-liner review
+ *  footer — status copy + duration text
  *
- * 两张诚实性红线：
- *   1. 卡片没有封面字段（`Game` 无 `cover`）→ banner 走色块，不加载站外封面、不空 `<img>`。
- *   2. 没有分母（只有 `hours`，没有 total）→ **不渲染** `role="progressbar"`，只出时长文本。
+ * Two honesty red lines:
+ *  1. Card has no cover field (`Game` lacks `cover`) → banner uses color block, no external cover fetch, no empty `<img>`.
+ *  2. No denominator (only `hours`, no total) → **do not render** `role="progressbar"`, only duration text.
  *
- * a11y：序号与五星刻度都是装饰（aria-hidden）；评分另有「4/5」文字，不让只数格子的人
- * 拿不到分数。没填 rating 就不渲染评分块，不显示 0 分。
+ * a11y: index and 5-star ticks are decorative (aria-hidden); rating has "4/5" text, so screen-reader users
+ * get the score without counting stars. No rating block rendered when rating absent, no fake 0.
  */
 import Card from "~/components/UI/atom/Card.astro";
 import {
@@ -30,7 +30,7 @@ import {
 
 interface Props {
     game: Game;
-    /** 列表序号（从 1 起），只做视觉编号。 */
+    /** List index (1-based), visual numbering only. */
     index: number;
     locale: EntityLocale;
 }
@@ -84,7 +84,7 @@ const segments = [1, 2, 3, 4, 5] as const;
                                 />
                             ))}
                         </span>
-                        {/* 分数必须有一段可读文字：刻度条只是给眼睛的，读屏读到的是「4/5」 */}
+                        {/* Score must have readable text: tick bar is visual only, screen reader hears "4/5" */}
                         <span class="game-card__score">{rating}/5</span>
                     </p>
                 )

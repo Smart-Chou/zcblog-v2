@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * check-tokens.mjs — token 契约门禁（DESIGN.md §3.12.3 四道机器门禁 + schema 自检）
+ * check-tokens.mjs — token contract gate (DESIGN.md §3.12.3 four machine gates + schema self-check)
  *
- * 用法：
- *   node scripts/gates/check-tokens.mjs            跑全部 10 道门禁
- *   node scripts/gates/check-tokens.mjs --check    只跑 G-T1：tokens.css 与 tokens.json 逐字节一致
+ * Usage:
+ *  node scripts/gates/check-tokens.mjs run all 10 gates
+ *  node scripts/gates/check-tokens.mjs --check run G-T1 only: tokens.css and tokens.json byte-for-byte identical
  *
- * 退出码：0 = 全 PASS；1 = 有 FAIL
+ * Exit codes: 0 = all PASS; 1 = any FAIL
  *
- * 门禁清单
- *   G-T1  生成物一致    node build-tokens.mjs --check 逐字节比对 tokens.css
- *   G-T2  深浅键对齐    semantic.light / dark 键集合相等
- *   G-T3  表—码一致     DESIGN.md §3.4 的 52 个 --color-* 行 = tokens.json semantic 键集合
- *   G-T4  无 palette 泄漏 src/components、src/pages、src/styles/*.css 里 --palette- 出现 0 次
- *   G-S1  palette 值域  全 6 位 hex（§3.12.1 约束 2）
- *   G-S2  primitive 键名 均以 -- 开头（约束 3）
- *   G-S3  semantic 值语法 只引用 palette，且引用都真实存在（约束 4）
- *   G-S4  responsive 键  base / max-<bp>，且只有 --layout-header-height（约束 5）
- *   G-S5  声明守恒      生成物里每条 --x: 的出现次数与 JSON 期望完全相等
- *   G-S6  designDoc 可解析 仓库内相对路径、可解析（docs/DESIGN.md 为唯一真源）
+ * Gate checklist
+ *  G-T1 artifact consistency node build-tokens.mjs --check byte-for-byte compare tokens.css
+ *  G-T2 deep/shallow key alignment semantic.light / dark key sets equal
+ *  G-T3 table—code consistency DESIGN.md §3.4 52 --color-* rows = tokens.json semantic key set
+ *  G-T4 no palette leak src/components, src/pages, src/styles/*.css contain --palette- zero times
+ *  G-S1 palette value domain full 6-digit hex (§3.12.1 constrains 2)
+ *  G-S2 primitive key names all start with -- (constraint 3)
+ *  G-S3 semantic value syntax only reference palette, and references must exist (constraint 4)
+ *  G-S4 responsive keys base / max-<bp>, and only --layout-header-height (constraint 5)
+ *  G-S5 declaration conservation every --x: in artifact matches JSON expectation exactly
+ *  G-S6 designDoc parsable repo-relative paths, parsable (docs/DESIGN.md is the sole source of truth)
  *
- * 本脚本不依赖仓库外任何路径（CI 只 checkout 代码仓即可跑）。
+ * This script does not depend on any paths outside the repo (CI only needs to checkout the code repo to run).
  */
 
 import { spawnSync } from "node:child_process";
@@ -42,7 +42,7 @@ import {
     tokensRel,
 } from "../../packages/tokens/scripts/build-tokens.mjs";
 
-/** token 真源与编译器都在 `@marxchou/dogeared-tokens` 包内（M3-2 起）；门禁留在仓库。 */
+/** Token source of truth and compiler are both in the `@marxchou/dogeared-tokens` package (from M3-2 onward); gate stays in the repo. */
 const builderRel = "packages/tokens/scripts/build-tokens.mjs";
 
 const results = [];
@@ -50,16 +50,16 @@ const add = (r) => {
     results.push(r);
 };
 
-/* ───────────────────────── G-T1 生成物一致 ───────────────────────── */
+/* ───────────────────────── G-T1 Artifact Consistency ───────────────────────── */
 
 function gateGenerateConsistency() {
     if (!existsSync(cssPath)) {
         return {
             id: "G-T1",
-            title: "生成物一致",
+            title: "artifacts match",
             ok: false,
-            detail: `${cssRel} 不存在`,
-            problems: [`先运行 node ${builderRel}`],
+            detail: `${cssRel} does not exist`,
+            problems: [`run node first ${builderRel}`],
         };
     }
     const run = spawnSync(process.execPath, [path.join(repoRoot, builderRel), "--check"], {
@@ -70,7 +70,7 @@ function gateGenerateConsistency() {
     if (run.status === 0) {
         return {
             id: "G-T1",
-            title: "生成物一致",
+            title: "artifacts match",
             ok: true,
             detail: `${cssRel} ${onDisk.length} bytes · sha256 ${sha256(onDisk).slice(0, 12)}…`,
             problems: [],
@@ -83,16 +83,16 @@ function gateGenerateConsistency() {
         .map((l) => l.replace(/^\[FAIL\]\s*/, ""));
     return {
         id: "G-T1",
-        title: "生成物一致",
+        title: "artifacts match",
         ok: false,
-        detail: `node ${builderRel} --check 退出码 ${run.status}`,
-        problems: output.length > 0 ? output : ["build-tokens.mjs --check 失败（无输出）"],
+        detail: `node ${builderRel} --check exit code ${run.status}`,
+        problems: output.length > 0 ? output : ["build-tokens.mjs --check failed (no output)"],
     };
 }
 
-/* ───────────────────────── G-T3 表—码一致 ───────────────────────── */
+/* ───────────────────────── G-T3 Table-Code Consistency ───────────────────────── */
 
-/** 切出 DESIGN.md 的 §3.4 小节（从 `### 3.4` 到下一个 `### x` 之前） */
+/** Extract DESIGN.md's §3.4 section (from `### 3.4` to before the next `### x`) */
 export function extractSection34(markdown) {
     const lines = markdown.split(/\r?\n/);
     const start = lines.findIndex((line) => /^###\s+3\.4\s/.test(line));
@@ -107,7 +107,7 @@ export function extractSection34(markdown) {
     return { lines: lines.slice(start, end), start, end };
 }
 
-/** §3.4 表格首列的 `--color-*` 键（文档即契约，DESIGN.md §3.12.3 的解析建议） */
+/** §3.4 table first column's `--color-*` key (doc is contract, DESIGN.md §3.12.3 parsing suggestion) */
 export function designDocKeys(markdown) {
     const section = extractSection34(markdown);
     if (!section) return null;
@@ -123,10 +123,10 @@ function gateTableCode(tokens, docPath) {
     if (!docPath) {
         return {
             id: "G-T3",
-            title: "表—码一致",
+            title: "table-code match",
             ok: false,
-            detail: "DESIGN.md 不可用",
-            problems: ["G-S6 未通过：designDoc 解析失败，无法做表—码比对"],
+            detail: "DESIGN.md unavailable",
+            problems: ["G-S6 failed: designDoc parse failed, cannot diff table-code"],
         };
     }
     const md = readFileSync(docPath, "utf8");
@@ -134,11 +134,11 @@ function gateTableCode(tokens, docPath) {
     if (keys === null) {
         return {
             id: "G-T3",
-            title: "表—码一致",
+            title: "table-code match",
             ok: false,
             detail: "parsed 0 keys",
             problems: [
-                `${path.relative(repoRoot, docPath)} 里找不到 §3.4 小节（标题应为 "### 3.4 …"）`,
+                `${path.relative(repoRoot, docPath)} missing §3.4 section (heading should be "### 3.4...")`,
             ],
         };
     }
@@ -148,21 +148,21 @@ function gateTableCode(tokens, docPath) {
     const missingInDoc = [...jsonSet].filter((k) => !docSet.has(k));
     const dupe = keys.filter((k, i) => keys.indexOf(k) !== i);
     const problems = [
-        ...missingInJson.map((k) => `§3.4 有、tokens.json 缺：${k}`),
-        ...missingInDoc.map((k) => `tokens.json 有、§3.4 缺：${k}`),
-        ...dupe.map((k) => `§3.4 重复行：${k}`),
+        ...missingInJson.map((k) => `§3.4 present, tokens.json missing:${k}`),
+        ...missingInDoc.map((k) => `tokens.json present, §3.4 missing:${k}`),
+        ...dupe.map((k) => `§3.4 duplicate lines:${k}`),
     ];
     return {
         id: "G-T3",
-        title: "表—码一致",
+        title: "table-code match",
         ok: problems.length === 0,
-        detail: `§3.4 ${docSet.size} 键 / semantic ${jsonSet.size} 键 · 差集 ${missingInJson.length + missingInDoc.length}`,
+        detail: `§3.4 ${docSet.size} key / semantic ${jsonSet.size} key · diff ${missingInJson.length + missingInDoc.length}`,
         problems,
         extra: { docKeys: docSet.size, jsonKeys: jsonSet.size },
     };
 }
 
-/* ───────────────────────── G-T4 无 palette 泄漏 ───────────────────────── */
+/* ───────────────────────── G-T4 No Palette Leakage ───────────────────────── */
 
 const SCANNED_EXT = new Set([
     ".css",
@@ -193,7 +193,7 @@ function walkFiles(dir, out) {
         const st = statSync(full);
         if (st.isDirectory()) {
             if (SKIPPED_DIRS.has(entry)) continue;
-            // `packages/tokens/` 是 palette 唯一合法住所（生成物 + 真源），整目录跳过
+            // `packages/tokens/` is the only legal home for palette (artifacts + source of truth), skip entire directory
             if (path.resolve(full) === path.resolve(repoRoot, "packages/tokens")) continue;
             walkFiles(full, out);
         } else if (SCANNED_EXT.has(path.extname(entry).toLowerCase())) {
@@ -214,7 +214,7 @@ function gateNoPaletteLeak() {
             if (statSync(full).isFile() && entry.endsWith(".css")) files.push(full);
         }
     }
-    // 生成物与 tokens.json 之外，tokens/ 目录是 palette 唯一合法住所（walk 已跳过 tokens/）
+    // Besides artifacts and tokens.json, tokens/ directory is the only legal home for palette (walk already skips tokens/)
     const unique = [...new Set(files)].filter((f) => path.resolve(f) !== path.resolve(cssPath));
 
     const hits = [];
@@ -231,23 +231,23 @@ function gateNoPaletteLeak() {
     }
     return {
         id: "G-T4",
-        title: "无 palette 泄漏",
+        title: "no palette leak",
         ok: hits.length === 0,
-        detail: `扫描 ${unique.length} 文件 · --palette- 命中 ${hits.length}`,
+        detail: `scan ${unique.length} file · --palette- hits ${hits.length}`,
         problems: hits,
     };
 }
 
-/* ───────────────────────── G-S6 designDoc 可解析 ───────────────────────── */
+/* ───────────────────────── G-S6 designDoc Parsable ───────────────────────── */
 
 function gateDesignDoc(tokens) {
     const resolved = resolveDesignDoc(tokens);
     if (!resolved.ok) {
         return {
             id: "G-S6",
-            title: "designDoc 可解析",
+            title: "designDoc parseable",
             ok: false,
-            detail: "不可解析",
+            detail: "unparseable",
             problems: [resolved.error],
         };
     }
@@ -255,27 +255,27 @@ function gateDesignDoc(tokens) {
     const buf = readFileSync(resolved.path);
     return {
         id: "G-S6",
-        title: "designDoc 可解析",
+        title: "designDoc parseable",
         ok: true,
-        detail: `${rel} · ${lineCount(buf.toString("utf8"))} 行 · md5 ${md5(buf).slice(0, 12)}…`,
+        detail: `${rel} · ${lineCount(buf.toString("utf8"))} line · md5 ${md5(buf).slice(0, 12)}…`,
         problems: [],
     };
 }
 
-/* ───────────────────────── 主流程 ───────────────────────── */
+/* ───────────────────────── Main Flow ───────────────────────── */
 
 function main() {
-    // `--check`：只跑 G-T1（生成物逐字节一致），供卡验收 / 快速回归用
+    // `--check`: only run G-T1 (artifact byte-for-byte match), for card acceptance / quick regression
     if (process.argv.slice(2).includes("--check")) {
         const g = gateGenerateConsistency();
         console.log(`  ${g.ok ? "PASS" : "FAIL"}  ${g.id} ${g.title}  —  ${g.detail}`);
         for (const p of g.problems) console.log(`          · ${p}`);
         console.log("");
         if (!g.ok) {
-            console.log("  结果：tokens.css 与 tokens.json 不一致（1 FAIL）");
+            console.log("  result: tokens.css and tokens.json mismatch (1 FAIL)");
             return 1;
         }
-        console.log(`  结果：tokens.css 与 tokens.json 逐字节一致（${cssRel} · G-T1 PASS）`);
+        console.log(` result: tokens.css and tokens.json byte-identical (${cssRel} · G-T1 PASS)`);
         return 0;
     }
 
@@ -296,30 +296,30 @@ function main() {
     add(byId.get("G-S3"));
     add(byId.get("G-S4"));
 
-    // G-S5 声明守恒：对内存渲染结果比对（磁盘一致性已由 G-T1 负责）
+    // G-S5 Declaration Conservation: compare in-memory render result (disk consistency handled by G-T1)
     const css = renderCss(tokens, { sourceSha });
     const decl = declarationCheck(tokens, css);
     add({
         id: "G-S5",
-        title: "声明守恒",
+        title: "declaration conservation",
         ok: decl.ok,
-        detail: `${decl.total} 条声明（期望 ${decl.expected}）`,
+        detail: `${decl.total} declarations (expected ${decl.expected})`,
         problems: decl.problems,
     });
 
     add(gateDesignDoc(tokens));
 
     const docLine = docResolved.ok
-        ? `${path.relative(repoRoot, docResolved.path)} · ${lineCount(readFileSync(docResolved.path, "utf8"))} 行 · md5 ${md5(readFileSync(docResolved.path)).slice(0, 12)}…`
-        : "（不可解析，见 G-S6）";
+        ? `${path.relative(repoRoot, docResolved.path)} · ${lineCount(readFileSync(docResolved.path, "utf8"))} line · md5 ${md5(readFileSync(docResolved.path)).slice(0, 12)}…`
+        : "(unparseable, see G-S6)";
     const cssLine = existsSync(cssPath)
         ? `${cssRel} · ${readFileSync(cssPath).length} bytes · sha256 ${sha256(readFileSync(cssPath)).slice(0, 12)}…`
-        : `${cssRel} · 缺失`;
+        : `${cssRel} · missing`;
 
     console.log("zcblog-v2 · token gates");
     console.log(`  repo        ${repoRoot}`);
     console.log(
-        `  tokens.json ${tokensRel} · ${lineCount(raw.toString("utf8"))} 行 · sha256 ${sourceSha.slice(0, 12)}… · ${semanticCount} semantic keys`,
+        `  tokens.json ${tokensRel} · ${lineCount(raw.toString("utf8"))} line · sha256 ${sourceSha.slice(0, 12)}… · ${semanticCount} semantic keys`,
     );
     console.log(`  designDoc   ${docLine}`);
     console.log(`  tokens.css  ${cssLine}`);
@@ -334,9 +334,11 @@ function main() {
     const passed = results.filter((r) => r.ok).length;
     const failed = results.length - passed;
     console.log("");
-    console.log(`  结果：${passed}/${results.length} PASS · ${failed} FAIL`);
+    console.log(`  result:${passed}/${results.length} PASS · ${failed} FAIL`);
     if (failed > 0) {
-        console.log("  失败即 CI 红（DESIGN.md §3.12.3）。修数据或重生成后重跑本脚本。");
+        console.log(
+            "  fail = CI red (DESIGN.md §3.12.3). Fix data or regenerate then rerun script.",
+        );
         return 1;
     }
     return 0;

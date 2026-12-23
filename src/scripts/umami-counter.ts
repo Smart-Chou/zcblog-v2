@@ -1,10 +1,10 @@
 /**
- * 页脚 Umami 计数：访问时实时追平（渐进增强，对应 Footer.astro）
- * - 构建期已渲染静态数字（src/data/site-stats.json），本脚本仅在其之上追平
- * - 数据链路全部为公开信息：/api/share/{slug} → token，再携
- *   x-umami-share-token / x-umami-share-context 调 stats 接口
- * - 失败静默（保留构建期数字）；每次会话只成功写入一次（会话内缓存复用）
- * - View Transitions 兼容：每次 astro:page-load 用缓存值重涂；首次带网络刷新
+ * Footer Umami counter: real-time catch-up on visit (progressive enhancement, corresponds to Footer.astro)
+ * - Static number rendered at build time (src/data/site-stats.json); this script only catches up on top of it
+ * - Data pipeline is all public info: /api/share/{slug} → token, then carry
+ *  x-umami-share-token / x-umami-share-context to call stats endpoint
+ * - Fail silently (retain build-time number); write once per session (session cache reuse)
+ * - View Transitions compatible: repaint with cached value on each astro:page-load; first load includes network refresh
  */
 
 function formatNumber(num: number): string {
@@ -16,9 +16,9 @@ function formatNumber(num: number): string {
 let inflight = false;
 
 /**
- * 延迟到浏览器空闲再拉计数（G4 / S3）
- * 之前是模块加载即发请求，PSI 关键路径里这两个请求占了 8.2s——一个页脚数字不该挡首屏。
- * 构建期已渲染静态值，用户看到的数字不会空。
+ * Defer fetching count until browser idle (G4 / S3)
+ * Previously requests fired on module load; these two requests took 8.2s in PSI critical path — a footer number shouldn't block first paint.
+ * Static value rendered at build time; user never sees empty number.
  */
 function schedule(fn: () => void): void {
     const w = window as unknown as {
@@ -40,7 +40,7 @@ async function refresh(): Promise<void> {
     const website = el.dataset.umamiWebsite;
     if (!base || !slug || !website) return;
 
-    // 会话缓存：成功后本会话内直接复用，避免每次导航重复请求
+    // Session cache: reuse on success within session, avoid duplicate requests on each navigation
     const cacheKey = `zcblog:umami-views:${slug}`;
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
@@ -73,13 +73,13 @@ async function refresh(): Promise<void> {
         const el2 = document.querySelector<HTMLElement>("[data-umami-counter]");
         if (el2) el2.textContent = formatNumber(stats.pageviews);
     } catch {
-        /* 静默：保留构建期数字 */
+        /* Silent: retain build-time number */
     } finally {
         inflight = false;
     }
 }
 
-// 模块级只绑定一次（View Transitions 下脚本可能被重复求值）
+// Module-level bind once (script may be re-evaluated under View Transitions)
 const umamiGlobal = window as unknown as { __zcblogUmamiCounterBound?: boolean };
 if (!umamiGlobal.__zcblogUmamiCounterBound) {
     umamiGlobal.__zcblogUmamiCounterBound = true;

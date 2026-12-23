@@ -1,36 +1,36 @@
 name: Release packages
 
-# M4-4 · 三包（@marxchou/dogeared-*）的发布流水线。只搭链，默认不真发。
+# M4-4 · Three packages (@marxchou/dogeared-*) release pipeline. Only sets up the chain; defaults to not actually publishing.
 #
-# 发布认证：npm Trusted Publishing（GitHub OIDC），不再使用长期 NPM_TOKEN。
-# 每个包需在 npmjs.com 的 package settings → Trusted Publisher 里登记：
+# Publishing authentication: npm Trusted Publishing (GitHub OIDC), no longer using long-lived NPM_TOKEN.
+# Each package must be registered in npmjs.com's package settings → Trusted Publisher:
 #   GitHub / Smart-Chou / zcblog-v2 / release.yml / npm-publish
-# 缺失配置时 OIDC gate 明确失败，不会退回密码或 token。
+# If configuration is missing, the OIDC gate fails explicitly, falling back neither to password nor token.
 #
-# 触发面只有两条，普通 push（含 main 分支）**永远进不来**：
-#   1. push tag `v*`        —— tag 必须与三包版本一致（verify-versions 校验），视为「发布意图」
-#   2. workflow_dispatch    —— 默认真 dry-run；要真发布必须 dry_run=false + confirm_publish=PUBLISH
+# Trigger surface has only two paths; normal push (including main branch) **never enters**:
+#   1. push tag `v*` — Tag must match the three-package version (verify-versions check), considered 'publish intent'
+#   2. workflow_dispatch — Defaults to dry-run; true publish requires dry_run=false + confirm_publish=PUBLISH
 #
-# 发布前的判据（全部本地可复现）：
-#   scripts/release/verify-versions.mjs  版本 lockstep + tag/version 一致
-#   scripts/release/build-packages.mjs   包构建（有 build 脚本则跑，并校验入口存在）
-#   scripts/release/preflight.mjs        版本 / private 闸门 / pack 清单 / LICENSE-NOTICE / 已知阻断项 / publish-plan 空转
-#   scripts/release/publish-dry-run.mjs  对真 tarball 跑 npm publish --dry-run（不写 registry）
+# Pre-publish criteria (all reproducible locally):
+#   scripts/release/verify-versions.mjs Version lockstep + tag/version consistency
+#   scripts/release/build-packages.mjs Package build (run if build script exists, verify entry point presence)
+#   scripts/release/preflight.mjs Version / private gate / pack manifest / LICENSE-NOTICE / known blockers / publish-plan idle
+#   scripts/release/publish-dry-run.mjs Run npm publish --dry-run on real tarball (do not write registry)
 on:
     push:
         tags: ["v*"]
     workflow_dispatch:
         inputs:
             dry_run:
-                description: "true = 只跑 dry-run（绝不写 registry）"
+                description: "true = Run only dry-run (never write registry)"
                 type: boolean
                 default: true
             confirm_publish:
-                description: "真发布必须输入 PUBLISH（仅 dry_run=false 时校验）"
+                description: "True publish requires input PUBLISH (validated only when dry_run=false)"
                 type: string
                 default: ""
             provenance:
-                description: "启用 npm provenance；失败会显式记录并降级重发，不静默跳过"
+                description: "Enable npm provenance; failure records explicitly and retries degradation, does not silently skip"
                 type: boolean
                 default: true
 
@@ -43,14 +43,14 @@ permissions:
     checks: read
 
 env:
-    # changeset pack 的产物目录（tarball + publish-plan.json）。放 workspace 下的临时目录，
-    # 不污染工作树；workflow 级 env 不能引用 runner context（actionlint 会报）。
+    # Output directory for changeset pack (tarball + publish-plan.json). Placed in a temporary directory under workspace,
+    # does not pollute working tree; workflow-level env cannot reference runner context (actionlint will report error).
     PACK_DIR: ${{ github.workspace }}/release-pack
-    # tag 推送时等于 ref 名（如 v2.1.0）；dispatch 时为空 → 只校验 lockstep，不校验 tag
+    # Tag push equals ref name (e.g., v2.1.0); dispatch is empty → only validates lockstep, does not validate tag
     RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
 jobs:
-    # ---------------------------------------------------------------- 发布前检查
+    # ---------------------------------------------------------------- Pre-release Checks
     preflight:
         name: preflight (versions · build · gates · pack)
         runs-on: ubuntu-latest
@@ -77,16 +77,16 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            # workflow 自身的契约（触发面、publish 闸门、命令字面量）——防止以后有人给
-            # release.yml 加一条 `push: branches` 就悄悄把发布接到普通 push 上
+            # workflow's own contract (trigger surface, publish gate, command literals) — prevent someone later from adding
+            # release.yml adds a `push: branches` and quietly hooks release into regular push.
             - name: Workflow contract (triggers / publish gate / command parity)
               run: node scripts/release/verify-workflow.mjs
 
             - name: Build packages
               run: node scripts/release/build-packages.mjs
 
-            # 契约门禁。M4-7 已把 NOTICE 与发布链路径补进 site.manifest.json；
-            # 若这里仍红，说明分类真的漂移了，不要用 `|| true` 掩盖。
+            # Contract gate. M4-7 has added NOTICE and release chain path into site.manifest.json;
+            # If still red here, the classification has truly drifted; do not cover up with `|| true`.
             - name: Contract gates
               run: pnpm gates:all
 
@@ -97,7 +97,7 @@ jobs:
                   node scripts/release/verify-versions.mjs --tag "${RELEASE_TAG}" | tee "$RUNNER_TEMP/versions.txt"
                   VER=$(grep -o '"version":"[^"]*"' "$RUNNER_TEMP/versions.txt" | head -1 | cut -d'"' -f4)
                   echo "version=$VER" >> "$GITHUB_OUTPUT"
-                  echo "三包版本：$VER" >> "$GITHUB_STEP_SUMMARY"
+                  echo "Three-package version: $VER" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Verify tag commit CI
               env:
@@ -105,21 +105,21 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   set -euo pipefail
-                  if [ -z "$RELEASE_TAG" ]; then echo "没有 tag（workflow_dispatch），跳过 tag CI 校验"; exit 0; fi
+                  if [ -z "$RELEASE_TAG" ]; then echo "No tag (workflow_dispatch); skipping tag CI verification."; exit 0; fi
                   TAG_COMMIT=$(git rev-parse "${RELEASE_TAG}^{commit}" 2>/dev/null || true)
-                  if [ -z "$TAG_COMMIT" ]; then echo "无法把 tag 解析为提交：$RELEASE_TAG" >&2; exit 1; fi
+                  if [ -z "$TAG_COMMIT" ]; then echo "Cannot resolve tag to a commit: $RELEASE_TAG" >&2; exit 1; fi
                   git fetch origin main --quiet; MAIN_TIP=$(git rev-parse origin/main)
                   ANC=0; git merge-base --is-ancestor "$TAG_COMMIT" "$MAIN_TIP" && ANC=1 || true
                   curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/${TAG_COMMIT}/check-runs?per_page=100" -o "$RUNNER_TEMP/tag-checks.json"
                   curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${TAG_COMMIT}&per_page=100" -o "$RUNNER_TEMP/tag-runs.json"
                   node scripts/release/verify-tag-ci.mjs --tag "${RELEASE_TAG}" --tag-commit "$TAG_COMMIT" --main-tip "$MAIN_TIP" --is-ancestor "$ANC" --checks-file "$RUNNER_TEMP/tag-checks.json" --runs-file "$RUNNER_TEMP/tag-runs.json" --workflow .github/workflows/release.yml
 
-            # check 模式：已知阻断项（M4-2/M4-3 findings）只报 WARN，不拦；publish 模式才硬失败
+            # Check mode: known blockers (M4-2/M4-3 findings) only WARN, no block; publish mode only hard fails.
             - name: Preflight (check mode)
               run: node scripts/release/preflight.mjs --tag "${RELEASE_TAG}"
 
-            # 决定这一次到底允不允许真发：tag 推送 = 允许（tag 已与版本对齐）；
-            # 手动 dispatch = 必须 dry_run=false 且 confirm_publish=PUBLISH，否则强制 dry-run。
+            # Decide whether to allow real publish this time: tag push = allow (tag already aligned with version);
+            # manual dispatch = must have dry_run=false and confirm_publish=PUBLISH, otherwise forced dry-run.
             - name: Resolve publish mode
               id: mode
               env:
@@ -129,35 +129,35 @@ jobs:
               run: |
                   if [ "$EVENT_NAME" = "push" ]; then
                     MODE=real
-                    WHY="tag 推送 $RELEASE_TAG（tag 与三包版本已校验一致）"
+                    WHY="tag push $RELEASE_TAG (tag and three-package versions verified as matching)"
                   elif [ "$INPUT_DRY_RUN" = "false" ] && [ "$INPUT_CONFIRM" = "PUBLISH" ]; then
                     MODE=real
-                    WHY="手动 dispatch + confirm_publish=PUBLISH"
+                    WHY="manual dispatch + confirm_publish=PUBLISH"
                   else
                     MODE=dry-run
-                    WHY="未满足真发布条件（dry_run=$INPUT_DRY_RUN, confirm=$INPUT_CONFIRM）"
+                    WHY="real-publish conditions not met (dry_run=$INPUT_DRY_RUN, confirm=$INPUT_CONFIRM)"
                   fi
                   if [ "$MODE" = "real" ]; then echo "dry_run=false" >> "$GITHUB_OUTPUT"; else echo "dry_run=true" >> "$GITHUB_OUTPUT"; fi
                   {
-                    echo "### 发布模式：$MODE"
+                    echo "### Publish mode: $MODE"
                     echo ""
-                    echo "- 原因：$WHY"
-                    echo "- ref：$GITHUB_REF（$GITHUB_REF_TYPE）"
+                    echo "- Reason: $WHY"
+                    echo "- ref: $GITHUB_REF ($GITHUB_REF_TYPE)"
                   } >> "$GITHUB_STEP_SUMMARY"
 
-            # 打包（changeset pack 只写本地 tarball + publish-plan.json，不碰 registry）。
-            # pack 会在 PACK_DIR 里同时写 packages/*.tgz 和 publish-plan.json ——
-            # 后者正是 publish 阶段 `--from-pack-dir` 读取的发布计划（含每个 tarball 的 sha256 integrity）。
-            # private 状态下这一步会明确产出为空——publish 模式的 preflight 会因此硬失败。
+            # Pack (changeset pack writes only local tarball + publish-plan.json, does not touch registry).
+            # pack writes packages/*.tgz and publish-plan.json simultaneously in PACK_DIR —
+            # The latter is exactly the release plan read by publish `--from-pack-dir` (includes sha256 integrity for each tarball).
+            # In private state this step explicitly produces empty output - publish mode's preflight will hard-fail because of it.
             - name: Pack (changeset pack)
               run: |
                   pnpm exec changeset pack --out-dir "$PACK_DIR" | tee "$RUNNER_TEMP/pack.txt"
                   echo "--- publish-plan.json ---" | tee -a "$RUNNER_TEMP/pack.txt"
-                  cat "$PACK_DIR/publish-plan.json" 2>/dev/null | tee -a "$RUNNER_TEMP/pack.txt" || echo "(没有 publish-plan.json：本次没有任何包待发布)"
+                  cat "$PACK_DIR/publish-plan.json" 2>/dev/null | tee -a "$RUNNER_TEMP/pack.txt" || echo "(no publish-plan.json: no package is pending release)"
                   echo "--- tarballs ---" | tee -a "$RUNNER_TEMP/pack.txt"
                   find "$PACK_DIR" -name '*.tgz' 2>/dev/null | sort | tee -a "$RUNNER_TEMP/pack.txt"
                   {
-                    echo "### changeset pack 输出"
+                    echo "### changeset pack output"
                     echo '```'
                     tail -30 "$RUNNER_TEMP/pack.txt"
                     echo '```'
@@ -174,7 +174,7 @@ jobs:
                   if-no-files-found: warn
                   retention-days: 7
 
-    # ---------------------------------------------------------------- dry-run（默认路径）
+    # ---------------------------------------------------------------- dry-run (default path)
     dry-run:
         name: dry-run publish (no registry write)
         needs: preflight
@@ -198,23 +198,23 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            # 必须先 build：publish-dry-run.mjs 用 `npm pack --ignore-scripts`，
-            # 会绕过 prepack；若这里不 build，CI 的 dry-run 证据就是缺 dist 的旧包。
+            # Must build first: publish-dry-run.mjs uses `npm pack --ignore-scripts`,
+            # bypasses prepack; if not built here, CI dry-run evidence is stale package missing dist.
             - name: Build packages
               run: node scripts/release/build-packages.mjs
 
-            # 对真 tarball 跑 `npm publish --dry-run --access public --tag latest`。
-            # 不做 npm 登录、不传 token：dry-run 不需要凭据，也就证明它没有写 registry。
-            - name: npm publish --dry-run（三包）
+            # Run `npm publish --dry-run --access public --tag latest` against real tarball.
+            # No npm login, no token passed: dry-run needs no credentials, thus proves it does not write to the registry.
+            - name: npm publish --dry-run (three packages)
               run: node scripts/release/publish-dry-run.mjs --out "$RUNNER_TEMP/dryrun"
 
             - name: Summary
               run: |
                   {
-                    echo "### 发布命令 dry-run"
+                    echo "### Publish command dry-run"
                     echo ""
-                    echo "三包 tarball 均已通过 \`npm publish --dry-run\`；本 job 未持有 npm 凭据、未写 registry。"
-                    echo "证据：artifact \`release-dry-run\`（dry-run-evidence.json + 三个 .tgz）。"
+                    echo "All three tarballs passed \`npm publish --dry-run\`; this job holds no npm credentials and did not write to the registry."
+                    echo "Evidence: artifact \`release-dry-run\` (dry-run-evidence.json + three .tgz files)."
                   } >> "$GITHUB_STEP_SUMMARY"
 
             - name: Upload dry-run evidence
@@ -224,21 +224,21 @@ jobs:
                   path: ${{ runner.temp }}/dryrun
                   retention-days: 7
 
-    # ---------------------------------------------------------------- 真发布
+    # ---------------------------------------------------------------- Real Publish
     publish:
         name: publish (@marxchou/dogeared-*)
         needs: preflight
         if: needs.preflight.outputs.dry_run == 'false'
         runs-on: ubuntu-latest
         timeout-minutes: 20
-        # 仓库设置里给这个 environment 配 required reviewers + 只允许 tag 部署，
-        # 就是最后一道人工闸门（见 docs/release.md §4）
+        # In repo settings, configure this environment with required reviewers + only allow tag deploy,
+        # is the final manual gate (see docs/release.md §4)
         environment:
             name: npm-publish
             url: https://www.npmjs.com/org/marxchou
         permissions:
-            contents: write # changeset publish 会写 tag/CHANGELOG 提交（本卡用 --no-git-tag 关掉 tag 创建）
-            id-token: write # provenance 需要 OIDC
+            contents: write # Changeset publish writes tag/CHANGELOG commit (this card uses --no-git-tag to disable tag creation).
+            id-token: write # provenance requires OIDC
 
         steps:
             - name: Checkout repository
@@ -260,7 +260,7 @@ jobs:
                   CUR=$(npm --version)
                   LOWEST=$(printf '%s\n%s\n' "$NEED" "$CUR" | sort -V | head -1)
                   if [ "$LOWEST" != "$NEED" ]; then
-                    echo "npm $CUR < $NEED，升级 npm（Trusted Publishing / --allow-publish 的硬要求）"
+                    echo "npm $CUR < $NEED; upgrading npm (required for Trusted Publishing / --allow-publish)."
                     npm install --global "npm@${NEED}"
                   fi
                   npm --version
@@ -274,13 +274,13 @@ jobs:
                   name: changeset-pack
                   path: ${{ runner.temp }}
 
-            # upload-artifact 对「单个目录」的落盘层级不保证带目录名，这里按 publish-plan.json
-            # 的实际位置定位 pack dir，写进 GITHUB_ENV 供后续 publish/preflight 使用。
+            # upload-artifact does not guarantee directory name in on-disk hierarchy for 'single directory'; here we locate pack dir by publish-plan.json's actual position,
+            # write into GITHUB_ENV for subsequent publish/preflight use.
             - name: Locate pack dir
               run: |
                   PLAN=$(find "$RUNNER_TEMP" -maxdepth 4 -name publish-plan.json -not -path '*/node_modules/*' | head -1)
                   if [ -z "$PLAN" ]; then
-                    echo "::error::artifact changeset-pack 里没有 publish-plan.json（pack 阶段没有产出发布计划）"
+                    echo "::error::The changeset-pack artifact has no publish-plan.json (the pack phase produced no release plan)."
                     exit 1
                   fi
                   DIR=$(dirname "$PLAN")
@@ -288,43 +288,43 @@ jobs:
                   echo "pack dir = $DIR" | tee -a "$GITHUB_STEP_SUMMARY"
                   find "$DIR" -name '*.tgz' | sort | tee -a "$GITHUB_STEP_SUMMARY"
 
-            # 认证闸门：Trusted Publishing 只能用 OIDC；一旦出现长期 token 反而要失败。
-            # npm 的 OIDC 分支要求 ACTIONS_ID_TOKEN_REQUEST_URL 与 ..._TOKEN 两个变量都在
-            # （npm/lib/utils/oidc.js）；少一个就**静默跳过** OIDC，退回到 token/无认证路径——
-            # 那正是这里要拦住的形态，所以两个都查。
+            # Auth gate: Trusted Publishing can only use OIDC; if long-lived token appears, must fail instead.
+            # npm's OIDC branch requires both ACTIONS_ID_TOKEN_REQUEST_URL and _TOKEN variables to be present.
+            # (npm/lib/utils/oidc.js); missing one **silently skips** OIDC, falls back to token/no-auth path —
+            # that is exactly the shape we must block, so check both.
             - name: OIDC gate
               run: |
                   set -euo pipefail
                   if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ]; then
-                    echo "::error::OIDC 不可用（缺 ACTIONS_ID_TOKEN_REQUEST_URL / ACTIONS_ID_TOKEN_REQUEST_TOKEN）：publish job 需要 id-token: write；本轮不会回退到 NPM_TOKEN"
+                    echo "::error::OIDC is unavailable (missing ACTIONS_ID_TOKEN_REQUEST_URL / ACTIONS_ID_TOKEN_REQUEST_TOKEN); the publish job requires id-token: write and will not fall back to NPM_TOKEN."
                     exit 1
                   fi
                   if [ -n "${NPM_TOKEN:-}" ]; then
-                    echo "::error::检测到 npm token 环境变量；Trusted Publishing 要求 publish 环境不注入 token"
+                    echo "::error::An npm token environment variable was detected; Trusted Publishing requires the publish environment to have no injected token."
                     exit 1
                   fi
-                  # setup-node 在没有传 token 时会注入占位符 XXXXX-XXXXX-XXXXX-XXXXX（actions/setup-node#1440）；
-                  # 它不是凭证，放开；任何其他非空 NODE_AUTH_TOKEN 都视为长期 token。
+                  # setup-node injects the placeholder XXXXX-XXXXX-XXXXX-XXXXX when no token is passed (actions/setup-node#1440);
+                  # it is not a credential and is allowed; any other non-empty NODE_AUTH_TOKEN is treated as a long-lived token.
                   if [ -n "${NODE_AUTH_TOKEN:-}" ] && [ "${NODE_AUTH_TOKEN}" != "XXXXX-XXXXX-XXXXX-XXXXX" ]; then
-                    echo "::error::检测到长期 npm token 环境变量；Trusted Publishing 要求 publish 环境不注入 token"
+                    echo "::error::A long-lived npm token environment variable was detected; Trusted Publishing requires the publish environment to have no injected token."
                     exit 1
                   fi
-                  # setup-node 的 registry-url 会写一行 `_authToken=${NODE_AUTH_TOKEN}` 占位（npm 官方
-                  # Trusted Publishing 示例同样是这个形态，变量为空等于无 token）；这里只拦「字面 token」。
+                  # setup-node's registry-url writes a `_authToken=${NODE_AUTH_TOKEN}` placeholder line (the official npm
+                  # Trusted Publishing example uses the same shape; an empty variable means no token); only a literal token is blocked here.
                   for f in "$HOME/.npmrc" "$GITHUB_WORKSPACE/.npmrc" "${RUNNER_TEMP:-/nonexistent}/.npmrc" "${NPM_CONFIG_USERCONFIG:-/nonexistent}"; do
                     [ -f "$f" ] || continue
                     if grep -n '_authToken' "$f" | grep -v '\${[A-Z_]*}' | grep -v 'XXXXX-XXXXX-XXXXX-XXXXX' >/dev/null; then
-                      echo "::error::$f 里配置了字面 npm token；Trusted Publishing 要求只用 OIDC"
+                      echo "::error::$f contains a literal npm token; Trusted Publishing requires OIDC only."
                       exit 1
                     fi
                   done
-                  echo "OIDC 可用（URL + TOKEN）；未注入长期 npm token；npmrc 里没有字面 token"
+                  echo "OIDC available (URL + TOKEN); no long-lived npm token injected; no literal token in npmrc."
 
             - name: Preflight (publish mode)
               run: node scripts/release/preflight.mjs --mode=publish --tag "${RELEASE_TAG}"
 
-            # provenance 是可选步骤：失败**不静默**——记录 outcome、写 warning 与 step summary，
-            # 然后由下一步显式降级重发（changeset publish 会跳过已发布版本，重跑安全）。
+            # provenance is optional step: failure **not silent** — record outcome, write warning and step summary,
+            # then next step explicitly retries with downgrade (changeset publish skips already published versions, re-run safe).
             - name: Publish with provenance
               id: publish_prov
               if: inputs.provenance != false
@@ -338,46 +338,46 @@ jobs:
               run: |
                   if [ "${{ steps.publish_prov.outcome }}" = "success" ]; then
                     echo "provenance_failed=false" >> "$GITHUB_ENV"
-                    echo "provenance：成功（带 attestation 发布）" >> "$GITHUB_STEP_SUMMARY"
+                    echo "provenance: success (published with attestation)" >> "$GITHUB_STEP_SUMMARY"
                   else
                     echo "provenance_failed=true" >> "$GITHUB_ENV"
-                    echo "::warning::provenance 发布失败（outcome=${{ steps.publish_prov.outcome }}），将显式降级为无 provenance 重发；这不是静默跳过"
-                    echo "provenance：失败（outcome=${{ steps.publish_prov.outcome }}），下一步降级重发" >> "$GITHUB_STEP_SUMMARY"
+                    echo "::warning::provenance publish failed (outcome=${{ steps.publish_prov.outcome }}); explicitly retrying without provenance. This is not a silent skip."
+                    echo "provenance: failed (outcome=${{ steps.publish_prov.outcome }}); retrying without provenance in the next step." >> "$GITHUB_STEP_SUMMARY"
                   fi
 
             - name: Record provenance disabled
               if: inputs.provenance == false
               run: |
                   echo "provenance_failed=false" >> "$GITHUB_ENV"
-                  echo "provenance：被输入显式关闭（inputs.provenance=false）——已记录，未静默跳过" >> "$GITHUB_STEP_SUMMARY"
+                  echo "provenance: explicitly disabled by input (inputs.provenance=false); recorded, not silently skipped." >> "$GITHUB_STEP_SUMMARY"
 
-            # provenance=false 时上面的 publish_prov 被跳过；这里必须显式发布，否则整条链
-            # 只会“记录已关闭”而根本不写 registry。
+            # When provenance=false, above publish_prov is skipped; here must explicitly publish, otherwise entire chain
+            # will only 'record closed' and not write registry at all.
             - name: Publish without provenance (explicitly disabled)
               if: inputs.provenance == false
               env:
                   NPM_CONFIG_PROVENANCE: "false"
               run: pnpm exec changeset publish --from-pack-dir "$PACK_DIR" --no-git-tag
 
-            # 只在 provenance 失败时跑：同一条命令、同一个 pack 目录，关掉 provenance。
-            # changeset publish 幂等：已发布版本会被跳过，未发布的继续发。
+            # Run only when provenance fails: same command, same pack dir, disable provenance.
+            # changeset publish idempotent: already published versions skipped, unpublished continue.
             - name: Publish without provenance (fallback)
               if: env.provenance_failed == 'true'
               env:
                   NPM_CONFIG_PROVENANCE: "false"
               run: |
-                  echo "::warning::本次发布没有 provenance attestation（见上一步的失败原因）"
+                  echo "::warning::This release has no provenance attestation; see the failure reason in the previous step."
                   pnpm exec changeset publish --from-pack-dir "$PACK_DIR" --no-git-tag
 
             - name: Release summary
               if: always()
               run: |
                   {
-                    echo "### 发布结果"
+                    echo "### Release result"
                     echo ""
-                    echo "- tag：\`${RELEASE_TAG:-（dispatch，无 tag）}\`"
-                    echo "- 版本：\`${{ needs.preflight.outputs.version }}\`"
-                    echo "- provenance：${{ steps.publish_prov.outcome || 'disabled' }}"
+                    echo "- tag: \`${RELEASE_TAG:-(dispatch, no tag)}\`"
+                    echo "- version: \`${{ needs.preflight.outputs.version }}\`"
+                    echo "- provenance: ${{ steps.publish_prov.outcome || 'disabled' }}"
                     echo ""
-                    echo "回滚步骤见 docs/release.md。"
+                    echo "See docs/release.md for rollback steps."
                   } >> "$GITHUB_STEP_SUMMARY"

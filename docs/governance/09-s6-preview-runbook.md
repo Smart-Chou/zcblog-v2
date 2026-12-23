@@ -1,70 +1,70 @@
-# S6 预览环境 runbook（2026-10-30）
+# S6 Preview Environment Runbook (2026-10-30)
 
-## 是什么
+## What it is
 
-`zcblog-v2` 的构建产物推到 **Cloudflare Pages**，得到一个和生产（GitHub Pages + CF 代理）**互不影响**的预览站：
+Push `zcblog-v2` build artifacts to **Cloudflare Pages** to create a preview site that is **completely independent** of production (GitHub Pages + CF proxy):
 
-- 固定入口：https://zcblog-v2.pages.dev
-- 每次部署另有一个不可变地址：`https://<hash>.zcblog-v2.pages.dev`
-- 每个分支一个别名：`https://<branch>.zcblog-v2.pages.dev`（分支名里的 `/` 会变成 `-`）
+- Fixed entry: https://zcblog-v2.pages.dev
+- Each deployment has a separate immutable URL: `https://<hash>.zcblog-v2.pages.dev`
+- One alias per branch: `https://<branch>.zcblog-v2.pages.dev` (the `/` in the branch name becomes `-`)
 
-生产站（marxchou.com）在这一步**没有被改动**。
+The production site (marxchou.com) is **not modified** during this step.
 
-## 为什么不用 GitHub Pages
+## Why not GitHub Pages?
 
-私有仓不支持 Pages（免费账号，`422 Your current plan does not support GitHub Pages for this repository`）。
-要开就得把仓改成公开——为了预览把代码仓公开不划算。
-Cloudflare Pages 既能保持私有仓，又天然给每分支域名，且本机 wrangler 的 OAuth 已有 `pages:write`。
+Private repos do not support Pages (free account, `422 Your current plan does not support GitHub Pages for this repository`).
+Enabling it requires making the repo public—not worth making code public just for previews.
+Cloudflare Pages supports private repos, provides per-branch domains natively, and local wrangler OAuth is already `pages:write`.
 
-## 怎么发一次预览
+## How to deploy a preview
 
 ```bash
 cd ~/Documents/WebSiteCode/zcblog-v2
-npx astro build                       # 或 pnpm build
+npx astro build                       # Or pnpm build
 BRANCH=feature-xxx pnpm preview:deploy
 ```
 
 `preview:deploy` = `wrangler pages deploy dist --project-name=zcblog-v2 --branch=$BRANCH --commit-dirty=true`。
 
-- 不传 `BRANCH` 时分支名是 `local`，会得到 `local.zcblog-v2.pages.dev`
-- `--branch=main` 会覆盖固定入口 `zcblog-v2.pages.dev`
-- 首次使用需 `npx wrangler login`（本机已完成，OAuth scope 含 `pages:write`）
+- When `BRANCH` is not passed, the branch name is `local`, resulting in `local.zcblog-v2.pages.dev`
+- `--branch=main` overrides fixed entry `zcblog-v2.pages.dev`.
+- First use requires `npx wrangler login` (local setup complete, OAuth scope includes `pages:write`).
 
-## 已验证（2026-10-30）
+## Verified (2026-10-30)
 
-| 项 | 结果 |
+| Item | Results |
 |---|---|
-| 首页 | `200` / 84,108B |
+| Homepage | `200` / 84,108B |
 | `/tags/DOCKER/` | `200` / 76,465B |
-| `/rss.xml` | `200` / 85,725B（85 条，与生产一致） |
-| 资源引用 | `/assets/BaseLayout.*.css`、`/assets/logo.*.webp` 均为根路径（无 base 前缀问题） |
-| 本地 Lighthouse（走代理） | home LCP 2.88–3.58s / FCP 1.16–1.25s / CLS 0.005 |
+| `/rss.xml` | `200` / 85,725B (85 items, matches production) |
+| Resource references | Both `/assets/BaseLayout.*.css` and `/assets/logo.*.webp` use root paths (no base prefix issues) |
+| Local Lighthouse (via proxy) | home LCP 2.88–3.58s / FCP 1.16–1.25s / CLS 0.005 |
 
-FCP 1.25s 明显好于本地静态服务的 2.26s —— CDN 边缘 + HTTP/2 的真实链路，比 `127.0.0.1:8899` 更接近用户。
+FCP 1.25s is significantly better than the local static service's 2.26s — CDN edge + HTTP/2's real network path is closer to the user than `127.0.0.1:8899`.
 
-## Service Worker：预览站特意不装（2026-10-30）
+## Service Worker: Intentionally omitted from the preview site (2026-10-30)
 
-⚠️ 2026-10-30 更正：真正的无样式原因见 **D-0063**——`:root` 块被插到 `@import` 之前，
-导致 `components.css` / pagefind / search-global 等 8 个样式文件整份没进构建（构建不报错）。
-下面这段 Service Worker 的处理**基于错误归因**，保留的是加固措施（预览站本就不该装 SW），
-但它不是那次故障的原因，因为 PWA 的 `sw.js` 从来就没被注册过（D-0064）。
+⚠️ 2026-10-30 Correction: The actual cause of missing styles is in **D-0063** — the `:root` block was inserted before `@import`,
+causing 8 style files, including `components.css`, pagefind, and search-global, to be entirely excluded from the build (without build errors).
+The following Service Worker handling is **based on incorrect attribution**; it preserves hardening measures (the preview site shouldn't have SW anyway),
+but it was not the cause of that failure, as the PWA's `sw.js` was never registered (D-0064).
 
-- 站点 PWA 预缓存了 **408 个 HTML 页面** + 全部 hashed 资源
-- 预览站重新部署后 hash 全变，已注册的旧 SW 仍返回缓存里的旧 HTML，它引用的 CSS 已经不在新部署里
-- 删掉 `sw.js` 只会更糟：浏览器拿不到新 SW，永远卡在旧缓存
+- The site PWA pre-cached **408 HTML pages** + all hashed resources
+- After the preview site redeployed with hash all changed, the registered old SW still returned old HTML from cache, whose referenced CSS no longer exists in the new deployment
+- Deleting `sw.js` would make it worse: the browser wouldn't fetch the new SW and would remain stuck in the old cache
 
-现在的做法：`PREVIEW_BUILD=1` 时**不加载 PWA 插件**，并写一个 **470B 自毁 sw.js**（activate 时清空全部 cache → 注销自己 → 重载所有窗口）。旧 SW 在首次访问时自愈，之后预览站不再装 SW。
+Current approach: **Do not load the PWA plugin** during `PREVIEW_BUILD=1`, and implement a **470B self-destruct sw.js** (clears all cache on activate → unregisters itself → reloads all windows). The old SW self-heals on the first visit, and the preview site will no longer install SW thereafter.
 
 ```bash
 PREVIEW_BUILD=1 npx astro build && npx wrangler pages deploy dist --project-name=zcblog-v2 --branch=main
 ```
 
-**如果还是没样式**：硬刷新（`Cmd+Shift+R`），或 DevTools → Application → Service Workers → Unregister。
-生产站有同样的问题（R-26），切流前必须先决定 HTML 要不要预缓存。
+**If styles are still missing**: Hard refresh (`Cmd+Shift+R`), or DevTools → Application → Service Workers → Unregister.
+The production site has the same issue (R-26); we must decide whether to pre-cache HTML before traffic migration.
 
-## 已知限制
+## Known Limitations
 
-- **不改 DNS**：`preview.marxchou.com` 没建，CF API 的 DNS 写入这条路当前不可用（MCP 写调用三次都在传输层断开、BW 处于锁态）。用 `*.pages.dev` 就够了。
-- **封面图仍走生产 CDN**：文章 frontmatter 里的封面是 `https://marxchou.com/cdn-cgi/image/...` 绝对地址，预览站也要经过 CF 图片变换，冷取约 4s（见 R-25）。
-- **评论/统计**：Waline、umami 指向生产服务，预览站的访问会计入生产统计，测完记得忽略那几天的异常量。
-- **CI 不自动发预览**：本仓 `deploy.yml` 只留 `workflow_dispatch`，预览一律本地手动推，避免每次 push 都产出一个新部署。
+- **No DNS changes**: `preview.marxchou.com` was not created, and the CF API DNS write path is currently unavailable (MCP write calls failed at the transport layer three times; BW is in a locked state). Using `*.pages.dev` is sufficient.
+- **Cover images still use production CDN**: The cover in the article frontmatter is `https://marxchou.com/cdn-cgi/image/...`'s absolute URL; the preview site also undergoes CF image transformation, with a cold fetch taking ~4s (see R-25).
+- **Comments/Analytics**: Waline and umami point to production services; preview site visits will count toward production analytics. Ignore the anomalous volume for those days after testing.
+- **CI does not auto-deploy previews**: This repo's `deploy.yml` only keeps `workflow_dispatch`; previews must be manually pushed locally to avoid every push producing a new deployment.

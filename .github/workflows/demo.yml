@@ -1,14 +1,14 @@
 name: Demo site
 
-# M5-1 · 消费者示例回归 + Cloudflare Pages 预览
+# M5-1 · Consumer example regression + Cloudflare Pages preview
 #
-# 目的：每次主题/装配器/overlay 变化都真实跑一遍 `create-site --build --install`，
-# 证明「消费者拿到主题 + overlay 能构建」；main 上再尝试发布到 CF Pages 的 `demo`
-# 预览分支（不是生产）。
+# Purpose: Every time the theme/assembler/overlay changes, actually run `create-site --build --install` once,
+# to prove that 'consumers receiving the theme + overlay can build'; on main, attempt to publish to CF Pages' `demo`
+# preview branch (not production).
 #
-# 部署凭据：仓库 secret `CF_PAGES_TOKEN`（Cloudflare API Token，权限至少
-# Account → Cloudflare Pages → Edit）。没有配置时 build 仍然通过，deploy 步骤明确
-# warning 后跳过；不会把预览失败误报成构建失败。
+# Deployment credentials: repository secret `CF_PAGES_TOKEN` (Cloudflare API Token, permissions at least
+# Account → Cloudflare Pages → Edit). If not configured, the build still passes, and the deploy step explicitly
+# issues a warning before skipping; preview failures are not misreported as build failures.
 
 on:
     push:
@@ -26,14 +26,14 @@ on:
             - "pnpm-lock.yaml"
             - ".github/workflows/demo.yml"
     pull_request:
-        # D-0196：**不设 paths**。本 workflow 的 `assemble + build + verify`
-        # 是 main 分支保护的必需检查，带 paths 时任何不碰那些 glob 的 PR 都拿
-        # 不到这个 check-run，卡在 BLOCKED。判据见 deploy-matrix.yml 与
-        # rules/ci-gates.md §5.2。push(main) 仍保留 paths 以省成本。
+        # D-0196: **Do not set paths**. The `assemble + build + verify` of this workflow
+        # is a required check protected by the main branch. With paths set, any PR that does not touch those globs will not receive
+        # this check-run, getting stuck in BLOCKED. See criteria in deploy-matrix.yml and
+        # rules/ci-gates.md §5.2. push(main) retains paths to save costs.
     workflow_dispatch:
         inputs:
             deploy:
-                description: "部署到 demo 预览分支（需要 CF_PAGES_TOKEN）"
+                description: "Deploy to demo preview branch (requires CF_PAGES_TOKEN)"
                 type: boolean
                 default: true
 
@@ -46,7 +46,7 @@ permissions:
 
 env:
     DEMO_URL: https://demo.zcblog-v2.pages.dev
-    # Account ID 不是密钥；Pages 项目 `zcblog-v2` 在这个账号下。
+    # Account ID is not a secret; the Pages project `zcblog-v2` resides under this account.
     CLOUDFLARE_ACCOUNT_ID: 06096af32bcdfc655f5076b224b32c00
 
 jobs:
@@ -84,8 +84,9 @@ jobs:
 
             - name: Scan identity leaks (dist + overlay)
               run: |
-                  # 判据只有一份：scripts/check-personalization.mjs --mode=dist
-                  # （`@marxchou/dogeared-*` 是包名，允许并单独计数；昵称/个人域名必须清零）
+                  # Single source of truth: scripts/check-personalization.mjs --mode=dist.
+                  # Package names (`@marxchou/dogeared-*`) are allowed and counted separately;
+                  # nicknames and personal domains must be zero.
                   node scripts/check-personalization.mjs \
                     --mode=dist --dir="${RUNNER_TEMP}/demo/dist"
                   node scripts/check-personalization.mjs \
@@ -121,10 +122,10 @@ jobs:
               run: |
                   if [ -z "${CF_PAGES_TOKEN:-}" ]; then
                     echo "has=false" >> "$GITHUB_OUTPUT"
-                    echo "::warning::未配置 secrets.CF_PAGES_TOKEN，跳过 CF Pages 预览部署"
+                    echo "::warning::secrets.CF_PAGES_TOKEN is not configured; skipping the Cloudflare Pages preview deployment."
                   else
                     echo "has=true" >> "$GITHUB_OUTPUT"
-                    echo "CF_PAGES_TOKEN 已提供（值不打印）"
+                    echo "CF_PAGES_TOKEN is provided (value is not printed)."
                   fi
 
             - name: Deploy demo preview
@@ -132,8 +133,8 @@ jobs:
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_TOKEN }}
               run: |
-                  # 项目名是 dogeared（CF 上唯一 Pages 项目，alias = zcblog-v2.pages.dev）。
-                  # --branch demo 落在其 preview 环境，alias = demo.zcblog-v2.pages.dev。
+                  # The project name is dogeared (the only Pages project on CF; alias = zcblog-v2.pages.dev).
+                  # --branch demo targets its preview environment; alias = demo.zcblog-v2.pages.dev.
                   set -o pipefail
                   npx --yes wrangler@4.158.0 pages deploy dist \
                     --project-name dogeared --branch demo --commit-dirty=true
@@ -144,7 +145,7 @@ jobs:
                   {
                     echo "### Demo site"
                     echo ""
-                    echo "- build：已通过"
-                    echo "- deploy：${{ steps.token.outputs.has == 'true' && '已执行' || '跳过（CF_PAGES_TOKEN 未配置）' }}"
-                    echo "- preview：${DEMO_URL}"
+                    echo "- build: passed"
+                    echo "- deploy: ${{ steps.token.outputs.has == 'true' && 'executed' || 'skipped (CF_PAGES_TOKEN is not configured)' }}"
+                    echo "- preview: ${DEMO_URL}"
                   } >> "$GITHUB_STEP_SUMMARY"

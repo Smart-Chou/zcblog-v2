@@ -1,19 +1,20 @@
 /* ==========================================================================
-   Feed Preview — XML + CSS 样式表（RSS 2.0 / Atom / Sitemap 通用）
+   Feed Preview — XML + CSS stylesheet (shared by RSS 2.0 / Atom / Sitemap)
    --------------------------------------------------------------------------
-   替代原 styles.xsl：XSLT 已被各浏览器弃用（Chrome 158 起停用，Firefox /
-   WebKit 跟进），而 XML + CSS 处理指令继续受支持。
-   仅用于「在浏览器里直接打开 feed」时的预览渲染，订阅阅读器完全不受影响。
-   配套（手动注入显式 type="text/css" 的处理指令）：
-   - RSS ：src/pages/rss.xml.ts、src/pages/en/rss.xml.ts
-   - Atom：src/pages/atom.xml.ts、src/pages/en/atom.xml.ts
-   - Sitemap：构建收尾由 astro.config 的 sitemapPreviewStylesheet 注入
+   Replaces the old styles.xsl: browsers deprecated XSLT (disabled in Chrome 158,
+   with Firefox / WebKit following), while XML + CSS processing instructions remain supported.
+   This stylesheet only renders the preview when a feed is opened directly in a browser;
+   feed readers are unaffected.
+   Companion processing instructions (injected explicitly with type="text/css"):
+   - RSS: src/pages/rss.xml.ts, src/pages/en/rss.xml.ts
+   - Atom: src/pages/atom.xml.ts, src/pages/en/atom.xml.ts
+   - Sitemap: injected during build by astro.config's sitemapPreviewStylesheet
    ========================================================================== */
 
-/* Atom 扩展元素的命名空间（预览用日期字段；RFC 4287 允许的外来命名空间扩展元素） */
+/* Namespace for Atom extension elements (preview date fields; RFC 4287 permits foreign-namespace extensions). */
 @namespace preview "urn:feed-preview";
 
-/* ---------- 画布与容器 ---------- */
+/* ---------- Canvas and containers ---------- */
 
 rss {
     display: block;
@@ -22,7 +23,7 @@ rss {
     color: #2d2822;
 }
 
-/* Atom 的根元素即容器；根元素背景会传播到整个画布 */
+/* The Atom root element is the container; its background propagates across the canvas. */
 feed {
     display: block;
     box-sizing: border-box;
@@ -51,7 +52,7 @@ feed {
     counter-reset: feed-item;
 }
 
-/* ---------- 顶部标识（pill 徽章） ---------- */
+/* ---------- Header badge (pill) ---------- */
 
 channel::before,
 feed::before {
@@ -75,7 +76,7 @@ feed::before {
     content: "● ATOM FEED";
 }
 
-/* ---------- 频道头部（RSS） ---------- */
+/* ---------- Channel header (RSS) ---------- */
 
 channel > title,
 feed > title {
@@ -109,12 +110,12 @@ channel > link::before {
     content: "→ ";
 }
 
-/* atom:link（无文本内容）不显示 */
+/* Hide atom:link elements with no text content. */
 channel > link:empty {
     display: none;
 }
 
-/* ---------- 头部（Atom） ---------- */
+/* ---------- Header (Atom) ---------- */
 
 feed > link {
     display: block;
@@ -138,7 +139,7 @@ feed > generator {
     display: none;
 }
 
-/* ---------- 条目（RSS item / Atom entry 通用） ---------- */
+/* ---------- Entry (shared by RSS item / Atom entry) ---------- */
 
 channel > item,
 feed > entry {
@@ -178,7 +179,7 @@ feed > entry > title::before {
     margin-right: 10px;
 }
 
-/* 日期 / 阅读时长芯片 */
+/* Date / reading-time chips */
 channel > item > humanDate,
 channel > item > readTime,
 feed > entry > preview|humanDate {
@@ -215,7 +216,7 @@ feed > entry > summary {
     margin: 0 0 10px;
 }
 
-/* 标签芯片（RSS 的 <category>） */
+/* Tag chips (RSS <category>) */
 channel > item > category {
     flex: 0 0 auto;
     order: 4;
@@ -227,7 +228,7 @@ channel > item > category {
     margin: 0 6px 8px 0;
 }
 
-/* 条目 URL：CSS 无法生成可点击链接，展示可复制的地址 */
+/* Entry URL: CSS cannot create a clickable link, so show a copyable address. */
 channel > item > link,
 feed > entry > link {
     flex: 1 1 100%;
@@ -248,7 +249,7 @@ feed > entry > link::before {
     content: "🔗 " attr(href);
 }
 
-/* ---------- 隐藏的机器字段 ---------- */
+/* ---------- Hidden machine fields ---------- */
 
 channel > item > guid,
 channel > item > pubDate,
@@ -260,7 +261,7 @@ feed > entry > updated {
     display: none;
 }
 
-/* ---------- 页脚 ---------- */
+/* ---------- Footer ---------- */
 
 channel::after,
 feed::after {
@@ -276,7 +277,7 @@ feed::after {
     padding-top: 26px;
 }
 
-/* ---------- 暗色主题 ---------- */
+/* ---------- Dark theme ---------- */
 
 @media (prefers-color-scheme: dark) {
     rss,
@@ -349,7 +350,7 @@ feed::after {
     }
 }
 
-/* ---------- 窄屏 ---------- */
+/* ---------- Narrow screens ---------- */
 
 @media (max-width: 600px) {
     channel,
@@ -373,7 +374,7 @@ feed::after {
     }
 }
 
-/* ---------- Sitemap 预览（sitemap-0.xml / sitemap-index.xml） ---------- */
+/* ---------- Sitemap preview (sitemap-0.xml / sitemap-index.xml) ---------- */
 
 urlset,
 sitemapindex {
@@ -453,7 +454,7 @@ sitemapindex > sitemap > loc::before {
     letter-spacing: 0.04em;
 }
 
-/* hreflang 交替链接等机器字段不展示 */
+/* Hide machine fields such as alternate hreflang links. */
 urlset > url > link,
 urlset > url > lastmod,
 urlset > url > changefreq,

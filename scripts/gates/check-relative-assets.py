@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""A3 判据：找出内容仓里所有「相对路径」图片引用。
+"""A3 criterion: find all "relative path" image references in the content repo.
 
-为什么不能只用 grep：相对路径有三种形态，任一漏掉就会假绿
+Why not just grep: relative paths have three forms; missing any yields false green
   1. Markdown  ![](../../assets/x.png)
   2. HTML      <img src="photo.jpg">
   3. frontmatter  image:\n  url: ../../assets/x.png
 
-判定：引用不是 http(s):// 也不是以 / 开头（站点绝对）→ 命中。
-用法: python3 scripts/check-relative-assets.py <content-dir>
-      python3 scripts/check-relative-assets.py <content-dir> --verify <code-repo>   # 解析每条能否找到文件
-      python3 scripts/check-relative-assets.py <content-dir> --expect 22            # 同时断言处数
-退出码: 0 = 符合判据；1 = 有命中/有解析失败/处数不符
+Criterion: reference is neither http(s):// nor starts with / (site-absolute) → hit.
+Usage: python3 scripts/check-relative-assets.py <content-dir>
+      python3 scripts/check-relative-assets.py <content-dir> --verify <code-repo> # parse each to see if file exists
+      python3 scripts/check-relative-assets.py <content-dir> --expect 22 # simultaneously assert count
+Exit codes: 0 = meets criterion; 1 = hit / parse failure / count mismatch
 """
 import os
 import re
@@ -24,7 +24,7 @@ FM_URL = re.compile(r"^\s+url:\s*(.+?)\s*$", re.M)
 
 def is_relative(ref):
     r = str(ref).strip().strip("\"'")
-    if not r:  # 空串 = 无封面，不是相对引用
+    if not r:  # Empty string = no cover, not a relative reference
         return False
     return not (r.startswith(("http://", "https://", "/", "#", "data:")))
 
@@ -64,24 +64,24 @@ def main():
 
     for rel, kind, r in hits:
         print(f"{rel}\t[{kind}]\t{r}")
-    print(f"\n相对引用: {len(hits)} 处")
+    print(f"\nRelative references: {len(hits)}")
 
     bad = 0
     if code_repo:
-        # 相对路径从 src/content/article/ 解析（A3 的「全部能被构建解析」）
+        # Relative paths resolved from src/content/article/ (A3 "all build-parsable")
         base = os.path.join(code_repo, "src", "content", "article")
-        print("\n解析结果（代码仓 src/assets）：")
+        print("\nParse result (code repo src/assets):")
         for rel, kind, r in hits:
             target = os.path.normpath(os.path.join(base, str(r).strip().strip("\"'")))
             ok = os.path.exists(target)
             if not ok:
                 bad += 1
                 print(f"  MISS  {rel}\t{r}\t→ {target}")
-        print(f"  可解析 {len(hits) - bad}/{len(hits)}，缺失 {bad}")
+        print(f"  Resolvable {len(hits) - bad}/{len(hits)}, missing {bad}")
 
     if content_repo:
-        # 内容仓布局：文章在根，资产在 ./assets/。引用里的 ../../assets/X 去掉两级后落到 assets/X
-        print("\n解析结果（内容仓 assets/）：")
+        # Content repo layout: articles at root, assets in ./assets/. Reference ../../assets/X stripped two levels lands at assets/X
+        print("\nParse result (content repo assets/):")
         for rel, kind, r in hits:
             ref = str(r).strip().strip("\"'")
             while ref.startswith("../"):
@@ -91,10 +91,10 @@ def main():
             if not ok:
                 bad += 1
                 print(f"  MISS  {rel}\t{r}\t→ {target}")
-        print(f"  可解析 {len(hits) - bad}/{len(hits)}，缺失 {bad}")
+        print(f"  Resolvable {len(hits) - bad}/{len(hits)}, missing {bad}")
 
     if expect is not None and len(hits) != expect:
-        print(f"处数不符：实测 {len(hits)}，期望 {expect}")
+        print(f"Count mismatch: measured {len(hits)}, expected {expect}")
         return 1
     return 1 if (bad or (expect is None and hits)) else 0
 

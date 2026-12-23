@@ -1,24 +1,24 @@
 /* ============================================================
-   P-01 · 首页（M6-2 / marx_s_blog_2 + marx_s_blog_mobile_home）
+   P-01 · Home (M6-2 / marx_s_blog_2 + marx_s_blog_mobile_home)
    ------------------------------------------------------------
-   版式：1140 shell 的 8/4 双栏（桌面）、单栏（移动，D-0110）。
-   视觉语言（M6-1 底座之上）：
-   - 卡片 = 纸白面 + 1px 边线 + --shadow-1，hover 抬 2px 到 --shadow-3；
-   - 区块头 = 赤陶竖条 + 无衬线小标题 + 右侧等宽小链接（无下划线）；
-   - 元信息 = 等宽 12px，标题 = 衬线，正文/UI = DM Sans；
-   - 移动端按移动稿（marx_s_blog_mobile_home）**不显示** 热门 / 友链，
-     页脚仍保留两个入口。
-   约束：
-   - 只消费 token（tokens 包语义层）；本文件不出现 hex / rgb() / hsl()。
-   - 所有规则收在 `.home` 作用域内，不与共享样式互相污染。
-   - 断点：1024（双栏 → 单栏）、768（卡片横排 → 纵排 / 缩边距）、450（窄屏）。
-   - reduced-motion：只关动画与过渡，不隐藏内容（§3.0-6）。
+   Layout: 1140 shell with 8/4 two-column (desktop), single-column (mobile, D-0110).
+   Visual language (on top of M6-1 base):
+   - Card = paper-white surface + 1px border + --shadow-1, hover lifts 2px to --shadow-3;
+   - Section header = terracotta vertical bar + sans-serif subheading + right-aligned equal-width small link (no underline);
+   - Meta = monospace 12px, heading = serif, body/UI = DM Sans;
+   - Mobile follows mobile mockup (marx_s_blog_mobile_home) **does not show** Popular / Friends,
+     footer still keeps both entries.
+   Constraints:
+   - Only consumes tokens (tokens package semantic layer); this file contains no hex / rgb() / hsl().
+   - All rules scoped inside `.home`, no cross-pollution with shared styles.
+   - Breakpoints: 1024 (two-column → single-column), 768 (card horizontal → vertical / shrink spacing), 450 (narrow).
+   - reduced-motion: only disables animations and transitions, does not hide content (§3.0-6).
    ============================================================ */
 
-/* ── 页面外壳 ─────────────────────────────────────────────── */
+/* ── Page Shell ─────────────────────────────────────────────── */
 
-/* `.main` 已经是 1140 外框 + 24 内边距（M6-1 base.css），首页不再二次限宽，
-   否则 hero / 栅格会比页头品牌块左右各偏 30px。 */
+/* `.main` is already 1140 outer frame + 24 padding (M6-1 base.css), home page no longer re-constrains width,
+   otherwise hero / grid would be offset 30px left/right vs header brand block. */
 .main > .content:has(> .home) {
     max-width: none;
 }
@@ -48,7 +48,7 @@
     width: 100%;
 }
 
-/* 标题上方的赤陶短横（设计稿的 decorative dash） */
+/* Terracotta short bar above heading (design mockup decorative dash) */
 .home-hero .hero-masthead::before {
     content: "";
     display: block;
@@ -73,7 +73,7 @@
     color: var(--color-fg-link);
 }
 
-/* 设计稿的 tagline 是无衬线常规字重（不是斜体衬线）：与衬线大标题形成对比 */
+/* Design mockup tagline is sans-serif regular weight (not italic serif): contrasts with serif large heading */
 .home-hero .hero-subtitle {
     margin: 0 0 var(--space-5);
     font-family: var(--font-sans);
@@ -112,7 +112,7 @@
     color: var(--color-border-default);
 }
 
-/* mono-metric：数字用等宽 + 表格数字，标签仍走上面的等宽小字 */
+/* mono-metric: numbers use monospace + tabular figures, labels still use the monospace small text above */
 .home-hero .hero-stat-value {
     font-family: var(--font-mono);
     font-size: var(--text-xl);
@@ -122,12 +122,12 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 字数指标只进移动端的三宫格；桌面稿的 hero 仍保持两项（marx_s_blog_2） */
+/* Word count metric only goes into mobile three-grid; desktop hero still keeps two items (marx_s_blog_2) */
 .home-hero .hero-stat--words {
     display: none;
 }
 
-/* 打字机 slogan（保留 TypewriterText，LCP 文案随 HTML 到达，见 D-0087） */
+/* Typewriter slogan (keep TypewriterText, LCP copy arrives with HTML, see D-0087) */
 .home-hero__motto {
     margin: var(--space-4) auto 0;
     min-block-size: 1.8em;
@@ -142,7 +142,7 @@
     text-overflow: ellipsis;
 }
 
-/* ── 作者卡（Author 组件的 .author 规则来自 article.css，这里只在本页覆盖） ── */
+/* ── Author card (Author component.author rules from article.css, only overrides on this page) ── */
 
 .home-hero__author {
     inline-size: 100%;
@@ -207,8 +207,8 @@
     margin-top: var(--space-1);
 }
 
-/* 两排入口（分类 5 个 / 社交 4 个）统一成 34px 圆角面片：
-   设计稿里就是「一排胶囊 + 一排小方块」的社交簇。 */
+/* Two rows of entries (5 categories / 4 social) unified as 34px rounded chips:
+   Design mockup is exactly "one row of capsules + one row of small squares" social cluster. */
 .home-hero__author .author-links a {
     display: inline-flex;
     align-items: center;
@@ -230,8 +230,8 @@
     block-size: 17px;
 }
 
-/* 首页第一排入口（Feed / Albums / Friends / Archives / Tags）走设计稿的
-   「带文字胶囊」；文章页等其它位置仍保持图标方块，不受影响。 */
+/* Home page first row entries (Feed / Albums / Friends / Archives / Tags) follow design mockup
+   "text capsules"; article pages and other locations keep icon squares, unaffected. */
 .home-hero__author .author-links--primary a {
     inline-size: auto;
     block-size: 34px;
@@ -273,7 +273,7 @@
     outline-offset: 2px;
 }
 
-/* ── 8/4 主栅格 ───────────────────────────────────────────── */
+/* ── 8/4 main grid ───────────────────────────────────────────── */
 
 .home-grid {
     display: grid;
@@ -294,7 +294,7 @@
     gap: var(--space-6);
 }
 
-/* 移动端顺序取 marx_s_blog_mobile_home：文章 → 随笔 → 照片（D-0110） */
+/* Mobile order follows marx_s_blog_mobile_home: Posts → Notes → Photos (D-0110) */
 .home-main .posts-section {
     order: 1;
 }
@@ -308,7 +308,7 @@
 }
 
 @media (min-width: 1024px) {
-    /* 设计稿：12 栅格里的 8/4（主栏 706 / 侧栏 353 @1092） */
+    /* Design mockup: 8/4 inside 12-grid (main 706 / sidebar 353 @1092) */
     .home-grid {
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
         gap: var(--space-8);
@@ -321,7 +321,7 @@
     }
 }
 
-/* ── 区块头：赤陶竖条 + 无衬线标题 + 等宽小链接 ───────────── */
+/* ── Section header: terracotta vertical bar + sans-serif title + monospace small link ───────────── */
 
 .home .section-header {
     display: flex;
@@ -377,7 +377,7 @@
     }
 }
 
-/* ── 最近文章：featured + 列表 ────────────────────────────── */
+/* ── Recent posts: featured + list ────────────────────────────── */
 
 .post-featured {
     position: relative;
@@ -430,9 +430,9 @@
     gap: var(--space-3);
 }
 
-/* FEATURED 徽章：C-02 的「实底强调胶囊」——accent-solid 底 + on-accent 文字
-   （light 6.7:1 / dark 5.2:1），不用 color-mix 的浅底：暗色下 accent-400 压在
-   15% 赤陶底上只有 3.5:1，axe 会判 serious。 */
+/* FEATURED badge: C-02 "solid emphasis capsule" — accent-solid bg + on-accent text
+   (light 6.7:1 / dark 5.2:1), no color-mix light bg: in dark mode accent-400 on
+   15% terracotta base only 3.5:1, axe flags serious. */
 .post-featured__badge {
     display: inline-flex;
     align-items: center;
@@ -458,8 +458,8 @@
     color: var(--color-fg-heading);
 }
 
-/* 整卡可点的做法曾用 `a::after` 铺满卡片；axe 会判定标题「被其他元素遮挡」
-   （color-contrast incomplete）。改为只让标题本身可点，卡片保留 hover 反馈。 */
+/* Whole-card clickable approach once used `a::after` to cover card; axe would flag heading
+   "obscured by other element" (color-contrast incomplete). Changed to only make heading itself clickable, card keeps hover feedback. */
 .post-featured__title a {
     color: inherit;
     text-decoration: none;
@@ -521,7 +521,7 @@
         transform var(--duration-base) var(--ease-standard);
 }
 
-/* 卡片左缘的赤陶竖条：hover 才出现，呼应区块头的竖条 */
+/* Terracotta vertical bar on card left edge: appears on hover only, echoes section header bar */
 .post-item::before {
     content: "";
     position: absolute;
@@ -546,7 +546,7 @@
     }
 }
 
-/* 设计稿的列表卡是「日期在上、标题在下」；翻转行序不需要改组件标记 */
+/* Design mockup list card is "date on top, title below"; reversing row order does not require component markup change */
 .post-item__head {
     display: flex;
     flex-direction: column-reverse;
@@ -590,7 +590,7 @@
     margin-top: 0;
 }
 
-/* ── 近期光影 ─────────────────────────────────────────────── */
+/* ── Recent Light & Shadow ─────────────────────────────────────────────── */
 
 .photos-grid {
     display: grid;
@@ -619,19 +619,19 @@
     background-color: var(--color-bg-sunken);
 }
 
-/* 相册原图底部有一条相机直出的白色 EXIF 水印（内容 4:3 ≈ 1442px 高，
-   外加 221px 白条，合计 1663px @1920 宽；实测白条起于 y=1442）。
-   直接 cover 进方图时，横构图会把白条留在画面里、竖构图又把它裁掉，
-   4 张的底边因此对不齐。
-   M2-2b 曾用「图片框撑成 133.334% 宽 + 左侧偏移 -66.667%」模拟裁切：
-   视觉上等价于 cover，但 <img> 的真实 rect 比视口宽 ——
-   e2e/pages-home.spec.ts 的横向溢出断言在 768 档（内容贴边）会判红：
-   `img right=770 > 768`。M6-2 改成同一裁切语义的原生写法：
-   盒 = 100% 宽高，object-fit: cover 以高度为准放大、水平居中裁掉两侧，
-   白条落在框外被 .photo-frame 的 overflow:hidden 裁掉，底边对齐；
-   img 的 rect 不再越界。竖直方向不裁切（object-position: center top），
-   图片底边因此不会压到 figcaption 上（压上去会让 axe 把说明文字判成
-   color-contrast incomplete：背景被其它元素遮挡、无法计算）。 */
+/* Album originals have a camera-straight-out white EXIF watermark at bottom (content 4:3 ≈ 1442px high,
+   plus 221px white bar, total 1663px @1920 wide; measured white bar starts at y=1442).
+   Direct cover into square crops: landscape leaves white bar in frame, portrait crops it out,
+   so bottom edges of 4 images don't align.
+   M2-2b once used "image frame stretched to 133.334% width + left offset -66.667%" to simulate cropping:
+   Visually equivalent to cover, but <img>'s actual rect is wider than the viewport —
+   e2e/pages-home.spec.ts's horizontal overflow assertion fails at the 768 tier (content flush to edges):
+   `img right=770 > 768`. M6-2 rewritten to native syntax with the same cropping semantics:
+   Box = 100% width/height, object-fit: cover scales to height, horizontally centered, crops sides,
+   White strip falls outside the frame and is clipped by.photo-frame's overflow:hidden, bottom-aligned;
+   img rect no longer overflows. Vertical direction not cropped (object-position: center top),
+   Image bottom edge therefore won't press onto figcaption (pressing would cause axe to flag caption as
+   color-contrast incomplete: background obscured by other elements, cannot compute). */
 .photo-image {
     display: block;
     inline-size: 100%;
@@ -648,8 +648,8 @@
     }
 }
 
-/* 说明文字放在图片下方而不是压在图里：压图的文字 axe 无法计算对比度（incomplete）。
-   地点可省略号收缩，日期是不收缩的时间戳——两者拆开，日期永远不会被拦腰截断。 */
+/* Caption placed below image instead of overlay: overlay text axe cannot compute contrast (incomplete).
+   Location can ellipsis-truncate, date is a non-truncating timestamp — separated so date never gets cut mid-line. */
 .photo-caption {
     display: flex;
     align-items: baseline;
@@ -674,7 +674,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ── 最新随笔（Talk ticker）——设计稿的「红点 + 时间 + 短文」便签 ── */
+/* ── Latest Notes (Talk ticker) — design's "red dot + time + short text" sticky note ── */
 
 .talk-card {
     padding: var(--space-5) var(--space-6);
@@ -784,11 +784,11 @@
     content: "▶";
 }
 
-/* ── 侧栏卡：统一内边距（Card atom 传 padding="none"） ────── */
+/* ── Sidebar Card: unified padding (Card atom passes padding="none") ────── */
 
-/* 必须带 .card--pad-none 凑到 (0,5,0)：Card 组件 scoped 的
-   `.card--pad-none .card__body[data-astro-cid-*]` 是 (0,3,0)，打平后靠加载顺序取胜，
-   结果是 24px 被组件的 0 覆盖，三张卡内容全部贴到边框上。 */
+/* Must carry.card--pad-none to reach (0,5,0): Card component scoped
+   `.card--pad-none .card__body[data-astro-cid-*]` is (0,3,0), flattened and wins by load order,
+   Result: 24px overridden by component's 0, all three cards' content flush to borders. */
 .home .home-side > .card {
     padding: 0;
 }
@@ -798,7 +798,7 @@
     gap: var(--space-3);
 }
 
-/* ── 侧栏：近期热门（01–05 大号序号，设计稿的 leaderboard） ── */
+/* ── Sidebar: Trending (01–05 large ordinals, design's leaderboard) ── */
 
 .popular-list {
     margin: 0;
@@ -854,7 +854,7 @@
     }
 }
 
-/* ── 侧栏：文化生活（Media × 2） ──────────────────────────── */
+/* ── Sidebar: Culture & Life (Media × 2) ──────────────────────────── */
 
 .culture-section .media-panel + .media-panel {
     margin-top: var(--space-5);
@@ -862,7 +862,7 @@
     border-top: 1px solid var(--color-border-subtle);
 }
 
-/* Media 自带 section-header；侧栏里降级为小标题，不画竖条 */
+/* Media brings its own section-header; in sidebar downgraded to small heading, no vertical bar */
 .home .home-side .media-panel .section-header {
     margin-bottom: var(--space-3);
 }
@@ -883,7 +883,7 @@
     text-transform: none;
 }
 
-/* CardGrid 默认 minmax(160px, 1fr) 在 4 栏侧栏里会掉成一列 */
+/* CardGrid default minmax(160px, 1fr) drops to single column in 4-col sidebar */
 .home .home-side .media-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
@@ -897,7 +897,7 @@
 
 .home .home-side .media-grid .media-overlay {
     padding: var(--space-2);
-    /* 不透明底：压在封面图上的渐变让 axe 无法计算对比度（incomplete） */
+    /* Opaque bottom: gradient over cover image makes axe unable to compute contrast (incomplete) */
     background: var(--color-bg-surface);
     color: var(--color-fg-default);
 }
@@ -906,7 +906,7 @@
     font-size: var(--text-xs);
 }
 
-/* ── 侧栏：朋友连接 ───────────────────────────────────────── */
+/* ── Sidebar: Friend Links ───────────────────────────────────────── */
 
 .friends-note {
     margin: 0 0 var(--space-3);
@@ -959,8 +959,8 @@
     font-size: var(--text-sm);
 }
 
-/* 省略号必须落在 <a> 自己的盒子上：父级 .fri-title 的 text-overflow 对
-   inline-block 子元素不生效，长标题会被硬裁半个字（"…在等人" 只出 "…在等"）。 */
+/* Ellipsis must land on <a>'s own box: parent.fri-title's text-overflow does not work on
+   inline-block children, long titles hard-truncated mid-char ("...waiting for someone" shows only "...waiting"). */
 .friends-list .fri-title a {
     display: block;
     padding-block: var(--space-1);
@@ -987,15 +987,15 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* Responsive. */
 
 @media (min-width: 768px) {
     .post-featured {
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     }
 
-    /* 无封面文章不渲染 .post-featured__media：若仍保留 5fr/7fr 双列，
-       body 会落在 5fr 列、右半 7fr 留空。单列铺满。 */
+    /* Posts without cover don't render.post-featured__media: if 5fr/7fr two-column kept,
+       body falls in 5fr column, right 7fr empty. Single column spans full width. */
     .post-featured--text-only {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1016,10 +1016,10 @@
     }
 }
 
-/* 移动稿（marx_s_blog_mobile_home）只有 4 个内容块：热门 / 友链不出现，
-   页脚保留两个入口。用 display:none 而不是拆 DOM——静态站没有服务端断点。 */
+/* Mobile comp (marx_s_blog_mobile_home) has only 4 content blocks: Trending / Friend Links hidden,
+   Footer keeps two entries. Use display:none not DOM split — static site has no server-side breakpoints. */
 @media (max-width: 767px) {
-    /* 特异性要压过 Card.astro scoped 的 `.card[data-astro-cid-*] { display:flex }` */
+    /* Specificity must beat Card.astro scoped `.card[data-astro-cid-*] { display:flex }` */
     .home .home-side > .card.popular-section,
     .home .home-side > .card.friends-section {
         display: none;
@@ -1034,10 +1034,10 @@
         gap: var(--space-8);
     }
 
-    /* 移动首屏按移动稿压成「作者行 → 3 格指标 → 两排入口」，不再顶一块居中的大字 masthead。
-       做法是只在移动端把 masthead / 作者卡的盒子拆平（display: contents）：
-       头像、姓名、副标题、简介、指标、入口于是成为同一网格的成员，可以按设计稿
-       的顺序摆放；桌面 DOM 与外观完全不变。 */
+    /* Mobile first screen compressed per mobile comp into "author row → 3 metrics → two rows of entries", no longer a centered large masthead block.
+       Approach: only on mobile flatten masthead / author card boxes (display: contents):
+       Avatar, name, subtitle, bio, metrics, entries become members of same grid, can be ordered per design comp
+       Desktop DOM and appearance unchanged. */
     .home-hero {
         position: relative;
         display: grid;
@@ -1055,7 +1055,7 @@
         display: contents;
     }
 
-    /* 拆平后 text-align 仍会从 .author 继承；移动稿的姓名 / 简介是左对齐 */
+    /* After flattening text-align still inherits from.author; mobile comp name/bio left-aligned */
     .home-hero__author .author {
         text-align: start;
     }
@@ -1064,8 +1064,8 @@
         display: none;
     }
 
-    /* 站点名由固定页头承载；h1 在移动端只留给读屏（与 base.css 的 .sr-only 同一写法），
-       保证每页仍有且只有一个主标题，同时不占首屏高度。 */
+    /* Site name carried by fixed header; h1 on mobile only for screen readers (same pattern as base.css's.sr-only),
+       Ensure each page still has exactly one main title, without occupying the first screen height. */
     .home-hero .hero-title {
         position: absolute;
         inline-size: 1px;
@@ -1092,7 +1092,7 @@
         font-size: var(--text-lg);
     }
 
-    /* 副标题挪到姓名右侧（移动稿的 tagline），不再单独占一行居中 */
+    /* Move subtitle to the right of the name (mobile tagline), no longer a separate centered line. */
     .home-hero .hero-subtitle {
         grid-column: 2;
         grid-row: 2;
@@ -1108,7 +1108,7 @@
         max-inline-size: none;
     }
 
-    /* 3 格指标瓦片：每格一列，数字在上、标签在下 */
+    /* Three metric tiles: one column per tile, number on top, label below. */
     .home-hero .hero-stats {
         grid-column: 1 / -1;
         grid-row: 4;
@@ -1153,7 +1153,7 @@
         margin-top: 0;
     }
 
-    /* 移动稿首屏没有打字机 slogan：让位给作者行 + 指标 */
+    /* Mobile first screen has no typewriter slogan: give way to author line + metrics. */
     .home-hero__motto {
         display: none;
     }
@@ -1169,8 +1169,8 @@
 }
 
 @media (max-width: 450px) {
-    /* 设计稿移动端是 16px 外边距；`.main` 在 ≤768 / ≤450 分别是 12 / 10，
-       这里补足到 16（首页没有宽表格，不会碰 pages.visual 的 article 冻结值）。 */
+    /* Design comp mobile has 16px margin; `.main` at ≤768 / ≤450 are 12 / 10,
+       Here topped up to 16 (homepage has no wide tables, won't hit pages.visual article frozen values). */
     .home-shell {
         padding-inline: calc(var(--space-3) / 2);
     }
@@ -1184,13 +1184,13 @@
     }
 }
 
-/* ── 焦点环：页面内容统一到设计系统 token（§3.0-5） ──────── */
+/* ── Focus ring: page content unified to design system token (§3.0-5) ──────── */
 
 .home :focus-visible {
     outline-color: var(--color-ring-focus);
 }
 
-/* ── reduced-motion：0 动画 / 0 过渡（§3.0-6） ────────────── */
+/* ── reduced-motion: 0 animation / 0 transition (§3.0-6) ────────────── */
 
 @media (prefers-reduced-motion: reduce) {
     .home *,
@@ -1201,7 +1201,7 @@
         scroll-behavior: auto !important;
     }
 
-    /* TypewriterText 组件自带光标闪烁动画；组件不在本卡边界内，这里按页关闭 */
+    /* TypewriterText component has built-in cursor blink animation; component not within this card boundary, disabled at page level here */
     .home .typewriter::after {
         animation: none !important;
     }

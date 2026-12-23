@@ -2,110 +2,115 @@
     "slug": "watermark",
     "kind": "ui",
     "name": "Watermark",
-    "cn": "水印",
+    "cn": "Watermark",
     "layer": "ui",
-    "spec": "src/components/UI/Watermark.astro（以实现为准 · M2-10b）",
+    "spec": "src/components/UI/Watermark.astro (per implementation · M2-10b)",
     "source": "src/components/UI/Watermark.astro",
-    "purpose": "全站淡色水印层：把一句配置文本用 canvas 画成一张可平铺的位图，铺成 `position: fixed` 的整页覆盖层。用途是内容归属声明与截图溯源，不是装饰。",
+    "purpose": "Site-wide light watermark layer: draw a configured text string via canvas into a tileable bitmap, tiled as a full-page `position: fixed` overlay. Purpose is content attribution and screenshot traceability, not decoration.",
     "notFor": [
-        "需要被读屏读到的信息：水印画在 canvas 上，DOM 里没有文本节点，读屏完全看不见它。",
-        "可点击的水印（点击回到来源）→ 这一层是 `pointer-events: none`，任何交互都该做在页面元素上。",
-        "按页面差异化水印（例如每篇文章写不同署名）→ 配置是全站单值，组件没有 props。",
-        "需要打印或导出的水印 → 固定定位层在打印样式里没有专门分支，不要指望它出现在 PDF 里。",
-        "把水印当防盗手段：它只是提高复制成本，`globalAlpha` 0.06 的位图被裁掉很容易。"
+        "Information that must be read by screen readers: watermark is drawn on canvas, no text nodes in DOM, completely invisible to screen readers.",
+        "Clickable watermark (click to return to source) → this layer is `pointer-events: none`; any interaction belongs on page elements.",
+        "Per-page differentiated watermarks (e.g., different attribution per article) → config is a single site-wide value; component has no props.",
+        "Watermarks needed for print or export → fixed-position layer has no dedicated branch in print styles; don't expect it in PDF.",
+        "Treat watermark as anti-theft: it only raises copy cost; `globalAlpha` 0.06 opacity bitmap is easily cropped out."
     ],
     "props": [
         {
-            "name": "（无 props）",
+            "name": "(no props)",
             "type": "—",
             "default": "—",
             "values": "—",
-            "notes": "七个参数全部来自 `src/config/feature.ts` 的 `watermark`：`enable` / `content` / `fontSize` / `opacity` / `rotate` / `color` / `gapX` / `gapY`。`enable` 为假或 `content` 为空时组件返回 `null`——本仓库当前就是这一档（`enable: false`）。"
+            "notes": "All seven parameters come from `src/config/feature.ts`'s `watermark`: `enable` / `content` / `fontSize` / `opacity` / `rotate` / `color` / `gapX` / `gapY`. Component returns `null` when `enable` is false or `content` is empty—this repo is currently at that tier (`enable: false`)."
         }
     ],
     "slots": [
         {
-            "name": "（无 slot）",
-            "required": "否",
-            "notes": "水印文本只来自配置。组件不渲染任何可见的 HTML，只输出一个 `hidden` 的配置 `<span>` 给脚本读取。"
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Watermark text comes only from config. Component renders no visible HTML; only outputs a site-wide `hidden` config `<span>` for script consumption."
         }
     ],
     "states": [
         {
             "state": "default",
-            "trigger": "`watermark.enable` 为真且 `content` 非空",
-            "visual": "脚本在页面加载后追加 `#watermark-overlay`：`position: fixed`、`inset: 0`、`z-index: 9999`、`pointer-events: none`，背景是 canvas 生成的 data URL 平铺",
-            "aria": "没有 `role`、没有 `aria-*`，也没有文本——对辅助技术不存在"
+            "trigger": "`watermark.enable` is true and `content` non-empty",
+            "visual": "Script appends `#watermark-overlay` after page load: `position: fixed`, `inset: 0`, `z-index: 9999`, `pointer-events: none`; background is canvas-generated data URL tiled",
+            "aria": "No `role`, no `aria-*`, no text—non-existent to assistive tech"
         },
         {
             "state": "hover",
             "trigger": "—",
-            "visual": "不适用：覆盖层 `pointer-events: none`，指针事件穿透到页面",
+            "visual": "N/A: overlay `pointer-events: none`; pointer events pass through to page",
             "aria": "—"
         },
         {
             "state": "focus-visible",
             "trigger": "—",
-            "visual": "不适用：层内没有任何可聚焦元素",
+            "visual": "N/A: layer contains no focusable elements",
             "aria": "—"
         },
         {
             "state": "disabled",
-            "trigger": "`enable` 为假或 `content` 为空（本仓库现状）",
-            "visual": "组件返回 `null`，DOM 里连配置 `<span>` 都没有，画面上什么都不发生",
+            "trigger": "`enable` is false or `content` empty (current repo state)",
+            "visual": "Component returns `null`; DOM lacks even the config `<span>`; nothing happens visually",
             "aria": "—"
         },
         {
             "state": "selected",
             "trigger": "—",
-            "visual": "不适用：水印没有选中态，也不该响应选择",
+            "visual": "N/A: watermark has no selection state and should not respond to selection",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "渲染期只输出一个 `hidden` 的 `<span id=\"watermark-config\">`；真正的视觉是脚本创建的 `<div id=\"watermark-overlay\">`。两者都没有语义角色。",
-        "keyboard": "完全不可达：没有可聚焦元素，也不注册任何键盘监听。",
-        "aria": "不需要 ARIA——但这也意味着水印里的文字（例如「禁止转载」）对读屏用户不存在。若这句话是权利声明，必须同时在正文里写一遍。",
+        "semantics": "Render phase only outputs a site-wide `hidden` `<span id=\"watermark-config\">`; actual visual is script-created `<div id=\"watermark-overlay\">`. Neither has semantic role.",
+        "keyboard": "Completely unreachable: no focusable elements, no keyboard listeners registered.",
+        "aria": "No ARIA needed—but this also means watermark text (e.g., \"No reproduction\") is absent to screen reader users. If that sentence is a rights notice, it must also appear in body copy.",
         "contrast": [
             {
-                "pair": "水印字 `#000000`（`globalAlpha` 0.06）/ 画布底色",
+                "pair": "Watermark text `#000000` (`globalAlpha` 0.06) / canvas background",
                 "light": "1.14",
                 "dark": "1.01",
-                "threshold": "装饰纹理 · 无 WCAG 门槛"
+                "threshold": "Decorative texture · no WCAG threshold"
             }
         ],
-        "focusRing": "不适用（层内没有可聚焦元素）。",
-        "target": "不适用（`pointer-events: none`，没有命中区）。",
-        "reducedMotion": "不适用：没有过渡与动画，水印是一次性绘制。",
+        "focusRing": "N/A (layer has no focusable elements).",
+        "target": "N/A (`pointer-events: none`, no hit area).",
+        "reducedMotion": "N/A: no transitions or animations; watermark is drawn once.",
         "notes": [
-            "实测口径：水印层是 canvas 位图，浏览器不暴露任何可计算的文本节点，所以比值只能按「`#000000` 以 0.06 的不透明度合成到画布底色」计算，2 位小数。两个主题各算一次。",
-            "**层级事实**：`z-index: 9999` 高于 tokens.json 的 `z-modal`（见 §3.7），也就是水印会盖在对话框上层。因为 `pointer-events: none`，操作不受影响，但视觉上淡纹会横穿模态内容。",
-            "**性能事实**：每页加载都会新建一个 canvas、`measureText` 一次、`toDataURL()` 一次，再把整屏平铺的位图交给合成器——大屏下这是每帧都要参与合成的全屏图层。",
-            "水印文本用的是 `system-ui, -apple-system, sans-serif`，不跟站点 `font-sans` 走；`fontSize` 是数字（16），脚本拼成 `${fontSize}px` 使用。"
+            "Measured scope: watermark layer is a canvas bitmap; browser exposes no computable text nodes, so ratio can only be calculated as \"`#000000` composited at 0.06 opacity onto canvas background\", 2 decimal places. Computed once per theme.",
+            "**Layer fact**: `z-index: 9999` sits above tokens.json's `z-modal` (see §3.7), meaning watermark overlays dialogs. Because `pointer-events: none`, interaction unaffected, but visually the faint pattern crosses modal content.",
+            "**Perf fact**: every page load creates a new canvas, `measureText` once, `toDataURL()` once, then hands the full-screen tiled bitmap to the compositor—on large screens this is a full-screen layer participating in composition every frame.",
+            "Watermark text uses `system-ui, -apple-system, sans-serif`, not site `font-sans`; `fontSize` is a number (16), script concatenates into `${fontSize}px` for use."
         ]
     },
     "tokens": {
         "color": [],
         "metric": [],
-        "none": "颜色：0 个 token（水印色来自配置的字面量 `#000000`）。度量：0 个 token——字号、间距、旋转角全是配置里的裸数字，脚本自己拼单位。这是全站唯一一个完全不经过 tokens.json 的组件。"
+        "none": "Color: 0 tokens (watermark color from config literal `#000000`). Metrics: 0 tokens—font size, spacing, rotation angle are all bare numbers in config; script adds units itself. This is the only site-wide component that completely bypasses tokens.json."
     },
     "sizes": {
-        "title": "尺寸（配置默认值 → 实际画布）",
-        "columns": ["参数", "默认值", "实际效果", "位置"],
+        "title": "Size (config default → actual canvas)",
+        "columns": ["Parameter", "Default value", "Actual effect", "Location"],
         "rows": [
-            ["fontSize", "16", "canvas 字号的像素值", "脚本 `ctx.font`"],
-            ["opacity", "0.06", "`ctx.globalAlpha`", "脚本绘制期"],
-            ["rotate", "-20", "逆时针 20°", "脚本 `ctx.rotate`"],
-            ["gapX / gapY", "200 / 150", "平铺瓦片 = 文本宽 + 200 × 字号 + 150", "canvas 尺寸"],
-            ["color", "`#000000`", "`ctx.fillStyle`", "脚本绘制期"]
+            ["fontSize", "16", "Canvas font size in pixels", "Script `ctx.font`"],
+            ["opacity", "0.06", "`ctx.globalAlpha`", "Script draw time"],
+            ["rotate", "-20", "Counter-clockwise 20°", "Script `ctx.rotate`"],
+            [
+                "gapX / gapY",
+                "200 / 150",
+                "Tile = text width + 200 × font size + 150",
+                "Canvas size"
+            ],
+            ["color", "`#000000`", "`ctx.fillStyle`", "Script draw time"]
         ]
     },
     "forbidden": [
-        "把水印当唯一的版权声明（读屏与搜索引擎都看不到）。",
-        "在页面里再叠一层水印：两个 `z-index: 9999` 的固定层会互相压盖，且每次都新建 canvas。",
-        "给覆盖层加 `pointer-events: auto`——那会把整页点击吞掉。",
-        "用写死中文的配置文案冒充多语言支持：组件不读 locale。",
-        "在 `content` 里放长句：每块瓦片按文本宽度加 `gapX`，太长会让瓦片宽到只剩一条。"
+        "Treat watermark as sole copyright notice (invisible to screen readers and search engines).",
+        "Stacking another watermark layer on the page: the two fixed `z-index: 9999` layers overlap each other, and a new canvas is created each time.",
+        "Add `pointer-events: auto` to overlay—that would swallow all page clicks.",
+        "Fake multilingual support with hard-coded Chinese config copy: component does not read locale.",
+        "Put long sentence in `content`: each tile adds `gapX` per text width; too long makes tile so wide only one stripe remains."
     ],
     "related": []
 }

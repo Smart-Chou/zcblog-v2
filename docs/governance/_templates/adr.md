@@ -1,38 +1,38 @@
-# ADR-000<N> · <决策标题>
+# ADR-000<N> · <Decision title>
 
-- 日期：
-- 状态：提议 / 已接受 / 已废弃（被 ADR-000x 取代）
-- 相关门：G<N>
+- Date:
+- Status: Proposed / Accepted / Deprecated (superseded by ADR-000x)
+- Related gate: G<N>
 
-## 背景
+## Context
 
-约束是什么？为什么现在必须决定？不决定会怎样？
+What are the constraints? Why must this be decided now? What happens if no decision is made?
 
-## 备选方案（至少 2 个，不写等于没做设计）
+## Alternatives (at least 2, omission equals no design)
 
-### A. <方案>
-- 做法：
-- 优点：
-- 缺点：
-- 代价（人天 / 运维 / 迁移）：
+### A. <Option>
+- Approach:
+- Pros:
+- Cons:
+- Cost (person-days / ops / migration):
 
-### B. <方案>
-（同上）
+### B. <Option>
+(Same as above)
 
-## 决定
+## Decision
 
-选哪个，一句话。
+Which one to choose, in one sentence.
 
-## 理由
+## Reason
 
-为什么这个方案的缺点可以接受，另一个的不可以。**只写取舍，不写宣传。**
+Why this approach's downsides are acceptable, but the other approach's aren't. **Only write the tradeoff, not the pitch.**
 
-## 后果
+## Consequences
 
-- 变好了什么：
-- 变差了什么：
-- 未来什么情况下应该推翻它：
+- What improved:
+- What worsened:
+- Under what future conditions should this be overturned:
 
-## 可逆性
+## Reversibility
 
-可逆 / 需迁移 / 不可逆（不可逆的必须在此注明「为什么值得冒险」）
+Reversible / Requires migration / Irreversible (if irreversible, must state 'why the risk is worth taking' here)

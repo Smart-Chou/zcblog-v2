@@ -1,10 +1,10 @@
 /**
  * fetch-friends.mjs
- * 从 RSSHub 的 foreverblog 路由抓取友圈文章，生成 friends-articles.json
+ * Fetch friend-circle articles from RSSHub foreverblog route, generate friends-articles.json
  *
- * 环境变量（可选）:
- *   FOREVERBLOG_RSS_URL  — RSS 源地址，默认用 rsshub.rssforever.com
- * 用法: node scripts/fetch-friends.mjs
+ * Environment variables (optional):
+ *  FOREVERBLOG_RSS_URL — RSS source URL, defaults to rsshub.rssforever.com
+ * Usage: node scripts/fetch-friends.mjs
  */
 
 import { writeFile, readFile, mkdir } from "node:fs/promises";
@@ -17,7 +17,7 @@ const FETCH_TIMEOUT = 15000;
 const UA = "zcblog/1.0";
 const MAX_ITEMS = 20;
 
-// ── 相对时间 ──
+// ── Relative time ──
 
 function relativeTime(iso) {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -32,7 +32,7 @@ function relativeTime(iso) {
     return `${months} 个月前`;
 }
 
-// ── 作者名 → 头像色（基于名字 hash）──
+// ── Author name → avatar color (based on name hash) ──
 
 function avatarForName(name) {
     const hue = [...name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
@@ -45,7 +45,7 @@ function avatarForName(name) {
     return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
-// ── 解析 RSS <item> ──
+// ── Parse RSS <item> ──
 
 function parseItem(itemXml) {
     try {
@@ -62,7 +62,7 @@ function parseItem(itemXml) {
 
         if (!rawTitle || !url) return null;
 
-        // 作者名优先取 <dc:creator>（RSSHub 现行格式）；缺失时回退旧格式 "作者名: 文章标题"
+        // Author name prefers <dc:creator> (current RSSHub format); falls back to legacy format "Author: Article Title" when missing
         const creator =
             (itemXml.match(/<dc:creator>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/dc:creator>/) ||
                 [])[1]?.trim() ?? "";
@@ -87,14 +87,14 @@ function parseItem(itemXml) {
     }
 }
 
-// ── 主逻辑 ──
+// ── Main Logic ──
 
 async function main() {
     loadEnvFile();
 
     const rssUrl = process.env.FOREVERBLOG_RSS_URL || DEFAULT_RSS;
 
-    // 读旧数据，构建 name → avatar 映射
+    // Read old data, build name → avatar mapping
     let oldAvatarMap = {};
     try {
         const oldRaw = await readFile(OUTPUT, "utf-8");
@@ -105,10 +105,10 @@ async function main() {
             }
         }
     } catch {
-        /* 旧数据不存在，从零开始 */
+        /* No legacy data, start from scratch */
     }
 
-    // 1. 拉取 RSS
+    // 1. Fetch RSS
     let xml;
     try {
         const res = await fetch(rssUrl, {
@@ -118,11 +118,11 @@ async function main() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         xml = await res.text();
     } catch (err) {
-        failFetch(OUTPUT, `RSS 获取失败: ${err.message}`);
+        failFetch(OUTPUT, `RSS fetch failed: ${err.message}`);
         process.exit(0);
     }
 
-    // 2. 解析 items
+    // 2. Parse items
     const raw = [];
     for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
         const item = parseItem(m[1]);
@@ -130,11 +130,11 @@ async function main() {
     }
 
     if (raw.length === 0) {
-        failFetch(OUTPUT, "未解析到有效条目");
+        failFetch(OUTPUT, "No valid entries could be parsed");
         process.exit(0);
     }
 
-    // 3. 转为输出格式
+    // 3. Convert to output format
     const items = raw.slice(0, MAX_ITEMS).map((item) => ({
         name: item.name,
         avatar: oldAvatarMap[item.name] || avatarForName(item.name),
@@ -143,12 +143,12 @@ async function main() {
         updated: relativeTime(item.date),
     }));
 
-    // 4. 写 JSON
+    // 4. Write JSON
     await mkdir("src/data", { recursive: true });
     await writeFile(OUTPUT, JSON.stringify(items, null, 4) + "\n", "utf-8");
 
-    okFetch(OUTPUT, `${items.length} 条`);
-    console.log(`✅ friends-articles.json 已更新 (${items.length} 条)`);
+    okFetch(OUTPUT, `${items.length} entries`);
+    console.log(`✅ friends-articles.json updated (${items.length} entries)`);
 }
 
 main();

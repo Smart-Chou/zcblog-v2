@@ -1,19 +1,19 @@
 /* ============================================================
-   C-1 · 项目 / 技能（M2-7a）
+   C-1 · Project / Skill (M2-7a)
    ------------------------------------------------------------
-   版式：编辑式页头（mono kicker + 衬线标题 + accent 短尺）
-        → 项目卡片双栏网格 / 技能分组（组头 + 刻度行）。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 全部规则收在 `.entities` 作用域内（另加两条 :has() 收口页面宽度）。
-   - 空态与错误态是页面状态，不是异常：两者都保留页头。
-   - 刻度条只做装饰（aria-hidden），等级语义由文字标签承担。
+   Layout: Editorial header (mono kicker + serif title + accent short rule).
+        → Project card two-column grid / Skill grouping (group header + scale row).
+   Constraints:
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules are scoped to `.entities` (plus two:has() rules to cap page width).
+   - Empty and error states are page states, not exceptions: both retain the header.
+   - The scale bar is purely decorative (aria-hidden); the level semantics are handled by text labels.
    ============================================================ */
 
-/* 默认 .content 是文章正文宽度；这两页要 1200 的外框。
-   `.main` 带 margin-inline:auto（auto 外边距吃掉 stretch），宽度会退成 fit-content，
-   页面卡必须显式撑满，否则 1440 下只有 849px。 */
+/* By default,.content matches article body width; these two pages require a 1200px outer container.
+   `.main` uses margin-inline:auto (auto margins consume stretch), causing width to revert to fit-content,
+   page cards must explicitly fill the width, otherwise they only reach 849px at 1440px. */
 .main:has(> .content > .entities) {
     width: 100%;
 }
@@ -29,12 +29,12 @@
     padding-block: var(--space-6) var(--space-16);
 }
 
-/* 列向 flex 的子项默认 min-width:auto，长正文 / 长技术名会把整页撑宽 */
+/* Flex column children default to min-width:auto; long body text or long technical names will stretch the entire page width. */
 .entities > * {
     min-inline-size: 0;
 }
 
-/* ── 页头 ─────────────────────────────────────────────────── */
+/* ── Header ─────────────────────────────────────────────────── */
 
 .entities-hero {
     display: flex;
@@ -100,8 +100,8 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 12px 小字压在 --color-bg-muted 上：--color-fg-muted 实测 4.17/4.34，不到 4.5 →
-       用默认前景色，层级交给字号与字重（与 P-06/P-07 同一判据）。 */
+    /* 12px small text overlaid on --color-bg-muted: --color-fg-muted tested at 4.17/4.34, less than 4.5 →
+       use default foreground color; hierarchy is managed via font size and weight (same criteria as P-06/P-07). */
     color: var(--color-fg-default);
     white-space: nowrap;
 }
@@ -111,7 +111,7 @@
     border-style: dashed;
 }
 
-/* ── 区块外壳 ─────────────────────────────────────────────── */
+/* ── Payment methods (3 columns ≥1024 / 2 columns 769–1023 / 1 column ≤768) ────── */
 
 .entities-section {
     display: flex;
@@ -147,7 +147,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 项目网格 / 卡片 ──────────────────────────────────────── */
+/* ── Project Grid / Cards ──────────────────────────────────────── */
 
 .project-grid {
     display: grid;
@@ -163,12 +163,12 @@
     min-inline-size: 0;
 }
 
-/* 特写区永远单列：它是「一张卡」，不是网格里的一格。 */
+/* Featured area is always a single column: it is "a card," not a grid cell. */
 .project-grid--featured {
     grid-template-columns: minmax(0, 1fr);
 }
 
-/* ── 分类筛选条（C21 / C27 / C28 共用）────────────────────── */
+/* ── Category Filter Bar (Shared by C21 / C27 / C28) ────────────────────── */
 
 .entity-filter {
     display: flex;
@@ -210,7 +210,7 @@
     }
 }
 
-/* 选中态用语义色对（底 + 其上文字），不是「accent 上放白字」的巧合组合。 */
+/* Selected state uses semantic color pairs (background + text), not a coincidental "white text on accent" combo. */
 .entity-filter__btn.is-active {
     background-color: var(--color-accent-solid);
     border-color: var(--color-accent-solid);
@@ -232,8 +232,8 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 条目自身的 display 会盖过 UA 的 [hidden]{display:none}，这里用双属性选择器
-   提高特异性，不写 !important。 */
+/* The item's own display will override the UA [hidden]{display:none}; use a double attribute selector here
+   to increase specificity without using!important. */
 [data-filter-item][hidden],
 [data-filter-section][hidden] {
     display: none;
@@ -257,7 +257,7 @@
     }
 }
 
-/* 卡片主体：封面（仅 featured）与文字区是并列的两块，内部节奏仍由这里统一。 */
+/* Card body: the cover (featured only) and text area are parallel blocks; internal rhythm is still unified here. */
 .project-card__body {
     display: flex;
     flex-direction: column;
@@ -265,7 +265,7 @@
     min-inline-size: 0;
 }
 
-/* ── 特写封面（C20）───────────────────────────────────────── */
+/* ── Featured Cover (C20) ───────────────────────────────────────── */
 
 .project-card__cover {
     position: relative;
@@ -282,9 +282,9 @@
     object-fit: cover;
 }
 
-/* 无封面时的纸面拼版：大号序号 + 起始年 + 状态，不假装是一张截图。
-   这里刻意用实底而不是纹理渐变：axe 对「文字压在渐变上」只能报
-   color-contrast incomplete，而 incomplete 不算通过。 */
+/* Layout without a cover: large index + start year + status; do not pretend it is a screenshot.
+   Deliberately use solid backgrounds instead of textured gradients: axe only reports "text on gradient" as
+   color-contrast incomplete, and incomplete does not pass. */
 .project-card__cover-panel {
     display: flex;
     flex-direction: column;
@@ -302,7 +302,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* sunken 底上的 12px 小字：fg-muted 不足 4.5，用默认前景色 */
+    /* 12px small text on sunken background: fg-muted is below 4.5, use default foreground color. */
     color: var(--color-fg-default);
 }
 
@@ -355,7 +355,7 @@
     background-color: var(--color-fg-disabled);
 }
 
-/* 特写：≥1024 封面与文字并排；窄屏保持上下堆叠，封面在上。 */
+/* Featured layout: cover and text side-by-side at ≥1024; narrow screens stack vertically with cover on top. */
 @media (min-width: 1024px) {
     .project-card--featured {
         display: grid;
@@ -388,7 +388,7 @@
     letter-spacing: var(--tracking-wide);
     color: var(--color-fg-muted);
     font-variant-numeric: tabular-nums;
-    /* 与标题首行的字面基线对齐（12px mono 比 20px 衬线短一截） */
+    /* Align with the literal baseline of the title's first line (12px mono is shorter than 20px serif). */
     padding-block-start: var(--space-1);
 }
 
@@ -450,7 +450,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 状态块底色是 --color-bg-sunken：小字不用 fg-muted（4.3 左右不够） */
+    /* Status block background is --color-bg-sunken: small text should not use fg-muted (approx. 4.3 is insufficient). */
     color: var(--color-fg-default);
     white-space: nowrap;
 }
@@ -488,7 +488,7 @@
     color: var(--color-fg-muted);
 }
 
-/* 列表圆点用浏览器默认 marker（不画伪元素）：颜色跟随文字，axe 能算对比度 */
+/* List bullets use default browser markers (no pseudo-elements): color follows text, allowing axe to calculate contrast. */
 .project-card__highlight::marker {
     color: var(--color-accent-solid);
 }
@@ -541,8 +541,8 @@
     outline-offset: 2px;
 }
 
-/* 奇数张卡时最后一张跨两列：5 个项目在双栏网格里会留一个整列空位，
-   跨列收尾比「右下角空着」稳；项目数变偶数时这条规则自动失效。 */
+/* When there is an odd number of cards, the last one spans two columns: 5 items in a two-column grid would leave an empty column,
+   spanning the end is more stable than "leaving the bottom right empty"; this rule automatically disables when item count is even. */
 @media (min-width: 1024px) {
     .project-grid__item:last-child:nth-child(odd) {
         grid-column: 1 / -1;
@@ -587,7 +587,7 @@
     }
 }
 
-/* ── 技能分组 ─────────────────────────────────────────────── */
+/* ── Skill Grouping ─────────────────────────────────────────────── */
 
 .skill-legend {
     display: flex;
@@ -606,7 +606,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* 底色是 sunken：小字用默认前景色 */
+    /* Background is sunken: small text uses default foreground color. */
     color: var(--color-fg-default);
 }
 
@@ -750,14 +750,14 @@
     color: var(--color-fg-heading);
 }
 
-/* 图标是装饰：名称紧跟其后，读屏不重复读一遍工具名。 */
+/* Icons are decorative: the name follows immediately; screen readers should not repeat the tool name. */
 .skill__icon {
     margin-inline-end: var(--space-2);
     color: var(--color-fg-default);
     vertical-align: text-bottom;
 }
 
-/* 「主线」标记：文字 + 边线，不靠颜色单独传达。 */
+/* "Mainline" marker: text + border, does not rely on color alone to convey meaning. */
 .skill__badge {
     display: inline-flex;
     align-items: center;
@@ -769,7 +769,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* bg-muted 上的 12px 小字：默认前景色 */
+    /* 12px small text on bg-muted: use default foreground color. */
     color: var(--color-fg-default);
     vertical-align: middle;
 }
@@ -789,7 +789,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 底色 bg-muted：12px 小字用默认前景色 */
+    /* Background bg-muted: 12px small text uses default foreground color. */
     color: var(--color-fg-default);
     white-space: nowrap;
 }
@@ -818,9 +818,9 @@
     content: " · ";
 }
 
-/* ── 空态 / 错误态 ────────────────────────────────────────── */
+/* ── Empty State / Error State ────────────────────────────────────────── */
 
-/* 部分条目被丢弃时的降级提示（`entry-dropped`）：不让「少了一条」变成静默 */
+/* Degraded prompt when some items are discarded (`entry-dropped`): prevents "one is missing" from being silent. */
 .entities-notice {
     margin: 0;
     padding: var(--space-3) var(--space-4);
@@ -829,7 +829,7 @@
     background-color: var(--color-bg-sunken);
     font-size: var(--text-sm);
     line-height: var(--leading-normal);
-    /* sunken 底色：小字用默认前景色 */
+    /* sunken background: small text uses default foreground color. */
     color: var(--color-fg-default);
 }
 
@@ -883,11 +883,11 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 状态块底色是 sunken：小字用默认前景色 */
+    /* Status block background is sunken: small text uses default foreground color. */
     color: var(--color-fg-default);
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* Responsive. */
 
 @media (max-width: 768px) {
     .project-card {

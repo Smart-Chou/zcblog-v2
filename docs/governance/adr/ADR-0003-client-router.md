@@ -1,59 +1,59 @@
-# ADR-0003 · 移除 ClientRouter（View Transitions）
+# ADR-0003 · Remove ClientRouter (View Transitions)
 
-- 状态：**建议接受**（2026-10-30）— 待 G4 实测过渡效果后定稿
-- 门：G3
-- 关联：A6 单页 JS ≤100KB、`06-performance-budget.md`
+- Status: **Recommended for acceptance** (2026-10-30) — pending real-world transition testing by G4 before finalization
+- Gate: G3
+- Related: A6 single-page JS ≤100KB, `06-performance-budget.md`
 
-## 背景
+## Context
 
-实测：**每一页**都加载 `ClientRouter.astro...js`，278KB raw / **98.5KB gz**。这是全站 JS 的主体——其余所有脚本加起来 **5.9KB**。
+Tested: **Every page** loads `ClientRouter.astro...js`, 278KB raw / **98.5KB gzipped**. This is the site's main JS—all other scripts combined **5.9KB**.
 
-它带来的是：跨页 View Transitions 动画、滚动位置恢复。（**不是**预取——`astro.config.mjs` 的 `prefetch` 是独立配置。）
+It provides: cross-page View Transitions animation, scroll position restoration. (**not** prefetch—`astro.config.mjs`'s `prefetch` is configured separately.)
 
-**PSI 实验室数据（2026-10-30）三项实证**（`docs/_data/psi-20261030.md`）：
+**PSI Lab Data (2026-10-30): three empirical results** (`docs/_data/psi-20261030.md`):
 
-| 指标 | 值 | 含义 |
+| Metrics | Value | Meaning |
 |---|---|---|
-| 传输体积 | 99.0 KiB | 与 gz 测量一致 |
-| **未使用代码** | **85.6 KiB（86.5%）** | Lighthouse 唯一建议就是删它 |
-| **强制重排** | **109ms** | 它是全站唯一的重排来源 |
-| 长任务 | 74ms | TBT 20ms 的主要贡献者 |
+| Transfer size | 99.0 KiB | Matches gz measurement |
+| **Unused code** | **85.6 KiB（86.5%）** | Lighthouse's only recommendation is to remove it |
+| **Forced reflow** | **109ms** | It is the only source of reflow across the site |
+| Long tasks | 74ms | Main contributor to TBT 20ms |
 
-> 换句话说：**这 99KB 里有 86KB 从未被执行过**。它不是「用了但重」，是「下载了不用」。
+> In other words: **86KB of the 99KB has never been executed**. It is not 'used but heavy'; it is 'downloaded but unused'.
 
-## 备选
+## Alternative
 
-| 方案 | 每页 JS(gz) | 体验 | 风险 |
+| Solution | JS per page (gz) | Experience | Risks |
 |---|---|---|---|
-| **A. 保留（现状）** | ~100KB | 页面切换有过渡动画 | 首屏 JS 是文本博客的 10 倍于必要值 |
-| B. 移除 | ~6KB | 普通 MPA 导航（浏览器原生） | **要改 36 处事件钩子**（见下） |
-| C. 只在列表页启用 | 列表 ~100KB / 文章 ~6KB | 混合 | 两套导航行为，用户感知不一致 |
+| **A. Keep (as-is)** | ~100KB | Page transitions are animated. | First screen JS is 10× necessary for text blog |
+| B. Remove | ~6KB | Standard MPA navigation (browser-native) | **Change 36 event hooks** (see below) |
+| C. Enable only on list pages | List ~100KB / Article ~6KB | Mixed | Two navigation behaviors; users perceive them inconsistently. |
 
-**移除的真实成本（实测，纠正初稿）**：
+**Actual removal cost (measured; corrects initial draft)**:
 
-- `astro:page-load` **28 处**、`astro:after-swap` **8 处**，分布在 20+ 个文件（`Toc.astro`、`WalineComment.astro`、`MermaidRenderer.astro`、`chart-renderer.ts`、`ToggleTheme.astro`、`Donate.astro`、`Bangumi/TabNav.astro` 等）
-- 初稿写「BaseHead 里一行组件，加回来即可」——**那是加回，不是移除**。移除要把这 36 处钩子改回普通 DOM 初始化（`DOMContentLoaded` / 直接执行）
+- `astro:page-load` **28 occurrences**, `astro:after-swap` **8 occurrences**, across 20+ files (`Toc.astro`, `WalineComment.astro`, `MermaidRenderer.astro`, `chart-renderer.ts`, `ToggleTheme.astro`, `Donate.astro`, `Bangumi/TabNav.astro`, etc.)
+- Initial draft wrote "One line component in BaseHead, add back"—**that's adding back, not removing**. Removal requires reverting these 36 hooks to plain DOM initialization (`DOMContentLoaded` / direct execution)
 
-**关于预取（纠正）**：初稿把「失去预取」列为 B 的代价——**不成立**。`astro.config.mjs` 里 `prefetch: { defaultStrategy: 'hover' }` 是独立于 ClientRouter 的原生预取，移除路由不影响它。
+**On prefetch (correction)**: The initial draft listed "losing prefetch" as a cost of B — **does not hold**. In `astro.config.mjs`, `prefetch: { defaultStrategy: 'hover' }` is native prefetch independent of ClientRouter; removing the router does not affect it.
 
-## 决策
+## Decision
 
-**B：移除。** 理由：这是一个以文字为主的博客，**98.5KB gz 的 JS 换取页面切换动画**是负收益；移动端 4G 下 98.5KB 约等于 0.4–0.8s 的解析执行时间，而首屏内容本来 0 JS 就能读。
+**B: Remove.** Reason: this is a text-first blog; **98.5KB gz of JS for page transition animations** is a net loss; on mobile 4G, 98.5KB is roughly 0.4–0.8s of parse/execute time, while above-the-fold content was already readable with 0 JS.
 
-**状态**：`建议接受，G4 实测后定稿`。这是 G3 唯一「决策已下但未验证」的一条——如果 G4 发现 36 处钩子改动引入了回归，退回 C 方案（只在列表页启用）。
+**Status**: `建议接受，G4 实测后定稿`. This is the only "decision made but unverified" item in G3 — if G4 finds that the 36 hook changes introduced a regression, fall back to plan C (enable only on list pages).
 
-## 后果
+## Consequences
 
-- A6 的 100KB 预算将变得**几乎免费满足**（实际 ~2KB）
-- 失去 View Transitions 的视觉连续性——这是有意的取舍，记进 `decision-log`
-- `astro-vtbot` 集成需要一并评估是否还需要（它依赖 View Transitions）
+- A6's 100KB budget will be **almost free to meet** (actually ~2KB)
+- Lose View Transitions visual continuity—intentional trade-off, note in `decision-log`
+- `astro-vtbot` integration needs evaluation as part of this to see whether it is still needed (it depends on View Transitions)
 
-## 验证方式（G4）
+## Verification method (G4)
 
-1. 移除后跑 A12/A13 抽样页，确认 TOC 锚点、评论加载、代码块折叠、图表渲染、主题切换仍工作（这 5 项正好覆盖 36 处钩子）
-2. 用 `perf-budget.py` 复测：文章页 JS 应从 104.4KB 降到 <15KB
-3. 人工过 3 个页面：首页 → 文章 → 返回列表，检查滚动位置行为（MPA 下浏览器默认恢复滚动，通常比 ClientRouter 更可靠）
+1. After removal, run A12/A13 sample pages; confirm TOC anchors, comment loading, code block folding, chart rendering, and theme switching still work (these 5 items exactly cover the 36 hooks)
+2. Re-test with `perf-budget.py`: post page JS should drop from 104.4KB to <15KB
+3. Manually test 3 pages: Home → Post → Back to list, check scroll position behavior (browser default restores scroll under MPA, usually more reliable than ClientRouter)
 
-## 可逆性
+## Reversibility
 
-**中**。不是「一行加回来」——加回组件只要一行，但**移除**要改 36 处钩子；反过来再启用以恢复过渡动画时，那 36 处改回 `astro:page-load` 也要重做一遍。真正的可逆点是 git revert。
+**Medium**. Not a 'one-line add-back' — adding the component back takes one line, but **removing** it requires changing 36 hooks; conversely, re-enabling it to restore the transition animation means reverting those 36 hooks to `astro:page-load` all over again. The real reversibility point is git revert.

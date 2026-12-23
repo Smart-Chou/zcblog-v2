@@ -3,72 +3,72 @@ name: zcblog-new-feature
 description: Adding a new feature, page, route, or component family to zcblog-v2 - decision-log check, DESIGN chapter mapping, card sizing, gates, visual baselines, and the decision record. Use when adding or reshaping functionality, routes, tokens, or component specs.
 ---
 
-# 新增功能 / 页面 / 组件
+# New Features / Pages / Components
 
-zcblog-v2 的改动单位是「卡」，不是「需求」。一张卡 = 一个路由或一个组件族 + 一条 e2e spec，**源文件 ≤4 个、净新增 ≤300 行、只碰一个子系统**（D-0149）。超了就拆：地基卡（`tokens.json` / `base.css` / `components.css` / shell）先落地，叶卡再并行。
+The unit of change in zcblog-v2 is the 'card', not the 'requirement'. One card = one route or one component family + one e2e spec, **source files ≤4, net additions ≤300 lines, touching only one subsystem** (D-0149). If exceeded, split: Foundation cards (`tokens.json` / `base.css` / `components.css` / shell) land first, then leaf cards run in parallel.
 
-## 0. 先查有没有决策
+## 0. Check for existing decisions first
 
-在 `docs/governance/decision-log.md` 里搜关键词。已经拍过的事照旧执行，不要重新发明；要推翻旧决策就写新 D-xxxx 并显式引用被推翻的那条。产品边界与技术栈禁令查 `docs/governance/12-product-charter.md`，已知缺口查 `docs/governance/挂起事项登记-20261113.md` —— 登记过的缺口不要当新 bug 修。
+Search keywords in `docs/governance/decision-log.md`. Execute established practices as-is; do not reinvent. To overturn an old decision, write a new D-xxxx and explicitly cite the overturned one. Check product boundaries and tech stack prohibitions in `docs/governance/12-product-charter.md`, and known gaps in `docs/governance/deferred-items-20261113.md` — do not treat registered gaps as new bugs.
 
-## 1. 读对应章节
+## 1. Read the corresponding chapter
 
-| 你要加的东西 | 先读 |
+| What you want to add | Read first |
 |---|---|
-| 新 token / 改色值 / 改度量 | `docs/DESIGN.md` §3（§3.4 是 52 个语义键的表）|
-| 新组件 / 改组件 API | §5.6（15 个核心组件）或 §5.7（organism：有生命周期 / 跨页单例 / 第三方网络）|
-| 新页面 / 新路由 | §4（分层与归层表）、`docs/overlay-contract.md`（这页属于 T 还是 O）|
-| 交互 / 动效 / JS | §5.7、§7（JS/CSS 预算）、`docs/governance/12-product-charter.md` |
-| 新的包级能力 | `docs/package-boundary.md`（B1–B4）、`docs/release.md` |
+| New tokens / Color value changes / Metric changes | `docs/DESIGN.md` §3 (§3.4 is a table of 52 semantic keys)|
+| New components / Component API changes | §5.6 (15 core components) or §5.7 (organism: lifecycle / cross-page singleton / third-party network)|
+| New pages / New routes | §4 (hierarchy and layering table), `docs/overlay-contract.md` (whether this page belongs to T or O)|
+| Interactions / Animations / JS | §5.7, §7 (JS/CSS budget), `docs/governance/12-product-charter.md` |
+| New package-level capabilities | `docs/package-boundary.md`（B1–B4）、`docs/release.md` |
 
-`docs/DESIGN.md` 是设计契约的唯一真源，不是草稿纸：改契约直接改 `docs/DESIGN.md`，涉 token 时同步 `tokens.json`，最后跑 `pnpm gates:tokens`（G-S6 校验其可解析，G-T3 比对 §3.4 键集合）。
+`docs/DESIGN.md` is the single source of truth for design contracts, not scratch paper: modify `docs/DESIGN.md` directly when changing contracts; sync `tokens.json` when involving tokens; finally run `pnpm gates:tokens` (G-S6 validates parsability, G-T3 compares §3.4 key sets).
 
-## 2. 定卡粒度与落点
+## 2. Define card granularity and placement
 
-- 一个页面 = 一个 `src/pages/**` 路由文件（zh + `/en/` 镜像按现有目录结构对称加）+ 一条 spec。
-- 一个组件族 = `src/components/**` 下的同层文件 + `src/pages/design/atoms/<slug>/` 文档页 + `src/pages/design/_docs/` 的 registry 条目（`gates:inventory` 的 I1/I2 会核对 registry 与 `data/*.json` 一一对应）。
-- 主题级能力（会被别人 clone/升级）必须在 `site.manifest.json` 里归到 **T**；站点身份、内容、数据、资产是 **O**，一个字节不许动；缓存与评审档案是 **X**，两边都不入清单。判据见 `docs/overlay-contract.md`，门禁 `node scripts/gates/verify-overlay.mjs`。
+- One page = one `src/pages/**` route file (zh + `/en/` mirror added symmetrically according to existing directory structure) + one spec.
+- One component family = sibling files under `src/components/**` + `src/pages/design/atoms/<slug>/` documentation page + `src/pages/design/_docs/` registry entry (`gates:inventory`'s I1/I2 verifies one-to-one correspondence between registry and `data/*.json`).
+- Theme-level capabilities (cloned/upgraded by others) must be categorized as **T** in `site.manifest.json`; site identity, content, data, and assets are **O**, untouched; cache and review archives are **X**, excluded from both lists. Criteria in `docs/overlay-contract.md`, gates in `node scripts/gates/verify-overlay.mjs`.
 
-## 3. 实现时的硬约束
+## 3. Hard constraints during implementation
 
-- 颜色只走语义 token（组件里 `--palette-*` / hex / `rgb()` / `hsl()` 一律违规）；尺寸除 `0 / 1px / 2px / 百分比 / auto` 外必须走 `--space-*` `--text-*` `--radius-*` `--shadow-*`。
-- atom / molecule 保持 0 JS：要 `<script>`、要 `client:*`、要跨页单例，就升 organism 并在 DESIGN §5.7 立规格再写。
-- 文案进 `src/data/i18n/*.json`（现有 10 份词典），fallback 链在 `src/utils/i18n.ts`；只加中文键 = 另外 9 种语言静默回落，A8 也会盯组件内的中文字面量。
-- 依赖方向单向：L1–L3 不 import `~/config` `~/data` `~/content`，组件不 import `layouts/`，`packages/*` 不用 `~/` 反向读站点代码。
-- 新依赖先过 `docs/governance/12-product-charter.md` 的许可与范围红线，再过 §7 的 JS/CSS 预算；预算与功能冲突时砍功能。
+- Colors must use semantic tokens only (using `--palette-*` / hex / `rgb()` / `hsl()` in components is a violation); sizes must use `--space-*` `--text-*` `--radius-*` `--shadow-*` except for `0 / 1px / 2px / percentages / auto`.
+- Keep atom / molecule at 0 JS: If you need `<script>`, `client:*`, or cross-page singletons, upgrade to organism, specify in DESIGN §5.7, then implement.
+- Copy goes into `src/data/i18n/*.json` (existing 10 dictionaries); fallback chain in `src/utils/i18n.ts`; adding only Chinese keys causes silent fallback for other 9 languages, and A8 also monitors literal Chinese text within components.
+- Dependency direction is unidirectional: L1–L3 do not import `~/config` `~/data` `~/content`; components do not import `layouts/`; `packages/*` does not reverse-read site code using `~/`.
+- New dependencies must pass license and scope red lines in `docs/governance/12-product-charter.md`, then pass JS/CSS budget in §7; cut functionality if budget conflicts with features.
 
-## 4. 出门禁
+## 4. Exit gates
 
 ```bash
 pnpm type-check                                  # tsc --noEmit
-pnpm test:unit                                   # 21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip）
-pnpm build                                       # normalize → fetch → astro build → 压缩
-git add <新文件>                                  # 必须先 add，O1 只统计 tracked（D-0144）
-pnpm gates:all                                   # 12 个常驻门禁
-pnpm lint                                        # prettier --check .（只读）
+pnpm test:unit                                   # 21 files (20 running + 1 skip) / 225 cases (221 passed + 4 skipped)
+pnpm build                                       # normalize → fetch → astro build → compress
+git add <new-file>                                  # Must add first; O1 only counts tracked (D-0144)
+pnpm gates:all                                   # 12 persistent gates
+pnpm lint                                        # prettier --check. (read-only)
 pnpm test:e2e                                    # 56 spec
 node scripts/verify-build.mjs                    # A1/A11/A13 + pagefind
-python3 scripts/gates/perf-budget.py dist        # 预算，只在部署前必须
+python3 scripts/gates/perf-budget.py dist        # Budget, mandatory only before deployment
 ```
 
-新组件还要单独确认 `pnpm gates:atoms`（P1–P10 + A1–A8，实测 18/18 PASS）；新增图标必须先在 sprite 清单里登记，否则 `gates:icons` 的 S3/S4/S8 三面都会红。
+New components also require separate confirmation of `pnpm gates:atoms` (P1–P10 + A1–A8, actual test 18/18 PASS); new icons must be registered in the sprite manifest first, otherwise all three fronts of S3/S4/S8 in `gates:icons` will fail.
 
-## 5. 更新视觉基线
+## 5. Update visual baseline
 
-1. 先跑 `pnpm test:visual:pages`（7 页 × 2 主题 × 3 视口，42 条）和 `pnpm test:visual:states`（状态级），确认差异列表。
-2. **逐张**看差异是不是 intentional。D-0173 的教训：旧基线曾把「图标缺失导致整体右移 15px」编码成正确，任何人都不该用 `--update-snapshots` 一把梭。
-3. 确认后只在**当前平台**重出基线：`pnpm visual:build:pages` / `pnpm visual:build:states`。CI 只认 Linux 的 `maxDiffPixels: 0`，macOS 的图不替代 Linux 图。
-4. 新增页面/组件属于「视觉面扩大」，必须同时给出基线，否则等于永久失去回归保护。
+1. First run `pnpm test:visual:pages` (7 pages × 2 themes × 3 viewports, 42 items) and `pnpm test:visual:states` (state-level), confirming the difference list.
+2. **Review each image** to see if differences are intentional. Lesson from D-0173: Old baselines once encoded 'icons missing causing overall right shift of 15px' as correct; no one should blindly apply `--update-snapshots`.
+3. After confirmation, regenerate baseline **only on the current platform**: `pnpm visual:build:pages` / `pnpm visual:build:states`. CI only recognizes Linux `maxDiffPixels: 0`; macOS images do not substitute for Linux images.
+4. Adding pages/components constitutes 'visual surface expansion'; baselines must be provided simultaneously, otherwise regression protection is permanently lost.
 
-## 6. 写决策记录
+## 6. Write decision record
 
-在 `docs/governance/decision-log.md` 追加 `## D-xxxx · 一句话标题（YYYY-MM-DD）`：**触发原因 → 取舍过程 → 决定 → 证据（命令输出 / CI run 链接）→ 已知代价**。只增不改，旧条目一个字都不要改。决策里出现的数字必须能在命令输出或 CI run 里复现，不接受「我本地试过」。
+Append `## D-xxxx · One-line title (YYYY-MM-DD)` to `docs/governance/decision-log.md`: **Trigger reason → Trade-off process → Decision → Evidence (command output / CI run link) → Known costs**. Add only, do not modify; do not change a single character of old entries. Numbers appearing in decisions must be reproducible via command output or CI runs; 'I tested locally' is not accepted.
 
-同时更新 `AGENTS.md` / `rules/` / `docs/` 中受影响的那一条，并（若引入新概念）在 `.agents/skills/README.md` 的技能清单里判断是否需要新技能。
+Simultaneously update the affected entry in `AGENTS.md` / `rules/` / `docs/`, and (if introducing new concepts) assess in `.agents/skills/README.md`'s skill checklist whether new skills are needed.
 
-## 反模式
+## Anti-patterns
 
-- 先写代码再补 DESIGN 与决策 —— 契约文档会退化成事后描述。
-- 一张卡里顺手重构无关模块 —— 门禁红了你分不清是谁的锅。
-- 因为「只差一点」把字面量塞进组件 —— A7 是逐行正则，没有「只差一点」。
-- 拿 macOS 基线糊 Linux CI —— 换来的是长期假红。
+- Writing code first then supplementing DESIGN and decisions — contract documents degrade into post-hoc descriptions.
+- Refactoring unrelated modules casually within one card — when gates fail, you can't distinguish whose fault it is.
+- Shoving literals into components because 'it's just a little off' — A7 uses line-by-line regex; there is no 'just a little off'.
+- Using macOS baselines to patch Linux CI — this buys long-term false positives.

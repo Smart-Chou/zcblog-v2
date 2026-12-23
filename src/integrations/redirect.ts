@@ -1,5 +1,5 @@
 /**
- * 链接重定向集成 — 构建时处理 HTML 中的外部链接，添加重定向页面和外部链接图标。
+ * Link redirect integration — handle external links in HTML at build time, adding a redirect page and external-link icons.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -62,8 +62,8 @@ const redirectIntegration = (): AstroIntegration => ({
                         for (const link of links) {
                             if (hasClassInTree(link, excludeClass)) continue;
                             if (!hasClassInTree(link, includeClass)) continue;
-                            // 图片链接（fancybox 灯箱 / 图链）：不做外链重定向、不加图标，
-                            // 保持 href 指向原图，避免灯箱拿到 /redirect/ 页面
+                            // Image links (fancybox lightbox / image links): no external-link redirects, no icons.
+                            // Keep href pointing to the original image so the lightbox does not receive a /redirect/ page.
                             if (link.querySelector("img")) continue;
 
                             const href = link.getAttribute("href");

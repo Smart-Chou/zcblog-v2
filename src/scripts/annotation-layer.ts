@@ -1,21 +1,21 @@
 /**
- * M7-4b · 文章选区高亮 + 批注工具条（行为）
+ * M7-4b · Article selection highlight + annotation toolbar (behavior)
  *
- * 本模块由 `AnnotationLayer.astro` 的内联 bootstrap 按需 `import()`：有历史批注、
- * 或正文里第一次出现非空选区时才加载。数据层（`~/scripts/annotations.ts`）只被消费，
- * API 一个字都不改。
+ * This module is lazy-loaded via `AnnotationLayer.astro`'s inline bootstrap on demand `import()`: when historical annotations exist,
+ * or on first non-empty selection in the body. Data layer (`~/scripts/annotations.ts`) is only consumed,
+ * A few non-negotiable constraints:
  *
- * 几条不可退让的约束：
- *   · **只认正文段落**（`#post-content .article-content` 里的 `<p>`）：导航、目录、
- *     分享条、评论、工具条自身的选区一律不处理；跨段选区也不处理 —— 一条批注只能
- *     落在一段里，跨段说明用户想做的事不是「高亮」。
- *   · **不改文本**：偏移用 `Range` 从段落起点量到选区端点（UTF-16 code unit，与
- *     `Selection` / `slice` 同一口径），渲染时只 `extractContents()` 后包一层
- *     `<mark>`，不 `replaceChildren`、不重排原文，段落里的链接/强调/代码块原样保留。
- *   · **零布局偏移**：`<mark>` 是行内元素，外观（底色 + 内阴影）来自
- *     `mark.annotation-mark`，不动 padding/margin/font。
- *   · **可撤销**：选区与已有批注相交时，同一个按钮变成「取消高亮」；点已经高亮的
- *     文字会把它重新选中并给出取消按钮（不直接删，避免误触）。
+ * a few non-negotiable constraints:
+ *  · **Body paragraphs only** (`<p>` inside `#post-content .article-content`): navigation, TOC,
+ *  share bar, comments, toolbar's own selections are all ignored; cross-paragraph selections also ignored — one annotation
+ *  must land in a single paragraph; cross-paragraph means the user intent isn't "highlight".
+ *  · **Zero layout shift**: `Range` is an inline element; appearance (background + inset shadow) comes from
+ *  `Selection` / `slice` same scope), render by only `extractContents()` then wrap with
+ *  `<mark>`, no `replaceChildren`, no reflow of original text; links/emphasis/code blocks inside paragraph preserved as-is.
+ *  · **Zero layout shift**: `<mark>` is inline, appearance (background + inset shadow) from
+ *  `mark.annotation-mark`, does not touch padding/margin/font.
+ *  · **Reversible**: when selection intersects existing annotation, same button becomes "Remove highlight"; click already highlighted
+ * Clicking the toolbar button collapses the selection first: give a very short grace period, don't dismiss the toolbar.
  */
 
 import {
@@ -25,7 +25,7 @@ import {
     type AnnotationRecord,
 } from "./annotations";
 
-/** 正文容器：与 MarkdownLayout 的 `#post-content > .article-content` 对齐。 */
+/** Body container: aligned with MarkdownLayout's `#post-content > .article-content`. */
 const BODY_SELECTOR = "#post-content .article-content";
 const LAYER_SELECTOR = "[data-annotation-layer]";
 const TOOLBAR_SELECTOR = "[data-annotation-toolbar]";
@@ -33,7 +33,7 @@ const ACTION_SELECTOR = '[data-annotation-action="toggle"]';
 const LABEL_SELECTOR = "[data-annotation-label]";
 const STATUS_SELECTOR = "[data-annotation-status]";
 const MARK_SELECTOR = "mark.annotation-mark";
-/** 只处理段落：标题、列表、引用的选区不进这条链路（`p` 里包含的行内标记照常工作）。 */
+/** Paragraphs only: headings, lists, and blockquotes are excluded from this path (inline marks inside `p` work normally). */
 const BLOCK_SELECTOR = "p";
 
 const GAP = 10;
@@ -47,7 +47,7 @@ interface Roots {
     status: HTMLElement | null;
 }
 
-/** 一次「待执行」的批注动作：从选区算出来，点按钮时才落盘。 */
+/** A pending annotation action: computed from the selection, persisted on button click. */
 interface Pending {
     block: HTMLElement;
     blockIndex: number;
@@ -58,14 +58,14 @@ interface Pending {
 }
 
 let pending: Pending | null = null;
-/** 点工具条按钮的那一下浏览器会先塌掉选区：给一个很短的宽限期，别把工具条收了。 */
+/** ───────────────────────── Selection → Annotation ───────────────────────── */
 let holdUntil = 0;
-/** pointerdown 落在工具条内时保持工具条，避免 selectionchange 在 click 前把它收掉。 */
+/** Keep the toolbar on pointerdown inside it, preventing selectionchange from hiding it before click. */
 let holding = false;
 let frame = 0;
 let runs = 0;
 
-/* ───────────────────────── DOM 定位 ───────────────────────── */
+/* ───────────────────────── DOM Positioning ───────────────────────── */
 
 function roots(): Roots | null {
     const root = document.querySelector<HTMLElement>(LAYER_SELECTOR);
@@ -104,7 +104,7 @@ function blocksOf(body: HTMLElement): HTMLElement[] {
     return Array.from(body.querySelectorAll<HTMLElement>(BLOCK_SELECTOR));
 }
 
-/** 段落文本内的偏移：从段落起点量到 `(node, offset)`，单位 UTF-16 code unit。 */
+/** Offset inside paragraph text: measured from paragraph start to `(node, offset)`, in UTF-16 code units. */
 function offsetIn(block: HTMLElement, node: Node, offset: number): number {
     const range = document.createRange();
     range.selectNodeContents(block);
@@ -116,14 +116,14 @@ function offsetIn(block: HTMLElement, node: Node, offset: number): number {
     return range.toString().length;
 }
 
-/* ───────────────────────── 选区 → 批注 ───────────────────────── */
+/* ───────────────────────── Selection → Annotation ───────────────────────── */
 
 /**
- * 当前 `Selection` 里的第一段 range。
+ * The first range inside the current `Selection`.
  *
- * `Selection` 对象存在不代表有 range：浮层/抽屉打开、`removeAllRanges()` 之后
- * `rangeCount` 会是 0，此时 `getRangeAt(0)` 抛 `IndexSizeError`。`?.` 只挡 `null`，
- * 挡不住空 range —— 所有读取点统一走这里（H-13 / M7-4c 的 pageerror）。
+ * `Selection` existing does not imply a range: overlay/drawer open, after `removeAllRanges()`
+ * `rangeCount` will be 0, then `getRangeAt(0)` throws `IndexSizeError`. `?.` only blocks `null`,
+ * Flatten existing H-13 back to text (don't merge adjacent elements, M7-4c handles coalescing text nodes).
  */
 export function firstRange(selection: Selection | null): Range | null {
     if (!selection || selection.rangeCount === 0) return null;
@@ -141,7 +141,7 @@ function currentSelection(ui: Roots): Pending | null {
 
     const block = elementOf(range.startContainer)?.closest<HTMLElement>(BLOCK_SELECTOR) ?? null;
     if (!block || !body.contains(block)) return null;
-    // 跨段：数据层一条记录只落在一段里，宁可不出工具条。
+    // Cross-paragraph: one data record lives in a single paragraph; prefer no toolbar.
     if (elementOf(range.endContainer)?.closest<HTMLElement>(BLOCK_SELECTOR) !== block) return null;
 
     const text = block.textContent ?? "";
@@ -149,7 +149,7 @@ function currentSelection(ui: Roots): Pending | null {
     let end = offsetIn(block, range.endContainer, range.endOffset);
     if (start < 0 || end < 0 || end <= start) return null;
 
-    // 去掉选区两端的空白（整段选中时常见），坐标仍然落在原文上。
+    // Trim whitespace at selection ends (common when whole paragraph selected); coordinates still map to original text.
     while (start < end && /\s/u.test(text[start] ?? "")) start += 1;
     while (end > start && /\s/u.test(text[end - 1] ?? "")) end -= 1;
     if (end <= start) return null;
@@ -177,9 +177,9 @@ function currentSelection(ui: Roots): Pending | null {
     };
 }
 
-/* ───────────────────────── 渲染 ───────────────────────── */
+/* ───────────────────────── Rendering ───────────────────────── */
 
-/** 把已有 `<mark>` 摊平回文本（不 merge 相邻元素，`normalize()` 负责收拢文本节点）。 */
+/** Flatten existing `<mark>` back to text (no adjacent element merge; `normalize()` handles text node coalescing). */
 function unwrap(block: HTMLElement): void {
     const marks = Array.from(block.querySelectorAll(MARK_SELECTOR));
     if (marks.length === 0) return;
@@ -188,11 +188,11 @@ function unwrap(block: HTMLElement): void {
 }
 
 /**
- * 在一段里把 `[start, end)` 包成 `<mark>`。
+ * Wrap `[start, end)` inside a paragraph into `<mark>`.
  *
- * 用 `Range.extractContents()` 而不是「把段落拆成纯文本 + 重排」：段落里的
- * `<a>` / `<strong>` / `<code>` 必须原样留在 `<mark>` 里，正文的结构不能因为高亮
- * 被抹平。区间跨元素时 `extractContents()` 会自动切分边界节点。
+ * Use `Range.extractContents()` instead of "split paragraph into plain text + reflow": inside the paragraph,
+ * `<a>` / `<strong>` / `<code>` must remain intact inside `<mark>`; body structure must not change due to highlighting
+ * Flattened. When the range spans elements, `extractContents()` automatically splits boundary nodes.
  */
 function wrap(
     block: HTMLElement,
@@ -261,8 +261,8 @@ function render(ui: Roots): void {
         list.sort((a, b) => a.start - b.start);
         let cursor = 0;
         for (const record of list) {
-            // 偏移失效时靠唯一引文命中重定位；命中多处/零处就跳过这一条，
-            // 宁可少画一条，也不把高亮画到别的句子上。
+            // On offset failure, relocate by unique citation hit; if multiple/zero hits, skip that entry,
+            // Prefer drawing one fewer highlight over drawing highlights onto other sentences.
             const span = resolveSpan(text, record);
             if (!span || span.start < cursor) continue;
             if (wrap(block, record, span.start, span.end, span.mode)) {
@@ -276,7 +276,7 @@ function render(ui: Roots): void {
     ui.root.dataset.annotationPainted = String(painted);
 }
 
-/* ───────────────────────── 工具条 ───────────────────────── */
+/* ───────────────────────── Toolbar ───────────────────────── */
 
 function announce(ui: Roots, text: string): void {
     if (ui.status) ui.status.textContent = text;
@@ -288,9 +288,9 @@ function hide(ui: Roots): void {
 }
 
 /**
- * 把工具条摆到选区附近：默认贴第一行**上方**、左缘对齐；上方放不下时翻到选区
- * 下方。金句卡工具条（默认下方、右缘对齐）同时可见时再错开一格，两个工具条
- * 不会叠在一起。
+ * Place the toolbar near the selection: by default flush **above** the first line, left-edge aligned; when there is no room above, flip around the selection
+ * Below. When the quote card toolbar (default below, right-edge aligned) is also visible, offset by one more slot so the two toolbars
+ * do not overlap.
  */
 function place(ui: Roots, range: Range): void {
     const rects = Array.from(range.getClientRects()).filter(
@@ -357,7 +357,7 @@ function update(ui: Roots): void {
     place(ui, range);
 }
 
-/* ───────────────────────── 动作 ───────────────────────── */
+/* ───────────────────────── Actions ───────────────────────── */
 
 function apply(ui: Roots): void {
     if (!pending) return;
@@ -394,7 +394,7 @@ function apply(ui: Roots): void {
     render(ui);
 }
 
-/** 点一条已经高亮的文字：把它重新选中，工具条自动变成「取消高亮」（不直接删）。 */
+/** Click an already highlighted text span: reselect it, and the toolbar automatically switches to "Remove highlight" (does not delete directly). */
 function selectMark(mark: HTMLElement): void {
     const range = document.createRange();
     range.selectNodeContents(mark);
@@ -402,12 +402,12 @@ function selectMark(mark: HTMLElement): void {
     if (!selection) return;
     selection.removeAllRanges();
     selection.addRange(range);
-    // 程序化选区在部分浏览器/无头环境里不会立刻派发 selectionchange；这里补一次，
-    // 用户视角没有差别（工具条本来就该出现在这次选中之后）。
+    // Programmatic selection doesn't immediately dispatch selectionchange in some browsers/headless environments; dispatch one here,
+    // No user-visible difference (the toolbar should appear after this selection anyway).
     document.dispatchEvent(new Event("selectionchange"));
 }
 
-/* ───────────────────────── 事件 ───────────────────────── */
+/* Desktop popover has no overlay: click outside to close (trigger button handled by branch above). */
 
 function onSelectionChange(): void {
     cancelAnimationFrame(frame);
@@ -424,8 +424,8 @@ function onPointerDown(event: Event): void {
     if (!ui || ui.toolbar.hidden) return;
     const target = event.target as Node | null;
     if (!target) return;
-    // 点已有高亮时不要在 pointerdown 阶段收工具条，也不要让浏览器
-    // 用默认 pointer 行为把接下来要建立的 mark Range 塌掉。
+    // When clicking an existing highlight, don't hide the toolbar in the pointerdown phase, and don't let the browser
+    // use default pointer behavior to collapse the mark Range about to be created.
     const element =
         target.nodeType === Node.ELEMENT_NODE ? (target as HTMLElement) : target.parentElement;
     if (element?.closest(MARK_SELECTOR)) {
@@ -454,9 +454,9 @@ function onClick(event: Event): void {
     const mark = target.closest<HTMLElement>(MARK_SELECTOR);
     if (!mark) return;
     const selection = document.getSelection();
-    if (selection && !selection.isCollapsed) return; // 正在拖选，别抢
-    // 点中高亮文字时，浏览器的默认 click 行为会把刚建好的 Range 塌成 caret；
-    // 阻止默认行为后再选中 mark，工具条才能稳定停在「取消高亮」。
+    if (selection && !selection.isCollapsed) return; // Drag-select in progress; don't hijack it.
+    // When clicking highlighted text, the browser's default click behavior collapses the newly created Range to a caret;
+    // Only after preventing the default behavior and selecting the mark can the toolbar reliably remain on 'Remove highlight'.
     event.preventDefault();
     selectMark(mark);
 }
@@ -470,8 +470,8 @@ function onKeyDown(event: KeyboardEvent): void {
 function onViewportChange(): void {
     const ui = roots();
     if (!ui) return;
-    // 滚动时选区仍然有效：把工具条重新贴到选区，而不是直接收掉。
-    // 这既避免程序化滚动把工具条误收，也符合「选区在那儿，工具条就在那儿」。
+    // On scroll, the selection remains valid: re-anchor the toolbar to the selection instead of dismissing it outright.
+    // This prevents programmatic scrolling from mistakenly collapsing the toolbar and matches 'where the selection is, the toolbar is there'.
     const info = currentSelection(ui);
     const range = firstRange(document.getSelection());
     if (info && range) {
@@ -500,11 +500,11 @@ export function initAnnotationLayer(): void {
     }
 
     render(ui);
-    // 模块通常是在「已经存在的选区」之后才被 import 进来的，那次 selectionchange
-    // 已经过去了 —— 初始化时补算一次，否则第一次选中看不到工具条。
+    // The module usually loads via import after a selection already exists; that selectionchange event
+    // already fired — recompute once on initialization; otherwise the toolbar won't appear on the first selection.
     onSelectionChange();
-    // HUD 是同一批注数据的第二层呈现：跟随高亮层按需加载，避免每个文章页
-    // 首屏为它多背 ~0.6 KB gzip 的 bootstrap。
+    // The HUD is a second presentation layer for the same annotation data: loaded on demand with the highlight layer, avoiding loading it on every article page
+    // It adds ~0.6 KB gzip of bootstrap to the initial view.
     void import("~/scripts/annotation-hud").then((mod) => mod.initAnnotationHud());
 }
 

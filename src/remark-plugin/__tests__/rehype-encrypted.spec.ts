@@ -1,10 +1,10 @@
 /**
- * rehype-encrypted 的匹配与加密行为。
+ * rehype-encrypted matching and encryption behavior.
  *
- * 回归背景：remark 阶段的 `h()` 把 class 写成字符串（`properties.class`），
- * 而 rehype 阶段曾只读 `properties.className`（数组），两边键名不一致导致
- * 匹配永远失败——加密静默跳过，**明文正文与密码一起进了产物**。
- * 这个测试锁住那个行为，谁改回去都会红。
+ * Regression context: remark stage `h()` writes class as string (`properties.class`),
+ * while rehype stage only read `properties.className` (array), key name mismatch caused
+ * match to always fail — encryption silently skipped, **plaintext body and password both went into artifact**.
+ * This test locks that behavior; any revert will turn red.
  */
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
@@ -13,7 +13,7 @@ import { articleIdentifier, rehypeEncrypted } from "../rehype-encrypted";
 
 const ARTICLE_PATH = "src/content/article/blog-as-a-product.md";
 
-/** 构造 remark 阶段实际产出的节点形态：properties 里是 `class` 字符串。 */
+/** Construct node shape actually produced by remark stage: properties contains `class` string. */
 function treeWithWrapper(password: string, innerText = "机密内容") {
     return {
         type: "root",
@@ -45,7 +45,7 @@ function findAll(node: any, pred: (n: any) => boolean, out: any[] = []): any[] {
     return out;
 }
 
-/** 模拟 Astro content layer：rehype 阶段一定带 vfile，路径是构建机绝对路径。 */
+/** Simulate Astro content layer: rehype stage always has vfile, path is CI absolute path. */
 function run(tree: any, filePath = `${process.cwd()}/${ARTICLE_PATH}`) {
     rehypeEncrypted()(tree, { path: filePath });
 }
@@ -60,14 +60,14 @@ describe("rehype-encrypted", () => {
         else process.env.ENCRYPTION_PASSWORD = original;
     });
 
-    it("properties.class 是字符串时也能匹配（回归：曾只认 className）", () => {
+    it("properties.class matches when string (regression: previously only className)", () => {
         const tree: any = treeWithWrapper("pw");
         run(tree);
         const blocks = findAll(tree, (n) => n.properties?.["data-encrypted"] !== undefined);
         expect(blocks.length).toBe(1);
     });
 
-    it("className 是数组时同样能匹配", () => {
+    it("className matches when array", () => {
         const tree: any = treeWithWrapper("pw");
         const wrapper = tree.children[0];
         wrapper.properties = {
@@ -81,7 +81,7 @@ describe("rehype-encrypted", () => {
         expect(blocks.length).toBe(1);
     });
 
-    it("加密后明文必须从树里消失", () => {
+    it("Plaintext must disappear from tree after encryption", () => {
         const secret = "不该出现在产物里的正文";
         const tree: any = treeWithWrapper("pw", secret);
         run(tree);
@@ -89,7 +89,7 @@ describe("rehype-encrypted", () => {
         expect(json).not.toContain(secret);
     });
 
-    it("加密后产物不含明文密码", () => {
+    it("Encrypted artifact contains no plaintext password", () => {
         const pw = "my-secret-password";
         const tree: any = treeWithWrapper(pw);
         run(tree);
@@ -98,25 +98,25 @@ describe("rehype-encrypted", () => {
         expect(json).not.toContain("data-password");
     });
 
-    it("data-version 由加密端决定，当前为 2", () => {
+    it("data-version set by encryptor, currently 2", () => {
         const tree: any = treeWithWrapper("pw");
         run(tree);
         const block = findAll(tree, (n) => n.properties?.["data-encrypted"] !== undefined)[0];
         expect(String(block.properties["data-version"])).toBe("2");
     });
 
-    it("未提供密码且无环境变量时抛错，不能产出未加密内容", () => {
+    it("Throws when no password and no env var; must not emit unencrypted content", () => {
         delete process.env.ENCRYPTION_PASSWORD;
         const tree: any = treeWithWrapper("");
         expect(() => run(tree)).toThrow();
     });
 
-    it("没有 vfile.path 时不产出全站同值 AAD，直接抛错", () => {
+    it("Throws when vfile.path missing; no site-wide AAD fallback", () => {
         const tree: any = treeWithWrapper("pw");
         expect(() => rehypeEncrypted()(tree, {} as never)).toThrow(/vfile\.path/);
     });
 
-    it("data-slug 是相对内容根的文章标识，不含构建机绝对路径", () => {
+    it("data-slug is article identifier relative to content root, no build-machine absolute paths", () => {
         const tree: any = treeWithWrapper("pw");
         run(tree);
         const block = findAll(tree, (n) => n.properties?.["data-encrypted"] !== undefined)[0];
@@ -127,7 +127,7 @@ describe("rehype-encrypted", () => {
         expect(json).not.toContain(process.cwd());
     });
 
-    it("缓存键与文章无关，AAD 仍按文章级 slug", () => {
+    it("Cache key unrelated to article; AAD still uses article-level slug", () => {
         const scripts = ["src/content/article/a.md", "src/content/article/b.md"].map((p) => {
             const tree: any = treeWithWrapper("same-pw");
             run(tree, `${process.cwd()}/${p}`);
@@ -136,16 +136,16 @@ describe("rehype-encrypted", () => {
                 .join("\n");
         });
 
-        // 缓存的是全站共用的口令，键不能跟着 slug 走，否则用户逐篇重输
+        // Cached password is site-wide, key must not follow slug, otherwise users re-enter per post
         const keys = scripts.map((script) => script.match(/var ck=[^;]+;/)?.[0]);
         expect(keys).toEqual(['var ck="pw:"+location.host;', 'var ck="pw:"+location.host;']);
-        // 解密仍绑定文章
+        // Decryption still bound to post
         for (const script of scripts) {
             expect(script).toContain("gp.additionalData=enc.encode(s)");
         }
     });
 
-    it("同一密码、不同文章产出不同的 data-slug（密文不能跨文章搬运）", () => {
+    it("Same password, different articles produce different data-slug (ciphertext not portable across articles)", () => {
         const slugs = ["src/content/article/a.md", "src/content/article/b.md"].map((p) => {
             const tree: any = treeWithWrapper("same-pw");
             run(tree, `${process.cwd()}/${p}`);
@@ -157,7 +157,7 @@ describe("rehype-encrypted", () => {
         expect(new Set(slugs).size).toBe(2);
     });
 
-    it("产物不含密码哈希前缀（旧 AAD 泄露的正是这个值）", () => {
+    it("Artifact contains no password hash prefix (old AAD leaked exactly this value)", () => {
         const pw = "pw-for-hash-check";
         const tree: any = treeWithWrapper(pw);
         run(tree);
@@ -168,20 +168,20 @@ describe("rehype-encrypted", () => {
         expect(json).not.toContain("ctx-");
     });
 
-    it("articleIdentifier 统一正斜杠并去掉扩展名", () => {
+    it("articleIdentifier normalizes to forward slashes and strips extension", () => {
         const root = "/repo/src/content/article";
         expect(articleIdentifier(`${root}/nested/post.mdx`, root)).toBe("nested/post");
         expect(articleIdentifier(`${root}/plain.md`, root)).toBe("plain");
     });
 
-    it("articleIdentifier 对内容根之外的文件退回仓库相对路径，绝不返回绝对路径", () => {
+    it("articleIdentifier falls back to repo-relative path for files outside content root, never returns absolute path", () => {
         const cwd = process.cwd();
         const id = articleIdentifier(`${cwd}/src/content/pages/about.md`);
         expect(id).toBe("src/content/pages/about");
         expect(id.startsWith("/")).toBe(false);
     });
 
-    it("普通节点不受影响", () => {
+    it("Regular nodes unaffected", () => {
         const tree: any = {
             type: "root",
             children: [

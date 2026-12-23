@@ -28,14 +28,14 @@
  *   CONTENT_ARTICLE_BASE → e2e/fixtures/pages-visual/content/article
  *   ARTICLE_REPO_PATH    → a path that does not exist (git-date fallback must be identical
  *                          on macOS and in the CI container)
- *   NODE_OPTIONS         → scripts/visual/freeze-clock.cjs (relative "N 天前" never enters pixels)
+ *  NODE_OPTIONS → scripts/visual/freeze-clock.cjs (relative "N days ago" never enters pixels)
  *
  * ## Which states exist
  *
  * `EntityStatus` is `ok | empty | error` — there is no `loading` value in the contract, and the
  * three pages have no loading branch. §7.2 also lists `filtered-empty`, which needs the filter
  * UI; neither is buildable here. Both are tracked on the `m8-wip-20261110` branch (unmerged, see
- * decision-log D-0156「未决」). When it lands, add the state to STATES below and regenerate —
+ * decision-log D-0156 "undecided"). When it lands, add the state to STATES below and regenerate —
  * nothing else in this script changes.
  *
  * Usage:
@@ -75,24 +75,24 @@ const only = process.argv
 if (only && only.length > 0) {
     const unknown = only.filter((state) => !STATES.includes(state));
     if (unknown.length > 0) {
-        console.error(`✗ 未知状态：${unknown.join(", ")}（可选 ${STATES.join(" / ")}）`);
+        console.error(`✗ Unknown status:${unknown.join(", ")}(optional ${STATES.join(" / ")})`);
         process.exit(1);
     }
 }
 const states = only && only.length > 0 ? only : STATES;
 
-/* ── 1. 前置：固定内容必须存在且每篇都有 upDate（否则构建时间进入像素）────── */
+/* ── 1. Precondition: fixed content must exist and every post must have upDate (otherwise build time enters pixels)────── */
 
 const fixturePath = path.join(ROOT, FIXTURE_DIR);
 let files;
 try {
     files = readdirSync(fixturePath).filter((f) => f.endsWith(".md") || f.endsWith(".mdx"));
 } catch {
-    console.error(`✗ 缺少视觉基线固定内容目录：${FIXTURE_DIR}`);
+    console.error(`✗ Missing visual baseline fixed content directory:${FIXTURE_DIR}`);
     process.exit(1);
 }
 if (files.length === 0) {
-    console.error(`✗ ${FIXTURE_DIR} 里没有文章，基线会渲染空页面`);
+    console.error(`✗ ${FIXTURE_DIR} has no posts, baseline will render empty pages`);
     process.exit(1);
 }
 const missingUpDate = files.filter((file) => {
@@ -101,12 +101,12 @@ const missingUpDate = files.filter((file) => {
 });
 if (missingUpDate.length > 0) {
     console.error(
-        `✗ 以下 fixture 文章缺 upDate（会让构建时间进入像素）：${missingUpDate.join(", ")}`,
+        `✗ Following fixture posts missing upDate (causes build time into pixels):${missingUpDate.join(", ")}`,
     );
     process.exit(1);
 }
 
-/* ── 2. 逐状态构建 ─────────────────────────────────────────────────────── */
+/* ── 2. Per-state build ─────────────────────────────────────────────────────── */
 
 const astroBin = path.join(ROOT, "node_modules", ".bin", "astro");
 const freezeClock = path.join(ROOT, "scripts", "visual", "freeze-clock.cjs");
@@ -127,7 +127,7 @@ for (const state of states) {
     for (const page of PAGES) env[page.flag] = state;
 
     console.log(
-        `▶ ${state}：3 页（${PAGES.map((p) => p.name).join(" / ")}）→ ${path.relative(ROOT, outDir)}/`,
+        `▶ ${state}: 3 pages (${PAGES.map((p) => p.name).join(" / ")})→ ${path.relative(ROOT, outDir)}/`,
     );
     const result = spawnSync(astroBin, ["build", "--outDir", outDir], {
         cwd: ROOT,
@@ -135,16 +135,16 @@ for (const state of states) {
         env,
     });
     if (result.status !== 0) {
-        console.error(`✗ ${state} 构建失败（exit ${result.status}）`);
+        console.error(`✗ ${state} Build failed (exit ${result.status})`);
         process.exit(result.status ?? 1);
     }
 
-    // 三份 HTML 必须存在、而且真的带着这个状态。flag 拼错或页面改名时，截图会安静地变成 ok 态，
-    // 基线里就录下一批「看起来不同其实一样」的假状态 —— 这里宁可构建失败。
+    // Three HTML files must exist and actually carry this state. If flag is misspelled or page renamed, screenshots silently become ok state,
+    // Baseline would record a batch of "look different but actually same" fake states — here we'd rather fail the build.
     for (const page of PAGES) {
         const file = path.join(outDir, page.html);
         if (!existsSync(file) || statSync(file).size === 0) {
-            console.error(`✗ ${state}：缺 ${page.html}（${page.flag}=${state} 未生效？）`);
+            console.error(`✗ ${state}: missing ${page.html} (${page.flag}=${state} not effective?`);
             process.exit(1);
         }
         const html = readFileSync(file, "utf8");
@@ -155,8 +155,8 @@ for (const state of states) {
         );
         if (!marker.test(html)) {
             console.error(
-                `✗ ${state}：${page.html} 里没有 data-${page.name}-status="${state}"` +
-                    `——构建期开关没生效，拒绝把 ok 态录成状态基线`,
+                `✗ ${state}: ${page.html} has no data-${page.name}-status="${state}"` +
+                    `— build-time switch not effective, refuse to record ok state as status baseline`,
             );
             process.exit(1);
         }
@@ -164,9 +164,9 @@ for (const state of states) {
 }
 
 console.log(
-    `✔ ${states.length} 个状态构建完成（${((Date.now() - started) / 1000).toFixed(1)}s）：` +
+    `✔ ${states.length} status builds completed (${((Date.now() - started) / 1000).toFixed(1)}s): ` +
         `${states.map((s) => `.visual-states/${s}/`).join(" ")}`,
 );
 console.log(
-    `  ${PAGES.length} 页 × ${states.length} 状态 × 2 主题 × 3 视口 = ${PAGES.length * states.length * 6} 张/平台`,
+    `  ${PAGES.length} pages × ${states.length} states × 2 themes × 3 viewports = ${PAGES.length * states.length * 6} images/platform`,
 );

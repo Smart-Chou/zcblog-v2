@@ -4,22 +4,22 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 
 /**
- * P-06 随笔 / P-07 赞赏 验收（M2-6b）
+ * P-06 Essays / P-07 Kudos acceptance (M2-6b)
  *
- * 覆盖（`19-m2-plan.md` §3.0 的页面级判据 + 本卡专项）：
- *  1. 路由 200：`/talks/`、`/en/talks/`、`/donate/`、`/en/donate/`
- *  2. 恰好 1 个 <h1>；标题层级不跳级（两页、双语言）
- *  3. light/dark × 390/768/1440：无横向溢出
- *  4. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：页面主体 serious=0 critical=0 incomplete=0（双主题）
- *  5. 键盘：Tab 能进页面主体；壳内可聚焦元素焦点环 ≥2px 且颜色 = --color-ring-focus
- *  6. prefers-reduced-motion：运行中动画 0、区块位移 <0.5px
- *  7. 页面级 CLS（load 后 2s）≤ 0.05 @1440 / 390
- *  8. 契约：
- *      · 随笔 —— 卡片数 = adapter total；原文外链 target=_blank + rel noopener；配图带尺寸
- *      · 赞赏 —— 收款方式数 = 注入数且每张码图都有 alt/src；页面里 0 个空 src
- *  9. 空态 / 错误态：用真实构建产出（`PUBLIC_TALKS_STATE` / `PUBLIC_DONATE_STATE`）断言，
- *     证明「数据缺失/损坏 → 仍 200」不是 mock，而是同一条构建链
- * 10. 6 张证据截图（两页 × light/dark 1440 + light 390）
+ * Coverage (page-level criteria for `19-m2-plan.md` §3.0 + card-specific):
+ *  1. Route 200: `/talks/`, `/en/talks/`, `/donate/`, `/en/donate/`
+ * 2. Exactly 1 <h1>; title hierarchy doesn't skip (both pages, dual languages)
+ *  3. light/dark × 390/768/1440: no horizontal overflow
+ *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
+ * 5. Keyboard: Tab enters page body; focusable elements in shell have ≥2px focus ring, color = --color-ring-focus
+ *  6. prefers-reduced-motion: 0 running animations, block displacement <0.5px
+ * 7. Page-level CLS (2s after load) ≤ 0.05 @1440 / 390.
+ *  8. Contract:
+ *  · Essays — card count = adapter total; external links use target="_blank" + rel="noopener"; images include dimensions
+ *  · Support — payment method count = injected count and each QR code has alt/src; zero empty src in page
+ *  9. Empty state / error state: Assert using real build artifacts (`PUBLIC_TALKS_STATE` / `PUBLIC_DONATE_STATE`),
+ *  proving "data missing/corrupted → still 200" is not a mock, but the same build chain
+ * 10. 6 evidence screenshots (two pages × light/dark 1440 + light 390)
  */
 
 const ROOT = process.cwd();
@@ -49,14 +49,14 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题切换会触发元素上的 color / background-color 过渡（最长 --duration-slow 350ms）。
-    // 过渡没走完时 getComputedStyle 返回的是**插值中间色**，axe 会按中间色算对比度 →
-    // 假红（实测偶发 2.89 / 1.5 这种「浅底深字/深底浅字」混色）。等过渡落定再测。
+    // Theme switching triggers color / background-color transitions on elements (max --duration-slow 350ms).
+    // During transition, getComputedStyle returns the **interpolated intermediate color**; axe calculates contrast against that intermediate color →
+    // False red (observed occasional 2.89 / 1.5 for "light bg dark text / dark bg light text" color mixing). Wait until transition settles before testing.
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 + 状态属性 ───────────────────────── */
+/* ───────────────────────── 1. Routing + State Properties ───────────────────────── */
 
 test.describe("routes", () => {
     for (const page_ of PAGES) {
@@ -73,7 +73,7 @@ test.describe("routes", () => {
         }
     }
 
-    test("两页的中英文档同源：状态与条数一致", async ({ page }) => {
+    test("Both pages share Chinese/English source: status and counts match", async ({ page }) => {
         const read = async (url: string, shell: string, attrs: string[]) => {
             await page.goto(url, { waitUntil: "load" });
             const out: Record<string, string | null> = {};
@@ -106,9 +106,9 @@ test.describe("routes", () => {
     });
 });
 
-/* ───────────────────────── 2. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 2. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ page }) => {
+test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async ({ page }) => {
     for (const page_ of PAGES) {
         for (const url of [page_.url, page_.en]) {
             await page.goto(url, { waitUntil: "load" });
@@ -123,8 +123,8 @@ test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ pa
                 };
             }, page_.shell);
 
-            expect(headings.total1, `${url}: 整页只能有 1 个 h1`).toBe(1);
-            expect(headings.inShell, `${url}: h1 必须落在页面主体内`).toBe(1);
+            expect(headings.total1, `${url}: Page must have exactly 1 h1`).toBe(1);
+            expect(headings.inShell, `${url}: h1 must reside in page main content`).toBe(1);
 
             let previous = 0;
             const skips: string[] = [];
@@ -132,13 +132,13 @@ test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ pa
                 if (previous !== 0 && level > previous + 1) skips.push(`${previous} → ${level}`);
                 previous = level;
             }
-            expect(skips, `${url}: 标题层级必须连续`).toEqual([]);
+            expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
             console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
         }
     }
 });
 
-/* ───────────────────────── 3. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 for (const page_ of PAGES) {
     test(`overflow ${page_.key}（light/dark × 390/768/1440）`, async ({ page }) => {
@@ -178,7 +178,10 @@ for (const page_ of PAGES) {
                         offenders,
                     };
                 });
-                expect(result.offenders, `${page_.key}@${width} (${theme}): 越界元素`).toEqual([]);
+                expect(
+                    result.offenders,
+                    `${page_.key}@${width} (${theme}): out-of-bounds element`,
+                ).toEqual([]);
                 expect(
                     result.scrollWidth,
                     `${page_.key}@${width} (${theme}): scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -225,7 +228,7 @@ async function runAxe(
 }
 
 for (const page_ of PAGES) {
-    test(`axe ${page_.key}（页面主体 serious=0 / incomplete=0，双主题）`, async ({ page }) => {
+    test(`axe ${page_.key} (page body serious=0 / incomplete=0, dual theme)`, async ({ page }) => {
         test.setTimeout(120_000);
         const axeDir = path.join(ROOT, "test-results", "axe-talks-donate");
         if (!existsSync(axeDir)) mkdirSync(axeDir, { recursive: true });
@@ -234,7 +237,7 @@ for (const page_ of PAGES) {
             await page.setViewportSize({ width: 1440, height: 900 });
             await openPage(page, page_.url, theme);
 
-            // 对比度是静态属性：把过渡/动画关掉再量，避免拿到插值中间色（见 openPage 注释）。
+            // Contrast is a static property: disable transitions/animations before measuring to avoid interpolated intermediate colors (see openPage comment).
             await page.addStyleTag({
                 content:
                     "*, *::before, *::after { transition: none !important; animation: none !important; }",
@@ -270,9 +273,9 @@ for (const page_ of PAGES) {
     });
 }
 
-/* ───────────────────────── 5. 键盘 / 焦点环 ───────────────────────── */
+/* ───────────────────────── 5. Keyboard / Focus Ring ───────────────────────── */
 
-test("Tab 顺序 + 焦点环 ≥2px 且 = --color-ring-focus（两页）", async ({ page }) => {
+test("Tab order + focus ring ≥2px and = --color-ring-focus (both pages)", async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -322,9 +325,10 @@ test("Tab 顺序 + 焦点环 ≥2px 且 = --color-ring-focus（两页）", async
             page_.shell,
         );
         const minFocusables = page_.key === "talks" ? 5 : 1;
-        expect(focusables.length, `${page_.key}: 页面主体的可聚焦元素`).toBeGreaterThanOrEqual(
-            minFocusables,
-        );
+        expect(
+            focusables.length,
+            `${page_.key}: focusable elements in page main`,
+        ).toBeGreaterThanOrEqual(minFocusables);
 
         const visited: string[] = [];
         const problems: string[] = [];
@@ -347,7 +351,7 @@ test("Tab 顺序 + 焦点环 ≥2px 且 = --color-ring-focus（两页）", async
             }, page_.shell);
             if (!probe) break;
             if (!probe.inShell) {
-                if (entered) break; // 已走出页面主体（Header/Footer/评论区之后）
+                if (entered) break; // Exited page main (Header/Footer/after comments)
                 continue;
             }
             entered = true;
@@ -363,11 +367,12 @@ test("Tab 顺序 + 焦点环 ≥2px 且 = --color-ring-focus（两页）", async
         console.log(
             `[kbd] ${page_.key}: 壳内可聚焦 ${focusables.length} 个，逐个 Tab 检查 ${visited.length} 个`,
         );
-        expect(entered, `${page_.key}: Tab 必须能进入页面主体`).toBe(true);
-        expect(visited.length, `${page_.key}: 至少走到正文内链`).toBeGreaterThanOrEqual(
-            page_.key === "talks" ? 3 : 1,
-        );
-        expect(problems, `${page_.key}: 焦点环`).toEqual([]);
+        expect(entered, `${page_.key}: Tab must reach main content`).toBe(true);
+        expect(
+            visited.length,
+            `${page_.key}: must reach at least one content link`,
+        ).toBeGreaterThanOrEqual(page_.key === "talks" ? 3 : 1);
+        expect(problems, `${page_.key}: focus ring`).toEqual([]);
     }
 });
 
@@ -376,7 +381,7 @@ test("Tab 顺序 + 焦点环 ≥2px 且 = --color-ring-focus（两页）", async
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
-    test("0 运行中动画 / 位移 <0.5px（两页）", async ({ page }) => {
+    test("0 running animations / displacement <0.5px (both pages)", async ({ page }) => {
         for (const page_ of PAGES) {
             await page.goto(page_.url, { waitUntil: "load" });
             await page.evaluate(async () => {
@@ -407,7 +412,7 @@ test.describe("prefers-reduced-motion", () => {
                     .filter((animation) => animation.playState === "running")
                     .map((animation) => animation.constructor.name),
             );
-            expect(running, `${page_.key}: reduced-motion 下不能有运行中的动画`).toEqual([]);
+            expect(running, `${page_.key}: no running animations under reduced-motion`).toEqual([]);
 
             const drift: string[] = [];
             before.forEach((entry, index) => {
@@ -418,7 +423,7 @@ test.describe("prefers-reduced-motion", () => {
                         drift.push(`${page_.key} #${index}.${key} ${entry[key]} → ${now[key]}`);
                 }
             });
-            expect(drift, `${page_.key}: 区块位移必须 <0.5px`).toEqual([]);
+            expect(drift, `${page_.key}: block displacement must be <0.5px`).toEqual([]);
             console.log(`[motion] ${page_.key}: 探针 ${before.length} 个，0 动画，0 位移`);
         }
     });
@@ -428,7 +433,7 @@ test.describe("prefers-reduced-motion", () => {
 
 for (const page_ of PAGES) {
     for (const width of [1440, 390] as const) {
-        test(`${page_.url} CLS ≤ 0.05 @${width}（load 后 2s）`, async ({ page }) => {
+        test(`${page_.url} CLS ≤ 0.05 @${width} (2s after load)`, async ({ page }) => {
             await page.addInitScript(() => {
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 (window as any).__cls = 0;
@@ -455,12 +460,14 @@ for (const page_ of PAGES) {
     }
 }
 
-/* ───────────────────────── 8. 随笔卡片契约 ───────────────────────── */
+/* ───────────────────────── 8. Essay Card Contract ───────────────────────── */
 
-test("随笔契约：卡片数 = adapter total / 外链安全属性 / 配图带尺寸与 alt", async ({ page }) => {
+test("Essay contract: card count = adapter total / external link security attributes / images include dimensions and alt", async ({
+    page,
+}) => {
     await page.goto(TALKS.url, { waitUntil: "load" });
     const total = Number(await page.locator(TALKS.shell).getAttribute("data-talks-total"));
-    expect(total, "adapter 应读到站点随笔").toBeGreaterThan(0);
+    expect(total, "adapter should read site notes").toBeGreaterThan(0);
 
     const rows = await page.evaluate((sel) => {
         return [...document.querySelectorAll(`${sel} .essay-card`)].map((card) => {
@@ -486,11 +493,11 @@ test("随笔契约：卡片数 = adapter total / 外链安全属性 / 配图带�
 
     expect(rows).toHaveLength(total);
     const ids = rows.map((row) => row.id);
-    expect(new Set(ids).size, "随笔 id 必须唯一（锚点/去重）").toBe(ids.length);
+    expect(new Set(ids).size, "note IDs must be unique (anchor/dedup)").toBe(ids.length);
 
     for (const row of rows) {
-        expect(row.text, "正文不能为空").not.toBe("");
-        expect(row.text.includes("#"), "话题标签已从正文剔除").toBe(false);
+        expect(row.text, "content cannot be empty").not.toBe("");
+        expect(row.text.includes("#"), "topic tags removed from content").toBe(false);
         if (row.href !== null) {
             expect(row.href).toMatch(/^https?:\/\//);
             expect(row.target).toBe("_blank");
@@ -498,8 +505,8 @@ test("随笔契约：卡片数 = adapter total / 外链安全属性 / 配图带�
         }
         for (const image of row.images) {
             expect(image.src).toMatch(/^(https?:\/\/|\/assets\/)/);
-            expect(image.alt, "配图必须有可读 alt").toBeTruthy();
-            expect(image.width, "配图带显式宽度（防 CLS）").toBeTruthy();
+            expect(image.alt, "images must have readable alt").toBeTruthy();
+            expect(image.width, "images have explicit width (prevent CLS)").toBeTruthy();
             expect(image.height).toBeTruthy();
         }
     }
@@ -508,7 +515,7 @@ test("随笔契约：卡片数 = adapter total / 外链安全属性 / 配图带�
     );
 });
 
-test("随笔日期：合法时间仍格式化显示", async ({ page }) => {
+test("Post date: valid time remains formatted", async ({ page }) => {
     await page.goto(TALKS.url, { waitUntil: "load" });
     const dates = page.locator(`${TALKS.shell} .talks-timeline time[datetime]`);
     await expect(dates.first()).toBeVisible();
@@ -524,23 +531,27 @@ test("随笔日期：合法时间仍格式化显示", async ({ page }) => {
     expect(text).not.toBe(datetime);
 });
 
-/* ───────────────────────── 9. 赞赏契约（含「不渲染空图」） ───────────────────────── */
+/* ───────────────────────── 9. Appreciation contract (including 'no render empty images') ───────────────────────── */
 
-test("赞赏契约：收款方式 = 注入数，每张码图有 src+alt，页面 0 个空 src", async ({ page }) => {
+test("Appreciation contract: payment method = injection count, each QR code has src+alt, page 0 empty src", async ({
+    page,
+}) => {
     const response = await page.goto(DONATE.url, { waitUntil: "load" });
     expect(response?.status()).toBe(200);
 
     const accounts = Number(await page.locator(DONATE.shell).getAttribute("data-donate-accounts"));
     const total = Number(await page.locator(DONATE.shell).getAttribute("data-donate-total"));
     const status = await page.locator(DONATE.shell).getAttribute("data-donate-status");
-    expect(accounts, "注入点有 3 种收款方式").toBe(3);
-    // M8-6-4：账本里的 4 条占位人名（张三/李四/吴十/郑十一）已按验收清空 → 默认构建走真实空态。
-    // 这里不再假设「账本一定有数据」，而是按 status 分支断言（ok 必须有条目，empty 必须 total=0）。
+    expect(accounts, "injection point has 3 payment methods").toBe(3);
+    // M8-6-4: The 4 placeholder names (Zhang San / Li Si / Wu Ten / Zheng Eleven) in the ledger have been cleared according to acceptance → default build goes to real empty state
+    // Here we no longer assume 'the ledger must have data', but assert on status branch (ok must have entries, empty must total=0)
     if (status === "ok") {
-        expect(total, "ok 态：账本必须真的有条目").toBeGreaterThan(0);
+        expect(total, "ok state: ledger must actually have entries").toBeGreaterThan(0);
     } else {
-        expect(status, "非 ok 态只能是 empty（账本为空，不编造记录）").toBe("empty");
-        expect(total, "空态 total 必须是 0").toBe(0);
+        expect(status, "non-ok state can only be empty (ledger empty, no fabricated records)").toBe(
+            "empty",
+        );
+        expect(total, "Empty state total must be 0").toBe(0);
         await expect(page.locator(`${DONATE.shell} [data-donate-empty]`)).toHaveCount(1);
     }
 
@@ -559,15 +570,17 @@ test("赞赏契约：收款方式 = 注入数，每张码图有 src+alt，页面
 
     expect(methods).toHaveLength(accounts);
     for (const method of methods) {
-        expect(method.name, "每种方式都有可读名称").not.toBe("");
+        expect(method.name, "each method has a readable name").not.toBe("");
         if (method.src !== null) {
             expect(method.src).not.toBe("");
             expect(method.src).toMatch(/^(\/|https?:)/);
-            expect(method.alt, "二维码 alt 描述用途").toBeTruthy();
+            expect(method.alt, "QR code alt describes purpose").toBeTruthy();
             expect(method.width).toBe("200");
         } else {
-            // 没有码图的方式必须是外链型（PayPal），否则就是一个空壳卡片
-            expect(method.href, "无码图时必须有 http(s) 目标").toMatch(/^https?:\/\//);
+            // Methods without QR codes must be external links (PayPal), otherwise they are empty shell cards
+            expect(method.href, "when no code image, must have http(s) target").toMatch(
+                /^https?:\/\//,
+            );
         }
     }
 
@@ -575,16 +588,16 @@ test("赞赏契约：收款方式 = 注入数，每张码图有 src+alt，页面
         () =>
             [...document.querySelectorAll("img")].filter((img) => !img.getAttribute("src")).length,
     );
-    expect(emptySrc, "整页不允许出现空 src 的 <img>").toBe(0);
+    expect(emptySrc, "entire page must not contain empty-src <img>").toBe(0);
 
     const donators = await page.locator(`${DONATE.shell} .donator`).count();
-    expect(donators, "名单条目数 = adapter total").toBe(total);
+    expect(donators, "roster entry count = adapter total").toBe(total);
     console.log(`[donate] ${methods.length} 种方式 / ${donators} 位支持者 / 0 空 src`);
 });
 
-/* ───────────────────────── 9b. 图标闭集 ───────────────────────── */
+/* ───────────────────────── 9b. Icon Closed Set ───────────────────────── */
 
-test("图标全部来自闭集：页面主体内 0 个 ? 兜底", async ({ page }) => {
+test("All icons from closed set: 0 fallback? in page body", async ({ page }) => {
     for (const page_ of PAGES) {
         await page.goto(page_.url, { waitUntil: "load" });
         const fallbacks = await page.evaluate(
@@ -594,13 +607,18 @@ test("图标全部来自闭集：页面主体内 0 个 ? 兜底", async ({ page 
                     .filter((text) => text === "?"),
             page_.shell,
         );
-        expect(fallbacks, `${page_.key}: DynamicIcon 找不到图标名时会渲染 ? 兜底`).toEqual([]);
+        expect(
+            fallbacks,
+            `${page_.key}: DynamicIcon renders? fallback when icon name not found`,
+        ).toEqual([]);
     }
 });
 
-/* ───────────────── 9c. M8-6-4 赞助页结构契约（P4-01…P4-06） ───────────────── */
+/* ───────────────── 9c. M8-6-4 Sponsorship Page Structure Contract (P4-01...P4-06) ───────────────── */
 
-test("P4-01/02：容器属性齐全，h1.donations-title#donate-title 恰好 1 个", async ({ page }) => {
+test("P4-01/02: Container properties complete, exactly one h1.donations-title#donate-title", async ({
+    page,
+}) => {
     const response = await page.goto(DONATE.url, { waitUntil: "load" });
     expect(response?.status()).toBe(200);
 
@@ -611,25 +629,30 @@ test("P4-01/02：容器属性齐全，h1.donations-title#donate-title 恰好 1 �
         "data-donate-accounts",
         "data-donate-enabled",
     ]) {
-        expect(await page.locator(DONATE.shell).getAttribute(attr), `缺少 ${attr}`).not.toBeNull();
+        expect(
+            await page.locator(DONATE.shell).getAttribute(attr),
+            `missing ${attr}`,
+        ).not.toBeNull();
     }
 
-    // M8-6-4 把页头换成 PageHero：h1 的语义类由 titleClass 追加，id 由 id 传入 →
-    // 旧契约选择器 `h1.donations-title#donate-title` 原样成立。
+    // M8-6-4 replaces header with PageHero: h1 semantic class appended via titleClass, id passed via id prop →
+    // Legacy contract selectors `h1.donations-title#donate-title` remain valid.
     await expect(page.locator("h1.donations-title#donate-title")).toHaveCount(1);
     await expect(page.locator(`${DONATE.shell} .page-hero__title`)).toHaveCount(1);
     await expect(page.locator(DONATE.shell)).toHaveAttribute("aria-labelledby", "donate-title");
 
-    // 分区头统一走 SectionHead（收款方式 / 账本 / 芳名录 / 答疑），空态走 DataState。
+    // Section headers use SectionHead (Payment Methods / Ledger / Contributors / Q&A); empty states use DataState.
     const heads = await page.locator(`${DONATE.shell} .section-head`).count();
-    expect(heads, "四个分区头都必须是 SectionHead").toBeGreaterThanOrEqual(4);
+    expect(heads, "all four section heads must be SectionHead").toBeGreaterThanOrEqual(4);
     expect(
         await page.locator(`${DONATE.shell} [data-donate-empty] .data-state`).count(),
-        "空态必须由 DataState 渲染",
+        "empty state must be rendered by DataState",
     ).toBe(1);
 });
 
-test("P4-03：3 列支付卡，码图有 alt/src，PayPal 外链是 http(s)", async ({ page }) => {
+test("P4-03: 3-column payment cards, QR codes have alt/src, PayPal external links use http(s)", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(DONATE.url, { waitUntil: "load" });
 
@@ -658,26 +681,28 @@ test("P4-03：3 列支付卡，码图有 alt/src，PayPal 外链是 http(s)", as
         };
     }, DONATE.shell);
 
-    expect(cards.tracks, "≥1024 必须是 3 列").toBe(3);
+    expect(cards.tracks, "≥1024 must be 3 columns").toBe(3);
     expect(cards.cards).toHaveLength(3);
     expect(cards.cards.map((card) => card.name)).toEqual(["微信支付", "支付宝", "PayPal"]);
 
     for (const card of cards.cards) {
-        expect(card.src, `${card.name}: 码图必须有 src`).toBeTruthy();
-        expect(card.src, `${card.name}: src 不能是空串`).not.toBe("");
-        expect(card.alt, `${card.name}: alt 必须可读`).toBeTruthy();
-        expect(card.width, `${card.name}: 带显式宽度`).toBe("200");
+        expect(card.src, `${card.name}: code image must have src`).toBeTruthy();
+        expect(card.src, `${card.name}: src cannot be empty string`).not.toBe("");
+        expect(card.alt, `${card.name}: alt must be readable`).toBeTruthy();
+        expect(card.width, `${card.name}: with explicit width`).toBe("200");
     }
 
     const paypal = cards.cards.find((card) => card.name === "PayPal");
-    expect(paypal?.href, "PayPal 必须是真实外链").toMatch(/^https?:\/\//);
+    expect(paypal?.href, "PayPal must be a real external link").toMatch(/^https?:\/\//);
     expect(paypal?.target).toBe("_blank");
     expect(paypal?.rel).toContain("noopener");
-    expect(paypal?.actionHeight, "外链按钮命中区 ≥44").toBeGreaterThanOrEqual(44);
-    expect(paypal?.actionWidth, "外链按钮命中区 ≥44").toBeGreaterThanOrEqual(44);
+    expect(paypal?.actionHeight, "external link button hit area ≥44").toBeGreaterThanOrEqual(44);
+    expect(paypal?.actionWidth, "external link button hit area ≥44").toBeGreaterThanOrEqual(44);
 });
 
-test("P4-06：年度账本 = table + caption + th[scope]，且零金额零进度", async ({ page }) => {
+test("P4-06: Annual Ledger = table + caption + th[scope], with zero amount and zero progress", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(DONATE.url, { waitUntil: "load" });
 
@@ -686,7 +711,7 @@ test("P4-06：年度账本 = table + caption + th[scope]，且零金额零进度
     await expect(ledger.locator("table")).toHaveCount(1);
 
     const caption = (await ledger.locator("caption").innerText()).trim();
-    expect(caption.length, "caption 必须有实质文案").toBeGreaterThan(8);
+    expect(caption.length, "caption must have substantive copy").toBeGreaterThan(8);
     expect(await ledger.locator('th[scope="col"]').count()).toBeGreaterThanOrEqual(2);
     expect(await ledger.locator('th[scope="row"]').count()).toBeGreaterThanOrEqual(1);
     expect(
@@ -697,24 +722,28 @@ test("P4-06：年度账本 = table + caption + th[scope]，且零金额零进度
     ).toBe("table-row");
 
     const text = await ledger.innerText();
-    // 无真实数据 → 不渲染金额、不渲染覆盖进度、不写 0、不抄设计稿样稿数字
-    expect(text, "账本里不许出现金额").not.toMatch(/[¥￥$]\s?\d/);
-    expect(text, "账本里不许出现百分比进度").not.toMatch(/\d\s?%/);
+    // No real data → do not render amounts, do not render progress overlays, do not write 0, do not copy numbers from design mockups
+    expect(text, "ledger must not contain amounts").not.toMatch(/[¥￥$]\s?\d/);
+    expect(text, "ledger must not contain percentage progress").not.toMatch(/\d\s?%/);
     expect(text).not.toContain("1,420");
     expect(text).not.toContain("68%");
     expect(
         await page
             .locator(`${DONATE.shell} [role="progressbar"], ${DONATE.shell} progress`)
             .count(),
-        "未提供真实数据时不许出现进度条",
+        "no progress bar when real data not provided",
     ).toBe(0);
 });
 
-test("P4-04/05：芳名录条数 = total，答疑 3 条非空，致谢恒在", async ({ page }) => {
+test("P4-04/05: Contributors count = total, Q&A has 3 non-empty entries, Acknowledgments are persistent", async ({
+    page,
+}) => {
     await page.goto(DONATE.url, { waitUntil: "load" });
 
     const total = Number(await page.locator(DONATE.shell).getAttribute("data-donate-total"));
-    expect(await page.locator(`${DONATE.shell} .donator`).count(), "芳名录条数").toBe(total);
+    expect(await page.locator(`${DONATE.shell} .donator`).count(), "roster entry count").toBe(
+        total,
+    );
 
     const faq = await page.evaluate((sel) => {
         const root = document.querySelector(sel) as HTMLElement;
@@ -725,11 +754,11 @@ test("P4-04/05：芳名录条数 = total，答疑 3 条非空，致谢恒在", a
         }));
     }, DONATE.shell);
 
-    expect(faq, "赞助答疑必须恰好 3 条").toHaveLength(3);
+    expect(faq, "sponsor FAQ must have exactly 3 items").toHaveLength(3);
     for (const item of faq) {
-        expect(item.q.length, "问题不得为空").toBeGreaterThan(4);
-        expect(item.a.length, "答案不得为空").toBeGreaterThan(20);
-        expect(item.foot.length, "脚注不得为空").toBeGreaterThan(4);
+        expect(item.q.length, "question must not be empty").toBeGreaterThan(4);
+        expect(item.a.length, "answer must not be empty").toBeGreaterThan(20);
+        expect(item.foot.length, "footnote must not be empty").toBeGreaterThan(4);
         expect(item.q).not.toContain("待补充");
         expect(item.a).not.toContain("待补充");
     }
@@ -742,7 +771,7 @@ test("P4-04/05：芳名录条数 = total，答疑 3 条非空，致谢恒在", a
     await expect(page.locator(`${DONATE.shell} .donations-thanks`)).toHaveCount(1);
 });
 
-test("G-08：页面主体 0 处占位假数据（含已清空的 4 条人名）", async ({ page }) => {
+test("G-08: 0 placeholder fake data in page body (including 4 cleared names)", async ({ page }) => {
     const patterns = [
         "示例",
         "样例",
@@ -767,17 +796,17 @@ test("G-08：页面主体 0 处占位假数据（含已清空的 4 条人名）"
         await page.goto(url, { waitUntil: "load" });
         const html = (await page.locator(DONATE.shell).innerHTML()).toLowerCase();
         const hits = patterns.filter((pattern) => html.includes(pattern.toLowerCase()));
-        expect(hits, `${url}: 占位/假数据`).toEqual([]);
+        expect(hits, `${url}: Placeholder/dummy data`).toEqual([]);
         const emptySrc = await page.evaluate(
             () =>
                 [...document.querySelectorAll("img")].filter((img) => !img.getAttribute("src"))
                     .length,
         );
-        expect(emptySrc, `${url}: 空 src 的 <img>`).toBe(0);
+        expect(emptySrc, `${url}: Empty src <img>`).toBe(0);
     }
 });
 
-test("移动（375 / 390）：支付卡与答疑单列、账本卡片化、0 横向溢出、命中区 ≥44", async ({
+test("Mobile (375 / 390): Payment cards and Q&A in single column, Ledger cardified, 0 horizontal overflow, hit area ≥44", async ({
     page,
 }) => {
     test.setTimeout(90_000);
@@ -816,14 +845,25 @@ test("移动（375 / 390）：支付卡与答疑单列、账本卡片化、0 横
             };
         }, DONATE.shell);
 
-        expect(probe.methods, `${width}: 支付卡必须单列`).toBe(1);
-        expect(probe.faq, `${width}: 答疑必须单列`).toBe(1);
-        expect(probe.rowDisplay, `${width}: 账本行必须改成卡片块`).toBe("block");
-        expect(probe.tableOverflow, `${width}: 账本表不许横向滚动`).toBeLessThanOrEqual(1);
-        expect(probe.docOverflow, `${width}: 页面不许横向溢出`).toBeLessThanOrEqual(1);
+        expect(probe.methods, `${width}: Payment card must be single column`).toBe(1);
+        expect(probe.faq, `${width}: Q&A must be single column`).toBe(1);
+        expect(probe.rowDisplay, `${width}: Ledger rows must become card blocks`).toBe("block");
+        expect(
+            probe.tableOverflow,
+            `${width}: Ledger table must not scroll horizontally`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+            probe.docOverflow,
+            `${width}: Page must not overflow horizontally`,
+        ).toBeLessThanOrEqual(1);
         for (const action of probe.actions) {
-            expect(action.height, `${width}: ${action.text} 命中区高`).toBeGreaterThanOrEqual(44);
-            expect(action.width, `${width}: ${action.text} 命中区宽`).toBeGreaterThanOrEqual(44);
+            expect(
+                action.height,
+                `${width}: ${action.text} Hit area height`,
+            ).toBeGreaterThanOrEqual(44);
+            expect(action.width, `${width}: ${action.text} Hit area width`).toBeGreaterThanOrEqual(
+                44,
+            );
         }
         console.log(
             `[donate-mobile] ${width}: 单列支付/答疑，账本 ${probe.rowDisplay}，0 溢出，${probe.actions.length} 个外链按钮 ≥44`,
@@ -831,25 +871,32 @@ test("移动（375 / 390）：支付卡与答疑单列、账本卡片化、0 横
     }
 });
 
-/* ───────────────── 9d. M8-6-3 随笔页结构契约（P3-01…P3-07） ───────────────── */
+/* ───────────────── 9d. M8-6-3 Essay Page Structure Contract (P3-01...P3-07) ───────────────── */
 
-test("P3-01/02：容器属性齐全，h1.talks-title#talks-title 恰好 1 个", async ({ page }) => {
+test("P3-01/02: Container properties complete, exactly one h1.talks-title#talks-title", async ({
+    page,
+}) => {
     const response = await page.goto(TALKS.url, { waitUntil: "load" });
     expect(response?.status()).toBe(200);
 
     await expect(page.locator("article.talks")).toHaveCount(1);
     for (const attr of ["data-talks-status", "data-talks-total"]) {
-        expect(await page.locator(TALKS.shell).getAttribute(attr), `缺少 ${attr}`).not.toBeNull();
+        expect(
+            await page.locator(TALKS.shell).getAttribute(attr),
+            `missing ${attr}`,
+        ).not.toBeNull();
     }
 
-    // M8-6-3 把页头换成 PageHero：h1 的语义类由 titleClass 追加、id 由 id 传入 →
-    // 旧契约选择器 `h1.talks-title#talks-title` 原样成立。
+    // M8-6-3 Replace page header with PageHero: h1 semantic class appended via titleClass, id passed via id →
+    // Legacy contract selectors `h1.talks-title#talks-title` remain valid.
     await expect(page.locator("h1.talks-title#talks-title")).toHaveCount(1);
     await expect(page.locator(`${TALKS.shell} .page-hero__title`)).toHaveCount(1);
     await expect(page.locator(TALKS.shell)).toHaveAttribute("aria-labelledby", "talks-title");
 });
 
-test("P3-03：Hero chip —— 条数恒在，标签数 / 最近时间按数据条件渲染", async ({ page }) => {
+test("P3-03: Hero chip — count always present; tag count / latest time rendered conditionally based on data", async ({
+    page,
+}) => {
     await page.goto(TALKS.url, { waitUntil: "load" });
     const total = Number(await page.locator(TALKS.shell).getAttribute("data-talks-total"));
 
@@ -864,23 +911,25 @@ test("P3-03：Hero chip —— 条数恒在，标签数 / 最近时间按数据�
         };
     }, TALKS.shell);
 
-    expect(probe.chips.length, "条数 chip 恒在").toBeGreaterThanOrEqual(1);
-    expect(probe.chips[0]?.text, "第一枚 chip 是条数").toContain(String(total));
+    expect(probe.chips.length, "Count chip always present").toBeGreaterThanOrEqual(1);
+    expect(probe.chips[0]?.text, "First chip is count").toContain(String(total));
 
     const tagChips = probe.chips.filter((chip) => /\d+\s*(个话题|topics)/.test(chip.text));
-    expect(tagChips.length, "标签数 chip 仅当 tags>0").toBe(probe.topics > 0 ? 1 : 0);
+    expect(tagChips.length, "Tag count chip only when tags>0").toBe(probe.topics > 0 ? 1 : 0);
 
     const newestChips = probe.chips.filter((chip) => /\d{4}/.test(chip.text));
-    expect(newestChips.length, "最近时间 chip 至多一枚").toBeLessThanOrEqual(1);
+    expect(newestChips.length, "Latest time chip at most one").toBeLessThanOrEqual(1);
     if (newestChips.length === 1)
-        expect(newestChips[0].quiet, "最近时间 chip 走 quiet 档").toBe(true);
+        expect(newestChips[0].quiet, "Latest time chip uses quiet tier").toBe(true);
 
-    expect(probe.chips.length, "chip 总数 = 条数(+标签数)(+最近时间)").toBe(
+    expect(probe.chips.length, "Total chips = count (+tag count)(+latest time)").toBe(
         1 + (probe.topics > 0 ? 1 : 0) + newestChips.length,
     );
 });
 
-test("P3-04/05：时间流是 <ol>，卡片数 = total，正文/外链契约", async ({ page }) => {
+test("P3-04/05: Timeline is <ol>, card count = total, body/external link contract", async ({
+    page,
+}) => {
     await page.goto(TALKS.url, { waitUntil: "load" });
     const total = Number(await page.locator(TALKS.shell).getAttribute("data-talks-total"));
 
@@ -904,14 +953,16 @@ test("P3-04/05：时间流是 <ol>，卡片数 = total，正文/外链契约", a
         };
     }, TALKS.shell);
 
-    expect(probe.tag, "时间流必须是 <ol>").toBe("OL");
-    expect(probe.cards, "卡片数 = data-talks-total").toBe(total);
-    expect(total, "adapter 应读到站点随笔").toBeGreaterThan(0);
-    expect(new Set(probe.ids).size, "随笔 id 必须唯一（锚点/去重）").toBe(probe.ids.length);
+    expect(probe.tag, "Timeline must be <ol>").toBe("OL");
+    expect(probe.cards, "Card count = data-talks-total").toBe(total);
+    expect(total, "adapter should read site notes").toBeGreaterThan(0);
+    expect(new Set(probe.ids).size, "note IDs must be unique (anchor/dedup)").toBe(
+        probe.ids.length,
+    );
 
     for (const text of probe.texts) {
-        expect(text, "正文不能为空").not.toBe("");
-        expect(text.includes("#"), "话题标签已从正文剔除").toBe(false);
+        expect(text, "content cannot be empty").not.toBe("");
+        expect(text.includes("#"), "topic tags removed from content").toBe(false);
     }
     for (const link of probe.links) {
         expect(link.href).toMatch(/^https?:\/\//);
@@ -921,7 +972,9 @@ test("P3-04/05：时间流是 <ol>，卡片数 = total，正文/外链契约", a
     console.log(`[P3] ${probe.cards} 张卡片 / ol / id 唯一 / ${probe.links.length} 条外链合格`);
 });
 
-test("P3-06：≥1024 左栏 sticky 常驻；768–1023 降级为顶部横滑不挤压正文", async ({ page }) => {
+test("P3-06: ≥1024 left column sticky persistent; 768–1023 degrade to top horizontal scroll without squeezing main content", async ({
+    page,
+}) => {
     test.setTimeout(120_000);
 
     const probeLayout = (sel: string) =>
@@ -945,7 +998,7 @@ test("P3-06：≥1024 左栏 sticky 常驻；768–1023 降级为顶部横滑不
             };
         }, sel);
 
-    // ≥1024：两栏 + sticky
+    // ≥1024: two-column + sticky
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(TALKS.url, { waitUntil: "load" });
     await page.evaluate(async () => {
@@ -953,24 +1006,26 @@ test("P3-06：≥1024 左栏 sticky 常驻；768–1023 降级为顶部横滑不
     });
 
     const desktop = await probeLayout(TALKS.shell);
-    expect(desktop, "1440 必须有筛选栏 + 话题云").not.toBeNull();
-    expect(desktop!.columns, "≥1024 两栏").toBe(2);
-    expect(desktop!.position, "≥1024 左栏 sticky").toBe("sticky");
-    expect(desktop!.ratio, "左栏 ≈ 3.5/12 栅（下限）").toBeGreaterThan(0.2);
-    expect(desktop!.ratio, "左栏 ≈ 3.5/12 栅（上限）").toBeLessThan(0.4);
+    expect(desktop, "1440 must have filter bar + topic cloud").not.toBeNull();
+    expect(desktop!.columns, "≥1024 two columns").toBe(2);
+    expect(desktop!.position, "≥1024 left column sticky").toBe("sticky");
+    expect(desktop!.ratio, "Left column ≈ 3.5/12 grid (lower bound)").toBeGreaterThan(0.2);
+    expect(desktop!.ratio, "Left column ≈ 3.5/12 grid (upper bound)").toBeLessThan(0.4);
 
-    // sticky 生效：滚动后左栏仍在视口内（非 sticky 时它已经被卷走）
+    // Sticky effective: after scroll left column remains in viewport (without sticky it would have scrolled away)
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.waitForTimeout(150);
     const scrolled = await probeLayout(TALKS.shell);
-    expect(scrolled!.scrollY, "页面确实滚动了").toBeGreaterThan(400);
-    expect(scrolled!.asideTop, "左栏仍停在页头之下").toBeGreaterThanOrEqual(0);
-    expect(scrolled!.asideTop, "左栏仍停在页头之下").toBeLessThan(200);
+    expect(scrolled!.scrollY, "Page actually scrolled").toBeGreaterThan(400);
+    expect(scrolled!.asideTop, "Left column still stays below page header").toBeGreaterThanOrEqual(
+        0,
+    );
+    expect(scrolled!.asideTop, "Left column still stays below page header").toBeLessThan(200);
     console.log(
         `[P3-06] 1440: 两栏，左栏 ${(desktop!.ratio * 100).toFixed(1)}%，sticky（滚动 500 后 top=${Math.round(scrolled!.asideTop)}）`,
     );
 
-    // 768–1023：单列 + 非 sticky + 筛选在正文上方 + 话题云横滑 + 不挤压正文
+    // 768–1023: single column + non-sticky + filter above main content + tag cloud horizontal scroll + no main content squeeze
     for (const width of [768, 900, 1023] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(TALKS.url, { waitUntil: "load" });
@@ -978,16 +1033,22 @@ test("P3-06：≥1024 左栏 sticky 常驻；768–1023 降级为顶部横滑不
             await document.fonts.ready;
         });
         const tablet = await probeLayout(TALKS.shell);
-        expect(tablet, `${width}: 必须有筛选栏 + 话题云`).not.toBeNull();
-        expect(tablet!.columns, `${width}: 必须降级单列`).toBe(1);
-        expect(tablet!.position, `${width}: 不许 sticky`).not.toBe("sticky");
-        expect(tablet!.asideTop, `${width}: 筛选必须在正文上方`).toBeLessThan(tablet!.mainTop);
-        expect(tablet!.ratio, `${width}: 筛选不被挤压（占满一行）`).toBeGreaterThan(0.9);
-        expect(["auto", "scroll"], `${width}: 话题云必须横滑`).toContain(tablet!.overflowX);
+        expect(tablet, `${width}: Must have filter bar + topic cloud`).not.toBeNull();
+        expect(tablet!.columns, `${width}: Must degrade to single column`).toBe(1);
+        expect(tablet!.position, `${width}: No sticky allowed`).not.toBe("sticky");
+        expect(tablet!.asideTop, `${width}: Filter must be above content`).toBeLessThan(
+            tablet!.mainTop,
+        );
+        expect(tablet!.ratio, `${width}: Filter not squeezed (occupies full row)`).toBeGreaterThan(
+            0.9,
+        );
+        expect(["auto", "scroll"], `${width}: Topic cloud must scroll horizontally`).toContain(
+            tablet!.overflowX,
+        );
     }
 });
 
-test("P3-07：话题云走 Tag atom（neutral/sm），ok 态才渲染", async ({ page }) => {
+test("P3-07: Tag cloud uses Tag atom (neutral/sm), renders only in ok state", async ({ page }) => {
     await page.goto(TALKS.url, { waitUntil: "load" });
 
     await expect(page.locator(`${TALKS.shell} .talks-topics`)).toHaveCount(1);
@@ -1001,16 +1062,18 @@ test("P3-07：话题云走 Tag atom（neutral/sm），ok 态才渲染", async ({
             })),
         TALKS.shell,
     );
-    expect(tags.length, "话题云非空").toBeGreaterThan(0);
+    expect(tags.length, "Topic cloud non-empty").toBeGreaterThan(0);
     for (const tag of tags) {
-        expect(tag.cls, "Tag 必须是 neutral").toContain("tag--neutral");
-        expect(tag.cls, "Tag 必须是 sm").toContain("tag--sm");
-        expect(tag.text.startsWith("#"), "话题以 # 开头").toBe(true);
+        expect(tag.cls, "Tag must be neutral").toContain("tag--neutral");
+        expect(tag.cls, "Tag must be sm").toContain("tag--sm");
+        expect(tag.text.startsWith("#"), "Topic starts with #").toBe(true);
     }
     console.log(`[P3-07] ${tags.length} 个话题走 Tag atom（neutral/sm）`);
 });
 
-test("随笔移动（375/390）：单列、0 横向溢出、外链命中区 ≥44", async ({ page }) => {
+test("Notes mobile (375/390): single column, 0 horizontal overflow, external link hit area ≥44", async ({
+    page,
+}) => {
     test.setTimeout(120_000);
 
     for (const width of [375, 390] as const) {
@@ -1046,22 +1109,30 @@ test("随笔移动（375/390）：单列、0 横向溢出、外链命中区 ≥4
             };
         }, TALKS.shell);
 
-        expect(probe.columns, `${width}: 页面单列`).toBe(1);
-        expect(probe.entryColumns, `${width}: 日期折到卡片上方`).toBe(1);
-        expect(probe.dayAlign, `${width}: 日期左对齐`).toBe("start");
-        expect(probe.railDisplay, `${width}: 移动隐藏轨道`).toBe("none");
-        expect(["auto", "scroll"], `${width}: 话题云横滑`).toContain(probe.topicsOverflow);
-        expect(probe.docOverflow, `${width}: 页面不许横向溢出`).toBeLessThanOrEqual(1);
+        expect(probe.columns, `${width}: Page single column`).toBe(1);
+        expect(probe.entryColumns, `${width}: Date folded above card`).toBe(1);
+        expect(probe.dayAlign, `${width}: Date left-aligned`).toBe("start");
+        expect(probe.railDisplay, `${width}: Mobile hide track`).toBe("none");
+        expect(["auto", "scroll"], `${width}: Topic cloud horizontal scroll`).toContain(
+            probe.topicsOverflow,
+        );
+        expect(
+            probe.docOverflow,
+            `${width}: Page must not overflow horizontally`,
+        ).toBeLessThanOrEqual(1);
 
-        expect(probe.source!.height, `${width}: 页头来源外链命中区高`).toBeGreaterThanOrEqual(44);
+        expect(
+            probe.source!.height,
+            `${width}: Page header source external link hit area height`,
+        ).toBeGreaterThanOrEqual(44);
         for (const [index, source] of probe.cardSources.entries()) {
             expect(
                 source!.height,
-                `${width}: 卡片 #${index + 1} 外链命中区高`,
+                `${width}: Card #${index + 1} External link hit area height`,
             ).toBeGreaterThanOrEqual(44);
             expect(
                 source!.width,
-                `${width}: 卡片 #${index + 1} 外链命中区宽`,
+                `${width}: Card #${index + 1} External link hit area width`,
             ).toBeGreaterThanOrEqual(44);
         }
         console.log(
@@ -1070,12 +1141,12 @@ test("随笔移动（375/390）：单列、0 横向溢出、外链命中区 ≥4
     }
 });
 
-/* ───────────────────────── 10. 空态 / 错误态（真实构建） ───────────────────────── */
+/* ───────────────────────── 10. Empty / Error States (Real Build) ───────────────────────── */
 
 /**
- * 「删掉站点数据 → 空态仍 200」不能靠 mock：这里用同一条构建链，
- * 把 adapter 的构建期开关设成 empty / error，产出到 test-results/（gitignored），
- * 再直接读产物 HTML 断言。单次构建实测 40~150s（sharp 走缓存）。
+ * "Delete site data → empty state still 200" cannot rely on mock: here we use the same build chain,
+ * Set adapter build-time switch to empty / error, output to test-results/ (gitignored),
+ * Then read artifact HTML directly for assertions. Single build measured 40–150s (sharp uses cache).
  */
 function buildFixture(kind: "talks" | "donate", state: string): string {
     const outDir = path.join(ROOT, "test-results", `talks-donate-${kind}-${state}`);
@@ -1095,52 +1166,56 @@ function buildFixture(kind: "talks" | "donate", state: string): string {
 
 function readBuilt(outDir: string, route: string): string {
     const file = path.join(outDir, route, "index.html");
-    expect(existsSync(file), `${route} 必须构建出来：${file}`).toBe(true);
+    expect(existsSync(file), `${route} Must build out:${file}`).toBe(true);
     return readFileSync(file, "utf8");
 }
 
 /**
- * 产物 HTML 上的属性断言必须 **quote-agnostic**（QA §5.5-4）：
- * `postbuild/collapse-html-whitespace.mjs` 会把 `data-x="ok"` 折成 `data-x=ok`
- * （`class`/`id`/`href`/`src`/`rel` 等语义属性保留引号），写成字面 `data-x="ok"` 会假红。
+ * Attribute assertions on artifact HTML must be **quote-agnostic** (QA §5.5-4):
+ * `postbuild/collapse-html-whitespace.mjs` folds `data-x="ok"` into `data-x=ok`
+ * (`class`/`id`/`href`/`src`/`rel` etc. semantic attributes keep quotes), writing literal `data-x="ok"` causes false red.
  */
 function hasAttr(html: string, name: string, value: string): boolean {
     return new RegExp(`\\s${name}=["']?${value}["']?(?=[\\s>])`).test(html);
 }
 
 function expectAttr(html: string, name: string, value: string, label = `${name}=${value}`) {
-    expect(hasAttr(html, name, value), `缺少 ${label}`).toBe(true);
+    expect(hasAttr(html, name, value), `missing ${label}`).toBe(true);
 }
 
 for (const state of ["empty", "error"] as const) {
-    test(`随笔 ${state} 态：整页构建成功，页面主体仍在（zh + en）`, async () => {
+    test(`Notes ${state} state: full page builds successfully, page main body still present (zh + en)`, async () => {
         test.setTimeout(600_000);
         const outDir = buildFixture("talks", state);
 
         for (const route of ["talks", "en/talks"]) {
             const html = readBuilt(outDir, route);
             expectAttr(html, "data-talks-status", state, `${route}: 状态必须是 ${state}`);
-            expect(html, `${route}: 一条随笔都不许渲染`).not.toContain('class="essay-card"');
-            expect(html, `${route}: h1 必须在`).toMatch(/<h1[^>]*class="[^"]*talks-title/);
+            expect(html, `${route}: Not a single note may render`).not.toContain(
+                'class="essay-card"',
+            );
+            expect(html, `${route}: h1 must be in`).toMatch(/<h1[^>]*class="[^"]*talks-title/);
         }
 
         const zh = readBuilt(outDir, "talks");
         if (state === "empty") {
-            expect(zh, "空态块").toContain("data-talks-empty");
-            expect(zh, "空态文案").toContain("还没有随笔");
-            expect(zh, "空态不渲染话题云").not.toContain("talks-topics");
-            expect(zh, "空态不渲染筛选栏").not.toContain("talks-filters");
+            expect(zh, "Empty state block").toContain("data-talks-empty");
+            expect(zh, "Empty state copy").toContain("还没有随笔");
+            expect(zh, "Empty state does not render topic cloud").not.toContain("talks-topics");
+            expect(zh, "Empty state does not render filter bar").not.toContain("talks-filters");
         } else {
-            expect(zh, "错误态块").toContain("data-talks-error");
-            expect(zh, "错误态用 Alert（warning）").toContain("alert--warning");
-            expect(zh, "错误态给出原因代码").toContain("data-state__code");
-            expect(zh, "错误态不渲染空态块").not.toContain("data-talks-empty");
-            expect(zh, "错误态不渲染话题云").not.toContain("talks-topics");
+            expect(zh, "Error state block").toContain("data-talks-error");
+            expect(zh, "Error state uses Alert (warning)").toContain("alert--warning");
+            expect(zh, "Error state provides reason code").toContain("data-state__code");
+            expect(zh, "Error state does not render empty state block").not.toContain(
+                "data-talks-empty",
+            );
+            expect(zh, "Error state does not render topic cloud").not.toContain("talks-topics");
         }
         console.log(`[fixture] talks-${state}: dist 产出 ${outDir}，zh/en 双路由 200-ready`);
     });
 
-    test(`赞赏 ${state} 态：整页构建成功，收款方式为 0 时不出现任何码图（zh + en）`, async () => {
+    test(`Appreciation ${state} state: full page builds successfully, zero code images when payment methods = 0 (zh + en)`, async () => {
         test.setTimeout(600_000);
         const outDir = buildFixture("donate", state);
 
@@ -1148,56 +1223,70 @@ for (const state of ["empty", "error"] as const) {
             const html = readBuilt(outDir, route);
             expectAttr(html, "data-donate-status", state, `${route}: 状态必须是 ${state}`);
             expectAttr(html, "data-donate-accounts", "0", `${route}: 没有注入收款方式`);
-            expect(html, `${route}: 一名支持者都不许渲染`).not.toContain('class="donator"');
-            expect(html, `${route}: 收款方式容器不许出现`).not.toContain("donations-methods");
-            expect(html, `${route}: 空 src 一律不许`).not.toContain('src=""');
-            expect(html, `${route}: h1 必须在`).toMatch(/<h1[^>]*class="[^"]*donations-title/);
-            expect(html, `${route}: h1 的 id 必须是 donate-title`).toMatch(
+            expect(html, `${route}: Not a single supporter may render`).not.toContain(
+                'class="donator"',
+            );
+            expect(html, `${route}: Payment method container must not appear`).not.toContain(
+                "donations-methods",
+            );
+            expect(html, `${route}: Empty src never allowed`).not.toContain('src=""');
+            expect(html, `${route}: h1 must be in`).toMatch(/<h1[^>]*class="[^"]*donations-title/);
+            expect(html, `${route}: h1 id must be donate-title`).toMatch(
                 /<h1[^>]*id="donate-title"/,
             );
-            expect(html, `${route}: 致谢段仍在`).toContain("donations-thanks");
+            expect(html, `${route}: Acknowledgment paragraph remains`).toContain(
+                "donations-thanks",
+            );
         }
 
         const zh = readBuilt(outDir, "donate");
         if (state === "empty") {
-            expect(zh, "空态块").toContain("data-donate-empty");
-            expect(zh, "空态文案").toContain("还没有赞赏记录");
-            expect(zh, "未配置收款方式的提示").toContain("data-donate-no-methods");
+            expect(zh, "Empty state block").toContain("data-donate-empty");
+            expect(zh, "Empty state copy").toContain("还没有赞赏记录");
+            expect(zh, "Prompt for unconfigured payment method").toContain(
+                "data-donate-no-methods",
+            );
         } else {
-            expect(zh, "错误态块").toContain("data-donate-error");
-            expect(zh, "错误态用 Alert（warning）").toContain("alert--warning");
-            expect(zh, "错误态给出原因代码").toContain("data-state__code");
-            expect(zh, "错误态不渲染空态块").not.toContain("data-donate-empty");
+            expect(zh, "Error state block").toContain("data-donate-error");
+            expect(zh, "Error state uses Alert (warning)").toContain("alert--warning");
+            expect(zh, "Error state provides reason code").toContain("data-state__code");
+            expect(zh, "Error state does not render empty state block").not.toContain(
+                "data-donate-empty",
+            );
         }
         console.log(`[fixture] donate-${state}: dist 产出 ${outDir}，zh/en 双路由 200-ready`);
     });
 }
 
-/* ───────────────────────── 10b. 无收款方式态（第五态） ───────────────────────── */
+/* ───────────────────────── 10b. No Payment Methods State (Fifth State) ───────────────────────── */
 
-test("赞赏 no-accounts 态（第五态）：构建成功，0 码图、0 空图", async () => {
+test("Appreciation no-accounts state (fifth state): build succeeds, 0 code images, 0 empty images", async () => {
     test.setTimeout(600_000);
     const outDir = buildFixture("donate", "no-accounts");
 
     for (const route of ["donate", "en/donate"]) {
         const html = readBuilt(outDir, route);
-        // 当前 fixture 同时把账本置空 → status=empty、accounts=0（QA §2.4 明确这一限制）
+        // Current fixture also empties ledger → status=empty, accounts=0 (QA §2.4 explicitly states this constraint)
         expectAttr(html, "data-donate-status", "empty", `${route}: no-accounts 的 status`);
         expectAttr(html, "data-donate-accounts", "0", `${route}: 一种收款方式都不许渲染`);
-        expect(html, `${route}: 不许出现任何码图`).not.toContain('class="qr-card"');
-        expect(html, `${route}: 空 src 一律不许`).not.toContain('src=""');
-        expect(html, `${route}: 未配置提示块`).toContain("data-donate-no-methods");
-        expect(html, `${route}: 未开放提示块走另一条分支`).not.toContain("data-donate-closed");
-        expect(html, `${route}: 致谢段仍在`).toContain("donations-thanks");
-        expect(html, `${route}: 账本结构不受收款方式影响`).toContain("donations-ledger__table");
+        expect(html, `${route}: No QR code images may appear`).not.toContain('class="qr-card"');
+        expect(html, `${route}: Empty src never allowed`).not.toContain('src=""');
+        expect(html, `${route}: Unconfigured prompt block`).toContain("data-donate-no-methods");
+        expect(html, `${route}: Unopened prompt block takes another branch`).not.toContain(
+            "data-donate-closed",
+        );
+        expect(html, `${route}: Acknowledgment paragraph remains`).toContain("donations-thanks");
+        expect(html, `${route}: Ledger structure unaffected by payment method`).toContain(
+            "donations-ledger__table",
+        );
     }
     console.log(`[fixture] donate-no-accounts: dist 产出 ${outDir}，0 码图 0 空图`);
 });
 
-/* ───────────────────────── 11. 证据截图 ───────────────────────── */
+/* ───────────────────────── 11. Evidence Screenshots ───────────────────────── */
 
 for (const page_ of PAGES) {
-    test(`证据截图 ${page_.key}：light/dark 1440 + light 390`, async ({ page }) => {
+    test(`Evidence screenshot ${page_.key}: light/dark 1440 + light 390`, async ({ page }) => {
         test.setTimeout(90_000);
         if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
 
@@ -1205,7 +1294,7 @@ for (const page_ of PAGES) {
             { name: `${page_.key}-light-1440.png`, theme: "light" as Theme, width: 1440 },
             { name: `${page_.key}-dark-1440.png`, theme: "dark" as Theme, width: 1440 },
             { name: `${page_.key}-light-390.png`, theme: "light" as Theme, width: 390 },
-            // M8-6-3 / M8-6-4 起两页都要 375 证据（QA §3.5 移动最低限度）
+            // M8-6-3 / M8-6-4 onward both pages require 375 evidence (QA §3.5 mobile minimum)
             { name: `${page_.key}-light-375.png`, theme: "light" as Theme, width: 375 },
         ];
 

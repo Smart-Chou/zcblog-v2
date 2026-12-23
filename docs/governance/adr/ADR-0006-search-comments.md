@@ -1,45 +1,45 @@
-# ADR-0006 · 搜索与评论：V1 保留 Pagefind + Waline
+# ADR-0006 · Search & Comments: V1 retains Pagefind + Waline
 
-- 状态：**已接受**（2026-10-30）
-- 门：G3
+- Status: **Accepted** (2026-10-30)
+- Gate: G3
 
-## 背景
+## Context
 
-- 搜索：Pagefind（构建期建索引，纯静态，无服务端）
-- 评论：Waline（托管在 `waline` 服务，客户端懒加载 66KB）
+- Search: Pagefind (build-time index, fully static, no backend)
+- Comments: Waline (hosted on `waline` service, client lazy-loads 66KB)
 
-两者都是「已经能用」的基础设施。G3 的问题是：要不要趁重构换掉。
+Both are "already working" infrastructure. G3's question: whether to swap them during refactor.
 
-## 备选
+## Alternative
 
-**搜索**
+**Search**
 
-| 方案 | 运行成本 | 索引质量 | 迁移成本 |
+| Solution | Operating cost | Index quality | Migration cost |
 |---|---|---|---|
-| **A. Pagefind（现状）** | 0（静态） | 中文分词一般，可接受 | 0 |
-| B. Algolia DocSearch | 免费额度 | 好 | 申请 + 数据同步 + 依赖外部 |
-| C. 自建 Meilisearch | 一台服务器 | 好 | 运维成本 + 又回到「有服务器」 |
+| **A. Pagefind (status quo)** | 0 (static) | Chinese tokenization is average, acceptable | 0 |
+| B. Algolia DocSearch | Free tier | Good | Application + data sync + external dependency |
+| C. Self-host Meilisearch | One server | Good | Ops cost + back to "having a server" |
 
-**评论**
+**Comments**
 
-| 方案 | 数据归属 | 运维 | 迁移成本 |
+| Solution | Data ownership | Ops | Migration cost |
 |---|---|---|---|
-| **A. Waline（现状）** | 自己（数据库在自托管服务） | 低 | 0 |
-| B. giscus | GitHub Discussions | 无 | 历史评论丢失 |
-| C. 自建 | 自己 | 高 | 高 |
+| **A. Waline (current state)** | Self (database on self-hosted service) | Low | 0 |
+| B. giscus | GitHub Discussions | none | Historical comments lost |
+| C. Self-host | Self | High | High |
 
-## 决策
+## Decision
 
-**都保留。**
+**Keep both.**
 
-- 搜索换 Algolia 的收益是「中文搜索质量」，但代价是引入外部依赖 + 数据同步链路；V1 的目标是等价替换，**不是优化搜索**
-- 评论换 giscus 会丢历史评论（R-09 已登记），且 Waline 数据在自己手里，符合「数据归属」原则
+- Switching search to Algolia yields "Chinese search quality" but costs external dependencies + data sync pipelines; V1 goal is equivalent replacement, **not search optimization**
+- Switching comments to giscus loses historical comments (registered in R-09), and Waline data is under self-control, aligning with "data ownership" principle
 
-## 后果
+## Consequences
 
-- 中文搜索质量维持现状（已知不足）
-- Pagefind 索引里目前包含 272 个 tag 页（R-14），G4 要排除
+- Maintain current Chinese search quality (known deficiency)
+- Pagefind index currently includes 272 tag pages (R-14); G4 must be excluded
 
-## 可逆性
+## Reversibility
 
-**高**（搜索）/ **低**（评论，涉及数据迁移）
+**High** (search) / **Low** (comments, involves data migration)

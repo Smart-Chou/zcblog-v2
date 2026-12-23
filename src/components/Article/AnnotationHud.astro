@@ -1,26 +1,26 @@
 ---
 /**
- * M7-4c · 批注 HUD（列表 / 跳转 / 删除）
+ * M7-4c · Annotation HUD (list / jump / delete)
  *
- * 组件只出「壳」：一个常驻但默认隐藏的入口按钮 + 一个空列表容器 + 一个空态位。
- * 条目由 `~/scripts/annotation-hud.ts` 读 localStorage 后渲染 —— 批注不在服务端，
- * 预渲染只会产出一段永远不该被看到的假条目。
+ * Component only ships "shell": a persistent but hidden-by-default entry button + an empty list container + an empty-state slot.
+ * Entries rendered by `~/scripts/annotation-hud.ts` reading localStorage — annotations not on server,
+ * Prerender only produces a fake entry that should never be seen.
  *
- * 三层成本（与 AnnotationLayer 的 bootstrap 同一套纪律）：
- *   1. **无批注**：本组件内联的 bootstrap（约 0.4 KB gz）只做一次字符串包含判断，
- *      行为模块一次 `import()` 都不发 → 关闭态 0 请求；
- *   2. **有历史批注**：`localStorage` 里出现本文档 docId 才 `import()`，入口按钮
- *      立刻带出条数；
- *   3. **本页新加了第一条高亮**（之前没有任何批注）：盯 `[data-annotation-layer]`
- *      的 `data-annotation-count`，从 "0" 变成非零时才 `import()`。
+ * Three cost tiers (same discipline as AnnotationLayer bootstrap):
+ *  1. **No annotations**: component-inlined bootstrap (~0.4 KB gz) does one string containment check,
+ *  behavior module emits zero `import()` → closed state 0 requests;
+ *  2. **Has historical annotations**: `localStorage` contains this docId then `import()`, entry button
+ *  immediately shows count;
+ *  3. **First highlight added on this page** (previously no annotations): watch `[data-annotation-layer]`
+ *  `data-annotation-count`, only `import()` when it changes from "0" to non-zero.
  *
- * 版式：≥1100px 右侧浮层（避开正文主栏，压在目录/卡片那一列上）；窄屏是贴底抽屉
- * （遮罩 + 滚动锁 + 焦点陷阱 + 关闭后回填）。
+ * Layout: ≥1100px right-side float (avoid main content column, stack on TOC/card column); narrow screen is bottom drawer
+ * (overlay + scroll lock + focus trap + restore on close).
  */
 import { getLocale } from "~/utils/i18n";
 
 interface Props {
-    /** 与 AnnotationLayer 同一个 slug：docId 派生规则必须一致（`article:<slug>`）。 */
+    /** Same slug as AnnotationLayer: docId derivation rule must match (`article:<slug>`). */
     slug: string;
     locale?: string;
 }
@@ -117,8 +117,8 @@ const copy = {
 </div>
 
 <style>
-    /* ── 入口按钮 ─────────────────────────────────────────────
-       位置与「回到顶部」同一条右缘（right: 30px），但抬高到它上方，两者不会叠。 */
+    /* ── Entry button ─────────────────────────────────────────────
+       Same right edge as "back to top" (right: 30px), but raised above it so they don't overlap. */
     .annotation-hud__trigger {
         position: fixed;
         right: 30px;
@@ -140,7 +140,7 @@ const copy = {
         cursor: pointer;
     }
 
-    /* `[hidden]` 的 UA display:none 会被上面的 display:inline-flex 盖掉 —— 显式关死 */
+    /* `[hidden]` UA display:none overridden by display:inline-flex above — explicitly killed */
     .annotation-hud__trigger[hidden] {
         display: none;
     }
@@ -177,7 +177,7 @@ const copy = {
         outline-offset: 2px;
     }
 
-    /* ── 遮罩：只在窄屏（抽屉形态）出现 ─────────────────────── */
+    /* ── Overlay: only appears on narrow (drawer mode) ─────────────────────── */
     .annotation-hud__scrim {
         display: none;
         position: fixed;
@@ -190,7 +190,7 @@ const copy = {
         display: block;
     }
 
-    /* ── 面板：默认 = 贴底抽屉 ─────────────────────────────── */
+    /* ── Panel: default = bottom drawer ─────────────────────────────── */
     .annotation-hud__panel {
         position: fixed;
         inset-inline: 0;
@@ -209,7 +209,7 @@ const copy = {
         animation: annotation-hud-rise var(--duration-normal, 180ms) var(--ease-standard) both;
     }
 
-    /* 同工具条：`[hidden]` 必须真的不占版面 */
+    /* Same as toolbar: `[hidden]` must truly take zero layout space */
     .annotation-hud__panel[hidden] {
         display: none;
     }
@@ -277,8 +277,8 @@ const copy = {
         overscroll-behavior: contain;
     }
 
-    /* 条目由脚本在运行时创建（没有 Astro 的 scoped cid），所以这一段的类名必须
-       走 :global()：名字全部带 annotation-hud__ 前缀，不会外溢到别处。 */
+    /* Items are created by script at runtime (no Astro scoped cid), so class names in this section must
+       use:global(): all names carry the annotation-hud__ prefix, preventing leakage elsewhere. */
     :global(.annotation-hud__item) {
         display: flex;
         align-items: flex-start;
@@ -376,7 +376,7 @@ const copy = {
         }
     }
 
-    /* ── 桌面：右侧浮层（不压正文主栏，落在目录/作者卡那一列） ── */
+    /* ── Desktop: right-side overlay (does not push main content column, sits in the TOC/author card column) ── */
     @media (min-width: 1100px) {
         .annotation-hud__panel {
             inset-block: calc(var(--shell-header-h, var(--header-height, 4.25rem)) + var(--space-4))
@@ -407,7 +407,7 @@ const copy = {
         }
     }
 
-    /* 跳转时的短暂强调：高亮本身由 annotations.css 负责，这里只叠一圈焦点色 */
+    /* Brief emphasis on jump: highlight itself is handled by annotations.css; here we only layer a focus ring */
     :global(mark.annotation-mark.is-annotation-focus) {
         background-color: color-mix(in oklab, var(--color-accent-solid) 46%, transparent);
         box-shadow:

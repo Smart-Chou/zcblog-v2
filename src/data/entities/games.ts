@@ -1,14 +1,14 @@
 /**
- * 游戏实体数据（M2-7b；M8-6-1 数据收口）
+ * Game entity data (M2-7b; M8-6-1 data consolidation)
  * ------------------------------------------------------------------
- * 手写 typed 数据，schema 见 `src/types/entities.ts`（gameSpec）。
+ * Handwritten typed data; schema at `src/types/entities.ts` (gameSpec).
  *
- * M8-6-1 起为**真实空态**：原先 4 条 `sample-*`（标题含「（示例）」、
- * `meta.source = seed`）是结构样例，会让页面在 G-08 上直接判死。既然只有站点所有者
- * 知道自己玩过什么，这里就留空，让页面走设计内的空态分支，而不是用假记录把页面填满。
+ * From M8-6-1 onward is the **real empty state**: the original 4 `sample-*` (titles containing "(example)",
+ * `meta.source = seed`) were structural samples that would cause the page to fail at G-08. Since only the site owner
+ * knows what they've played, leave it empty so the page follows the designed empty-state branch instead of filling with fake records.
  *
- * 补真实记录时逐条加 `title` / `platforms` / `status` / `note`；
- * `hours` / `rating` / `year` 没统计就**删掉字段**，不要填 0（0 是一个假事实）。
+ * When adding real records, append `title` / `platforms` / `status` / `note` per entry;
+ * If `hours` / `rating` / `year` lack stats, **delete the field** — do not fill 0 (0 is a false fact).
  */
 import type { EntityMeta, Game } from "~/types/entities";
 

@@ -1,7 +1,7 @@
 import { onPageReady } from "../utils/page-lifecycle";
-// 只取功能开关子模块，不走 ~/config 桶文件：桶文件里的 `export const {site, author, …}` 与
-// `export * from "./site"` 会让站点文案（title/description/keywords…）落进客户端 chunk，
-// 每个列表页首屏多背 3.9KB gz（R-44）。这里真正需要的只有 redirect / 两个 class 名单。
+// Only import feature-flag submodule; skip ~/config bucket file: bucket's `export const {site, author, …}` and
+// `export * from "./site"` would pull site copy (title/description/keywords...) into client chunk,
+// adding 3.9KB gz per list page first screen (R-44). All we actually need: redirect / two class allowlists.
 import { config } from "~/config/feature";
 import {
     REDIRECT_PAGE,
@@ -42,7 +42,7 @@ function initRedirectHandler() {
             if (isExcluded(link)) continue;
             if (!hasClassInTree(link)) continue;
 
-            // 图片链接（fancybox 灯箱 / 图链）：不做外链重定向、不加图标
+            // Image links (fancybox lightbox / image links): no external redirect, no icon.
             if (link.querySelector("img")) continue;
 
             const href = link.getAttribute("href");
@@ -57,11 +57,11 @@ function initRedirectHandler() {
             appendExternalLinkIcon(link);
         }
     } catch (error) {
-        console.error("处理链接时出错：", error);
+        console.error("Error processing link:", error);
     }
 }
 
-// 确保 View Transitions 跨页面导航时只注册一次监听器
+// Ensure View Transitions cross-page navigation registers listener only once.
 let _redirectBound = false;
 if (!_redirectBound) {
     _redirectBound = true;

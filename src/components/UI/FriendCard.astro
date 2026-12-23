@@ -1,42 +1,42 @@
 ---
 /**
- * FriendCard — 友圈文章条目卡（P-05 / M8-5a）
+ * FriendCard — Friend Circle article entry card (P-05 / M8-5a)
  *
- * 两种消费位共用同一个组件，DOM 形状由 props 决定：
- *  - 首页「朋友连接」：`name` + `avatar` + `title` + `url` + `updated`（不传 `site`/`as`，
- *    输出与 M2-2 完全一致，首页视觉基线不受影响）。
- *  - 友链页「友圈最新文章」：额外传 `site`（来源站名，卡片里显示）与 `as="li"`（放进 <ul>）。
+ * Two consumption slots share one component; DOM shape decided by props:
+ *  - Home page "Friend Connections": `name` + `avatar` + `title` + `url` + `updated` (do not pass `site`/`as`;
+ *  output is identical to M2-2, and home page visual baseline is unaffected).
+ *  - Friend links page "Latest Friend Circle Articles": additionally pass `site` (source site name, shown in card) and `as="li"` (put into <ul>).
  *
- * 头像：站点内路径经 image-map 映射到本地资源；外链 / data: URI 原样；缺省不渲染 img。
- * 卡片自身 0 请求：没有任何 onerror / 埋点脚本，也不拉第三方图。
+ * Avatar: internal site paths mapped to local assets via image-map; external links / data: URIs passed through; default no img rendered.
+ * Card makes 0 requests: no onerror / tracking scripts, no third-party images.
  */
 import { getLocalImage } from "~/utils/image-map";
 
 interface Props {
-    /** 站点名（来源站名）。 */
+    /** Site name (source site name). */
     name: string;
-    /** 头像：站点内路径 → 本地映射；外链 / data: URI 原样；缺省回退到无图布局。 */
+    /** Avatar: internal path → local mapping; external / data: URI as-is; default fallback to no-image layout. */
     avatar?: string;
-    /** 文章标题（链接文本）。 */
+    /** Post title (link text). */
     title: string;
     url: string;
-    /** 快照里的相对时间文案（如「17 小时前」），原样展示，不在前端换算。 */
+    /** Relative time copy from snapshot (e.g. "17 hours ago"), displayed as-is, no client-side recalculation. */
     updated: string;
-    /** 友链页专用：来源站名标签；首页不传 → 不渲染该行。 */
+    /** Friend-links page only: source site name tag; homepage omits → line not rendered. */
     site?: string;
-    /** 列表语义：默认 div（首页容器是 <div>），友链页传 li（容器是 <ul>）。 */
+    /** List semantics: defaults to div (home page container is <div>), friend links page passes li (container is <ul>). */
     as?: "div" | "li";
 }
 
 const { name, avatar, title, url, updated, site, as: Tag = "div" } = Astro.props;
 const avatarSrc = avatar ? (getLocalImage(avatar)?.src ?? avatar) : undefined;
-/** 卡片里已有站名文案时，头像纯装饰（不把站名念两遍）。 */
+/** When card already has site name copy, avatar is purely decorative (avoid reading site name twice). */
 const avatarAlt = site ? "" : name;
 ---
 
 <style>
-    /* 首页长列表性能：第 6 条起跳过离屏渲染。只对首页的 <div> 生效，
-       友链页的 <li> 不命中（否则截图/全页渲染会漏画最后一条）。 */
+    /* Home page long-list performance: skip off-screen rendering from item 6 onward. Applies only to <div> on the home page,
+       <li> on the friend links page is not matched (otherwise screenshot/full-page rendering would omit the last item). */
     div.fri-item:nth-child(n + 6) {
         content-visibility: auto;
         contain-intrinsic-size: auto 64px;

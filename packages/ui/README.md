@@ -1,6 +1,6 @@
 # Dogeared UI
 
-Zero-dependency UI primitives for the **Dogeared** (折角) Astro blog theme. Plain `.astro`
+Zero-dependency UI primitives for the **Dogeared** (Zhe Jiao) Astro blog theme. Plain `.astro`
 components with scoped styles; every visual value comes from CSS custom properties, so the
 primitives inherit whatever token layer you load.
 
@@ -9,7 +9,7 @@ primitives inherit whatever token layer you load.
 > the registry is a registry fact, not a repo fact — check it instead of trusting this file:
 >
 > ```bash
-> npm view @marxchou/dogeared-ui version    # 404 = 首发尚未执行（M5-8，需 PO 批准）
+> npm view @marxchou/dogeared-ui version # 404 = initial release not yet executed (M5-8, requires PO approval)
 > ```
 
 ## Components
@@ -39,7 +39,7 @@ Link styled as a button (`<a>`, not `<button>`).
 
 ```bash
 npm install @marxchou/dogeared-ui@2.1.2
-npm install @marxchou/dogeared-tokens@2.1.2   # 视觉值来源，见下节
+npm install @marxchou/dogeared-tokens@2.1.2   # Visual value source, see next section
 ```
 
 ## Usage

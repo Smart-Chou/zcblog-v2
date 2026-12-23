@@ -1,26 +1,26 @@
-# M4-5 复现夹具
+# M4-5 reproduction fixture
 
-这是第三方安装验收（`docs/_reviews/M4-5/report.md`）用到的**最小 Astro 项目**，原样拷贝自
-`~/.hermes/profiles/blog-qa/cache/scratch/m4-5/consumer-run1/`。不是本仓的一部分，不会被站点构建读取。
+This is the **minimal Astro project** used for third-party installation acceptance (`docs/_reviews/M4-5/report.md`), copied verbatim from 
+`~/.hermes/profiles/blog-qa/cache/scratch/m4-5/consumer-run1/`. Not part of this repository; not read by the site build.
 
-## 复现
+## Reproduce
 
 ```bash
-# 1. 打包（在本仓 HEAD 上）
+# 1. Pack (at this repo's HEAD)
 for p in tokens ui og-image; do ( cd packages/$p && npm pack --pack-destination /tmp/dogeared-pack ); done
 
-# 2. 空目录起项目
+# 2. Start a project in an empty directory
 mkdir -p /tmp/m45-consumer && cd /tmp/m45-consumer && npm init -y
 cp -R <本夹具>/src <本夹具>/astro.config.mjs .
 
-# 3. 装依赖（把 package.json 里的 file: 路径换成上一步的真实 tgz 路径）
+# 3. Install dependencies (replace the file: path in package.json with the actual tgz path from the previous step)
 npm install astro@^7.3.6 /tmp/dogeared-pack/*.tgz
-# package.json 的 "type" 必须是 "module"
+# "type" in package.json must be "module"
 
-# 4. 构建 + 裸 Node 入口探针
+# 4. Build + bare Node entry probe
 npm run build            # dist/index.html + dist/_astro/*.css + dist/og/hello.png
 node probe-resolve.mjs
 ```
 
-`package.json` 里的 `file:../../…/tmp/dogeared-pack/*.tgz` 是 npm 对 tarball 安装的记录方式，
-换了目录会失效，照上面第 3 步重装即可。
+`file:../../…/tmp/dogeared-pack/*.tgz` in `package.json` is how the npm tarball install is recorded,
+It becomes invalid after changing directories; reinstall per step 3 above.

@@ -4,21 +4,21 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-5a · 友链页视觉收口（朋友卡片栅格 + 友圈文章列表）
+ * M8-5a · Visual alignment for links page (friend cards grid + circle articles list)
  *
- * 判据（本卡验收）：
- *  1. 375 / 768 / 1440 × light / dark：站点卡片数 = `data-friends-total`、
- *     友圈条目数 = `data-friends-feed`（快照前 6 条），证据截图 6 张。
- *  2. 每个视口 0 横向溢出（scrollWidth ≤ clientWidth + 1，且无越界元素）。
- *  3. axe（wcag2a/aa + wcag21a/aa + wcag22aa）页面主体 serious=0 critical=0 incomplete=0（双主题）。
- *  4. 友圈列表契约：来源站名 → 文章标题外链（http(s) / rel noopener / target=_blank）→ 时间；
- *     页面内 0 外链图片（头像只用本站 / data: URI，缺省首字母兜底）。
- *  5. 空态：`PUBLIC_FRIENDS_STATE=empty` 的真实构建产物里，友链卡片 0 张、空态块可见，
- *     友圈区块（快照独立于友链数据）照常渲染 —— 空快照才不渲染（见 index.astro 归一化）。
+ * Criteria (acceptance for this card):
+ * 1. 375 / 768 / 1440 × light / dark: site cards = `data-friends-total`,
+ * circle entries = `data-friends-feed` (first 6 in snapshot), 6 evidence screenshots.
+ * 2. No horizontal overflow in any viewport (scrollWidth ≤ clientWidth + 1, no out-of-bounds elements).
+ * 3. axe (wcag2a/aa + wcag21a/aa + wcag22aa) on page body: serious=0 critical=0 incomplete=0 (both themes).
+ * 4. Circle list contract: source site name → article title external link (http(s) / rel noopener / target=_blank) → time;
+ * 0 external images on page (avatars use local / data: URI, fallback to initials).
+ * 5. Empty state: in `PUBLIC_FRIENDS_STATE=empty`'s actual build artifact, 0 link cards, empty state block visible,
+ * circle section (snapshot independent of links data) renders normally — only empty snapshot doesn't render (see index.astro normalization).
  *
- * 运行：pnpm build:ci（或 fixture 构建）后
+ * Run: after building pnpm build:ci (or fixture)
  *   PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-visual.spec.ts --reporter=list --retries=0
- * 空态由 spec 自行构建到 test-results/friends-visual-empty。
+ * Empty state built into test-results/friends-visual-empty per spec.
  */
 
 const ROOT = process.cwd();
@@ -69,27 +69,30 @@ async function counts(page: Page) {
     }, SHELL);
 }
 
-/* ───────────────── 1. 卡片数 + 6 张证据截图 ───────────────── */
+/* ───────────────── 1. Card Count + 6 Evidence Screenshots ───────────────── */
 
 test.describe("cards × viewport × theme", () => {
     for (const theme of THEMES) {
         for (const width of VIEWPORTS) {
-            test(`${width}/${theme}：卡片数 = total，友圈条数 = feed，截图落盘`, async ({
+            test(`${width}/${theme}: card count = total, circle entries = feed, save screenshots`, async ({
                 page,
             }) => {
                 test.setTimeout(90_000);
                 await openPage(page, theme, width);
                 const c = await counts(page);
 
-                expect(c.status, "站点数据应命中 ok").toBe("ok");
-                expect(c.total, "adapter 读到友链").toBeGreaterThan(0);
-                expect(c.cards, `${width}/${theme}: 站点卡片数 = data-friends-total`).toBe(c.total);
-
-                expect(c.feed, "快照前 6 条应渲染").toBe(6);
-                expect(c.articles, `${width}/${theme}: 友圈条目数 = data-friends-feed`).toBe(
-                    c.feed,
+                expect(c.status, "Site data should hit ok").toBe("ok");
+                expect(c.total, "Adapter reads friends").toBeGreaterThan(0);
+                expect(c.cards, `${width}/${theme}: site card count = data-friends-total`).toBe(
+                    c.total,
                 );
-                expect(c.feedSection, "友圈区块恰好 1 个").toBe(1);
+
+                expect(c.feed, "First 6 items rendered before snapshot").toBe(6);
+                expect(
+                    c.articles,
+                    `${width}/${theme}: friend circle entry count = data-friends-feed`,
+                ).toBe(c.feed);
+                expect(c.feedSection, "Exactly 1 friend circle section").toBe(1);
 
                 if (!existsSync(SHOTS)) mkdirSync(SHOTS, { recursive: true });
                 const file = path.join(SHOTS, `friends-${theme}-${width}.png`);
@@ -102,7 +105,7 @@ test.describe("cards × viewport × theme", () => {
     }
 });
 
-/* ───────────────── 2. 0 横向溢出 ───────────────── */
+/* ───────────────── 2. No Horizontal Overflow ───────────────── */
 
 test.describe("no horizontal overflow", () => {
     for (const theme of THEMES) {
@@ -141,7 +144,10 @@ test.describe("no horizontal overflow", () => {
                         offenders,
                     };
                 });
-                expect(result.offenders, `friends@${width} (${theme}): 越界元素`).toEqual([]);
+                expect(
+                    result.offenders,
+                    `friends@${width} (${theme}): out-of-bounds element`,
+                ).toEqual([]);
                 expect(
                     result.scrollWidth,
                     `friends@${width} (${theme}): ${result.scrollWidth} > ${result.clientWidth}`,
@@ -195,9 +201,9 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 `[axe] friends ${theme}@1440: serious=${serious.length} incomplete=${shell.incomplete.length} 全部=${shell.violations.length}`,
             );
             console.log(`[axe] incomplete 明细 ${JSON.stringify(shell.incomplete)}`);
-            // 历史坑：首字母用 --color-fg-muted 时 axe 连 incomplete 都给不出结论；
-            // 改成 fg-heading 后是 0/0。这里保留一条护栏：incomplete 只允许 color-contrast，
-            // 其余规则必须干净，装饰性首字母另由下面的计算样式对比度用例兜底。
+            // Historical issue: axe couldn't even give incomplete results with --color-fg-muted for initials;
+            // changed to fg-heading, now 0/0. Keep this guardrail: incomplete only allowed for color-contrast,
+            // other rules must be clean, decorative initials covered by contrast calculation below.
             const unresolved = shell.incomplete.filter((v) => v.id !== "color-contrast");
             expect(
                 serious.map((v) => `${v.id} (${v.nodes})`),
@@ -205,17 +211,19 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             ).toEqual([]);
             expect(
                 unresolved.map((v) => `${v.id} (${v.nodes})`),
-                `friends ${theme}: axe 未完成（color-contrast 之外）`,
+                `friends ${theme}: axe incomplete (excluding color-contrast)`,
             ).toEqual([]);
         });
     }
 });
 
-/* ───────────────── 3b. 装饰性首字母对比度（axe 只能给 incomplete） ───────────────── */
+/* ───────────────── 3b. Decorative Initial Contrast (axe only gives incomplete) ───────────────── */
 
-test.describe("avatar 首字母对比度", () => {
+test.describe("Avatar initial contrast.", () => {
     for (const theme of THEMES) {
-        test(`首字母 ≥4.5:1 且 aria-hidden（${theme}）`, async ({ page }) => {
+        test(`Friends contract: site name → title external link (http(s)/${theme}) → time; 0 external images`, async ({
+            page,
+        }) => {
             await openPage(page, theme, 1440);
             const rows = await page.evaluate((sel) => {
                 const rgb = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
@@ -240,14 +248,14 @@ test.describe("avatar 首字母对比度", () => {
                 });
             }, SHELL);
 
-            expect(rows.length, "没有头像的站点应渲染首字母").toBeGreaterThan(0);
+            expect(rows.length, "Sites without avatar must render initial").toBeGreaterThan(0);
             expect(
                 rows.filter((r) => r.ariaHidden !== "true"),
-                "首字母必须 aria-hidden",
+                "Initial must be aria-hidden",
             ).toEqual([]);
             expect(
                 rows.filter((r) => r.ratio < 4.5),
-                `${theme}: 首字母对比度不足`,
+                `${theme}: initial contrast insufficient`,
             ).toEqual([]);
             console.log(
                 `[contrast] ${theme}: ${rows.length} 个首字母，最低 ${Math.min(...rows.map((r) => r.ratio))}:1`,
@@ -256,9 +264,11 @@ test.describe("avatar 首字母对比度", () => {
     }
 });
 
-/* ───────────────── 4. 友圈列表契约 + 0 外链图 ───────────────── */
+/* ───────────────── 5. Empty state (real build artifact) ───────────────── */
 
-test("友圈契约：站名 → 标题外链（http(s)/noopener/_blank）→ 时间；0 外链图片", async ({ page }) => {
+test("Friends contract: site name → title external link (http(s)/noopener/_blank) → time; 0 external images.", async ({
+    page,
+}) => {
     await page.goto("/friends/", { waitUntil: "load" });
     const data = await page.evaluate((sel) => {
         const rows = [...document.querySelectorAll(`${sel} .friends-articles .fri-item`)].map(
@@ -280,22 +290,22 @@ test("友圈契约：站名 → 标题外链（http(s)/noopener/_blank）→ 时
         return { rows, externalImages };
     }, SHELL);
 
-    expect(data.rows.length, "友圈条目").toBe(6);
+    expect(data.rows.length, "friend circle entries").toBe(6);
     for (const row of data.rows) {
-        expect(row.site, "来源站名").not.toBe("");
-        expect(row.title, "文章标题").not.toBe("");
-        expect(row.href, "文章链接必须 http(s)").toMatch(/^https?:\/\//);
+        expect(row.site, "source site name").not.toBe("");
+        expect(row.title, "article title").not.toBe("");
+        expect(row.href, "Article link must be http(s)").toMatch(/^https?:\/\//);
         expect(row.target).toBe("_blank");
         expect(row.rel).toContain("noopener");
-        expect(row.updated, "时间文案来自快照").not.toBe("");
+        expect(row.updated, "Time copy from snapshot").not.toBe("");
     }
-    expect(data.externalImages, "页面内不许有外链图片（第三方请求）").toEqual([]);
+    expect(data.externalImages, "No external images on page (third-party requests)").toEqual([]);
     console.log(`[feed] ${data.rows.length} 条友圈，0 外链图`);
 });
 
-/* ───────────────── 5. 空态（真实构建产物） ───────────────── */
+/* Friends list from independent snapshot: friend links empty does not affect it; snapshot empty (articles=[]) means entire section not rendered */
 
-test("空态：友链卡片 0 张 + 空态块可见，友圈区块不受影响", async () => {
+test("Empty state: 0 friend link cards + empty state block visible, friends section unaffected.", async () => {
     test.setTimeout(600_000);
     const file = path.join(EMPTY_DIR, "friends", "index.html");
     if (!existsSync(file)) {
@@ -312,15 +322,18 @@ test("空态：友链卡片 0 张 + 空态块可见，友圈区块不受影响",
             timeout: 420_000,
         });
     }
-    expect(existsSync(file), `空态构建产物缺失：${file}（PUBLIC_FRIENDS_STATE=empty）`).toBe(true);
+    expect(
+        existsSync(file),
+        `Empty state build artifact missing:${file} (PUBLIC_FRIENDS_STATE=empty)`,
+    ).toBe(true);
     const html = readFileSync(file, "utf8");
 
-    expect(html, "状态必须是 empty").toContain("data-friends-status=empty");
-    expect(html, "一张友链卡片都不许渲染").not.toContain("friend-card");
-    expect(html, "空态块").toContain("data-friends-empty");
-    expect(html, "空态文案").toContain("还没有友链");
-    expect(html, "申请入口不受影响").toContain("friends-apply");
-    // 友圈列表来自独立快照：友链数据为空不影响它；快照为空（articles=[]）时整个区块不渲染
-    expect(html, "友圈区块照常渲染").toContain("data-friends-feed");
+    expect(html, "State must be empty").toContain("data-friends-status=empty");
+    expect(html, "Not a single friend link card may render").not.toContain("friend-card");
+    expect(html, "Empty state block").toContain("data-friends-empty");
+    expect(html, "Empty state copy").toContain("还没有友链");
+    expect(html, "Application entry unaffected").toContain("friends-apply");
+    // Friends list from independent snapshot: empty friend link data does not affect it; snapshot empty (articles=[]) → entire section not rendered.
+    expect(html, "Friend circle block renders as usual").toContain("data-friends-feed");
     console.log("[empty] 空态：0 卡片 / 空态块在 / 友圈区块仍在");
 });

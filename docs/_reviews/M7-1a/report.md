@@ -1,114 +1,114 @@
-# M7-1a · 搜索 spotlight 视觉（Pagefind 行为保持）
+# M7-1a · Search spotlight visuals (Pagefind behavior unchanged)
 
-- 卡：`t_97475fd9`（blog2 板）· assignee `blog-fe` · 2026-11-09
-- 工作区：`/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
-- 结论：**完成**（本卡 spec 13 passed；axe serious/critical = 0；既有 8 条搜索行为用例原样通过）
-- 选型依据：`selection.md` §4.22 —— 桌面 `pagefind_k_spotlight_1`（680px 命令面板）、移动 `spotlight_2`（同一弹层的窄版）
+- Card: `t_97475fd9` (blog2 board) · assignee `blog-fe` · 2026-11-09
+- Workspace: `/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
+- Conclusion: **Done** (this card's spec 13 passed; axe serious/critical = 0; existing 8 search behavior test cases pass unchanged)
+- Selection rationale: `selection.md` §4.22 — desktop `pagefind_k_spotlight_1` (680px command palette), mobile `spotlight_2` (narrow version of the same overlay)
 
-## 1. 做了什么（只换壳，不动行为）
+## 1. What changed (shell only, behavior untouched)
 
-一套 DOM、两个断点，仍然是 Pagefind Component UI（`pagefind-modal-trigger` / `pagefind-modal`）：
+One DOM, two breakpoints, still Pagefind Component UI (`pagefind-modal-trigger` / `pagefind-modal`):
 
-| 断点 | 形态 | 结构 |
+| Breakpoints | Form | Structure |
 | --- | --- | --- |
-| ≥641（含 1440） | 命令面板 | 680px 宽、圆角 12、顶部 12vh；头部 = 图标块 + 裸输入（20px / 半粗）+ 索引状态芯片 + 关闭键；结果区 = 摘要行 + 首条「最佳匹配」暖底卡（左侧 3px 赤陶内嵌条）+ 结果树；页脚 = 四组键帽提示 + `Search by Pagefind` |
-| ≤640（390） | 同一弹层的窄版 | 全屏 sheet（390×844）、圆角 0、无边框无阴影；头部收成「图标 + 输入 + 关闭」（状态芯片隐藏）；结果卡 padding 收窄、主摘要压两行、子结果只留命中标题（目录式） |
+| ≥641 (including 1440) | Command palette | 680px wide, radius 12, top 12vh; header = icon block + bare input (20px / semibold) + index status chip + close button; results = summary row + first 'Best match' warm-background card (left 3px terracotta inset bar) + result tree; footer = four groups of keycap hints + `Search by Pagefind` |
+| ≤640（390） | Narrow variant of the same overlay | Full-screen sheet (390×844), radius 0, no border or shadow; header collapses to 'icon + input + close' (status chip hidden); result card padding reduced, main summary clamped to two lines, sub-results keep only matched titles (directory-style) |
 
-配色全部落到**语义 token**（`packages/tokens/variables.css` + `src/styles/tokens.css`，这两份在 `global.css` 里全局可用）：
+All colors now use **semantic tokens** (`packages/tokens/variables.css` + `src/styles/tokens.css`; both are globally available in `global.css`):
 `--color-surface` / `--color-surface-secondary` / `--color-selection` / `--color-accent` / `--color-code-accent` / `--color-body` / `--color-heading` / `--color-muted` / `--color-text-dimmed` / `--color-border` / `--color-hover`。
 
-**色值字面量：31 处 → 0**（剩下的 2 处 hex 只在注释里说明历史值；4 处 `rgba()` 是阴影与遮罩，沿用本文件既有写法，不进 palette）。
+**Color literals: 31 occurrences → 0** (the remaining 2 hex occurrences are in comments only, documenting historical values; 4 `rgba()` occurrences are shadows and masks, following this file's existing notation and kept out of palette).
 
-### 为什么覆盖规则要四层 `:is(*, #\#)`
+### Why override rules need four `:is(*, #\#)` layers
 
-Pagefind 自带 CSS 用 `:is(*, #\#):is(*, #\#):is(*, #\#)`（特异性 3,0,0）压过普通类选择器；而它的 `pagefind-component-ui.css` 是**首次交互时**由 `Search.astro` 的 `ensurePagefindCss()` 追加到 `<head>` 末尾的，**加载顺序也在我方之后**。只靠顺序不行、只叠三层也不够（3,1,0 对 3,1,0 平手，谁后加载谁赢），所以本文件对 pagefind 内部类名的覆盖统一用四层前缀（4,0,0 + 类）。
+Pagefind's bundled CSS uses `:is(*, #\#):is(*, #\#):is(*, #\#)` (specificity 3,0,0), outspecifying plain class selectors; its `pagefind-component-ui.css` is **on first interaction** appended by `Search.astro`'s `ensurePagefindCss()` to the end of `<head>`, **loading after ours too**. Order alone doesn't work; three layers aren't enough either (3,1,0 vs 3,1,0 ties; later load wins), so this file consistently uses a four-layer prefix for overrides of pagefind internal class names (4,0,0 + class).
 
-## 2. 源文件清单（3 个源文件 + 1 个测试，未越界）
+## 2. Source file list (3 source files + 1 test, within scope)
 
 ```
-src/styles/search-global.css    720 行（重写）
-src/components/UI/Search.astro  345 行（头部三段 + 页脚键帽文案）
-e2e/search.spec.ts              250 行（新增 5 条：1440 形态 / 390 形态 / axe ×2 / 证据截图）
+src/styles/search-global.css 720 lines (rewrite)
+src/components/UI/Search.astro 345 lines (header three sections + footer keycap copy)
+e2e/search.spec.ts 250 lines (added 5: 1440 form / 390 form / axe ×2 / evidence screenshots)
 ```
 
-`src/utils/search-template.js` **未改**（模板 DOM 够用，分组标题不需要它改）——
-因此也没有第 4 个源文件。未触碰：`src/pages/**`、`src/layouts/**`、`base.css`、`components.css`、
-`overlays.css`、`src/scripts/overlay.ts`、`package.json`、内容 schema、palette、`/redirect/`、404。
+`src/utils/search-template.js` **Unchanged** (template DOM suffices; group headings don't require changing it)—
+So no 4th source file either. Untouched: `src/pages/**`, `src/layouts/**`, `base.css`, `components.css`,
+`overlays.css`, `src/scripts/overlay.ts`, `package.json`, content schema, palette, `/redirect/`, 404.
 
-对照设计稿，**没照搬**的部分与原因：
+Parts **not copied verbatim** from the design, and why:
 
-- **范围筛选「[全部] [文章] [随笔]」**：要往 Pagefind 的键盘选择模型里插过滤（`↑↓` 会落到被隐藏的条目上），
-  属于交互/行为改动，不在「只换壳 + 行为保持」的授权内，需要新卡。本卡不做假控件。
-- **「PAGEFIND 1.3 · 85 索引」「耗时 4ms」**：编造数字。状态芯片只说真话——`Pagefind · 本地索引` + 绿点。
-  结果条数仍由 Pagefind 自己的 `.pf-summary` 播报。
-- **最近搜索 / 热门标签 / 触控快捷键 2×2**：需要新的数据源与 localStorage 行为，不在本卡。
-- **`⌘J 新标签页` 键帽**：Pagefind 未绑定该快捷键，不写进提示（页脚只列真实可用的 ↑↓ / ↵ / Tab / Esc）。
+- **Scope filter "[All] [Articles] [Essays]"**: would need to add filtering to Pagefind's keyboard selection model (`↑↓` would land on hidden entries),
+  an interaction/behavior change, not covered by the "reskin only + behavior unchanged" authorization; needs a new card. This card does not add fake controls.
+- **"PAGEFIND 1.3 · 85 indexed" "4ms elapsed"**: Fabricated numbers. Status chips only show real values — `Pagefind · 本地索引` + green dot.
+  Result count is still announced by Pagefind's own `.pf-summary`.
+- **Recent searches / popular tags / 2×2 touch shortcuts**: requires a new data source and localStorage behavior; not in this card.
+- **`⌘J 新标签页` keycap**: Pagefind does not bind that shortcut; omit it from the hint (footer lists only actually usable ↑↓ / ↵ / Tab / Esc).
 
-## 3. 验收命令与实测
+## 3. Acceptance commands and testing
 
 ```bash
-corepack pnpm run build:ci                       # ✓ 477 pages · 25911838 B（collapse 后）
+corepack pnpm run build:ci                       # ✓ 477 pages · 25911838 B (after collapse)
 M71A_SHOTS=1 corepack pnpm exec playwright test e2e/search.spec.ts --reporter=line
 # → 13 passed (25.2s)
 ```
 
-| 项 | 结果 |
+| Item | Results |
 | --- | --- |
-| 既有 8 条行为用例（入口 / 打开 / Esc / 输入出结果 / 关闭态 0 请求 / 打开→关闭后 0 新请求 / ⌘K 热身） | **8 passed**，一行未改 |
-| 1440 命令面板宽 | `dialog.pf-modal` = **680px**，`top = 108px`（12vh × 900），`border-radius = 12px` |
-| 首条结果（最佳匹配） | `backgroundColor` 非透明（`--color-surface-secondary`）+ `box-shadow` 含 `inset`（左侧赤陶条） |
-| 桌面关闭键 / 状态芯片 | 都可见（Pagefind 默认只在 ≤640 显示关闭键，本卡显式打开） |
-| 390 窄版 | 弹层 **390×844**、`border-radius = 0px`、横向溢出 **0px**、状态芯片隐藏、关闭键可见 |
-| 窄版摘要 | `-webkit-line-clamp = 2`；子结果摘要隐藏（目录式命中标题） |
-| 首屏不预加载 / 首次交互才请求 / 关闭后 0 新请求 | 既有用例实测通过（`performance.getEntriesByType('resource')` 前后一致） |
-| axe（弹层打开态，作用域 `.pf-modal`，wcag2a/aa + 21a/aa + 22aa） | **light 0 violations / dark 0 violations**（serious/critical = 0） |
+| 8 existing behavior test cases (entry / open / Esc / input yields results / closed state: 0 requests / after open→close: 0 new requests / ⌘K warm-up) | **8 passed**, no changes made |
+| 1440 Command Palette width | `dialog.pf-modal` = **680px**，`top = 108px`（12vh × 900），`border-radius = 12px` |
+| First result (best match) | `backgroundColor` non-transparent (`--color-surface-secondary`) + `box-shadow` contains `inset` (left terracotta bar) |
+| Desktop close button / status chip | Both visible (Pagefind defaults to hiding close button at ≤640; this card explicitly enables it) |
+| 390 narrow view | Overlay **390×844**, `border-radius = 0px`, horizontal overflow **0px**, status chip hidden, close button visible |
+| Narrow view summary | `-webkit-line-clamp = 2`; sub-result summary hidden (directory-style heading hits) |
+| No preloading on initial load / request only on first interaction / 0 new requests after closing | Existing use cases verified (consistent before/after `performance.getEntriesByType('resource')`) |
+| axe (overlay open state, scope `.pf-modal`, wcag2a/aa + 21a/aa + 22aa) | **light 0 violations / dark 0 violations**（serious/critical = 0） |
 
-证据截图（`docs/_reviews/M7-1a/screens/`，生产构建 + 真实 Pagefind 索引，查询词「服务器」= 54 条结果）：
+Evidence screenshots (`docs/_reviews/M7-1a/screens/`, production build + real Pagefind index, query "server" = 54 results):
 
 - `search-desktop-light.png` / `search-desktop-dark.png`（1440×900）
 - `search-mobile-light.png` / `search-mobile-dark.png`（390×844）
 
-## 4. 对比度实测（不靠肉眼）
+## 4. Contrast verification (not visual estimation)
 
-axe 的 `color-contrast` 对**伪元素覆盖**下的节点会返回 `incomplete`（"background color could not be determined
-due to a pseudo element"）：命中的正是 `.custom-excerpt mark`（被 `.custom-tree-body::before` 的竖线覆盖）与
-`.pf-input-clear`（被 `.pf-input-wrapper::after` 的焦点线覆盖）。这两处用脚本按真实计算色实测：
+axe's `color-contrast` returns `incomplete` for nodes under **pseudo-element overlay** ("background color could not be determined
+due to a pseudo element"): the matches are exactly `.custom-excerpt mark` (covered by `.custom-tree-body::before`'s vertical line) and
+`.pf-input-clear` (covered by `.pf-input-wrapper::after` focus ring). These two were verified via script using actual calculated colors:
 
-| 元素 | light | dark |
+| Element | light | dark |
 | --- | --- | --- |
 | `.custom-excerpt mark` / `.custom-sub-excerpt mark` | **6.48:1**（`#8b3a36` on `#fde8e5`） | **8.08:1**（`#f0a8a2` on `#3d1815`） |
-| `.pf-input-clear`（清除） | 6.34:1 | 6.18:1 |
-| `.pf-summary`（结果条数） | 6.34:1 | 6.18:1 |
-| 页脚键帽 / 品牌 | 8.14:1 / 6.34:1 | 7.96:1 / 6.18:1 |
-| 索引状态芯片 | 5.61:1 | 5.48:1 |
+| `.pf-input-clear` (clear) | 6.34:1 | 6.18:1 |
+| `.pf-summary` (result count) | 6.34:1 | 6.18:1 |
+| Footer keycap / brand | 8.14:1 / 6.34:1 | 7.96:1 / 6.18:1 |
+| Index status chip | 5.61:1 | 5.48:1 |
 
-> 高亮字最初直接取 `--color-accent`（`#c2413b` on `#fde8e5`）实测只有 **4.34:1**（14px 正文不达标），
-> 已改为既有 token `--color-code-accent`（深赤陶），上表为改后的值。
+> Highlighted text originally used `--color-accent` (`#c2413b` on `#fde8e5`), which measured only **4.34:1** (fails 14px body text spec),
+> now changed to existing token `--color-code-accent` (deep terracotta); table shows updated values.
 
-## 5. 遗留（都不在 4 文件边界内，未越界改）
+## 5. Legacy (outside the 4-file boundary, no out-of-bounds changes)
 
-1. **页头触发器与相邻「菜单」胶囊有 5px 基线差**（`trigger.y=10` vs `menu.y=15`，两者高度都是 34）。
-   触发器的圆角/尺寸其实由 `Header.astro` 的 scoped 规则
-   `[data-astro-cid-…] pagefind-modal-trigger{--pf-border-radius:var(--shell-radius-md)}` 决定，
-   本次只换配色、几何保持原样；这 5px 属共享外壳（M6-1）的历史问题，建议单开卡。
-2. **范围筛选（桌面）**：见 §2，需要行为卡。
-3. **`color-contrast` 的 2 类 `incomplete`**：伪元素覆盖导致 axe 无法自动判定，已用手工实测补证（§4）；
-   若门禁要求 `incomplete = 0`，需要给 `.custom-tree-body::before` / 输入焦点线换实现方式（会牵动模板）。
-4. **CJK 分词下的多段高亮**：`服务器` 会被拆成「服务 / 器」两段 mark（`Intl.Segmenter` 覆盖的既有行为），
-   本卡按卡面要求**未动分词逻辑**，纯视觉上已用同一底色让两段连续可读。
+1. **Header trigger and adjacent "Menu" pill have a 5px baseline difference** (`trigger.y=10` vs `menu.y=15`; both are 34px tall).
+   The trigger's radius/size is actually determined by `Header.astro`'s scoped rule
+   `[data-astro-cid-…] pagefind-modal-trigger{--pf-border-radius:var(--shell-radius-md)}`;
+   this change only swaps colors; geometry stays as-is; the 5px is a legacy issue in the shared shell (M6-1); recommend opening a separate card.
+2. **Range filter (desktop)**: see §2; needs a behavior card.
+3. **2 types of `incomplete` for `color-contrast`**: pseudo-element overlay prevents axe from issuing an automatic verdict; backed by manual testing (§4);
+   If the gate requires `incomplete = 0`, the implementation for `.custom-tree-body::before` / the input focus outline must change (affects templates).
+4. **Multi-segment highlighting with CJK word segmentation**: `服务器` is split into two mark segments, "service / unit" (existing behavior covered by `Intl.Segmenter`),
+   Per the card requirements, this card **left segmentation logic untouched**; purely visually, the same background color makes the two segments read as one.
 
-## 6. 复现
+## 6. Reproduce
 
 ```bash
 corepack pnpm run build:ci
 M71A_SHOTS=1 corepack pnpm exec playwright test e2e/search.spec.ts --reporter=line
 ```
 
-不跑 `pages.visual` / 全量 `gates:all` / Linux 容器（按卡面：不在本卡）。
+Not running `pages.visual` / full `gates:all` / Linux container (per card: not in this card).
 
 
-## 7. Operator 复核补记（2026-11-09）
+## 7. Operator review addendum (2026-11-09)
 
-- 搜索触发器/弹层的全局样式会改变页头闭合态，CI visual 在 `archives / albums / projects` 的 16 条用例报 20px 级差异（ratio 0.01）；判定为预期视觉变化，不是布局回归。
-- 已重生成受影响页面基线：macOS 18 张（`pages/`）、Linux 18 张（`pages-linux/`），均为 `archives / albums / projects × 3 视口 × 2 主题`；home / article / culture / 404 不变。
-- 本机两平台全量 `pages.visual` 复核均 **42 passed**；基线更新随本卡作为 `test(m7-1a)` 提交。
+- Global styles for the search trigger/popover change the closed header state; CI visual reports 20px-scale diffs (ratio 0.01) across 16 cases in `archives / albums / projects`; ruled an expected visual change, not a layout regression.
+- Regenerated baselines for affected pages: macOS 18 (`pages/`), Linux 18 (`pages-linux/`), all `archives / albums / projects × 3 视口 × 2 主题`; home / article / culture / 404 unchanged.
+- Full `pages.visual` re-check on both platforms locally: **42 passed** each; baseline updates committed with this card as `test(m7-1a)`.

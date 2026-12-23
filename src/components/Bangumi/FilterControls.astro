@@ -32,8 +32,8 @@ const { filters, activeFilter, sectionId } = Astro.props;
 <script>
     import { onPageReady } from "~/utils/page-lifecycle";
 
-    // `define:vars` 会把脚本内联掉，内联脚本里调 onPageReady 是 ReferenceError，
-    // 筛选按钮此前一直是死的。按钮本身带 data-section，改事件委托即可，不需要注入变量。
+    // `define:vars` inlines the script; calling onPageReady inside the inline script throws ReferenceError,
+    // filter buttons have been dead. Buttons already carry data-section; switch to event delegation, no variable injection needed.
     let controller: AbortController | null = null;
 
     onPageReady(() => {
@@ -108,8 +108,8 @@ const { filters, activeFilter, sectionId } = Astro.props;
     @media (hover: hover) {
         .filter-btn:hover {
             background: var(--color-accent);
-            /* M2-13a：白字在暗色 accent（亮珊瑚）上只有 2.96:1；on-accent 是
-               「accent 底上的字」专用语义（浅色纸白 / 暗色深墨）。 */
+            /* M2-13a: white text on dark accent (bright coral) only 2.96:1; on-accent is
+               "text on accent" dedicated semantic (light paper-white / dark deep-ink). */
             color: var(--color-on-accent);
         }
     }
@@ -120,8 +120,8 @@ const { filters, activeFilter, sectionId } = Astro.props;
     }
 
     .filter-count {
-        /* M2-13a：原 opacity .7 在 active（accent 底）上混成淡粉，仅 2.17:1；
-           改为继承按钮字色、不降透明（暗色 6.0:1 / 浅色 5.0:1）。 */
+        /* M2-13a: original opacity.7 on active (accent background) blends to pale pink, only 2.17:1;
+           changed to inherit button text color, no opacity reduction (dark 6.0:1 / light 5.0:1). */
         color: inherit;
         margin-left: 2px;
     }

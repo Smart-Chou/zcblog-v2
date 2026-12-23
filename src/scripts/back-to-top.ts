@@ -1,9 +1,9 @@
 import { onPageReady } from "~/utils/page-lifecycle";
 
-// 阈值走 data 属性：`define:vars` 会把脚本强制内联，而内联脚本拿不到 import，
-// 之前 `onPageReady(...)` 在这里是 ReferenceError，整个返回顶部直接失效。
-// 事件统一挂 document + AbortController：按钮可能常驻布局，也可能随 <main> 被替换，
-// 每次换页先 abort 再重新绑定，既不会重复触发也不会绑在已销毁的元素上。
+// Threshold via data attribute: `define:vars` forces script inline, but inline scripts cannot access imports,
+// previously `onPageReady(...)` threw ReferenceError here, causing the entire back-to-top to fail.
+// Unified event binding on document + AbortController: button may persist in layout or be replaced with <main>,
+// abort then rebind on each page change — avoids duplicate triggers and binding to destroyed elements.
 let controller: AbortController | null = null;
 
 onPageReady(() => {

@@ -1,22 +1,22 @@
 /**
- * 时间线实体数据（M2-8a）
+ * Timeline entity data (M2-8a)
  * -----------------------------------------------------------------
- * 手写 typed 数据，schema 见 `src/types/entities.ts`（timelineSpec）。
+ * Handwritten typed data; schema at `src/types/entities.ts` (timelineSpec).
  *
- * 数据诚实性：每条都能追到仓库里的一个事实来源 —— 项目起点取
- * `src/data/entities/projects.ts` 的 `started`，节点事件取 `docs/governance/decision-log.md`
- * 的编号与日期。**不知道哪一天就只写月份**，不拿 1 号凑数：
- * `date` 两种精度都合法，正是为了不在时间线上编造精度。
+ * Data integrity: every entry traces to a factual source in the repo — project start from
+ * `src/data/entities/projects.ts`'s `started`, node events from `docs/governance/decision-log.md`
+ * 's number and date. **If exact day unknown, write only month** — don't fabricate the 1st:
+ * `date` both precisions are legal, precisely to avoid inventing precision on the timeline.
  *
- * 新增大事 = 追加一个对象；`id` 是稳定键（同日期的排序兜底也用它），不要随标题改。
- * `updated` 是这条事实的最后核对日，超过 180 天门禁只 warning 不拦。
+ * Add major event = append an object; `id` is stable key (also tiebreaker for same-date ordering); do not change with title.
+ * `updated` is the last verified date for this fact; gate only warns (not blocks) after 180 days.
  */
 import type { EntityMeta, TimelineEvent } from "~/types/entities";
 
 export const timelineMeta: EntityMeta = {
     updated: "2026-11-02",
     owner: "MarxChou",
-    // 全部条目来自项目数据文件的 started 与 docs/governance/decision-log.md 的编号/日期，非第三方导入。
+    // All entries sourced from project data file's started and docs/governance/decision-log.md's number/date; not third-party imports.
     source: "manual · projects.started + docs/governance/decision-log.md",
 };
 

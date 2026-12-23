@@ -1,32 +1,32 @@
 #!/usr/bin/env node
 /**
- * verify-doc-drift.mjs — R-40：DESIGN.md §5.6 ↔ 组件文档数据的漂移门禁
+ * verify-doc-drift.mjs — R-40: DESIGN.md §5.6 ↔ Component Doc Data Drift Gate
  *
- * 判定 `docs/governance/19-m2-plan.md` §7.2 / §3 M2-1：
- * 改 DESIGN.md §5.6（props / states / 对比度）而未同步 `_docs/data/*.json` 即红；
- * 本卡只校验**可机器判定的部分**：对比度数字与 token 名，不校验文案语义（语义靠 M2-10 评审）。
+ * Determine `docs/governance/19-m2-plan.md` §7.2 / §3 M2-1:
+ * Change DESIGN.md §5.6 (props / states / contrast) without syncing `_docs/data/*.json` → red;
+ * This card only validates **machine-decidable parts**: contrast numbers and token names; does not validate copy semantics (semantics via M2-10 review).
  *
- * 判据
- *   D1 spec 可解析：每份 JSON 的 `spec` 指向 DESIGN.md 的 §5.6.N，且小节标题与 `name` 一致
- *   D2 source 一致：`data.source` 文件存在，且目录层（atom / molecule）与 `layer` 一致
- *   D3 对比度数字：每条 light / dark 的数字必须在 §5.6.13-B 表的实测列里（含「≥」的门槛值走门槛列）；
- *      「—」/「不适用」是显式豁免；标注决策号（D-XXXX）的收敛值不在 §5.6.13-B 记账，单列豁免
- *   D4 token 名：JSON 的 token 白名单必须能在对应 §5.6 小节里找到（支持 `--space-1 / 3 / 4`
- *      紧凑写法与 `--color-status-{info|success}-{bg|fg}` 花括号展开）；已知缺口冻结在 FROZEN_TOKEN_GAPS，
- *      新增缺口即红，缺口消解后打印「可收紧」
+ * Criterion
+ *  D1 spec parseable: each JSON's `spec` points to DESIGN.md's §5.6.N, and subsection titles match `name`
+ *  D2 source consistent: `data.source` file exists, and directory level (atom / molecule) matches `layer`
+ *  D3 contrast numbers: every light / dark number must be in §5.6.13-B table's measured column (incl. "≥" threshold values via threshold column);
+ *  "—"/"N/A" are explicit exemptions; values tagged with decision ID (D-XXXX) not booked in §5.6.13-B, listed separately as exemptions
+ *  D4 token names: JSON token allowlist must be findable in corresponding §5.6 subsection (supports `--space-1 / 3 / 4`
+ *  compact syntax and `--color-status-{info|success}-{bg|fg}` brace expansion); known gaps frozen in FROZEN_TOKEN_GAPS,
+ *  new gap → red, gap resolved → print "can tighten"
  *
- * 用法
+ * Usage
  *   node scripts/gates/verify-doc-drift.mjs
- *   node scripts/gates/verify-doc-drift.mjs --root <dir>   # 对临时副本跑（负向测试用）
+ * node scripts/gates/verify-doc-drift.mjs --root <dir> # Run on temporary copy (negative test use)
  *
- * 退出码：0 = 全 PASS；1 = 有 FAIL
+ * Exit codes: 0 = all PASS; 1 = any FAIL
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/* ───────────────────────── 参数 ───────────────────────── */
+/* ───────────────────────── Parameters ───────────────────────── */
 
 const argv = process.argv.slice(2);
 const argValue = (name) => {
@@ -41,9 +41,9 @@ const DESIGN_REL = "docs/DESIGN.md";
 const DATA_DIR_REL = "src/pages/design/_docs/data";
 
 /**
- * 2026-11-04 实测的 token 名缺口（JSON 写了、DESIGN.md 小节没逐字写）。
- * 这些是 M2-10 重写 23 份文档时顺手补 DESIGN.md 的活；本卡边界不允许改 DESIGN.md。
- * 只减不增：新增一条即 FAIL；消解后从本表删掉（脚本会提示）。
+ * 2026-11-04 actual token name gap (JSON wrote, DESIGN.md section didn't write verbatim).
+ * These are M2-10 rewrite 23 documents while adding DESIGN.md work; this card border is not allowed to modify DESIGN.md.
+ * Only decrease, not increase: adding one will FAIL; after resolution, delete from this table (script will prompt).
  */
 const FROZEN_TOKEN_GAPS = {
     "breadcrumb.json": ["--ease-standard"],
@@ -56,17 +56,17 @@ const FROZEN_TOKEN_GAPS = {
     "tag.json": ["--color-fg-muted", "--font-sans", "--ease-standard"],
 };
 
-/** 标注决策号的对比度行（数值来自 decision-log，不在 §5.6.13-B 表）。冻结 1 条。 */
+/** Mark the contrast row with decision number (value from decision-log, not in §5.6.13-B table). Freeze 1 row. */
 const FROZEN_DECISION_ROWS = 1;
 
 /**
- * 只在 §5.6 正文、没进 §5.6.13-B 表的实测值（2026-11-04 实测 6 个）。
- * 表是「规格实际引用到的行」，正文补测的行暂时只在正文记账；M2-10 重写文档时补齐表。
- * 只减不增：新增一个「表里没有、正文才有」的值即 FAIL。
+ * Only in §5.6 body, not in §5.6.13-B table's measured values (6 measured 2026-11-04).
+ * Table is "rows actually referenced by spec"; body-supplemented rows only booked in body for now; M2-10 rewrites docs to complete table.
+ * Only subtract, never add: adding a "not in table, only in body" value → FAIL.
  */
 const FROZEN_SECTION_ONLY = 4;
 
-/* ───────────────────────── 工具 ───────────────────────── */
+/* ───────────────────────── Tools ───────────────────────── */
 
 const problems = [];
 const rows = [];
@@ -77,12 +77,12 @@ const addCheck = (id, title, ok, detail, detailProblems = []) => {
 
 const designPath = path.join(repoRoot, DESIGN_REL);
 if (!existsSync(designPath)) {
-    console.error(`FATAL 缺 ${DESIGN_REL}（root=${repoRoot}）`);
+    console.error(`FATAL missing ${DESIGN_REL} (root=${repoRoot})`);
     process.exit(1);
 }
 const design = readFileSync(designPath, "utf8");
 
-/* ───────────────────────── 解析 DESIGN.md ───────────────────────── */
+/* ───────────────────────── Parse DESIGN.md ───────────────────────── */
 
 const sectionRe = /^#### 5\.6\.(\d+) ([^\n]+)$/gm;
 const starts = [];
@@ -95,11 +95,11 @@ for (let i = 0; i < starts.length; i++) {
     sections.set(starts[i].n, { ...starts[i], text: design.slice(starts[i].index, end) });
 }
 
-const tableStart = design.indexOf("**B · 对比度实测");
-const tableEnd = design.indexOf("**C · 机器门禁", tableStart);
+const tableStart = design.indexOf("**B · Contrast measurement");
+const tableEnd = design.indexOf("**C · Machine gate", tableStart);
 if (tableStart < 0 || tableEnd < 0) {
     console.error(
-        "FATAL DESIGN.md 里找不到 §5.6.13-B 的对比度表（**B · 对比度实测** … **C · 机器门禁**）",
+        "FATAL §5.6.13-B contrast table not found in DESIGN.md (**B · Contrast measurement**... **C · Machine gate**)",
     );
     process.exit(1);
 }
@@ -114,7 +114,7 @@ const tableRows = tableText
             .slice(1, -1)
             .map((cell) => cell.trim()),
     )
-    .filter((cells) => cells.length >= 5 && cells[0] !== "场景");
+    .filter((cells) => cells.length >= 5 && cells[0] !== "Scenario");
 
 const measuredNumbers = new Set();
 const thresholdNumbers = new Set();
@@ -124,7 +124,7 @@ for (const cells of tableRows) {
     for (const number of cells[3].match(/\d+(?:\.\d+)*/g) ?? []) thresholdNumbers.add(number);
 }
 
-/** 从一段文本里抽 token：花括号展开 + 紧凑数字写法 + 普通写法。 */
+/** Extract tokens from a text segment: brace expansion + compact numeric syntax + plain syntax. */
 function extractTokens(text) {
     const out = new Set();
     for (const brace of text.matchAll(/--[a-z][a-z0-9-]*(?:\{[^{}\n]+\}[a-z0-9-]*)+/g)) {
@@ -175,7 +175,7 @@ function extractTokens(text) {
 
 const dataDir = path.join(repoRoot, DATA_DIR_REL);
 if (!existsSync(dataDir)) {
-    console.error(`FATAL 缺 ${DATA_DIR_REL}（root=${repoRoot}）`);
+    console.error(`FATAL missing ${DATA_DIR_REL} (root=${repoRoot})`);
     process.exit(1);
 }
 const dataFiles = readdirSync(dataDir)
@@ -199,19 +199,19 @@ for (const file of dataFiles) {
     const section = specMatch ? sections.get(Number(specMatch[1])) : undefined;
 
     if (!section) {
-        specProblems.push(`${file}: spec "${data.spec}" 解析不到 §5.6.N`);
+        specProblems.push(`${file}: spec "${data.spec}" cannot parse §5.6.N`);
         mismatch += 1;
         continue;
     }
     if (section.name.toLowerCase() !== String(data.name).toLowerCase()) {
         specProblems.push(
-            `${file}: spec 指向 §5.6.${section.n} ${section.name}，但 name=${data.name}`,
+            `${file}: spec points to §5.6.${section.n} ${section.name}, but name=${data.name}`,
         );
         mismatch += 1;
     }
     const sourcePath = path.join(repoRoot, data.source ?? "");
     if (!data.source || !existsSync(sourcePath)) {
-        sourceProblems.push(`${file}: source 文件不存在 ${data.source}`);
+        sourceProblems.push(`${file}, but source file does not exist ${data.source}`);
         mismatch += 1;
     } else {
         const expectedLayer = data.source.includes("/atom/")
@@ -221,7 +221,7 @@ for (const file of dataFiles) {
               : null;
         if (expectedLayer && data.layer !== expectedLayer) {
             sourceProblems.push(
-                `${file}: layer=${data.layer}，但 source 在 /${expectedLayer}/ 目录`,
+                `${file}: layer=${data.layer}, but source in /${expectedLayer}/ directory`,
             );
             mismatch += 1;
         }
@@ -234,16 +234,20 @@ for (const file of dataFiles) {
     for (const row of data.a11y?.contrast ?? []) {
         contrastRows += 1;
         if (/\bD-\d{4}\b/.test(row.threshold ?? "")) {
-            decisionRows.push(`${file}: [${row.pair}]（${row.threshold}）`);
+            decisionRows.push(`${file}: [${row.pair}] (${row.threshold})`);
             continue;
         }
         for (const key of ["light", "dark"]) {
             const raw = String(row[key] ?? "");
             if (raw.trim().length === 0) {
-                numberProblems.push(`${file}: [${row.pair}] ${key} 为空`);
+                numberProblems.push(`${file}: [${row.pair}] ${key} is empty`);
                 continue;
             }
-            if (/[—–]|不适用|未单独测量/.test(raw) && !/\d/.test(raw)) continue;
+            if (
+                /[—–]|不适用|未单独测量|not applicable|not measured separately/i.test(raw) &&
+                !/\d/.test(raw)
+            )
+                continue;
             const numbers = raw.match(/\d+\.\d+/g) ?? [];
             const isThreshold = /[≥≤<>]/.test(raw);
             for (const number of numbers) {
@@ -253,12 +257,12 @@ for (const file of dataFiles) {
                 if (inTable) continue;
                 if (sectionNumbers.has(number)) {
                     sectionOnly.push(
-                        `${file}: [${row.pair}] ${key}="${raw}" → ${number}（只在 §5.6.${section.n} 正文）`,
+                        `${file}: [${row.pair}] ${key}="${raw}" → ${number}(only in §5.6.)${section.n} Body)`,
                     );
                     continue;
                 }
                 numberProblems.push(
-                    `${file}: [${row.pair}] ${key}="${raw}" → ${number} 不在 §5.6.13-B ${isThreshold ? "门槛" : "实测"}列，也不在 §5.6.${section.n} 正文`,
+                    `${file}: [${row.pair}] ${key}="${raw}" → ${number} not in §5.6.13-B ${isThreshold ? "threshold" : "measured"} list, nor in §5.6.${section.n} body text`,
                 );
             }
         }
@@ -275,13 +279,13 @@ for (const file of dataFiles) {
         visitedGaps.add(`${file}:${token}`);
         if (!frozen.has(token))
             tokenProblems.push(
-                `${file}: ${token} 不在 §5.6.${section.n} 的 token 白名单里（新漂移）`,
+                `${file}: ${token} Not in §5.6.${section.n} token allowlist (new drift)`,
             );
     }
     for (const token of frozen) {
         if (!gaps.includes(token))
             tokenProblems.push(
-                `${file}: 冻结缺口 ${token} 已消解 —— 从 FROZEN_TOKEN_GAPS 删掉（基线只减不增）`,
+                `${file}: freeze gap ${token} resolved — removed from FROZEN_TOKEN_GAPS (baseline only shrinks)`,
             );
     }
 
@@ -294,52 +298,52 @@ mismatch += numberProblems.length + tokenProblems.length + specProblems.length;
 
 addCheck(
     "D1",
-    "spec ↔ §5.6.N 小节一一对应",
+    "spec ↔ §5.6.N sections one-to-one",
     specProblems.length === 0,
-    `${dataFiles.length} 份文档 · §5.6 小节 ${sections.size} 个`,
+    `${dataFiles.length} documents · §5.6 sections ${sections.size} items`,
     specProblems,
 );
 addCheck(
     "D2",
-    "source 文件存在且层与目录一致",
+    "source file exists and layer matches directory",
     sourceProblems.length === 0,
-    `${dataFiles.length} 份文档`,
+    `${dataFiles.length} documents`,
     sourceProblems,
 );
 const sectionOnlyProblems =
     sectionOnly.length > FROZEN_SECTION_ONLY
-        ? sectionOnly.map((row) => `新增「只在正文」的值：${row}`)
+        ? sectionOnly.map((row) => `New "body-only" values:${row}`)
         : [];
 addCheck(
     "D3",
-    "对比度数字全部能在 §5.6.13-B / §5.6 正文找到",
+    "All contrast numbers found in §5.6.13-B / §5.6 body",
     numberProblems.length === 0 && sectionOnlyProblems.length === 0,
-    `实测列 ${measuredNumbers.size} 个值 · 门槛列 ${thresholdNumbers.size} 个值 · 只在正文 ${sectionOnly.length}/${FROZEN_SECTION_ONLY} · 决策号豁免 ${decisionRows.length} 行`,
+    `Measured column ${measuredNumbers.size} values · threshold column ${thresholdNumbers.size} values · body-only ${sectionOnly.length}/${FROZEN_SECTION_ONLY} · decision-number exemptions ${decisionRows.length} Line`,
     [...numberProblems, ...sectionOnlyProblems],
 );
 addCheck(
     "D4",
-    "token 名不漂移（冻结缺口只减不增）",
+    "Token names do not drift (freeze gaps only shrink)",
     tokenProblems.length === 0,
-    `冻结缺口 ${Object.values(FROZEN_TOKEN_GAPS).flat().length} 条 · 命中 ${visitedGaps.size} 条`,
+    `Freeze gaps ${Object.values(FROZEN_TOKEN_GAPS).flat().length} items · matched ${visitedGaps.size} items`,
     tokenProblems,
 );
 if (decisionRows.length > FROZEN_DECISION_ROWS) {
     addCheck(
         "D5",
-        "决策号豁免行数不增长",
+        "Decision-number exemption rows do not increase",
         false,
-        `${decisionRows.length} 行 > 冻结 ${FROZEN_DECISION_ROWS}`,
-        decisionRows.map((row) => `新增决策号行：${row}`),
+        `${decisionRows.length} rows > frozen ${FROZEN_DECISION_ROWS}`,
+        decisionRows.map((row) => `New decision-number rows:${row}`),
     );
 }
 
-/* ───────────────────────── 输出 ───────────────────────── */
+/* ───────────────────────── Output ───────────────────────── */
 
-console.log("R-40 文档漂移门禁（DESIGN.md §5.6 ↔ _docs/data/*.json）");
+console.log("R-40 doc drift gate (DESIGN.md §5.6 ↔ _docs/data/*.json)");
 console.log(`root: ${repoRoot}`);
 console.log(
-    `§5.6.13-B 表 ${tableRows.length} 行 · 实测值 ${measuredNumbers.size} 个 · 门槛值 ${thresholdNumbers.size} 个`,
+    `§5.6.13-B table ${tableRows.length} rows · measured values ${measuredNumbers.size} threshold values ${thresholdNumbers.size} items`,
 );
 console.log("");
 for (const line of rowsSummary) console.log(`  ${line}`);
@@ -356,12 +360,14 @@ for (const row of rows) {
 }
 if (sectionOnly.length) {
     console.log("");
-    console.log("只在 §5.6 正文、未进 §5.6.13-B 表的实测值（M2-10 补齐）：");
+    console.log(
+        "Only in §5.6 body text, measured values not yet in §5.6.13-B table (M2-10 filled in):",
+    );
     for (const row of sectionOnly) console.log(`  · ${row}`);
 }
 if (decisionRows.length) {
     console.log("");
-    console.log("决策号豁免（数值来自 decision-log，不在 §5.6.13-B）：");
+    console.log("Decision-number exemptions (values from decision-log, not in §5.6.13-B):");
     for (const row of decisionRows) console.log(`  · ${row}`);
 }
 
@@ -372,5 +378,5 @@ if (failed.length) {
     process.exit(1);
 }
 console.log(
-    `RESULT PASS  mismatch=0  文档=${dataFiles.length} 对比度行=${rowsSummary.reduce((sum, line) => sum + Number(/contrast=\s*(\d+)/.exec(line)?.[1] ?? 0), 0)}`,
+    `RESULT PASS mismatch=0 docs=${dataFiles.length} Contrast rows=${rowsSummary.reduce((sum, line) => sum + Number(/contrast=\s*(\d+)/.exec(line)?.[1] ?? 0), 0)}`,
 );

@@ -3,7 +3,7 @@ import { getLocale } from "~/utils/i18n";
 import BlogContent from "~/components/Pages/BlogContent.astro";
 import { makeBlogGetStaticPaths } from "~/utils/blog-paths";
 
-// 中文列表（英文文章走 /en/blog/）
+// Chinese list (English articles go to /en/blog/)
 export const getStaticPaths = makeBlogGetStaticPaths("zh");
 
 interface PostData {

@@ -1,9 +1,9 @@
 /**
- * 速查表（快捷键 / 手势）—— overlay 基座的**按需子树**（M2-5 · O-01）
+ * Cheat Sheet (Shortcuts / Gestures) — overlay base's **on-demand subtree** (M2-5 · O-01)
  *
- * 只在用户按 `?` 或点导航里的「快捷键 / 手势」时才被请求（`import()` 于 overlay.ts），
- * 因此关闭态 = 0 请求；模块自身不产生任何 DOM，面板关闭后 `root.remove()` 归零。
- * 拆分动机：基座（overlay.ts）要守住 <2KB gz 的行为预算，文案表不该压在首开路径上。
+ * Requested only when user presses `?` or clicks "Shortcuts / Gestures" in nav (`import()` at overlay.ts)
+ * Therefore closed state = 0 requests; module produces no DOM; panel close → `root.remove()` returns to zero
+ * Split rationale: base (overlay.ts) must keep <2KB gz behavior budget; copy table must not sit on critical path
  */
 
 import { close, open } from "./overlay";
@@ -12,7 +12,7 @@ type Row = readonly [label: string, value: string, isKey: boolean];
 
 const isApple = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 
-/** 关闭图标用 SVG 而不是文字「×」：可见文本会让 axe 的 label-content-name-mismatch 变成 incomplete */
+/** Close icon uses SVG instead of text "×": visible text would turn axe label-content-name-mismatch into incomplete */
 const CLOSE_ICON =
     '<svg class="ovl__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5 5 15M5 5l10 10"></path></svg>';
 
@@ -55,12 +55,12 @@ const SHEETS: Record<"shortcuts" | "gestures", Row[]> = {
 };
 
 export function render(name: "shortcuts" | "gestures", opener: HTMLElement): void {
-    // 同一次交互被两个入口（基座监听 + 页面内联转发）各调一次时，只开一个面板
+    // Same interaction triggered by two entry points (base listener + page inline forward) each calling once → only open one panel
     if (document.querySelector(`[data-overlay="${name}"]`)) return;
     const en = (opener.dataset.ovlLocale ?? document.documentElement.lang).startsWith("en");
     const copy = en ? COPY.en : COPY.zh;
-    // 组合键留在一个 <kbd> 里、键与键之间空一格（"⌘ K"）：
-    // 拆成单字符 kbd 会被 axe 的「短文本」启发式判成 color-contrast incomplete（实测 kbd:nth-child(1)）
+    // Keep chord in one <kbd> with a space between keys ("⌘ K"):
+    // Splitting into single-char kbd gets flagged by axe "short text" heuristic as color-contrast incomplete (observed on kbd:nth-child(1))
     const keys = (value: string) =>
         `<kbd class="ovl__kbd">${value
             .split("+")
@@ -88,15 +88,15 @@ export function render(name: "shortcuts" | "gestures", opener: HTMLElement): voi
     open(root, name, { returnTo: opener, focus: root.querySelector<HTMLElement>(".ovl__close") });
 }
 
-/* ───────────────── 友链申请弹层（M8-5c） ─────────────────
+/* ───────────────── Friend link application dialog (M8-5c) ─────────────────
  *
- * 原生 `<dialog>`：Esc 关闭、Tab 焦点陷阱、`::backdrop` 全交给浏览器；
- * 本模块只补三件浏览器不给的事：
- *   1. 打开 / 关闭 + 滚动锁（`[hidden]` 显式隐藏，见 friends.css）
- *   2. 焦点归还：关闭后回到触发链接（overlay 基座 passive 模式 + 本地 returnTo 双保险）
- *   3. 复制：clipboard API → 失败降级「选中文本 + 可见文案」，绝不静默
- * 全部走文档级委托：swup 换页换了 DOM 也不用重新绑定。
- * 边界：不持 token、不调 GitHub API —— CTA 只是指向 .github/ISSUE_TEMPLATE/friend-link.yml。
+ * Native `<dialog>`: Esc close, Tab focus trap, `::backdrop` all handled by browser
+ * This module only adds three things the browser does not provide:
+ *  1. Open / close + scroll lock (`[hidden]` explicitly hidden, see friends.css)
+ *  2. Focus return: on close go back to triggering link (overlay base passive mode + local returnTo double safety)
+ *  3. Copy: clipboard API → fallback "select text + visible copy", never silent
+ * All via document-level delegation: swup page swap changes DOM but no rebind needed
+ * Boundary: no token storage, no GitHub API calls — CTA just points to .github/ISSUE_TEMPLATE/friend-link.yml
  */
 
 const FA = { dialog: "#friend-apply", opener: ".friends-gh", status: "[data-fa-status]" } as const;
@@ -114,7 +114,7 @@ const FA_COPY = {
     },
 } as const;
 
-/** 关闭后焦点的落点；只在打开时赋值，关闭后清空 */
+/** Focus landing point after close; assigned only on open, cleared on close */
 let faReturn: HTMLElement | null = null;
 
 function faSay(dialog: HTMLElement, message: string, tone: "ok" | "error"): void {
@@ -137,7 +137,7 @@ async function faCopy(
         faSay(dialog, okText || copy.copied, "ok");
         return;
     } catch {
-        // 降级：选中源文本，让用户手动复制（选中失败也要有文案）
+        // Fallback: select source text, let user copy manually (selection failure also shows copy)
         if (source) {
             const selection = window.getSelection();
             const range = document.createRange();
@@ -154,7 +154,7 @@ function faClose(dialog: HTMLDialogElement): void {
         if (typeof dialog.close === "function") dialog.close();
         else dialog.removeAttribute("open");
     }
-    // 统一收口：Esc（原生 close）与按钮关闭都落到这里
+    // Unified teardown: both Esc (native close) and button close land here
     dialog.setAttribute("hidden", "");
     if (dialog.hasAttribute("data-overlay")) close(dialog);
     document.documentElement.style.overflow = "";
@@ -166,8 +166,8 @@ function faOpen(dialog: HTMLDialogElement, opener: HTMLElement): void {
     if (dialog.open) return;
     if (!dialog.dataset.faBound) {
         dialog.dataset.faBound = "1";
-        // cancel（Esc）同步触发，close 是排队的任务：状态要在 cancel 这一帧就收口，
-        // 否则会出现「原生 dialog 已不可见、data-overlay 标记还挂着」（e2e 实测到的 race）
+        // cancel (Esc) fires synchronously, close is a queued task: state must settle in the cancel frame,
+        // otherwise "native dialog already invisible but data-overlay marker still attached" (race observed in e2e)
         dialog.addEventListener("cancel", () => faClose(dialog));
         dialog.addEventListener("close", () => faClose(dialog));
     }
@@ -175,24 +175,24 @@ function faOpen(dialog: HTMLDialogElement, opener: HTMLElement): void {
     dialog.removeAttribute("hidden");
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
-    // 只在 ≤640（贴底 sheet）锁滚动：那里滚动条是覆盖层，锁掉不改变布局宽度；
-    // 桌面锁 html overflow 会让滚动条消失 → 视口宽 +15px，居中卡片瞬移（实测 441→448）。
+    // Lock scroll only on ≤640 (bottom sheet): scrollbar is an overlay there, locking does not change layout width;
+    // On desktop locking html overflow makes scrollbar disappear → viewport widens +15px, centered card jumps (measured 441→448).
     if (window.matchMedia("(max-width: 640px)").matches) {
         document.documentElement.style.overflow = "hidden";
     }
-    // 基座 passive：只管标记 / aria / 焦点归还，Esc 与陷阱仍由原生 dialog 负责
+    // Base passive: only handles markup / aria / focus return; Esc and focus trapping remain the native dialog's responsibility
     open(dialog, "friend-apply", { passive: true, returnTo: opener });
     dialog.querySelector<HTMLElement>("[data-fa-close]")?.focus({ preventScroll: true });
 }
 
-/** 首次点击时由内联委托在 `mountFriendApply()` 后立即打开，补上本次事件已错过的监听 */
+/** On first click, inline delegation opens immediately after `mountFriendApply()`, making up for the listener this event had already missed */
 export function openFriendApply(opener: HTMLElement): void {
     const dialog = document.querySelector<HTMLDialogElement>(FA.dialog);
     if (!dialog) return;
     faOpen(dialog, opener);
 }
 
-/** 幂等：首次调用绑事件，之后每次调用只补齐新 DOM 的 aria（swup 换页后再次调用） */
+/** Idempotent: bind events on first call; subsequent calls only backfill aria on new DOM (call again after swup page swaps) */
 export function mountFriendApply(): void {
     document
         .querySelectorAll<HTMLElement>(FA.opener)
@@ -209,7 +209,7 @@ export function mountFriendApply(): void {
             const dialog = document.querySelector<HTMLDialogElement>(FA.dialog);
             if (!node || !dialog) return;
 
-            // 关闭：按钮，或点到 dialog 本体（= backdrop 区域，内容层是 .fa__inner）
+            // Close: button, or click on the dialog itself (= backdrop area; content layer is.fa__inner)
             if (node.closest("[data-fa-close]") || node === dialog) {
                 event.preventDefault();
                 faClose(dialog);

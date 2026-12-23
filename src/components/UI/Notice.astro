@@ -92,9 +92,9 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
 
 <script is:inline data-swup-ignore-script>
     (function () {
-        // H-15：公告条必须在首绘前决定显隐并写好 --notice-height。
-        // 旧版是 deferred 的 processed module，首绘晚于脚本时 #app 会被公告条整块推下（CLS 0.0653）。
-        // 本段必须留在 </aside> 之后、不加 type="module"/defer：同步执行，首绘前已有最终布局。
+        // H-15: Announcement bar must decide visibility before first paint and write --notice-height.
+        // Old version was deferred processed module; first paint later than script caused #app to be pushed down by announcement bar (CLS 0.0653).
+        // This block must stay after </aside>, no type="module"/defer: sync execution, final layout before first paint.
         const el = document.getElementById("global-notice");
         if (!el) return;
         const key = el.dataset.storageKey || "";
@@ -107,7 +107,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
             seen = false;
         }
         if (seen) {
-            // 已读访客：首绘前隐藏，布局与旧版「CSS 默认 display:none」像素一致。
+            // Returning visitors: hidden before first paint, layout pixel-identical to old "CSS default display:none".
             el.style.display = "none";
             root.style.setProperty("--notice-height", "0px");
             return;
@@ -124,7 +124,7 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
             try {
                 window[kind].setItem(key, "1");
             } catch (e) {
-                /* 存储不可用时本次页面隐藏即可 */
+                /* Storage unavailable → hide for this page view only. */
             }
             ro.disconnect();
         }
@@ -141,15 +141,15 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         top: 0;
         z-index: 101;
         width: 100%;
-        /* 设计稿的公告是页头下的一条浅色细带，不是整屏红条。
-           沿用外壳 sunken / accent-subtle 语义层，两套主题都不需要单独兜底。 */
+        /* Design spec announcement is a thin light bar under page header, not a full-screen red bar.
+           Reuse shell sunken / accent-subtle semantic layers; both themes need no extra fallback. */
         background: var(--shell-sunken);
         color: var(--shell-fg);
         font-size: var(--text-sm, 0.875rem);
         border-bottom: 1px solid var(--shell-border);
     }
 
-    /* 关掉 JS 时媒体查询命中，保持「无 JS 不出现」的既有契约（文案见文档页）。 */
+    /* JS off triggers media query, keeps existing contract "no JS no appearance" (copy see doc page). */
     @media (scripting: none) {
         .notice-banner {
             display: none;
@@ -181,8 +181,8 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
         flex-shrink: 0;
         padding: 2px var(--space-2, 8px);
         border-radius: var(--shell-radius-pill);
-        /* 实底强调色：浅色 8% 混色底上的 accent 字在暗色下只有 3.52:1。
-           实底 + on-accent 两套主题都 ≥4.5:1，也不必再为主题写例外。 */
+        /* Solid accent bg: light 8% blend accent text only 3.52:1 in dark.
+           Solid bg + on-accent both themes ≥4.5:1, no per-theme exceptions needed. */
         background: var(--shell-accent);
         color: var(--shell-accent-fg);
         font-family: var(--font-mono);
@@ -272,8 +272,8 @@ const storageType = notice.showOnce ? "localStorage" : "sessionStorage";
             padding-inline: var(--space-2, 8px);
         }
 
-        /* 390 宽下 badge + 标题 + 正文会占三行；正文本身已说明「AI 辅助写作」，
-           标题让位给阅读内容，公告仍保留完整语义（role=status + 正文）。 */
+        /* At 390 width badge + title + body occupy three lines; body already states "AI-assisted writing",
+           title yields to reading content; announcement retains full semantics (role=status + body). */
         .notice-banner-badge,
         .notice-banner-title {
             display: none;

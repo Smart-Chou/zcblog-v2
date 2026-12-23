@@ -1,37 +1,37 @@
-# 内容实况表（Content Inventory）
+# Content Inventory
 
-- 门：G1 输入
-- 日期：2026-10-29
-- 数据源：`~/Documents/WebSiteCode/zcblog-articles`（内容仓）
-- 可复现：`python3 scripts/content_inventory.py ~/Documents/WebSiteCode/zcblog-articles --json docs/_data/content-inventory.json`
-- 原始数据：`docs/_data/content-inventory.json`（含逐篇明细）
+- Gate: G1 input
+- Date: 2026-10-29
+- Data source: `~/Documents/WebSiteCode/zcblog-articles` (content repo)
+- Reproducible: `python3 scripts/content_inventory.py ~/Documents/WebSiteCode/zcblog-articles --json docs/_data/content-inventory.json`
+- Raw data: `docs/_data/content-inventory.json` (incl. per-article detail)
 
-> 这一份的唯一作用：**把 schema 设计从猜测变成数字**。凡是本文没写的事实，都不许在 G2 里当依据用。
+> The sole purpose of this document: **turn schema design from guesswork into numbers**. Any facts not written here must not be used as evidence in G2.
 
 ---
 
-## 1. 规模
+## 1. Scale
 
-| 指标 | 数值 |
+| Metrics | Values |
 |---|---|
-| 磁盘上的 .md 文件 | 89 |
-| **真实文章（有 pubDate）** | **86** |
-| 无 frontmatter 的文件 | **2**（`article/` 子目录下的两个 0 字节空文件） |
-| 缺 pubDate 的素材文件 | 1（`assets/coverimage/redmibook-…-cover-prompt.md`，有 frontmatter 但非文章） |
-| 空文件 | 2（上面两个，size 0，**不是「重复副本」**） |
-| 正文字数总计 | 139,964（中文字 + 英文词） |
-| 中位数 / p90 / 最大 | 1,387 / 2,600 / 4,671 |
-| 正文为空 | 2（即上面两个 0 字节空文件） |
-| 草稿 | 1 |
-| 付费文章 | 0（`paid` 只在代码仓的 `paid-demo-local.md` 里） |
+| Markdown files on disk | 89 |
+| **Real articles (with pubDate)** | **86** |
+| Files without frontmatter | **2** (two zero-byte empty files under `article/` subdirectory) |
+| Asset files missing pubDate | 1 (`assets/coverimage/redmibook-…-cover-prompt.md`, has frontmatter but not an article) |
+| Empty file | 2 (the two above, size 0, **not "duplicate copies"**) |
+| Total body word count | 139,964 (Chinese characters + English words) |
+| Median / p90 / max | 1,387 / 2,600 / 4,671 |
+| Empty body | 2 (two 0-byte empty files above) |
+| Draft | 1 |
+| Paid article | 0 (`paid` only in the repository's `paid-demo-local.md`) |
 
-**结论**：内容量级很小（14 万字），构建不是瓶颈；**但 schema 变更要机械重写 86 个文件**，这是 R-07 的量化。
+**Conclusion**: content volume is small (140k characters); the build is not the bottleneck; **but schema changes require mechanically rewriting 86 files**, which quantifies R-07.
 
 ---
 
-## 2. 时间分布（决定 IA 的真实形状）
+## 2. Time distribution (determines IA's actual shape)
 
-| 年 | 篇数 |
+| Year | Post count |
 |---|---|
 | 2020 | 6 |
 | 2021 | 7 |
@@ -39,110 +39,110 @@
 | 2024 | 1 |
 | 2026 | 70 |
 
-**结论**：站点的真实年龄是**一年**，不是六年。2020–2024 的 16 篇是历史存档，且多为短备忘（`php-random-picture` 61 字、`reset-network` 360 字、`vps-command` 571 字）。
-→ IA 设计必须区分「有正文价值的文章」与「命令备忘」，用同一套列表页会把 2020 年的三行备忘和 4000 字长文并排展示。
+**Conclusion**: the site's actual age is **one year**, not six years. The 16 posts from 2020–2024 are historical archives, mostly short notes (`php-random-picture` 61 characters, `reset-network` 360 characters, `vps-command` 571 characters).
+→ IA design must distinguish "articles with real body content" from "command memos"; a single list page would show a three-line 2020 memo side by side with a 4,000-word long-form article.
 
 ---
 
-## 3. Tag 现状（最关键的一条）
+## 3. Tag status (the most critical item)
 
-| 指标 | 数值 |
+| Metrics | Values |
 |---|---|
-| 不同 tag 总数（归一化后） | **272**（口径：85 篇已发布文章 + `normalizeTag` 大写合并；86 篇含 draft 则为 278，原始字符串口径 282。差额 = 4 组大小写合并 + 6 个只出现在 draft 篇的 tag） |
-| 只出现一次的 tag | **211**（78%） |
-| 每篇 tag 数 | 平均 5.8，最大 6，几乎每篇都是 6 |
-| 高频 tag（前 8，归一化） | 自托管 37 · **DOCKER 31** · 部署 22 · 运维 21 · 效率工具 10 · 前端 10 · 排障 9 · 博客 9 |
+| Total distinct tags (normalized) | **272** (basis: 85 published posts + `normalizeTag` uppercase merges; 86 posts including drafts = 278, raw-string basis 282. Difference = 4 case-merge groups + 6 tags only in draft posts) |
+| Tags appearing only once | **211**（78%） |
+| Tags per post | Average 5.8, max 6, almost every post has 6 |
+| High-frequency tags (top 8, normalized) | self-hosting 37 · **DOCKER 31** · deploy 22 · ops 21 · productivity tools 10 · frontend 10 · troubleshooting 9 · blog 9 |
 
-**结论**：tag 已经退化成**关键词堆**，不是分类法。每篇固定 6 个，明显是模板强制。
+**Conclusion**: tags have degraded into a **keyword dump**, not a taxonomy. Fixed at 6 per post, clearly template-enforced.
 
-- `category` 不是「要不要加」的问题，而是**必须把前 ~20 个高频 tag 升格为分类**（自托管/Docker/部署/运维/前端/排障/博客/HomeLab/Linux/VPS/NAS…）。
-- 新 schema 必须允许 **0–6 自由数量**，而不是固定 6。
-- **272 个归一化 tag 里有 211 个是长尾**，它们作为 tag 保留没问题，但**绝不能作为导航**——「只有 1 篇文章的 tag 页面」是薄内容。归一口径见 `normalizeTag()`（`src/utils/article-stats.ts:38`）。
+- `category` it is not a question of "whether to add" but **the top ~20 high-frequency tags must be promoted to categories** (self-hosting/Docker/deploy/ops/frontend/troubleshooting/blog/HomeLab/Linux/VPS/NAS...).
+- The new schema must allow **any count from 0–6**, not a fixed 6.
+- **211 of 272 normalized tags are long-tail**; they are fine to keep as tags, but they **must never be used for navigation** — 'tag pages with only one post' are thin content. See `normalizeTag()` (`src/utils/article-stats.ts:38`) for the normalization criteria.
 
 ---
 
-## 4. Frontmatter 使用率（暴露模板噪声）
+## 4. Frontmatter usage (exposes template noise)
 
-| 字段 | 出现篇数 | 说明 |
+| Field | Post count | Description |
 |---|---|---|
-| title / description / pubDate / tags | 86 | 必需项，齐 |
-| image | 83 | 但**实际有封面的只有 26 篇**（16 相对 + 10 远程；57 篇是 `url: ""`） |
-| summary | 74 | 与 description 功能重叠 |
-| sticky | 77 | **全部为 0**，无一置顶 |
-| upDate | 38 | 44% 有更新日期 |
-| waline | 73（**72 true + 1 false**，默认 true） | 迁移不碰；单篇覆盖开关 |
-| mermaid / mathjax / katex / plantuml / chart / markmap | 每键 71–73 篇含键，**仅 3 篇有 true** | G2 合并为 `features[]`（70 篇只删键） |
-| `tabs` / `fancybox` / `reveal` | 0 | 实测不存在 |
-| draft | 4 | 真实草稿 1 篇 |
-| lang | **0** | 全部缺省 → 默认 zh |
-| paid | 0 | 零使用 |
-| toc | 0 | 全部缺省 |
-| 一次性字段 | `category` 1；`type`/`palette`/`rendering`/`references` **均 0**（只出现在 `assets/` 下的封面提示词素材，非文章） |
+| title / description / pubDate / tags | 86 | Required fields, all present |
+| image | 83 | But **only 26 posts actually have a cover** (16 relative + 10 remote; 57 posts are `url: ""`) |
+| summary | 74 | Functionally overlaps with description |
+| sticky | 77 | **All are 0**, none pinned |
+| upDate | 38 | 44% have an updated date |
+| waline | 73 (**72 true + 1 false**, default true) | Migration does not touch; per-post override toggle |
+| mermaid / mathjax / katex / plantuml / chart / markmap | For each key, 71–73 posts contain the key, **only 3 have true** | G2 merged into `features[]` (70 posts had only the key deleted) |
+| `tabs` / `fancybox` / `reveal` | 0 | Not found in testing |
+| draft | 4 | 1 real draft |
+| lang | **0** | All unset → default to zh |
+| paid | 0 | Zero usage |
+| toc | 0 | All unset |
+| One-off field | `category` 1; `type`/`palette`/`rendering`/`references` **all 0** (only appear as cover prompt material under `assets/`, not posts) |
 
-**结论 1**：frontmatter 已经**模板膨胀**——每篇写 **6 个** render 开关（外加 waline = 7 个布尔），实际几乎全是 false。新 schema 应是「默认值不落盘，只有覆盖时才写」。
+**Conclusion 1**: frontmatter has **template bloat** — every post sets **6** render switches (plus waline = 7 booleans), nearly all are false in practice. New schema should be "do not persist defaults; write only overrides".
 
-**结论 2（已更正）**：`lang` 全缺省只说明**还没写翻译**，不代表双语机制缺失。实际核查：机制齐备——`<slug>-en.md` + `lang: en` → `/en/article/<slug>/`（`-en` 后缀在路由层裁掉），有单测覆盖（`src/utils/__tests__/article-url.test.ts`），并明确禁用 `.en.md`（Astro 内容层吞句点，`foo.en` → `fooen`）。
-→ 因此 G2 的契约不是「要不要做双语」，而是**「V1 需不需要 N 篇英文内容」**：机制保留不动，翻译工作量单独计价。
+**Conclusion 2 (corrected)**: `lang` with all defaults only means **translations have not been written yet**, not that the bilingual mechanism is missing. Actual check: mechanism is fully in place — `<slug>-en.md` + `lang: en` → `/en/article/<slug>/` (`-en` suffix stripped at the routing layer), with unit test coverage (`src/utils/__tests__/article-url.test.ts`), and `.en.md` is explicitly disabled (Astro content layer drops dots, `foo.en` → `fooen`).
+→ Therefore G2's contract is not "whether to support bilingual content", but **"whether V1 needs N English posts"**: keep the mechanism as-is; price translation work separately.
 
-**结论 3**：`summary` 与 `description` 并存，语义重叠，G2 要合并或明确分工。
+**Conclusion 3**: `summary` and `description` coexist with overlapping semantics; G2 must merge them or define a clear split.
 
 ---
 
-## 5. 图片现状（迁移的最大地雷）
+## 5. Current image state (the biggest landmine of the migration)
 
-| 位置 | 形态 | 数量 |
+| Location | Form | Quantity |
 |---|---|---|
-| 封面 | 无封面（空串 57 + 无字段 3） | **60 / 86（70%）** |
-| 封面 | 相对路径 `../../assets/` | 16 |
-| 封面 | 远程 URL | 10 |
-| 正文 | 远程 URL，全部指向 `s3.marxchou.com` | **59** |
-| 正文 | 相对路径 `../../assets/` | 6 |
-| 正文 | 根路径 `/`、其它形态 | **0**（早期统计的 8 处是代码块/行内代码里的占位符，`scripts/content_inventory.py` 已改为剔除代码后再统计） |
+| Cover | No cover (empty string: 57 + missing field: 3) | **60 / 86（70%）** |
+| Cover | Relative path `../../assets/` | 16 |
+| Cover | Remote URL | 10 |
+| Body text | Remote URLs, all pointing to `s3.marxchou.com` | **59** |
+| Body text | Relative path `../../assets/` | 6 |
+| Body text | Root path `/`, other forms | **0** (The 8 in the earlier count were placeholders in code blocks/inline code; `scripts/content_inventory.py` was changed to exclude code before counting) |
 
-**结论**：
-- **70% 文章没有封面**（57 篇空串 + 3 篇无字段），而 OG 卡片、列表页、RSS 都依赖封面。这是内容债，不是代码债，必须单独立项。
-- 16 + 6 = **22 处相对路径**是「换目录就断」的硬编码（`scripts/check-relative-assets.py` 实测 22 处，含 HTML `<img>` 形态）。**V1 不改这些路径**（D-0029）——代价是多一层构建期依赖，收益是不动 22 篇正文；防线改为构建断言（解析不到即红构建）。
-- 正文图 **59/65（91%）** 已在自己的 `s3.marxchou.com` 上，这是好资产；但要确认它是不是 R2 的自定义域，以及**该域名是否被写死在不可迁移的位置**。
-- 早期报告里的「`img.yourdomain.com` 示例坏图 3 处」**不成立**：它们位于 ```html 代码块内，是教程示例，不会渲染。C-05 关闭。
+**Conclusion**:
+- **70% of posts lack a cover** (57 empty strings + 3 missing the field), while OG cards, list pages, and RSS all depend on covers. This is content debt, not code debt, and must be tracked as a separate item.
+- 16 + 6 = **22 relative paths** are hard-coded and "break on directory change" (`scripts/check-relative-assets.py` measured 22, including the HTML `<img>` form). **V1 leaves these paths unchanged** (D-0029) — the cost is one extra build-time dependency, the benefit is leaving 22 post bodies untouched; the safeguard becomes a build assertion (parse failure fails the build).
+- Body image **59/65 (91%)** is already on its own `s3.marxchou.com`, which is a good asset; but confirm whether it is a custom domain for R2 and **whether that domain is hard-coded in a non-portable location**.
+- The earlier report's '3 broken example images in `img.yourdomain.com`' **does not hold**: they are inside ```html code blocks, are tutorial examples, and do not render. C-05 closed.
 
 ---
 
-## 6. SEO 现状
+## 6. SEO status
 
-| 指标 | 数值 |
+| Metrics | Values |
 |---|---|
-| 标题超 60 字符 | 0 |
-| 无 description | 3（2 个 0 字节空文件 + 1 个封面提示词素材；**不是文章**） |
-| description < 60 字符 | 12 |
-| description > 160 字符 | 0 |
-| description 平均长度 | 83 |
+| Title exceeds 60 characters | 0 |
+| No description | 3 (2 0-byte empty files + 1 cover prompt asset; **not an article**) |
+| description < 60 chars | 12 |
+| description > 160 chars | 0 |
+| Average description length | 83 |
 
-**结论**：标题健康；description 偏短（均值 83，理想 120–160），12 篇短于 60 会被搜索引擎自己截取。
+**Conclusion**: titles are healthy; descriptions run short (mean 83, ideal 120–160), and 12 posts under 60 will be truncated by search engines on their own.
 
 ---
 
-## 7. 内容债清单（可执行，进 G1 待办）
+## 7. Content debt checklist (actionable, add to G1 backlog)
 
-| # | 债务 | 数量 | 处理阶段 |
+| # | Debt | Quantity | Processing stage |
 |---|---|---|---|
-| C-01 | `article/` 子目录下 2 个 0 字节空文件 | 2 | G2 执行前清理（不清理则迁移被目标保护拒绝） |
-| C-02 | 无 frontmatter 素材文件被 glob 覆盖风险 | 1 | G4 加 ignore 规则 |
-| C-03 | 无封面 | 60 | G4 用文字卡 + 站点默认 OG（不做构建期生成） |
-| C-04 | 相对路径图片 | 22 处 | **不改**（D-0029：保留相对路径 + 构建断言；A3 通过线 = 22 处且全部可解析） |
-| C-05 | `img.yourdomain.com` 示例坏图 | **0（关闭）** | 位于 ```html 代码块内，是教程示例，不渲染 |
-| C-06 | description 过短 | 12（7 篇 <20 字） | G2 人工改写（不自动截断） |
-| C-07 | 固定 6 tag 的模板强制 | 86 | G1 schema 放开 0..6 |
-| C-08 | render 开关落盘 | **6 个键**，每键 71–73 篇含键、仅 3 篇有 true | G2 合并为 `features[]`（70 篇只删键） |
-| C-09 | `summary` 从未被渲染 | 74 | G4 渲染为文章导语 |
-| C-10 | `/en/` 无英文内容 | 全部 | G4 机制保留、输出空集、必须 200 |
-| C-11 | 2020–2024 短备忘与长文同列 | 16 | V1 不做（`kind` 已移除，D-0028）；V2 由渲染位置驱动 |
+| C-01 | 2 zero-byte empty files under `article/` subdirectory | 2 | G2 Pre-execution cleanup (otherwise migration is rejected by target protection) |
+| C-02 | Risk of asset files without frontmatter being picked up by glob | 1 | G4 add ignore rule |
+| C-03 | No cover | 60 | G4 Use text cards + site default OG (no build-time generation) |
+| C-04 | Relative path images | 22 occurrences | **No change** (D-0029: keep relative paths + build assertion; A3 pass threshold = 22 occurrences, all resolvable) |
+| C-05 | `img.yourdomain.com` example broken images | **0 (off)** | Inside a ```html code block, a tutorial example, not rendered |
+| C-06 | description too short | 12 (7 posts <20 chars) | G2 manual rewrite (no auto-truncation) |
+| C-07 | Fixed 6-tag template enforced | 86 | G1 relax schema to 0..6 |
+| C-08 | render toggle persisted | **6 keys**, each present in 71–73 posts, only 3 posts with true | G2 merged into `features[]` (70 posts had only the key deleted) |
+| C-09 | `summary` never rendered | 74 | G4 renders as the article lead |
+| C-10 | `/en/` has no English content | All | G4 mechanism retained, outputs empty set, must return 200 |
+| C-11 | 2020–2024 short notes and long posts listed together | 16 | V1: not implemented (`kind` removed, D-0028); V2 driven by render position |
 
 ---
 
-## 8. 尚未验证（不许当依据）
+## 8. Not yet verified (do not use as evidence)
 
-- 旧 URL 的真实外链与收录情况（需要 Google Search Console 导出）
-- 正文外链是否仍有 200（需跑一次 link check）
-- `s3.marxchou.com` 的归属、存储后端、是否可换域名
-- Waline 现有评论条数与所属文章分布
-- 86 篇在 Astro 构建中的真实耗时（需一次带计时的全量构建）
+- Real backlinks and indexing status of old URLs (requires a Google Search Console export)
+- Whether external links in content still return 200 (run a link check)
+- `s3.marxchou.com` ownership, storage backend, and whether the domain can be changed
+- Current Waline comment count and distribution by post
+- Actual Astro build time for 86 posts (run a timed full build)

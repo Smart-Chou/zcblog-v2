@@ -5,24 +5,24 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-1 设备 / 游戏 验收（M2-7b）
+ * C-1 device/game acceptance (M2-7b)
  *
- * 覆盖（`19-m2-plan.md` §M2-7 的页面级判据 + 本卡专项）：
- *  1. 路由 200：`/devices/`、`/en/devices/`、`/games/`、`/en/games/`
- *  2. 中英同源：状态 / 条数 / 分组数完全一致，且 en 页 h1 真的是英文（locale 接线没断）
- *  3. 恰好 1 个 <h1>；标题层级不跳级（两页双语言）
- *  4. light/dark × 390/768/1440：无横向溢出
- *  5. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：页面主体 serious=0 critical=0 incomplete=0（双主题）
- *  6. 契约：
- *      · 设备 —— 卡片数 = `data-devices-total`；分组数 = 分类数；每张卡有名称 / ≥1 条规格 / 文字状态；
- *                状态只取自 in-use|backup|retired，id 唯一
- *      · 游戏 —— 卡片数 = `data-games-total`；分组数 = `data-games-groups`；每张卡有标题 / 平台 / 评价；
- *                有评分就必须有 5 格刻度 + 点亮格数 = 分数 + 「n/5」文字；没评分不许渲染 0 分
- *  7. 装饰性元素（序号 / 状态点 / 评分刻度）全部 aria-hidden —— 语义不靠形状
- *  8. 导航：新增两个入口在桌面/移动断点都不溢出、点击 200
- *  9. 空数据：**隔离构建**（`PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty`，
- *     `--outDir test-results/devices-games-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
- * 10. 4 张证据截图（devices light/dark 1440 + games light 1440 / light 390）
+ * Coverage (`19-m2-plan.md` §M2-7 page-level criteria + this card specifics):
+ *  1. Route 200: `/devices/`, `/en/devices/`, `/games/`, `/en/games/`
+ *  2. CN/EN same origin: status / count / group count fully consistent, and EN page h1 is truly English (locale wiring intact)
+ * 3. Exactly 1 <h1>; heading levels do not skip (two pages, bilingual)
+ *  4. light/dark × 390/768/1440: no horizontal overflow
+ * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page body serious=0 critical=0 incomplete=0 (dual theme)
+ * 6. Contract:
+ *  · Device — card count = `data-devices-total`; group count = category count; each card has name / ≥1 spec / text status; status only from in-use|backup|retired, id unique
+ * State only comes from in-use|backup|retired, id is unique
+ * · Games — card count = `data-games-total`; group count = `data-games-groups`; each card has title / platform / review;
+ * If rated, must have 5-step scale + lit steps = score + "n/5" text; if unrated, must not render 0 score
+ *  7. Decorative elements (numbers / status dots / rating scales) all aria-hidden — semantics not reliant on shape
+ *  8. Navigation: two new entries fit within desktop/mobile breakpoints without overflow, click 200
+ *  9. Empty data: **isolated build** (`PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty`,
+ *  `--outDir test-results/devices-games-empty`) proves "empty data buildable", does not overwrite deployment `dist/`
+ * 10. 4 evidence screenshots (devices light/dark 1440 + games light 1440 / light 390)
  */
 
 const ROOT = process.cwd();
@@ -57,7 +57,7 @@ const PAGES = [DEVICES, GAMES] as const;
 const EVIDENCE_DIR =
     process.env.DEVICES_GAMES_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/devices-games");
 
-/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
+/** Empty-state build isolated directory and port: does not overwrite deployment `dist/`, also avoids preview(4428) and other isolated services. */
 const EMPTY_OUT_DIR = path.join(ROOT, "test-results/devices-games-empty");
 const EMPTY_PORT = Number(process.env.DEVICES_GAMES_EMPTY_PORT ?? 4429);
 
@@ -73,13 +73,13 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题切换会触发颜色过渡（最长 --duration-slow 350ms）：过渡没走完时 getComputedStyle
-    // 拿到的是插值中间色，axe 会按中间色算对比度 → 假红。
+    // Theme switch triggers color transition (max --duration-slow 350ms): getComputedStyle during transition
+    // Returns interpolated intermediate color, axe calculates contrast against intermediate color → false positive.
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 test.describe("routes", () => {
     for (const page_ of PAGES) {
@@ -97,9 +97,11 @@ test.describe("routes", () => {
     }
 });
 
-/* ───────────────────────── 2. 中英同源 ───────────────────────── */
+/* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("中英两页同源：状态 / 条数 / 分组数一致，en 页 h1 是英文", async ({ page }) => {
+test("CN/EN pages same source: status / count / group count consistent, EN page h1 is English", async ({
+    page,
+}) => {
     const read = async (url: string, attrs: string[], shellHeading: string) => {
         await page.goto(url, { waitUntil: "load" });
         const out: Record<string, string | null> = {};
@@ -115,9 +117,9 @@ test("中英两页同源：状态 / 条数 / 分组数一致，en 页 h1 是英�
         const en = await read(page_.en, attrs, `${page_.shell} h1`);
 
         for (const attr of attrs)
-            expect(en[attr], `${page_.key}: ${attr} 中英不一致`).toEqual(zh[attr]);
-        // M8-6-1：游戏数据源已收口为真实空集（`games.ts` 留空 → status=empty）。
-        // 中英必须同源，但不再强行要求 ok —— devices 仍是 ok，games 允许 empty。
+            expect(en[attr], `${page_.key}: ${attr} Chinese-English mismatch`).toEqual(zh[attr]);
+        // M8-6-1: Game data source consolidated to real empty set (`games.ts` left empty → status=empty).
+        // CN/EN must share source, but no longer forced to require ok — devices still ok, games allow empty.
         expect(["ok", "empty"]).toContain(zh[`data-${page_.key}-status`]);
         expect(zh.h1).not.toEqual(en.h1);
         expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
@@ -127,9 +129,9 @@ test("中英两页同源：状态 / 条数 / 分组数一致，en 页 h1 是英�
     }
 });
 
-/* ───────────────────────── 3. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ page }) => {
+test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async ({ page }) => {
     for (const page_ of PAGES) {
         for (const url of [page_.url, page_.en]) {
             await page.goto(url, { waitUntil: "load" });
@@ -144,8 +146,8 @@ test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ pa
                 };
             }, page_.shell);
 
-            expect(headings.total1, `${url}: 整页只能有 1 个 h1`).toBe(1);
-            expect(headings.inShell, `${url}: h1 必须落在页面主体内`).toBe(1);
+            expect(headings.total1, `${url}: Page must have exactly 1 h1`).toBe(1);
+            expect(headings.inShell, `${url}: h1 must reside in page main content`).toBe(1);
 
             let previous = 0;
             const skips: string[] = [];
@@ -153,16 +155,16 @@ test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ pa
                 if (previous !== 0 && level > previous + 1) skips.push(`${previous} → ${level}`);
                 previous = level;
             }
-            expect(skips, `${url}: 标题层级必须连续`).toEqual([]);
+            expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
             console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
         }
     }
 });
 
-/* ───────────────────────── 4. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 4. Horizontal Overflow ───────────────────────── */
 
 for (const page_ of PAGES) {
-    test(`overflow ${page_.key}（light/dark × 390/768/1440）`, async ({ page }) => {
+    test(`overflow ${page_.key} (light/dark × 390/768/1440)`, async ({ page }) => {
         for (const theme of THEMES) {
             for (const width of VIEWPORTS) {
                 await page.setViewportSize({ width, height: 900 });
@@ -199,7 +201,10 @@ for (const page_ of PAGES) {
                         offenders,
                     };
                 });
-                expect(result.offenders, `${page_.key}@${width} (${theme}): 越界元素`).toEqual([]);
+                expect(
+                    result.offenders,
+                    `${page_.key}@${width} (${theme}): out-of-bounds element`,
+                ).toEqual([]);
                 expect(
                     result.scrollWidth,
                     `${page_.key}@${width} (${theme}): scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -247,7 +252,7 @@ for (const page_ of PAGES) {
         test(`axe ${page_.key} ${theme}`, async ({ page }) => {
             await page.setViewportSize({ width: 1440, height: 900 });
             await openPage(page, page_.url, theme);
-            // 主题过渡必须落定，否则 axe 取到插值中间色（假红）
+            // Theme transition must settle, otherwise axe captures interpolated intermediate colors (false red)
             await page.addStyleTag({
                 content: `${page_.shell} * { transition: none !important; }`,
             });
@@ -270,9 +275,11 @@ for (const page_ of PAGES) {
     }
 }
 
-/* ───────────────────────── 6. 契约 ───────────────────────── */
+/* ───────────────────────── 6. Contract ───────────────────────── */
 
-test("契约：设备卡片数 = 数据条数，名称/规格/状态齐全且 id 唯一", async ({ page }) => {
+test("Contract: device card count = data rows, name/spec/status complete and id unique", async ({
+    page,
+}) => {
     await page.goto(DEVICES.url, { waitUntil: "load" });
     const shell = page.locator(DEVICES.shell);
     const total = Number(await shell.getAttribute(DEVICES.total));
@@ -287,7 +294,7 @@ test("契约：设备卡片数 = 数据条数，名称/规格/状态齐全且 id
             status: node.getAttribute("data-device-status"),
             category: node.getAttribute("data-device-category"),
             name: (node.querySelector(".device-card__name")?.textContent ?? "").trim(),
-            // specPairs 优先于 specs（C28）：两种版式都算「有规格」。
+            // specPairs takes precedence over specs (C28): both layouts count as "has spec".
             specs:
                 node.querySelectorAll(".device-card__spec").length +
                 node.querySelectorAll(".device-card__pair").length,
@@ -295,13 +302,15 @@ test("契约：设备卡片数 = 数据条数，名称/规格/状态齐全且 id
         })),
     );
 
-    expect(new Set(cards.map((card) => card.id)).size, "设备 id 必须唯一").toBe(cards.length);
+    expect(new Set(cards.map((card) => card.id)).size, "Device id must be unique").toBe(
+        cards.length,
+    );
     for (const card of cards) {
-        expect(card.name.length, `设备 ${card.id} 缺名称`).toBeGreaterThan(0);
-        expect(card.specs, `设备 ${card.id} 至少要有一条规格`).toBeGreaterThan(0);
+        expect(card.name.length, `Devices ${card.id} Missing name`).toBeGreaterThan(0);
+        expect(card.specs, `Devices ${card.id} At least one spec required`).toBeGreaterThan(0);
         expect(
             card.statusText.length,
-            `设备 ${card.id} 状态必须有文字，不许只靠色点`,
+            `Devices ${card.id} Status must have text, not just a color dot`,
         ).toBeGreaterThan(0);
         expect(["in-use", "backup", "retired"]).toContain(card.status);
         expect(["computer", "display", "audio", "peripheral", "network", "other"]).toContain(
@@ -311,8 +320,10 @@ test("契约：设备卡片数 = 数据条数，名称/规格/状态齐全且 id
     console.log(`[devices] ${total} 台 · ${groups} 个分类 · id 唯一 · 规格与状态齐全`);
 });
 
-/* C28：featured / specPairs / rating 接线，以及分类筛选。 */
-test("C28 设备：主力标记、键值规格、评分与分类筛选", async ({ page }) => {
+/* C28: featured / specPairs / rating wiring, plus category filter. */
+test("C28 device: featured badge, key-value specs, rating and category filter", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(DEVICES.url, { waitUntil: "load" });
 
@@ -320,22 +331,22 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
     const total = Number(await shell.getAttribute(DEVICES.total));
     const groupCount = Number(await shell.getAttribute(DEVICES.groups));
 
-    // featured：有数据就必须渲染标记，且卡片整行（版式由 CSS 负责，这里只查属性）。
+    // featured: must render badge when data present, and card full row (layout handled by CSS, here only check attributes).
     const featured = page.locator('.device-card[data-device-featured="true"]');
     const featuredCount = await featured.count();
     if (featuredCount > 0) {
         await expect(featured.first().locator(".device-card__badge")).not.toBeEmpty();
         const box = await featured.first().boundingBox();
         const grid = await page.locator(".device-grid").first().boundingBox();
-        expect(box, "主力卡有布局盒").not.toBeNull();
-        expect(grid, "设备网格有布局盒").not.toBeNull();
+        expect(box, "Featured card has layout box").not.toBeNull();
+        expect(grid, "Device grid has layout box").not.toBeNull();
         expect(
-            Math.abs(box!.width - (grid!.width - 2)), // 去掉容器左右各 1px 边框
-            "主力卡应占满整行",
+            Math.abs(box!.width - (grid!.width - 2)), // Remove container left/right 1px borders
+            "Featured card must span full row",
         ).toBeLessThanOrEqual(2);
     }
 
-    // specPairs：有 data-spec-pairs 的卡片，标签与值都不能为空。
+    // specPairs: cards with data-spec-pairs, both label and value must not be empty.
     const pairsCards = page.locator(".device-card:has([data-spec-pairs])");
     const pairsCount = await pairsCards.count();
     if (pairsCount > 0) {
@@ -345,14 +356,14 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
                 value: (pair.querySelector("dd")?.textContent ?? "").trim(),
             })),
         );
-        expect(pairs.length, "specPairs 卡片至少有 1 条").toBeGreaterThan(0);
+        expect(pairs.length, "specPairs card must have at least 1 entry").toBeGreaterThan(0);
         for (const pair of pairs) {
-            expect(pair.label.length, "规格键不能为空").toBeGreaterThan(0);
-            expect(pair.value.length, "规格值不能为空").toBeGreaterThan(0);
+            expect(pair.label.length, "Spec key cannot be empty").toBeGreaterThan(0);
+            expect(pair.value.length, "Spec value cannot be empty").toBeGreaterThan(0);
         }
     }
 
-    // rating：数据里没有评分时整块不渲染；有则刻度必须 aria-hidden、数字带 / 5。
+    // rating: if no rating in data, entire block not rendered; if present, scale must be aria-hidden, number with /5.
     const ratings = page.locator(".device-card__rating");
     const ratingCount = await ratings.count();
     for (let i = 0; i < ratingCount; i += 1) {
@@ -364,7 +375,7 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
         await expect(rating.locator(".device-card__rating-value")).toHaveText(/^\d(?:\.\d)? \/ 5$/);
     }
 
-    // 分类筛选：选项来自分组，选中后只留该分类，区块计数同步。
+    // Category filter: options from groups, selection retains only that category, section counts sync.
     const filter = page.locator(".entity-filter");
     await expect(filter).toHaveCount(1);
     const options = await filter
@@ -373,7 +384,7 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
             nodes.map((node) => (node as HTMLElement).dataset.filterValue ?? ""),
         );
     expect(options[0]).toBe("all");
-    expect(options.length, "除全部外应覆盖所有非空分类").toBe(groupCount + 1);
+    expect(options.length, "Except All, must cover all non-empty categories").toBe(groupCount + 1);
 
     const tags = await page
         .locator("[data-filter-item]")
@@ -390,7 +401,7 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
             .evaluateAll((nodes) =>
                 nodes.reduce((sum, node) => sum + Number((node.textContent ?? "0").trim()), 0),
             );
-        expect(sectionSum, `${value}: 区块计数之和`).toBe(expected);
+        expect(sectionSum, `${value}: sum of section counts`).toBe(expected);
     }
 
     await filter.locator('[data-filter-value="all"]').click();
@@ -400,7 +411,9 @@ test("C28 设备：主力标记、键值规格、评分与分类筛选", async (
     );
 });
 
-test("设备卡片渲染 model，无 model 的设备不输出该行", async ({ page }) => {
+test("Device card renders model, devices without model do not output that row", async ({
+    page,
+}) => {
     await page.goto("/devices/", { waitUntil: "load" });
     const cards = page.locator(".device-card");
     expect(await cards.count()).toBeGreaterThan(1);
@@ -416,7 +429,9 @@ test("设备卡片渲染 model，无 model 的设备不输出该行", async ({ p
     expect(await page.locator(".device-card__affiliate").count()).toBe(0);
 });
 
-test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽", async ({ page }) => {
+test("Contract: game card count/group count = data, rating scale and text self-consistent", async ({
+    page,
+}) => {
     await page.goto(GAMES.url, { waitUntil: "load" });
     const shell = page.locator(GAMES.shell);
     const status = await shell.getAttribute("data-games-status");
@@ -426,22 +441,22 @@ test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽"
     await expect(page.locator(GAMES.card)).toHaveCount(total);
     await expect(page.locator(`${GAMES.shell} .entities-section`)).toHaveCount(groups);
 
-    // M8-6-1：4 条 sample 已删，页面以**真实空态**上线（空态是设计内状态，不是缺陷）。
-    // 这里按 status 分支断言：empty 必须 0 卡 0 分组，ok 才逐条校验卡片字段。
+    // M8-6-1: 4 sample entries removed, page goes live with **real empty state** (empty state is designed state, not a defect).
+    // Assert by status branch here: empty must have 0 cards 0 groups, ok then validates card fields per item.
     if (status === "empty") {
-        expect(total, "空态 total 必须是 0").toBe(0);
-        expect(groups, "空态 groups 必须是 0").toBe(0);
+        expect(total, "Empty state total must be 0").toBe(0);
+        expect(groups, "Empty state groups must be 0").toBe(0);
         await expect(page.locator(`${GAMES.shell} [data-games-empty]`)).toHaveCount(1);
         await expect(page.locator(`${GAMES.shell} [data-games-error]`)).toHaveCount(0);
         await expect(page.locator(`${GAMES.shell} .game-card`)).toHaveCount(0);
-        // G-13：空态不许有骨架屏式假卡 / 空图
+        // G-13: Empty state must not have skeleton fake cards / empty images
         expect(await page.locator(`${GAMES.shell} .game-card img`).count()).toBe(0);
         console.log("[games] 真实空态：0 款 · 0 分组 · 0 卡 · 空态块可见");
         return;
     }
 
-    expect(status, "非空态只能是 ok（error 由专门用例覆盖）").toBe("ok");
-    expect(total, "ok 态必须真的有条目").toBeGreaterThan(0);
+    expect(status, "Non-empty state can only be ok (error covered by dedicated case)").toBe("ok");
+    expect(total, "ok state must actually have entries").toBeGreaterThan(0);
 
     const cards = await page.locator(GAMES.card).evaluateAll((nodes) =>
         nodes.map((node) => {
@@ -467,7 +482,7 @@ test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽"
         }),
     );
 
-    // 分组顺序固定 playing → finished → backlog → shelved（P1-04）
+    // Group order fixed playing → finished → backlog → shelved (P1-04)
     const order = await page.$$eval(`${GAMES.shell} .entities-section`, (sections) =>
         sections.map((section) => {
             const heading = section.querySelector("h2");
@@ -476,33 +491,33 @@ test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽"
     );
     const expectedOrder = ["playing", "finished", "backlog", "shelved"];
     const seen = order.map((id) => id.replace("game-state-", ""));
-    expect(seen, "分组必须落在固定顺序上").toEqual(
+    expect(seen, "Groups must follow fixed order").toEqual(
         expectedOrder.filter((state) => seen.includes(state)),
     );
 
-    expect(new Set(cards.map((card) => card.id)).size, "游戏 id 必须唯一").toBe(cards.length);
+    expect(new Set(cards.map((card) => card.id)).size, "Game id must be unique").toBe(cards.length);
     for (const card of cards) {
-        expect(card.title.length, `游戏 ${card.id} 缺标题`).toBeGreaterThan(0);
-        expect(card.platforms.length, `游戏 ${card.id} 缺平台`).toBeGreaterThan(0);
-        expect(card.note.length, `游戏 ${card.id} 缺一句评价`).toBeGreaterThan(0);
-        expect(card.stateText.length, `游戏 ${card.id} 状态必须有文字`).toBeGreaterThan(0);
+        expect(card.title.length, `Games ${card.id} Missing title`).toBeGreaterThan(0);
+        expect(card.platforms.length, `Games ${card.id} Missing platform`).toBeGreaterThan(0);
+        expect(card.note.length, `Games ${card.id} Missing one-line review`).toBeGreaterThan(0);
+        expect(card.stateText.length, `Games ${card.id} Status must have text`).toBeGreaterThan(0);
         expect(["playing", "finished", "shelved", "backlog"]).toContain(card.status);
-        // M8-6-1：无封面字段 → 卡片内 0 张图；无分母 → 0 个进度条
-        expect(card.images, `游戏 ${card.id} 不许加载封面图`).toBe(0);
-        expect(card.progressbars, `游戏 ${card.id} 无分母不许渲染进度条`).toBe(0);
-        // banner 固定 16:9（±2% 容差，避免子像素误差）
-        expect(card.bannerRatio, `游戏 ${card.id} banner 应为 16:9`).toBeGreaterThan(1.72);
-        expect(card.bannerRatio, `游戏 ${card.id} banner 应为 16:9`).toBeLessThan(1.82);
+        // Rated: scale 5 steps, lit count = score, and has "M8-6" text (only count cells, screen reader cannot get)
+        expect(card.images, `Games ${card.id} Must not load cover image`).toBe(0);
+        expect(card.progressbars, `Games ${card.id} No progress bar without denominator`).toBe(0);
+        // Banner fixed 16:9 (±2% tolerance, avoid sub-pixel error)
+        expect(card.bannerRatio, `Games ${card.id} Banner must be 16:9`).toBeGreaterThan(1.72);
+        expect(card.bannerRatio, `Games ${card.id} Banner must be 16:9`).toBeLessThan(1.82);
 
         if (card.rating) {
-            // 有评分：刻度 5 格、点亮数 = 分数、且有「n/5」文字（只数格子读屏拿不到）
-            expect(card.segments, `游戏 ${card.id} 评分刻度应为 5 格`).toBe(5);
-            expect(card.lit, `游戏 ${card.id} 点亮格数应等于分数 ${card.rating}`).toBe(
+            // If rated: scale 5 steps, lit count = score, and has "n/5" text (screen readers can't get it by counting cells)
+            expect(card.segments, `Games ${card.id} Rating scale must be 5 segments`).toBe(5);
+            expect(card.lit, `Games ${card.id} Lit segments must equal score ${card.rating}`).toBe(
                 Number(card.rating),
             );
             expect(card.score).toBe(`${card.rating}/5`);
         } else {
-            // 没评分：不许出现「0/5」这种不存在的分数
+            // If unrated: must not show "0/5" such non-existent score
             expect(card.segments).toBe(0);
             expect(card.score).toBe("");
         }
@@ -510,11 +525,13 @@ test("契约：游戏卡片数/分组数 = 数据，评分刻度与文字自洽"
     console.log(`[games] ${total} 款 · ${groups} 个状态分组 · 评分与文字自洽`);
 });
 
-/* ───────────────────────── 7. 装饰性元素 aria-hidden ───────────────────────── */
+/* ───────────────────────── 7. Decorative elements aria-hidden ───────────────────────── */
 
-test("装饰性元素全部 aria-hidden（序号 / 状态点 / 评分刻度）", async ({ page }) => {
-    // `required: false` 的条目允许 0 命中：M8-6-1 起游戏页以真实空态上线，
-    // 没有卡片就没有序号/刻度可断言 —— 但一旦有卡片，装饰件必须 aria-hidden。
+test("no cards means no index/scale to assert — but once cards exist, decorative pieces must be aria-hidden.", async ({
+    page,
+}) => {
+    // `required: false` entries allowed 0 hits: M8-6-1 games page launches with real empty state,
+    // Navigation: two new entries exist, no overflow, clickable
     const expectations = [
         {
             url: DEVICES.url,
@@ -538,21 +555,24 @@ test("装饰性元素全部 aria-hidden（序号 / 状态点 / 评分刻度）",
                 console.log(`[a11y] ${url}: 空态下没有 ${selector}，跳过`);
                 continue;
             }
-            expect(count, `${url}: 没有 ${selector} 可断言`).toBeGreaterThan(0);
+            expect(count, `${url}: none ${selector} assertable`).toBeGreaterThan(0);
             const hidden = await page
                 .locator(`${shell} ${selector}`)
                 .evaluateAll((nodes) =>
                     nodes.every((node) => node.getAttribute("aria-hidden") === "true"),
                 );
-            expect(hidden, `${url}: ${selector} 必须 aria-hidden（语义由文字承担）`).toBe(true);
+            expect(
+                hidden,
+                `${url}: ${selector} Must be aria-hidden (semantics carried by text)`,
+            ).toBe(true);
         }
     }
     console.log("[a11y] 序号 / 状态点 / 评分刻度均 aria-hidden");
 });
 
-/* ───────────────────────── 8. 导航 ───────────────────────── */
+/* ───────────────────────── 8. Navigation ───────────────────────── */
 
-test("导航：新增两个入口存在、不溢出、可点击", async ({ page }) => {
+test("Navigation: two new entries exist, no overflow, clickable", async ({ page }) => {
     for (const width of [390, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/", { waitUntil: "load" });
@@ -565,13 +585,13 @@ test("导航：新增两个入口存在、不溢出、可点击", async ({ page 
             ["游戏", "/games/"],
         ] as const) {
             const link = nav.locator(`a[href="${href}"]`);
-            await expect(link, `${width}px: 导航缺 ${label}`).toHaveCount(1);
+            await expect(link, `${width}px: nav missing ${label}`).toHaveCount(1);
             const box = await link.boundingBox();
-            expect(box, `${width}px: ${label} 无布局盒`).not.toBeNull();
+            expect(box, `${width}px: ${label} No layout box`).not.toBeNull();
             const overflow = await nav.evaluate(
                 (el) => el.getBoundingClientRect().right - document.documentElement.clientWidth,
             );
-            expect(overflow, `${width}px: 导航面板越界`).toBeLessThanOrEqual(1);
+            expect(overflow, `${width}px: Nav panel overflow`).toBeLessThanOrEqual(1);
         }
 
         const response = await page.goto("/devices/", { waitUntil: "load" });
@@ -579,10 +599,12 @@ test("导航：新增两个入口存在、不溢出、可点击", async ({ page 
     }
 });
 
-/* ───────────────────────── 8.5 M8-6-1 游戏页专项 ───────────────────────── */
+/* M8-6-03: Total chip always present; cleared / hours chip only when >0; updated time chip only when feed.updated non-empty */
 
-test("M8-6-1 P1-03/P1-07：Hero meta 条件渲染 + 串流拓扑只桌面", async ({ page }) => {
-    // P1-03：总数 chip 恒在；已通关 / 小时 chip 只在 >0 时出现；更新时间 chip 只在 feed.updated 非空时出现
+test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desktop only", async ({
+    page,
+}) => {
+    // P1-03: Total chip always present; completed / hours chip only when >0; updated time chip only when feed.updated non-empty
     for (const url of [GAMES.url, GAMES.en] as const) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(url, { waitUntil: "load" });
@@ -591,20 +613,20 @@ test("M8-6-1 P1-03/P1-07：Hero meta 条件渲染 + 串流拓扑只桌面", asyn
         const chips = await page.$$eval(`${GAMES.shell} .page-hero__chip`, (nodes) =>
             nodes.map((node) => (node.textContent ?? "").trim()),
         );
-        expect(chips.length, `${url}: 页头至少要有总数 chip`).toBeGreaterThanOrEqual(1);
-        expect(chips[0], `${url}: 第一枚 chip 是总数`).toContain(String(total));
+        expect(chips.length, `${url}: page header must have total chip`).toBeGreaterThanOrEqual(1);
+        expect(chips[0], `${url}: first chip is total`).toContain(String(total));
         const joined = chips.join(" | ");
         if (total === 0) {
-            expect(joined, `${url}: 0 款时不许出现「0 款通关」`).not.toMatch(
+            expect(joined, `${url}: must not show "0 titles cleared" when 0 titles`).not.toMatch(
                 /0\s*(款通关|finished)/,
             );
-            expect(joined, `${url}: 0 小时时不许出现「0 小时记录」`).not.toMatch(
+            expect(joined, `${url}: must not show "0 hours recorded" when 0 hours`).not.toMatch(
                 /0\s*(小时记录|hours logged)/,
             );
         }
     }
 
-    // P1-07：拓扑桌面在、≤767 不在（它不是内容，是炫技位）
+    // P1-07: Topology present on desktop, absent ≤767 (it's not content, it's a flex spot)
     for (const [width, visible] of [
         [1440, true],
         [390, false],
@@ -614,15 +636,17 @@ test("M8-6-1 P1-03/P1-07：Hero meta 条件渲染 + 串流拓扑只桌面", asyn
             await page.setViewportSize({ width, height: 900 });
             await openPage(page, GAMES.url, theme);
             const shown = await page.locator(".game-topology").isVisible();
-            expect(shown, `${width}px ${theme}: 拓扑可见性`).toBe(visible);
+            expect(shown, `${width}px ${theme}: topological visibility`).toBe(visible);
         }
     }
     console.log("[devices-games] Hero chips 条件渲染 OK · 拓扑 1440 可见 / 375·390 隐藏");
 });
 
-/* ───────────────────────── 9. 空数据（真实构建） ───────────────────────── */
+/* ───────────────────────── 10. Evidence screenshots ───────────────────────── */
 
-test("空数据可构建：真实构建两页为空态，路由仍 200", async ({ page }) => {
+test("Empty data buildable: real build two pages as empty state, routes still 200", async ({
+    page,
+}) => {
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
@@ -640,7 +664,7 @@ test("空数据可构建：真实构建两页为空态，路由仍 200", async (
             [GAMES.url, GAMES.shell, "data-games-status", "data-games-empty", GAMES.card],
         ] as const) {
             const response = await page.goto(`${server.origin}${url}`, { waitUntil: "load" });
-            expect(response?.status(), `${url}: 空态也必须 200`).toBe(200);
+            expect(response?.status(), `${url}: empty state must also return 200`).toBe(200);
             await expect(page.locator(shell)).toHaveAttribute(statusAttr, "empty");
             await expect(page.locator(shell)).toHaveCount(1);
             await expect(page.locator(`[${emptyAttr}]`)).toBeVisible();
@@ -652,11 +676,11 @@ test("空数据可构建：真实构建两页为空态，路由仍 200", async (
     }
 });
 
-/* ───────────────────────── 10. 证据截图 ───────────────────────── */
+/* ───────────────────────── 10. Evidence screenshots ───────────────────────── */
 
-test("证据截图：games 1440 light/dark + 390 light + 375 light", async ({ page }) => {
+test("Evidence screenshots: games 1440 light/dark + 390 light + 375 light", async ({ page }) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
-    // M8-6-1：本页 ∉ PAGES → V-06 以证据代替 gated 基线（验收标准 §4.2 / §2.1）。
+    // M8-6-1: This page ∉ PAGES → V-06 uses evidence instead of gated baseline (acceptance criteria §4.2 / §2.1).
     const shots = [
         { url: GAMES.url, theme: "light" as Theme, width: 1440, name: "games-light-1440.png" },
         { url: GAMES.url, theme: "dark" as Theme, width: 1440, name: "games-dark-1440.png" },

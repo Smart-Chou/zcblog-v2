@@ -1,8 +1,8 @@
 ---
 /**
- * 远程/CDN 封面由 getDisplayImageUrl() 直接返回 URL，不经过 sharp；因此
- * <Image> 的 format/quality 只对本地图生效。astro.config.mjs 的 image.domains
- * 仅放行 GitHub 头像，本组件不扩大远程转换范围。
+ * Remote/CDN cover images returned directly by getDisplayImageUrl(), bypassing sharp; therefore
+ * <Image>'s format/quality only applies to local images. astro.config.mjs image.domains
+ * only allow GitHub avatars; this component does not expand remote transformation scope.
  */
 import { Image } from "astro:assets";
 import { getRandomImageUrl, hasImageService, getDisplayImageUrl } from "~/utils";
@@ -12,7 +12,7 @@ interface Props {
     imagePath: string;
     altText: string;
     loading?: "eager" | "lazy";
-    /** 边缘缩略图目标宽度（默认 800；文章页大图可传更大值） */
+    /** Edge thumbnail target width (default 800; article page large images can pass larger value) */
     transformWidth?: number;
 }
 
@@ -22,12 +22,12 @@ const defaultImageUrl = `${imageService.baseUrl}${imageService.randomPath}`;
 const isDefaultImage =
     hasImageService && typeof imagePath === "string" && imagePath.startsWith(defaultImageUrl);
 
-// 未配置图床时回退到本地占位图；启用图床缩略图时按展示宽度套用 /cdn-cgi/image/
+// Falls back to local placeholder when no image host configured; when host thumbnails enabled, applies /cdn-cgi/image/ per display width
 const rawSrc = isDefaultImage ? getRandomImageUrl() : imagePath || getRandomImageUrl();
 const src = getDisplayImageUrl(rawSrc, transformWidth);
 ---
 
-{/* 首屏大图（loading=eager）优先取 + 同步解码，避免 LCP 被排队 */}
+{/* Hero image (loading=eager) prioritized + sync decode to prevent LCP queuing */}
 <Image
     src={src}
     alt={altText}

@@ -1,84 +1,84 @@
-# t_78e662c8 · DESIGN.md 补丁执行记录（D-0157 / D-0158）
+# t_78e662c8 · DESIGN.md patch execution log (D-0157 / D-0158)
 
-**执行者**：`blog-design` · 2026-11-10
-**规格**：`docs/_reviews/t_72873bbc/patch-spec.md`（8 项）
-**改动文件**：`blog2.0/docs/DESIGN.md`（真源）、`zcblog-v2/docs/DESIGN.md`（快照）、`zcblog-v2/docs/DESIGN.vendor.json`（清单）
-**未动**：`packages/tokens/tokens.json`（键与值均未变）、`src/**`、`package-lock.json`
+**Executor**: `blog-design` · 2026-11-10
+**Spec**: `docs/_reviews/t_72873bbc/patch-spec.md` (8 items)
+**Changed files**: `blog2.0/docs/DESIGN.md` (source of truth), `zcblog-v2/docs/DESIGN.md` (snapshot), `zcblog-v2/docs/DESIGN.vendor.json` (manifest)
+**Unchanged**: `packages/tokens/tokens.json` (keys and values both unchanged), `src/**`, `package-lock.json`
 
-`DESIGN.md` 与 `tokens.json` 版本均保持 **1.1.0**，只在 §3.4.7 记一行勘误日期。
+`DESIGN.md` and `tokens.json` versions both stay **1.1.0**, only record erratum date in §3.4.7.
 
 ---
 
-## 1. 八项变更落点
+## 1. Eight change landing points
 
-| # | 项 | 落点 | 状态 |
+| # | Item | Fix location | state |
 |---|---|---|---|
-| 1 | §3.4.7 主表替换 9 行 | `fg-link/bg-canvas` 8.02、`fg-link/bg-surface` 8.42、`fg-code-accent/bg-sunken` 9.35、`fg-on-accent/accent-solid` 6.75、`fg-on-accent/accent-solid-hover` 8.42、`fg-default/bg-selected` 7.93、`ring-focus/bg-canvas` 6.43、`status-danger-fg/status-danger-bg` 8.19、`status-danger-solid/bg-canvas` 6.43 | ✅ |
-| 2 | 加 2 行契约证据（→27 行） | `fg-subtle/bg-raised` 4.87 / 5.39、`border-strong/bg-raised` 4.87 / 4.02；附录 C 的 `PAIRS` 同步增同名 2 条（G-T7 要求两处清单相等） | ✅ |
-| 3 | 首段「任一行 FAIL 就是 token 错」 | 改为三类来源（token 错 / 文档数字过期 / 组合非法）+ 「②③ 不许靠调 token 掩盖」 | ✅ |
-| 4 | B1/B2/B3 + 11 行反例表 | 新开 `#### 3.4.7-B 表面—文本契约（B1–B3 + 反例表）`，位于 §3.4.7 附属说明之后、§3.5 之前 | ✅ |
-| 5 | §3.4.1/2/3 用途列补语 | `bg-raised`、`fg-muted`、`fg-subtle`、`border-default`、`border-strong` 五行 | ✅ |
-| 6 | §3.8 第 3 条规则 | 「两条规则」→「三条规则」，新增 Surface-Text Rule | ✅ |
-| 7 | 两处过期示例值 | §3.13 `#78716c → #866b66`（并修正备注：亮度接近、暖度提高）；§3.12.1 accent 补齐 400/600（5 档） | ✅ |
-| 8 | 快照重同步 | `cp` 真源 → `zcblog-v2/docs/DESIGN.md`；`DESIGN.vendor.json` 更新 md5/bytes/lines/syncedAt/syncedBy/previousMd5，`resyncWhen` 补「§3.4.7 数值或行集合变动也要重同步」 | ✅ |
+| 1 | §3.4.7 main table replace 9 lines | `fg-link/bg-canvas` 8.02、`fg-link/bg-surface` 8.42、`fg-code-accent/bg-sunken` 9.35、`fg-on-accent/accent-solid` 6.75、`fg-on-accent/accent-solid-hover` 8.42、`fg-default/bg-selected` 7.93、`ring-focus/bg-canvas` 6.43、`status-danger-fg/status-danger-bg` 8.19、`status-danger-solid/bg-canvas` 6.43 | ✅ |
+| 2 | Add 2 contract evidence lines (→27 lines) | `fg-subtle/bg-raised` 4.87 / 5.39, `border-strong/bg-raised` 4.87 / 4.02; Appendix C's `PAIRS` sync adds 2 same-named entries (G-T7 requires both lists equal) | ✅ |
+| 3 | First paragraph: "any row FAIL means token error" | Change to three sources (token error / stale doc numbers / illegal combo) + "②③ must not mask by tweaking token" | ✅ |
+| 4 | B1/B2/B3 + 11-row counterexample table | New `#### 3.4.7-B 表面—文本契约（B1–B3 + 反例表）`, placed after §3.4.7 supplementary note, before §3.5 | ✅ |
+| 5 | §3.4.1/2/3 purpose column complement | `bg-raised`, `fg-muted`, `fg-subtle`, `border-default`, `border-strong` five rows | ✅ |
+| 6 | §3.8 rule 3 | "two rules" → "three rules", add Surface-Text Rule | ✅ |
+| 7 | Two stale example values | §3.13 `#78716c → #866b66` (and fix note: brightness similar, warmth increased); §3.12.1 accent fill 400/600 (5 steps) | ✅ |
+| 8 | Snapshot resync | `cp` source of truth → `zcblog-v2/docs/DESIGN.md`; `DESIGN.vendor.json` updates md5/bytes/lines/syncedAt/syncedBy/previousMd5, `resyncWhen` adds "§3.4.7 value or row set changes also require re-sync" | ✅ |
 
-**规格外的连带修正（同一勘误的自我一致性）**
+**Out-of-spec collateral fixes (self-consistency of same erratum)**
 
-- 附录 C 的 `PAIRS` 增 2 条 —— G-T7 要求「主表行集合 == PAIRS」，不加则门禁红（收口硬约束优先）。
-- 「25 行」→「27 行」的 4 处计数引用（§3.14.4 存档说明、§6.3 V7、附录 C 导语、附录 C 脚本 docstring）。
+- Appendix C's `PAIRS` adds 2 entries — G-T7 requires "main table row set == PAIRS", gate fails if not added (hard closure constraint takes priority).
+- "25 rows" → "27 rows" in 4 count references (§3.14.4 archive note, §6.3 V7, Appendix C intro, Appendix C script docstring).
 
 ---
 
-## 2. 验收命令与实跑结果
+## 2. Acceptance commands and actual run results
 
-### 2.1 逐行数值（27 行 + 11 条反例）
+### 2.1 Per-row values (27 rows + 11 counterexamples)
 
-`scripts/verify347.py` 从 DESIGN.md 抽出**附录 C 的 python 脚本**并实跑（读 `packages/tokens/tokens.json`），再与 §3.4.7 主表、§3.4.7-B 反例表逐行比对：
+`scripts/verify347.py` Extract **Appendix C's python script** and run (read `packages/tokens/tokens.json`) from DESIGN.md, then compare row-by-row against §3.4.7 main table and §3.4.7-B counterexample table:
 
 ```
 $ python3 scratch/verify347.py docs/DESIGN.md ../../WebSiteCode/zcblog-v2/packages/tokens/tokens.json scratch
-OK   fg-default / bg-canvas                 doc   8.95 /  10.57   实跑   8.95 /  10.57   Δmax 0.000
+OK fg-default / bg-canvas doc 8.95 / 10.57 actual 8.95 / 10.57 Δmax 0.000
 ...
-OK   border-strong / bg-raised              doc   4.87 /   4.02   实跑   4.87 /   4.02   Δmax 0.000
+OK border-strong / bg-raised doc 4.87 / 4.02 actual 4.87 / 4.02 Δmax 0.000
 ...
-OK   border-default / bg-muted              doc   2.74 /   2.81   实跑   2.74 /   2.81   Δmax 0.000
+OK border-default / bg-muted doc 2.74 / 2.81 actual 2.74 / 2.81 Δmax 0.000
 
-主表 27 行 / 反例 11 行 ; 附录 C 退出码 0
-结论: PASS —— 逐行 |Δ|≤0.01，行集合相等
+Main table 27 rows / counterexamples 11 rows; Appendix C exit code 0
+Conclusion: PASS — per-row |Δ|≤0.01, row sets equal
 ```
 
-38 行全部 Δ=0.000；附录 C 自身 `FAIL 行数 = 0`（退出码 0）。
+All 38 rows Δ=0.000; Appendix C's own `FAIL 行数 = 0` (exit code 0).
 
-### 2.2 门禁（zcblog-v2）
+### 2.2 Gate (zcblog-v2)
 
 ```
 $ node scripts/gates/check-tokens.mjs
-PASS G-T1 生成物一致 · G-T2 深浅键对齐 · G-T3 表—码一致（§3.4 52 / semantic 52，差集 0）
-PASS G-T7 对比度表数值一致 — §3.4.7 27 行（实算 27）· 反例 11 行 · |Δ|≤0.01 · 行集合已与附录 C 交叉
+PASS G-T1 artifact consistency · G-T2 light/dark key alignment · G-T3 table-code consistency (§3.4 52 / semantic 52, diff 0)
+PASS G-T7 contrast table values consistent — §3.4.7 27 rows (computed 27) · counterexamples 11 rows · |Δ|≤0.01 · row sets cross-checked with Appendix C
 PASS G-T4 / G-S1..G-S6
-结果：11/11 PASS · 0 FAIL
+Result: 11/11 PASS · 0 FAIL
 ```
 
-### 2.3 快照一致性
+### 2.3 Snapshot consistency
 
 ```
 $ md5 docs/DESIGN.md        → b06eb434ba34012bc527918d10bb1698
 $ md5 ../../hermes-desktop-files/blog2.0/docs/DESIGN.md → b06eb434ba34012bc527918d10bb1698
-$ wc -c / wc -l            → 185601 bytes / 2670 行（清单同值）
+$ wc -c / wc -l → 185601 bytes / 2670 lines (manifest matches)
 ```
 
-### 2.4 硬约束
+### 2.4 Hard constraints
 
-| 约束 | 实测 |
+| Constraints | Measured |
 |---|---|
-| `tokens.json` 一字不改 | `git diff -- packages/tokens` 空；`version` 仍 `1.1.0` |
-| `package-lock` 未动 | `git diff -- package-lock.json` 空 |
-| 不碰 `src/**` | 本卡只写 3 个文档文件（真源 + 快照 + 清单） |
-| `DESIGN.md` 版本 | 头部仍 `v1.1.0`，§8.1 版本判定未改 |
+| `tokens.json` unchanged | `git diff -- packages/tokens` empty; `version` still `1.1.0` |
+| `package-lock` not touched | `git diff -- package-lock.json` empty |
+| Don't touch `src/**` | This card only writes 3 doc files (source of truth + snapshot + manifest) |
+| `DESIGN.md` version | Header still `v1.1.0`, §8.1 version decision unchanged |
 
 ---
 
-## 3. 并发与遗留
+## 3. Concurrency and legacy
 
-1. **同一 PR 内的二次同步**：`t_9ec7e6a8`（palette 中间调决策，D-0159）在我同步后追加了 §3.4.7-B3 的标题修正与「已知限制」一段，并重算了清单的 md5/bytes/lines。当前快照 md5 `b06eb434…` 已含双方内容，G-T7 仍 27 行 / 11 条反例全绿。**§3.4.7 是并发热点**（两张卡同时改同一节）。
-2. **未清扫的同源过期引用**（不在本卡 8 项内，另立卡）：`§3.14.4` 存档表与 `§5.6.x` 组件规格里的对比度引用仍是 D-0148 之前的数（4.66 / 5.76 / 6.04 / 6.21 / 8.09 / 4.44），与 §3.4.7 现在的值自相矛盾。属同一勘误的传播面，需一次机械清扫。
+1. **Second sync within same PR**: `t_9ec7e6a8` (palette mid-tone decision, D-0159) appended §3.4.7-B3 title fix and "Known Limitations" section after my sync, and recalculated manifest's md5/bytes/lines. Current snapshot md5 `b06eb434…` already contains both sides' content, G-T7 still 27 lines / 11 counterexamples all green. **§3.4.7 is concurrency hotspot** (two cards editing same section simultaneously).
+2. **Uncleaned same-source stale refs** (not in this card's 8 items, separate card): `§3.14.4` archive table and `§5.6.x` component spec contrast refs still pre-D-0148 numbers (4.66 / 5.76 / 6.04 / 6.21 / 8.09 / 4.44), contradicting §3.4.7 current values. Same erratum propagation surface, needs one mechanical sweep.

@@ -5,33 +5,33 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-2 音乐 验收（M2-8b）
+ * C-2 Music acceptance (M2-8b)
  *
- * 覆盖（`19-m2-plan.md` §M2-8 的页面级判据 + 本卡专项）：
- *  1. 路由 200：`/music/`、`/en/music/`
- *  2. 中英同源：状态 / 条数 / 艺人 / 年代跨度一致，en 页 h1 真的是英文
- *  3. 恰好 1 个 h1；标题层级不跳级
- *  4. light/dark × 390/768/1440：无横向溢出
- *  5. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：主体 serious/critical=0、incomplete=0（双主题）
- *  6. **关闭态 0 请求**（本卡核心）：页面在后加载窗口里既没有播放器 chunk，也没有音频请求，
- *     DOM 里没有 `<audio>`；`performance` 资源时间线里同样干净
- *  7. **按需加载**：点某一条「试听」后，播放器 chunk 恰好请求 1 次（模块缓存），
- *     无源条目仍然 0 音频请求，面板给出「没有试听源」+ 外链；Esc 关闭并归还焦点
- *  8. **有源路径**：把音频地址注入条目（生产数据没有源 —— 本站不自托管音频），
- *     点击后才出现 1 个音频请求；关闭后 `<audio>` 与缓冲一起断掉，不再新增请求
- *  9. 无 JS：列表、外链、说明都在 SSR HTML 里，页面不含 `<audio>`
- * 10. 空数据：**隔离构建**（`PUBLIC_MUSIC_STATE=empty`，`--outDir test-results/music-empty`）
- *     证明可构建，不覆盖部署用的 `dist/`
- * 11. 导航：新增入口存在、不溢出、可点击
- * 12. 证据截图（light/dark 1440 + light 390）
+ * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
+ *  1. Route 200: `/music/`, `/en/music/`
+ * 2. Chinese-English parity: status / count / artist / decade span consistent, en page h1 is actually English
+ * 3. Exactly 1 h1; heading levels do not skip
+ *  4. light/dark × 390/768/1440: no horizontal overflow
+ * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): main serious/critical=0, incomplete=0 (dual theme)
+ * 6. **Closed state 0 requests** (core of this card): page in post-load window has neither player chunk nor audio requests,
+ *  DOM has no `<audio>`; `performance` resource timeline likewise clean
+ * 7. **On-demand load**: after clicking a "Preview", player chunk requested exactly once (module cache),
+ *  sourceless entry still 0 audio requests, panel shows "no preview source" + external link; Esc closes and returns focus
+ * 8. **Sourced path**: inject audio URL into entry (production data has no source — this site does not self-host audio),
+ *  Click triggers 1 audio request; close `<audio>` and buffer disconnect together, no new requests
+ *  9. No JS: list, external links, descriptions all in SSR HTML, page contains no `<audio>`
+ * 10. Empty data: **isolated build** (`PUBLIC_MUSIC_STATE=empty`, `--outDir test-results/music-empty`)
+ *  Prove buildability without overwriting deployment `dist/`
+ * 11. Navigation: new entry exists, no overflow, clickable
+ * 12. Evidence screenshots (light/dark 1440 + light 390)
  *
- * 为什么第 8 条要注入源：M2 边界是「不接 Meting/网易云、不自托管音频」，示例数据四条
- * 都没有 `audio`。要证明「点击后才请求」这条链路，只能在浏览器里给同一条目补一个
- * 测试地址（由 route() 兜住，不出网），走的仍是生产代码读取 `data-music-audio` 的同一条路径。
- * 地址故意用**同源**（`/fixture/…`）：站点 CSP 是 `default-src 'self'` 且没有 `media-src`，
- * 跨域音频会被浏览器直接拦掉（实测会走到 error 态）。所以「外链试听源」要真正可用，
- * 得由平台侧给 CSP 补 `media-src` —— 那是 M3 的事，本卡不碰 CSP，只把边界记进数据注释。
- * 生产数据加源 = 只改数据文件（外加那条 CSP 决定）。
+ * Why item 8 injects source: M2 boundary is "no Meting/NetEase Cloud, no self-hosted audio", four sample items
+ * all lack `audio`. To prove "request only after click" chain, must supplement one in browser
+ * test address (caught by route(), no network), still follows production code path reading `data-music-audio`.
+ * Address deliberately **same-origin** (`/fixture/…`): site CSP is `default-src 'self'` and lacks `media-src`,
+ * cross-origin audio blocked by browser (observed hits error state). So "external preview source" to work,
+ * platform must add `media-src` to CSP — that's M3 concern, this card doesn't touch CSP, only records boundary in data comments.
+ * Add source to production data = only change data files (plus that CSP decision).
  */
 
 const ROOT = process.cwd();
@@ -55,19 +55,19 @@ const MUSIC = {
     notice: "[data-music-player-notice]",
 } as const;
 
-/** 播放器 chunk：动态 import 的产物，名字里带 music-player（首屏不该有）。 */
+/** Player chunk: dynamic import artifact, name contains music-player (should not exist on first screen). */
 const PLAYER_CHUNK = /\/music-player\.[\w-]+\.js$/;
 const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)$/i;
-/** 同源测试音频：CSP 是 default-src 'self'，跨域音频会被拦（见文件头说明）。 */
+/** Same-origin test audio: CSP is default-src 'self', cross-origin audio blocked (see file header). */
 const FIXTURE_PATH = "/fixture/tone.wav";
 
 const EVIDENCE_DIR = process.env.MUSIC_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/music");
 
-/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4399) 与 states(4401/4402)。 */
+/** Empty-state build isolation dir and port: doesn't overwrite deployment `dist/`, also avoids preview(4399) and states(4401/4402). */
 const EMPTY_OUT_DIR = path.join(ROOT, "test-results/music-empty");
 const EMPTY_PORT = Number(process.env.MUSIC_EMPTY_PORT ?? 4403);
 
-/** 一段 0.25s 的 8kHz 单声道 WAV：够 Chromium 认出来，不需要任何外部素材。 */
+/** One 0.25s 8kHz mono WAV: enough for Chromium to recognize, no external assets needed. */
 function wavBuffer(): Buffer {
     const sampleRate = 8000;
     const samples = Math.floor(sampleRate * 0.25);
@@ -105,12 +105,12 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题切换有颜色过渡（最长 --duration-slow）：过渡没走完时 axe 取到的是插值中间色
+    // Theme switch has color transition (max --duration-slow): axe captures interpolated intermediate colors before transition ends
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 for (const [lang, url] of [
     ["zh", MUSIC.url],
@@ -124,9 +124,11 @@ for (const [lang, url] of [
     });
 }
 
-/* ───────────────────────── 2. 中英同源 ───────────────────────── */
+/* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("中英两页同源：状态 / 条数 / 艺人 / 跨度一致，en 页 h1 是英文", async ({ page }) => {
+test("Both zh/en pages same-origin: status / count / artist / span consistent, en page h1 is English", async ({
+    page,
+}) => {
     const read = async (url: string) => {
         await page.goto(url, { waitUntil: "load" });
         const shell = page.locator(MUSIC.shell);
@@ -142,19 +144,19 @@ test("中英两页同源：状态 / 条数 / 艺人 / 跨度一致，en 页 h1 �
     const zh = await read(MUSIC.url);
     const en = await read(MUSIC.en);
 
-    expect(zh.status, "示例数据应为 ok").toBe("ok");
-    expect(en.status, "status 中英不一致").toEqual(zh.status);
-    expect(en.total, "total 中英不一致").toEqual(zh.total);
-    expect(en.artists, "艺人数字中英不一致").toEqual(zh.artists);
-    expect(en.span, "年代跨度中英不一致").toEqual(zh.span);
+    expect(zh.status, "Sample data should be ok").toBe("ok");
+    expect(en.status, "Status inconsistent between EN and ZH").toEqual(zh.status);
+    expect(en.total, "total CN/EN mismatch").toEqual(zh.total);
+    expect(en.artists, "Artist name Chinese/English mismatch").toEqual(zh.artists);
+    expect(en.span, "Decade span Chinese/English mismatch").toEqual(zh.span);
     expect(zh.h1).not.toEqual(en.h1);
     expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
     console.log(`[i18n] ${zh.h1} / ${en.h1} · total ${zh.total} · span ${zh.span}`);
 });
 
-/* ───────────────────────── 3. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（双语言）", async ({ page }) => {
+test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page }) => {
     for (const url of [MUSIC.url, MUSIC.en]) {
         await page.goto(url, { waitUntil: "load" });
         const headings = await page.evaluate((sel) => {
@@ -168,8 +170,8 @@ test("恰好 1 个 h1，标题层级不跳级（双语言）", async ({ page }) 
             };
         }, MUSIC.shell);
 
-        expect(headings.total1, `${url}: 整页只能有 1 个 h1`).toBe(1);
-        expect(headings.inShell, `${url}: h1 必须落在页面主体内`).toBe(1);
+        expect(headings.total1, `${url}: Page must have exactly 1 h1`).toBe(1);
+        expect(headings.inShell, `${url}: h1 must reside in page main content`).toBe(1);
 
         let previous = 0;
         const skips: string[] = [];
@@ -177,14 +179,14 @@ test("恰好 1 个 h1，标题层级不跳级（双语言）", async ({ page }) 
             if (previous !== 0 && level > previous + 1) skips.push(`${previous} → ${level}`);
             previous = level;
         }
-        expect(skips, `${url}: 标题层级必须连续`).toEqual([]);
+        expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
         console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
     }
 });
 
-/* ───────────────────────── 4. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 4. Horizontal Overflow ───────────────────────── */
 
-test("overflow music（light/dark × 390/768/1440）", async ({ page }) => {
+test("overflow music (light/dark × 390/768/1440)", async ({ page }) => {
     for (const theme of THEMES) {
         for (const width of VIEWPORTS) {
             await page.setViewportSize({ width, height: 900 });
@@ -217,7 +219,9 @@ test("overflow music（light/dark × 390/768/1440）", async ({ page }) => {
                     });
                 return { scrollWidth: doc.scrollWidth, clientWidth: doc.clientWidth, offenders };
             });
-            expect(result.offenders, `music@${width} (${theme}): 越界元素`).toEqual([]);
+            expect(result.offenders, `music@${width} (${theme}): out-of-bounds element`).toEqual(
+                [],
+            );
             expect(
                 result.scrollWidth,
                 `music@${width} (${theme}): scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -263,7 +267,7 @@ for (const theme of THEMES) {
     test(`axe music ${theme}`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await openPage(page, MUSIC.url, theme);
-        // 主题过渡必须落定，否则 axe 取到插值中间色（假红）
+        // Theme transition must settle, otherwise axe captures interpolated intermediate colors (false red)
         await page.addStyleTag({ content: `${MUSIC.shell} * { transition: none !important; }` });
         const { violations, incomplete } = await runAxe(page, MUSIC.shell);
         const serious = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -281,13 +285,13 @@ for (const theme of THEMES) {
     });
 }
 
-/* ─────────── 5b. axe：播放器面板（打开态 / 错误态，2026-11 对比度修复的回归口） ───────────
+/* ─────────── 5b. axe: player panel (open / error, 2026-11 contrast fix regression gate) ───────────
  *
- * 关闭态页面上根本没有面板节点，所以 5 的 axe 从来扫不到 `.music-player__body`：
- * 深色下 `fg-muted`(4.02) / `border-default`(2.59) 落在 `bg-raised` 上的缺陷就是这么漏出去的。
- * 这里把面板的两种落地状态都扫一遍，锁住：
- *   - 无源态：`__label` 用 fg-subtle、`__close` 边界用 border-strong（≥3:1）、notice 可达；
- *   - 错误态：danger-bg 上的文案（danger-border 是装饰性 hairline，不在此断言）。
+ * Closed state page has no panel node at all, so 5's axe never scans `.music-player__body`:
+ * The defect that slips through on `bg-raised` in dark mode is `fg-muted`(4.02) / `border-default`(2.59).
+ * Here scan both panel landing states, lock down:
+ *  - No-source state: `__label` uses fg-subtle, `__close` boundary uses border-strong (≥3:1), notice reachable;
+ *  - Error state: copy on danger-bg (danger-border is decorative hairline, not asserted here).
  */
 
 for (const theme of THEMES) {
@@ -304,11 +308,11 @@ for (const theme of THEMES) {
             ).toEqual([]);
             expect(
                 incomplete.map((v) => `${v.id} ${v.nodes[0]?.target ?? ""}`),
-                `player ${state} ${theme}: incomplete（颜色没判定出来 = 没测到）`,
+                `player ${state} ${theme}: incomplete (color not determined = not detected)`,
             ).toEqual([]);
         };
 
-        // ① 无源态：label / notice / 关闭按钮 同屏
+        // ① No-source state: label / notice / close button co-visible
         await page.locator(".music-track").first().locator("[data-music-play]").click();
         await expect(page.locator(MUSIC.mount)).toHaveAttribute(
             "data-music-player-state",
@@ -317,7 +321,7 @@ for (const theme of THEMES) {
         await expect(page.locator(MUSIC.body)).toBeVisible();
         await assertClean("no-source");
 
-        // ② 错误态：切到另一条并注入一个必然失败的源（同源、不出网）
+        // ② Error state: switch to another item and inject a guaranteed-fail source (same-origin, no network)
         const second = page.locator(".music-track").nth(1);
         await second.evaluate((node) =>
             node.setAttribute("data-music-audio", "/fixture/missing-tone.wav"),
@@ -333,16 +337,16 @@ for (const theme of THEMES) {
     });
 }
 
-/* ───────────────────────── 6. 关闭态 0 请求（本卡核心） ───────────────────────── */
+/* ───────────────────────── 6. Closed state 0 requests (core of this card) ───────────────────────── */
 
-test("关闭态：0 个播放器 chunk、0 个音频请求、0 个 <audio>", async ({ page }) => {
+test("Closed state: 0 player chunks, 0 audio requests, 0 <audio>", async ({ page }) => {
     const requests: Array<{ url: string; type: string }> = [];
     page.on("request", (request) =>
         requests.push({ url: request.url(), type: request.resourceType() }),
     );
 
     await page.goto(MUSIC.url, { waitUntil: "load" });
-    // 给懒加载/预取留出窗口：真有请求，这段时间足够露头
+    // Leave window for lazy-load/prefetch: if requests exist, this duration is enough to surface
     await page.waitForTimeout(1200);
 
     const chunks = requests.filter((entry) => isPlayerChunk(entry.url));
@@ -352,11 +356,11 @@ test("关闭态：0 个播放器 chunk、0 个音频请求、0 个 <audio>", asy
 
     expect(
         chunks.map((entry) => entry.url),
-        "首屏不该请求播放器 chunk",
+        "First screen should not request player chunk",
     ).toEqual([]);
     expect(
         audio.map((entry) => entry.url),
-        "首屏不该有音频请求",
+        "First screen should not have audio requests",
     ).toEqual([]);
 
     const perf = await page.evaluate(() =>
@@ -369,22 +373,24 @@ test("关闭态：0 个播放器 chunk、0 个音频请求、0 个 <audio>", asy
                     /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)(\?|$)/i.test(name),
             ),
     );
-    expect(perf, "performance 资源时间线里也不该有播放器/音频").toEqual([]);
+    expect(perf, "Performance resource timeline should not have player/audio either").toEqual([]);
 
     await expect(page.locator("audio, video, source")).toHaveCount(0);
     await expect(page.locator(MUSIC.mount)).toHaveAttribute("data-music-player-state", "closed");
     await expect(page.locator(MUSIC.body)).toHaveCount(0);
-    // 生产数据里没有任何试听源（本站不自托管音频）：这个数字是 0，页面也必须如实报 0
+    // Production data has no preview sources (site doesn't self-host audio): this number is 0, page must report 0 truthfully
     await expect(page.locator(MUSIC.shell)).toHaveAttribute(MUSIC.sources, "0");
 
     console.log(`[closed] ${requests.length} 个请求 · 0 播放器 chunk · 0 音频 · 0 <audio>`);
 });
 
-/* ───────────────────────── 7. 按需加载（无源条目） ───────────────────────── */
+/* ───────────────────────── 7. On-demand load (no-source item) ───────────────────────── */
 
-test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Esc 关闭并归还焦点", async ({ page }) => {
-    // 第三方统计（gtag / umami）与 swup 同源预取（X-Requested-With: swup）都可能晚于关闭断言，
-    // 路由层拦掉第三方，关闭态只统计「同源且非 swup 预取」的请求。
+test("Click 'Preview' to load player chunk; no-source item 0 audio requests, Esc closes and returns focus", async ({
+    page,
+}) => {
+    // Third-party analytics (gtag / umami) and swup same-origin prefetch (X-Requested-With: swup) may arrive after close assertion,
+    // routing layer blocks third-party, closed state only counts "same-origin and non-swup-prefetch" requests.
     await page.route("**/*", (route) => {
         const { hostname } = new URL(route.request().url());
         if (hostname === "localhost" || hostname === "127.0.0.1") return route.continue();
@@ -418,7 +424,7 @@ test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Es
 
     expect(
         requests.filter((entry) => isPlayerChunk(entry.url)),
-        "点击之前不该有播放器 chunk",
+        "No player chunk before click",
     ).toEqual([]);
 
     await playButton.click();
@@ -428,22 +434,22 @@ test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Es
     await expect(page.locator("[data-music-player-close]")).toBeFocused();
     await expect(page.locator("audio")).toHaveCount(0);
 
-    // 模块只下载一次（第二次点击走缓存）
+    // Module downloads once (second click hits cache)
     const secondPlayButton = page.locator(".music-track").nth(1).locator("[data-music-play]");
     await secondPlayButton.click();
     await page.waitForTimeout(400);
     const chunks = requests.filter((entry) => isPlayerChunk(entry.url));
-    expect(chunks.length, "播放器 chunk 只该请求 1 次（模块缓存）").toBe(1);
+    expect(chunks.length, "Player chunk should only request once (module cache)").toBe(1);
 
     const audio = requests.filter(
         (entry) => entry.type === "media" || AUDIO_EXT.test(new URL(entry.url).pathname),
     );
     expect(
         audio.map((entry) => entry.url),
-        "没有源就不该发音频请求",
+        "No audio request if no source",
     ).toEqual([]);
 
-    // 切到第二条后标题跟着换（面板复用，不重建）
+    // Switch to second item title follows (panel reused, not rebuilt)
     const title = (await page.locator("[data-music-now-title]").innerText()).trim();
     expect(title.length).toBeGreaterThan(0);
 
@@ -452,21 +458,23 @@ test("点『试听』才加载播放器 chunk；无源条目 0 音频请求，Es
     await expect(page.locator(MUSIC.mount)).toHaveAttribute("data-music-player-state", "closed");
     await expect(page.locator(MUSIC.body)).toHaveCount(0);
     await expect(page.locator("[data-music-player-idle]")).toBeVisible();
-    // 焦点归还给「最后打开的那一条」的按钮
+    // Focus returns to button of "last opened item"
     await expect(secondPlayButton).toBeFocused();
     await page.waitForTimeout(400);
     const added = siteRequests().slice(beforeClose);
     expect(
         added.map((entry) => `${entry.type} ${entry.url}`),
-        "关闭后不该再产生请求",
+        "No further requests after close",
     ).toEqual([]);
 
     console.log(`[lazy] chunk=1 · audio=0 · 面板状态 no-source · Esc 归还焦点`);
 });
 
-/* ───────────────────────── 8. 有源路径（测试注入） ───────────────────────── */
+/* ───────────────────────── 8. With-source path (test injection) ───────────────────────── */
 
-test("有源条目：点击后 1 个音频请求，关闭后断源且不再请求", async ({ page }) => {
+test("With-source item: click → 1 audio request, close → cut source and no further requests", async ({
+    page,
+}) => {
     const audioRequests: string[] = [];
     await page.route(`**${FIXTURE_PATH}`, async (route) => {
         audioRequests.push(route.request().url());
@@ -480,12 +488,12 @@ test("有源条目：点击后 1 个音频请求，关闭后断源且不再请�
     await page.goto(MUSIC.url, { waitUntil: "load" });
     const fixtureAudio = new URL(FIXTURE_PATH, page.url()).href;
     const firstTrack = page.locator(".music-track").first();
-    // 生产数据没有源；这里给同一个条目补一个测试地址 —— 播放器读的仍是 data-music-audio
+    // Production data has no source; here supplement test address for same item — player still reads data-music-audio
     await firstTrack.evaluate((node, audio) => {
         node.setAttribute("data-music-audio", audio);
     }, fixtureAudio);
 
-    expect(audioRequests, "注入地址本身不该触发请求").toEqual([]);
+    expect(audioRequests, "Injection address itself should not trigger requests").toEqual([]);
 
     await firstTrack.locator("[data-music-play]").click();
     await expect(page.locator("audio[data-music-audio-element]")).toHaveCount(1);
@@ -500,24 +508,27 @@ test("有源条目：点击后 1 个音频请求，关闭后断源且不再请�
     await expect.poll(() => audioRequests.length, { timeout: 5000 }).toBe(1);
     expect(audioRequests[0]).toBe(fixtureAudio);
 
-    // 关闭 = 断源：元素移出 DOM，再等一段时间也不会补发请求
+    // Close = cut source: element removed from DOM, no request retried even after waiting
     await page.locator("[data-music-player-close]").click();
     await expect(page.locator(MUSIC.mount)).toHaveAttribute("data-music-player-state", "closed");
     await expect(page.locator("audio")).toHaveCount(0);
     await page.waitForTimeout(800);
-    expect(audioRequests.length, "关闭后不该再请求音频").toBe(1);
+    expect(audioRequests.length, "No audio requests after close").toBe(1);
 
     console.log(`[source] 1 个音频请求 · 关闭后 audio=0 · 无补发`);
 });
 
-/* ───────────────────────── 9. 无 JS ───────────────────────── */
+/* ───────────────────────── 9. No JS ───────────────────────── */
 
-test("无 JS：列表 / 外链 / 说明都在 HTML 里，页面不含 <audio>", async ({ browser, baseURL }) => {
+test("No JS: list / external links / notes all in HTML, page contains no <audio>", async ({
+    browser,
+    baseURL,
+}) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();
     try {
         const response = await page.goto(MUSIC.url, { waitUntil: "load" });
-        expect(response?.status(), "无 JS 也要 200").toBe(200);
+        expect(response?.status(), "Must return 200 without JS").toBe(200);
 
         const total = Number(await page.locator(MUSIC.shell).getAttribute(MUSIC.total));
         expect(total).toBeGreaterThan(0);
@@ -528,7 +539,7 @@ test("无 JS：列表 / 外链 / 说明都在 HTML 里，页面不含 <audio>", 
             "data-music-player-state",
             "closed",
         );
-        // 关闭态说明也在 SSR 里：不靠 JS 也知道「播放器还没打开」
+        // Closed-state note also in SSR: knows "player not opened" without JS
         await expect(page.locator("[data-music-player-idle]")).toBeVisible();
 
         console.log(`[no-js] ${total} 条作品 · ${total} 个外链 · 0 <audio>`);
@@ -537,9 +548,9 @@ test("无 JS：列表 / 外链 / 说明都在 HTML 里，页面不含 <audio>", 
     }
 });
 
-/* ───────────────────────── 10. 数据契约 ───────────────────────── */
+/* ───────────────────────── 10. Data contract ───────────────────────── */
 
-test("契约：每条有标题/表演者/年份，id 唯一，年份按数据顺序降序，有源标记自洽", async ({
+test("Contract: each item has title/performer/year, id unique, years descending by data order, has-source flag self-consistent", async ({
     page,
 }) => {
     await page.goto(MUSIC.url, { waitUntil: "load" });
@@ -560,54 +571,57 @@ test("契约：每条有标题/表演者/年份，id 唯一，年份按数据顺
     );
 
     expect(rows.length).toBeGreaterThan(0);
-    expect(new Set(rows.map((row) => row.id)).size, "id 必须唯一").toBe(rows.length);
+    expect(new Set(rows.map((row) => row.id)).size, "id must be unique").toBe(rows.length);
 
     const shell = page.locator(MUSIC.shell);
     const declaredSources = Number(await shell.getAttribute(MUSIC.sources));
     expect(
         rows.filter((row) => row.audio !== "").length,
-        "data-music-audio-sources 必须与真实带源条目数一致",
+        "data-music-audio-sources must match actual sourced entry count",
     ).toBe(declaredSources);
 
     for (const row of rows) {
-        expect(row.title.length, `${row.id} 缺标题`).toBeGreaterThan(0);
-        expect(row.artist.length, `${row.id} 缺表演者`).toBeGreaterThan(0);
-        expect(row.note.length, `${row.id} 缺说明`).toBeGreaterThan(0);
-        expect(row.year, `${row.id} 年份必须是 YYYY`).toMatch(/^\d{4}$/);
-        // 有源 ⇔ data-music-audio 非空；无源必须写出「无试听源」，不能只靠按钮样式
-        expect(row.hasAudio, `${row.id} 有源标记与 data-music-audio 不一致`).toBe(
+        expect(row.title.length, `${row.id} Missing title`).toBeGreaterThan(0);
+        expect(row.artist.length, `${row.id} Missing performer`).toBeGreaterThan(0);
+        expect(row.note.length, `${row.id} Missing description`).toBeGreaterThan(0);
+        expect(row.year, `${row.id} Year must be YYYY`).toMatch(/^\d{4}$/);
+        // Has-source ⇔ data-music-audio non-empty; no-source must write "no preview source", cannot rely on button style alone
+        expect(row.hasAudio, `${row.id} Source marker inconsistent with data-music-audio`).toBe(
             String(row.audio !== ""),
         );
         if (row.audio === "")
-            expect(row.hint.length, `${row.id} 无源却没写说明`).toBeGreaterThan(0);
-        if (row.audio !== "") expect(row.hint, `${row.id} 有源不该显示「无源」`).toBe("");
-        expect(row.linkTarget, `${row.id} 外链必须新窗口打开`).toBe("_blank");
-        expect(row.linkRel, `${row.id} 外链必须带 noopener`).toContain("noopener");
-        // 封面是装饰（标题就在旁边）：alt 必须是空串，不许重复标题
-        if (row.cover !== null) expect(row.cover, `${row.id} 封面 alt 应为空`).toBe("");
+            expect(row.hint.length, `${row.id} No source but missing description`).toBeGreaterThan(
+                0,
+            );
+        if (row.audio !== "")
+            expect(row.hint, `${row.id} Should not show 'no source' when source exists`).toBe("");
+        expect(row.linkTarget, `${row.id} External links must open in new window`).toBe("_blank");
+        expect(row.linkRel, `${row.id} External links must include noopener`).toContain("noopener");
+        // Cover is decorative (title is adjacent): alt must be an empty string; do not repeat the title
+        if (row.cover !== null) expect(row.cover, `${row.id} Cover alt must be empty`).toBe("");
     }
 
-    // 数据文件顺序 = 页面顺序，且契约是发行年降序
+    // Data file order = page order; contract is descending by release year
     const years = rows.map((row) => row.year);
-    expect(years, `年份必须降序：${years.join(" → ")}`).toEqual(
+    expect(years, `Years must be descending:${years.join(" → ")}`).toEqual(
         [...years].sort((a, b) => b.localeCompare(a)),
     );
 
-    // 重载后顺序不变（顺序由数据决定，不靠客户端排序）
+    // Order remains unchanged after reload (order is determined by data, not client-side sorting)
     await page.reload({ waitUntil: "load" });
     const again = await page
         .locator(".music-track")
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-music-id")));
-    expect(again, "两次加载顺序必须一致").toEqual(rows.map((row) => row.id));
+    expect(again, "Two loads must have identical order").toEqual(rows.map((row) => row.id));
 
     console.log(
         `[contract] ${rows.length} 条 · ${declaredSources} 条带源 · 年份降序 · 外链安全属性齐`,
     );
 });
 
-/* ───────────────────────── 11. 导航 ───────────────────────── */
+/* ───────────────────────── 11. Navigation ───────────────────────── */
 
-test("导航：音乐入口存在、不溢出、可点击", async ({ page }) => {
+test("Navigation: music entry exists, does not overflow, and is clickable", async ({ page }) => {
     for (const width of [390, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/", { waitUntil: "load" });
@@ -616,13 +630,13 @@ test("导航：音乐入口存在、不溢出、可点击", async ({ page }) => 
         await expect(nav).toBeVisible();
 
         const link = nav.locator('a[href="/music/"]');
-        await expect(link, `${width}px: 导航缺音乐入口`).toHaveCount(1);
+        await expect(link, `${width}px: navigation missing music entry`).toHaveCount(1);
         const box = await link.boundingBox();
-        expect(box, `${width}px: 音乐入口无布局盒`).not.toBeNull();
+        expect(box, `${width}px: music entry lacks layout box`).not.toBeNull();
         const overflow = await nav.evaluate(
             (el) => el.getBoundingClientRect().right - document.documentElement.clientWidth,
         );
-        expect(overflow, `${width}px: 导航面板越界`).toBeLessThanOrEqual(1);
+        expect(overflow, `${width}px: Nav panel overflow`).toBeLessThanOrEqual(1);
 
         await link.click();
         await page.waitForURL("**/music/");
@@ -631,9 +645,11 @@ test("导航：音乐入口存在、不溢出、可点击", async ({ page }) => 
     }
 });
 
-/* ───────────────────────── 12. 空数据（真实构建） ───────────────────────── */
+/* ───────────────────────── 12. Empty Data (Real Build) ───────────────────────── */
 
-test("空数据可构建：真实构建为空态，路由仍 200", async ({ page }) => {
+test("Empty data buildable: real build produces empty state, routes still 200", async ({
+    page,
+}) => {
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
@@ -647,11 +663,11 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     const server = await startStaticServer(EMPTY_OUT_DIR, EMPTY_PORT);
     try {
         const response = await page.goto(`${server.origin}${MUSIC.url}`, { waitUntil: "load" });
-        expect(response?.status(), "空态也必须 200").toBe(200);
+        expect(response?.status(), "Empty state must also return 200").toBe(200);
         await expect(page.locator(MUSIC.shell)).toHaveAttribute(MUSIC.status, "empty");
         await expect(page.locator("[data-music-empty]")).toBeVisible();
         await expect(page.locator(`${MUSIC.shell} .music-track`)).toHaveCount(0);
-        // 页头与播放器挂载点仍在：空态是页面状态，不是异常
+        // Header and player mount points remain: empty state is a page state, not an error state
         await expect(page.locator(`${MUSIC.shell} h1`)).toHaveCount(1);
         await expect(page.locator(MUSIC.mount)).toHaveAttribute(
             "data-music-player-state",
@@ -664,9 +680,11 @@ test("空数据可构建：真实构建为空态，路由仍 200", async ({ page
     }
 });
 
-/* ───────────────────────── 13. 证据截图 ───────────────────────── */
+/* ───────────────────────── 13. Evidence Screenshots ───────────────────────── */
 
-test("证据截图：music light/dark 1440 + light 390（含播放器关闭态）", async ({ page }) => {
+test("Evidence screenshots: music light/dark 1440 + light 390 (including player closed state)", async ({
+    page,
+}) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
     const shots = [
         { theme: "light" as Theme, width: 1440, name: "music-light-1440.png" },
@@ -679,7 +697,7 @@ test("证据截图：music light/dark 1440 + light 390（含播放器关闭态�
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
 
-    // 播放器面板打开态也留一张：面板样式没有单独的可视化基线，靠这张图评审
+    // Include one screenshot of the player panel open state: panel styles have no separate visual baseline and rely on this image for review
     await page.setViewportSize({ width: 1440, height: 900 });
     await openPage(page, MUSIC.url, "light");
     await page.locator(".music-track").first().locator("[data-music-play]").click();

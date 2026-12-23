@@ -1,11 +1,11 @@
 ---
 /**
- * P-03 · 标签详情（M2-4 建，M6-4 换皮）
+ * P-03 · Tag detail (M2-4 build, M6-4 reskin)
  *
- * 版式：与 /tags/ 同一套页头（badge + 衬线标题 + lede + 等宽计数），文章列表**复用**
- * `TagsPostCard`（`.post-card` / `.post-card-link` 契约不动，e2e 依赖它们）。
- * - 只做渲染层：标签页路由与分页 URL 规则不动（G2 契约，见 utils/tag-paths）。
- * - 样式在 src/styles/pages/tags.css。
+ * Layout: same page header as /tags/ (badge + serif title + lede + monospace count), article list **reused**
+ * `TagsPostCard` (`.post-card` / `.post-card-link` contract unchanged, e2e depends on them).
+ * - Render layer only: tag page routing and pagination URL rules unchanged (G2 contract, see utils/tag-paths).
+ * - Styles in src/styles/pages/tags.css.
  */
 import type { CollectionEntry } from "astro:content";
 import BaseLayout from "~/layouts/BaseLayout.astro";

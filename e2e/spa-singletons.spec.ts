@@ -1,11 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * F-32 · Mermaid 每页只渲染一次。
+ * F-32 · Mermaid renders once per page.
  *
- * 真实 mermaid 的重复渲染会被「节点已有 svg」过滤掉，所以断言 innerHTML 抓不到。
- * 这里把 CDN 换成一个只记调用次数、给每个节点塞一个 <svg> 的桩：
- * 调用次数是唯一能区分「顶层 + onPageReady 各跑一次」与「只跑一次」的观测点。
+ * Duplicate rendering of real mermaid is filtered by "node already has svg", so innerHTML assertion fails.
+ * Replace CDN with a stub that logs calls and inserts <svg> into each node:
+ * Call count is the only observable difference between "top-level + onPageReady each run once" and "runs once".
  */
 const MERMAID_CDN = "https://cdn.bootcdn.net/ajax/libs/mermaid/10.9.0/mermaid.min.js";
 const SVG = "http://www.w3.org/2000/svg";
@@ -38,15 +38,17 @@ const runs = (page: Page) =>
         () => (window as unknown as { __mermaidRunNodes?: number[] }).__mermaidRunNodes ?? [],
     );
 
-test("首屏恰好调用一次 mermaid.run，连续换页每次只增一次（F-32）", async ({ page }) => {
+test("First screen calls mermaid.run exactly once, each page change increments by one (F-32)", async ({
+    page,
+}) => {
     await stubMermaid(page);
     await page.goto(ARTICLE_A);
     await expect(page.locator("pre.mermaid").first()).toBeAttached();
 
-    // 修复前：顶层 renderMermaid() + onPageReady 首屏调用 = 2
+    // Before fix: top-level renderMermaid() + onPageReady on first screen = 2
     await expect.poll(async () => (await runs(page)).length, { timeout: 10_000 }).toBe(1);
 
-    // 每个 pre.mermaid 恰好 1 个 svg（布尔断言，避免「分母也变了」的假绿）
+    // Each pre.mermaid has exactly 1 svg (boolean assertion to avoid false positives from changing denominators)
     await expect
         .poll(
             async () =>
@@ -70,11 +72,11 @@ test("首屏恰好调用一次 mermaid.run，连续换页每次只增一次（F-
     await page.waitForURL(`**${ARTICLE_B}`);
     await expect(page.locator("pre.mermaid").first()).toBeAttached();
 
-    // 换页后总数只 +1（修复前会 +2）
+    // Total after page change increases by 1 (increased by 2 before fix)
     await expect.poll(async () => (await runs(page)).length, { timeout: 10_000 }).toBe(2);
 });
 
-test("重复 astro:page-load 不会重复渲染（幂等键生效）", async ({ page }) => {
+test("Repeated astro:page-load doesn't re-render (idempotent key works)", async ({ page }) => {
     await stubMermaid(page);
     await page.goto(ARTICLE_A);
     await expect.poll(async () => (await runs(page)).length, { timeout: 10_000 }).toBe(1);
@@ -84,5 +86,5 @@ test("重复 astro:page-load 不会重复渲染（幂等键生效）", async ({ 
         await page.evaluate(() => document.dispatchEvent(new Event("astro:page-load")));
         await expect(page.locator("pre.mermaid").first()).toBeAttached();
     }
-    expect((await runs(page)).length, "已渲染节点不得再次进入 run()").toBe(before);
+    expect((await runs(page)).length, "Rendered nodes must not re-enter run().").toBe(before);
 });

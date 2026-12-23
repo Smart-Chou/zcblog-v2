@@ -1,14 +1,14 @@
 ---
 /**
- * M7-3d-2 · 文章选中文字 → 金句卡弹层
+ * M7-3d-2 · Article text selection → quote card overlay
  *
- * 壳与样式都在这里；行为在 `~/scripts/quote-selection.ts`，且**只在正文里出现
- * 非空选区之后的第一时间才 `import()`** —— 从没选过字的人不下载这段脚本，
- * 金句卡渲染器（`~/scripts/quote-card.ts`）更是直到点「做成金句卡」才加载。
+ * Shell and styles live here; behavior is in `~/scripts/quote-selection.ts` and **only appears in the body copy
+ * Only immediately after a non-empty selection `import()`** — users who have never selected text don't download this script,
+ * Quote-card renderer (`~/scripts/quote-card.ts`) loads only when "Make Quote Card" is clicked.
  *
- * 弹层复用 overlays.css 的基座（`.ovl` + `[data-overlay="quote"]`）：
- * 关闭态无 `data-overlay`、元素 `hidden`、0 请求；打开态由 `overlay.ts` 负责
- * 焦点归还 / Tab 循环 / 遮罩锁滚 / Esc，本组件不重复实现。
+ * Modal reuses overlays.css base (`.ovl` + `[data-overlay="quote"]`):
+ * Closed state: no `data-overlay`, no element `hidden`, 0 requests; open state handled by `overlay.ts`.
+ * Focus return / Tab trap / overlay scroll lock / Esc — not reimplemented here.
  */
 import { getLocale } from "~/utils/i18n";
 
@@ -115,9 +115,9 @@ const copy = {
 
 <script>
     /**
-     * 内联 bootstrap（随页面打包，约 0.4 KB gz）：只做「武装」——
-     * 正文里第一次出现非空选区时才 `import()` 行为模块。
-     * 页面 JS 预算 40 KB，渲染器与交互模块都不在这条静态链上。
+     * Inline bootstrap (bundled with page, ~0.4 KB gz): only does "arming" —
+     * Loads `import()` behavior module on first non-empty selection in article body.
+     * Page JS budget 40 KB; renderer and interaction modules are not on this static chain.
      */
     const boot = window as unknown as { __quoteSelectionArmed?: boolean };
     if (!boot.__quoteSelectionArmed) {
@@ -137,7 +137,7 @@ const copy = {
 </script>
 
 <style>
-    /* ── 浮动工具条 ─────────────────────────────────────────── */
+    /* ── Floating Toolbar ─────────────────────────────────────────── */
 
     .quote-toolbar {
         position: fixed;
@@ -151,7 +151,7 @@ const copy = {
         animation: quote-toolbar-in var(--duration-fast) var(--ease-standard) both;
     }
 
-    /* `[hidden]` 的 UA display:none 会被上面的 display:flex 盖掉 —— 显式关死 */
+    /* `[hidden]` UA display:none is overridden by the display:flex above — explicitly forced off */
     .quote-selection .quote-toolbar[hidden] {
         display: none;
     }
@@ -203,9 +203,9 @@ const copy = {
         }
     }
 
-    /* ── 弹层 ───────────────────────────────────────────────── */
+    /* ── Overlay ───────────────────────────────────────────────── */
 
-    /* `[data-overlay].ovl` 的 display:flex 会盖掉 [hidden] 的 display:none —— 关死它 */
+    /* `[data-overlay].ovl` display:flex overrides [hidden] display:none — kill it */
     .quote-selection .quote-dialog[hidden] {
         display: none;
     }
@@ -236,7 +236,7 @@ const copy = {
         min-inline-size: 0;
     }
 
-    /* 画布按固有 1080×1440 等比缩放：不写死宽度，避免 max-height 压出变形 */
+    /* Canvas scales proportionally from intrinsic 1080×1440: no hard-coded width, avoids max-height distortion */
     .quote-dialog__canvas {
         display: block;
         inline-size: auto;
@@ -307,7 +307,7 @@ const copy = {
         cursor: pointer;
     }
 
-    /* 未就绪：视觉上弱化且不可点，但不用 aria-disabled（无 href 的 <a> 是 generic 角色） */
+    /* Not ready: visually weakened and non-clickable, but no aria-disabled (<a> without href is generic role) */
     .quote-dialog__action[data-quote-download]:not([href]) {
         opacity: 0.55;
         pointer-events: none;

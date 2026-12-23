@@ -1,123 +1,123 @@
-# M5-14 · N-7 JS 余量回收（2026-11-18）
+# M5-14 · N-7 JS budget recovery (2026-11-18)
 
-> 卡：`blog2.0/docs/24-m5-plan.md` §M5-9 的候选 **N-7**（组合 A 之后的下一步）
-> 上游：`docs/_reviews/M5-9/options.md` §3 N-7 · D-0137（不为凑度量做动态 import）
-> 结论：**PASS**。article JS p95 **36.4 → 30.8KB**（−5.6KB，超出 N-7 出口 ≤34KB）
-
----
-
-## 0. 一句话
-
-N-7 说「把 `Toc`(4.6KB) / `PostShare`(1.7KB) / `WalineComment`(2.2KB) 改成按需 `import()`，
-为带客户端 JS 的新功能腾预算」。实测做了两个、砍掉一个（WalineComment 本来就已经是懒的），
-腾出 **5.6KB**，比你要求的 4.5KB 多 1.1KB。
+> Card: `blog2.0/docs/24-m5-plan.md` §M5-9 candidate **N-7** (next step after combo A)
+> Upstream: `docs/_reviews/M5-9/options.md` §3 N-7 · D-0137 (no dynamic import just to hit metrics)
+> Conclusion: **PASS**. article JS p95 **36.4 → 30.8KB** (−5.6KB, within N-7 exit ≤34KB)
 
 ---
 
-## 1. 改动前的真实构成（不是照抄 options.md）
+## 0. In one sentence
 
-`options.md` 的 §1.2 写的是 2026-11-07 的采样。先复核当下产物：
+N-7 says "change `Toc`(4.6KB) / `PostShare`(1.7KB) / `WalineComment`(2.2KB) to on-demand `import()`,"
+to free budget for new client-side JS features". Actually did two, cut one (WalineComment was already lazy),
+Freed **5.6KB**, 1.1KB more than the required 4.5KB.
 
-| 组件 | chunk gz | 静态 import 了什么 | 真实职责 |
+---
+
+## 1. Actual composition before changes (not copied from options.md)
+
+`options.md`'s §1.2 writes 2026-11-07 sampling. First re-verify current artifacts:
+
+| Component | chunk gz | What is statically imported | Actual responsibilities |
 |---|---:|---|---|
-| `Toc.astro` | **4,586B** | `tocbot`（未压缩 44KB） | 滚动时加 `is-active-link` + 拦截 `pushState` |
-| `PostShare.astro` | **2,195B** | `~/scripts/share` | document 级事件委托（首次点击） |
-| `WalineComment.astro` | 1,774B | 仅 `onPageReady` + 两个 CSS `?url` | 抽屉 toggle / scrim / 焦点管理 |
+| `Toc.astro` | **4,586B** | `tocbot` (uncompressed 44KB) | Add `is-active-link` on scroll + intercept `pushState` |
+| `PostShare.astro` | **2,195B** | `~/scripts/share` | Document-level event delegation (first click) |
+| `WalineComment.astro` | 1,774B | Only `onPageReady` + two CSS `?url` | Drawer toggle / scrim / focus management |
 
-**关键发现（`WalineComment` 不该动）**：它的 `@waline/client`、`~/config`、`~/scripts/waline-i18n`
-**全部**已经是 `await import()`，CSS 也是运行时插 `<link>`。剩下的 1.7KB 是抽屉 UI 逻辑，
-必须立即响应点击 —— 再推迟就是死键。所以 N-7 的实际可回收空间只有 Toc + PostShare。
+**Key finding (`WalineComment` shouldn't move)**: its `@waline/client`, `~/config`, `~/scripts/waline-i18n`
+**All** are already `await import()`, CSS also runtime-injected `<link>`. Remaining 1.7KB is drawer UI logic,
+Must respond to click immediately — further delay = dead key. So N-7's actual reclaimable space is only Toc + PostShare.
 
-**关键发现（tocbot 是纯浪费）**：目录结构是**构建期**由 Astro 模板 map 出来的
-（`<ol class="toc-list">` 已带 `is-collapsible` / 计数），而 tocbot 默认
-`skipRendering: false` 会执行 `tocElement.innerHTML = ""`（`tocbot.js:792`）
-把这份 DOM 清掉再自己重建一遍。也就是说它 4.6KB 里有相当一部分是在**抵消**构建期成果。
+**Key finding (tocbot is pure waste)**: TOC structure is **build-time** mapped by Astro template
+(`<ol class="toc-list">` already includes `is-collapsible` / count), while tocbot defaults
+`skipRendering: false` will execute `tocElement.innerHTML = ""` (`tocbot.js:792`)
+Clears this DOM and rebuilds it. That means a significant portion of its 4.6KB is **negating** build-time gains.
 
 ---
 
-## 2. 改法（照抄项目既有模式，不另造一套）
+## 2. Fix (copy existing project patterns, don't invent new ones)
 
-仓库已有两次同类改造，写法统一为「内联 bootstrap + 按需 `import()`」：
+The repository has undergone two similar refactors; the pattern is standardized as "inline bootstrap + on-demand `import()`":
 
-- `AnnotationLayer.astro` — 注释原文：「内联 bootstrap（随页面静态链打包，约 0.5 KB gz）」
-- `~/scripts/share.ts` — overlay / uqr 均按需 `import()`
+- `AnnotationLayer.astro` — Original comment: "inline bootstrap (bundled with static page chain, ~0.5 KB gz)"
+- `~/scripts/share.ts` — overlay / uqr are both on-demand `import()`
 
 ### 2.1 `Toc.astro` → `~/scripts/toc-highlight.ts`
 
-| 文件 | 改动 |
+| File | Changes |
 |---|---|
-| `src/scripts/toc-highlight.ts` | **新增**。原 `Toc.astro` 内联 script 全部逻辑搬入，导出 `initTocHighlight()` |
-| `src/components/Article/Toc.astro` | 内联 bootstrap 只剩「找 `.toc.post-toc` → IntersectionObserver 武装 → `import()`」 |
+| `src/scripts/toc-highlight.ts` | **New**. All logic from the original inline `Toc.astro` script has been moved and exports `initTocHighlight()` |
+| `src/components/Article/Toc.astro` | Inline bootstrap now only handles "find `.toc.post-toc` → IntersectionObserver powered → `import()`" |
 
-**唯一的行为改动**（其他参数逐字未变）：
+**The only behavioral change** (other parameters remain identical):
 
 ```ts
-// 构建期已渲染目录（Astro 在模板里 map 出来的 .toc-list）：
-// 告诉 tocbot 别清空重建，只装高亮逻辑。
+// The directory is rendered during build time (the.toc-list mapped by Astro in the template):
+// Tells tocbot not to clear and rebuild, but only to attach highlighting logic.
 const prerendered = tocContent.querySelector(".toc-list") !== null;
-tocbot.init({ /* ...原样... */, skipRendering: prerendered });
+tocbot.init({ /* ...as is... */, skipRendering: prerendered });
 ```
 
-这样：有构建期目录（本站全部文章）→ 不重建 DOM；万一构建期没渲染 → 回落 tocbot 原行为。
+This way: if a build-time directory exists (all articles on this site) → no DOM rebuild; if no build-time directory exists → fallback to original tocbot behavior.
 
 ### 2.2 `PostShare.astro` → `import("~/scripts/share")`
 
-`share.ts` 是**纯顶层副作用**（模块执行即挂 document 事件委托），没有导出 `init`。
-所以「点击时才加载」不可行：事件委托没装好，第一次点击就是死键。
+`share.ts` is a **pure top-level side effect** (attaches document event delegation upon module execution) and does not export `init`.
+Therefore, "load only on click" is unfeasible: if event delegation is not set up, the first click will be a dead key.
 
-改为 **分享区进入视口才加载**：文章页把分享放在正文末尾，绝大多数访问不滚到底。
+Changed to **load when share section enters viewport**: article pages place sharing at the end of the content, and most visitors do not scroll to the bottom.
 
-### 2.3 为什么不用，「`<script type="module" async>` 加个 defer 就行」
+### 2.3 Why not just "add defer to `<script type="module" async>`"
 
-`defer` 只改变执行时机，**不改变 import 图**：`perf-budget.py` 的 `js_total()`
-沿 `<script src>` 的**静态 import 链**累加（`perf-budget.py:75-96`），
-静态 import 永远计入预算。必须真的改成 `import()` 才能减。
+`defer` only changes execution timing, **it does not change the import graph**: `js_total()` of `perf-budget.py`
+Accumulates along `<script src>`'s **static import chain** (`perf-budget.py:75-96`),
+Static imports always count toward the budget. It must be changed to `import()` to reduce it.
 
 ---
 
-## 3. 实测收益
+## 3. Measured gains
 
-### 3.1 chunk 逐项（`gzip -c` 实测）
+### 3.1 Chunk breakdown (measured `gzip -c`)
 
-| chunk | 改前 | 改后 | 变化 |
+| chunk | Before | After | Change |
 |---|---:|---:|---|
 | `Toc.astro_..._lang.js` | 4,586B | **426B** | **−4,160B** |
 | `PostShare.astro_..._lang.js` | 2,195B | **476B** | **−1,719B** |
-| `WalineComment.astro_..._lang.js` | 1,774B | 1,711B | 未动 |
-| 合计进入静态图 | 8,555B | **2,613B** | **−5,942B** |
+| `WalineComment.astro_..._lang.js` | 1,774B | 1,711B | Unchanged |
+| Total in static graph | 8,555B | **2,613B** | **−5,942B** |
 
-新增懒加载 chunk：`dist/_astro/toc-highlight.C0ROdhhw.js` 13,048B raw（含 tocbot），
-**不在任何 `<script src>` 里** —— 只有目录进入视口才拉。
+New lazy-loaded chunk: `dist/_astro/toc-highlight.C0ROdhhw.js` 13,048B raw (includes tocbot),
+**Not in any `<script src>`** — only fetched when the directory enters the viewport.
 
-### 3.2 预算读数（`python3 scripts/gates/perf-budget.py dist`）
+### 3.2 Budget readings (`python3 scripts/gates/perf-budget.py dist`)
 
 ```text
-改前： article  js_kb 36.4   (门禁 40，余量 3.6)
-改后： article  js_kb 30.8   (门禁 40，余量 9.2)   ← N-7 出口要求 ≤34
-list  25.1 → 25.1（未变）
-page  25.1 → 25.1（未变）
+Before: article js_kb 36.4 (gate 40, margin 3.6)
+After: article js_kb 30.8 (gate 40, margin 9.2) ← N-7 exit requirement ≤34
+page 25.1 → 25.1 (unchanged)
+Original code (unchanged) 0px→active=0 3000px→active=0 8000px→active=0 14000px→active=0
 SUMMARY {"pages":766,"over":0,...}
 ```
 
-**article JS 余量从 3.6KB 扩大到 9.2KB** —— N-2（评论多 provider）和 N-6（收藏）
-现在都进得来了。
+**article JS headroom expands from 3.6KB to 9.2KB** — N-2 (multi-provider comments) and N-6 (favorites)
+Both now fit.
 
 ---
 
-## 4. 回归防护（新增 `e2e/lazy-load-n7.spec.ts`，3 条）
+## 4. Regression guards (new `e2e/lazy-load-n7.spec.ts`, 3 items)
 
-| 用例 | 守什么 |
+| Case | What it guards |
 |---|---|
-| 目录高亮：进入视口后加载，当前标题被标记 | `skipRendering` 不得清空构建期 DOM；进入视口后出现 `is-active-link` |
-| 分享：未滚动到底不发 share chunk，滚到后按钮可用 | 懒加载不得让按钮变死键 |
-| 预算棘轮：tocbot 不再进入文章页静态 JS 图 | 任何静态 `<script src>` 都不得 >11KB（退化即红） |
+| TOC highlighting: loads on entering viewport; current heading gets marked | `skipRendering` must not clear build-time DOM; `is-active-link` appears once in viewport |
+| Share: no share chunk until scrolled to bottom; button usable after scrolling | Lazy loading must not turn the button into a dead key |
+| Budget ratchet: tocbot no longer in the article page static JS graph | No static `<script src>` may exceed 11KB (regression turns red) |
 
-第三条刻意**不量 p95**：p95 由 `perf-budget.py` 在 CI 里量（766 页，e2e 里跑太慢），
-e2e 断言的是「改动本身成立」这一机制性事实。
+The third deliberately **does not measure p95**: `perf-budget.py` measures p95 in CI (766 pages; too slow in e2e),
+e2e asserts the mechanical fact that the change itself holds.
 
 ---
 
-## 5. 门禁读数（全部本地实跑）
+## 5. Gate readings (all actually run locally)
 
 ```text
 tsc --noEmit                     exit 0
@@ -131,12 +131,12 @@ perf-budget                      SUMMARY {"pages":766,"over":0}
 
 ---
 
-## 5.5 走过的弯路（三条，都是实测出来的）
+## 5.5 Detours taken (three, all found through testing)
 
-### 5.5.1 `skipRendering: true` 会让 tocbot 直接放弃高亮
+### 5.5.1 `skipRendering: true` makes tocbot abandon highlighting outright
 
-一度以为「目录是构建期渲染的，开 `skipRendering` 就能避免它清空重建 + 省掉渲染开销」。
-读源码才发现语义不是「跳过渲染」：
+Initially assumed: 'the TOC is rendered at build time, so enabling `skipRendering` avoids clearing and rebuilding it + saves rendering cost'.
+Only after reading the source did I find the semantics are not 'skip rendering':
 
 ```js
 // tocbot.js:691-697
@@ -144,118 +144,118 @@ if (!_options.skipRendering) {
   _buildHtml.render(tocElement, nestedHeadings)
 } else {
   // No need to attach listeners if skipRendering is true, this was causing errors.
-  return this      // ← 滚动监听、高亮一并跳过
+  return this      // ← scroll listening and highlighting are both skipped
 }
 ```
 
-实测：设 true 后 `is-active-link` 恒为 0，滚到 14000px 也不更新。**已撤销**，
-`tocbot.init` 参数与搬移前逐字一致。
+Verified: with true set, `is-active-link` stays 0; no update even when scrolled to 14000px. **Reverted**,
+`tocbot.init` parameters are verbatim identical to before the move.
 
-### 5.5.2 IntersectionObserver 对零尺寸目标永不触发
+### 5.5.2 IntersectionObserver never fires for zero-size targets
 
-`.toc.post-toc` 在窄屏走 `popover` 抽屉，实测 `getBoundingClientRect()` 全为 0
-（375 视口：`w=0 h=0`、`drawerDisplay: none`；756×413 同样全 0，滚到底也不变）。
-IO 对这种目标永远不判 intersecting —— 纯 IO 方案会把高亮彻底丢掉。
+`.toc.post-toc` uses the `popover` drawer on narrow screens; measured `getBoundingClientRect()` all 0
+(375 viewport: `w=0 h=0`, `drawerDisplay: none`; 756×413 likewise all 0, unchanged even scrolled to bottom).
+IO never reports such targets as intersecting — a pure IO approach would drop highlighting entirely.
 
-**已改为三档**（`Toc.astro`）：
+**Now three tiers** (`Toc.astro`):
 
-| 条件 | 行为 |
+| Condition | Behavior |
 |---|---|
-| 无 `IntersectionObserver` | 立即加载（老 UA / 爬虫） |
-| 目标无布局尺寸（抽屉模式） | **不预加载**，等 `popover` 的 `toggle` 事件 |
-| 有尺寸且在预取带内 | 立即加载 |
-| 有尺寸但在带外 | IO 武装 |
+| No `IntersectionObserver` | Load immediately (legacy UA / crawlers) |
+| Target has no layout dimensions (drawer mode) | **Do not preload**, wait for `popover`'s `toggle` event |
+| Has dimensions and within prefetch band | Load immediately |
+| Has dimensions but outside band | IO armed |
 
-`PostShare` 同源问题，同样三档（无布局 → 本轮跳过，等换页）。
+`PostShare` same-origin issue, same three tiers (no layout → skip this round, wait for page change).
 
-### 5.5.3 高亮在 dev server 里恒为 0 —— 是基线行为，不是回归
+### 5.5.3 Highlight always 0 in dev server — baseline behavior, not regression
 
-`is-active-link` 在 `astro dev` 下始终为 0。**已用 `git checkout` 拉原始代码做基线对比**：
+`is-active-link` always 0 under `astro dev`. **Used `git checkout` to pull raw code for baseline comparison**:
 
 ```text
-原始代码（未改动）  0px→active=0  3000px→active=0  8000px→active=0  14000px→active=0
+Original code (unchanged) 0px→active=0 3000px→active=0 8000px→active=0 14000px→active=0
 ```
 
-两者一致，说明这是 dev 环境（`#post-content` 滚动容器 / header 定位）的既有表现，
-本卡改动**没有引入功能退化**。改动已 `cp` 恢复。
+Both match, confirming this is existing dev env behavior (`#post-content` scroll container / header positioning),
+This card's changes **introduced no functional regression**. Changes `cp` reverted.
 
 ---
 
 
-## 5.6 撤销 PostShare 懒加载（2026-11-18，实测回归）
+## 5.6 Revert PostShare lazy-load (2026-11-18, measured regression)
 
-**我改错了一处，已撤销。** 这是本卡最重要的教训。
+**I made a mistake in one place, reverted.** This is the key lesson from this card.
 
-### 现象
-`overlays.spec.ts` 在 N-7 之后多出 2 个失败（`share @light` / `share @dark`，
-外加一条层级测试）。同口径对比（只跑 overlays）：
+### Phenomenon
+`overlays.spec.ts` after N-7 adds 2 failures (`share @light` / `share @dark`,
+plus one hierarchy test). Same-scope comparison (only run overlays):
 
-| 版本 | 结果 |
+| Version | Results |
 |---|---|
-| `b8803a0a`（N-7 之前） | **2 failed / 19 passed**（仅 `search @light/@dark`） |
-| N-7 之后 | **4 failed / 17 passed** ← 多的正是两条 share |
+| `b8803a0a` (before N-7) | **2 failed / 19 passed** (only `search @light/@dark`) |
+| After N-7 | **4 failed / 17 passed** ← the extra two are share |
 
-### 根因
-`overlays.spec.ts` 的 `prepare()`（第 130 行）只做 `page.goto` + 等字体/动画帧，
-**不滚动**，随后直接点 `[data-share-action='wechat']`。而分享区在正文末尾（首屏外），
-改成「进入视口才加载」后按钮既没有 chunk 也没装事件委托 → 点击无效。
+### Root cause
+`overlays.spec.ts`'s `prepare()` (line 130) only does `page.goto` + font/animation frames,
+**No scroll**, then directly click `[data-share-action='wechat']`. Meanwhile the share area is at the end of the article (below the fold),
+After changing to 'load on viewport entry', the button has neither a chunk nor event delegation → click fails.
 
-### 两次无效的补救
-1. 加 `pointerdown` 捕获阶段兜底 `loadShare()` —— **无效**。`import()` 是异步的，
-   playwright 的 `click()` 在同一帧内走完 pointerdown→pointerup→click，
-   第一次点击必然赶不上。实测 4 failed 一点没变。
-2. 想「加载完重放点击」—— 会把用户的一次点击变成两次，语义错误，未采用。
+### Two failed fixes
+1. Add `pointerdown` capture-phase fallback for `loadShare()` — **ineffective**. `import()` is asynchronous,
+   Playwright's `click()` completes pointerdown→pointerup→click within the same frame,
+   The first click inevitably misses. Actual test: 4 failed, unchanged.
+2. Considered 'replay click after load' — would turn one user click into two, semantic error, not adopted.
 
-### 决定：撤销
-`PostShare.astro` 回归静态 `import "~/scripts/share"`（`git show b8803a0a:` 原样）。
-理由是**收益与风险不成比例**：
+### Decision: revert
+`PostShare.astro` reverts to static `import "~/scripts/share"` (`git show b8803a0a:` unchanged).
+Reason: **benefit does not justify risk**:
 
 ```
-share.ts 本体   13,645 B / gzip 4,977 B   ← 这才是大头，外壳只占 2,195→476
-省下            1,719 B (gz)              ← N-7 对 PostShare 的全部收益
-代价            真实功能回归（分享按钮在未滚动时点了没反应）
+share.ts core: 13,645 B / gzip 4,977 B (shell only 2,195→476)
+Saved 1,719 B (gz) ← N-7 all gains on PostShare
+Cost Real functional regression (share button unresponsive when not scrolled)
 ```
 
-### 代价与现状
-article JS p95：**31.0 → 32.6KB**（+1.6KB，门禁 40KB，仍有 7.4KB 余量）。
-N-7 净收益从 5.4KB 缩减为 **3.8KB**（36.4 → 32.6）。`Toc` 的懒加载保留不动 ——
-目录没有同类契约问题（`Toc.astro` 的三档加载已在 §5.5.2 处理了零尺寸抽屉）。
+### Cost and status quo
+article JS p95: **31.0 → 32.6KB** (+1.6KB, gate 40KB, still 7.4KB headroom).
+N-7 net savings shrink from 5.4KB to **3.8KB** (36.4 → 32.6). `Toc`'s lazy-load remains unchanged —
+TOC has no similar contract issue (`Toc.astro`'s three-tier load already handled zero-size drawer in §5.5.2).
 
-### 教训（写进卡面）
-**「能不能懒加载」不是看体积，是看有没有「未进入视口就被点击」的既有契约。**
-`e2e/` 里任何在 `page.goto` 之后直接点元素的 spec，都是这条契约的一部分。
-改共享组件前应先扫一遍谁在 `goto` 之后立刻操作它。
+### Lesson (recorded on card)
+**"Can it be lazy-loaded?" depends not on size, but on whether there's an existing contract where it's clicked before entering the viewport.**
+Any spec in `e2e/` that clicks an element directly after `page.goto` is part of this contract.
+Before modifying a shared component, scan who operates it immediately after `goto`.
 
 ---
 
-## 6. 边界（没做的事）
+## 6. Scope (not done)
 
-| 项 | 为什么 |
+| Item | Why |
 |---|---|
-| 没动 `WalineComment.astro` | §1 已证：它本来就全是 `import()`，剩下的是必须即时响应的 UI |
-| 没动预算值 | N-7 的动机是「腾余量」，不是「调门禁」；D-0137 明确禁止为凑度量改预算 |
-| 没做 N-2 / N-6 | 本卡只腾空间，不消费空间 |
-| 没优化 `page.js`（16.9KB gz，最大头） | 是 swup 导航全家，属另一个子系统；本卡按 D-0149 只碰一个 |
+| Did not touch `WalineComment.astro` | §1 proven: it was already all `import()`; the rest is UI that must respond instantly. |
+| Did not change budget values | N-7's motive was 'free headroom', not 'adjust gate'; D-0137 explicitly forbids changing budget to meet metrics. |
+| Did not do N-2 / N-6 | This card only frees space; it does not consume space. |
+| Not optimized `page.js` (16.9KB gz, largest chunk) | Part of the swup navigation suite, a separate subsystem; this card touches only D-0149. |
 
 ---
 
-## 7. 复现
+## 7. Reproduce
 
 ```bash
 cd zcblog-v2
 SITE_URL=https://zcblog-v2.pages.dev pnpm run build:ci
 
-# 预算（本报告 §3.2 的数字）
+# Budget (figures from this report's §3.2)
 python3 scripts/gates/perf-budget.py dist | grep SUMMARY
 
-# chunk 体积（§3.1）
+# Chunk size (§3.1)
 for f in dist/_astro/Toc.astro*.js dist/_astro/PostShare.astro*.js; do
   echo "$(gzip -c $f | wc -c)B  $f"
 done
 
-# 确认 tocbot 不在静态图里
-grep -l 'tocbot' dist/_astro/*.js | grep -v toc-highlight   # 应为空
+# Confirm tocbot is not in static images
+grep -l 'tocbot' dist/_astro/*.js | grep -v toc-highlight   # Should be empty
 
-# 回归
+# Regression
 ./node_modules/.bin/playwright test e2e/lazy-load-n7.spec.ts --reporter=line
 ```

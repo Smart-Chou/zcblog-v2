@@ -1,10 +1,10 @@
 ---
 /**
- * /design/components/typewritertext/ — TypewriterText 文档页（M2-10a）
- * 数据：src/pages/design/_docs/data/components/typewritertext.json
+ * /design/components/typewritertext/ — TypewriterText documentation page (M2-10a)
+ * Data: src/pages/design/_docs/data/components/typewritertext.json
  *
- * 这是 12 个组件里唯一带 `<script>` 的：示例区因此会有 1 段内联脚本（属于组件，不属于
- * 文档版式）。首句随 HTML 到达，脚本只负责之后的循环（D-0087）。
+ * This is the only one of the 12 components containing `<script>`: the example area thus includes one inline script (part of the component, not the
+ * documentation layout). The first sentence arrives with the HTML; the script only handles subsequent loops (D-0087).
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -17,14 +17,14 @@ const doc = byComponentSlug("typewritertext");
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="stack"
-        caption="多句轮播：首句在 HTML 里，脚本按 speed / pauseTime / deleteSpeed 轮换"
+        caption="Multi-sentence carousel: first sentence in HTML, script rotates per speed / pauseTime / deleteSpeed"
     >
         <p>
             <TypewriterText
                 text={[
-                    "写字、做东西、然后把过程写下来。",
-                    "先量再定，不许凭空写 0。",
-                    "把债写在卡上。",
+                    "Write, build, and document the process.",
+                    "Measure first, then decide; never invent a 0.",
+                    "Record the debt explicitly.",
                 ]}
                 speed={70}
                 deleteSpeed={35}
@@ -33,13 +33,19 @@ const doc = byComponentSlug("typewritertext");
         </p>
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="单句：没有第二句可轮换，脚本不会删除重打">
+    <DemoFrame
+        layout="stack"
+        caption="Single sentence: no second sentence to rotate, script does not delete and retype"
+    >
         <p>
-            <TypewriterText text="只有一句话的时候，打字机只负责把光标留在后面。" />
+            <TypewriterText text="When only one sentence, typewriter only leaves cursor at end." />
         </p>
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="空数组：组件什么都不渲染（示例区这一行是空的）">
+    <DemoFrame
+        layout="stack"
+        caption="Empty array: component renders nothing (example row here is empty)"
+    >
         <TypewriterText text={[]} />
     </DemoFrame>
 </ComponentDoc>

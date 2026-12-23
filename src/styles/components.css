@@ -1,16 +1,16 @@
 /* =========================================
    Components — Editorial cards & layout
 
-   M6-1：原子表面语言统一到 `--shell-*`（语义 token 优先、
-   旧名兜底，见 base.css 顶部）。四类表面：
-     · 卡片    .card / .card--interactive / .card--plain / .card--flush
-     · 徽章    .badge-section / .badge-status-dot
-     · 胶囊    .tag-pill / .post-tags-link
-     · 等宽标签 .mono-label / .mono-metric
-   本文件不出现颜色字面量：所有颜色来自 token。
+   M6-1: unify atomic surface language to `--shell-*` (semantic tokens first,
+   legacy names as fallback, see base.css top). Four surface types:
+     · Card.card /.card--interactive /.card--plain /.card--flush
+     · Badge.badge-section /.badge-status-dot
+     · Pill.tag-pill /.post-tags-link
+     · Mono label.mono-label /.mono-metric
+   No color literals in this file: all colors from tokens.
    ========================================= */
 
-/* ---- 容器 ---- */
+/* ---- Containers ---- */
 .content-box {
     background-color: var(--shell-surface);
     max-width: var(--content-width);
@@ -32,7 +32,7 @@
 }
 
 /* =========================================
-   1. 卡片 (Card surfaces)
+   1. Card (Card surfaces)
    ========================================= */
 .card {
     background-color: var(--shell-surface);
@@ -66,7 +66,7 @@
     }
 }
 
-/* 平面卡片：不画自己的表面，交给外层（列表行 / 分栏格子） */
+/* Flat card: does not draw its own surface; delegated to outer wrapper (list row / grid cell) */
 .card--plain {
     background-color: transparent;
     border-color: transparent;
@@ -78,7 +78,7 @@
     box-shadow: none;
 }
 
-/* 齐平卡片：网格里贴边，无圆角无阴影（相册 3 列 / flush 网格用） */
+/* Flush card: edge-to-edge in grid, no radius, no shadow (album 3-col / flush grid use) */
 .card--flush {
     border: 0;
     border-radius: 0;
@@ -114,7 +114,7 @@
 }
 
 /* =========================================
-   2. 胶囊 (Pills)
+   2. Capsule (Pills)
    ========================================= */
 .tag-pill {
     display: inline-flex;
@@ -169,7 +169,7 @@
 }
 
 /* =========================================
-   3. 徽章 (Badges)
+   3. Badge
    ========================================= */
 .badge-section {
     display: inline-flex;
@@ -188,8 +188,8 @@
     border-radius: var(--shell-radius-pill);
 }
 
-/* M6-4：dark 下 #f0745b 对 accent-subtle #3d2f31 只有 4.45:1（axe 差 0.05）。
-   降低徽章自身的底，而不是改全站 accent；light 不受影响。 */
+/* M6-4: in dark mode #f0745b on accent-subtle #3d2f31 is only 4.45:1 (axe short by 0.05).
+   Lower the badge's own background instead of changing the global accent; light mode unaffected. */
 html[data-theme="dark"] .badge-section {
     background-color: var(--color-bg-sunken, #1a1819);
 }
@@ -204,7 +204,7 @@ html[data-theme="dark"] .badge-section {
 }
 
 /* =========================================
-   4. 等宽标签 (Mono labels)
+   4. Mono label
    ========================================= */
 .mono-label {
     font-family: var(--font-mono);
@@ -226,7 +226,7 @@ html[data-theme="dark"] .badge-section {
 }
 
 /* =========================================
-   5. 文章标题 / 列表卡
+   5. Post title / list card
    ========================================= */
 .post-title {
     padding: var(--space) 0;

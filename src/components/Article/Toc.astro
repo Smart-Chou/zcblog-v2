@@ -1,20 +1,20 @@
 ---
 /**
- * 目录（M6-3 重做）
+ * TOC (M6-3 rework)
  *
- * 形态（selection.md §4.2）：桌面 = 8/4 右栏里的 sticky 目录卡；移动 = 右侧滑出抽屉
- * （`screens/marx_s_blog_slide_over_toc_sheet`）。
+ * Forms (selection.md §4.2): desktop = 8/4 sticky TOC card in right rail; mobile = right slide-out drawer
+ * (`screens/marx_s_blog_slide_over_toc_sheet`).
  *
- * 三条不能丢的契约：
- *  1. **构建期渲染**（D-0082）：整份目录写进 HTML，tocbot 只做高亮/折叠增强。
- *  2. **无 JS 可读**：抽屉的开合是 HTML `popover` 的声明式行为 —— Esc 关闭、焦点回填到
- *     触发按钮、点遮罩 light-dismiss 都由浏览器负责，0 行 JS；脚本被禁用时目录照样能点。
- *  3. 类名指纹 `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link` /
- *     `.post-toc__title` 不变：tocbot 配置、`.post-toc` 的 axe 作用域、e2e
- *     （`pages-article.spec.ts` 的 D-0082 断言）都按它们取元素。
+ * Three non-negotiable contracts:
+ *  1. **Build-time render** (D-0082): full TOC written into HTML; tocbot only adds highlight/collapse enhancement.
+ *  2. **Readable without JS**: drawer open/close is declarative HTML `popover` behavior — Esc closes, focus returns to
+ *  trigger button, click overlay light-dismiss handled by browser, 0 lines JS; TOC still clickable when scripts disabled.
+ *  3. Class fingerprints `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link` /
+ *  `.post-toc__title` unchanged: tocbot config, `.post-toc` axe scope, e2e
+ *  (`pages-article.spec.ts` D-0082 assertions) all select elements by them.
  *
- * 触发按钮在 `MarkdownLayout.astro` 的 `.post-toolbar` 里（移动才出现），通过
- * `popovertarget="post-toc-drawer"` 指向本文件的 drawer id —— 两处字面量必须一致。
+ * Trigger button in `MarkdownLayout.astro` `.post-toolbar` (mobile only), via
+ * `popovertarget="post-toc-drawer"` pointing to this file's drawer id — both literals must match.
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { tocNodes, type TocHeading } from "~/utils/toc";
@@ -27,11 +27,11 @@ const { headings = [] } = Astro.props;
 
 const nodes = tocNodes(headings);
 
-// M2-3：目录框的标题与计数在构建期就有（不再依赖 tocbot 生成）
+// M2-3: TOC box title and count present at build time (no longer rely on tocbot generation)
 const isEn = Astro.url.pathname.startsWith("/en/");
 const tocLabel = isEn ? "Contents" : "目录";
 const closeLabel = isEn ? "Close contents" : "关闭目录";
-/** 与 MarkdownLayout 里触发按钮的 popovertarget 是同一个 id */
+/** Same id as MarkdownLayout trigger button popovertarget */
 const drawerId = "post-toc-drawer";
 ---
 
@@ -101,19 +101,19 @@ const drawerId = "post-toc-drawer";
 
 <script>
     /**
-     * N-7 · JS 余量回收（M5-14）
+     * N-7 · JS budget reclaim (M5-14)
      *
-     * 原来 `import tocbot from "tocbot"` 是**静态** import：tocbot 未压缩 44KB，
-     * 打包后 12.9KB raw / 4.6KB gz，永远计入文章页静态 JS 图 —— 而它只做一件事：
-     * 滚动时给当前标题所在的目录项加 `is-active-link`。目录结构本身是**构建期**
-     * 由 Astro 渲染的（`<ol class="toc-list">` 已带 `is-collapsible`），tocbot 的
-     * 默认行为反而是 `tocElement.innerHTML = ""` 把这份 DOM 清掉再自己重建一遍
-     * （`skipRendering` 默认 false，见 tocbot.js:792）。
+     * Originally `import tocbot from "tocbot"` was **static** import: tocbot 44 KB uncompressed,
+     * bundled 12.9 KB raw / 4.6 KB gz, always counted in article page static JS graph — yet it only does one thing:
+     * add `is-active-link` to TOC item of current heading on scroll. TOC structure itself is **build-time**
+     * Astro-rendered (`<ol class="toc-list">` already has `is-collapsible`), tocbot's
+     * default behavior is instead for `tocElement.innerHTML = ""` to clear this DOM and rebuild it itself
+     * (`skipRendering` defaults to false, see tocbot.js:792).
      *
-     * 现在按项目既有模式（`annotation-layer` / `share` 同款）改成：
-     * bootstrap 静态引入（onPageReady 只 493B，且已被 BaseLayout 等共享），
-     * 真正的 tocbot 逻辑放进 `~/scripts/toc-highlight`，**目录进入视口或被交互时**
-     * 才 `import()`。关闭态（目录不在视口 / 无目录）零请求、零字节。
+     * Now change to the project's existing mode (`annotation-layer` / `share` same as before):
+     * bootstrap static import (onPageReady only 493B, already shared by BaseLayout etc.),
+     * real tocbot logic placed into `~/scripts/toc-highlight`, **when the directory enters viewport or is interacted with**
+     * then `import()`. Closed state (directory not in viewport / no directory) zero requests, zero bytes.
      */
     import { onPageReady } from "~/utils/page-lifecycle";
 
@@ -130,41 +130,41 @@ const drawerId = "post-toc-drawer";
             loaded: false,
         });
 
-        // e2e 同步点：本页的懒加载决策即将执行完。`armed` 必须**每页**重新置位，
-        // 且放在布局分支之前 —— 它表达的是「本页决策已跑过」，不是「模块已加载」。
+        // e2e sync point: this page's lazy-load decision is about to finish. `armed` must be re-set **every page**,
+        // and placed before the layout branch — it signals "this page's decision has already run", not "the module has loaded".
         boot.armed = true;
 
-        // `loaded` 才是会话级的「toc-highlight 已 import 过」。模块只 import 一次；
-        // 换页后的 tocbot re-init 由 `toc-highlight.ts` 自己的 onPageReady 负责。
+        // tocbot re-init on page change handled by `loaded` own onPageReady.
+        // tocbot re-init after page navigation is handled by `toc-highlight.ts`'s own onPageReady.
         const loadOnce = () => {
             if (boot.loaded) return;
             boot.loaded = true;
             void boot.load();
         };
 
-        // 兜底一：没有 IntersectionObserver（老 UA / 部分爬虫）→ 立即加载。
+        // Fallback 1: no IntersectionObserver (old UA / some crawlers) → load immediately.
         if (typeof IntersectionObserver !== "function") {
             loadOnce();
             return;
         }
 
         /**
-         * 兜底二（必须，实测出来的）：窄屏下目录走 `popover` 抽屉，`.toc.post-toc`
-         * 及其父 `post-toc-drawer` 的 `getBoundingClientRect()` **全为 0**
-         * （实测 756×413 视口：w=0 h=0 top=0，滚到底也不变）。IntersectionObserver
-         * 对零尺寸目标永远不判 intersecting —— 纯 IO 方案在这个视口下把高亮彻底丢掉。
+         * Fallback 2 (required, found in testing): on narrow screens, TOC uses the `popover` drawer, `.toc.post-toc`
+         * and `getBoundingClientRect()` on its parent `post-toc-drawer` **all are 0**
+         * never reports intersecting for zero-size targets — pure IO solution loses highlight entirely in this viewport.
+         * So three tiers:
          *
-         * 所以分三档：
-         *   ① 目录没有布局尺寸（抽屉模式）= 不可见 → 等用户点开抽屉
-         *      （`toggle` 事件 + `resize` 重试），**不预加载**；
-         *   ② 有尺寸且在视口内 → 立即加载；
-         *   ③ 有尺寸但在视口外 → IntersectionObserver 武装。
+         * So split into three tiers:
+         *  ① TOC has no layout dimensions (drawer mode) = invisible → wait for the user to open the drawer
+         *  (`toggle` event + `resize` retry), **do not preload**;
+         *  ③ Has size but out of viewport → arm IntersectionObserver.
+         * Drawer mode: highlight only meaningful after drawer opens. Listen popover toggle.
          */
         const hasLayout = () => tocRoot.getBoundingClientRect().height > 0;
 
         if (!hasLayout()) {
-            // 抽屉模式：高亮只有在抽屉打开后才有意义。监听 popover 的 toggle。
-            // 换页会换掉整个抽屉节点，所以**每页**都要重新挂；不能用 loaded 拦这里。
+            // Drawer mode: highlight only matters once the drawer is open. Listen to the popover toggle.
+            // Page navigation replaces the entire drawer node, so **each page** must re-attach; cannot intercept with loaded.
             const drawer = tocRoot.closest<HTMLElement>(".post-toc-drawer");
             if (!drawer) return;
 
@@ -174,7 +174,7 @@ const drawerId = "post-toc-drawer";
                 armAndLoad();
             };
             drawer.addEventListener("toggle", onToggle);
-            // 视口变化（旋转/拖宽）后抽屉可能变成 rail，再试一次
+            // Already imported: no repeat decision this page (tocbot re-inits on page change).
             document.addEventListener("astro:page-load", onToggle, { once: true });
             return;
         }
@@ -182,13 +182,13 @@ const drawerId = "post-toc-drawer";
         armAndLoad();
 
         function armAndLoad() {
-            // 已 import 过：本页无需重复决策（tocbot 已随换页自行 re-init）。
-            // 注意 guard 只能放这里，不能放 `boot.armed` —— 否则「视口外 + 换页」
-            // 会让后续页面永不武装。
+            // Already imported: no repeat decision needed on this page (tocbot re-inits on its own during navigation).
+            // Note: guard can only go here, not in `boot.armed` — otherwise "off-screen + navigation"
+            // will cause subsequent pages to never arm.
             if (boot.loaded) return;
             const r = tocRoot.getBoundingClientRect();
             const vh = window.innerHeight || document.documentElement.clientHeight;
-            // 已经在视口内（含 200px 预取带）→ 直接加载，不必等 IO
+            // Already in viewport (including 200px prefetch band) → load immediately, no need to wait for IO.
             if (r.top < vh + 200 && r.bottom > -200) {
                 loadOnce();
                 return;

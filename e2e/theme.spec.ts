@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 
-test("主题按钮存在", async ({ page }) => {
+test("Theme button exists", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#theme-btn")).toBeVisible();
 });
 
-test("点击主题按钮切换暗色模式", async ({ page }) => {
+test("Clicking theme button switches to dark mode", async ({ page }) => {
     await page.goto("/");
     const btn = page.locator("#theme-btn");
     const isDark = (await page.locator("html").getAttribute("data-theme")) === "dark";
@@ -17,7 +17,7 @@ test("点击主题按钮切换暗色模式", async ({ page }) => {
     }
 });
 
-test("连续点击两次回到原始状态", async ({ page }) => {
+test("Two consecutive clicks return to original state", async ({ page }) => {
     await page.goto("/");
     const isDarkBefore = (await page.locator("html").getAttribute("data-theme")) === "dark";
     const btn = page.locator("#theme-btn");
@@ -27,7 +27,7 @@ test("连续点击两次回到原始状态", async ({ page }) => {
     expect(isDarkAfter).toBe(isDarkBefore);
 });
 
-test("主题偏好持久化到 localStorage", async ({ page }) => {
+test("Theme preference persists to localStorage", async ({ page }) => {
     await page.goto("/");
     const btn = page.locator("#theme-btn");
     const isDarkBefore = (await page.locator("html").getAttribute("data-theme")) === "dark";
@@ -38,7 +38,7 @@ test("主题偏好持久化到 localStorage", async ({ page }) => {
     expect(isDarkAfter).not.toBe(isDarkBefore);
 });
 
-test("英文页面主题切换正常", async ({ page }) => {
+test("Theme switching works on English pages", async ({ page }) => {
     await page.goto("/en/");
     const btn = page.locator("#theme-btn");
     await expect(btn).toBeVisible();
@@ -46,7 +46,9 @@ test("英文页面主题切换正常", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", /dark|light/);
 });
 
-test("系统主题变化只应用不落盘，且之后仍跟随系统（F-30）", async ({ page }) => {
+test("System theme changes apply but aren't saved, and continue to follow system (F-30)", async ({
+    page,
+}) => {
     const stored = () => page.evaluate(() => localStorage.getItem("preferredTheme"));
 
     await page.emulateMedia({ colorScheme: "light" });
@@ -56,21 +58,21 @@ test("系统主题变化只应用不落盘，且之后仍跟随系统（F-30）"
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     expect(await stored()).toBeNull();
 
-    // ① 系统切深色：主题跟随，但不得写入偏好
+    // ① System switches to dark: theme follows, but preference isn't written
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    expect(await stored(), "系统变化不得固化为显式选择").toBeNull();
+    expect(await stored(), "System changes must not be frozen as explicit selections.").toBeNull();
 
-    // ② 再切回浅色仍要跟随（修复前这一步停在 dark）
+    // ② Switching back to light still follows (stuck on dark before fix)
     await page.emulateMedia({ colorScheme: "light" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     expect(await stored()).toBeNull();
 
-    // ③ 用户显式点击后，系统变化不再覆盖
+    // ③ After explicit user click, system changes no longer override
     await page.locator("#theme-btn").click();
-    expect(await stored(), "用户显式切换必须落盘").not.toBeNull();
+    expect(await stored(), "Explicit user toggle must be committed to disk.").not.toBeNull();
 
-    // ④ 显式选择后，系统变化不得覆盖（防「守卫被删」仍绿）
+    // ④ After explicit selection, system changes must not override (prevents false positives if guard is removed)
     const chosen = await stored();
     expect(chosen).not.toBeNull();
     const installChangeWaiter = () =>
@@ -88,11 +90,11 @@ test("系统主题变化只应用不落盘，且之后仍跟随系统（F-30）"
         page.evaluate(
             () => (window as unknown as { __themeChangeSeen: Promise<void> }).__themeChangeSeen,
         );
-    // 当前系统已是 light；先切到显式选择同侧，保证下一行一定产生 matchMedia change
+    // Current system is already light; first switch to explicit selection on the same side, ensure the next line definitely produces a matchMedia change
     await installChangeWaiter();
     await page.emulateMedia({ colorScheme: chosen === "dark" ? "dark" : "light" });
     await waitForChange();
-    // change 事件是异步派发的；等最终事件真正送达后再断言
+    // The change event is asynchronously dispatched; wait until the final event is truly delivered before asserting
     await installChangeWaiter();
     await page.emulateMedia({ colorScheme: chosen === "dark" ? "light" : "dark" });
     await waitForChange();
@@ -100,7 +102,9 @@ test("系统主题变化只应用不落盘，且之后仍跟随系统（F-30）"
     expect(await stored()).toBe(chosen);
 });
 
-test("主题过渡类生效，基础状态不强制禁用过渡", async ({ page }) => {
+test("Theme transition class takes effect, base state does not forcibly disable transition", async ({
+    page,
+}) => {
     await page.goto("/", { waitUntil: "load" });
     const durations = await page.evaluate(() => {
         const root = document.documentElement;

@@ -3,7 +3,7 @@ import { createOgImageRoute } from "@marxchou/dogeared-og-image";
 const posts = [
     {
         slug: "hello",
-        title: "第三方干净安装验收",
+        title: "Third-party clean install acceptance",
         tags: ["release", "packaging"],
         pubDate: new Date("2026-11-06T00:00:00Z"),
         description:

@@ -18,7 +18,7 @@ const { title, description, image, modifiedTime } = Astro.props;
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
-// 安全地处理日期，确保它是有效的 Date 对象
+// Safely handle dates, ensuring each is a valid Date object.
 const getSafeDateISOString = (time: Date | string | null | undefined) => {
     if (time instanceof Date && !isNaN(time.getTime())) {
         return time.toISOString();

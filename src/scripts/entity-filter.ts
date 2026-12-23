@@ -1,20 +1,20 @@
 /**
- * 实体页的静态筛选（/projects/ /skills/ /devices/ 共用）
+ * Static filtering on entity pages (/projects/ /skills/ /devices/ shared)
  * ------------------------------------------------------------------
- * 只改 `hidden`，不重排 DOM、不发请求、不改 URL —— 关闭 JS 时全部条目仍然可见，
- * 按钮退化成无动作的装饰，页面本身不残。
+ * Only mutates `hidden`; no DOM reorder, no network requests, no URL changes — all entries remain visible when JS is disabled,
+ * buttons degrade to non-functional decoration; page itself remains intact.
  *
- * DOM 契约（三页一致）：
- *   [data-filter-scope]            筛选作用域（缺省 = document）
- *   [data-entity-filter]           按钮组
- *     [data-filter-value]          选项值（`all` = 不筛）
- *   [data-filter-item]             可筛条目，`data-filter-tags` 为逗号分隔的标签
- *   [data-filter-section]          条目所在区块；筛空时整块隐藏
- *   [data-filter-count]            作用域内可见条目数的数字位
- *   [data-section-count]           当前区块内可见条目数的数字位
+ * DOM contract (three pages consistent):
+ *  [data-filter-scope] filter scope (default = document)
+ *  [data-entity-filter] button group
+ *  [data-filter-value] option value (`all` = no filter)
+ *  [data-filter-item] filterable item, `data-filter-tags` is comma-separated tags
+ *  [data-filter-section] section containing items; hide entire block when filter empty
+ *  [data-filter-count] digit slot for visible item count in scope
+ *  [data-section-count] digit slot for visible item count in current section
  *
- * 为什么是事件委托 + 全局只绑一次：站点用 swup 换页，`<script>` 会随新文档再执行，
- * 直接给按钮绑监听会让同一批按钮叠上第二份 handler（GalleryFilter 踩过同样的坑）。
+ * Why event delegation + single global bind: site uses swup for page transitions, `<script>` re-runs on new document,
+ * binding directly to buttons would stack a second handler on the same button set (GalleryFilter hit the same pitfall).
  */
 
 declare global {
@@ -57,7 +57,7 @@ function apply(root: HTMLElement, value: string): void {
     }
 }
 
-/** 绑定一次 document 级委托；重复调用是 no-op。 */
+/** Bind once at document level delegation; repeated calls are no-op. */
 export function initEntityFilter(): void {
     if (window.__entityFilterBound) return;
     window.__entityFilterBound = true;

@@ -1,17 +1,17 @@
 /*
- * 文章页组件的样式，集中成全局样式表（D-0085）。
+ * Post page component styles consolidated into global stylesheet (D-0085).
  *
- * 这些规则原本写在各自组件的 <style> 里 —— Astro 会给选择器补 [data-astro-cid-*]，
- * 而组件只在文章页出现，于是被单独打包成 MarkdownLayout.<hash>.css（17KB）：
- * 第一次从别的页面点进文章，就要多等一次样式表请求；慢链路上这正是
- * 「内容出来了、样式还没到」的常见场景。
+ * These rules originally lived in each component's <style> — Astro scopes selectors with [data-astro-cid-*],
+ * and components only appear on post pages, so they were bundled separately into MarkdownLayout.<hash>.css (17KB):
+ * First navigation from another page into a post required an extra stylesheet request; on slow connections this is exactly
+ * the common "content loaded, styles not yet arrived" scenario.
  *
- * 现在统一并进全站唯一的 CSS（由 BaseLayout 导入）。前提已验证：
- * 这些块里的顶层选择器全部以 . : [ # 开头，没有裸标签选择器，转全局不会外溢到其它页面。
+ * Now unified into the single site-wide CSS (imported by BaseLayout). Prerequisite verified:
+ * All top-level selectors in these blocks start with.: [#, no bare tag selectors; moving to global won't leak to other pages.
  */
 
-/* ---------- 来自 src/layouts/MarkdownLayout.astro ---------- */
-/* 文章页内容区统一宽度，不再全局污染 .content */
+/* ---------- from src/layouts/MarkdownLayout.astro ---------- */
+/* Post content area unified width; no longer globally pollutes.content */
 .article-content {
     max-width: 860px;
     margin: 0 auto;
@@ -35,14 +35,14 @@
 }
 
 /*
- * 阅读进度条（D-0089）
+ * Reading progress bar (D-0089)
  *
- * 进度由 src/scripts/reading-progress.ts 用 scroll + rAF 直接写 transform。
- * 不再用 CSS 滚动动画：压缩器会把 `animation` 简写与 `animation-timeline` 合并成
- * `animation: linear reading-progress scroll(root)`，Chrome 判定非法后整条丢弃
- * （computed 成了 animation-name: none），进度条就变成一条不动的 2px 实线；
- * 而且滚动时间轴在部分环境里本身就不活跃。
- * 初始 scaleX(0)：JS 没跑时宁可不可见，也不要显示一条「满格」的进度。
+ * Progress driven by src/scripts/reading-progress.ts using scroll + rAF writing transform directly.
+ * No longer using CSS scroll animation: minifier merges `animation` shorthand with `animation-timeline` into
+ * `animation: linear reading-progress scroll(root)`; Chrome deems it illegal and drops the entire rule
+ * (computed becomes animation-name: none), progress bar turns into a static 2px solid line;
+ * and scroll timeline is inactive in some environments anyway.
+ * Initial scaleX(0): prefer invisible when JS hasn't run, rather than showing a "full" progress bar.
  */
 .reading-progress {
     position: fixed;
@@ -75,8 +75,8 @@
     display: none;
 }
 
-/* ---------- 来自 src/components/Article/PostMeta.astro ---------- */
-/* PC 端显示为一个空格（不换行）；≤450px 移动端换行 */
+/* ---------- from src/components/Article/PostMeta.astro ---------- */
+/* PC: display as a space (no wrap); ≤450px mobile wraps */
 .meta-break::before {
     content: "\00a0";
 }
@@ -88,7 +88,7 @@
     }
 }
 
-/* ---------- 来自 src/components/Article/PostFooter.astro ---------- */
+/* ---------- from src/components/Article/PostFooter.astro ---------- */
 .post-footer {
     margin-top: calc(var(--space) / 2);
     display: flex;
@@ -104,7 +104,7 @@
     min-width: max-content;
 }
 
-/* ---------- 来自 src/components/Article/PostNavigation.astro ---------- */
+/* ---------- from src/components/Article/PostNavigation.astro ---------- */
 .post-nav {
     border-top: 1px solid var(--color-border);
     margin-top: calc(var(--space) / 2);
@@ -137,7 +137,7 @@
     margin-bottom: calc(var(--space) / 4);
 }
 
-/* ---------- 来自 src/components/Article/PostShare.astro ---------- */
+/* ---------- from src/components/Article/PostShare.astro ---------- */
 .share-bar {
     margin-top: calc(var(--space) / 2);
     border-top: 1px solid var(--color-border);
@@ -197,7 +197,7 @@
     outline-offset: 1px;
 }
 
-/* 微信：二维码弹层 */
+/* WeChat: QR code overlay */
 .share-wechat-wrap {
     position: relative;
     display: inline-flex;
@@ -213,10 +213,10 @@
     bottom: calc(100% + 12px);
     transform: translateX(-50%) translateY(4px);
     opacity: 0;
-    /* 关闭态必须真的「不可聚焦」：浮层里有一个 .share-close 按钮，opacity:0 + pointer-events:none
-       仍然会进 Tab 序（axe aria-hidden-focus serious，85 篇文章页）。visibility:hidden 会把整棵
-       子树移出 Tab 序与读屏树；visibility 是离散属性，用 `0s linear <duration>` 延迟到淡出走完
-       再生效，动画观感不变。打开态见下一条规则（visibility:visible + 零延迟）。 */
+    /* Closed state must be truly "unfocusable": overlay has a.share-close button with opacity:0 + pointer-events:none
+       Still enters the Tab order (axe aria-hidden-focus serious, 85 article pages). visibility:hidden removes the entire
+       subtree from the Tab order and screen reader tree; visibility is a discrete property; use `0s linear <duration>` to delay until the fade-out completes
+       Copy link feedback */
     visibility: hidden;
     pointer-events: none;
     transition:
@@ -306,7 +306,7 @@
     display: block;
 }
 
-/* 复制链接反馈 */
+/* Copy link feedback */
 .share-copied-chip {
     position: absolute;
     bottom: calc(100% + 7px);
@@ -332,7 +332,7 @@
     opacity: 0.96;
 }
 
-/* 系统分享：仅移动端显示（由脚本添加 share-visible） */
+/* When title wraps multi-line, separator aligns with first line baseline (not vertically centered floating between lines) */
 .share-icon--native {
     display: none;
 }
@@ -349,7 +349,7 @@
     }
 }
 
-/* ---------- 来自 src/components/Article/RelatedPosts.astro ---------- */
+/* ---------- from src/components/Article/RelatedPosts.astro ---------- */
 .related-posts {
     margin-top: calc(var(--space) / 2);
     border-top: 1px solid var(--color-border);
@@ -433,7 +433,7 @@
     }
 }
 
-/* ---------- 来自 src/components/Article/Breadcrumb.astro ---------- */
+/* ---------- from src/components/Article/Breadcrumb.astro ---------- */
 .breadcrumb {
     padding: 0.5rem 0;
     margin-bottom: 0.5rem;
@@ -483,7 +483,7 @@
     overflow-wrap: anywhere;
 }
 
-/* 标题多行换行时，分隔符与第一行基线对齐（而不是垂直居中悬浮在两行之间） */
+/* When the title wraps to multiple lines, align the separator with the first-line baseline (rather than floating vertically centered between the lines). */
 .breadcrumb-item-current {
     align-items: baseline;
 }
@@ -498,9 +498,9 @@
     }
 }
 
-/* ---------- 来自 src/components/Layout/BackToTop.astro ---------- */
+/* ---------- from src/components/Layout/BackToTop.astro ---------- */
 #back-to-top {
-    /* div→button：清掉 UA 默认外观，保持原 div 观感（D-0149 视觉 intentional） */
+    /* div→button: strip UA default styling, preserve the original div look (D-0149 visually intentional) */
     appearance: none;
     background: none;
     border: none;
@@ -533,7 +533,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    /* .active 的 specificity 更高，必须一并覆盖，否则计算值仍是 translateY(0) 的 matrix。 */
+    /* Originally -3.5rem (paired with Author's 8rem top spacing); */
     #back-to-top,
     #back-to-top.active {
         transform: none;
@@ -553,7 +553,7 @@
     }
 }
 
-/* ---------- 来自 src/components/UI/Donate.astro ---------- */
+/* ---------- from src/components/UI/Donate.astro ---------- */
 @keyframes fade-up {
     0% {
         opacity: 0;
@@ -567,8 +567,8 @@
 
 .donate {
     margin-top: 3.5rem;
-    /* 原为 -3.5rem（与 Author 的 8rem 顶部间距配对使用）；
-           2026-10-02 对 Author 间距重构后负边距会造成头像与按钮重叠 40px，改为 0 */
+    /* Was -3.5rem (paired with the 8rem top spacing on Author);
+           2026-10-02 After Author spacing refactor, negative margin caused 40px avatar-button overlap; changed to 0 */
     margin-bottom: 0;
 }
 
@@ -616,7 +616,7 @@
     border: none;
     border-radius: 8px;
     color: #fff;
-    /* A8：原 #ff3842 上白字只有 3.56:1，压深到 5.25:1 */
+    /* A8: Original #ff3842 white-on-color only 3.56:1, deepened to 5.25:1 */
     background-color: #d31f2a;
     transition: box-shadow 0.5s;
     cursor: pointer;
@@ -631,7 +631,7 @@
     animation: fade-up 0.5s forwards;
     width: calc(100% - 40px);
     max-width: 430px;
-    /* 确保在移动端居中（显式声明，避免浏览器默认行为不一致） */
+    /* Ensure mobile centering (explicit declaration to avoid inconsistent browser defaults) */
     margin: auto;
 }
 
@@ -748,7 +748,7 @@
     color: var(--color-code-fg);
 }
 
-/* ---------- 来自 src/components/UI/Author.astro ---------- */
+/* ---------- from src/components/UI/Author.astro ---------- */
 .author {
     margin-top: var(--space-8);
     text-align: center;
@@ -767,7 +767,7 @@
     font-family: var(--font-serif);
     font-size: 1.6em;
     font-weight: 400;
-    /* p → h2 后 UA/全局 h2 会把行高改到 leading-snug；显式 inherit 保持原 p 的正文行高 */
+    /* p -> h2: UA/global h2 changes line-height to leading-snug; explicit inherit preserves original p body line-height */
     line-height: inherit;
     margin: 0 0 0.35em;
     color: var(--color-fg-heading);
@@ -826,7 +826,7 @@
     }
 }
 
-/* ---------- 来自 src/components/UI/WalineComment.astro ---------- */
+/* ---------- from src/components/UI/WalineComment.astro ---------- */
 #comment-wrapper {
     margin: 1rem auto;
     text-align: center;

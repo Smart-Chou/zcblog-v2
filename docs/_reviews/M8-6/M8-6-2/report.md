@@ -1,45 +1,45 @@
-# M8-6-2 · 文化 `/culture/` 视觉重做 — 交付报告
+# M8-6-2 · Culture `/culture/` visual redo — delivery report
 
-- 卡：`t_4c30b6a6`（M8-6 批二，assignee `blog-fe`）
-- 判据：`docs/_reviews/M8-6/acceptance-standard.md` §2.2 **P2-01…P2-06** + §3.4 **M-01…M-16**
-- 基线口径：§4 **V-05**（本页 ∈ PAGES → 仅本页 6 张 × 2 平台）
-- 分支：`main`（工作区 `~/Documents/WebSiteCode/zcblog-v2`）
+- Card: `t_4c30b6a6` (M8-6 batch 2, assignee `blog-fe`)
+- Criteria: `docs/_reviews/M8-6/acceptance-standard.md` §2.2 **P2-01...P2-06** + §3.4 **M-01...M-16**
+- Baseline scope: §4 **V-05** (this page ∈ PAGES → only this page 6 shots × 2 platforms)
+- Branch: `main` (workspace `~/Documents/WebSiteCode/zcblog-v2`)
 
-## 1. 落地内容
+## 1. Implementation details
 
-### 阶段 a — 三分区 + 追更轨 + 入口卡
+### Phase A — Three-zone + Update Track + Entry Card
 
-| 项 | 实现 |
+| Item | Implementation |
 |---|---|
-| Hero | `.culture-hero` → `PageHero`（`id="culture-title"`，计数条=入口数/去重条数/原始条数） |
-| 入口分区头 | `.entities-section__head` → `SectionHead`（`id="culture-entries-title"`，meta「固定顺序 · 番剧 → 豆瓣书影音 → 歌单」） |
-| 空态 | `.culture-empty` 手写块 → `DataState kind="empty"` |
-| 入口卡 | `CultureCard` 保持契约：序号（`fg-muted`）、来源 kicker、标题 + 箭头（Icon，非 `→` 字符）、说明、`dl` 统计、`ul` 分类 |
-| 悬停 | `.culture-card:hover` → `box-shadow: var(--shadow-3)`（Card atom 语言） |
-| 卡顶边 | 2px → **1px** `border-subtle` |
-| `culture.css` 语义修正 | 两处 `font-size: var(--space-*)` 换 `--text-2xl` / `--text-3xl`，像素值不变（20px / 28px） |
-| 断点 | 补 `≤768`（单列 + 段轨卡宽 78%）与 `≤450`（86% + 标题降级） |
-| `culture-note` | 保留；原始 / 去重两个数在 Hero 计数条里都报（e2e 断言 `raw − overlap = unique`） |
+| Hero | `.culture-hero` → `PageHero` (`id="culture-title"`, count items = entry count / dedup count / raw count) |
+| Entry zone header | `.entities-section__head` → `SectionHead` (`id="culture-entries-title"`, meta "fixed order · anime → Douban book/movie/music → playlists") |
+| Empty state | `.culture-empty` handwritten block → `DataState kind="empty"` |
+| Entry card | `CultureCard` keep contract: index (`fg-muted`), source kicker, title + arrow (Icon, not `→` char), description, `dl` stats, `ul` category |
+| Hover | `.culture-card:hover` → `box-shadow: var(--shadow-3)` (Card atom language) |
+| Card top edge | 2px → **1px** `border-subtle` |
+| `culture.css` semantic fix | Two `font-size: var(--space-*)` replaced with `--text-2xl` / `--text-3xl`, pixel values unchanged (20px / 28px) |
+| Breakpoints | Add `≤768` (single column + segment card width 78%) and `≤450` (86% + title downgrade) |
+| `culture-note` | Retain; both raw / dedup counts reported in Hero count bar (e2e asserts `raw − overlap = unique`) |
 
-### 阶段 b — 豆瓣入账热力图
+### Phase b — Douban Posting Heatmap
 
-- 数据口径**只吃** `src/data/douban.json` 的 `date`（`slice(0, 10)`，即入账/抓取当天）；**不用** bangumi `updated_at`（抓取快照，全库集中在一天，画出来是竖线）。
-- 标题写死「豆瓣入账日期 · 2026」；脚注自报口径并说明为什么不用 bangumi 抓取时间。
-- 形态：GitHub 风格 7 行 × 53 列整周对齐；色阶 0–4 由当天条数分档（1 / 2–3 / 4–6 / ≥7），全部 `color-mix` 派生自 `--color-accent-solid`，0 hex。
-- 可访问性：整块 `role="img"` + `aria-label`（标题 + 统计摘要），365 个格子 `aria-hidden`（逐格朗读是噪音）；滚动容器 `tabindex="0"`（axe `scrollable-region-focusable` 是 serious）。
-- 空态：`PUBLIC_CULTURE_STATE=empty` 时整块不渲染；`PUBLIC_CULTURE_OMIT=music` 只减卡不减热力图；**无 error 态**（沿用「缺实体不渲染」产品判据）。
+- Data scope **only** `src/data/douban.json`'s `date` (`slice(0, 10)`, i.e., posting/fetching day); **do not** use bangumi `updated_at` (fetch snapshot, full library concentrated in one day, renders as vertical line).
+- Title hardcoded "Douban Posting Date · 2026"; footnote declares scope and explains why bangumi fetch time is not used.
+- Format: GitHub-style 7 rows × 53 columns week-aligned; color scale 0–4 derived from daily counts (1 / 2–3 / 4–6 / ≥7), all `color-mix` derived from `--color-accent-solid`, 0 hex.
+- Accessibility: whole block `role="img"` + `aria-label` (title + stats summary), 365 cells `aria-hidden` (per-cell reading is noise); scroll container `tabindex="0"` (axe `scrollable-region-focusable` is serious).
+- Empty state: with `PUBLIC_CULTURE_STATE=empty` the whole block does not render; `PUBLIC_CULTURE_OMIT=music` only drops cards, not the heatmap; **no error state** (keeps the "missing entity → don't render" product rule).
 
-### 阶段 c — 四段轨道
+### Phase c — four-segment track
 
 - `CultureRail`（`data-culture-rail` = `anime` / `bookshelf` / `cinema` / `music`）+ `CultureItemCard`：
-  - 桌面 = 追更轨（横向滚动，卡宽 `clamp(16rem, 24vw, 20rem)`）；
-  - `≤768` = 四段 snap 横滑，`scroll-snap-type: x mandatory` + `scroll-snap-align: start` + `overscroll-behavior-x: contain`；
-  - 卡宽 78%（≤450 为 86%）+ 4px 间隙 → 滑到终点不裁半张卡；
-  - 纯 CSS 切换，0 JS（R4：列表页不加 script）。
-- **无内容段不渲染空轨**：`cultureRails` 在页面侧 `filter(items.length > 0)`，组件内不做空态。
-- 每段有可访问标题（`aria-labelledby` → `SectionHead` 的 `h2`），Tab 可达每段卡片（e2e 用真实 Tab 走位验证）。
+  - Desktop = catch-up track (horizontal scroll, card width `clamp(16rem, 24vw, 20rem)`);
+  - `≤768` = four-segment snap horizontal swipe, `scroll-snap-type: x mandatory` + `scroll-snap-align: start` + `overscroll-behavior-x: contain`;
+  - Card width 78% (86% at ≤450) + 4px gap → no half card cut off at the end;
+  - Pure CSS switch, 0 JS (R4: no script added to list pages).
+- **Segments with no content render no empty track**: `cultureRails` on the page side `filter(items.length > 0)`, no empty state inside the component.
+- Each segment has an accessible title (`aria-labelledby` → `SectionHead`'s `h2`), Tab reaches every segment's cards (e2e verifies with real Tab traversal).
 
-## 2. 验证结果（真实执行）
+## 2. Verification results (actually executed)
 
 ```
 $ ./node_modules/.bin/astro check        → 0 errors, 0 warnings (353 files)
@@ -47,73 +47,73 @@ $ ./node_modules/.bin/astro build        → 482 pages, 0 error (50.7s)
 $ ./node_modules/.bin/playwright test e2e/pages-culture.spec.ts → 19 passed (2.7m)
 ```
 
-### e2e 关键输出
+### e2e key output
 
 ```
 [axe]      culture light: violations=0 incomplete=0
 [axe]      culture dark : violations=0 incomplete=0
 [axe375]   light: violations=0 incomplete=0
 [axe375]   dark : violations=0 incomplete=0
-[heatmap]  1 个入账日 / 10 条 · 371 格 · 「豆瓣入账日期 · 2026」
-[mobile]   375: 四段 snap/Tab/高度/裁切 全部成立
-[mobile]   390: 四段 snap/Tab/高度/裁切 全部成立
-[contract] 3 个入口 · raw 45 − overlap 4 = unique 41
-[evidence] 4 张页级 + 8 张四段起终 → docs/_reviews/M8-6/M8-6-2
+[heatmap] 1 deposit day / 10 entries · 371 cells · "Douban deposit date · 2026"
+[mobile] 375: four segments snap/Tab/height/crop all pass
+[mobile] 390: four segments snap/Tab/height/crop all pass
+[contract] 3 entries · raw 45 − overlap 4 = unique 41
+[evidence] 4 page-level + 8 segment start/end → docs/_reviews/M8-6/M8-6-2
 ```
 
-`pages-culture.spec.ts` 覆盖：路由 200（中/英）、中英同源、h1 唯一 + 层级、overflow（light/dark × 390/768/1440 + 新增 375）、axe 1440 与 375 双主题、入口契约、站内链接探针、旧路由保留、导航入口、`PUBLIC_CULTURE_OMIT=music` 真实构建、证据截图，以及本卡新增的 6 条 M8-6-2 专项。
+`pages-culture.spec.ts` coverage: routes 200 (zh/en), zh-en same source, unique h1 + hierarchy, overflow (light/dark × 390/768/1440 + new 375), axe at 1440 and 375 in both themes, entry contract, internal link probe, legacy routes kept, nav entry, `PUBLIC_CULTURE_OMIT=music` real build, evidence screenshots, plus 6 new M8-6-2 specific checks added by this card.
 
-### 本卡新增的测试（第 12 段）
+### Tests added by this card (segment 12)
 
-| 用例 | 断言要点 |
+| Case | Key assertions |
 |---|---|
-| 四段轨 | 4 段顺序固定；每段 `aria-labelledby` 指向真实非空标题；每段卡数 > 0 且每卡 1 链接；无编造观看进度（`progress` = 0） |
-| 热力图口径 | 标题含「豆瓣入账日期」；`data-culture-heatmap-days/total/year` 与 Node 侧直接数 `douban.json` 的真值对账；格子数是 7 的倍数；脚注自报口径；图例 5 档 |
-| 结构 | 状态 ∈ {ok, empty}、无 `[data-culture-error]`；Hero 同时报原始/去重；卡顶边 `1px`；CSSOM 里存在 `.culture-card:hover` 的 box-shadow |
-| 移动四段（375/390） | 375 无横向溢出；h1 在首屏内；每轨 `scroll-snap-type: x`；单卡宽 ≤ 轨道可视宽；滑到终点最后一张卡不裁（overhang ≤ 1px）；横滑后容器高度不变；真实 Tab 走位能落到四段 |
-| axe 375 | 双主题 serious/critical = 0、incomplete = 0（M-13） |
-| 证据 | 1440 light/dark、390/375 light + 四段起/终 8 张 |
+| Four-segment track | 4 segments in fixed order; each segment's `aria-labelledby` points to a real non-empty title; each segment has > 0 cards and 1 link per card; no fabricated watch progress (`progress` = 0) |
+| Heatmap criteria | Title contains "Douban entry date"; `data-culture-heatmap-days/total/year` reconciles against the true value counted directly on the Node side from `douban.json`; cell count is a multiple of 7; footnote self-reports its criteria; legend has 5 tiers |
+| Structure | Status ∈ {ok, empty}, no `[data-culture-error]`; Hero reports both raw and deduped; card top edge `1px`; CSSOM contains a box-shadow of `.culture-card:hover` |
+| Mobile four segments (375/390) | No horizontal overflow at 375; h1 within the first viewport; each track `scroll-snap-type: x`; single card width ≤ track visible width; last card not cut off at the end (overhang ≤ 1px); container height unchanged after horizontal swipe; real Tab traversal lands on all four segments |
+| axe 375 | Both themes serious/critical = 0, incomplete = 0 (M-13) |
+| Evidence | 1440 light/dark, 390/375 light + 8 cards at four-segment start/end |
 
-## 3. 本轮修掉的真实缺陷（测试暴露，不是猜测）
+## 3. Real defects fixed this round (exposed by tests, not guesses)
 
-1. **axe `scrollable-region-focusable`（serious）**：热力图 53 列在 375 下横滑，滚动容器无焦点入口。修法：`role="img"` + `tabindex="0"` + `:focus-visible` 描边。
-2. **axe `color-contrast` incomplete（月份行）**：月份标签装在 12px 宽的格子里，文字溢出盒子；375 下第 5 个月起还落在滚动容器裁切边界外 → 背景不可采样。修法：月份格改为 `grid-column: start / span N`（跨满该月），标签走 `data-month` + `::before`（该行本就是 `aria-hidden` 装饰，语义摘要由整块 `aria-label` 承担）。
-3. **热力图与被删的旧 `.culture-section__head` 选择器**：spec 里的 `.entities-section__meta` 随 `SectionHead` 改名而失效，已同步为 `.section-head__meta`。
+1. **axe `scrollable-region-focusable` (serious)**: the heatmap's 53 columns scroll horizontally at 375 and the scroll container has no focus entry. Fix: `role="img"` + `tabindex="0"` + `:focus-visible` outline.
+2. **axe `color-contrast` incomplete (month row)**: month labels sit in 12px-wide cells and the text overflows the box; at 375, from the 5th month on they also fall outside the scroll container's clipping boundary → background not sampleable. Fix: month cells changed to `grid-column: start / span N` (spanning the full month), labels use `data-month` + `::before` (that row is `aria-hidden` decorative anyway; the semantic summary is carried by the whole block `aria-label`).
+3. **Heatmap and the deleted old `.culture-section__head` selector**: the spec's `.entities-section__meta` broke when `SectionHead` was renamed and has been synced to `.section-head__meta`.
 
-## 4. 视觉基线（§4 V-05）
+## 4. Visual baseline (§4 V-05)
 
-本页在 `e2e/pages.visual.spec.ts` 的 PAGES 内 → 需要刷新 **macOS** 侧 6 张：
+This page in `e2e/pages.visual.spec.ts` PAGES → need to refresh **macOS** side 6 pages:
 
 `culture-{light,dark}-{375,768,1280}.png`
 
-- macOS 侧：**已刷新并复核**（commit `2c47cfc`）。
+- macOS side: **refreshed and verified** (commit `2c47cfc`).
   ```
   node scripts/visual/build-pages-baseline.mjs                       → 133 pages 0 error
   PLAYWRIGHT_BASELINE_PLATFORM=macos playwright test … -g culture --update-snapshots → 6 passed
   PLAYWRIGHT_BASELINE_PLATFORM=macos playwright test … --retries=0  → 38 passed / 4 failed
   ```
-  `git status e2e/__screenshots__` 只有 culture 6 张 → 其余 36 张 **0 差异**（shasum 未变，未提交即证明）。
-  4 条失败全部是 `albums-{light,dark}-{375,1280}`：`/albums/` 不在本卡边界（未改 `src/pages/albums/**` 与 `albums.css`），是**既有基线漂移**，需单独开卡处理，本卡不夹带。
-- Linux 侧：按卡面边界**不由 worker 执行**，交 QA/operator 用 `mcr.microsoft.com/playwright:v1.63.0-noble` 跑。
-- 其余 36 张：本卡只动 `src/pages/culture/**`、`src/components/Culture/**`、`src/styles/pages/culture.css`、`e2e/pages-culture.spec.ts` → 命中 V-05（单页），不改共享表面，理论上 0 差异，**需在基线刷新后逐张 shasum 复核**。
+  `git status e2e/__screenshots__` only has culture 6 pages → remaining 36 pages **0 diff** (shasum unchanged, no commit proves it).
+  4 failures all in `albums-{light,dark}-{375,1280}`: `/albums/` not in this card boundary (did not change `src/pages/albums/**` and `albums.css`), is **existing baseline drift**, needs separate card, this card does not carry it.
+- Linux side: per card boundary **not run by worker**, hand QA/operator to run `mcr.microsoft.com/playwright:v1.63.0-noble`.
+- Remaining 36 pages: this card only touches `src/pages/culture/**`, `src/components/Culture/**`, `src/styles/pages/culture.css`, `e2e/pages-culture.spec.ts` → hits V-05 (single page), does not change shared surface, theoretically 0 diff, **needs per-page shasum verification after baseline refresh**.
 
-## 5. 未完成 / 交接
+## 5. Incomplete / Handoff
 
-1. **macOS 基线 6 张未刷新**（阻塞 gates 的 visual 环节）：
+1. **macOS baseline 6 pages not refreshed** (blocks gates visual step):
    ```bash
    node scripts/visual/build-pages-baseline.mjs
    PLAYWRIGHT_BASELINE_PLATFORM=macos ./node_modules/.bin/playwright test e2e/pages.visual.spec.ts --update-snapshots -g "culture"
    PLAYWRIGHT_BASELINE_PLATFORM=macos ./node_modules/.bin/playwright test e2e/pages.visual.spec.ts --reporter=list --retries=0
    ```
-   跑两遍确认稳定，并记录「变化的只有 culture 6 张、其余 36 张 shasum 未变」。
-2. **Linux 基线**：QA/operator 用官方镜像执行（§4.3），worker 未 do。
-3. **gates 8/8**：`scripts/gates/` 未在本轮跑完（依赖上面两项）。
+   Run twice to confirm stability, and record "only culture 6 pages changed, remaining 36 pages shasum unchanged".
+2. **Linux baseline**: QA/operator runs official image (§4.3), worker does not do.
+3. **gates 8/8**: `scripts/gates/` not run in this round (depends on above two).
 
-## 6. 空态复核命令
+## 6. Empty state verification command
 
 ```bash
-PUBLIC_CULTURE_STATE=empty ./node_modules/.bin/astro build   # data-culture-status=empty, entries=0, 0 卡, [data-culture-empty="no-entries"]
-PUBLIC_CULTURE_OMIT=music ./node_modules/.bin/astro build    # 2 卡，音乐入口消失，计数不变
+PUBLIC_CULTURE_STATE=empty ./node_modules/.bin/astro build   # data-culture-status=empty, entries=0, 0 cards, [data-culture-empty="no-entries"]
+PUBLIC_CULTURE_OMIT=music ./node_modules/.bin/astro build    # 2 cards, music entry disappears, count unchanged
 ```
 
-`PUBLIC_CULTURE_OMIT=music` 的真实构建已在 spec 第 10 段内执行（含 finally 恢复常规构建），本轮 19 例全绿即包含该验证。空态 `PUBLIC_CULTURE_STATE=empty` 走 QA §5.3 文化行，未在本卡单独重复。
+`PUBLIC_CULTURE_OMIT=music` real build already executed in spec section 10 (including finally restoring normal build), this round 19 examples all green includes that verification. Empty state `PUBLIC_CULTURE_STATE=empty` goes QA §5.3 culture line, not repeated separately in this card.

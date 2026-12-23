@@ -1,43 +1,43 @@
-# 卡片规格模板
+# Card spec template
 
-> 由 planner 写好后落到 `.claude/state/cards/<slug>.md`（唯一作者与路径，D-0261），填完再派活。
-> 一张卡只服务一个可独立验收的目标；写不完整就不要派。
+> Written by planner then committed to `.claude/state/cards/<slug>.md` (unique author and path, D-0261); fill completely before dispatching work.
+> One card serves one independently verifiable goal; do not dispatch if incomplete.
 
 ```markdown
 # Card: <slug>
 
-- 类型：UI / 组件 / 内容 / 门禁 / 发布
-- 提出日期：YYYY-MM-DD
-- 目标（一句话）：
-- 为什么现在做：
-- 依据：D-xxxx / DESIGN §x / rules/x.md
+- Type: UI / Component / Content / Gate / Release
+- Proposed Date: YYYY-MM-DD
+- Goal (One Sentence):
+- Why Now:
+- Basis: D-xxxx / DESIGN §x / rules/x.md
 
-## 范围
+## Scope
 
-只允许改：
+Only Allowed to Change:
 
 - `path/a`
 - `path/b`
 
-绝对不碰：
+Absolutely Do Not Touch:
 
 - `tokens.json` / `tokens.css`
-- 视觉基线 `e2e/**-snapshots/**`
+- Visual Baseline `e2e/**-snapshots/**`
 - `site.manifest.json`
-- 其它卡正在改的文件：<列出>
+- Files Being Changed by Other Cards: <list>
 
-## 硬约束
+## Hard constraints
 
-- 颜色只用语义 token；`--palette-*` 只能出现在 `tokens.css`。
-- 尺寸只用 `--space-*` / `--text-*` / `--radius-*` / `--shadow-*`；允许 `0` / `1px` / `2px` / 百分比 / `auto`。
-- atom / molecule 保持 0 JS；不新增 `client:*`。
-- 用户可见文案走 `src/data/i18n/*.json`，不在组件里硬编码中文。
-- 不新增依赖；不写 `!important`（除非符合 `rules/css-important.md`）。
-- 单卡 ≤4 个源文件、净新增 ≤300 行。
+- Colors only via semantic tokens; `--palette-*` may only appear in `tokens.css`.
+- Sizes only via `--space-*` / `--text-*` / `--radius-*` / `--shadow-*`; `0` / `1px` / `2px` / percentage / `auto` allowed.
+- atom / molecule keep 0 JS; do not add new `client:*`.
+- User-visible copy goes through `src/data/i18n/*.json`; no hard-coded Chinese in components.
+- No new dependencies; do not write `!important` (unless compliant with `rules/css-important.md`).
+- Single card ≤4 source files, net new ≤300 lines.
 
-## 验收命令（原样执行）
+## Acceptance Commands (Execute Verbatim)
 
-> 工作目录为仓库根。每条都要记录 exit code 与关键输出（≤20 行）。
+> Working directory is repo root. Each command must record exit code and key output (≤20 lines).
 
 ```bash
 pnpm build
@@ -47,48 +47,48 @@ pnpm type-check
 pnpm exec playwright test e2e/<spec>.spec.ts
 ```
 
-（按卡片类型增删；完整门禁矩阵与适用条件见 `.claude/roles/gates.md`。内容卡把 `check-content-contract.py` 放在 `normalize:content` 之前。）
+(Add/remove by card type; full gate matrix and applicability see `.claude/roles/gates.md`. Content cards put `check-content-contract.py` before `normalize:content`.)
 
-## 红检（新增/修改用例时必做）
+## Red check (mandatory when adding/modifying test cases)
 
-适用范围：本卡新增或修改了 e2e / unit 用例时必做；纯文档卡或未新增或修改 e2e / unit 用例的卡写「不适用：未新增或修改 e2e / unit 用例」。
+Scope: mandatory when this card adds or modifies e2e/unit cases; pure doc cards or cards without new/modified e2e/unit cases write "N/A: no new or modified e2e/unit cases".
 
-1. 先确认新用例在当前实现上通过。
-2. 把本卡的实现改动临时还原到旧代码（只还原实现文件，保留测试改动；可用下面的命令，或备份到 `/tmp/<slug>-impl.bak` 后还原），确认旧实现已生效（新增的实现文件已不存在，或旧实现行可见），只跑目标新用例。必须在 commit 实现改动之前做：`git stash push` 只收已跟踪文件的未提交改动，实现已 commit 时命令 exit 0 但输出「没有要保存的本地修改」、什么都没有记住；此时先 `git reset --mixed <基准 commit>`（单 commit 卡即 `HEAD~1`；多 commit 用 `git reset --mixed origin/dev` 或本卡基准）把本卡提交拆回工作区，测试改动同样保留，再执行下面的 stash。新增的实现文件是未跟踪文件，必须带 `-u` 才会被 stash。
-3. 必须看到**真实断言 FAIL**：exit ≠ 0，且输出含断言失败原文。
-4. 最后恢复实现，确认 `git status --short` 只剩白名单改动；不要提交还原态。只还原实现，不还原测试。
+1. First confirm new cases pass on current implementation.
+2. Temporarily revert this card's implementation changes to old code (revert only implementation files, keep test changes; use command below or backup to `/tmp/<slug>-impl.bak` then revert), confirm old implementation is active (new implementation files no longer exist, or old implementation lines visible), run only target new cases. Must do before committing implementation changes: `git stash push` stashes only tracked file uncommitted changes; if implementation already committed command exits 0 but outputs "No local changes to save" and remembers nothing; then first `git reset --mixed <base commit>` (single-commit card is `HEAD~1`; multi-commit use `git reset --mixed origin/dev` or this card's baseline) to unstage this card's commits back to working tree, test changes also kept, then run stash below. New implementation files are untracked, must include `-u` to be stashed.
+3. Must see **real assertion FAIL**: exit ≠ 0, and output contains raw assertion failure.
+4. Finally restore implementation, confirm `git status --short` only has allowlisted changes; do not commit reverted state. Restore only implementation, not tests.
 
 ```bash
-# 1) 还原实现（把 <实现文件> 换成卡内实现文件；含新增的未跟踪实现文件，必须带 -u），保留测试
-#    实现已 commit 时先拆回工作区再 stash：git reset --mixed <基准 commit>（单 commit 卡为 HEAD~1）
-git stash push -u -- <实现文件...>
-git status --short                                            # 确认：新增实现文件已消失；修改的实现文件不在改动列表
-pnpm exec playwright test e2e/<spec>.spec.ts -g '<用例名>'   # 期望 exit 1 + 真实断言 FAIL 原文
-git stash pop                                                 # 恢复实现
-pnpm exec playwright test e2e/<spec>.spec.ts -g '<用例名>'    # 期望 exit 0
-git status --short                                            # 只剩白名单改动
+# 1) Restore implementation (replace <implementation-file> with implementation files inside card; including new untracked implementation files, must include -u), keep tests
+#    When implementation already committed, split back to workspace then stash: git reset --mixed <base commit> (single commit card is HEAD~1)
+git stash push -u -- <implementation-file...>
+git status --short # Confirm: new implementation files disappeared; modified implementation files not in change list
+pnpm exec playwright test e2e/<spec>.spec.ts -g '<case-name>' # Expect exit 1 + real assertion FAIL original text
+git stash pop # Restore implementation
+pnpm exec playwright test e2e/<spec>.spec.ts -g '<case-name>' # Expect exit 0
+git status --short # Only whitelist changes remain
 ```
 
-unit 用例把 playwright 命令换成对应 runner（如 `pnpm exec vitest run <file> -t '<用例名>'`）。不算红检通过：编译 / 类型错误、导入失败、用例被 skip、找不到用例（0 tests）、超时、环境 / 端口错误——这些要修到能跑出真实断言 FAIL。
+For unit cases replace playwright command with corresponding runner (e.g. `pnpm exec vitest run <file> -t '<case-name>'`). Not a red-check pass: compile/type errors, import failures, skipped cases, no tests found (0 tests), timeouts, env/port errors — fix these until real assertion FAIL appears.
 
-证据字段（写进 handoff 的 `## 红检证据`）：命令（原样）、还原的实现文件、还原后旧实现已生效的确认（命令与输出）、exit code、首次 FAIL 原文（≤10 行，不截断关键断言行）、恢复后复跑通过的 exit code。
+Evidence fields (write into handoff's `## Red-check evidence`): command (verbatim), reverted implementation files, confirmation old implementation active after revert (command and output), exit code, first FAIL raw text (≤10 lines, do not truncate key assertion line), re-run exit code after restore.
 
-## 完成定义
+## Definition of Done
 
-- [ ] 行为符合目标，未扩范围。
-- [ ] 上述命令全部 exit 0；没有 `|| true`、没有跳过。
-- [ ] 新增/修改的组件符合 `rules/component-api.md`。
-- [ ] 新增或修改了 e2e / unit 用例时给出红检证据：还原实现后目标用例真实断言 FAIL（编译错误 / 跳过 / 0 tests 不算），见 handoff 的「红检证据」；未新增或修改 e2e / unit 用例写「不适用：未新增或修改 e2e / unit 用例」。
-- [ ] 没有改视觉基线；若外观变化，报告哪几张基线会变、为什么是 intentional。
+- [] Behavior matches target, no scope creep.
+- [] All above commands exit 0; no `|| true`, no skips.
+- [] New/modified components conform to `rules/component-api.md`.
+- [] Red-check evidence provided when e2e/unit cases added/modified: target cases real assertion FAIL after revert (compile errors/skips/0 tests do not count), see handoff "Red-check Evidence"; if no e2e/unit cases added/modified write "N/A: no new or modified e2e/unit cases".
+- [] No visual baseline changes; if appearance changes, report which baselines will change and why intentional.
 
-## 交付格式
+## Delivery format
 
-- 分支：`card/<slug>`；一个 commit（或按卡片说明的 commit 数）。
-- 返回：`git rev-parse HEAD`、`git diff --stat main...HEAD`。
-- 按 `references/handoff.md` 回 handoff；必含「红检证据」小节（命令、还原的实现文件、还原后旧实现已生效的确认、exit code、真实 FAIL 原文、恢复后复跑 exit code），未新增或修改 e2e / unit 用例写「不适用：未新增或修改 e2e / unit 用例」。
-- 只 commit，不 push；不切 main；不 force。
+- Branch: `card/<slug>`; one commit (or commit count per card instructions).
+- Return: `git rev-parse HEAD`, `git diff --stat main...HEAD`.
+- Reply per `references/handoff.md` with handoff; must include "Red-check Evidence" section (command, reverted implementation files, confirmation old implementation active after revert, exit code, real FAIL raw text, re-run exit code after restore), if no e2e/unit cases added/modified write "N/A: no new or modified e2e/unit cases".
+- Commit only, no push; do not switch main; no force.
 
-## worktree bootstrap（Claude builder 用）
+## worktree bootstrap (for Claude builder)
 
 ```bash
 MAIN=$(dirname "$(git rev-parse --git-common-dir)")
@@ -99,9 +99,9 @@ if [ -d "$MAIN/src/content/article" ] && [ ! -d src/content/article ]; then
 fi
 ```
 
-`src/content/article/` 是构建缓存，只读复制，不改内容仓真源。
+`src/content/article/` is build cache, read-only copy, does not modify content repo source of truth.
 
-## 未决问题
+## Open Issues
 
-- （没有就写「无」；有就停下来先问，不要猜。）
+- (Write "None" if none; if any, stop and ask first, do not guess.)
 ```

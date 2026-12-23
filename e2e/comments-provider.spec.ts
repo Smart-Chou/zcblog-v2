@@ -1,64 +1,64 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * N-2a / N-2b · 评论 provider 契约（`none` / `waline` / `twikoo`）
+ * N-2a / N-2b · Comment provider contract (`none` / `waline` / `twikoo`)
  *
- * 判据（卡面）：
- *  1. `provider=none` 时文章页**零**评论请求（不加载任何评论运行时、不碰评论服务器）、
- *     且 DOM 里没有 `#comment-wrapper`（关闭时零 DOM）
- *  2. `provider=waline` 时「展开评论」按钮存在，但**默认不加载**运行时（懒加载不变）
- *  3. `provider=twikoo` 同上（N-2b），且**不加载 twikoo.min.js**
- *  4. 契约自洽：各 provider 的 `enable` 都由 `comments.provider` 派生，不可能矛盾
+ * Criteria (card face):
+ *  1. When `provider=none`, article page **zero** comment requests (no comment runtime loaded, no comment server touched),
+ *  and DOM has no `#comment-wrapper` (zero DOM when closed)
+ *  2. When `provider=waline`, "Expand Comments" button exists but runtime is **not loaded by default** (lazy load unchanged)
+ *  3. Same as `provider=twikoo` (N-2b), and **does not load twikoo.min.js**
+ *  4. Contract self-consistency: each provider's `enable` is derived from `comments.provider`, contradiction impossible
  *
- * `giscus` 仍未实现（要松开 `frame-src 'self'`，见挂起事项登记 H-12）。
- * **Twikoo 不需要这个决策**：本项目走 npm 包 + `import("twikoo")`，脚本由 Vite
- * 打包进 `'self'`，`script-src` 一字未改，只在 `connect-src` 加云函数域名。
+ * `giscus` not yet implemented (requires releasing `frame-src 'self'`, see deferred items log H-12).
+ * **Twikoo does not need this decision**: this project uses npm package + `import("twikoo")`, script bundled by Vite
+ * into `'self'`, `script-src` unchanged, only cloud function domain added at `connect-src`.
  *
- * 运行方式 —— **三段互斥**，一个产物只能是一个 provider：
+ * Runtime mode — **three-way mutex**, one artifact can only be one provider:
  *   PUBLIC_COMMENTS_PROVIDER=none   pnpm run build:ci && playwright test e2e/comments-provider.spec.ts
  *   PUBLIC_COMMENTS_PROVIDER=waline pnpm run build:ci && playwright test e2e/comments-provider.spec.ts
  *   PUBLIC_COMMENTS_PROVIDER=twikoo pnpm run build:ci && playwright test e2e/comments-provider.spec.ts
- *   （不设 env 默认 waline）
+ *  (defaults to waline if env not set)
  *
- * 也就是说**单次运行只会有一半真的跑**，另一半 `test.skip`。两半都跑过才算验收：
- *   - 第 3 条「契约自洽」**两种产物都会执行**，断言「DOM 与 provider 一致」，
- *     附带保证 `waline.enable` 没有被某处写死；
- *   - 两半的完整覆盖需要**两次构建 + 两次运行**（见上）。CI 尚未接入本 spec
- *     （现存 51 个 e2e spec 中只有 6 个进 workflow，见挂起事项登记 H-13），
- *     因此验收时由卡内手动跑两遍并贴出两次的条数。
+ * That means **only half actually runs in a single run**, the other half is `test.skip`. Both halves must run to pass acceptance:
+ *  - Item 3 "Contract self-consistency" **runs on both artifacts**, asserts "DOM matches provider",
+ *  also guarantees `waline.enable` is not hard-coded anywhere;
+ *  - Full coverage of both halves requires **two builds + two runs** (see above). CI not yet wired to this spec
+ *  (only 6 of 51 existing e2e specs enter workflow, see deferred items log H-13),
+ *  so acceptance is manual: run twice on the card and paste both run counts.
  *
- * 早先的写法是「跑错产物就断言红」，实测下来等于要求同一棵源码树产出两种 HTML，
- * 无法同时满足，已改为 skip。
+ * Earlier approach was "assert red if wrong artifact runs"; in practice that demanded one source tree produce two HTMLs,
+ * impossible to satisfy simultaneously, changed to skip.
  */
 
 const ARTICLE = "/article/bitwarden/";
 
-/** 任何发往**评论运行时**的流量（不含浏览量计数，那是独立功能）。 */
+/** Any traffic to **comment runtime** (excludes view count, that's a separate feature). */
 function isCommentTraffic(url: string): boolean {
-    // 浏览量计数（`waline-pageview` → `@waline/client/pageview` → `/api/article`）
-    // 是头部的「阅读量」，与评论区开关无关：provider=none 也照常上报。
-    // `pages-comments.spec.ts:39` 同样把它排除在外。dismiss 掉它才不会把
-    // 「读者数」误判成「评论区偷偷加载了」。
+    // View count (`waline-pageview` → `@waline/client/pageview` → `/api/article`)
+    // is the header "read count", independent of comment toggle: provider=none still reports normally.
+    // `pages-comments.spec.ts:39` also excludes it. Must dismiss it to avoid
+    // misclassifying "reader count" as "comment zone secretly loaded".
     if (/pageview/i.test(url) || /waline[-_]pv\b/i.test(url)) return false;
     if (/\/api\/article\b/.test(url)) return false;
-    // 组件自身的脚本 chunk（构建产物名含 WalineComment / TwikooComment）不算三方请求
+    // Component's own script chunk (build artifact name contains WalineComment / TwikooComment) does not count as third-party request
     if (/WalineComment/i.test(url)) return false;
     if (/TwikooComment/i.test(url)) return false;
     if (/\?url(?:&|$)/.test(url)) return false;
     if (/@waline[+/]client/i.test(url)) return true;
-    // Twikoo 运行时（361 KB chunk，N-2b）：折叠态不该出现
+    // Twikoo runtime (361 KB chunk, N-2b): must not appear in collapsed state
     if (/twikoo\.min\./i.test(url)) return true;
     if (/waline(?:[-.][\w-]+)?\.(?:js|css)(?:\?|$)/i.test(url)) return true;
-    // 评论区真正的接口是 `/api/comment`
+    // Comment zone's true interface is `/api/comment`
     return /waline\.marxchou\.com\/api\/comment/i.test(url);
 }
 
 /**
- * 读取当前产物里实际生效的 provider（由构建期常量折叠决定，运行时只读结果）。
+ * Reads the active provider in the current artifact (decided by build-time constant folding, runtime is read-only).
  *
- * 判定顺序很重要：先看**具体哪个** toggle 存在，再看有没有 wrapper。
- * 只看 wrapper 会把 twikoo 误判成 waline（两者用同一个 `#comment-wrapper` id，
- * 这是刻意的 —— 抽屉样式与 `comments.css` 全挂在它上面）。
+ * Check order matters: first check **which specific** toggle exists, then check for wrapper.
+ * Checking only wrapper misclassifies twikoo as waline (both share same `#comment-wrapper` id,
+ * this is intentional — drawer styles and `comments.css` both hang on it).
  */
 async function renderedProvider(page: Page): Promise<"none" | "waline" | "twikoo" | "unknown"> {
     const dom = await page.evaluate(() => ({
@@ -69,10 +69,10 @@ async function renderedProvider(page: Page): Promise<"none" | "waline" | "twikoo
 
     if (dom.walineToggle && !dom.twikooToggle) return "waline";
     if (dom.twikooToggle && !dom.walineToggle) return "twikoo";
-    // 两个 toggle 同时存在 = 选路逻辑坏了（Comments.astro 本该只渲染一个）
+    // Both toggles present simultaneously = routing logic broken (Comments.astro should render only one)
     if (dom.walineToggle && dom.twikooToggle) return "unknown";
     if (!dom.wrapper) return "none";
-    // 有 wrapper 但没有任何 toggle：半开半闭，同样是坏状态
+    // Wrapper exists but no toggles: half-open half-closed, also a broken state
     return "unknown";
 }
 
@@ -81,8 +81,8 @@ async function openArticle(page: Page) {
     expect(response?.status(), `GET ${ARTICLE}`).toBe(200);
 }
 
-test.describe("N-2a 评论 provider 契约", () => {
-    test("provider=none：零评论请求、零评论 DOM", async ({ page }) => {
+test.describe("N-2a Comment provider contract", () => {
+    test("provider=none: zero comment requests, zero comment DOM", async ({ page }) => {
         const requests: string[] = [];
         page.on("request", (req) => {
             if (isCommentTraffic(req.url())) requests.push(req.url());
@@ -91,21 +91,26 @@ test.describe("N-2a 评论 provider 契约", () => {
         await openArticle(page);
 
         const provider = await renderedProvider(page);
-        // 产物不是 none 时跳过而不是红：本 spec 的两半**互斥**（一个产物只能是
-        // 一个 provider），强制两半都跑绿就等于要求同一棵树产出两种 HTML。
-        // 「有没有真的跑过 none 产物」由下面的台账用例保证，不靠人记。
+        // Skip instead of red when artifact is not none: the two halves of this spec are **mutually exclusive** (one artifact = one provider), forcing both green would demand one tree produce two HTMLs.
+        // "Whether none artifact actually ran" is guaranteed by the ledger test cases below, not by memory.
+        // Closed state zero DOM
         test.skip(provider !== "none", `当前产物 provider=${provider}，跳过 none 用例`);
 
-        // 关闭态零 DOM
+        // Zero requests
         expect(await page.evaluate(() => document.getElementById("comment-wrapper"))).toBeNull();
         expect(await page.evaluate(() => document.getElementById("waline"))).toBeNull();
         expect(await page.evaluate(() => document.getElementById("waline-toggle"))).toBeNull();
 
-        // 零请求
-        expect(requests, `provider=none 时不该有任何评论请求：${requests.join(", ")}`).toEqual([]);
+        // Zero requests
+        expect(
+            requests,
+            `When provider=none there should be no comment requests:${requests.join(", ")}`,
+        ).toEqual([]);
     });
 
-    test("provider=waline：按钮存在但默认不加载运行时（懒加载不变）", async ({ page }) => {
+    test("provider=waline: button exists but runtime not loaded by default (lazy load unchanged)", async ({
+        page,
+    }) => {
         const requests: string[] = [];
         page.on("request", (req) => {
             if (isCommentTraffic(req.url())) requests.push(req.url());
@@ -116,17 +121,22 @@ test.describe("N-2a 评论 provider 契约", () => {
         const provider = await renderedProvider(page);
         test.skip(provider !== "waline", `当前产物 provider=${provider}，跳过 waline 用例`);
 
-        // 折叠态：按钮在，#waline 空
+        // Collapsed state: button present, #waline empty
         await expect(page.locator("#waline-toggle")).toBeVisible();
         expect(await page.evaluate(() => document.getElementById("waline")!.children.length)).toBe(
             0,
         );
 
-        // 没点开就不该有运行时请求
-        expect(requests, `折叠态不该加载 Waline 运行时：${requests.join(", ")}`).toEqual([]);
+        // No runtime request before click
+        expect(
+            requests,
+            `Collapsed state should not load Waline runtime:${requests.join(", ")}`,
+        ).toEqual([]);
     });
 
-    test("provider=twikoo：按钮存在但默认不加载 361 KB 运行时（N-2b 懒加载）", async ({ page }) => {
+    test("provider=twikoo: button exists but 361 KB runtime not loaded by default (N-2b lazy load)", async ({
+        page,
+    }) => {
         const requests: string[] = [];
         page.on("request", (req) => {
             if (isCommentTraffic(req.url())) requests.push(req.url());
@@ -137,33 +147,39 @@ test.describe("N-2a 评论 provider 契约", () => {
         const provider = await renderedProvider(page);
         test.skip(provider !== "twikoo", `当前产物 provider=${provider}，跳过 twikoo 用例`);
 
-        // 折叠态：按钮在，#twikoo 空
+        // Collapsed state: button present, #twikoo empty
         await expect(page.locator("#twikoo-toggle")).toBeVisible();
         expect(await page.evaluate(() => document.getElementById("twikoo")!.children.length)).toBe(
             0,
         );
 
-        // 没点开就不该有运行时请求 —— 这条尤其重要：twikoo.min.js 是 361 KB/gzip 121 KB，
-        // 若被静态引入，article JS 会从 32.5 KB 直接顶穿 40 KB 门禁。
-        expect(requests, `折叠态不该加载 Twikoo 运行时：${requests.join(", ")}`).toEqual([]);
+        // No runtime request before click — especially important: twikoo.min.js is 361 KB/gzip 121 KB,
+        // If statically imported, article JS jumps from 32.5 KB straight through the 40 KB gate.
+        expect(
+            requests,
+            `Collapsed state should not load Twikoo runtime:${requests.join(", ")}`,
+        ).toEqual([]);
 
-        // 也不该误渲染 Waline
+        // Must not mis-render Waline either
         expect(await page.evaluate(() => document.getElementById("waline"))).toBeNull();
     });
 
-    test("契约自洽：各 provider 的 enable 均由 comments.provider 派生（构建期一致）", async ({
+    test("Contract self-consistency: each provider's enable derived from comments.provider (build-time consistent)", async ({
         page,
     }) => {
         /**
-         * 这条不依赖请求，只验「配置层不可能自相矛盾」。
-         * 做法：DOM 的存在性与 provider 必须一一对应 —— 因为渲染条件是
-         * `waline.enable` / `twikoo.enable`，两者都是 `comments.provider === x` 派生的。
-         * 若有人在某处把 enable 写死 true，就会出现「provider=none 但按钮还在」；
-         * 若选路组件写错，会出现「两个 toggle 同时存在」—— 两种都由这条抓住。
+         * This does not rely on requests; only verifies "config layer cannot contradict itself".
+         * Approach: DOM existence must correspond 1:1 with provider — because render condition is
+         * `waline.enable` / `twikoo.enable`, both derived from `comments.provider === x`.
+         * If someone hard-codes enable=true somewhere, "provider=none but button still there" appears;
+         * If routing component written wrong, "two toggles exist simultaneously" — both caught by this.
          */
         await openArticle(page);
         const provider = await renderedProvider(page);
-        expect(provider, "无法判定当前 provider（DOM 半开半闭或双开）").not.toBe("unknown");
+        expect(
+            provider,
+            "Cannot determine current provider (DOM half-open/half-closed or double-open)",
+        ).not.toBe("unknown");
 
         const counts = await page.evaluate(() => ({
             waline: document.querySelectorAll("#waline-toggle").length,
@@ -171,13 +187,22 @@ test.describe("N-2a 评论 provider 契约", () => {
         }));
 
         if (provider === "waline") {
-            expect(counts.waline, "provider=waline 时应有且仅有一个 Waline 折叠按钮").toBe(1);
-            expect(counts.twikoo, "provider=waline 时不该有 Twikoo 按钮").toBe(0);
+            expect(
+                counts.waline,
+                "When provider=waline there should be exactly one Waline collapse button",
+            ).toBe(1);
+            expect(counts.twikoo, "When provider=waline there should be no Twikoo button").toBe(0);
         } else if (provider === "twikoo") {
-            expect(counts.twikoo, "provider=twikoo 时应有且仅有一个 Twikoo 折叠按钮").toBe(1);
-            expect(counts.waline, "provider=twikoo 时不该有 Waline 按钮").toBe(0);
+            expect(
+                counts.twikoo,
+                "provider=twikoo must have exactly one Twikoo collapse button",
+            ).toBe(1);
+            expect(counts.waline, "provider=twikoo must not have Waline button").toBe(0);
         } else {
-            expect(counts.waline + counts.twikoo, "provider=none 时不该有折叠按钮").toBe(0);
+            expect(
+                counts.waline + counts.twikoo,
+                "provider=none must not have collapse button",
+            ).toBe(0);
         }
     });
 });

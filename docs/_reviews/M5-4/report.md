@@ -1,44 +1,44 @@
-# M5-4 · 真实 OIDC 发布验收（2026-11-06）
+# M5-4 · Real OIDC release acceptance (2026-11-06)
 
-## 结论
+## Conclusion
 
-**PASS**。`release.yml` 通过 GitHub OIDC 成功发布 `@marxchou/dogeared-tokens@2.1.2` 与
-`@marxchou/dogeared-og-image@2.1.2`；workflow 未读取长期 `NPM_TOKEN`；registry 已显示
-provenance（SLSA provenance v1）；干净目录安装通过。
+**PASS**. `release.yml` successfully published `@marxchou/dogeared-tokens@2.1.2` and
+`@marxchou/dogeared-og-image@2.1.2`; workflow did not read long-lived `NPM_TOKEN`; registry shows
+provenance (SLSA provenance v1); clean directory install passes.
 
-## 事实
+## Fact
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 发布 run | `42240709462`（success） |
-| 版本提交 | `d789581`（`chore(release): 2.1.2 OIDC 发布验收`） |
-| workflow 修复 | `431a152`（兼容 setup-node 的 `NODE_AUTH_TOKEN` 占位符） |
+| Release run | `42240709462`（success） |
+| Version commit | `d789581`（`chore(release): 2.1.2 OIDC 发布验收`） |
+| Workflow fix | `431a152` (compatible with setup-node's `NODE_AUTH_TOKEN` placeholder) |
 | tokens | `2.1.2`，provenance `https://slsa.dev/provenance/v1` |
 | og-image | `2.1.2`，provenance `https://slsa.dev/provenance/v1` |
-| 干净安装 | `added 33 packages`；两个包均 `2.1.2`；`tokens.css` 存在 |
+| Clean install | `added 33 packages`; both packages are `2.1.2`; `tokens.css` exists |
 
-## 过程中的两个真问题
+## Two real issues encountered during the process
 
-### 1. setup-node 注入虚假 `NODE_AUTH_TOKEN`
+### 1. setup-node injects fake `NODE_AUTH_TOKEN`
 
-第一次 run `42240111199` 在 `OIDC gate` 失败。日志中的
-`NODE_AUTH_TOKEN` 值是 `XXXXX-XXXXX-XXXXX-XXXXX`，不是 npm token，而是
-`actions/setup-node` 在未传 token 时的占位符（actions/setup-node#1440）。
+First run of `42240111199` failed at `OIDC gate`. In the logs,
+the `NODE_AUTH_TOKEN` value is `XXXXX-XXXXX-XXXXX-XXXXX`, not npm token, but
+the `actions/setup-node` placeholder when no token is passed (actions/setup-node#1440).
 
-修复：
+Fix:
 
-- publish job 移除 `registry-url`，避免 setup-node 再写入占位；
-- OIDC gate 明确允许 `XXXXX-XXXXX-XXXXX-XXXXX`，其他任何非空 `NODE_AUTH_TOKEN` 仍然拒绝；
-- `.npmrc` 扫描同样放行该占位符。
+- Remove `registry-url` from publish job to avoid setup-node writing placeholder again;
+- OIDC gate explicitly allows `XXXXX-XXXXX-XXXXX-XXXXX`; any other non-empty `NODE_AUTH_TOKEN` is still rejected;
+- `.npmrc` scan also allows this placeholder.
 
-### 2. registry 传播延迟
+### 2. Registry propagation delay
 
-发布成功后的最初约 3 分钟，`2.1.2` 的 tarball 仍返回 404，随后自动变为 200；
-这不是 publish 失败，也不能用第一次 `npm view` 立即判红。验收应在 tarball 可下载后再下结论。
+For approximately the first 3 minutes after a successful release, the `2.1.2` tarball returns 404, then automatically switches to 200;
+This is not a publish failure issue and should not trigger an immediate failure on the first `npm view`. Acceptance should only be concluded once the tarball is downloadable.
 
-## 边界
+## Boundaries
 
-- 未推 `v2.1.2` tag，避免 `push tag` 再次触发 release workflow。
-- `npm-publish` environment 中的 `NPM_TOKEN` 仍保留作紧急回滚，但本次 workflow 没有读取。
-- `0.0.0-stage` 是历史 staged publishing 占位，仍待 M5-5 只读核查。
-- `ui` 未发布（M5-8 另行处理）。
+- Do not push `v2.1.2` tag to prevent `push tag` from re-triggering the release workflow.
+- The `NPM_TOKEN` in `npm-publish` environment is retained for emergency rollback, but this workflow did not read it.
+- `0.0.0-stage` is a legacy staged publishing placeholder, pending M5-5 read-only verification.
+- `ui` not released (M5-8 handled separately).

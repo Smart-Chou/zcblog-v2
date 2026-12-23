@@ -15,25 +15,25 @@ import {
 } from "~/utils/i18n";
 
 /**
- * head 里的 canonical / feed / hreflang（M2-11a 改）
+ * canonical / feed / hreflang in head (M2-11a changed)
  *
- * 旧写法只有 `zh` / `en` 两条 hreflang：路径不以 `/en/` 开头就当成中文，
- * 于是 `/ja/blog/1/` 会输出 `hreflang="zh" href="…/ja/blog/1/"`，还多一条
- * 指向 `/en/ja/blog/1/` 的死链 —— 语言切换器的运行期同步正是读这两条，
- * 等于把新语言用户送进 404。
+ * Old logic only had `zh` / `en` two hreflang entries: paths not starting with `/en/` were treated as Chinese,
+ * so `/ja/blog/1/` would output `hreflang="zh" href="…/ja/blog/1/"`, plus an extra one
+ * pointing to `/en/ja/blog/1/` dead link — language switcher runtime sync reads exactly these two,
+ * effectively sending new-language users into 404.
  *
- * 现在：① 前缀剥离走 registry（`stripLocalePrefix`）；② 只给「本语言真的有
- * 这一页」的输出 alternate（en 使用手写路由清单，其它新语言使用 5 个模板路由）；
- * ③ 只在 `enabledLocales()` 内输出。
+ * Now: ① prefix stripping goes through registry (`stripLocalePrefix`); ② only output alternate when this language actually has
+ * this page (en uses a hand-written route list; other new languages use 5 template routes);
+ * ③ only output within `enabledLocales()`.
  */
 interface Props {
     prevUrl?: string | null;
     nextUrl?: string | null;
     noEnAlternate?: boolean;
     /**
-     * M5-12：反向开关。`noEnAlternate` 管的是「中文页没有英文对照」，
-     * 系列页还会出现「英文页没有中文对照」（英文系列只由英文文章构成）。
-     * 两者都是「对侧没有这一页」，所以输出侧共用一条规则：null = 不输出 alternate。
+     * M5-12: inverse toggle. `noEnAlternate` covers "Chinese pages without an English counterpart",
+     * Series pages can also have English pages without Chinese counterparts (English series contain only English posts).
+     * Both are 'the other side does not have this page', so the output side shares one rule: null = do not output alternate.
      */
     noZhAlternate?: boolean;
 }
@@ -86,19 +86,19 @@ const siteUrl = (Astro.site?.toString() || "").replace(/\/$/, "");
 const currentPath = Astro.url.pathname;
 const currentLocale = getLocale(Astro.currentLocale);
 const isEnglish = currentLocale === "en";
-/** 语言无关路径：`/ja/blog/1/` → `/blog/1/`，`/en/` → `/` */
+/** Language-independent paths: `/ja/blog/1/` → `/blog/1/`, `/en/` → `/` */
 const basePath = stripLocalePrefix(currentPath) || "/";
 
 /**
- * 某语言下这一页的地址；null = 该语言没有这一页（不输出误导性 alternate）。
+ * Address of this page in a given language; null = language does not have this page (do not output misleading alternate).
  */
 const hrefOf = (locale: Locale): string | null => {
     if (locale === defaultLocale) return noZhAlternate ? null : siteUrl + basePath;
     if (locale === "en") {
         if (noEnAlternate) return null;
-        // series 页（索引 + 详情）的 en 存在性由 noEnAlternate（series 页传入的 hasEn）
-        // 显式决定，不由路径式 hasEnRoute 判断——series 集合随内容动态变化，
-        // 无法用固定路径枚举（`/series/` 与 `/series/<slug>/` 都不在 hasEnRoute 覆盖内）。
+        // Series page (index + detail) en existence is determined by noEnAlternate (hasEn passed into series page).
+        // Explicit decision, not determined by route‑style hasEn judgment — series set changes dynamically with content.
+        // Not enumerable via fixed paths (neither `/series/` nor `/series/<slug>/` is covered by hasEnRoute).
         const isSeriesPath = /^\/series\//.test(basePath);
         if (!isSeriesPath && !hasEnRoute(basePath)) return null;
         return siteUrl + "/en" + basePath;
@@ -107,12 +107,12 @@ const hrefOf = (locale: Locale): string | null => {
     return siteUrl + `/${locale}` + basePath;
 };
 
-// 默认（非文章页）：结构页在两种语言下都存在，按路径互推即可
+// Default (non-post pages): Structural pages exist in both languages; infer counterparts by path.
 let zhHref: string | null = hrefOf("zh");
 let enHref: string | null = hrefOf("en");
 let xDefaultHref: string = zhHref ?? enHref ?? siteUrl + currentPath;
 
-// 文章页：hreflang 按「翻译对」显式计算——有对照才互相标注；仅英文时 x-default 指向英文
+// Output order follows registry: zh → en → others (identical to old output under default build)
 const articleMatch = currentPath.match(/^\/(?:en\/)?article\/([^/]+)\/?$/);
 if (articleMatch) {
     const urlSlug = decodeURIComponent(articleMatch[1]);
@@ -124,7 +124,7 @@ if (articleMatch) {
     xDefaultHref = zhHref ?? enHref ?? siteUrl + currentPath;
 }
 
-// 输出顺序跟着 registry：zh → en → 其余（默认构建下与旧输出完全一致）
+// Output order follows the registry: zh → en → all others (exactly matches the old output in the default build)
 const alternates: Array<{ locale: Locale; href: string }> = [];
 for (const locale of enabledLocales()) {
     if (locale === "zh") {
@@ -138,19 +138,19 @@ for (const locale of enabledLocales()) {
     const href = hrefOf(locale);
     if (!href) continue;
     /**
-     * 回退正文的语言（新语言 5 个模板路由）不参与 hreflang：它们的 canonical
-     * 指向中文页，指向「canonical 在他处」的 URL 是 hreflang 的已知错误用法，
-     * Google 会整组忽略。等正文翻译落地（isFallbackContent 变 false）自动恢复。
+     * Fallback body languages (5 new template routes) excluded from hreflang: their canonical
+     * points to Chinese page; pointing to "canonical elsewhere" URLs is a known hreflang misuse,
+     * Google ignores the whole set. Auto-restores when body translation lands (isFallbackContent becomes false).
      */
     if (isFallbackContent(locale)) continue;
     alternates.push({ locale, href });
 }
 
 /**
- * canonical：只有回退正文的语言页指向默认语言那一页 ——
- * 新语言的 5 个模板路由正文仍是中文，4 份「同一批正文 + 不同外壳」若各自
- * 自指 canonical，会被判重复内容。正文翻译落地后 `isFallbackContent`
- * 自动变 false，canonical 回到自指，不需要再改这里。
+ * canonical: only fallback body language pages point to default language page —
+ * 5 new template routes still have Chinese body; 4 "same body + different shells" would be
+ * flagged duplicate if each self-referenced canonical. After body translation lands `isFallbackContent`
+ * auto becomes false, canonical returns to self-reference, no further change needed here.
  */
 const canonicalHref =
     isFallbackContent(currentLocale) && hasLocaleRoute(basePath) && !articleMatch
@@ -185,11 +185,11 @@ const canonicalHref =
     href={isEnglish ? "/en/feed.json" : "/feed.json"}
 />
 
-<!-- 分页导航 -->
+<!-- Pagination navigation -->
 {prevUrl && <link rel="prev" href={prevUrl} />}
 {nextUrl && <link rel="next" href={nextUrl} />}
 
-<!-- hreflang 多语言标注 -->
+<!-- hreflang multilingual annotations -->
 {
     alternates.map((entry) => (
         <link rel="alternate" hreflang={hreflangOf(entry.locale)} href={entry.href} />

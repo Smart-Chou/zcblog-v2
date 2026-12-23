@@ -1,9 +1,9 @@
 import { onPageReady } from "../utils/page-lifecycle";
 /**
- * 可滚动区域可聚焦（axe 规则 scrollable-region-focusable）
+ * Scrollable region focusable (axe rule scrollable-region-focusable)
  *
- * 代码块和宽表格在窄屏上是横向可滚动的，但键盘用户没法滚——
- * 只有当内容真的溢出时才加 tabindex="0"，避免给所有 pre 塞一个 Tab 停靠点。
+ * Code blocks and wide tables are horizontally scrollable on narrow screens, but keyboard users can't scroll them
+ * Only add tabindex="0" when content truly overflows, to avoid giving all pre elements a Tab stop.
  */
 function markScrollable(): void {
     document.querySelectorAll<HTMLElement>("pre, table").forEach((el) => {
@@ -11,7 +11,7 @@ function markScrollable(): void {
         const scrollable = el.scrollWidth > el.clientWidth + 1;
         if (scrollable) {
             el.setAttribute("tabindex", "0");
-            // 滚动容器可聚焦后需要可访问名称，否则读屏只念「分组」
+            // After a scrollable container becomes focusable, it needs an accessible name, otherwise screen readers will only read "group".
             if (!el.hasAttribute("aria-label") && !el.hasAttribute("role")) {
                 el.setAttribute("role", "region");
                 el.setAttribute(

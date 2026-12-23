@@ -1,45 +1,45 @@
-# G2 门评审记录 · 第 2 轮
+# G2 Gate Review Records · Round 2
 
-- 日期：2026-10-30（**补写于第 3 轮之后**：本轮结论先存在于会话中，未及时落盘，被第 3 轮红队作为 important 指出——「落盘才算数」这条规则自己踩了）
-- 评审角色：红队（独立会话）
-- **结论：`REQUEST_CHANGES`**
+- Date: 2026-10-30 (**written after round 3**: conclusions for this round existed only in the session and were not persisted in time, which the round 3 Red Team flagged as important—I tripped over my own rule: "only persisted items count")
+- Reviewer role: Red Team (independent session)
+- **Conclusion: `REQUEST_CHANGES`**
 
 ## Blocking
 
-**B-01b · 399 条清单里漏了 8 条真实路由。**
+**B-01b · 8 real routes missing from the 399-item list.**
 
-`/cookies/`、`/copyright/`、`/redirect/`、`/en/friends/`、`/en/donate/`、`/en/albums/`、`/en/talks/`、`/en/bangumi/` —— 生产全部 200，一条都不在清单里。
+`/cookies/`, `/copyright/`, `/redirect/`, `/en/friends/`, `/en/donate/`, `/en/albums/`, `/en/talks/`, `/en/bangumi/` — All 200 produced items are missing from the list.
 
-02 §6 自己写着「`/redirect/` V1 保留」，清单里却没有它。**V1 把这 8 个页面全丢掉，A4 照样 391/391 全绿**——验证器与被验证对象不同源。
+02 §6 states "keep `/redirect/` V1," but it is missing from the list. **V1 drops all 8 pages, yet A4 still shows 391/391 all green**—the validator and the validated object are not from the same source.
 
 ## Important
 
-| ID | 问题 |
+| ID | Issue |
 |---|---|
-| B-01a | 差集数字错：165−79=86 是减法，集合差是 **92**；且 note/ 不是构建输入（0 本地引用，全走 s3 远程） |
-| I-02b | 只改了脚本，契约 A 签字栏与 A4 仍写「391/391 全 200」——签字即虚假陈述 |
-| R-18 | 风险册仍写「CI 只 cp *.md」，与已更正的 02 §7 / D-0030 矛盾 |
-| I-04b | `--apply` 保护可绕过：从代码仓根目录跑，一次写了 78 篇 |
-| A11-step5 | 03 第 5 步的 `astro sync/build` 校验的是**迁移前**的代码仓副本，会假绿 |
+| B-01a | Incorrect set difference: 165−79=86 is subtraction, but the set difference is **92**; also note/ is not a build input (0 local references, all use remote s3) |
+| I-02b | Only the script was changed, but contract A's signature block still says "391/391 all 200"—signing is a false statement |
+| R-18 | Risk register still says "CI only cp *.md," contradicting the corrected 02 §7 / D-0030 |
+| I-04b | `--apply` protection can be bypassed: running from the code repo root wrote 78 articles at once |
+| A11-step5 | 03 Step 5's `astro sync/build` validates the code repo copy **before migration**, causing a false green |
 
 ## Minor
 
-M-04a（03 §6 输出非原样）、M-04b（`--diff` 未实现）、M-05b（C-11 行多一列）、R-19（自评声称新增但风险册没有）、manifest-write（`--check` 会覆写基线）、M-02b（漏 `.mdx`）、I-03b（「回读」实为写前校验）。
+M-04a (03 §6 output is not verbatim), M-04b (`--diff` unimplemented), M-05b (C-11 has one extra column), R-19 (self-assessment claims addition but not in risk register), manifest-write (`--check` overwrites baseline), M-02b (missing `.mdx`), I-03b ("read-back" is actually pre-write validation).
 
-## 整改
+## Remediation
 
-- 清单补 8 条 → **399**（D-0033），重跑与基线零差异
-- 差集改 92，补「代码仓另有 6 个独有资产」「note/ 0 本地引用」
-- 契约 A / A4 写明「只有 HTTP 非 200 算失败，网络错误单列复测」
-- R-18 重写；补 R-19
-- `--apply` 增加代码仓根标志检查（`src/pages`、`src/content.config.ts`、`astro.config.mjs`）
-- 03 第 5 步前加 `rsync` 同步；第 0 步加工作树清理说明
-- `--check` 改为只读，不覆写基线
-- 写盘后真正读回校验；`--diff <file>` 实现为别名
+- Manifest adds 8 entries → **399** (D-0033), rerun zero diff vs baseline
+- Diff set corrected to 92, added 'code repo has 6 unique assets' 'note/ 0 local refs'
+- Contract A / A4 states 'only HTTP non-200 counts as failure, network errors listed separately for retest'
+- R-18 rewritten; added R-19
+- `--apply` adds code repo root flag check (`src/pages`, `src/content.config.ts`, `astro.config.mjs`)
+- 03 step 5 prepend `rsync` sync; step 0 add working tree cleanup note
+- `--check` changed to read-only, does not overwrite baseline
+- After write, actually read back and verify; `--diff <file>` implemented as alias
 
-## 这一轮学到的
+## Lessons learned this round
 
-**同一份事实写两遍，就要交叉核对两遍。**
-「`/redirect/` 要保留」写在 §6，「清单 391 条」写在 §7，两处都是我写的，我却只核对了后者。清单是 A4 的唯一证据，**它漏一条，就相当于给「丢掉这个页面」开了免报口子**。
+**Same fact written twice, must cross-check twice.**
+'`/redirect/` must be kept' written in §6, 'manifest 391 entries' written in §7, both written by me, yet I only verified the latter. Manifest is A4's sole evidence; **missing one entry equals giving 'drop this page' a free pass**.
 
-**差集不能做减法。** 有双向差时必须用集合运算，不能用总数相减。
+**Diff set cannot do subtraction.** When bidirectional diff exists, must use set operations, not total count subtraction.

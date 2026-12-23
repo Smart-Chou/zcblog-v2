@@ -48,18 +48,18 @@ export function getPostsWithMeta(post: Post): PostMeta {
         };
     }
 
-    // 优先使用 post.body（如果可用），避免文件系统读取
+    // Prefer post.body (if available) to avoid filesystem reads
     let content: string | null = null;
 
     if (post.body) {
         content = post.body;
     } else {
-        // 回退到文件系统读取
+        // Fallback to filesystem read
         const fileData = readMetadata(postId);
         content = fileData.content;
     }
 
-    // 确定 modifiedTime，优先级：frontmatter upDate > git 提交时间 > 文件系统 mtime > 当前时间
+    // Determine modifiedTime, priority: frontmatter upDate > git commit time > filesystem mtime > current time
     const frontmatterUpDate = post.data?.upDate as Date | null | undefined;
     const filePath = resolveArticleFilePath(postId);
     const gitDate = getGitCommitDate(filePath);

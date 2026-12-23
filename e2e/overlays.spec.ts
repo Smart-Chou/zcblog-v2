@@ -3,17 +3,17 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * O-01 Overlay 组验收（M2-5）—— `19-m2-plan.md` §3.0 + 「关闭态 0 节点 / 0 请求」。
+ * O-01 Overlay group acceptance (M2-5) — `19-m2-plan.md` §3.0 + \"closed state 0 nodes / 0 requests\".
  *
- * 六件套：搜索 spotlight（Pagefind dialog）/ 分享 sheet / 跳转守卫 / 快捷键速查 / 手势速查 / 灯箱。
- * 每个 overlay 的唯一打开态判据 = `[data-overlay="<name>"]` 存在；关闭态必须 0 个。
+ * Six-piece set: search spotlight (Pagefind dialog) / share sheet / navigation guard / shortcut cheatsheet / gesture cheatsheet / lightbox.
+ * Each overlay's sole open-state criterion = `[data-overlay="<name>"]` exists; closed state must have 0.
  *
- * 口径（写死在这里，别在评审时重新解释）：
- *  · 「关闭态 0 请求」= 关闭之后 600ms 静默窗口内 `performance.getEntriesByType('resource')` 增量 0；
- *    打开时该拉的资源（Pagefind 38KB 模块 / 灯箱原图）不在此列 —— 那是打开态的成本，
- *    由 D-0053（Pagefind 按需）与灯箱语义决定，测试里逐个打印出来做证据。
- *  · overlay 基座本身按需 `import()`：从没点过任何 overlay 的页面，连 `overlay.*.js` 都不请求。
- *  · axe 只扫 overlay 子树（document 级存量债在共享 Header/Footer，属 M2-12）。
+ * Definition (hard-coded here, do not reinterpret during review):
+ *  · \"Closed state 0 requests\" = `performance.getEntriesByType('resource')` increment 0 within 600ms silent window after close;
+ *  Resources fetched on open (Pagefind 38KB module / lightbox original image) are excluded — that's open-state cost,
+ *  determined by D-0053 (Pagefind on-demand) and lightbox semantics, printed individually in tests as evidence.
+ *  · Overlay base itself is on-demand `import()`: pages that never clicked any overlay don't even request `overlay.*.js`.
+ *  · axe only scans overlay subtree (document-level legacy debt is in shared Header/Footer, belongs to M2-12).
  */
 
 const AXE_SOURCE = readFileSync(
@@ -70,7 +70,7 @@ type Recipe = {
     url: string;
     viewport?: { width: number; height: number };
     open: (page: Page) => Promise<void>;
-    /** 打开态是否允许拉资源（Pagefind 模块 / 灯箱原图） */
+    /** Whether open state allows fetching resources (Pagefind module / lightbox original image) */
     loadsOnOpen: boolean;
     shortcutKey?: boolean;
 };
@@ -123,7 +123,7 @@ const RECIPES: Recipe[] = [
         url: REDIRECT_OK,
         loadsOnOpen: false,
         open: async () => {
-            /* 守卫页落地即打开态 */
+            /* Guard page landing is open state */
         },
     },
 ];
@@ -140,7 +140,7 @@ async function prepare(page: Page, recipe: Recipe, theme: Theme): Promise<void> 
     });
 }
 
-/** overlay 自己的资源（其它噪声来自站内预取 / 埋点 / 懒图，不属本卡判据） */
+/** Overlay's own resources (other noise from site prefetch / tracking / lazy images not part of this card's criteria) */
 const OVERLAY_ASSET = /pagefind|fancybox|overlay[\w-]*\.[\w-]+\.js/;
 
 async function overlayAssets(page: Page): Promise<string[]> {
@@ -150,9 +150,9 @@ async function overlayAssets(page: Page): Promise<string[]> {
     return names.filter((name) => OVERLAY_ASSET.test(name));
 }
 
-/* ───────────────── 1. 关闭态：0 节点 / 0 额外请求 ───────────────── */
+/* ───────────────── 1. Closed state: 0 nodes / 0 extra requests ───────────────── */
 
-test("关闭态：首页 / 文章 / 守卫三类页均 0 个 [data-overlay]，且不下载 overlay 基座", async ({
+test("Closed state: home / article / guard three page types all have 0 [data-overlay], and do not download overlay base", async ({
     page,
 }) => {
     for (const url of ["/", ARTICLE, REDIRECT_BAD]) {
@@ -160,15 +160,17 @@ test("关闭态：首页 / 文章 / 守卫三类页均 0 个 [data-overlay]，�
         page.on("request", (req) => seen.push(req.url()));
         await page.goto(url, { waitUntil: "load" });
         await page.waitForTimeout(900);
-        expect(await count(page), `${url} 关闭态 [data-overlay]`).toBe(0);
+        expect(await count(page), `${url} Closed state [data-overlay]`).toBe(0);
         expect(
             seen.filter((u) => /\/_astro\/overlay[\w-]*\.[\w-]+\.js/.test(u)),
-            `${url} 关闭态不该下载 overlay 基座`,
+            `${url} Closed state must not download overlay base`,
         ).toEqual([]);
     }
 });
 
-test("跳转守卫：无效目标 → 退出打开态（0 节点），有效目标 → 1 个", async ({ page }) => {
+test("Navigation guard: invalid target → exit open state (0 nodes), valid target → 1", async ({
+    page,
+}) => {
     await page.goto(REDIRECT_BAD, { waitUntil: "load" });
     await page.waitForTimeout(700);
     expect(await count(page)).toBe(0);
@@ -176,21 +178,21 @@ test("跳转守卫：无效目标 → 退出打开态（0 节点），有效目�
     await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(1);
 });
 
-/* ───────────────── 2. 每个 overlay × 双主题：打开 / axe / 关闭 ───────────────── */
+/* ───────────────── 2. Each overlay × dual theme: open / axe / close ───────────────── */
 
 for (const theme of THEMES) {
     for (const recipe of RECIPES) {
-        test(`${recipe.name} @${theme}：打开态 1 个标记 / axe serious=0 incomplete=0 / 关闭后归零`, async ({
+        test(`${recipe.name} @${theme}: open state 1 marker / axe serious=0 incomplete=0 / zero after close`, async ({
             page,
         }) => {
             await prepare(page, recipe, theme);
             const base = await overlayAssets(page);
             if (recipe.name !== "redirect")
-                expect(await count(page), "准备阶段必须还是关闭态").toBe(0);
+                expect(await count(page), "Preparation phase must remain closed state").toBe(0);
 
             await recipe.open(page);
             await expect(page.locator(`[data-overlay="${recipe.name}"]`)).toHaveCount(1);
-            // 等入场动画走完再扫 axe：动画中途的 opacity <1 会让 color-contrast 判成 incomplete
+            // Wait for entrance animation to finish before axe scan: opacity <1 mid-animation causes color-contrast to be judged incomplete
             await page.evaluate(() =>
                 document
                     .querySelectorAll("[data-overlay]")
@@ -209,21 +211,21 @@ for (const theme of THEMES) {
             );
             expect(axe.serious, `axe serious: ${axe.violations.join(",")}`).toBe(0);
             /**
-             * `incomplete` 只记录、不判红 —— 这是本项目 M2-12 定下的政策原文
-             * （`docs/_reviews/a11y-audit/audit.md:14`：「incomplete 单独列，不判红」）。
-             * 这里原先是 `expect(axe.incomplete).toBe(0)`，与政策冲突，实测在
-             * `b8803a0a` 上就已经红了 2 条（search @light / @dark）。
+             * `incomplete` only records, does not fail — this is the policy text set by this project's M2-12
+             * (`docs/_reviews/a11y-audit/audit.md:14`: 'incomplete listed separately, not failed').
+             * Originally `expect(axe.incomplete).toBe(0)` here, conflicts with policy, actual test in
+             * `b8803a0a` already had 2 failures (search @light / @dark).
              *
-             * 2026-11-20 诊断确认红的原因**不是对比度不足**：
-             *   VIOLATIONS: []            ← 零违规
+             * 2026-11-20 diagnosis confirmed red cause **not insufficient contrast**:
+             *  VIOLATIONS: [] ← zero violations
              *   INCOMPLETE color-contrast × 3
              *     <kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>↵</kbd>
-             * 正是 M2-12 §6.2 记录的成因①「内容只有非文字字符 / 内容太短无法判定」——
-             * axe 无法为单个箭头字形算出前景/背景色，于是归入 incomplete。
-             * 换句话说：让它红，等于让「键盘提示用了 kbd 符号」变成失败。
+             * This is exactly the cause ① recorded in M2-12 §6.2: "content contains only non-text characters / content is too short to determine" —
+             * axe cannot compute foreground/background colors for a single arrow glyph, so the result is classified as incomplete.
+             * In other words: turning it red means making "keyboard hints use kbd symbols" fail.
              *
-             * 保留可见性：计数与目标仍打在日志里，异常增多会在日志中显形，
-             * 但不再拦 CI（要拦的是 serious violations，上面那条）。
+             * Preserve visibility: counts and targets are still printed in the log, and an increase in anomalies will surface in the log,
+             * But no longer gate CI (gate CI on serious violations, the item above).
              */
             if (axe.incomplete > 0) {
                 console.log(
@@ -239,35 +241,38 @@ for (const theme of THEMES) {
                     .map((n) => n.split("/").pop())
                     .join(",")}`,
             );
-            // 基座模块（overlay.*.js）首次打开必然要下载一次 —— 那不是「关闭态请求」；
-            // 不该出现的只有 pagefind 模块 / 灯箱原图这类内容资源。
+            // Base module (overlay.*.js) must be downloaded once on first open — that is not a 'closed-state request';
+            // Only content assets such as the pagefind module / lightbox original image should not appear.
             if (!recipe.loadsOnOpen)
                 expect(
                     pulled.filter((n) => /pagefind|fancybox/.test(n)),
-                    "打开不该拉内容资源",
+                    "Opened must not pull content resources",
                 ).toEqual([]);
 
-            if (recipe.name === "redirect") return; // 守卫页是页级矩形：关闭态由上面「无效目标」用例覆盖
+            if (recipe.name === "redirect") return; // The guard page is a page-level rectangle: the closed state is covered by the 'invalid target' case above
 
             await page.keyboard.press("Escape");
             await expect(page.locator(`[data-overlay="${recipe.name}"]`)).toHaveCount(0, {
                 timeout: 5000,
             });
-            expect(await count(page), "关闭态必须 0 个 [data-overlay]").toBe(0);
+            expect(await count(page), "Closed state must have 0 [data-overlay]").toBe(0);
 
-            // 关闭之后静默窗口内不再拉任何 overlay 资源
+            // After closing, no overlay resources are fetched during the quiet window.
             const closedAssets = await overlayAssets(page);
             await page.waitForTimeout(600);
-            expect(await overlayAssets(page), "关闭态 600ms 内 0 新 overlay 请求").toEqual(
-                closedAssets,
-            );
+            expect(
+                await overlayAssets(page),
+                "Closed state 0 new overlay requests within 600ms",
+            ).toEqual(closedAssets);
         });
     }
 }
 
-/* ───────────────── 3. 键盘：mod+k / Esc / 焦点归还 / Tab 循环 ───────────────── */
+/* ───────────────── 3. Keyboard: mod+k / Esc / focus return / Tab cycling ───────────────── */
 
-test("键盘：mod+k 开搜索、Esc 关、焦点回到触发按钮", async ({ page }) => {
+test("Keyboard: mod+k opens search, Esc closes it, focus returns to the trigger button.", async ({
+    page,
+}) => {
     await page.goto("/", { waitUntil: "load" });
     await page.waitForTimeout(400);
     await page.keyboard.press("ControlOrMeta+k");
@@ -277,10 +282,12 @@ test("键盘：mod+k 开搜索、Esc 关、焦点回到触发按钮", async ({ p
     const focused = await page.evaluate(() =>
         document.activeElement?.matches("pagefind-modal-trigger button"),
     );
-    expect(focused, "焦点应回到搜索触发按钮").toBe(true);
+    expect(focused, "Focus should return to search trigger button").toBe(true);
 });
 
-test("键盘：Esc 关闭速查表后焦点回到触发元素；Tab 在遮罩内循环", async ({ page }) => {
+test("Keyboard: after Esc closes the cheat sheet, focus returns to the trigger element; Tab cycles within the overlay.", async ({
+    page,
+}) => {
     await page.goto("/", { waitUntil: "load" });
     await page.keyboard.press("?");
     await expect(page.locator('[data-overlay="shortcuts"]')).toHaveCount(1);
@@ -291,7 +298,7 @@ test("键盘：Esc 关闭速查表后焦点回到触发元素；Tab 在遮罩内
             const root = document.querySelector('[data-overlay="shortcuts"]');
             return !!root && !!document.activeElement && root.contains(document.activeElement);
         });
-        expect(inside, `第 ${i + 1} 次 Tab 仍在遮罩内`).toBe(true);
+        expect(inside, `The ${i + 1} th Tab still inside overlay`).toBe(true);
     }
 
     await page.keyboard.press("Escape");
@@ -299,11 +306,13 @@ test("键盘：Esc 关闭速查表后焦点回到触发元素；Tab 在遮罩内
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("nav-menu-btn");
     expect(
         await page.evaluate(() => document.querySelectorAll(".ovl").length),
-        "关闭态不留任何 .ovl 节点",
+        "Closed state leaves no.ovl nodes",
     ).toBe(0);
 });
 
-test("快捷键速查可从导航菜单打开（入口在 Nav 里，不额外加壳高度）", async ({ page }) => {
+test("Keyboard shortcuts cheat sheet opens from the nav menu (entry in Nav, no extra shell height)", async ({
+    page,
+}) => {
     await page.goto("/", { waitUntil: "load" });
     await page.locator("#nav-menu-btn").click();
     await page.locator("[data-ovl-open='shortcuts']").click();
@@ -311,8 +320,10 @@ test("快捷键速查可从导航菜单打开（入口在 Nav 里，不额外加
     await expect(page.locator('[data-overlay="shortcuts"] .ovl__row')).toHaveCount(3);
 });
 
-/* 遮罩必须盖住文章页的悬浮层（目录 90 / 回到顶部 100）—— M2-5 实测穿透后修的 */
-test("层级：文章页打开分享弹层后，目录卡片与回到顶部被遮罩盖住", async ({ page }) => {
+/* Overlay must cover article page floating layers (TOC 90 / back-to-top 100) — M2-5 fixed after measured penetration */
+test("Layering: after opening share dialog on article page, TOC card and back-to-top are covered by overlay", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ARTICLE, { waitUntil: "load" });
     await page.locator("[data-share-action='wechat']").click();
@@ -329,15 +340,18 @@ test("层级：文章页打开分享弹层后，目录卡片与回到顶部被�
             return !el.contains(hit) && hit !== el;
         });
     });
-    expect(covered.length, "文章页应至少有目录或回到顶部其一").toBeGreaterThan(0);
-    expect(covered, "悬浮层应被遮罩覆盖（elementFromPoint 不应命中它们）").toEqual(
-        covered.map(() => true),
-    );
+    expect(covered.length, "Article page must have at least TOC or back-to-top").toBeGreaterThan(0);
+    expect(
+        covered,
+        "Floating layers should be covered by overlay (elementFromPoint must not hit them)",
+    ).toEqual(covered.map(() => true));
 });
 
-/* ───────────────── 4. 手势速查只在移动断点出现 ───────────────── */
+/* ───────────────── 4. Gesture quick reference only appears on mobile breakpoint ───────────────── */
 
-test("手势入口：桌面断点不出现、移动断点出现且可打开", async ({ page }) => {
+test("Gesture entry: desktop breakpoint does not appear, mobile breakpoint appears and can be opened", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "load" });
     await page.locator("#nav-menu-btn").click();
@@ -355,12 +369,14 @@ test("手势入口：桌面断点不出现、移动断点出现且可打开", as
     await expect(page.locator('[data-overlay="gestures"]')).toHaveCount(0);
 });
 
-/* ───────────────── 5. reduced-motion：0 运行中动画 ───────────────── */
+/* ───────────────── 5. reduced-motion: 0 running animations ───────────────── */
 
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce" });
 
-    test("reduced-motion 下禁用的遮罩没有运行中动画、位移 < 0.5px", async ({ page }) => {
+    test("The mask disabled under reduced-motion has no running animations, displacement < 0.5px", async ({
+        page,
+    }) => {
         await page.goto("/", { waitUntil: "load" });
         await page.keyboard.press("?");
         await expect(page.locator('[data-overlay="shortcuts"]')).toHaveCount(1);
@@ -375,11 +391,11 @@ test.describe("prefers-reduced-motion", () => {
             return { running, top: rect.top, height: rect.height };
         });
         console.log(`[motion] shortcuts reduced-motion running=${state.running}`);
-        expect(state.running, "reduced-motion 下运行中动画必须为 0").toBe(0);
+        expect(state.running, "Running animations must be 0 under reduced-motion").toBe(0);
         expect(state.height).toBeGreaterThan(0);
     });
 
-    test("reduced-motion 下搜索遮罩同样 0 运行中动画", async ({ page }) => {
+    test("The search mask under reduced-motion also has 0 running animations", async ({ page }) => {
         await page.goto("/", { waitUntil: "load" });
         await page.locator("pagefind-modal-trigger").click();
         await expect(page.locator('[data-overlay="search"]')).toHaveCount(1);
@@ -395,13 +411,13 @@ test.describe("prefers-reduced-motion", () => {
     });
 });
 
-/* ───────────────── 6. 证据截图（OVERLAY_SHOTS=1 才跑，默认 skip） ───────────────── */
+/* ───────────────── 6. Evidence screenshots (runs only when OVERLAY_SHOTS=1, default skip) ───────────────── */
 
 const EVIDENCE_DIR =
     process.env.OVERLAY_EVIDENCE_DIR ??
     path.resolve(process.cwd(), "docs/governance/_reviews/overlays");
 
-test.describe("overlay 证据截图", () => {
+test.describe("overlay evidence screenshots", () => {
     test.skip(process.env.OVERLAY_SHOTS !== "1", "set OVERLAY_SHOTS=1 to capture");
 
     const shot = async (page: Page, file: string) => {
@@ -413,7 +429,7 @@ test.describe("overlay 证据截图", () => {
     };
 
     for (const theme of THEMES) {
-        test(`${theme}：搜索 / 分享 / 灯箱 / 快捷键`, async ({ page }) => {
+        test(`${theme}: search / share / lightbox / shortcuts`, async ({ page }) => {
             await page.setViewportSize({ width: 1440, height: 900 });
             for (const recipe of RECIPES.filter(
                 (r) => r.name !== "gestures" && r.name !== "redirect",
@@ -426,7 +442,7 @@ test.describe("overlay 证据截图", () => {
             }
         });
 
-        test(`${theme}：手势速查（390）`, async ({ page }) => {
+        test(`${theme}: gesture cheat sheet (390)`, async ({ page }) => {
             const recipe = RECIPES.find((r) => r.name === "gestures")!;
             await prepare(page, recipe, theme);
             await recipe.open(page);

@@ -15,27 +15,27 @@ const PAGES = [
 ];
 
 for (const { name, path } of PAGES) {
-    test(`${name} (${path}) 正常渲染`, async ({ page }) => {
+    test(`${name} (${path}) renders normally`, async ({ page }) => {
         const res = await page.goto(path);
         expect(res?.status()).toBe(200);
         await expect(page.locator("body")).not.toBeEmpty();
     });
 }
 
-test("404 页面正常渲染", async ({ page }) => {
+test("404 page renders normally", async ({ page }) => {
     const res = await page.goto("/this-page-does-not-exist/");
     expect(res?.status()).toBe(404);
     await expect(page.locator("body")).not.toBeEmpty();
 });
 
-test("RSS 正常返回", async ({ request }) => {
+test("RSS returns normally", async ({ request }) => {
     const res = await request.get("/rss.xml");
     expect(res.status()).toBe(200);
     const contentType = res.headers()["content-type"];
     expect(contentType).toMatch(/xml/);
 });
 
-test("Atom feed 的 updated 使用 upDate，且不早于 published", async ({ request }) => {
+test("Atom feed's updated uses upDate, not earlier than published", async ({ request }) => {
     const res = await request.get("/atom.xml");
     expect(res.status()).toBe(200);
     expect(res.headers()["content-type"]).toMatch(/xml/);
@@ -51,7 +51,9 @@ test("Atom feed 的 updated 使用 upDate，且不早于 published", async ({ re
         expect(new Date(updated!).getTime()).toBeGreaterThanOrEqual(new Date(published!).getTime());
         if (updated !== published) newer += 1;
     }
-    expect(newer, "至少 1 篇 upDate 晚于 pubDate（当前内容 9 篇）").toBeGreaterThan(0);
+    expect(newer, "At least one upDate occurs after pubDate (nine current items).").toBeGreaterThan(
+        0,
+    );
     const feedUpdated = xml.match(/<feed[\s\S]*?<updated>([^<]+)<\/updated>/)?.[1];
     const maxUpdated = Math.max(
         ...entries.map((e) => new Date(e.match(/<updated>([^<]+)<\/updated>/)![1]).getTime()),
@@ -59,14 +61,16 @@ test("Atom feed 的 updated 使用 upDate，且不早于 published", async ({ re
     expect(new Date(feedUpdated!).getTime()).toBe(maxUpdated);
 });
 
-test("Umami data-domains 覆盖生产站 zcblog-v2.pages.dev", async ({ page }) => {
+test("Umami data-domains overlays production site zcblog-v2.pages.dev", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const raw = (await page.locator("script[data-website-id]").getAttribute("data-domains")) ?? "";
     const hosts = raw
         .split(",")
         .map((host) => host.trim())
         .filter(Boolean);
-    // D-0174 / D-0175：线上是 zcblog-v2.pages.dev；主机不在这个列表里，Umami 脚本会在客户端丢事件。
-    expect(hosts, "Umami 域名白名单必须包含生产站主机").toContain("zcblog-v2.pages.dev");
-    expect(hosts, "既有域名不能丢").toContain("marxchou.com");
+    // D-0174 / D-0175: Online is zcblog-v2.pages.dev; if host isn't in this list, Umami script drops events on client.
+    expect(hosts, "Umami domain whitelist must include the production site host.").toContain(
+        "zcblog-v2.pages.dev",
+    );
+    expect(hosts, "Existing domains must not be lost.").toContain("marxchou.com");
 });

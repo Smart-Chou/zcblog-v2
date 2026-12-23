@@ -1,17 +1,17 @@
 ---
 /**
- * 版权声明（M2-3 / P-02）
+ * Copyright notice (M2-3 / P-02)
  *
- * 从「一个 CC 图标 + 协议号」扩成一行可读的许可说明：协议徽章 + 一句话 + 年份。
- * `.post-tags-link` 保留在徽章链接上（e2e/article.spec 的标签计数与旧样式都按它走）。
+ * Expanded from "one CC icon + license code" into a readable one-line license statement: license badge + one sentence + year.
+ * `.post-tags-link` retained on badge link (e2e/article.spec label count and legacy styles both key off it).
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { site } from "~/config";
 
 interface Props {
-    /** 页面语言：决定那句许可说明用中文还是英文 */
+    /** Page language: decides whether that license sentence is Chinese or English */
     locale?: string;
-    /** 版权年份；默认构建年份（文章页整站同年份，随构建滚动） */
+    /** Copyright year; defaults to build year (article pages site-wide same year, rolls with build) */
     year?: number;
 }
 

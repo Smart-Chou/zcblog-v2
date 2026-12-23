@@ -1,15 +1,15 @@
 /**
- * Remark Include 插件
+ * Remark Include plugin
  *
- * 支持 `:::include[./path/to/file.md]` 语法，将外部文件内容嵌入当前文档。
+ * Supports `:::include[./path/to/file.md]` syntax to embed external file content into the current document.
  *
- * 语法:
+ * Syntax:
  * ```md
  * :::include[./snippets/hello.md]
  * :::
  * ```
  *
- * 支持行范围选择:
+ * Supports line range selection:
  * ```md
  * :::include[./src/foo.ts#L1-L10]
  * :::
@@ -61,7 +61,7 @@ export function remarkInclude() {
                 const range = includePath.slice(hashIdx + 2);
                 includePath = includePath.slice(0, hashIdx);
                 const parts = range.split("-");
-                // 两段都可能带 L 前缀（#L1-L10 切出来是 ["1", "L10"]），先剥掉再取数字
+                // Both ranges may include an L prefix (#L1-L10 extracts ["1", "L10"]); strip prefix before extracting numbers
                 const parse = (raw: string) => {
                     const m = /^L?(\d+)/.exec(raw.trim());
                     return m ? parseInt(m[1], 10) : NaN;

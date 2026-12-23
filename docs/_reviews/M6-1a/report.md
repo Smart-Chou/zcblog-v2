@@ -1,41 +1,41 @@
-# M6-1a · 颜色 token 按新稿落盘
+# M6-1a · Color tokens landed per new spec
 
-- 卡：M6-1a（颜色子卡；M6-0 选型已交付）
-- 日期：2026-11-08
-- 范围：**只改 palette accent 的三个值**；页面结构 / 布局 / paper、ink palette / 生产站不动。
+- Card: M6-1a (color sub-card; M6-0 selection delivered)
+- Date: 2026-11-08
+- Scope: **Modify only the three values in palette accent**; page structure / layout / paper, ink palette / production site remain unchanged.
 
-## 1. 取值依据
+## 1. Basis for values
 
-PO 选择“颜色按新稿来”。核对 51 份 `code.html` 的 tailwind config（实现层）：
+PO selected "colors based on new draft". Verify the tailwind config (implementation layer) for 51 `code.html` items:
 
-| token | 现行 | 新稿 |
+| token | Current | New draft |
 |---|---|---|
-| `paper-50` / surface | `#FDF9F2` | `#FDF9F2`（不变） |
+| `paper-50` / surface | `#FDF9F2` | `#FDF9F2` (unchanged) |
 | `accent-500` | `#C84B31` | **`#A6331B`** |
 | `accent-600` | `#B03A22` | **`#8E2A17`** |
 | `accent-700` | `#9E290F` | **`#77230F`** |
 
-`craft_editorial_indie/DESIGN.md` 叙述段写的 `#FBF7F0` 与 50/51 份 `code.html` 的 `surface/background` 不一致；以 `code.html` 的 `#FDF9F2` 为准，避免把叙述笔误落成生产值。`--layout-article` 也维持 780：新稿文章页是 1140 shell 的 8/12 分栏，实测正文 740–760，不存在 880 的稿子依据。
+The `#FBF7F0` described in `craft_editorial_indie/DESIGN.md` is inconsistent with the `surface/background` of 50/51 `code.html`; follow the `#FDF9F2` of `code.html` to avoid propagating narrative typos into production values. `--layout-article` also remains 780: the new draft article page is an 8/12 column layout of the 1140 shell; measured body text is 740–760, no 880 draft exists.
 
-## 2. 对比度（WCAG 相对亮度实算）
+## 2. Contrast (WCAG relative luminance calculation)
 
-| 组合 | 现行 | 新稿 |
+| Combination | Current | New draft |
 |---|---:|---:|
-| accent-solid 对纸底 | 4.44 | **6.43** |
-| link 文字对纸底 | 5.76 | **8.02** |
-| 白字对 accent | 4.66 | **6.75** |
+| accent-solid against paper background | 4.44 | **6.43** |
+| link text against paper background | 5.76 | **8.02** |
+| white text against accent | 4.66 | **6.75** |
 
-对照图与截图：`blog2.0/_design/stitch-v2/token-compare/`（`compare-final.png`）。
+Comparison chart and screenshots: `blog2.0/_design/stitch-v2/token-compare/` (`compare-final.png`).
 
-## 3. 改动文件
+## 3. Changed files
 
-- `packages/tokens/tokens.json`：`accent.500/600/700`；`$comment` 的 accent-700 推导记录。
-- `packages/tokens/tokens.css`：由 `build-tokens.mjs` 生成。
-- `docs/DESIGN.md`：§3.3.3 accent 值表与 §1.4 / 示例 JSON 同步；`paper-50` 仍 `#fdf9f2`。
-- `docs/DESIGN.vendor.json`：md5 `2e7801576cd…`，键集合未变。
-- `e2e/__screenshots__/`：light 方案受影响的基线重生成（macOS 21 atoms + 27 pages；Linux 21 + 27），共 96 张。
+- `packages/tokens/tokens.json`: `accent.500/600/700`; derivation record for `$comment`'s accent-700.
+- `packages/tokens/tokens.css`: generated from `build-tokens.mjs`.
+- `docs/DESIGN.md`: §3.3.3 accent value table synced with §1.4 / example JSON; `paper-50` remains `#fdf9f2`.
+- `docs/DESIGN.vendor.json`: md5 `2e7801576cd…`, key set unchanged.
+- `e2e/__screenshots__/`: regenerated baseline for affected light mode (macOS 21 atoms + 27 pages; Linux 21 + 27), totaling 96 images.
 
-## 4. 验证
+## 4. Verification
 
 ```text
 node scripts/gates/check-tokens.mjs      10/10 PASS · 0 FAIL
@@ -44,16 +44,16 @@ pnpm run type-check                      0 errors
 pnpm exec playwright test e2e/design-atoms.visual.spec.ts
                                          72 passed
 pnpm exec playwright test e2e/pages.visual.spec.ts
-                                         36 passed × 2（连跑）
+                                         36 passed x 2 (consecutive runs)
 Linux（mcr.microsoft.com/playwright:v1.63.0-noble）
   atoms 72 passed / pages 36 passed（--update-snapshots=all）
-changelog 目标 commit 478b8bf
-  CI run 42466693844：test / visual / gates / contract 全 success
-  A11y PR smoke 42466693866、Perf 42466693822、Deploy matrix 42466693831、Demo site 42466693796 全 success
+changelog target commit 478b8bf
+  CI run 42466693844: test / visual / gates / contract all success
+  A11y PR smoke 42466693866, Perf 42466693822, Deploy matrix 42466693831, Demo site 42466693796 all success
 ```
 
-## 5. 边界
+## 5. Boundaries
 
-- **没有**改布局、页面组件、内容 schema、demo 或生产站；`marxchou.com` 仍不切换。
-- **没有**改 `ink` / `paper` 其余档位；dark 主题保持现行值，因为新稿 A/B 只验证了 light accent。
-- 新的对比度更稳，但 accent 更深；上线前仍以 PO 对实际页面的视觉判断为准。
+- **No** changes to layout, page components, content schema, demo, or production site; `marxchou.com` still does not switch.
+- **No** changes to other `ink` / `paper` levels; dark theme retains current values as the new draft A/B only verified light accent.
+- New contrast is more stable, but accent is darker; PO's visual judgment of actual pages remains the final authority before release.

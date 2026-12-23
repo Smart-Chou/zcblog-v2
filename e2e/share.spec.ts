@@ -3,18 +3,18 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-3a · 分享入口条 + 微信二维码弹层（视觉换壳，行为不变）
+ * M7-3a · Share entry bar + WeChat QR code popup (visual shell change, behavior unchanged)
  *
- * 本卡只换皮：平台数量/顺序/链接、QR 懒加载、复制链接、外点/Esc、焦点归还全部沿用
- * src/scripts/share.ts（本卡未改）。因此这里的断言分四组：
- *   1. 结构契约：10 个钩子节点顺序不变、站外链接仍指向真正的分享域名；
- *   2. 懒加载口径：关闭态 0 个 [data-overlay] / 0 个 QR pack 请求 / [data-share-qr] 空；
- *   3. 打开态：1 个 [data-overlay="share"]、axe serious/critical=0（双主题）、外点 + Esc
- *      关闭后焦点回填触发按钮；
- *   4. 双断点：390 无横向溢出、同一 DOM 可用、弹层贴底可关闭。
+ * This card only changes skin: platform count/order/links, QR lazy loading, copy link, external link/Esc, focus return all unchanged
+ * src/scripts/share.ts (This card unchanged). Therefore the assertions here are divided into four groups:
+ *  1. Structural contract: 10 hook node order unchanged, external links still point to the real share domain;
+ *  2. Lazy loading spec: closed state has 0 [data-overlay] / 0 QR pack requests / [data-share-qr] empty;
+ *  3. Open state: 1 [data-overlay="share"], axe serious/critical=0 (dual theme), click outside + Esc
+ *  closing restores focus to the button;
+ *  4. Dual breakpoints: 390 has no horizontal overflow, same DOM is usable, overlay sticks to bottom and can be closed.
  *
- * 口径与 e2e/overlays.spec.ts 一致（那边判的是六件套的全量，本文件只判分享一件），
- * 两个文件互不 import：spec 之间的 helper 复用会拖进对方的 test 收集。
+ * Scope matches e2e/overlays.spec.ts (that file asserts full six-piece set, this file asserts only the share piece)
+ * Two files do not import each other: spec helper reuse would drag in the other's test collection.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -27,7 +27,7 @@ const ARTICLE = "/article/blog-as-a-product/";
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
-/** 与 src/config/feature.ts 的 share.sites 同序；native 在桌面隐藏但仍在 DOM 里 */
+/** Same order as src/config/feature.ts share.sites; native hidden on desktop but remains in DOM */
 const EXPECTED_ORDER = [
     "wechat",
     "weibo",
@@ -82,15 +82,15 @@ async function axeShare(page: Page) {
     );
 }
 
-/** overlay 基座：没点过任何弹层的页面连它都不该下载（口径同 e2e/overlays.spec.ts） */
+/** Overlay base: page that never opened any overlay must not download it either (scope same as e2e/overlays.spec.ts) */
 const COLD_ASSET = /\/_astro\/(?:overlay|overlay-sheets)[\w-]*\.[\w-]+\.js/;
 
 const count = (page: Page) =>
     page.evaluate(() => document.querySelectorAll("[data-overlay]").length);
 
-/* ───────────── 1. 结构契约：数量 / 顺序 / 链接 / 关闭态 ───────────── */
+/* ───────────── 1. Structural contract: count / order / links / closed state ───────────── */
 
-test("1440 关闭态：10 个分享钩子顺序不变、站外链接仍带真实分享域名、0 节点 / 0 QR 请求", async ({
+test("1440 closed: 10 share hooks unchanged order, external links retain real share domains, 0 nodes / 0 QR requests", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -105,16 +105,16 @@ test("1440 关闭态：10 个分享钩子顺序不变、站外链接仍带真实
 
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
-    await page.waitForTimeout(400); // 给懒加载/预取一个窗口
+    await page.waitForTimeout(400); // Give lazy-load/prefetch a window
 
     const bar = page.locator("[data-post-share]");
     await expect(bar).toHaveCount(1);
     await expect(bar).toBeVisible();
-    // 换壳后仍是同一根骨：.share-bar.post-share
+    // Same backbone after reskin:.share-bar.post-share
     await expect(bar).toHaveClass(/share-bar/);
     await expect(bar).toHaveClass(/post-share/);
 
-    // 顺序：微信 / 微博 / Qzone / 豆瓣 / X / Telegram / Facebook / Reddit / 复制 / 系统分享
+    // Order: WeChat / Weibo / Qzone / Douban / X / Telegram / Facebook / Reddit / Copy / System share
     const order = await page.$$eval("[data-post-share] .share-icons > *", (nodes) =>
         nodes.map((node) => {
             const el = node as HTMLElement;
@@ -126,9 +126,9 @@ test("1440 关闭态：10 个分享钩子顺序不变、站外链接仍带真实
             );
         }),
     );
-    expect(order, "平台数量/顺序不能随换壳变化").toEqual(EXPECTED_ORDER);
+    expect(order, "Platform count/order must not change with reskin").toEqual(EXPECTED_ORDER);
 
-    // 站外分享链接在构建期就写进 href（无 JS 也能用）
+    // External share links are written into href during build (works without JS)
     const hrefs = await page.$$eval("[data-post-share] .share-icon[data-share-platform]", (ns) =>
         ns.map((n) => n.getAttribute("href") ?? ""),
     );
@@ -138,7 +138,7 @@ test("1440 关闭态：10 个分享钩子顺序不变、站外链接仍带真实
     expect(hrefs[4]).toMatch(/^https:\/\/t\.me\/share\/url\?/);
     for (const href of hrefs) expect(href).toMatch(/^https?:\/\//);
 
-    // 关闭态：弹层 aria-hidden、透明、不吃事件、QR 容器为空
+    // Closed: overlay aria-hidden, transparent, no event capture, QR container empty
     const pop = page.locator(".share-pop").first();
     await expect(pop).toHaveAttribute("aria-hidden", "true");
     const cold = await pop.evaluate((el) => {
@@ -150,45 +150,45 @@ test("1440 关闭态：10 个分享钩子顺序不变、站外链接仍带真实
             qrChildren: el.querySelector("[data-share-qr]")?.childElementCount ?? -1,
         };
     });
-    expect(cold.opacity, "关闭态弹层必须透明").toBe(0);
+    expect(cold.opacity, "Closed-state overlay must be transparent").toBe(0);
     expect(cold.pointerEvents).toBe("none");
     expect(cold.visibility).toBe("hidden");
-    expect(cold.qrChildren, "关闭态 HTML 不内联二维码").toBe(0);
+    expect(cold.qrChildren, "Closed-state HTML must not inline QR code").toBe(0);
 
-    expect(await count(page), "关闭态 0 个 [data-overlay]").toBe(0);
+    expect(await count(page), "Closed state 0 [data-overlay] elements").toBe(0);
     console.log(
         "[net] 关闭态命中 overlay 基座的请求：",
         JSON.stringify(requests.filter((r) => COLD_ASSET.test(r.url))),
     );
     expect(
         requests.filter((r) => COLD_ASSET.test(r.url)),
-        "关闭态不该下载 overlay 基座",
+        "Closed state must not download overlay base",
     ).toEqual([]);
 
-    // 关闭态「0 请求」的严格版：静默 600ms 内不再新增任何 script 请求
-    // （uqr 的 QR pack 与 overlay 基座都只会在点开微信时按需 import）
+    // Strict closed "0 requests": no new script requests within silent 600ms
+    // (uqr QR pack and overlay base both import on-demand only when WeChat clicked)
     const scriptsClosed = requests.filter((r) => r.type === "script").length;
     await page.waitForTimeout(600);
     expect(
         requests.filter((r) => r.type === "script").length,
-        "关闭态 600ms 静默窗口内不应有新 script 请求",
+        "Closed state suppresses new script requests within a 600 ms silent window.",
     ).toBe(scriptsClosed);
 
-    // 换壳后的视觉锚点：赤陶竖条 + 等宽计数 + surface 托盘，都是纯 CSS（不新节点请求）
+    // Post-reskin visual anchors: red-clay vertical bar + monospace count + surface tray, all pure CSS (no new node requests)
     const skin = await bar.evaluate((el) => {
         const icons = el.querySelector(".share-icons") as HTMLElement;
         const label = el.querySelector(".share-label") as HTMLElement;
         const count = el.querySelector(".share-count") as HTMLElement;
         return {
             /**
-             * 竖条已经从 `::before` 伪元素改成**真实边框**（`share.css:35`
-             * `border-inline-start: 2px solid var(--color-accent-solid)`）。
-             * 换掉的原因写在 `share.css:40` 的注释里：伪元素会盖住
-             * `.share-label` / `.share-count`，**axe 判 color-contrast incomplete**。
+             * Vertical bar changed from `::before` pseudo-element to **real border** (`share.css:35`
+             * `border-inline-start: 2px solid var(--color-accent-solid)`).
+             * Reason for change documented in `share.css:40` comments: pseudo-element would cover
+             * `.share-label` / `.share-count`, **axe reports color-contrast incomplete**.
              *
-             * 所以这里必须读边框宽度，不能读 `::before` 的 width —— 伪元素已经
-             * 不存在了，`getComputedStyle(el, "::before").width` 恒为 `"auto"`，
-             * 断言会永久红（本条在接入 CI 前就一直红，与任何 JS 改动无关）。
+             * Therefore must read border width, not `::before` width — pseudo-element already
+             * No longer exists; `getComputedStyle(el, "::before").width` is always `"auto"`,
+             * assertion stays permanently red (this has been red since before CI integration, unrelated to any JS changes).
              */
             accentRule: getComputedStyle(el).borderInlineStartWidth,
             iconsBg: getComputedStyle(icons).backgroundColor,
@@ -197,15 +197,18 @@ test("1440 关闭态：10 个分享钩子顺序不变、站外链接仍带真实
         };
     });
     expect(skin.accentRule).toBe("2px");
-    expect(skin.iconsBg, "桌面图标托盘必须是 surface（不是透明）").not.toBe("rgba(0, 0, 0, 0)");
+    expect(
+        skin.iconsBg,
+        "Desktop icon panel must render as a solid surface, not transparent.",
+    ).not.toBe("rgba(0, 0, 0, 0)");
     expect(skin.labelFont.toLowerCase()).toMatch(/mono|jetbrains/);
     expect(skin.countText).toBe("10");
 });
 
-/* ───────────── 2. 打开态 × 双主题：axe + 懒加载 QR + Esc 回焦 ───────────── */
+/* ───────────── 2. Open State × Dual Theme: axe + Lazy QR + Esc Focus Return ───────────── */
 
 for (const theme of THEMES) {
-    test(`${theme}：打开微信弹层 → 1 个标记 / QR 本地渲染 / axe serious=0 / Esc 关闭并回焦`, async ({
+    test(`${theme}: Open WeChat overlay → 1 marker / local QR render / axe serious=0 / Esc closes and returns focus`, async ({
         page,
     }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -222,11 +225,11 @@ for (const theme of THEMES) {
         await expect(page.locator('[data-overlay="share"]')).toHaveCount(1);
         await expect(trigger).toHaveAttribute("aria-expanded", "true");
 
-        // QR 仍是懒加载：点开才画出 svg，且必须同源（不许第三方 QR 服务）
+        // QR remains lazy-loaded: SVG drawn only on open, and must be same-origin (no third-party QR services)
         const qr = page.locator('[data-overlay="share"] [data-share-qr]');
         await expect(qr.locator("svg")).toHaveCount(1);
 
-        // 懒加载的正向证据：打开时确实新拉了一个 script chunk（overlay 基座 + uqr pack）
+        // Positive evidence of lazy load: opening indeed pulls a new script chunk (overlay base + uqr pack)
         const scriptsAfter = requests.filter((url) => /\/_astro\/[\w.-]+\.js/.test(url));
         const pulled = scriptsAfter.filter((url) => !scriptsBefore.includes(url));
         console.log(
@@ -234,16 +237,19 @@ for (const theme of THEMES) {
                 .map((u) => u.split("/").pop())
                 .join(",")}`,
         );
-        expect(pulled.length, "打开微信必须按需加载 overlay 基座 / QR pack").toBeGreaterThan(0);
+        expect(
+            pulled.length,
+            "WeChat launch loads overlay base/QR pack on demand.",
+        ).toBeGreaterThan(0);
         const origin = new URL(page.url()).origin;
         expect(
             requests.filter(
                 (url) => !url.startsWith(origin) && /qr|qrcode|chart\.googleapis/i.test(url),
             ),
-            "二维码必须本地生成",
+            "QR codes must be generated locally.",
         ).toEqual([]);
 
-        // 换壳后的卡片结构（selection §4.17 的壳：眉标 / 标题 / 取景框 / 帮助 / 脚注）
+        // Post-reskin card structure (selection §4.17 shell: eyebrow / title / viewfinder / help / footnote)
         for (const sel of [
             ".share-card",
             ".share-card-head",
@@ -256,10 +262,10 @@ for (const theme of THEMES) {
         ]) {
             await expect(
                 page.locator(`[data-overlay="share"] ${sel}`),
-                `卡片缺 ${sel}`,
+                `Card element is missing. ${sel}`,
             ).toHaveCount(1);
         }
-        // 二维码取景框在双主题下都必须是浅底（深色主题反色会扫不出来）
+        // QR viewfinder must be light-background in both themes (dark theme inversion would break scanning)
         const qrBg = await page
             .locator('[data-overlay="share"] .share-qr-img')
             .evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -285,32 +291,37 @@ for (const theme of THEMES) {
             await page.evaluate(() =>
                 document.activeElement?.matches("[data-share-action='wechat']"),
             ),
-            "关闭后焦点回到微信触发按钮",
+            "After closing, focus returns to the WeChat trigger button.",
         ).toBe(true);
         await expect(trigger).toHaveAttribute("aria-expanded", "false");
         await expect(page.locator(".share-pop")).toHaveAttribute("aria-hidden", "true");
     });
 }
 
-test("外点遮罩关闭：点卡片外部收起弹层，焦点同样回填", async ({ page }) => {
+test("Outside-click mask close: click outside card to dismiss overlay, focus likewise restored", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
     const trigger = page.locator("[data-share-action='wechat']");
     await trigger.click();
     await expect(page.locator('[data-overlay="share"]')).toHaveCount(1);
-    await page.waitForTimeout(250); // 让淡入走完，避免把「过渡中的半屏遮罩」当成布局
+    await page.waitForTimeout(250); // Let fade-in finish to avoid treating "mid-transition half-screen mask" as layout
 
-    await page.mouse.click(30, 400); // 遮罩左上角，卡片之外
+    await page.mouse.click(30, 400); // Mask top-left, outside card
     await expect(page.locator('[data-overlay="share"]')).toHaveCount(0);
     expect(
         await page.evaluate(() => document.activeElement?.matches("[data-share-action='wechat']")),
     ).toBe(true);
 });
 
-/* ───────────── 3. 复制链接：行为不变（写剪贴板 + 反馈签） ───────────── */
+/* ───────────── 3. Copy Link: Behavior Unchanged (Write Clipboard + Feedback Badge) ───────────── */
 
-test("复制链接：写入当前文章 URL，按钮出现 .copied 与反馈签", async ({ page, context }) => {
+test("Copy link: writes current article URL, button shows.copied and feedback badge", async ({
+    page,
+    context,
+}) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ARTICLE, { waitUntil: "load" });
@@ -325,9 +336,11 @@ test("复制链接：写入当前文章 URL，按钮出现 .copied 与反馈签"
     expect(clip).toContain("/article/blog-as-a-product/");
 });
 
-/* ───────────── 4. 390：同一 DOM 窄版可用、无横向溢出、sheet 可关 ───────────── */
+/* ───────────── 4. 390: Same DOM Narrow Usable, No Horizontal Overflow, Sheet Closable ───────────── */
 
-test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关并回焦", async ({ page }) => {
+test("390: entry bar switches to grid, no horizontal overflow; QR sheet open/close with focus return", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
@@ -335,7 +348,7 @@ test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关�
     const bar = page.locator("[data-post-share]");
     await expect(bar).toBeVisible();
 
-    // 同一套 DOM：10 个钩子一个不少（窄版只是换形态）
+    // Same DOM: all 10 hooks present (narrow just changes form)
     const order = await page.$$eval("[data-post-share] .share-icons > *", (nodes) =>
         nodes.map((node) => {
             const el = node as HTMLElement;
@@ -349,7 +362,7 @@ test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关�
     );
     expect(order).toEqual(EXPECTED_ORDER);
 
-    // 窄版形态：2 行 5 列网格（不是桌面那枚托盘）
+    // Narrow form: 2-row 5-col grid (not the desktop tray)
     const layout = await page.evaluate(() => {
         const icons = document.querySelector("[data-post-share] .share-icons") as HTMLElement;
         const s = getComputedStyle(icons);
@@ -364,14 +377,17 @@ test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关�
     expect(layout.columns.split(" ").length).toBe(5);
     expect(layout.tileWidth).toBeGreaterThan(40);
 
-    // 无横向溢出
+    // No horizontal overflow
     const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
     }));
-    expect(overflow.scrollWidth, "390 不允许横向溢出").toBeLessThanOrEqual(overflow.innerWidth + 1);
+    expect(
+        overflow.scrollWidth,
+        "Dimension 390 disallows horizontal overflow.",
+    ).toBeLessThanOrEqual(overflow.innerWidth + 1);
 
-    // sheet：贴底、满宽、可关闭、焦点回填
+    // Sheet: bottom-anchored, full-width, closable, focus restored
     const trigger = page.locator("[data-share-action='wechat']");
     await trigger.click();
     await expect(page.locator('[data-overlay="share"]')).toHaveCount(1);
@@ -380,7 +396,7 @@ test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关�
         const rect = el.getBoundingClientRect();
         return { left: rect.left, width: rect.width, bottom: rect.bottom, viewport: innerWidth };
     });
-    expect(sheet.width).toBeGreaterThanOrEqual(sheet.viewport - 20); // 减去 scrollbar-gutter:stable 的 15px
+    expect(sheet.width).toBeGreaterThanOrEqual(sheet.viewport - 20); // Subtract scrollbar-gutter:stable 15px
     expect(Math.round(sheet.bottom)).toBeGreaterThanOrEqual(843);
 
     await page.locator("[data-overlay='share'] [data-share-close]").click();
@@ -390,16 +406,16 @@ test("390：入口条换网格、无横向溢出；二维码 sheet 可开可关�
     ).toBe(true);
 });
 
-/* ───────────── 5. 证据截图（SHARE_SHOTS=1 才跑） ───────────── */
+/* ───────────── 5. Evidence Screenshots (Runs Only with SHARE_SHOTS=1) ───────────── */
 
 const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/share/screens");
 
-test.describe("分享换壳证据截图", () => {
+test.describe("Share reskin evidence screenshots", () => {
     test.skip(process.env.SHARE_SHOTS !== "1", "set SHARE_SHOTS=1 to capture");
     test.use({ viewport: { width: 1440, height: 900 } });
 
     for (const theme of THEMES) {
-        test(`${theme}：1440 入口条 + 打开态`, async ({ page }) => {
+        test(`${theme}: 1440 entry bar + open state`, async ({ page }) => {
             if (!existsSync(SHOT_DIR)) mkdirSync(SHOT_DIR, { recursive: true });
             await page.goto(ARTICLE, { waitUntil: "load" });
             await setTheme(page, theme);
@@ -416,7 +432,7 @@ test.describe("分享换壳证据截图", () => {
             await page.screenshot({ path: path.join(SHOT_DIR, `modal-${theme}-1440.png`) });
         });
 
-        test(`${theme}：390 入口条 + 打开态`, async ({ page }) => {
+        test(`${theme}: 390 entry bar + open state`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
             if (!existsSync(SHOT_DIR)) mkdirSync(SHOT_DIR, { recursive: true });
             await page.goto(ARTICLE, { waitUntil: "load" });

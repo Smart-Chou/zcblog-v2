@@ -7,7 +7,7 @@ import "~/styles/pages/article.css";
 
 export async function getStaticPaths() {
     try {
-        // 中文文章路由：仅生成非英文文章（英文文章走 /en/article/）
+        // Chinese article routing: generate only non-English articles (English articles go to /en/article/)
         const article = await getCollection(
             "article",
             ({ data }) => !(data.draft ?? false) && data.lang !== "en",
@@ -17,7 +17,7 @@ export async function getStaticPaths() {
             props: { entry },
         }));
     } catch (e) {
-        console.error("获取文章集合失败：", e);
+        console.error("Failed to fetch post collection:", e);
         return [];
     }
 }

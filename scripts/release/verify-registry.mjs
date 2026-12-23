@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// M5-5 · 发布后 registry 复查（只读；不写 registry、不需要任何 npm 凭据）
+// M5-5 · Post-release registry recheck (read-only; no registry writes, no npm credentials needed)
 //
-// 用法：
-//   node scripts/release/verify-registry.mjs                      # 立刻查（T+0 基线）
-//   node scripts/release/verify-registry.mjs --min-age-hours=24    # 24h 复查：未到点 exit 3
-//   node scripts/release/verify-registry.mjs --json                # 只打 RELEASE_SUMMARY
-//   node scripts/release/verify-registry.mjs --out=registry.json   # 额外落盘结果
+// Usage:
+//   node scripts/release/verify-registry.mjs # Immediate check (T+0 baseline)
+//   node scripts/release/verify-registry.mjs --min-age-hours=24 # 24h recheck: exit 3 if not yet due
+//   node scripts/release/verify-registry.mjs --json # Print RELEASE_SUMMARY only
+//   node scripts/release/verify-registry.mjs --out=registry.json # Extra persisted result
 //
-// 判什么：版本、dist-tag 是否流浪、tarball 可达性与 integrity 实算、provenance、
-//         maintainer / deprecated、发布清单外的包是否仍是 404、0.0.0-stage 占位状态。
+// What to judge: version, whether dist-tag drifts, tarball reachability with integrity recomputed, provenance,
+//         maintainer / deprecated, whether off-manifest packages remain 404, 0.0.0-stage placeholder status.
 //
-// 退出码：0 = 通过（WARN/INFO 不拦）；1 = drift；3 = 距最新发布不足 --min-age-hours（不是失败）
+// Exit codes: 0 = pass (WARN/INFO does not block); 1 = drift; 3 = less than --min-age-hours since latest release (not a failure).
 //
-// 这是 M5-5 的 24h 复查命令：registry 上的一切都是事实源，本地不缓存、不猜。
+// This is the M5-5 24h recheck command: everything on the registry is the source of truth, no local cache, no guessing.
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { loadPackages, makeCollector, PUBLISH_DIRS, report } from "./lib.mjs";
@@ -36,7 +36,7 @@ const minAgeHours = Number(opt("min-age-hours", "0"));
 const c = makeCollector();
 const facts = { packages: {}, nonPublish: {}, placeholder: {} };
 
-// placeholder 版本名：首发前为了占住包名发的一次性版本（M4 阶段遗留）
+// Placeholder version name: one-off version published before first release to reserve the package name (M4 stage legacy).
 const PLACEHOLDER = "0.0.0-stage";
 const PLACEHOLDER_UNPUBLISH_WINDOW_H = 72;
 
@@ -67,7 +67,7 @@ async function sha512OfTarball(url) {
     };
 }
 
-// ---- R1..R8：发布清单内每个包 ----
+// ---- R1..R8: For each pack in the release manifest ----
 const packages = loadPackages();
 const publishNames = new Set(
     packages.filter((p) => PUBLISH_DIRS.includes(p.dir)).map((p) => p.name),
@@ -91,10 +91,10 @@ for (const p of packages.filter((x) => publishNames.has(x.name))) {
     });
 
     if (meta.status !== 200 || !meta.body) {
-        c.fail("R1", `${p.name} registry 不可达（HTTP ${meta.status}）`);
+        c.fail("R1", `${p.name} Registry unreachable (HTTP ${meta.status})`);
         continue;
     }
-    c.pass("R1", `${p.name} registry 可达（HTTP 200）`);
+    c.pass("R1", `${p.name} Registry reachable (HTTP 200)`);
 
     const latest = meta.body["dist-tags"]?.latest ?? null;
     f.latest = latest;
@@ -102,67 +102,70 @@ for (const p of packages.filter((x) => publishNames.has(x.name))) {
     f.publishedAt = meta.body.time?.[latest ?? ""] ?? null;
     f.maintainers = (meta.body.maintainers ?? []).map((m) => m.name ?? m);
 
-    // R2 版本一致：registry latest == 仓库 package.json 版本
+    // R2 version match: registry latest == repo package.json version
     if (latest === p.version)
-        c.pass("R2", `${p.name} latest = ${latest}（与仓库 ${p.dir}/package.json 一致）`);
+        c.pass("R2", `${p.name} latest = ${latest}(consistent with repo ${p.dir}/package.json)`);
     else
         c.fail(
             "R2",
-            `${p.name} latest=${latest} ≠ 仓库版本 ${p.version}`,
-            "常见原因：本地产出未发布、或发布了但没回写 package.json / 没提交版本提交",
+            `${p.name} latest=${latest} ≠ repo version ${p.version}`,
+            "Common causes: local artifact not published, or published but not written back to package.json / version commit not made",
         );
 
-    // R3 dist-tag 不流浪：只允许 latest
+    // R3 dist-tag no drift: only latest allowed
     const tags = Object.keys(meta.body["dist-tags"] ?? {});
     const strayTags = tags.filter((t) => t !== "latest");
     if (strayTags.length === 0)
-        c.pass("R3", `${p.name} dist-tags 只有 latest（无 next/beta/stage 流浪 tag）`);
+        c.pass("R3", `${p.name} dist-tags only latest (no next/beta/stage stray tag)`);
     else
         c.warn(
             "R3",
-            `${p.name} 有额外 dist-tag`,
+            `${p.name} Extra dist-tag present`,
             strayTags.map((t) => `${t} -> ${meta.body["dist-tags"][t]}`).join("\n") +
-                "\n（非 blocker；确认是否有人手工 npm dist-tag add）",
+                "\n (non-blocker; confirm if anyone manually npm dist-tag add)",
         );
 
     const version = meta.body.versions?.[latest];
     if (!version) {
-        c.fail("R4", `${p.name}@${latest} 的版本元数据缺失`);
+        c.fail("R4", `${p.name}@${latest} Version metadata missing`);
         continue;
     }
 
-    // R4 tarball 可达 + R5 integrity 实算
+    // R4 tarball reachable + R5 integrity recomputed
     const tar = version.dist?.tarball ?? null;
     f.tarball = tar;
     if (!tar) {
-        c.fail("R4", `${p.name}@${latest} 没有 dist.tarball`);
+        c.fail("R4", `${p.name}@${latest} No dist.tarball`);
     } else {
         const dl = await sha512OfTarball(tar);
         if (dl.status === 200 && dl.bytes > 0) {
-            c.pass("R4", `${p.name}@${latest} tarball 可下载（HTTP 200, ${dl.bytes} B）`);
+            c.pass("R4", `${p.name}@${latest} Tarball downloadable (HTTP 200, ${dl.bytes} B)`);
             const declared = version.dist?.integrity ?? null;
             f.integrityOk = declared === dl.integrity;
             if (f.integrityOk)
-                c.pass("R5", `${p.name}@${latest} integrity 实算一致（${declared.slice(0, 24)}…）`);
+                c.pass(
+                    "R5",
+                    `${p.name}@${latest} Integrity computed match (${declared.slice(0, 24)}…)`,
+                );
             else
                 c.fail(
                     "R5",
-                    `${p.name}@${latest} integrity 不一致`,
-                    `声明 ${declared}\n实算 ${dl.integrity}`,
+                    `${p.name}@${latest} Integrity mismatch`,
+                    `Declaration ${declared}\nComputed ${dl.integrity}`,
                 );
         } else {
-            c.fail("R4", `${p.name}@${latest} tarball 不可下载（HTTP ${dl.status}）`, tar);
+            c.fail("R4", `${p.name}@${latest} Tarball not downloadable (HTTP ${dl.status})`, tar);
         }
     }
 
-    // R6 provenance（SLSA v1）+ attestation 端点可达
+    // R6 provenance (SLSA v1) + attestation endpoint reachable
     const att = version.dist?.attestations;
     f.provenance = att?.provenance?.predicateType ?? null;
     if (!att?.url) {
         c.fail(
             "R6",
-            `${p.name}@${latest} 没有 attestations（provenance 缺失）`,
-            "重发该版本或检查 publish 是否带 provenance",
+            `${p.name}@${latest} No attestations (provenance missing)`,
+            "Republish version or check if publish carries provenance",
         );
     } else {
         const bundle = await getJson(att.url);
@@ -172,56 +175,56 @@ for (const p of packages.filter((x) => publishNames.has(x.name))) {
             f.provenance === EXPECTED_PROVENANCE &&
             types.includes(EXPECTED_PROVENANCE)
         ) {
-            c.pass("R6", `${p.name}@${latest} provenance = SLSA v1（attestation bundle 可达）`);
+            c.pass("R6", `${p.name}@${latest} Provenance = SLSA v1 (attestation bundle reachable)`);
         } else {
             c.fail(
                 "R6",
-                `${p.name}@${latest} provenance 不符`,
-                `声明 ${f.provenance}\nattestation HTTP ${bundle.status}\npredicateTypes ${JSON.stringify(types)}`,
+                `${p.name}@${latest} Provenance non-conformant`,
+                `Declaration ${f.provenance}\nattestation HTTP ${bundle.status}\npredicateTypes ${JSON.stringify(types)}`,
             );
         }
     }
 
-    // R7 归属：maintainer + 未 deprecated
+    // R7 ownership: maintainer + not deprecated
     const maint = f.maintainers.join(",");
     if (f.maintainers.length > 0 && !version.deprecated)
-        c.pass("R7", `${p.name}@${latest} maintainers = ${maint}，未 deprecated`);
+        c.pass("R7", `${p.name}@${latest} maintainers = ${maint}, not deprecated`);
     else
         c.warn(
             "R7",
-            `${p.name}@${latest} maintainer 为空或版本被 deprecated`,
+            `${p.name}@${latest} Maintainer empty or version deprecated`,
             `maintainers=${maint} deprecated=${version.deprecated ?? "no"}`,
         );
 
-    // R8 距发布时长（24h 复查的时钟）
+    // R8 time since release (24h recheck clock)
     if (f.publishedAt) {
         const h = hoursBetween(f.publishedAt);
         publishTimes.push({ name: p.name, version: latest, at: f.publishedAt, hours: h });
-        c.pass("R8", `${p.name}@${latest} 发布于 ${f.publishedAt}（距今 ${fmtHours(h)}）`);
+        c.pass("R8", `${p.name}@${latest} Published on ${f.publishedAt}(age ${fmtHours(h)})`);
     } else {
-        c.warn("R8", `${p.name}@${latest} registry 上查不到发布时间`);
+        c.warn("R8", `${p.name}@${latest} Registry has no publish time`);
     }
 }
 
-// ---- R9：发布清单外的包必须仍是 404（ui 按 D-0120 不发布）----
+// ---- R9: Off-manifest packs must remain 404 (UI does not publish per D-0120) ----
 for (const p of packages.filter((x) => !publishNames.has(x.name))) {
     const probe = await getJson(`${REGISTRY}/${encodeURIComponent(p.name).replace("%40", "@")}`);
     facts.nonPublish[p.name] = { httpStatus: probe.status, private: p.private };
     if (probe.status === 404) {
-        c.pass("R9", `${p.name} registry 404（发布清单外，符合预期）`);
+        c.pass("R9", `${p.name} Registry 404 (outside publish manifest, expected)`);
     } else if (probe.status === 200) {
         const l = probe.body?.["dist-tags"]?.latest ?? "?";
         c.warn(
             "R9",
-            `${p.name} 已经在 registry 上（latest=${l}）`,
-            "发布清单外的包被发布了：要么更新 PUBLISH_DIRS 与文档，要么按 §6 回滚",
+            `${p.name} Already on registry (latest=${l})`,
+            "Package outside publish manifest published: update PUBLISH_DIRS and docs, or roll back per §6",
         );
     } else {
-        c.warn("R9", `${p.name} 探测返回 HTTP ${probe.status}（非 200/404）`);
+        c.warn("R9", `${p.name} Probe returned HTTP ${probe.status}(non-200/404)`);
     }
 }
 
-// ---- R10：0.0.0-stage 占位只读核查（本卡不删；unpublish 需 PO 批准）----
+// ---- R10: 0.0.0-stage placeholder read-only check (this card does not delete; unpublish requires PO approval) ----
 for (const name of publishNames) {
     const meta = await getJson(`${REGISTRY}/${encodeURIComponent(name).replace("%40", "@")}`);
     if (meta.status !== 200) continue;
@@ -243,41 +246,41 @@ for (const name of publishNames) {
         dependents: null,
     };
     if (!exists) {
-        c.pass("R10", `${name} 没有 ${PLACEHOLDER} 占位`);
+        c.pass("R10", `${name} None ${PLACEHOLDER} Placeholder`);
     } else if (tagsOnIt.length > 0) {
-        c.fail("R10", `${name} 的 ${PLACEHOLDER} 被 dist-tag 指向`, tagsOnIt.join(", "));
+        c.fail("R10", `${name} of ${PLACEHOLDER} Pointed to by dist-tag`, tagsOnIt.join(", "));
     } else {
         c.info(
             "R10",
-            `${name} 仍挂着 ${PLACEHOLDER} 占位（${fmtHours(ageH ?? 0)} 前，无 tag 指向）`,
-            `unpublish 窗口：${PLACEHOLDER_UNPUBLISH_WINDOW_H}h（发布后 ${fmtHours(ageH ?? 0)} → ${
+            `${name} Still has ${PLACEHOLDER} Placeholder (${fmtHours(ageH ?? 0)} before, no tag points to it)`,
+            `unpublish window:${PLACEHOLDER_UNPUBLISH_WINDOW_H}h (post-publish ${fmtHours(ageH ?? 0)} → ${
                 facts.placeholder[name].unpublishableSelfServe
-                    ? "仍可自助删除"
-                    : "已超窗口，只能 deprecate / 联系 npm support"
-            }）\n删除需 PO 单独批准（M5-5 只核查，不执行）`,
+                    ? "still self-service deletable"
+                    : "past the window; only deprecate or contact npm support"
+            })\nDeletion requires separate PO approval (M5-5 only verifies, does not execute)`,
         );
     }
 }
 
-// ---- R11：24h 时钟 ----
+// ---- R11: 24h clock ----
 const newest = publishTimes.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] ?? null;
 let tooEarly = false;
 if (!newest) {
-    c.warn("R11", "没有任何可用发布时间，无法判断 24h 窗口");
+    c.warn("R11", "No publish time available, cannot assess 24h window");
 } else if (minAgeHours > 0) {
     if (newest.hours < minAgeHours) {
         tooEarly = true;
         c.info(
             "R11",
-            `距最近一次发布只过了 ${fmtHours(newest.hours)} < ${minAgeHours}h，本轮不是 24h 复查`,
-            `${newest.name}@${newest.version} 发布于 ${newest.at}\n24h 到点：${new Date(
+            `Only ${fmtHours(newest.hours)} < ${minAgeHours}h since last publish, this run not a 24h recheck`,
+            `${newest.name}@${newest.version} Published on ${newest.at}\n24h elapsed:${new Date(
                 Date.parse(newest.at) + minAgeHours * 3_600_000,
             ).toISOString()}`,
         );
     } else {
         c.pass(
             "R11",
-            `距最近一次发布已 ${fmtHours(newest.hours)} ≥ ${minAgeHours}h（24h 窗口已满足）`,
+            `Since last publish ${fmtHours(newest.hours)} ≥ ${minAgeHours}h (24h window satisfied)`,
         );
     }
 }
@@ -292,13 +295,13 @@ const output = {
 if (outPath) {
     try {
         writeFileSync(outPath, `${JSON.stringify(output, null, 2)}\n`);
-        if (!json) console.log(`\n结果已落盘：${outPath}`);
+        if (!json) console.log(`\nResult persisted:${outPath}`);
     } catch (e) {
-        console.error(`写 ${outPath} 失败：${e.message}`);
+        console.error(`Write ${outPath} Failed:${e.message}`);
     }
 }
 
-const ok = report("发布后 registry 复查（只读）", c.results, {
+const ok = report("Post-publish registry recheck (read-only)", c.results, {
     json,
     extra: {
         checkedAt: output.checkedAt,

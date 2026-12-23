@@ -1,19 +1,19 @@
 /**
- * 22 份 legacy UI 组件文档的注册表（M2-10a 建 11 份，M2-10b 补齐 22 份）。
+ * Registry for 22 legacy UI component docs (11 created by M2-10a, M2-10b completes the 22).
  *
- * 与 atom 的 `./index.ts` 同一套口径：数据是 JSON，Astro 构建与
- * `scripts/gates/verify-component-docs.mjs` 共用同一份文件；数组顺序即文档页的
- * prev / next 顺序，也是页脚索引与 `/design/components/` 的路由顺序。
+ * Consistent with atom's `./index.ts`: data is JSON, Astro build and
+ * `scripts/gates/verify-component-docs.mjs` share the same file; array order determines the doc page
+ * prev / next order, as well as the footer index and `/design/components/` routing order.
  *
- * 目录选择：legacy UI 的 22 份 JSON 放在 `./data/components/` 子目录，而不是与
- * M1-6 的 15 份 atom JSON 平铺。原因是技术性的——`verify-atom-docs.mjs`、
- * `verify-doc-drift.mjs`、`verify-component-inventory.mjs` 都按「`data/*.json` =
- * 恰好 15 份 atom 文档」做全量断言（drift 还要求每份的 `spec` 能解析到 §5.6.N，
- * legacy UI 没有 §5.6 契约）。平铺会让这三道门禁同时变红，而它们不在本卡的文件边界内。
+ * Directory selection: the 22 legacy UI JSON files are placed in `./data/components/` subdirectory, not
+ * flattened with M1-6's 15 atom JSON files. This is technical: `verify-atom-docs.mjs`,
+ * `verify-doc-drift.mjs`, and `verify-component-inventory.mjs` all perform full assertions based on "`data/*.json` =
+ * exactly 15 atom docs" (drift also requires each `spec` to resolve to §5.6.N;
+ * legacy UI has no §5.6 contract). Flattening would trigger all three gatekeepers simultaneously, even though they are outside this card's file boundary.
  *
- * slug 规则来自 M2-1 / D-0108（`index.ts` 的 `legacyUiSlug`）：与 atom 同名的 legacy UI
- * 加 `ui-` 前缀（`ui-button` / `ui-card`），其余取组件名小写。
- * 这一组 slug 必须与 `docs/component-inventory.json` 的 ui 记录逐条一致。
+ * Slug rules from M2-1 / D-0108 (`index.ts`'s `legacyUiSlug`): legacy UI components with the same name as atom
+ * get a `ui-` prefix (`ui-button` / `ui-card`); others use lowercase component names.
+ * This set of slugs must match `docs/component-inventory.json`'s ui records item by item.
  */
 import type { DocEntry } from "./types";
 
@@ -40,8 +40,8 @@ import hitokoto from "./data/components/hitokoto.json";
 import serviceCard from "./data/components/servicecard.json";
 import emptyState from "./data/components/emptystate.json";
 
-// JSON 的字符串字面量被推断为 string，而 DocEntry 的 layer 是联合类型；
-// 形状由 scripts/gates/verify-component-docs.mjs 做字段级校验，这里只做一次类型收敛。
+// JSON string literals are inferred as string, while DocEntry's layer is a union type;
+// shape is validated at the field level by scripts/gates/verify-component-docs.mjs; this only performs type convergence.
 export const COMPONENT_DOCS: DocEntry[] = [
     badge,
     uiButton,
@@ -73,13 +73,13 @@ export function byComponentSlug(slug: string): DocEntry {
     return found;
 }
 
-/** 页头 / 页脚的导航分区（AtomDoc 的 `section` prop）。 */
+/** Header / footer navigation partitions (AtomDoc's `section` prop). */
 export const COMPONENT_SECTION = {
     base: "/design/components/",
     peers: COMPONENT_DOCS.map((entry) => ({ slug: entry.slug, name: entry.name })),
     backHref: "/design/atoms/",
-    backLabel: "← atom 文档（M1-6）",
-    indexTitle: "全部 22 个 legacy UI 组件文档",
+    backLabel: "← Atom document (M1-6)",
+    indexTitle: "All 22 legacy UI components documentation.",
     indexHint:
-        "这一组是 `src/components/UI/*.astro` 的 22 个旧组件（M2-10a 11 个 + M2-10b 11 个）；契约以小节事实为准，与 `DESIGN.md §5.6` 的 15 个核心组件不是同一套。",
+        "This set includes `src/components/UI/*.astro`'s 22 legacy components (M2-10a 11 + M2-10b 11); the contract follows sectional facts and differs from `DESIGN.md §5.6`'s 15 core components.",
 };

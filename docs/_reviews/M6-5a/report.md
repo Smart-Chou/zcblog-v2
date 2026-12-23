@@ -1,87 +1,87 @@
-# M6-5a · 404 单页视觉（404_1 / 404_2 二选一）
+# M6-5a · 404 single-page visual (404_1 / 404_2 pick one)
 
-- 卡：`t_d52eafc8` · assignee `blog-fe` · 2026-11-09
-- 工作区：`/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
-- 结论：**通过**（本卡 spec 12 passed；axe serious/critical = 0；无横向溢出）
+- Card: `t_d52eafc8` · assignee `blog-fe` · 2026-11-09
+- Workspace: `/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
+- Conclusion: **Pass** (this card spec 12 passed; axe serious/critical = 0; no horizontal overflow)
 
-## 1. 选型理由（为什么不是「二选一」）
+## 1. Selection rationale (why not 'pick one of two')
 
-卡面要求按 `selection.md` §4.16 在 `404_1`（终端叙事，现有实现）与 `404_2`（主稿）之间二选一。
-`selection.md` 的实测结论是**二选一不成立**：
+Card requires per `selection.md` §4.16 to pick one between `404_1` (terminal narrative, existing impl) and `404_2` (main draft).
+`selection.md` measured conclusion is **pick-one-of-two does not hold**:
 
-> 实测**不成立** —— 两张是同一叙事的两断点：都用「信标/信号失联 + 仿真终端 + 航线推荐」，
-> 桌面多「恢复信标 3 卡 + 热门电波 3 卡 + 断链上报」，移动多「上一个正常节点」。→ **都保留**，
-> 按断点分流，不做二选一，也不维护两套叙事。
+> Measured **does not hold** — both are two breakpoints of same narrative: both use 'beacon/signal loss + simulated terminal + route recommendation',
+> Desktop adds 'restore beacon 3 cards + popular waves 3 cards + broken link report', mobile adds 'previous normal node'. → **both retained**, 
+> Split by breakpoint, no pick-one-of-two, nor maintain two narratives.
 
-因此本卡按该结论落地：**一套叙事、一套 DOM、两个形态**（不维护两份实现）：
+Therefore this card implements per that conclusion: **one narrative, one DOM, two forms** (not maintaining two implementations):
 
-| 断点 | 形态 | 与设计稿的对应 |
+| Breakpoints | Form | Correspondence with design |
 | --- | --- | --- |
-| ≥1025 | 大 404 编号（两枚 `4` 赤陶 / `0` 墨黑）+ 坐标芯片 + 终端诊断卡 + 3 列航标卡 + 断链上报 | `marx_s_blog_404_2` 桌面 |
-| ≤640 | 404 化为标题背后的半透明水印、按钮满宽、航标卡单列 | `marx_s_blog_404_1` 移动 |
+| ≥1025 | Large 404 ID (two `4` Terracotta / `0` Ink Black) + coordinate chip + terminal diagnostic card + 3-column beacon cards + broken link reporting | `marx_s_blog_404_2` Desktop |
+| ≤640 | 404 becomes a translucent watermark behind the title, full-width buttons, single-column beacon cards | `marx_s_blog_404_1` Mobile |
 
-不做（沿用 §4.16「不做」项）：终端里的「可注入指令」（`cat random_quote.txt` / `roll d20`）只做视觉示意，
-不接真命令 —— 404 页不为几行假命令加载 JS 模块。终端底部改为诚实文案
-「等待指令 · 静态构建，以上为构建期快照」，而不是看起来能点的假命令胶囊。
+N/A (following §4.16 "N/A" item): "Injectable commands" (`cat random_quote.txt` / `roll d20`) in the terminal are visual only,
+no real commands — the 404 page will not load JS modules for fake commands. Terminal footer changed to honest copy:
+"Waiting for commands · Static build, above is a build-time snapshot", instead of fake clickable command capsules.
 
-三个必须保留的恢复路径都保留：**返回首页**（primary）、**检索入口**（页头 pagefind 触发器 + 页内
-`⌘K`/`Ctrl K` 提示）、**最近 3 篇航标**（`getAllArticles` 取最新 3 篇，零新增数据源）。
+Retain all three essential recovery paths: **Return Home** (primary), **Search Entry** (pagefind trigger in header + in-page
+`⌘K`/`Ctrl K` prompt), and **3 Recent Beacons** (`getAllArticles` latest 3, zero new data sources).
 
-设计稿里没有照搬的部分，及原因：
+Deviations from design and reasons:
 
-- **假 GPS 坐标**（`LAT: 22.5428" N … Shenzhen Bay`）：不编造数据，改成真实的运行态芯片
-  「边缘节点 · 静态路由未命中 · TTL 0 已过期」。
-- **「盲盒换一篇」**：需要构建期随机或运行时随机，前者会破坏视觉基线的确定性，后者要加 JS。
-  改为 3 张确定的最近航标卡。
-- **「返回上一个正常节点」**（`history.back()`）：纯 JS 行为，静态零运行时站点不做；
-  同一意图由 `浏览归档` 承接。
-- **断链上报**：保留，指向真实仓库 `https://github.com/Smart-Chou/zcblog/issues/new`。
+- **Fake GPS coordinates** (`LAT: 22.5428" N … Shenzhen Bay`): Do not fabricate data; changed to real runtime chip status:
+  "Edge Node · Static route miss · TTL 0 expired".
+- **"Mystery Shuffle"**: Requires build-time or runtime randomness; the former breaks visual baseline determinism, the latter requires JS.
+  Changed to 3 deterministic recent beacon cards.
+- **"Return to previous healthy node"** (`history.back()`): Pure JS behavior; not implemented for static zero-runtime sites;
+  same intent handled by `浏览归档`.
+- **Broken link reporting**: Retained, pointing to real repo `https://github.com/Smart-Chou/zcblog/issues/new`.
 
-## 2. 源文件清单（3 个源文件，未越界）
+## 2. Source file list (3 source files, no scope creep)
 
 ```
-src/pages/404.astro          230 行  （重写）
-src/styles/pages/404.css     662 行  （重写）
-e2e/pages-404.spec.ts        191 行  （新建）
+src/pages/404.astro 230 lines (rewrite)
+src/styles/pages/404.css 662 lines (rewrite)
+e2e/pages-404.spec.ts 191 lines (new)
 ```
 
-未改：`src/pages/redirect.astro`、`src/styles/redirect.css`、`src/styles/components.css`、
-`src/styles/base.css`、内容 schema、palette（`tokens.css`）、依赖（`package.json` 无 diff）。
+Unchanged: `src/pages/redirect.astro`, `src/styles/redirect.css`, `src/styles/components.css`,
+`src/styles/base.css`, content schema, palette (`tokens.css`), dependencies (`package.json` no diff).
 
-`404.css` 合规：0 hex / rgb() / hsl()，只消费语义 token；px 字面量仅 `1px` / `2px` 与断点；
-全部规则收在 `.not-found` 作用域内。
+`404.css` compliance: 0 hex / rgb() / hsl(), consume semantic tokens only; px literals used only in `1px` / `2px` and breakpoints;
+all rules contained within `.not-found` scope.
 
-## 3. 验收命令与实测
+## 3. Acceptance commands and testing
 
 ```bash
 pnpm run build:ci
-# ✓ 477 页构建完成；[collapse-html] 751 页 · 0 有改动 · 25,743,186 B
-# dist/404.html = 43,387 B；页面内 <img> 2 个（都在外壳 header/footer，正文 0 位图）
+# ✓ 477 pages built; [collapse-html] 751 pages · 0 changed · 25,743,186 B
+# dist/404.html = 43,387 B; 2 <img> within page (both in shell header/footer, 0 bitmaps in body)
 
 NF404_SHOTS=1 pnpm exec playwright test e2e/pages-404.spec.ts --reporter=line
 # 12 passed (14.5s)
 ```
 
-逐项实测：
+Itemized verification:
 
-| 判据 | 结果 |
+| Criterion | Results |
 | --- | --- |
 | `/404/` 200 | ✅ |
-| 恰好 1 个 `<h1>`、标题层级不跳级 | ✅（h1 → h2） |
-| 1440 横向溢出 | 0px（light / dark） |
-| 1024 横向溢出 | 0px（light / dark） |
-| 390 横向溢出 | 0px（light / dark） |
-| axe（wcag2a/aa + wcag21a/aa + wcag22aa，作用域 `.not-found`） | 0 violations（light 与 dark 均 0） |
-| 零 JS 可读 | ✅ 终端 `HTTP/2 404`、3 个航标、`/` 与 `/archives/` 按钮、`⌘K` 提示、页头 pagefind trigger 全在 |
-| 零位图（正文） | ✅ `.not-found img` = 0 |
-| `prefers-reduced-motion` | 运行中动画 0（光标呼吸只在 `no-preference` 下存在） |
-| 断点分形态 | 1440 航标 3 列 / 390 单列；390 `.nf-code` `position: absolute`（水印） |
+| Exactly 1 `<h1>`, no heading level skipping | ✅（h1 → h2） |
+| 1440 horizontal overflow | 0px（light / dark） |
+| 1024 horizontal overflow | 0px（light / dark） |
+| 390 horizontal overflow | 0px（light / dark） |
+| axe (wcag2a/aa + wcag21a/aa + wcag22aa, scope `.not-found`) | 0 violations (0 for both light and dark) |
+| Zero JS readable | ✅ Terminal `HTTP/2 404`, 3 beacons, `/` and `/archives/` buttons, `⌘K` prompts, and pagehead pagefind trigger are all present |
+| Zero bitmaps (body) | ✅ `.not-found img` = 0 |
+| `prefers-reduced-motion` | Runtime animation 0 (cursor breathing only exists under `no-preference`) |
+| Breakpoint-specific forms | 1440 beacon 3-col / 390 single-col; 390 `.nf-code` `position: absolute` (watermark) |
 
-## 4. 截图（`docs/_reviews/M6-5a/screens/`）
+## 4. Screenshots (`docs/_reviews/M6-5a/screens/`)
 
-`NF404_SHOTS=1` 生成，1440 / 1024 / 390 × light / dark 共 6 张，均为 fullPage + `animations:"disabled"`：
+`NF404_SHOTS=1` generates, 1440 / 1024 / 390 × light / dark total 6 images, all fullPage + `animations:"disabled"`:
 
-| 文件 | 尺寸 |
+| File | size |
 | --- | --- |
 | `404-light-1440.png` | 184K |
 | `404-light-1024.png` | 180K |
@@ -90,42 +90,42 @@ NF404_SHOTS=1 pnpm exec playwright test e2e/pages-404.spec.ts --reporter=line
 | `404-dark-1024.png` | 180K |
 | `404-dark-390.png` | 152K |
 
-## 5. 调试中踩到的一条硬坑（已固化进 spec）
+## 5. A hard pitfall hit during debugging (now codified in spec)
 
-主题切换必须先把 `transition` 关掉再取色：站点给 `color` / `background-color` 配了
-`--duration-fast` 过渡，`setAttribute("data-theme")` 之后立刻跑 axe 会取到「前景已切到 dark、
-底色还停在 light」的半截状态，报出 `#ffffff` 底 + `#c8c3b8` 前景这类**真实页面不存在**的组合
-（实测 4 条 serious）。`open404()` 里先注入 `*{transition:none!important}` 再切主题，
-axe 才稳定为 0。同样原因，孤立跑单个 axe 测试会假绿、整套一起跑会假红 —— 现已消除。
+Theme switch must first disable `transition` then sample colors: site provides `color` / `background-color` with
+`--duration-fast` transition, running axe immediately after `setAttribute("data-theme")` captures "foreground already switched to dark,
+background still stuck in light" half-state, reporting `#ffffff` bg + `#c8c3b8` fg combos that **do not exist on real pages**
+(4 serious found in practice). In `open404()` inject `*{transition:none!important}` first then switch theme,
+axe then stabilizes at 0. Same reason: running single axe test in isolation yields false green, running full suite yields false red — now eliminated.
 
-## 6. 遗留（明确移交，不在本卡修）
+## 6. Leftovers (explicitly handed off, not fixed in this card)
 
-1. **外壳浅色对比度 4.4:1（M6-1 共享文件）**：`document` 级 axe 会在 `.pf-trigger-text`（搜索占位
-   `搜索文章…`）与 `.nav-menu-btn-label`（`菜单`）上报 `color-contrast` serious：`--color-fg-muted`
-   (#866b66) 在 `--color-bg-canvas` (#f7f3ec) 上只有 4.4:1。属 `src/styles/components.css` /
-   `Header.astro` 的边界，本卡 3 文件改不了；spec 因此按既有页面级口径把 axe 作用域收到
-   `.not-found`（与 M6-4 的「页面主体 serious=0」一致）。建议在 M6-6 外壳收口时统一处理。
-2. **页内搜索入口是「提示」不是按钮**：`pagefind-modal-trigger` 全站单实例（`Search.astro` 的
-   swup 重挂逻辑用 `document.querySelector("pagefind-modal-trigger")` 定位并替换第一个），
-   404 页再挂一个实例会在换页后与 header 抢引用。所以页内用「站内检索在页头 · ⌘K / Ctrl K」提示
-   指向 header 的真实触发器。若 PO 要页内按钮，需要先给 shell 加多实例支持（改共享组件），
-   属另一张卡。
-3. **暗色主题下终端卡是浅色**：终端用 `--color-bg-inverse`，暗色下按语义反相为米白底深字
-   （对比度 ~16:1）。这是全站 inverse 语义的既定行为，不是失误；若要「永远深色终端」，
-   需要 palette 层给一个恒暗 surface token（改 tokens 包，超出边界）。
-4. **视觉基线未入库**：`e2e/__screenshots__/pages{,-linux}/` 的双平台基线由 operator/CI 批量跑
-   （卡面 §预算与停点），本卡只出了 6 张证据截图。`404` 已包含在 `pages.visual.spec.ts` 的
-   页面集合里，基线刷新时要一并重录。
-5. **预算**：本卡实际耗时约 28 分钟（25 分钟预算，超出 ~3 分钟），迭代 20 次左右（上限 60）。
-   超时原因：三次 `build:ci`（CSS 每改一次都要重新 build 才能进 `dist` 预览）+ axe 主题过渡坑定位。
-   未到 85% 停点，故未走 block 交接。
+1. **Shell light contrast 4.4:1 (M6-1 shared file)**: `document`-level axe flags `.pf-trigger-text` (search placeholder
+   `搜索文章…`) and `.nav-menu-btn-label` (`菜单`) report `color-contrast` serious: `--color-fg-muted`
+   (#866b66) is only 4.4:1 on `--color-bg-canvas` (#f7f3ec). Belongs to `src/styles/components.css` /
+   boundary of `Header.astro`; files in this card cannot be changed. The spec therefore limits the axe scope to the existing page-level definition
+   of `.not-found` (consistent with M6-4's "page body serious=0"). Suggest handling this uniformly when closing the M6-6 shell.
+2. **In-page search entry is a "hint", not a button**: `pagefind-modal-trigger` is a site-wide singleton (for `Search.astro`'s
+   swup re-mount logic uses `document.querySelector("pagefind-modal-trigger")` to locate and replace the first),
+   mounting another instance on the 404 page would cause a reference conflict with the header after page transitions. Therefore, the in-page hint "Site search in header · ⌘K / Ctrl K"
+   points to the actual trigger in the header. If the PO requires an in-page button, the shell must first support multiple instances (requires modifying shared components),
+   which belongs to another card.
+3. **Terminal card is light in dark theme**: The terminal uses `--color-bg-inverse`, which semantically inverts to a cream background with dark text in dark mode
+   (contrast ~16:1). This is the established behavior for the site-wide inverse semantic, not an error; if "always dark terminal" is required,
+   a constant dark surface token must be provided at the palette layer (requires modifying the tokens package, which is out of scope).
+4. **Visual baseline not in repository**: `e2e/__screenshots__/pages{,-linux}/`'s dual-platform baseline is run in batch by operator/CI
+   (see card §budget and stop points); this card only provides 6 evidence screenshots. `404` is already included in `pages.visual.spec.ts`'s
+   page collection and must be re-recorded during the baseline refresh.
+5. **Budget**: This card took approximately 28 minutes (25 minute budget, ~3 minute overrun), with about 20 iterations (limit 60).
+   Reason for overrun: three `build:ci` cycles (CSS requires a rebuild to preview in `dist`) + locating the axe theme transition issue.
+   Did not reach the 85% stop point, so no block handoff was performed.
 
-## 7. 提交
+## 7. Commits
 
 ```
-11d5f48 feat(m6-5a): 404 单页按 Stitch v2 重做（404_2 桌面 / 404_1 移动，一套叙事两断点）
-+ 后续 docs(m6-5a): 报告与截图（本文件）
+11d5f48 feat(m6-5a): 404 single page redone per Stitch v2 (404_2 desktop / 404_1 mobile, one narrative two breakpoints)
++ Follow-up docs(m6-5a): report and screenshots (this file)
 ```
 
-`git status` 仅含本卡文件：`src/pages/404.astro`、`src/styles/pages/404.css`、
-`e2e/pages-404.spec.ts`、`docs/_reviews/M6-5a/`。未 push。
+`git status` contains only files from this card: `src/pages/404.astro`, `src/styles/pages/404.css`,
+`e2e/pages-404.spec.ts`, `docs/_reviews/M6-5a/`. Not pushed.

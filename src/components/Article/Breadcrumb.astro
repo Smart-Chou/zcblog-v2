@@ -1,10 +1,10 @@
 ---
 /**
- * 文章面包屑（M2-3 / P-02）
+ * Article breadcrumb (M2-3 / P-02)
  *
- * 移到标题上方（Stitch `toc` / `mobile_article_detail` 的位次），类名换到
- * `post-crumbs*` 作用域，与旧 `article.css` 的 `.breadcrumb*` 规则互不干扰。
- * 末项是当前页（aria-current="page"），窄屏用省略号截断而不是换行三行。
+ * Move to above the title (Stitch `toc` / `mobile_article_detail` position), class name changes to
+ * `post-crumbs*` scope, does not interfere with old `article.css`'s `.breadcrumb*` rule.
+ * Last item is current page (aria-current="page"), narrow screens truncate with ellipsis instead of wrapping three lines.
  */
 import { normalizeTag } from "~/utils/article-stats";
 

@@ -1,14 +1,14 @@
 ---
 /**
- * AtomDoc — 15 份组件文档的共用版式（M1-6 的 12 份 + M8-6-0 的 3 份）。
+ * AtomDoc — Shared layout for 15 component docs (12 from M1-6 + 3 from M8-6-0).
  *
- * 七个章节与 16-m1-brief §5 第 5 项一一对应：
- *   1 用途 / 何时不用 · 2 Props · 3 Slots · 4 States · 5 可访问性 ·
- *   6 消费的 token 白名单 · 7 示例（真实组件实例，由页面经 slot 传入）
- * 附录 A / B（尺寸、禁止项）来自 DESIGN.md，不是必需的七项，但缺了会返工。
+ * Seven chapters corresponding to item 5 of 16-m1-brief §5:
+ *  1 Usage / When not to use · 2 Props · 3 Slots · 4 States · 5 Accessibility ·
+ *  6 Consumed token whitelist · 7 Example (real component instances passed via slot)
+ * Appendix A / B (dimensions, prohibitions) from DESIGN.md; not part of the seven required items, but missing them causes rework.
  *
- * 本页 0 JS：没有 <script>、没有 client:* 指令；主题由 `data-theme` 属性决定
- * （默认 light，与 /design/atoms 的 specimen 页同一口径）。
+ * This page is 0 JS: no <script>, no client:* directives; theme determined by `data-theme` prop.
+ * (Defaults to light, consistent with the specimen page in /design/atoms).
  */
 import "../../../styles/tokens/tokens.css";
 import type { DocEntry } from "./types";
@@ -19,23 +19,23 @@ import { rich } from "./rich";
 interface Props {
     doc: DocEntry;
     /**
-     * 文档分区（M2-10a）。缺省 = atom 文档的现状（15 份 atom/molecule、/design/atoms/），
-     * 传进来则整份版式按 legacy UI 的目录与同级顺序渲染 —— 版式只有这一份，不复制。
+     * Documentation partitioning (M2-10a). Default = current atom docs (15 atom/molecule, /design/atoms/),
+     * if passed, the entire layout renders using the legacy UI directory and sibling order — there is only one layout, no duplication.
      */
     section?: DocSection;
 }
 
 interface DocSection {
-    /** 同级文档的 URL 前缀，例如 `/design/components/`。 */
+    /** URL prefix for sibling documents, e.g., `/design/components/`. */
     base: string;
-    /** 同级文档（prev / next / 页脚索引都从这里取）。 */
+    /** Sibling documents (prev / next / footer index are all pulled from here). */
     peers: { slug: string; name: string }[];
-    /** 页头的返回链接。 */
+    /** Return link in the header. */
     backHref: string;
     backLabel: string;
-    /** 页脚索引标题。 */
+    /** Footer index title. */
     indexTitle: string;
-    /** 页脚索引下方的一句说明。 */
+    /** A single line of description below the footer index. */
     indexHint: string;
 }
 
@@ -43,9 +43,10 @@ const ATOM_SECTION: DocSection = {
     base: "/design/atoms/",
     peers: DOCS.map((entry) => ({ slug: entry.slug, name: entry.name })),
     backHref: "/design/atoms/",
-    backLabel: "← specimen 实验页",
-    indexTitle: "全部 15 份组件文档",
-    indexHint: "契约源是 `DESIGN.md §5.6`；本页只负责把契约与实现摆在一起，不改组件、不改 token。",
+    backLabel: "← specimen lab page",
+    indexTitle: "All 15 component docs",
+    indexHint:
+        "Contract source is `DESIGN.md §5.6`; this page only places contract and implementation together, without changing components or tokens.",
 };
 
 const { doc, section = ATOM_SECTION } = Astro.props as Props;
@@ -57,13 +58,13 @@ const prev = peers[(index - 1 + peers.length) % peers.length];
 const next = peers[(index + 1) % peers.length];
 
 const SECTIONS = [
-    { id: "purpose", label: "用途" },
+    { id: "purpose", label: "Purpose" },
     { id: "props", label: "Props" },
     { id: "slots", label: "Slots" },
     { id: "states", label: "States" },
-    { id: "a11y", label: "可访问性" },
+    { id: "a11y", label: "Accessibility" },
     { id: "tokens", label: "Token" },
-    { id: "example", label: "示例" },
+    { id: "example", label: "example" },
 ];
 ---
 
@@ -73,7 +74,7 @@ const SECTIONS = [
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>{doc.name} · 组件文档 — Design system</title>
+        <title>{doc.name} Component documentation - Design system.</title>
     </head>
     <body>
         <header class="doc-head">
@@ -84,16 +85,16 @@ const SECTIONS = [
                 {doc.name}<span class="doc-cn">{doc.cn}</span>
             </h1>
             <p class="doc-meta">
-                实现：<code class="tok">{doc.source}</code>
+                Implementation:<code class="tok">{doc.source}</code>
             </p>
-            <nav class="doc-nav" aria-label="文档导航">
+            <nav class="doc-nav" aria-label="Documentation navigation.">
                 <a class="doc-nav__link" href={section.backHref}>{section.backLabel}</a>
                 <a class="doc-nav__link" href={`${section.base}${prev.slug}/`}>
                     ← {prev.name}
                 </a>
                 <a class="doc-nav__link" href={`${section.base}${next.slug}/`}>{next.name} →</a>
             </nav>
-            <nav class="doc-toc" aria-label="本页章节">
+            <nav class="doc-toc" aria-label="This page section.">
                 {
                     SECTIONS.map((section, i) => (
                         <a class="doc-toc__link" href={`#${section.id}`}>
@@ -106,9 +107,9 @@ const SECTIONS = [
 
         <main class="doc-main">
             <section class="doc-section" id="purpose">
-                <h2 class="doc-h2">1 · 用途 / 何时不用</h2>
+                <h2 class="doc-h2">1. Use case / When not to use.</h2>
                 <p class="doc-lead" set:html={rich(doc.purpose)} />
-                <h3 class="doc-h3">何时不用</h3>
+                <h3 class="doc-h3">When not to use</h3>
                 <ul class="doc-list">
                     {doc.notFor.map((item) => <li set:html={rich(item)} />)}
                 </ul>
@@ -118,7 +119,7 @@ const SECTIONS = [
                 <h2 class="doc-h2">2 · Props</h2>
                 <DocTable
                     label={`${doc.name} Props`}
-                    columns={["名称", "类型", "默认", "取值", "说明"]}
+                    columns={["Name", "Type", "Default", "Values", "Description"]}
                     rows={doc.props.map((p) => [p.name, p.type, p.default, p.values, p.notes])}
                 />
             </section>
@@ -127,7 +128,7 @@ const SECTIONS = [
                 <h2 class="doc-h2">3 · Slots</h2>
                 <DocTable
                     label={`${doc.name} Slots`}
-                    columns={["名称", "必需", "说明"]}
+                    columns={["Name", "Required", "Description"]}
                     rows={doc.slots.map((s) => [s.name, s.required, s.notes])}
                 />
             </section>
@@ -135,41 +136,42 @@ const SECTIONS = [
             <section class="doc-section" id="states">
                 <h2 class="doc-h2">4 · States</h2>
                 <p class="doc-hint">
-                    状态词取 §5.4 的 8 词闭集；这里只列本组件实际拥有的状态，其余标「不适用」。
+                    State words for §5.4: list the eight states this component actually holds;
+                    others are N/A.
                 </p>
                 <DocTable
                     label={`${doc.name} States`}
-                    columns={["状态", "触发", "视觉 token", "ARIA"]}
+                    columns={["State", "Trigger", "Visual token", "ARIA"]}
                     rows={doc.states.map((s) => [s.state, s.trigger, s.visual, s.aria])}
                 />
             </section>
 
             <section class="doc-section" id="a11y">
-                <h2 class="doc-h2">5 · 可访问性</h2>
+                <h2 class="doc-h2">5. Accessibility.</h2>
                 <dl class="doc-dl">
-                    <dt>语义元素</dt>
+                    <dt>Semantic elements.</dt>
                     <dd set:html={rich(a11y.semantics)} />
-                    <dt>键盘</dt>
+                    <dt>Keyboard</dt>
                     <dd set:html={rich(a11y.keyboard)} />
                     <dt>ARIA</dt>
                     <dd set:html={rich(a11y.aria)} />
-                    <dt>焦点环</dt>
+                    <dt>focus ring</dt>
                     <dd set:html={rich(a11y.focusRing)} />
-                    <dt>指针目标</dt>
+                    <dt>Pointer targets</dt>
                     <dd set:html={rich(a11y.target)} />
                     <dt>reduced-motion</dt>
                     <dd set:html={rich(a11y.reducedMotion)} />
                 </dl>
-                <h3 class="doc-h3">对比度（light / dark，§5.6.13-B 实测）</h3>
+                <h3 class="doc-h3">Contrast (light/dark, §5.6.13-B measured).</h3>
                 <DocTable
-                    label={`${doc.name} 对比度`}
-                    columns={["色对", "light", "dark", "门槛"]}
+                    label={`${doc.name} Contrast`}
+                    columns={["Color pair", "light", "dark", "Threshold"]}
                     rows={a11y.contrast.map((c) => [c.pair, c.light, c.dark, c.threshold])}
                 />
                 {
                     a11y.notes && a11y.notes.length > 0 && (
                         <div class="doc-note">
-                            <h3 class="doc-h3">补充</h3>
+                            <h3 class="doc-h3">Notes</h3>
                             <ul class="doc-list">
                                 {a11y.notes.map((note) => (
                                     <li set:html={rich(note)} />
@@ -181,15 +183,15 @@ const SECTIONS = [
             </section>
 
             <section class="doc-section" id="tokens">
-                <h2 class="doc-h2">6 · 消费的 token 白名单</h2>
+                <h2 class="doc-h2">6. Consumed token whitelist.</h2>
                 <p class="doc-hint">
-                    白名单以外的 token 一律不用；所有名字都来自
-                    <code class="tok">src/styles/tokens/tokens.json</code>。
+                    Tokens outside the whitelist are all unused; all names come from other sources.
+                    <code class="tok">src/styles/tokens/tokens.json</code>.
                 </p>
                 {
                     tokens.color.length > 0 ? (
                         <div class="doc-token-group">
-                            <h3 class="doc-h3">颜色（{tokens.color.length}）</h3>
+                            <h3 class="doc-h3">Colors ({tokens.color.length})</h3>
                             <ul class="doc-chips">
                                 {tokens.color.map((token) => (
                                     <li>
@@ -199,13 +201,13 @@ const SECTIONS = [
                             </ul>
                         </div>
                     ) : (
-                        <p class="doc-lead" set:html={rich(tokens.none ?? "颜色：无")} />
+                        <p class="doc-lead" set:html={rich(tokens.none ?? "Color: none.")} />
                     )
                 }
                 {
                     tokens.metric.length > 0 && (
                         <div class="doc-token-group">
-                            <h3 class="doc-h3">度量（{tokens.metric.length}）</h3>
+                            <h3 class="doc-h3">Metrics ({tokens.metric.length})</h3>
                             <ul class="doc-chips">
                                 {tokens.metric.map((token) => (
                                     <li>
@@ -219,7 +221,7 @@ const SECTIONS = [
                 {
                     tokens.other && tokens.other.length > 0 && (
                         <div class="doc-token-group">
-                            <h3 class="doc-h3">其他（{tokens.other.length}）</h3>
+                            <h3 class="doc-h3">Other ({tokens.other.length})</h3>
                             <ul class="doc-chips">
                                 {tokens.other.map((token) => (
                                     <li>
@@ -238,10 +240,11 @@ const SECTIONS = [
             </section>
 
             <section class="doc-section" id="example">
-                <h2 class="doc-h2">7 · 示例</h2>
+                <h2 class="doc-h2">7. Example.</h2>
                 <p class="doc-hint">
-                    下面是真实组件实例（不是截图），标记与
-                    <code class="tok">/design/atoms/</code> 的 specimen 同源；可以直接 Tab / 悬停 / 点击。
+                    Real component instances (not screenshots) follow; markings included.
+                    <code class="tok">/design/atoms/</code> Specimen is homologous; can be directly tabbed,
+                    hovered, or clicked.
                 </p>
                 <slot />
             </section>
@@ -249,9 +252,9 @@ const SECTIONS = [
             {
                 doc.sizes && (
                     <section class="doc-section" id="sizes">
-                        <h2 class="doc-h2">附录 A · {doc.sizes.title}</h2>
+                        <h2 class="doc-h2">Appendix A · {doc.sizes.title}</h2>
                         <DocTable
-                            label={`${doc.name} 尺寸`}
+                            label={`${doc.name} size`}
                             columns={doc.sizes.columns}
                             rows={doc.sizes.rows}
                         />
@@ -262,7 +265,7 @@ const SECTIONS = [
             {
                 doc.forbidden && doc.forbidden.length > 0 && (
                     <section class="doc-section" id="forbidden">
-                        <h2 class="doc-h2">附录 B · 禁止（本组件专属）</h2>
+                        <h2 class="doc-h2">Appendix B · Prohibitions (component-specific)</h2>
                         <ol class="doc-list">
                             {doc.forbidden.map((item) => (
                                 <li set:html={rich(item)} />

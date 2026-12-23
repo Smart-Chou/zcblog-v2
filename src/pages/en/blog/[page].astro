@@ -2,7 +2,7 @@
 import BlogContent from "~/components/Pages/BlogContent.astro";
 import { makeBlogGetStaticPaths } from "~/utils/blog-paths";
 
-// 英文列表（仅 lang: en 的文章）
+// English list (only lang: en articles)
 export const getStaticPaths = makeBlogGetStaticPaths("en");
 
 interface PostData {

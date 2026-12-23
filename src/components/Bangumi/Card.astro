@@ -31,8 +31,8 @@ const getStatusColor = (type: number) => {
     }
 };
 
-/** M2-13a：状态底色是亮色 viz 色，白字只有 1.9–3.5:1。5 个已知状态改深墨（4.7–9.3:1），
-    未知灰（viz-unknown）反过来只有白字够（4.83:1）。 */
+/** M2-13a: status background is light viz color, white text only 1.9–3.5:1. 5 known states changed to deep ink (4.7–9.3:1),
+    unknown gray (viz-unknown) only passes with white text (4.83:1). */
 const getStatusFg = (type: number) =>
     type >= 1 && type <= 5 ? "var(--status-badge-fg)" : "var(--status-badge-fg-inverse)";
 
@@ -122,7 +122,7 @@ const hiddenCoverTagCount = Math.max(displayTags.length - visibleCoverTags.lengt
         padding: 4px 8px;
         border-radius: 20px;
         font-size: 0.7rem;
-        /* M2-13a：底色由行内 style 给（viz 色），字色同样行内给；这里只是兜底默认 */
+        /* M2-13a inlines script, calling onPageReady inside inline script is ReferenceError, */
         color: var(--status-badge-fg);
         font-weight: 500;
     }

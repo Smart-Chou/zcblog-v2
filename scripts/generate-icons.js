@@ -1,8 +1,8 @@
 /**
- * 图标预处理脚本
- * 在构建时自动扫描 Astro 组件中使用的图标，并生成内联 SVG 数据
+ * Icon preprocessing script
+ * Automatically scan icons used in Astro components at build time and generate inline SVG data
  *
- * 使用方法：node scripts/generate-icons.js
+ * Usage: node scripts/generate-icons.js
  */
 
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "fs";
@@ -19,18 +19,18 @@ const OUTPUT_FILE = join(SRC_DIR, "components", "Icons", "index.ts");
 const SPRITE_FILE = join(ROOT_DIR, "public", "icons.svg");
 const MANIFEST_FILE = join(SRC_DIR, "components", "Icons", "sprite.ts");
 
-// 支持的图标集及其包名
+// Supported icon sets and their package names
 const ICON_SETS = {
     tabler: "@iconify-json/tabler",
     logos: "@iconify-json/logos",
     mingcute: "@iconify-json/mingcute",
 };
 
-// 图标集数据缓存
+// Icon set data cache
 const iconSetCache = new Map();
 
 /**
- * 递归获取目录下所有文件
+ * Recursively retrieve all files in the directory
  */
 function getAllFiles(dir, extensions = [".astro", ".ts", ".tsx"]) {
     const files = [];
@@ -58,23 +58,23 @@ function getAllFiles(dir, extensions = [".astro", ".ts", ".tsx"]) {
 function extractIconNames(content) {
     const icons = new Set();
 
-    // 匹配所有图标名称引用
+    // Match all icon name references
     const patterns = [
         // <DynamicIcon name="xxx:yyy" />
         /DynamicIcon\s+name=["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
         // DynamicIcon name={`xxx:yyy`}
         /DynamicIcon\s+name=\{[`'"]([a-z0-9-]+:[a-z0-9-]+)[`'"]\}/gi,
-        // <Icon name="xxx:yyy" /> / <Icon class="..." name="xxx:yyy" />（UI/atom/Icon 包装组件）
+        // <Icon name="xxx:yyy" /> / <Icon class="..." name="xxx:yyy" /> (UI/atom/Icon wrapper component)
         /<Icon\s+[^>]*name=["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
-        // getIconSvg("xxx:yyy") 或 getIconSvg('xxx:yyy')
+        // getIconSvg("xxx:yyy") or getIconSvg('xxx:yyy')
         /getIconSvg\(["']([a-z0-9-]+:[a-z0-9-]+)["']\)/gi,
         // hasIcon("xxx:yyy")
         /hasIcon\(["']([a-z0-9-]+:[a-z0-9-]+)["']\)/gi,
-        // iconName="xxx:yyy" / svg="xxx:yyy" (组件 props 传递的图标名称)
+        // iconName="xxx:yyy" / svg="xxx:yyy" (icon name passed via component props)
         /(?:iconName|svg)=["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
-        // svg: "xxx:yyy" (TypeScript 配置中的图标引用)
+        // svg: "xxx:yyy" (icon reference in TypeScript config)
         /svg:\s*["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
-        // icon: "xxx:yyy" (TypeScript 配置中的图标引用),
+        // icon: "xxx:yyy" (icon reference in TypeScript config),
         /icon:\s*["']([a-z0-9-]+:[a-z0-9-]+)["']/gi,
     ];
 
@@ -95,7 +95,7 @@ async function loadIconSet(prefix) {
 
     const packageName = ICON_SETS[prefix];
     if (!packageName) {
-        console.warn(`⚠️  未知图标集: ${prefix}`);
+        console.warn(`⚠️ Unknown icon set: ${prefix}`);
         return null;
     }
 
@@ -105,7 +105,7 @@ async function loadIconSet(prefix) {
         iconSetCache.set(prefix, data);
         return data;
     } catch (error) {
-        console.warn(`⚠️  无法加载图标集 ${packageName}: ${error.message}`);
+        console.warn(`⚠️ Failed to load icon set ${packageName}: ${error.message}`);
         return null;
     }
 }
@@ -113,7 +113,7 @@ async function loadIconSet(prefix) {
 async function getIconSvg(iconName) {
     const [prefix, name] = iconName.split(":");
     if (!prefix || !name) {
-        console.warn(`⚠️  无效的图标名称: ${iconName}`);
+        console.warn(`⚠️ Invalid icon name: ${iconName}`);
         return null;
     }
 
@@ -124,11 +124,11 @@ async function getIconSvg(iconName) {
 
     const iconData = getIconData(iconSet, name);
     if (!iconData) {
-        console.warn(`⚠️  图标未找到: ${iconName}`);
+        console.warn(`⚠️ Icon not found: ${iconName}`);
         return null;
     }
 
-    // 转换为 SVG
+    // Convert to SVG
     const renderData = iconToSVG(iconData, {
         height: "1em",
         width: "1em",
@@ -136,7 +136,7 @@ async function getIconSvg(iconName) {
 
     let svg = iconToHTML(replaceIDs(renderData.body), renderData.attributes);
 
-    // 确保支持 currentColor
+    // Ensure currentColor support
     if (!svg.includes("currentColor")) {
         svg = svg.replace("<svg", '<svg fill="currentColor"');
     }
@@ -145,16 +145,16 @@ async function getIconSvg(iconName) {
 }
 
 /**
- * 生成图标 sprite（public/icons.svg）+ 清单（src/components/Icons/sprite.ts）
+ * Generate icon sprite (public/icons.svg) + manifest (src/components/Icons/sprite.ts)
  *
- * 为什么是 `<g id>` 而不是 `<symbol viewBox>`：`<symbol>` 会给 `<use>` 引入一层
- * 嵌套 viewport，Chrome 在那一层做的 preserveAspectRatio 变换与「外层 <svg> 直接
- * 带 viewBox」不是逐像素一致的（实测 24 单位图标差 11~59 像素，256 单位图标更明显）。
- * 用 `<g id>` + 外层 `<svg viewBox>` 复刻原来的坐标系数，像素差 0（实测 0/2304）。
+ * Why `<g id>` instead of `<symbol viewBox>`: `<symbol>` would add a layer to `<use>`
+ * With a nested viewport, the preserveAspectRatio transform Chrome applies at that layer is not pixel-identical to an outer <svg> that has
+ * viewBox directly (measured: 24-unit icons differ by 11~59 px; 256-unit icons even more so).
+ * Using `<g id>` + outer `<svg viewBox>` reproduces the original coordinate scale; pixel diff: 0 (measured with 0/2304).
  *
- * 少数图标自身带 `id` 且内部用 `url(#id)` / `href="#id"` 互相引用（渐变、<use> 自引），
- * 跨文档 `<use>` 时这些引用在宿主文档里解析不到 —— 标记成 inlineOnly，由
- * icon-markup.ts 回退成内联 SVG（代价只有那几个图标）。
+ * A few icons include `id` themselves and internally cross-reference via `url(#id)` / `href="#id"` (gradients, <use> self-references),
+ * For cross-document `<use>`, these references cannot be resolved in the host document — mark as inlineOnly, with
+ * icon-markup.ts falling back to inline SVG (cost: only those few icons).
  */
 function buildSprite(iconsMap) {
     const names = Array.from(iconsMap.keys()).sort((a, b) => a.localeCompare(b));
@@ -167,25 +167,25 @@ function buildSprite(iconsMap) {
         const svg = iconsMap.get(name);
         const match = svg.match(/^<svg\b([^>]*)>([\s\S]*)<\/svg>$/);
         if (!match) {
-            console.warn(`⚠️  无法解析 SVG: ${name}`);
+            console.warn(`⚠️ Failed to parse SVG: ${name}`);
             continue;
         }
         const [, rawAttrs, body] = match;
         const viewBox = (rawAttrs.match(/viewBox="([^"]+)"/) || [])[1];
         if (!viewBox) {
-            console.warn(`⚠️  图标缺少 viewBox，跳过 sprite: ${name}`);
+            console.warn(`⚠️ Icon missing viewBox, skipping sprite: ${name}`);
             continue;
         }
 
         const id = name.replace(/[:/]/g, "-");
         if (seen.has(id)) {
-            console.warn(`⚠️  sprite id 冲突: ${name} / ${seen.get(id)}`);
+            console.warn(`⚠️ sprite id conflict: ${name} / ${seen.get(id)}`);
             continue;
         }
         seen.set(id, name);
         manifest[name] = viewBox;
 
-        // 根元素上的表现属性（fill/stroke/…）搬到 <g>：子元素继承链不变
+        // Move presentation attributes on the root element (fill/stroke/...) to <g>: child inheritance chain unchanged
         const rest = rawAttrs
             .replace(/\s*(xmlns|width|height|viewBox|version)="[^"]*"/g, "")
             .replace(/\s+/g, " ")
@@ -203,7 +203,7 @@ function buildSprite(iconsMap) {
 }
 
 /**
- * 生成 sprite 清单模块（构建期/服务端使用，不进客户端包）
+ * Generate a sprite manifest module (build-time/server-side only; excluded from the client bundle)
  */
 function generateSpriteManifest(manifest, version, inlineOnly) {
     const rows = Object.entries(manifest)
@@ -212,26 +212,26 @@ function generateSpriteManifest(manifest, version, inlineOnly) {
     const inlineRows = inlineOnly.map((name) => `\t"${name}",`).join("\n");
 
     return `/**
- * 自动生成的图标 sprite 清单
- * 由 scripts/generate-icons.js 在构建时生成
- * 请勿手动编辑此文件
+ * Auto-generated icon sprite manifest
+ * Generated by scripts/generate-icons.js at build time
+ * Do not edit this file manually
  *
- * SPRITE_VERSION = public/icons.svg 的内容哈希（前 8 位）。它拼进 <use> 的 href 查询串，
- * 让 _headers 里的 immutable 缓存不会把旧 sprite 钉在浏览器里。
+ * SPRITE_VERSION = content hash of public/icons.svg (first 8 chars). Appended to <use> href query string,
+ * so _headers immutable cache won't pin old sprite in browser.
  */
 
 export const SPRITE_URL = "/icons.svg";
 
 export const SPRITE_VERSION = "${version}";
 
-/** 图标名 → viewBox；键集合同时是「这个图标存在」的闭集。 */
+/** Icon name → viewBox; key set is also the closed set of "this icon exists". */
 export const ICON_VIEWBOXES: Record<string, string> = {
 ${rows}
 };
 
 /**
- * 图标自带 url(#id) / href("#id") 内部引用，跨文档 <use> 在宿主文档里解析不到，
- * 因此这几个图标继续内联输出（见 icon-markup.ts）。
+ * Icon has built-in url(#id) / href("#id") internal refs; cross-document <use> cannot resolve in host document,
+ * so these icons remain inline output (see icon-markup.ts).
  */
 export const ICON_INLINE_ONLY: string[] = [
 ${inlineRows}
@@ -240,7 +240,7 @@ ${inlineRows}
 }
 
 /**
- * 用项目自己的 prettier 配置格式化生成物（生成器产出的文件必须过 format:check）
+ * Format generated artifacts with the project's own prettier config (files produced by the generator must pass format:check)
  */
 async function format(content, filepath) {
     writeFileSync(filepath, content, "utf-8");
@@ -250,17 +250,17 @@ async function format(content, filepath) {
         ["--write", filepath],
         { encoding: "utf-8" },
     );
-    if (res.status !== 0) console.warn(`⚠️  prettier 格式化失败: ${res.stderr || res.stdout}`);
+    if (res.status !== 0) console.warn(`⚠️ prettier format failed: ${res.stderr || res.stdout}`);
     return readFileSync(filepath, "utf-8");
 }
 
 /**
- * 只格式化不落盘：给 --check 用。
+ * Format only, without writing to disk: for --check.
  *
- * 为什么走 stdin 而不是写到临时文件：prettier 的 `--stdin-filepath` 会按该路径的
- * 配置与 parser 推断处理，输出与 `--write` 逐字节一致（已实测两个生成物均相同），
- * 且不产生临时文件。生成器的「写盘 + prettier --write + 读回」三步在这里等价于
- * 「管道过一遍 prettier」。
+ * Why use stdin instead of writing to a temp file: prettier's `--stdin-filepath` uses that path's
+ * config and parser inference to format; output is byte-for-byte identical to `--write` (verified: both generated artifacts match),
+ * and produces no temporary files. The generator's three steps ("write to disk + prettier --write + read back") are equivalent here to
+ * "piping through prettier".
  */
 async function formatInMemory(content, filepath) {
     const { spawnSync } = await import("node:child_process");
@@ -270,7 +270,7 @@ async function formatInMemory(content, filepath) {
         { input: content, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
     );
     if (res.status !== 0) {
-        throw new Error(`prettier --stdin-filepath 失败: ${res.stderr || res.stdout}`);
+        throw new Error(`prettier --stdin-filepath failed: ${res.stderr || res.stdout}`);
     }
     return res.stdout;
 }
@@ -282,9 +282,9 @@ function generateIconsFile(iconsMap) {
         .join(",\n");
 
     const content = `/**
- * 自动生成的图标数据文件
- * 由 scripts/generate-icons.js 在构建时生成
- * 请勿手动编辑此文件
+ * Auto-generated icon data file
+ * Generated by scripts/generate-icons.js at build time
+ * Do not edit this file manually
  */
 
 const iconSvgData: Record<string, string> = {
@@ -292,9 +292,9 @@ ${iconEntries}
 };
 
 /**
- * 根据 iconify 格式的图标名获取内联 SVG HTML
- * @param iconName 图标名称，如 "material-symbols:search"
- * @returns SVG HTML 字符串
+ * Get inline SVG HTML from iconify-format icon name
+ * @param iconName Icon name, e.g. "material-symbols:search"
+ * @returns SVG HTML string
  */
 export function getIconSvg(iconName: string): string {
 	return iconSvgData[iconName] || "";
@@ -308,10 +308,10 @@ export default iconSvgData;
 
 async function main() {
     const CHECK = process.argv.includes("--check");
-    console.log("🔍 扫描源文件中的图标使用...\n");
+    console.log("🔍 Scanning source files for icon usage...\n");
 
     const files = getAllFiles(SRC_DIR);
-    console.log(`📁 找到 ${files.length} 个源文件\n`);
+    console.log(`📁 Found ${files.length} source files\n`);
 
     const allIcons = new Set();
 
@@ -326,7 +326,7 @@ async function main() {
         }
     }
 
-    console.log(`🎨 发现 ${allIcons.size} 个不同的图标:\n`);
+    console.log(`🎨 Discovered ${allIcons.size} unique icons:\n`);
 
     const iconsBySet = {};
     for (const icon of allIcons) {
@@ -338,7 +338,7 @@ async function main() {
     }
 
     for (const [prefix, icons] of Object.entries(iconsBySet)) {
-        console.log(`   ${prefix}: ${icons.length} 个图标`);
+        console.log(`   ${prefix}: ${icons.length} icons`);
     }
     console.log("");
 
@@ -356,15 +356,15 @@ async function main() {
         }
     }
 
-    console.log(`✅ 成功加载 ${successCount} 个图标`);
+    console.log(`✅ Successfully loaded ${successCount} icons`);
     if (failCount > 0) {
-        console.log(`❌ 失败 ${failCount} 个图标`);
+        console.log(`❌ Failed ${failCount} icons`);
     }
 
-    // 生成输出文件（统一过一遍 prettier：CI 的 format:check 会逐字比对生成物）
+    // Generate output files (run all outputs through prettier: CI's format:check compares generated artifacts byte-for-byte)
     const iconsFileRaw = generateIconsFile(iconsMap);
 
-    // 生成 sprite（public/icons.svg）+ 清单（sprite.ts）
+    // Generate sprite (public/icons.svg) + manifest (sprite.ts)
     const { sprite, manifest, inlineOnly } = buildSprite(iconsMap);
     const version = createHash("sha256").update(sprite).digest("hex").slice(0, 8);
     const manifestRaw = generateSpriteManifest(manifest, version, inlineOnly);
@@ -375,15 +375,15 @@ async function main() {
         { file: MANIFEST_FILE, raw: manifestRaw, prettier: true },
     ];
 
-    /* ── --check：只比对，不写盘 ──────────────────────────────────────────
+    /* ── --check: compare only, no disk writes ──────────────────────────────────────────
      *
-     * 存在的理由：`--build-pages-baseline.mjs` 直接 spawn `astro build`，绕过
-     * `pnpm build` 的 `fetch:all`，所以视觉门禁用的是**仓里已提交的**图标生成物。
-     * 只升 `@iconify-json/*` 却没重跑生成器时，CI 与线上会静默分叉：
-     * 门禁绿（比对的是旧图标的旧基线），线上却是新图标。
+     * Why it exists: `--build-pages-baseline.mjs` directly spawns `astro build`, bypassing
+     * `pnpm build`'s `fetch:all`, so the visual gate uses the generated icon artifacts **committed in the repo**.
+     * Only upgrading `@iconify-json/*` without rerunning the generator makes CI and production silently diverge:
+     * The gate is green (comparison uses the old icon's old baseline), but the live site has the new icon.
      *
-     * 判据是「按当前 node_modules 里的 iconify 数据重新渲染一遍，逐字节等于磁盘上的」。
-     * 任何不等都说明生成物过期，需要跑 `pnpm run icons`。
+     * The criterion is "re-render using the current iconify data in node_modules and match the on-disk output byte-for-byte".
+     * Any mismatch means the generated artifact is stale; run `pnpm run icons`.
      */
     if (CHECK) {
         const stale = [];
@@ -391,15 +391,15 @@ async function main() {
             const expected = t.prettier ? await formatInMemory(t.raw, t.file) : t.raw;
             const actual = existsSync(t.file) ? readFileSync(t.file, "utf-8") : null;
             if (actual === null) {
-                stale.push({ file: t.file, reason: "文件缺失" });
+                stale.push({ file: t.file, reason: "File missing" });
             } else if (actual !== expected) {
-                // 给一个能定位的摘要：首个差异位置的上下文 + 两边长度
+                // Give a locatable summary: context around the first mismatch + both lengths.
                 let i = 0;
                 const min = Math.min(actual.length, expected.length);
                 while (i < min && actual[i] === expected[i]) i++;
                 stale.push({
                     file: t.file,
-                    reason: `首个差异在第 ${i} 字符`,
+                    reason: `First diff at char ${i} character`,
                     actualLen: actual.length,
                     expectedLen: expected.length,
                     ctxActual: actual.slice(Math.max(0, i - 40), i + 40).replace(/\n/g, "⏎"),
@@ -410,28 +410,36 @@ async function main() {
 
         const rel = (f) => path.relative(ROOT_DIR, f);
         if (stale.length === 0) {
-            console.log(`PASS 图标生成物与 @iconify-json 数据一致（${targets.length} 个文件）`);
+            console.log(`PASS Icon artifacts match @iconify-json data (${targets.length} files)`);
             console.log(`\n1/1 PASS ✅`);
             process.exitCode = 0;
         } else {
             console.log(
-                `FAIL 图标生成物与 @iconify-json 数据不一致（${stale.length}/${targets.length} 个文件过期）`,
+                `FAIL Icon artifacts mismatch @iconify-json data (${stale.length}/${targets.length} files stale)`,
             );
             for (const s of stale) {
                 console.log(`     ${rel(s.file)} — ${s.reason}`);
                 if (s.actualLen !== undefined) {
-                    console.log(`       磁盘 ${s.actualLen} 字符 / 重新生成 ${s.expectedLen} 字符`);
-                    console.log(`       磁盘:     …${s.ctxActual}…`);
-                    console.log(`       应生成:   …${s.ctxExpected}…`);
+                    console.log(
+                        `       Disk ${s.actualLen} chars / regenerate ${s.expectedLen} character`,
+                    );
+                    console.log(`       Disk:...${s.ctxActual}…`);
+                    console.log(`       Expected:...${s.ctxExpected}…`);
                 }
             }
-            console.log(`\n  修法: pnpm run icons`);
-            console.log(`  原因: package.json 的 @iconify-json/* 版本变了，或生成器逻辑改了，`);
-            console.log(`        但 public/icons.svg / Icons/index.ts / Icons/sprite.ts 没重跑。`);
+            console.log(`\n Fix: pnpm run icons`);
             console.log(
-                `        ci.yml 的 visual job 跑 build-pages-baseline.mjs 直调 astro build，`,
+                `  Reason: package.json @iconify-json/* version changed, or generator logic changed,`,
             );
-            console.log(`        绕过 fetch:all，所以视觉基线比对的是**旧**图标 —— 不会变红。`);
+            console.log(
+                `        But public/icons.svg / Icons/index.ts / Icons/sprite.ts didn't rerun.`,
+            );
+            console.log(
+                `        ci.yml visual job runs build-pages-baseline.mjs directly invoking astro build,`,
+            );
+            console.log(
+                `        bypassing fetch:all, so visual baseline compares **old** icons — won't turn red.`,
+            );
             console.log(`\n0/1 PASS ❌`);
             process.exitCode = 1;
         }
@@ -441,29 +449,27 @@ async function main() {
     const output = await format(iconsFileRaw, OUTPUT_FILE);
     writeFileSync(OUTPUT_FILE, output, "utf-8");
 
-    console.log(`\n📝 已生成: ${OUTPUT_FILE}`);
-    console.log(`📦 文件大小: ${(Buffer.byteLength(output, "utf-8") / 1024).toFixed(2)} KB\n`);
+    console.log(`\n📑 Generated: ${OUTPUT_FILE}`);
+    console.log(`📦 File size: ${(Buffer.byteLength(output, "utf-8") / 1024).toFixed(2)} KB\n`);
 
     writeFileSync(SPRITE_FILE, sprite, "utf-8");
     writeFileSync(MANIFEST_FILE, await format(manifestRaw, MANIFEST_FILE), "utf-8");
 
+    console.log(`🧩 sprite: ${SPRITE_FILE} (${Object.keys(manifest).length} icons, v=${version})`);
     console.log(
-        `🧩 sprite: ${SPRITE_FILE}（${Object.keys(manifest).length} 个图标，v=${version}）`,
-    );
-    console.log(
-        `   gzip 后 ${(gzipSync(Buffer.from(sprite, "utf-8"), { level: 9 }).length / 1024).toFixed(2)} KB`,
+        `   gzipped ${(gzipSync(Buffer.from(sprite, "utf-8"), { level: 9 }).length / 1024).toFixed(2)} KB`,
     );
     if (inlineOnly.length > 0) {
         console.log(
-            `   ⚠️  保持内联（图标自带 url(#)/href(#) 引用，跨文档 <use> 解析不到）: ${inlineOnly.join(", ")}`,
+            `   ⚠️ Keep inline (icons include url(#)/href(#) references, cross-document <use> can't resolve): ${inlineOnly.join(", ")}`,
         );
     }
-    console.log(`📝 已生成: ${MANIFEST_FILE}\n`);
+    console.log(`📑 Generated: ${MANIFEST_FILE}\n`);
 }
 
 main().catch((err) => {
-    // 不能只 console.error：那样未捕获异常会被吞掉，进程仍以 0 退出，
-    // 门禁「报绿但没跑完」—— 这正是 D-0186 记过的那类失效。
+    // Don't just call console.error: uncaught exceptions are swallowed, and the process still exits with 0,
+    // so the gate reports green without finishing — this is exactly the failure mode D-0186 recorded.
     console.error(err);
     process.exitCode = 1;
 });

@@ -1,9 +1,9 @@
 /**
- * 端到端：真实构建产物里的密文，能否被页面内联脚本用正确密码解开。
+ * E2E: ciphertext in real build artifact, can page inline script decrypt with correct password.
  *
- * 这是唯一能证明「用户输密码就能读到内容」的测试。前面的单测只验证了
- * 算法互通，这里验证的是**接线**：data-version、data-slug、AAD、
- * 迭代次数四者必须与构建期完全对齐。
+ * This is the only test proving "user enters password → can read content". Previous unit tests only verified
+ * algorithm compatibility, here we verify **wiring**: data-version, data-slug, AAD,
+ * iteration count — all four must align exactly with build time.
  */
 import { describe, expect, it } from "vitest";
 import { webcrypto } from "node:crypto";
@@ -13,7 +13,7 @@ import { resolve } from "node:path";
 const HTML_PATH = resolve(__dirname, "../../../dist/article/e2e-encrypted-check/index.html");
 const PASSWORD = "test-pass-123";
 
-/** 从产物 HTML 里抠出内联脚本实际读取的三个属性。 */
+/** Extract the three attributes the inline script actually reads from artifact HTML. */
 function readBlock(html: string) {
     const m = html.match(
         /<div[^>]*data-encrypted="([^"]+)"[^>]*data-slug=([^\s>"]+)[^>]*data-version=([^\s>"]+)/,
@@ -22,7 +22,7 @@ function readBlock(html: string) {
     return { cipher: m[1], slug: m[2].replace(/^"|"$/g, ""), version: m[3] };
 }
 
-/** 复刻 rehype-encrypted 内联脚本的 dec()。 */
+/** Replicate rehype-encrypted inline script's dec(). */
 async function dec(b64: string, pwd: string, slug: string, version: string): Promise<string> {
     const bin = Buffer.from(b64, "base64");
     const salt = bin.subarray(0, 16);
@@ -55,13 +55,13 @@ async function dec(b64: string, pwd: string, slug: string, version: string): Pro
     return new TextDecoder().decode(plain);
 }
 
-describe("真实产物端到端解密", () => {
+describe("Real artifact end-to-end decryption", () => {
     const has = existsSync(HTML_PATH);
 
     it.skipIf(!has)("产物里的密文能用正确密码解出正文", async () => {
         const html = readFileSync(HTML_PATH, "utf-8");
         const block = readBlock(html);
-        expect(block, "产物里没找到加密块 —— 先跑一次 build:ci").not.toBeNull();
+        expect(block, "No encrypted block found in artifact — run build:ci first").not.toBeNull();
 
         const out = await dec(block!.cipher, PASSWORD, block!.slug, block!.version);
         expect(out).toContain("SECRET-MARKER-9f3a2b");

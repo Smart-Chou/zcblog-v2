@@ -1,4 +1,4 @@
-/* 付费阅读：付费墙与解锁后的正文容器 */
+/* Paid reading: paywall and unlocked content container */
 
 .paid-block {
     margin: 2rem 0;
@@ -176,7 +176,7 @@
     letter-spacing: 0.02em;
 }
 
-/* /unlock/ 页 */
+/* /unlock/ page */
 .paid-unlock-card {
     max-width: 560px;
     margin: 3rem auto;

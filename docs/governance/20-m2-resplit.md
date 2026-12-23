@@ -1,78 +1,78 @@
-# 20 · M2 重排（M2-6 – M2-12 细粒度拆分）
+# 20 · M2 Reorder (M2-6 – M2-12 Fine-grained Split)
 
-> **状态**：v1.0 · 2026-11-04 · 决策 D-0112；**2026-11-05 全部完成，M2 出口 PASS（D-0114）**
-> **替代范围**：`19-m2-plan.md` §3 / §10 中 M2-6 – M2-12 的卡粒度与 id；M2-0 – M2-5 保持原记录。
-> **执行看板**：`blog2`；旧卡已归档，原 body 快照在 `_reviews/M2-resplit/old-cards.json`。
-> **原则**：一张卡 = 一个 session = 一个可独立验收的垂直切片；不再把 4–5 人日塞进 150 轮预算。
+> **Status**: v1.0 · 2026-11-04 · Decision D-0112; **2026-11-05 All Complete, M2 Exit PASS (D-0114)**
+> **Replacement Scope**: Card granularity and IDs for M2-6 – M2-12 in `19-m2-plan.md` §3 / §10; M2-0 – M2-5 remain as originally recorded.
+> **Execution Kanban**: `blog2`; old cards archived, original body snapshots in `_reviews/M2-resplit/old-cards.json`.
+> **Principle**: One card = one session = one independently verifiable vertical slice; no longer cramming 4–5 person-days into a 150-round budget.
 
 ---
 
-## 1. 为什么要重排
+## 1. Why reorder
 
-M2-3 / M2-5 的实际运行证明「按页面/交付物」拆卡不够细：
+Actual runtime of M2-3 / M2-5 proves that splitting cards by "page/artifact" is not granular enough:
 
-| 卡 | 计划估算 | 实际 |
+| Card | Planned estimate | Actual |
 |---|---|---|
-| M2-3 文章详情 | 2 人日 | 第一次 150/150 超时，重试完成 |
-| M2-4 归档/标签/404 | 3 人日 | 38 分钟完成，已接近预算上限 |
-| M2-5 Overlay 组 | 4 人日 | 第一次 49 分钟、150/150 超时；代码已完成但未 commit，第二轮才收尾 |
+| M2-3 Article Detail | 2 person-days | First 150/150 timed out, retry completed |
+| M2-4 Archive/Tag/404 | 3 person-days | Completed in 38 minutes, nearing budget limit |
+| M2-5 Overlay group | 4 person-days | First run 49 minutes, 150/150 timed out; code completed but not committed, finished in second round |
 
-根因不是模型，是卡粒度与预算不匹配：
+Root cause is not the model, but the mismatch between card granularity and budget:
 
-- dispatcher 一个 worker session 硬上限 150 轮；4–5 人日的卡必然撞墙。
-- 旧卡没有「中途 commit」检查点，超时时实现已完成但未落盘，重试要重新读 diff。
-- 旧卡把多个独立子系统合并（Overlay 六件套、三页模块、四页 C 层、23 组件文档），无法在预算内一次验收。
+- The dispatcher has a hard limit of 150 rounds per worker session; 4–5 person-day cards will inevitably hit this wall.
+- Old cards lacked "mid-way commit" checkpoints; upon timeout, implementations were complete but not persisted, requiring retries to re-read diffs.
+- Old cards merged multiple independent subsystems (Overlay six-piece set, three-page module, four-page C-layer, 23 component docs), making single-pass acceptance within budget impossible.
 
-## 2. 新卡粒度规则（强制）
+## 2. New Card Granularity Rules (Mandatory)
 
-每张卡必须同时满足：
+Each card must simultaneously satisfy:
 
-1. **≤ 2 人日**
-2. **≤ 10 个源文件**
-3. **一个子系统**（一个页面族 / 一个数据域 / 一个门禁主题）
-4. **一条 e2e spec**（或一个明确的 a11y/perf spec）
-5. **60% 轮次前必须 `git commit` WIP；85% 轮次前 commit + 卡内交接评论**
+1. **≤ 2 person-days**
+2. **≤ 10 source files**
+3. **One subsystem** (one page family / one data domain / one gate theme)
+4. **An e2e spec** (or a clear a11y/perf spec)
+5. **Must `git commit` WIP before 60% milestone; commit + card handoff comments before 85% milestone**
 
-超过任一条，先拆卡再开工；不允许在卡内「顺手扩范围」。
+If any are exceeded, split the card before starting; no scope creep within a card.
 
-## 3. 新卡链（14 张，串行 WIP=1）
+## 3. New card chain (14 cards, serial WIP=1)
 
-| # | 卡 id | 标题 | owner | 父卡 |
+| # | Card id | Title | owner | Parent card |
 |---|---|---|---|---|
-| 1 | `t_cbb905a4` | M2-6a · P-05 友链页（friends adapter + 空态/错误态） | blog-fe | M2-5 `t_3548e4a5` |
-| 2 | `t_776bd105` | M2-6b · P-06/P-07 随笔 + 赞助（talks/donate adapter） | blog-fe | M2-6a |
-| 3 | `t_37b42f82` | M2-7a · C-1 项目 / 技能（entity schema + 两页） | blog-fe | M2-6b |
-| 4 | `t_7c497b5e` | M2-7b · C-1 设备 / 游戏（两页 + schema 扩展） | blog-fe | M2-7a |
-| 5 | `t_dc9138e7` | M2-8a · C-2 时间线（年分组/排序/空态） | blog-fe | M2-7b |
-| 6 | `t_1bc1c1f5` | M2-8b · C-2 音乐（播放器按需加载/关闭 0 请求） | blog-fe | M2-8a |
-| 7 | `t_537e3b8f` | M2-8c · C-2 相册（瀑布流/灯箱复用/三视口） | blog-fe | M2-8b |
-| 8 | `t_7a4e1fc2` | M2-9 · P-08 `/culture/` 聚合（条件入口 + 旧路由保留） | blog-fe | M2-8c |
-| 9 | `t_44d927ac` | M2-10a · 文档站骨架 + 前 12 个 legacy 组件文档 | blog-pm | M2-9 |
-| 10 | `t_63c2cdc0` | M2-10b · 剩余 11 组件 + 3 教程 + 文档首页 | blog-pm | M2-10a |
-| 11 | `t_24e0d650` | M2-11a · i18n registry/fallback + 前 4 locale + 5 模板路由 | blog-platform | M2-10b |
-| 12 | `t_35542b10` | M2-11b · i18n 后 4 locale + 全量构建/fallback 验收 | blog-platform | M2-11a |
-| 13 | `t_93d8239b` | M2-12a · P6 性能 CI 门禁（列表/文章/页面预算） | blog-qa | M2-11b |
-| 14 | `t_3e5510f9` | M2-12b · V-01 暗色逐页 + P-09 移动 + 出口审计 | blog-qa | M2-12a |
+| 1 | `t_cbb905a4` | M2-6a · P-05 Friends adapter + empty/error states | blog-fe | M2-5 `t_3548e4a5` |
+| 2 | `t_776bd105` | M2-6b · P-06/P-07 Essays + Sponsorship (talks/donate adapter) | blog-fe | M2-6a |
+| 3 | `t_37b42f82` | M2-7a · C-1 Projects / Skills (entity schema + two pages) | blog-fe | M2-6b |
+| 4 | `t_7c497b5e` | M2-7b · C-1 Devices / Games (two pages + schema extension) | blog-fe | M2-7a |
+| 5 | `t_dc9138e7` | M2-8a · C-2 Timeline (yearly grouping/sorting/empty state) | blog-fe | M2-7b |
+| 6 | `t_1bc1c1f5` | M2-8b · C-2 Music (on-demand player loading / zero requests when closed) | blog-fe | M2-8a |
+| 7 | `t_537e3b8f` | M2-8c · C-2 Albums (masonry / lightbox reuse / three viewports) | blog-fe | M2-8b |
+| 8 | `t_7a4e1fc2` | M2-9 · P-08 `/culture/` Aggregation (conditional entry + legacy route retention) | blog-fe | M2-8c |
+| 9 | `t_44d927ac` | M2-10a · Docs site skeleton + first 12 legacy component docs | blog-pm | M2-9 |
+| 10 | `t_63c2cdc0` | M2-10b · Remaining 11 components + 3 tutorials + docs homepage | blog-pm | M2-10a |
+| 11 | `t_24e0d650` | M2-11a · i18n registry/fallback + first 4 locales + 5 template routes | blog-platform | M2-10b |
+| 12 | `t_35542b10` | M2-11b · i18n last 4 locales + full build/fallback acceptance | blog-platform | M2-11a |
+| 13 | `t_93d8239b` | M2-12a · P6 Performance CI gate (list/article/page budget) | blog-qa | M2-11b |
+| 14 | `t_3e5510f9` | M2-12b · V-01 Dark mode page-by-page + P-09 Mobile + export audit | blog-qa | M2-12a |
 
-## 4. 旧卡处理
+## 4. Legacy card handling
 
-- 旧 M2-6 – M2-12 七张卡已 **archived**，不再派发：
+- Old M2-6 – M2-12 seven cards have been **archived** and will not be reassigned:
   `t_b2ed7ec0`、`t_44ab039f`、`t_1577776e`、`t_f3ea8874`、`t_7c791297`、`t_f430dc56`、`t_25f81fe8`。
-- 原始 body 快照：`_reviews/M2-resplit/old-cards.json`（17,616 bytes）。
-- 新卡 body 文件：`~/.hermes/cache/scratch/m2-resplit/*.md`（构建期缓存，可重建）。
-- 归档不是删除；如需回滚，可从快照恢复 body 并重新建卡。
+- Original body snapshot: `_reviews/M2-resplit/old-cards.json` (17,616 bytes).
+- New card body file: `~/.hermes/cache/scratch/m2-resplit/*.md` (build-time cache, rebuildable).
+- Archiving is not deletion; to rollback, restore body from snapshot and recreate card.
 
-## 5. 对原计划的影响
+## 5. Impact on original plan
 
-- **范围不变**：P-05–P-08、C-1/C-2、P4 文档站、P8 i18n、P6/V-01/P-9 门禁全部保留。
-- **顺序不变**：M2-5 → M2-6 → … → M2-12 的串行依赖不变，只是中间节点变多。
-- **卡数**：M2 总卡数 12 → 19（M2-0 – M2-5 共 6 张 + M2-6a – M2-12b 共 14 张）。
-- **时间**：单卡变短、会话开销增加；预计总 wall-clock 增加约 10–15%，换来更低超时率和可恢复性。
-- **M2-10a/10b** 完工后再由文档站统一同步 `DESIGN.md` page-organism 12→11（R-42）与 `18-stitch-coverage.md` 的首页计数（D-0110）。
+- **Scope unchanged**: P-05–P-08, C-1/C-2, P4 doc site, P8 i18n, P6/V-01/P-9 gates all retained.
+- **Order unchanged**: M2-5 → M2-6 →... → M2-12 serial dependencies unchanged, only intermediate nodes increase.
+- **Card count**: M2 total cards 12 → 19 (M2-0 – M2-5 6 cards + M2-6a – M2-12b 14 cards).
+- **Time**: per-card shorter, session overhead up; estimated total wall-clock +10–15%, trading for lower timeout rate and recoverability.
+- **M2-10a/10b** completes, then doc site syncs `DESIGN.md` page-organism 12→11 (R-42) and `18-stitch-coverage.md` home counts (D-0110).
 
-## 6. 完成定义（每卡）
+## 6. Definition of Done (per card)
 
-- 卡内验收命令全部通过，证据贴卡评论；
-- `git commit` 已落盘并 push（或明确说明为何不 push）；
-- 不留未提交源文件；临时脚本移出仓库；
-- 若发现跨卡问题，建新卡，不在本卡扩范围。
+- All in-card acceptance commands pass; evidence posted in the card comment;
+- `git commit` committed and pushed (or explicitly state why not pushed);
+- No uncommitted source files left behind; temporary scripts moved out of the repo;
+- If a cross-card issue is found, create a new card; do not expand scope in this card.

@@ -1,17 +1,17 @@
 /**
- * 阅读进度条（D-0089）。
+ * Reading progress bar (D-0089).
  *
- * 原来靠 CSS 滚动动画（`animation-timeline: scroll(root)`）。这条链上有两个不稳的环节：
+ * Originally used CSS scroll-driven animation (`animation-timeline: scroll(root)`). Two unstable links in that chain:
  *
- * 1. 压缩器（lightningcss）会把 `animation` 简写和 `animation-timeline` 合并成
- *    `animation: linear reading-progress scroll(root)`，Chrome 不接受这种「简写里带时间轴」的写法，
- *    整条声明被丢弃 —— computed 变成 `animation-name: none`，进度条只剩一条 2px 实线，永远不动。
- * 2. 就算声明保住了，滚动时间轴在部分环境里也不活跃（实测无头 Chrome 里
- *    `getAnimations()[0].currentTime` 恒为 null，页面能滚但动画不走）。
+ * 1. Minifier (lightningcss) merges `animation` shorthand and `animation-timeline` into
+ *  `animation: linear reading-progress scroll(root)`; Chrome rejects "timeline inside shorthand" syntax,
+ *  entire declaration dropped → computed becomes `animation-name: none`, progress bar reduces to static 2px line, never moves.
+ * 2. Even if declaration survives, scroll timeline inactive in some envs (tested headless Chrome:
+ *  `getAnimations()[0].currentTime` always null; page scrolls but animation doesn't run).
  *
- * 所以改回最笨也最稳的做法：document 级 scroll + rAF，直接写 transform。
- * 成本是一次 passive scroll 监听 + 每帧一次样式写入，画面上没有布局计算。
- * 用常驻模块 + 事件委托（D-0080），SPA 换页后换的是元素，不是监听器。
+ * So revert to simplest, most stable approach: document-level scroll + rAF, write transform directly.
+ * Cost: one passive scroll listener + one style write per frame; no layout thrash.
+ * Use resident module + event delegation (D-0080); SPA navigation swaps elements, not listeners.
  */
 
 import { onPageReady } from "~/utils/page-lifecycle";

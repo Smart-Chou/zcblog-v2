@@ -1,13 +1,13 @@
 /**
  * verify-data.mjs
- * 在所有 fetch 脚本完成后验证数据文件内容。
+ * Validate data file contents after all fetch scripts complete.
  *
- * 规则（按数据源配置感知）：
- *   - 数据源已配置（对应环境变量齐全）且需要校验时：文件缺失/为空/JSON 损坏 → 报错（退出码 1）
- *   - 数据源未配置（或无需配置，如友链）：跳过检查（构建不依赖该数据源，适合主题用户/空配置场景）
- *   - 时效性检查为警告级（不阻断构建）
+ * Rules (per data source config awareness):
+ *  - Data source configured (corresponding env vars complete) and validation required: file missing/empty/JSON corrupt -> error (exit code 1)
+ *  - Data source not configured (or not required, e.g. friends): skip check (build doesn't depend on that source, suitable for theme users/empty config)
+ *  - Freshness check is warning-level (does not block build)
  *
- * 用法: node scripts/verify-data.mjs
+ * Usage: node scripts/verify-data.mjs
  */
 
 import { readFile, stat } from "node:fs/promises";
@@ -16,13 +16,13 @@ import { loadEnvFile } from "./lib/env.mjs";
 
 loadEnvFile();
 
-/** 数据目录根（默认 `src/data`）；验收注入三态时用 `VERIFY_DATA_ROOT` 指向 fixture 目录。 */
+/** Data directory root (default `src/data`); acceptance injection three-state uses `VERIFY_DATA_ROOT` to point to fixture directory. */
 const DATA_ROOT = process.env.VERIFY_DATA_ROOT ?? "";
 
 const DATA_FILES = [
     {
         path: "src/data/douban.json",
-        label: "豆瓣",
+        label: "Douban",
         requires: ["DOUBAN_USER_ID"],
         maxAgeDays: 30,
     },
@@ -34,10 +34,10 @@ const DATA_FILES = [
     },
     {
         path: "src/data/friends-articles.json",
-        label: "友链文章",
+        label: "Friend links articles",
         requires: [],
         maxAgeDays: 7,
-        /** M8-5b：形状按 adapter 口径校验；快照里只有「17 小时前」相对串，新鲜度看文件 mtime。 */
+        /** M8-5b: shape validated per adapter spec; snapshot only has "17 hours ago" relative strings, freshness by file mtime. */
         shape: "friends-articles",
         freshnessFrom: "mtime",
     },
@@ -49,7 +49,7 @@ const DATA_FILES = [
     },
     {
         path: "src/data/popular.json",
-        label: "热门文章 (Umami)",
+        label: "Popular posts (Umami)",
         requires: ["UMAMI_API_URL", "UMAMI_WEBSITE_ID", "UMAMI_USERNAME", "UMAMI_PASSWORD"],
         maxAgeDays: 7,
     },
@@ -60,7 +60,7 @@ const DATA_FILES = [
  * Supports common patterns: `date`, `pubDate`, `created`, `updated`, `time_stamp`, `timestamp`.
  */
 function getLatestTimestamp(data) {
-    // 对象形态数据文件：支持顶层同步时间戳（如 popular.json 的 syncedAt）
+    // Object-shaped data files: support top-level sync timestamp (e.g. popular.json syncedAt)
     if (data && !Array.isArray(data) && typeof data === "object") {
         for (const key of ["syncedAt", "updatedAt"]) {
             const raw = data[key];
@@ -106,8 +106,8 @@ function getRecordCount(data) {
 const isConfigured = (requires) => requires.every((key) => Boolean(process.env[key]));
 
 /**
- * 友圈快照形状校验（M8-5b），与 `src/data/adapters/friends.ts` 的 normalizeFriendsArticle 同口径：
- * 顶层必须是数组；条目需有非空 name/title 且 url 是 http(s)，否则算「被丢弃」的脏条目。
+ * Friends snapshot shape validation (M8-5b), same caliber as `src/data/adapters/friends.ts` normalizeFriendsArticle:
+ * Top level must be an array; entries need non-empty name/title and url must be http(s), otherwise they count as "discarded" dirty entries.
  */
 function validateFriendsArticles(data) {
     if (!Array.isArray(data)) {
@@ -116,7 +116,7 @@ function validateFriendsArticles(data) {
             total: 0,
             usable: 0,
             dropped: 0,
-            reason: `顶层不是数组（${typeof data}）`,
+            reason: `Top level not an array (${typeof data})`,
         };
     }
     const isText = (value) => typeof value === "string" && value.trim() !== "";
@@ -140,15 +140,15 @@ for (const entry of DATA_FILES) {
     const { path: declaredPath, label, requires, maxAgeDays = 7, shape, freshnessFrom } = entry;
     const path = DATA_ROOT ? join(DATA_ROOT, declaredPath.split("/").pop()) : declaredPath;
     const configured = isConfigured(requires);
-    // 仅「有必填环境变量 且 已配置」的数据源才做硬性校验；无约束的源（如友链）空数据只提示
+    // Only data sources that "have required env vars AND are configured" get hard validation; unconstrained sources (e.g., friend links) with empty data only warn.
     const strict = configured && requires.length > 0;
     const skip = (reason) => {
         if (strict) {
-            console.warn(`❌ [fetch:verify] ${label} ${reason}（数据源已配置）: ${path}`);
+            console.warn(`❌ [fetch:verify] ${label} ${reason}(data source configured): ${path}`);
             hasError = true;
         } else {
             console.log(
-                `⏭️  [fetch:verify] ${label} ${reason}（未配置数据源或无需配置，跳过）: ${path}`,
+                `⏭️  [fetch:verify] ${label} ${reason}(data source not configured or not required, skipped): ${path}`,
             );
         }
     };
@@ -157,12 +157,12 @@ for (const entry of DATA_FILES) {
     try {
         s = await stat(path);
     } catch {
-        skip("数据文件缺失");
+        skip("Data file missing");
         continue;
     }
 
     if (s.size === 0) {
-        skip("数据文件为空");
+        skip("Data file empty");
         continue;
     }
 
@@ -170,7 +170,7 @@ for (const entry of DATA_FILES) {
     try {
         raw = await readFile(path, "utf-8");
     } catch {
-        skip("数据文件读取失败");
+        skip("Data file read failed");
         continue;
     }
 
@@ -178,7 +178,7 @@ for (const entry of DATA_FILES) {
     try {
         data = JSON.parse(raw);
     } catch {
-        console.warn(`❌ [fetch:verify] ${label} JSON 解析失败: ${path}`);
+        console.warn(`❌ [fetch:verify] ${label} JSON parse failed: ${path}`);
         hasError = true;
         continue;
     }
@@ -186,72 +186,76 @@ for (const entry of DATA_FILES) {
     const shapeResult = shape && SHAPE_VALIDATORS[shape] ? SHAPE_VALIDATORS[shape](data) : null;
     if (shapeResult) {
         if (!shapeResult.ok || shapeResult.usable === 0) {
-            const detail = shapeResult.reason || `可用条目 0/${shapeResult.total}`;
+            const detail = shapeResult.reason || `Usable entries 0/${shapeResult.total}`;
             if (strict) {
                 console.warn(
-                    `❌ [fetch:verify] ${label} 快照形状异常（数据源已配置）—— ${detail}: ${path}`,
+                    `❌ [fetch:verify] ${label} Snapshot shape anomaly (data source configured) — ${detail}: ${path}`,
                 );
                 hasError = true;
             } else {
                 console.warn(
-                    `⚠️  [fetch:verify] ${label} 快照形状异常（非阻断）—— ${detail}: ${path}`,
+                    `⚠️  [fetch:verify] ${label} Snapshot shape anomaly (non-blocking) — ${detail}: ${path}`,
                 );
             }
             continue;
         }
         if (shapeResult.dropped > 0) {
             console.warn(
-                `⚠️  [fetch:verify] ${label} 快照有 ${shapeResult.dropped}/${shapeResult.total} 条脏条目（页面会丢弃）: ${path}`,
+                `⚠️  [fetch:verify] ${label} Snapshot has ${shapeResult.dropped}/${shapeResult.total} dirty entries (pages will drop): ${path}`,
             );
         }
         console.log(
-            `🧪 [fetch:verify] ${label} 形状正常: 可用 ${shapeResult.usable}/${shapeResult.total} 条`,
+            `🧪 [fetch:verify] ${label} Shape normal: usable ${shapeResult.usable}/${shapeResult.total} items`,
         );
     }
 
     const count = getRecordCount(data);
     if (count === 0) {
         if (strict) {
-            console.warn(`❌ [fetch:verify] ${label} 数据为空数组/对象（数据源已配置）: ${path}`);
+            console.warn(
+                `❌ [fetch:verify] ${label} Data is empty array/object (data source configured): ${path}`,
+            );
             hasError = true;
         } else {
             console.log(
-                `⏭️  [fetch:verify] ${label} 数据为空（未配置数据源或无需配置，跳过）: ${path}`,
+                `⏭️  [fetch:verify] ${label} Data empty (data source not configured or not required, skipped): ${path}`,
             );
         }
         continue;
     }
 
-    // 时效性检查：仅警告，不阻断
+    // Freshness check: warning only, does not block.
     let ageInfo = "";
-    // 快照里的 updated 是「17 小时前」这类相对串（抓取那一刻冻结），解析不出绝对时间 →
-    // 该数据源按文件 mtime 判新鲜度（快照多久没刷新 = 数据多久没更新）。
+    // Snapshot updated is a relative string like "17 hours ago" (frozen at fetch time); cannot parse absolute time →
+    // That source judges freshness by file mtime (how long since snapshot refreshed = how long since data updated).
     let latest = getLatestTimestamp(data);
     if (!latest && freshnessFrom === "mtime") {
         latest = s.mtime;
-        ageInfo = "，快照时间取文件 mtime";
+        ageInfo = ", snapshot time from file mtime";
     }
     if (latest) {
         const ageDays = (Date.now() - latest.getTime()) / (1000 * 60 * 60 * 24);
-        ageInfo = `，最新数据: ${latest.toISOString().slice(0, 10)} (${ageDays.toFixed(1)} 天前)${ageInfo}`;
+        ageInfo = `, latest data: ${latest.toISOString().slice(0, 10)} (${ageDays.toFixed(1)} days ago)${ageInfo}`;
         if (ageDays > maxAgeDays) {
             console.warn(
-                `⚠️  [fetch:verify] ${label} 数据过期 (>${maxAgeDays} 天)${ageInfo}: ${path}`,
+                `⚠️  [fetch:verify] ${label} Data stale (>${maxAgeDays} days)${ageInfo}: ${path}`,
             );
         }
     } else {
-        ageInfo = "，无时间戳字段（跳过时效检查）";
+        ageInfo = ", no timestamp field (skip freshness check)";
     }
 
     console.log(
-        `✅ [fetch:verify] ${label} 数据正常: ${count} 条记录 (${(s.size / 1024).toFixed(1)} KB)${ageInfo}`,
+        `✅ [fetch:verify] ${label} Data normal: ${count} records (${(s.size / 1024).toFixed(1)} KB)${ageInfo}`,
     );
 }
 
 if (hasError) {
-    console.warn("⚠️  [fetch:verify] 存在「已配置数据源但未产出数据」的情况，请检查 fetch 脚本。");
+    console.warn(
+        '⚠️ [fetch:verify] Found "data source configured but no data produced", check fetch script.',
+    );
     process.exit(1);
 }
 
-console.log("✅ [fetch:verify] 数据验证通过。");
+console.log("✅ [fetch:verify] Data verification passed.");
 process.exit(0);

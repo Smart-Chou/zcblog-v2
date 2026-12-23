@@ -1,17 +1,17 @@
 /* ============================================================
-   P-05 · 系列（`/series/` + `/series/<slug>/`）
+   P-05 · Series (`/series/` + `/series/<slug>/`)
    ------------------------------------------------------------
-   M8-6-5 阶段 a：本文件从 `tags.css` 逐字搬出 `.series-*` 规则。
-   搬移动机：`.series-*` 原先寄生在 7 条路由共用的 `tags.css` 里，
-   改系列会连带 `/tags/`；拆出后两侧互不影响（规则内容零改动，
-   `/tags/` 视觉 0 差异是本阶段的验收项）。
+   M8-6-5 Phase a: This file copies `.series-*` rules verbatim from `tags.css`.
+   Move motivation: `.series-*` originally lived parasitically in `tags.css` shared by 7 routes,
+   changing the series would affect `/tags/`; after extraction both sides are independent (zero rule changes,
+   `/tags/` visual 0 diff is the acceptance criterion for this phase).
 
-   约束与 tags.css 一致：只消费 tokens.css 语义 token；0 hex / rgb() / hsl()；
-   尺寸走 --space-* / --text-*；px 仅 1px / 2px 与断点。
+   Constraints consistent with tags.css: only consume tokens.css semantic tokens; 0 hex / rgb() / hsl();
+   Sizes use --space-* / --text-*; px only for 1px / 2px and breakpoints.
    ============================================================ */
 
-/* `.main` 带 margin-inline:auto（auto 外边距吃掉 flex stretch）→ 宽度是 fit-content，
-   系列页要 1200 必须显式撑满。 */
+/* `.main` has margin-inline:auto (auto margin eats flex stretch) → width is fit-content,
+   series page must explicitly stretch to 1200. */
 .main:has(> .content > .series-hub),
 .main:has(> .content > .series-detail) {
     width: 100%;
@@ -34,7 +34,7 @@
     min-inline-size: 0;
 }
 
-/* ── 系列索引（M5-12 → M8-6-5 卡片栅格）────────────────────── */
+/* ── Series Index (M5-12 → M8-6-5 Card Grid)────────────────────── */
 
 .series-index {
     display: flex;
@@ -43,7 +43,7 @@
     min-inline-size: 0;
 }
 
-/* 卡片栅格：≥1024 两列，窄屏单列（minmax 的 min(100%, …) 保证 375/390 不横向溢出）。 */
+/* Card grid: ≥1024 two columns, narrow screens single column (minmax min(100%,...) guarantees 375/390 no horizontal overflow). */
 .series-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -91,14 +91,14 @@
     color: var(--color-fg-muted);
 }
 
-/* 与 `.tags-meta span + span::before` 同一套分隔符语言（不需要额外的 DOM 节点） */
+/* Same separator language as `.tags-meta span + span::before` (no extra DOM nodes needed) */
 .series-meta-line > * + *::before {
     content: "/";
     margin-inline-end: var(--space-3);
     color: var(--color-border-default);
 }
 
-/* 「最近更新」与日期之间必须有间距：Astro 会剥掉模板换行处的空白节点 */
+/* Must have spacing between "Recent Update" and date: Astro strips whitespace nodes at template line breaks */
 .series-latest {
     display: inline-flex;
     gap: var(--space-1);
@@ -108,7 +108,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ── 系列目录（M5-12）：序号 + 卡片 ───────────────────────── */
+/* ── Series TOC (M5-12): Number + Card ───────────────────────── */
 
 .series-posts {
     display: flex;
@@ -120,8 +120,8 @@
     list-style: none;
 }
 
-/* 序号在卡片上方（不分栏）：分栏会让卡片左边缘比页头缩进一格，
-   整页左对齐出现锯齿；编号本身用 mono + accent 已足够区分层级。 */
+/* Number above card (no column split): column split would indent card left edge one step vs page header,
+   causing sawtooth on full-page left alignment; mono + accent on number already distinguishes hierarchy. */
 .series-step {
     display: flex;
     flex-direction: column;
@@ -135,18 +135,18 @@
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--tracking-wide);
-    /* D10：步骤序号是「位置信息」不是链接，用 fg-muted（旧值 fg-link 让序号抢标题的视觉权重） */
+    /* D10: Step number is "position info" not a link, uses fg-muted (old fg-link let number steal title visual weight) */
     color: var(--color-fg-muted);
 }
 
-/* 与标签详情同因：axe 的 color-contrast 在 content-visibility:auto 的卡片上判 incomplete */
+/* Same reason as tag detail: axe color-contrast judges incomplete on cards with content-visibility:auto */
 .series-detail .post-card {
     content-visibility: visible;
 }
 
-/* 详情页返回入口（PageHero 默认 slot）。与 `.tag-detail__back` 同构：shell 之外只补
-   布局与 min-block-size；文字颜色由 `Link` 的 standalone 变体（scoped，0,2,0）决定，
-   下面的 color 声明在优先级上不生效，保留只为与 tags.css 的写法对齐（不改变渲染）。 */
+/* Detail page back entry (PageHero default slot). Isomorphic to `.tag-detail__back`: shell plus only
+   layout and min-block-size; text color decided by `Link` standalone variant (scoped, 0,2,0),
+   color declaration below ineffective in priority, kept only to align with tags.css style (no render change). */
 .series-back {
     display: inline-flex;
     align-items: center;
@@ -171,7 +171,7 @@
     }
 }
 
-/* ── 焦点环：收口到 --color-ring-focus（global.css 的旧 --color-accent 会晚加载） ── */
+/* ── Focus Ring: Consolidated to --color-ring-focus (global.css old --color-accent loads later) ── */
 
 .series-hub a[href]:focus-visible,
 .series-detail a[href]:focus-visible,
@@ -183,7 +183,7 @@
     outline-offset: 2px;
 }
 
-/* ── 断点 ─────────────────────────────────────────────────── */
+/* ── Breakpoints ─────────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
     .series-hub,

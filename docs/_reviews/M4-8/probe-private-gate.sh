@@ -1,7 +1,7 @@
 #!/bin/bash
-# M4-8 只读探针：在 /tmp 副本里模拟「tokens+og-image 翻 private:false、ui 保持 private」
-# 之后跑 preflight --mode=publish，看发布闸门是否会因为 ui 仍然 private 而硬失败。
-# 不碰真仓库（真仓只读拷贝）。
+# M4-8 read-only probe: simulate 'tokens+og-image flip private:false, ui stays private' in /tmp copy
+# Then run preflight --mode=publish, see if publish gate hard-fails because ui still private.
+# Don't touch real repo (real repo read-only copy).
 set -euo pipefail
 REPO=/Users/chowcong/Documents/WebSiteCode/zcblog-v2
 TMP=/tmp/m4-8-preflight
@@ -19,7 +19,7 @@ for p in tokens ui og-image; do
     cp "$REPO/packages/$p/README.md" "$TMP/packages/$p/README.md" 2>/dev/null || true
 done
 
-# 在副本里翻转 tokens 与 og-image 的 private（ui 保持 true —— 这正是本卡决策后的状态）
+# In copy, flip private for tokens and og-image (ui stays true — this is the state after this card's decision)
 python3 - "$TMP" <<'PY'
 import json, sys
 tmp = sys.argv[1]

@@ -10,14 +10,14 @@ const { locale = "zh" } = Astro.props;
 const isEn = locale === "en";
 ---
 
-<!-- 样式基线在 src/styles/article.css（D-0085）；M7-2a 的移动抽屉外壳在 src/styles/comments.css -->{
+<!-- Style baseline in src/styles/article.css (D-0085); M7-2a mobile drawer shell in src/styles/comments.css -->{
     waline.enable && (
         <div id="comment-wrapper" data-waline-locale={locale}>
             <button id="waline-toggle" type="button" aria-expanded="false" aria-controls="waline">
                 {isEn ? "Show Comments" : "展开评论"}
             </button>
-            {/* M7-2a：移动端（≤640）是贴底抽屉，桌面（≥641）整个外壳
-                `display: contents`，评论仍是正文流内联块 —— 一套 DOM 两形态。 */}
+            {/* M7-2a: mobile (≤640) bottom drawer, desktop (≥641) entire shell
+                `display: contents`, comments remain inline block in content flow — one DOM, two forms. */}
             <div id="waline-drawer" class="comment-drawer" data-state="closed">
                 <div class="comment-drawer__scrim" data-drawer-dismiss aria-hidden="true" />
                 <div class="comment-drawer__sheet">
@@ -68,13 +68,13 @@ const isEn = locale === "en";
     import walineCssUrl from "@waline/client/waline.css?url";
     import walineMetaCssUrl from "@waline/client/waline-meta.css?url";
 
-    // 评论实例懒加载（2026-10-03）：只用到 destroy()，用结构化最小接口
+    // Comment instance lazy-loaded (2026-10-03): only uses destroy(), minimal structured interface
     let walineInstance: { destroy: () => void } | null = null;
     let walineInitializing = false;
     let commentDrawer: { toggle: () => void; reset: () => void } | null = null;
 
-    // Waline 样式改为点击展开时注入（Astro 会把脚本里 import 的 CSS 静态挂到页面，
-    // 用 ?url 拿资源地址、运行时按需插入 <link>，避免文章页白载 36KB 评论样式）
+    // Waline styles injected on click-to-expand (Astro statically attaches CSS imported in scripts to page,
+    // use?url to get asset URL, inject <link> at runtime, avoid 36KB comment styles dead-load on article pages)
     const injectedStyles = new Set<string>();
     function ensureStylesheet(href: string): Promise<void> {
         if (!href || injectedStyles.has(href)) return Promise.resolve();
@@ -101,9 +101,9 @@ const isEn = locale === "en";
 
     async function doInitWaline() {
         if (walineInitializing || walineInstance) return;
-        // 配置在这里才取（M8-9）：`~/config` 静态 import 会把整份站点配置
-        // （含 feature 表，共 4.1KB gz）拖进每个含评论区的页面首屏，而它只在
-        // 真正初始化评论时被读一次。动态 import 不改变任何取值语义。
+        // Config fetched here (M8-9): `~/config` static import would drag entire site config
+        // (including feature table, 4.1KB gz) into first screen of every page with comments, but it's only needed in
+        // Read once during actual comment initialization. Dynamic import does not change any value semantics.
         const { waline } = await import("~/config");
         const walineElement = document.getElementById("waline");
         if (!waline.enable || !walineElement) {
@@ -113,9 +113,9 @@ const isEn = locale === "en";
 
         walineInitializing = true;
         try {
-            // 文案表单独成 chunk：初始脚本只留 show/hide 两个按钮文案，省约 1 KB gzip。
+            // Copy table is a separate chunk: initial script only contains show/hide button labels, saving ~1 KB gzip.
             const { walineLocales } = await import("~/scripts/waline-i18n");
-            // 懒加载：客户端 JS + 样式均在首次展开评论时才加载
+            // Lazy loading: client-side JS and styles are only loaded when comments are first expanded.
             const [{ init }] = await Promise.all([
                 import("@waline/client"),
                 ensureStylesheet(walineCssUrl),
@@ -133,7 +133,7 @@ const isEn = locale === "en";
                 path: walineElement.dataset.walinePath!,
                 lang: waline.lang,
                 pageSize: waline.pageSize,
-                // 浏览量由 ~/utils/waline-pageview 单独上报（避免懒初始化丢计数/双计数）
+                // View counts are reported separately via ~/utils/waline-pageview (prevents missing or double counts due to lazy initialization).
                 meta: ["nick", "mail", "link"],
                 requiredMeta: ["nick", "mail"],
                 login: "disable",
@@ -161,8 +161,8 @@ const isEn = locale === "en";
                         : (waline.reaction as string[]);
             }
 
-            // 注：入口守卫（上方 walineInitializing || walineInstance 判断）已保证此处实例必为空，
-            // 旧的「销毁旧实例」防御分支为死代码（TS 亦报 never），2026-10 审计中移除。
+            // Note: Entry guards (the walineInitializing || walineInstance check above) ensure the instance is null here,
+            // making the old "destroy old instance" defensive branch dead code (also flagged as never by TS); removed during 2026-10 audit.
             walineInstance = init(walineConfig);
         } finally {
             walineInitializing = false;
@@ -174,21 +174,21 @@ const isEn = locale === "en";
             try {
                 walineInstance.destroy();
             } catch {
-                // 忽略 AbortError
+                // Ignore AbortError
             }
             walineInstance = null;
         }
     }
 
-    // ── M7-2a：移动评论抽屉（≤640）。桌面走原来的内联展开，一行行为不变 ──
+    // ── M7-2a: Mobile comment drawer (≤640). Desktop uses original inline expansion; behavior remains unchanged ──
     const MOBILE_QUERY = "(max-width: 640px)";
 
     function isMobileDrawer() {
         return window.matchMedia(MOBILE_QUERY).matches;
     }
 
-    // 按钮文案 / active / aria-expanded / #waline.visible 统一由这里同步，
-    // 避免「抽屉关了但按钮还写着收起评论」这类半截状态。
+    // Button labels / active / aria-expanded / #waline.visible are all synchronized here,
+    // to avoid partial states like "drawer closed but button still says collapse comments".
     function syncCommentUi(visible: boolean) {
         const toggle = document.getElementById("waline-toggle");
         const walineEl = document.getElementById("waline");
@@ -226,7 +226,7 @@ const isEn = locale === "en";
         toggle.dataset.walineReady = "true";
 
         toggle.addEventListener("click", () => {
-            // 移动：按钮 = 打开抽屉；桌面：按钮 = 原地展开（原行为）
+            // Mobile: Button = open drawer; Desktop: Button = inline expansion (original behavior)
             if (isMobileDrawer()) {
                 void getCommentDrawer().then((drawer) => drawer?.toggle());
                 return;
@@ -243,13 +243,13 @@ const isEn = locale === "en";
         });
     }
 
-    // SPA 导航：重置评论 UI（评论区改为点击“展开评论”后才初始化）
+    // SPA navigation: Reset comment UI (comment section only initializes after clicking "Expand Comments")
     onPageReady(() => {
         const toggle = document.getElementById("waline-toggle");
         const walineEl = document.getElementById("waline");
         if (!toggle || !walineEl) return;
 
-        // 重置 UI 状态（抽屉/内联两种形态都要复位，回填滚动不该跨页生效）
+        // Reset UI state (both drawer and inline forms must reset; scroll restoration should not persist across pages)
         commentDrawer?.reset();
         commentDrawer = null;
         const drawer = document.getElementById("waline-drawer");
@@ -266,18 +266,18 @@ const isEn = locale === "en";
         setupWalineToggle();
     });
 
-    // View Transitions 切换前清理，避免 AbortError
+    // Clean up before View Transitions to avoid AbortError
     document.addEventListener("astro:before-swap", () => {
         commentDrawer?.reset();
         commentDrawer = null;
         destroyWaline();
     });
 
-    // 页面卸载时清理
+    // Clean up on page unmount
     window.addEventListener("beforeunload", () => {
         destroyWaline();
     });
 
-    // 首次加载：仅挂载按钮；评论实例在首次点击“展开评论”时懒加载
+    // First load: Mount button only; comment instance is lazy-loaded on first "Expand Comments" click
     setupWalineToggle();
 </script>

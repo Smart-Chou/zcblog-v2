@@ -1,36 +1,36 @@
 #!/usr/bin/env node
 /**
- * verify-overlay.mjs — M3-5 overlay 契约门禁（判据 + 分类器）
+ * verify-overlay.mjs — M3-5 overlay gate contract (criteria + classifier)
  *
- * 把 `docs/governance/21-m3-plan.md` §4.1 的三类路径（T / O / X）从文档变成可运行判据：
- * 站点清单 `site.manifest.json` 里的每条规则都必须落到真实文件上，任何一个 tracked 文件
- * 既不能被漏判（unclassified），也不能被两类同时认领（ambiguous）。
+ * Turn the three path categories (T / O / X) in `docs/governance/21-m3-plan.md` §4.1 from docs into runnable criteria:
+ * Every rule in site manifest `site.manifest.json` must map to a real file; any tracked file
+ * must not be missed (unclassified) nor claimed by two categories at once (ambiguous).
  *
- *   O0 清单自洽：`site.manifest.json` 可解析；manifestVersion / theme / classes / anchors 齐；
- *       theme.version 与根 `package.json` 的 version lockstep；`changeLog` 每条都是
- *       `D-NNNN` + 合法日期 + 非空说明（清单变更留痕，R-47 的「写 decision log」判据）。
- *   O1 全覆盖：`git ls-files` 的每个文件恰好命中一类 → `classified=N unclassified=0`。
- *   O2 唯一归属：同一路径不得同时命中 T/O/X → `ambiguous=0`。
- *   O3 规则活性：T/O 的每条 `rules` 至少命中 1 个 tracked 文件（死规则 = 契约漂移，判红）；
- *       `reserved` 允许 0 命中（那是「将来会出现」的预留路径，只报 info）。
- *   O4 锚点：清单里的 `anchors` 逐个存在且分类符合声明（覆盖 T/O/X 三侧的代表路径）。
- *   O5 工具一致：`scripts/theme-sync.mjs --list theme|overlay` 与门禁计数完全一致
- *       （升级工具和门禁不许各拿一份真值）。
- *   O6 探针：7 个合成路径（T / O / override / X / 未分类 / 构建目录）必须落到预期类。
- *   O7 示例 overlay：`apps/<site>/` 每个 overlay 的字段完整性（配置 4 件套导出集合与
- *       `theme-template/src/config/*` 同构、≥1 篇 frontmatter v4 文章、≥1 个合法 JSON、
- *       不含主题代码路径）—— 判据与 `scripts/create-site.mjs` 共用本文件的 `validateOverlay()`（R-50）。
+ *  O0 manifest self-consistency: `site.manifest.json` parseable; manifestVersion / theme / classes / anchors present;
+ *  theme.version lockstep with root `package.json` version; `changeLog` each entry is
+ *  `D-NNNN` + valid date + non-empty description (manifest changes leave trace, R-47 "write decision log" criterion).
+ *  O1 full coverage: every file in `git ls-files` hits exactly one category → `classified=N unclassified=0`.
+ *  O2 unique ownership: same path must not match both T/O/X → `ambiguous=0`.
+ *  O3 rule liveness: every `rules` in T/O hits at least 1 tracked file (dead rule = contract drift, fail);
+ *  `reserved` allows 0 hits (reserved for "future" paths, info only).
+ *  O4 anchors: each `anchors` in manifest exists and classification matches declaration (covers representative paths for all three sides of T/O/X).
+ *  O5 tool parity: `scripts/theme-sync.mjs --list theme|overlay` matches gate counts exactly
+ *  (upgrading tool and gate must not each hold a separate source of truth).
+ *  O6 probes: 7 synthetic paths (T / O / override / X / unclassified / build dir) must land in expected categories.
+ *  O7 example overlay: `apps/<site>/` each overlay field completeness (config 4-piece export set isomorphic with
+ *  `theme-template/src/config/*`, ≥1 frontmatter v4 post, ≥1 valid JSON,
+ *  no theme code paths) — criteria shared with `scripts/create-site.mjs` via this file's `validateOverlay()` (R-50).
  *
- * 用法
- *   node scripts/gates/verify-overlay.mjs              # 跑 O0–O7
- *   node scripts/gates/verify-overlay.mjs --report     # 额外打印分类分布与计划基线差
- *   node scripts/gates/verify-overlay.mjs --root <dir> # 对临时副本跑（负向测试）
+ * Usage
+ *  node scripts/gates/verify-overlay.mjs # run O0–O7
+ *  node scripts/gates/verify-overlay.mjs --report # extra: print category distribution & planned baseline diff
+ *  node scripts/gates/verify-overlay.mjs --root <dir> # run against temp copy (negative tests)
  *
- * 导出（`scripts/theme-sync.mjs` 复用同一份分类器，`scripts/create-site.mjs` 复用 overlay 校验）：
+ * Exports (`scripts/theme-sync.mjs` reuses same classifier, `scripts/create-site.mjs` reuses overlay validation):
  *   loadManifest / compileManifest / classifyWith / readTrackedFiles / classifyTracked / validateOverlay
  *
- * 退出码：0 = 全 PASS；1 = 有违反。
- * 汇总行固定为 `RESULT PASS  classified=N unclassified=0`，供 CI / 卡验收直接 grep。
+ * Exit codes: 0 = all PASS; 1 = any violation.
+ * Summary line fixed as `RESULT PASS  classified=N unclassified=0`, for CI / card acceptance grep.
  */
 
 import { execFileSync } from "node:child_process";
@@ -46,8 +46,8 @@ export const MANIFEST_FILE = "site.manifest.json";
 const escapeLiteral = (text) => text.replace(/[.+^${}()|[\]\\]/g, "\\$&");
 
 /**
- * 支持 `**`（跨段）、`*`（段内任意，不含 `/`）、`?`（单字符）三种通配，
- * 一律从仓库根锚定：`src/*.ts` 不匹配 `src/a/b.ts`，`src/**` 匹配任意深度。
+ * Supports `**` (cross-segment), `*` (any within segment, excl. `/`), `?` (single char) wildcards,
+ * all anchored at repo root: `src/*.ts` does not match `src/a/b.ts`, `src/**` matches any depth.
  */
 export function globToRegExp(glob) {
     const segments = glob.split("/");
@@ -64,68 +64,74 @@ export function globToRegExp(glob) {
     return new RegExp(`${source}$`);
 }
 
-/* ───────────────────────── 清单 → 编译产物 ───────────────────────── */
+/* ───────────────────────── Manifest → Build Artifacts ───────────────────────── */
 
 export function loadManifest(root) {
     const file = path.join(root, MANIFEST_FILE);
-    if (!existsSync(file)) return { ok: false, problems: [`${MANIFEST_FILE} 不存在`] };
+    if (!existsSync(file)) return { ok: false, problems: [`${MANIFEST_FILE} does not exist`] };
     let manifest;
     try {
         manifest = JSON.parse(readFileSync(file, "utf8"));
     } catch (error) {
-        return { ok: false, problems: [`${MANIFEST_FILE} 不是合法 JSON：${error.message}`] };
+        return { ok: false, problems: [`${MANIFEST_FILE} not valid JSON:${error.message}`] };
     }
     const problems = [];
     if (manifest.manifestVersion !== 1)
-        problems.push(`manifestVersion=${manifest.manifestVersion}，判据脚本只认 1`);
+        problems.push(
+            `manifestVersion=${manifest.manifestVersion}, criteria script only accepts 1`,
+        );
     for (const field of ["theme", "planBaseline", "classes", "overrides", "anchors", "changeLog"]) {
-        if (!(field in manifest)) problems.push(`缺字段 ${field}`);
+        if (!(field in manifest)) problems.push(`Missing field ${field}`);
     }
     for (const cls of CLASSES) {
-        if (!(cls in (manifest.classes ?? {}))) problems.push(`classes.${cls} 不存在`);
+        if (!(cls in (manifest.classes ?? {}))) problems.push(`classes.${cls} does not exist`);
     }
     problems.push(...checkChangeLog(manifest.changeLog));
     return { ok: problems.length === 0, problems, manifest, file };
 }
 
 /**
- * `changeLog` 判据（R-47）：清单是唯一真值，所以每次改清单都要在文件里留一条
- * `{decision, date, summary}`，`decision` 指向 `docs/governance/decision-log.md` 的条目。
- * 这里只判形状（模板不能替你判断「结论是否正确」），但漏写/写错格式会直接红。
+ * `changeLog` criteria (R-47): manifest is sole source of truth, so every manifest change must leave a
+ * `{decision, date, summary}` in the file, `decision` pointing to `docs/governance/decision-log.md` entry.
+ * Here we only validate shape (template cannot judge "is conclusion correct"), but missing/malformed entries fail hard.
  */
 export function checkChangeLog(entryList) {
     const problems = [];
     if (!Array.isArray(entryList) || entryList.length === 0) {
-        return ["changeLog 缺失或为空（每次改清单都要留一条 decision 记录）"];
+        return ["changeLog missing or empty (every manifest change must leave a decision record)"];
     }
     const seen = new Set();
     let lastDate = "";
     entryList.forEach((entry, index) => {
         const where = `changeLog[${index}]`;
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-            problems.push(`${where} 不是对象`);
+            problems.push(`${where} Not an object`);
             return;
         }
         for (const field of ["decision", "date", "summary"]) {
             if (typeof entry[field] !== "string" || !entry[field].trim())
-                problems.push(`${where} 缺字段 ${field}`);
+                problems.push(`${where} Missing field ${field}`);
         }
         if (typeof entry.decision === "string" && entry.decision.trim()) {
             if (!/^D-\d{4}$/.test(entry.decision))
-                problems.push(`${where}.decision=${entry.decision} 不是 D-NNNN 形式`);
+                problems.push(`${where}.decision=${entry.decision} Not in D-NNNN format`);
             else if (seen.has(entry.decision))
-                problems.push(`${where}.decision=${entry.decision} 重复（decision 不可复用）`);
+                problems.push(
+                    `${where}.decision=${entry.decision} Duplicate (decision cannot be reused)`,
+                );
             seen.add(entry.decision);
         }
         if (typeof entry.date === "string" && entry.date.trim()) {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date))
-                problems.push(`${where}.date=${entry.date} 不是 YYYY-MM-DD`);
+                problems.push(`${where}.date=${entry.date} Not YYYY-MM-DD`);
             else if (lastDate && entry.date < lastDate)
-                problems.push(`${where}.date=${entry.date} 早于上一条 ${lastDate}（按时间追加）`);
+                problems.push(
+                    `${where}.date=${entry.date} Earlier than previous entry ${lastDate}(append chronologically)`,
+                );
             else lastDate = entry.date;
         }
         if (typeof entry.summary === "string" && entry.summary.trim().length < 8)
-            problems.push(`${where}.summary 太短，写清这次改了清单的什么`);
+            problems.push(`${where}.summary too short, describe what changed in the manifest`);
     });
     return problems;
 }
@@ -143,15 +149,15 @@ export function compileManifest(manifest) {
     const overrideConflicts = [];
     for (const entry of manifest.overrides ?? []) {
         if (overrides.has(entry.path))
-            overrideConflicts.push(`overrides 里 ${entry.path} 重复声明`);
+            overrideConflicts.push(`In overrides ${entry.path} Duplicate declaration`);
         if (!CLASSES.includes(entry.class))
-            overrideConflicts.push(`overrides ${entry.path} 的 class=${entry.class} 非法`);
+            overrideConflicts.push(`overrides ${entry.path} of class=${entry.class} Illegal`);
         overrides.set(entry.path, entry.class);
     }
     return { rules, overrides, overrideConflicts };
 }
 
-/** 返回命中该路径的所有类（正常应恰好 1 个）。 */
+/** Return all categories matching the path (normally exactly 1). */
 export function classifyWith(compiled, filePath) {
     const normalized = filePath.replaceAll(path.sep, "/");
     if (compiled.overrides.has(normalized))
@@ -179,7 +185,7 @@ export function readTrackedFiles(root) {
     }
 }
 
-/** 对 tracked 文件集跑分类；返回计数、漏判/歧义/死规则明细。 */
+/** Run classification over tracked file set; return counts, unclassified/ambiguous/dead-rule details. */
 export function classifyTracked(root, manifest, compiled) {
     const tracked = readTrackedFiles(root);
     if (!tracked.ok) return { ok: false, error: tracked.error };
@@ -227,22 +233,25 @@ export function classifyTracked(root, manifest, compiled) {
     };
 }
 
-/* ───────────────────────── overlay 字段完整性（O7 / create-site 共用）───────────────────────── */
+/* ───────────────────────── Overlay Field Completeness (O7 / create-site shared) ───────────────────────── */
 
-/** 站点 overlay 必须自带的 4 个配置文件（§4.2：主题只读这 4 个对象的**值**）。 */
+/** Site overlay must include 4 config files (§4.2: theme reads only the **values** of these 4 objects). */
 export const OVERLAY_CONFIGS = ["site.ts", "feature.ts", "ui.ts", "services.ts"];
 
-/** overlay 里不许出现的主题代码路径（overlay 只放身份/内容/数据，不放实现）。 */
+/** Theme code paths forbidden inside overlay (overlay holds identity/content/data only, no implementation). */
 const OVERLAY_FORBIDDEN = [
-    [/^src\/(?:components|layouts|pages|utils|scripts|integrations)\//, "主题实现目录"],
-    [/^src\/(?:remark-plugin|rehype-plugin)\//, "主题 markdown 管线"],
-    [/^src\/(?:schemas|types|data\/i18n)\//, "主题契约 / 词典"],
-    [/^src\/content\.config\.ts$/, "内容模型契约"],
-    [/^src\/config\/index\.ts$/, "配置聚合入口"],
-    [/^packages\//, "主题包"],
+    [
+        /^src\/(?:components|layouts|pages|utils|scripts|integrations)\//,
+        "Theme implementation directory",
+    ],
+    [/^src\/(?:remark-plugin|rehype-plugin)\//, "Theme markdown pipeline"],
+    [/^src\/(?:schemas|types|data\/i18n)\//, "Theme contract / dictionary"],
+    [/^src\/content\.config\.ts$/, "Content model contract"],
+    [/^src\/config\/index\.ts$/, "Config aggregation entry"],
+    [/^packages\//, "Theme package"],
 ];
 
-/** frontmatter v4 必填项（`src/content.config.ts` 里 min(1) 的那三个）。 */
+/** frontmatter v4 required fields (the three with min(1) in `src/content.config.ts`). */
 const ARTICLE_REQUIRED = ["title", "description", "pubDate"];
 
 function walkAll(root, relBase = "") {
@@ -267,8 +276,8 @@ const exportNames = (source) =>
     );
 
 /**
- * 校验一个 overlay 目录是否「字段完整」：4 配置同构、≥1 篇文章、≥1 个数据 JSON、不含主题代码。
- * 返回 { ok, problems, info, summary } —— problems 非空即不合格（退出码由调用方决定）。
+ * Validate whether an overlay directory is "field-complete": 4 configs isomorphic, ≥1 post, ≥1 data JSON, no theme code.
+ * Return { ok, problems, info, summary } — non-empty problems means fail (exit code decided by caller).
  */
 export function validateOverlay(root, overlayRel) {
     const overlayDir = path.join(root, overlayRel);
@@ -276,85 +285,100 @@ export function validateOverlay(root, overlayRel) {
     const info = [];
     const summary = { configs: 0, articles: 0, data: 0, files: 0 };
     if (!existsSync(overlayDir)) {
-        return { ok: false, problems: [`overlay 目录不存在：${overlayRel}`], info, summary };
+        return {
+            ok: false,
+            problems: [`Overlay directory does not exist:${overlayRel}`],
+            info,
+            summary,
+        };
     }
     const files = walkAll(overlayDir);
     summary.files = files.length;
-    if (!files.length) problems.push("overlay 为空（至少要有 4 个配置文件）");
+    if (!files.length) problems.push("Overlay empty (must have at least 4 config files)");
 
-    /* ① 配置 4 件套 + 与基线同构（只换值，不改 interface / export 集合） */
+    /* ① Config 4-piece set + isomorphic to baseline (swap values only, no interface / export set changes) */
     for (const name of OVERLAY_CONFIGS) {
         const rel = `src/config/${name}`;
         const abs = path.join(overlayDir, rel);
         if (!existsSync(abs)) {
-            problems.push(`缺配置文件：${rel}`);
+            problems.push(`Missing config file:${rel}`);
             continue;
         }
         summary.configs += 1;
-        // 形状真值取主题当前版本（`src/config/<name>`，主题代码就是照它 import 的）；
-        // `theme-template/` 是分发快照，可能比主题代码旧（R-50 的漂移源），只在根文件缺失时兜底。
+        // Shape truth value takes the current theme version (`src/config/<name>`, the theme code is imported from it);
+        // `theme-template/` is a distribution snapshot, possibly older than the theme code (drift source of R-50), used only as a fallback when the root file is missing.
         const baseline = [
             path.join(root, "src/config", name),
             path.join(root, "theme-template/src/config", name),
         ].find((candidate) => existsSync(candidate));
-        if (!baseline) continue; // 主题侧也没有 = 不是 overlay 的错
+        if (!baseline) continue; // The theme side also has no = not an overlay error
         const want = exportNames(readFileSync(baseline, "utf8"));
         const got = new Set(exportNames(readFileSync(abs, "utf8")));
         const missing = want.filter((symbol) => !got.has(symbol));
         if (missing.length)
-            problems.push(`${rel} 缺导出 ${missing.join(", ")}（主题仍会 import 它们）`);
+            problems.push(
+                `${rel} Missing export ${missing.join(", ")}(the theme still imports them)`,
+            );
     }
 
-    /* ② site.ts 的身份值：标题非空、url 是绝对 http(s)、domains 非空 */
+    /* ② Identity value of site.ts: title non-empty, url is absolute http(s), domains non-empty */
     const siteFile = path.join(overlayDir, "src/config/site.ts");
     if (existsSync(siteFile)) {
         const source = readFileSync(siteFile, "utf8");
         const title = source.match(/\btitle:\s*"([^"]*)"/)?.[1] ?? "";
         const url = source.match(/\burl:\s*"([^"]*)"/)?.[1] ?? "";
         const domains = source.match(/\bdomains:\s*\[([^\]]*)\]/)?.[1] ?? "";
-        if (!title.trim()) problems.push("src/config/site.ts 的 site.title 为空");
+        if (!title.trim()) problems.push("src/config/site.ts site.title is empty");
         if (!/^https?:\/\/\S+$/.test(url))
-            problems.push(`src/config/site.ts 的 site.url 不是绝对地址：${url || "（空）"}`);
-        if (!domains.trim()) problems.push("src/config/site.ts 的 site.domains 为空");
-        info.push(`site: title=「${title}」 url=${url}`);
+            problems.push(
+                `src/config/site.ts site.url is not an absolute address:${url || "(empty)"}`,
+            );
+        if (!domains.trim()) problems.push("src/config/site.ts site.domains is empty");
+        info.push(`site: title="${title}" url=${url}`);
     }
 
-    /* ③ 文章：≥1 篇，且 frontmatter 有 v4 必填项 */
+    /* ③ Articles: ≥1 article, and frontmatter has v4 required fields */
     const articles = files.filter((rel) => /^src\/content\/article\/.+\.mdx?$/.test(rel));
     summary.articles = articles.length;
-    if (!articles.length) problems.push("src/content/article/ 下没有文章（示例站至少 1 篇）");
+    if (!articles.length)
+        problems.push("no posts under src/content/article/ (demo site requires at least 1)");
     for (const rel of articles) {
         const source = readFileSync(path.join(overlayDir, rel), "utf8");
         const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
         if (!frontmatter) {
-            problems.push(`${rel} 没有 frontmatter 区块`);
+            problems.push(`${rel} no frontmatter block`);
             continue;
         }
         const missing = ARTICLE_REQUIRED.filter(
             (key) => !new RegExp(`^${key}:\\s*\\S`, "m").test(frontmatter),
         );
-        if (missing.length) problems.push(`${rel} frontmatter 缺必填项：${missing.join(", ")}`);
+        if (missing.length)
+            problems.push(`${rel} frontmatter missing required fields:${missing.join(", ")}`);
     }
 
-    /* ④ 数据：≥1 个 src/data/*.json，且必须是合法 JSON */
+    /* ④ Data: ≥1 src/data/*.json, and must be valid JSON */
     const dataFiles = files.filter((rel) => /^src\/data\/[^/]+\.json$/.test(rel));
     summary.data = dataFiles.length;
-    if (!dataFiles.length) problems.push("src/data/ 下没有 *.json（占位数据至少 1 个）");
+    if (!dataFiles.length)
+        problems.push("no *.json under src/data/ (placeholder data requires at least 1)");
     for (const rel of dataFiles) {
         try {
             JSON.parse(readFileSync(path.join(overlayDir, rel), "utf8"));
         } catch (error) {
-            problems.push(`${rel} 不是合法 JSON：${error.message}`);
+            problems.push(`${rel} not valid JSON:${error.message}`);
         }
     }
 
-    /* ⑤ 不许把主题代码搬进 overlay（fork 而不是覆盖） */
+    /* ⑤ No theme code copied into overlay (fork, don't overlay) */
     for (const rel of files) {
         for (const [re, why] of OVERLAY_FORBIDDEN) {
-            if (re.test(rel)) problems.push(`${rel} 属于${why}，overlay 只能改值不能搬实现`);
+            if (re.test(rel))
+                problems.push(
+                    `${rel} belongs to${why}, overlay may only change values, not move implementations`,
+                );
         }
         if (rel.startsWith("src/styles/") && rel !== "src/styles/site.css")
-            problems.push(`${rel}：overlay 只允许新增 src/styles/site.css（§4.2）`);
+            problems.push(`${rel}: overlay only allows adding new src/styles/site.css (§4.2)`);
     }
 
     info.push(
@@ -374,8 +398,8 @@ function pad(text, width) {
 
 function main() {
     const argv = process.argv.slice(2);
-    /* R-47：没有绕过参数。只认 --report / --root <dir>，其余（含 --force / --skip /
-       --allow-unclassified）一律 exit 2 —— 免得"某个参数看起来被接受"被当成通行证。 */
+    /* R-47: no parameter bypass. Only recognizes --report / --root <dir>; all others (incl. --force / --skip /
+       --allow-unclassified) exit 2 — prevents "a parameter looks accepted" from becoming a pass. */
     const allowedFlags = new Set(["--report"]);
     const allowedValued = new Map([["--root", "<dir>"]]);
     const unknown = [];
@@ -389,7 +413,7 @@ function main() {
         if (allowedValued.has(token)) {
             const value = argv[i + 1];
             if (!value || value.startsWith("--")) {
-                console.error(`${token} 缺少参数：${allowedValued.get(token)}`);
+                console.error(`${token} missing argument:${allowedValued.get(token)}`);
                 process.exit(2);
             }
             parsed.set(token, value);
@@ -399,10 +423,10 @@ function main() {
         unknown.push(token);
     }
     if (unknown.length) {
-        console.error(`不支持参数：${unknown.join(" ")}`);
+        console.error(`unsupported argument:${unknown.join(" ")}`);
         console.error(
-            "只接受 --report / --root <dir>。R-47：清单缺规则时先补规则，" +
-                "没有 --force / --skip / --allow-unclassified 之类的绕过参数。",
+            "only accepts --report / --root <dir>. R-47: when manifest lacks rules, add rules first," +
+                "no bypass flags like --force / --skip / --allow-unclassified.",
         );
         process.exit(2);
     }
@@ -412,7 +436,7 @@ function main() {
     const checks = [];
     const addCheck = (id, title, problems, info = []) => checks.push({ id, title, problems, info });
 
-    /* O0 清单自洽 */
+    /* O0 checklist self-consistent */
     const loaded = loadManifest(repoRoot);
     const o0 = [...loaded.problems];
     let manifest = loaded.manifest ?? null;
@@ -422,19 +446,19 @@ function main() {
         o0.push(...compiled.overrideConflicts);
         const pkgFile = path.join(repoRoot, "package.json");
         const pkg = existsSync(pkgFile) ? JSON.parse(readFileSync(pkgFile, "utf8")) : null;
-        if (!pkg) o0.push("根 package.json 不存在（版本 lockstep 无法判定）");
+        if (!pkg) o0.push("root package.json does not exist (version lockstep cannot determine)");
         else {
-            if (!manifest.theme?.version) o0.push("theme.version 缺失");
+            if (!manifest.theme?.version) o0.push("theme.version missing");
             else if (manifest.theme.version !== pkg.version)
                 o0.push(
-                    `theme.version=${manifest.theme.version} ≠ 根 package.json version=${pkg.version}`,
+                    `theme.version=${manifest.theme.version} ≠ root package.json version=${pkg.version}`,
                 );
             if (manifest.theme?.package && manifest.theme.package !== pkg.name)
                 o0.push(
-                    `theme.package=${manifest.theme.package} ≠ 根 package.json name=${pkg.name}`,
+                    `theme.package=${manifest.theme.package} ≠ root package.json name=${pkg.name}`,
                 );
         }
-        if (!manifest.theme?.ref) o0.push("theme.ref 缺失（theme-sync 的默认基线）");
+        if (!manifest.theme?.ref) o0.push("theme.ref missing (theme-sync default baseline)");
     }
     const o0info = [];
     const lastEntry = Array.isArray(manifest?.changeLog)
@@ -442,93 +466,96 @@ function main() {
         : null;
     if (lastEntry?.decision)
         o0info.push(
-            `changeLog ${manifest.changeLog.length} 条，最新 ${lastEntry.decision} ${lastEntry.date ?? "?"}`,
+            `changeLog ${manifest.changeLog.length} entries, latest ${lastEntry.decision} ${lastEntry.date ?? "?"}`,
         );
-    addCheck("O0", `${MANIFEST_FILE} 自洽 + 版本 lockstep`, o0, o0info);
+    addCheck("O0", `${MANIFEST_FILE} self-consistent + version lockstep`, o0, o0info);
 
-    /* O1 / O2 / O3 —— 依赖编译产物；清单坏掉时统一跳过（不隐藏 O0 的红） */
+    /* O1 / O2 / O3 — depend on build artifacts; skip uniformly when checklist broken (don't hide O0 red) */
     let classification = null;
     if (compiled && manifest) {
         classification = classifyTracked(repoRoot, manifest, compiled);
         if (!classification.ok) {
-            addCheck("O1", "tracked 文件全覆盖（unclassified=0）", [
-                `git ls-files 失败：${classification.error}`,
+            addCheck("O1", "tracked files fully covered (unclassified=0)", [
+                `git ls-files failed:${classification.error}`,
             ]);
-            addCheck("O2", "唯一归属（ambiguous=0）", ["跳过：分类失败"]);
-            addCheck("O3", "规则活性（T/O 无死规则）", ["跳过：分类失败"]);
+            addCheck("O2", "unique ownership (ambiguous=0)", ["skipped: classification failed"]);
+            addCheck("O3", "rule liveness (T/O has no dead rules)", [
+                "skipped: classification failed",
+            ]);
             classification = null;
         } else {
             addCheck(
                 "O1",
-                "tracked 文件全覆盖（unclassified=0）",
-                classification.unclassified.map((file) => `未分类：${file}`),
+                "tracked files fully covered (unclassified=0)",
+                classification.unclassified.map((file) => `unclassified:${file}`),
             );
             addCheck(
                 "O2",
-                "唯一归属（ambiguous=0）",
+                "unique ownership (ambiguous=0)",
                 classification.ambiguous.map(
-                    (item) => `歧义：${item.file} → ${item.classes.join("/")}`,
+                    (item) => `ambiguous:${item.file} → ${item.classes.join("/")}`,
                 ),
                 classification.overrideHits
-                    ? [`override 命中 ${classification.overrideHits} 个（合法）`]
+                    ? [`override matched ${classification.overrideHits} count (valid)`]
                     : [],
             );
             addCheck(
                 "O3",
-                "规则活性（T/O 无死规则）",
-                classification.deadRules.map((rule) => `死规则：${rule}`),
-                classification.reservedUnused.map((rule) => `reserved 未命中：${rule}`),
+                "rule liveness (T/O has no dead rules)",
+                classification.deadRules.map((rule) => `dead rules:${rule}`),
+                classification.reservedUnused.map((rule) => `reserved unmatched:${rule}`),
             );
         }
     } else {
         for (const [id, title] of [
-            ["O1", "tracked 文件全覆盖（unclassified=0）"],
-            ["O2", "唯一归属（ambiguous=0）"],
-            ["O3", "规则活性（T/O 无死规则）"],
+            ["O1", "tracked files fully covered (unclassified=0)"],
+            ["O2", "unique ownership (ambiguous=0)"],
+            ["O3", "rule liveness (T/O has no dead rules)"],
         ])
-            addCheck(id, title, ["跳过：清单不可用"]);
+            addCheck(id, title, ["skipped: manifest unavailable"]);
     }
 
-    /* O4 锚点 */
+    /* O4 anchor */
     const o4 = [];
     let anchorsOk = 0;
     if (manifest) {
         for (const anchor of manifest.anchors ?? []) {
             if (!anchor.path || !anchor.class) {
-                o4.push(`anchor 缺 path/class：${JSON.stringify(anchor)}`);
+                o4.push(`anchor missing path/class:${JSON.stringify(anchor)}`);
                 continue;
             }
             if (!existsSync(path.join(repoRoot, anchor.path))) {
-                o4.push(`anchor 路径不存在：${anchor.path}`);
+                o4.push(`anchor path does not exist:${anchor.path}`);
                 continue;
             }
             const result = classifyWith(compiled, anchor.path);
             if (result.classes.length !== 1) {
                 o4.push(
-                    `anchor ${anchor.path} 命中 ${result.classes.join("/") || "0"} 类，期望 ${anchor.class}`,
+                    `anchor ${anchor.path} Hits ${result.classes.join("/") || "0"} class, expected ${anchor.class}`,
                 );
                 continue;
             }
             if (result.classes[0] !== anchor.class) {
                 o4.push(
-                    `anchor ${anchor.path} 分类=${result.classes[0]}，清单声明 ${anchor.class}`,
+                    `anchor ${anchor.path} classification=${result.classes[0]}, manifest declares ${anchor.class}`,
                 );
                 continue;
             }
             anchorsOk += 1;
         }
-        if (!(manifest.anchors ?? []).length) o4.push("anchors 为空（契约没有代表性样本）");
+        if (!(manifest.anchors ?? []).length)
+            o4.push("anchors empty (contract lacks representative samples)");
         for (const cls of CLASSES) {
             if (!(manifest.anchors ?? []).some((anchor) => anchor.class === cls))
-                o4.push(`anchors 未覆盖 ${cls} 类`);
+                o4.push(`anchors not covered ${cls} Category`);
         }
-    } else o4.push("跳过：清单不可用");
-    addCheck("O4", `锚点分类符合声明（${anchorsOk} 个）`, o4);
+    } else o4.push("skipped: manifest unavailable");
+    addCheck("O4", `anchor classification matches declaration (${anchorsOk} )`, o4);
 
-    /* O5 工具一致 */
+    /* O5 tool consistency */
     const o5 = [];
     const toolFile = path.join(repoRoot, "scripts/theme-sync.mjs");
-    if (!existsSync(toolFile)) o5.push("scripts/theme-sync.mjs 不存在");
+    if (!existsSync(toolFile)) o5.push("scripts/theme-sync.mjs does not exist");
     else if (classification) {
         for (const [flag, cls] of [
             ["theme", "T"],
@@ -544,28 +571,28 @@ function main() {
                 const listed = out.split("\n").filter(Boolean).length;
                 if (listed !== classification.counts[cls])
                     o5.push(
-                        `--list ${flag} 输出 ${listed} 行，门禁 ${cls}=${classification.counts[cls]}`,
+                        `--list ${flag} Output ${listed} lines, gate ${cls}=${classification.counts[cls]}`,
                     );
             } catch (error) {
                 o5.push(
-                    `--list ${flag} 执行失败：${String(error.message ?? error).split("\n")[0]}`,
+                    `--list ${flag} execution failed:${String(error.message ?? error).split("\n")[0]}`,
                 );
             }
         }
-    } else o5.push("跳过：分类失败");
-    addCheck("O5", "theme-sync --list 与门禁同口径", o5);
+    } else o5.push("skipped: classification failed");
+    addCheck("O5", "theme-sync --list aligns with gate", o5);
 
-    /* O6 合成探针 */
+    /* O6 synthesis probe */
     const o6 = [];
     if (compiled) {
         const probes = [
-            ["src/components/Probe.astro", "T", "组件属主题"],
-            ["src/pages/index.astro", "T", "路由属主题"],
-            ["src/config/site.ts", "O", "站点身份属 overlay"],
-            ["src/styles/site.css", "O", "override：站点唯一可新增样式"],
-            ["docs/_reviews/probe.md", "X", "评审档案排除"],
-            ["dist/probe.html", "X", "构建产物排除"],
-            ["src/__probe__/unknown.ts", null, "未分类必须被识别"],
+            ["src/components/Probe.astro", "T", "component belongs to theme"],
+            ["src/pages/index.astro", "T", "route belongs to theme"],
+            ["src/config/site.ts", "O", "site identity belongs to overlay"],
+            ["src/styles/site.css", "O", "override: site may only add new styles"],
+            ["docs/_reviews/probe.md", "X", "review artifacts excluded"],
+            ["dist/probe.html", "X", "build artifacts excluded"],
+            ["src/__probe__/unknown.ts", null, "unclassified must be identified"],
         ];
         for (const [probe, expected, why] of probes) {
             const result = classifyWith(compiled, probe);
@@ -573,13 +600,13 @@ function main() {
                 result.classes.length === 1 ? result.classes[0] : result.classes.join("/") || null;
             if (actual !== expected)
                 o6.push(
-                    `探针 ${probe} → ${actual ?? "未分类"}，期望 ${expected ?? "未分类"}（${why}）`,
+                    `Probe ${probe} → ${actual ?? "unclassified"}, expected ${expected ?? "unclassified"} (${why})`,
                 );
         }
-    } else o6.push("跳过：清单不可用");
-    addCheck("O6", "分类探针（含 override / 未分类）", o6);
+    } else o6.push("skipped: manifest unavailable");
+    addCheck("O6", "classification probe (includes override / unclassified)", o6);
 
-    /* O7 示例 overlay 字段完整性（apps/<site>/） */
+    /* O7 example overlay field completeness (apps/<site>/) */
     const o7 = [];
     const o7info = [];
     let overlaysChecked = 0;
@@ -593,23 +620,23 @@ function main() {
             if (!existsSync(path.join(repoRoot, rel, "src/config/site.ts"))) continue;
             const result = validateOverlay(repoRoot, rel);
             overlaysChecked += 1;
-            for (const problem of result.problems) o7.push(`${rel}：${problem}`);
+            for (const problem of result.problems) o7.push(`${rel}: ${problem}`);
             o7info.push(
                 `${rel} files=${result.summary.files} configs=${result.summary.configs} articles=${result.summary.articles} data=${result.summary.data} → ${result.ok ? "PASS" : "FAIL"}`,
             );
         }
-        if (!overlaysChecked) o7info.push("apps/ 下没有 overlay 目录（跳过）");
-    } else o7info.push("apps/ 不存在（M3-6 前无示例站）");
-    addCheck("O7", `示例 overlay 字段完整（${overlaysChecked} 个）`, o7, o7info);
+        if (!overlaysChecked) o7info.push("no overlay directory under apps/ (skipped)");
+    } else o7info.push("apps/ does not exist (no demo site before M3-6)");
+    addCheck("O7", `demo overlay fields complete (${overlaysChecked} )`, o7, o7info);
 
-    /* 输出 */
-    console.log("M3-5 overlay 契约门禁（T / O / X）");
+    /* Output */
+    console.log("M3-5 overlay contract gate (T / O / X)");
     console.log(`root: ${repoRoot}`);
     console.log("");
     for (const check of checks) {
         const state = check.problems.length === 0 ? "PASS" : "FAIL";
         console.log(
-            `${check.id.padEnd(3)} ${pad(check.title, 44)} ${state}  ${check.problems.length} 项`,
+            `${check.id.padEnd(3)} ${pad(check.title, 44)} ${state}  ${check.problems.length} Item`,
         );
         for (const problem of check.problems) console.log(`    - ${problem}`);
         for (const line of check.info) console.log(`    · ${line}`);
@@ -617,7 +644,7 @@ function main() {
 
     if (report && classification) {
         console.log("");
-        console.log("分类分布");
+        console.log("classification distribution");
         const total = classification.tracked || 1;
         for (const cls of CLASSES) {
             const count = classification.counts[cls];
@@ -629,7 +656,7 @@ function main() {
         const baseline = manifest.planBaseline?.files;
         const delta = baseline ? classification.classified - baseline : null;
         console.log(
-            `  计划基线 ${baseline}（§4.1）· 实测 ${classification.classified} · delta ${delta >= 0 ? "+" : ""}${delta}`,
+            `  planned baseline ${baseline}(§4.1) · actual ${classification.classified} · delta ${delta >= 0 ? "+" : ""}${delta}`,
         );
         const groups = new Map();
         for (const file of classification.files) {
@@ -640,7 +667,7 @@ function main() {
             groups.set(key, (groups.get(key) ?? 0) + 1);
         }
         console.log("");
-        console.log("按目录（前 24 行，降序）");
+        console.log("by directory (first 24 lines, descending)");
         for (const [key, count] of [...groups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24))
             console.log(`  ${key.padEnd(46)} ${String(count).padStart(4)}`);
     }
@@ -648,7 +675,9 @@ function main() {
     const violations = checks.reduce((sum, check) => sum + check.problems.length, 0);
     console.log("");
     if (!classification && violations === 0) {
-        console.log("RESULT FAIL  classified=0 unclassified=0（清单不可用，拒绝空转通过）");
+        console.log(
+            "RESULT FAIL classified=0 unclassified=0 (manifest unavailable, empty pass rejected)",
+        );
         process.exit(1);
     }
     if (violations > 0) {

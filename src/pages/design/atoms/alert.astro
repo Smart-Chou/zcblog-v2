@@ -1,7 +1,7 @@
 ---
 /**
- * /design/atoms/alert/ — Alert 文档页（M1-6）
- * 数据：src/pages/design/_docs/data/alert.json · 契约：DESIGN.md §5.6.11
+ * /design/atoms/alert/ — Alert doc page (M1-6)
+ * Data: src/pages/design/_docs/data/alert.json · Contract: DESIGN.md §5.6.11
  */
 import AtomDoc from "../_docs/AtomDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -15,40 +15,47 @@ const tones = ["neutral", "success", "warning", "danger", "info"] as const;
 ---
 
 <AtomDoc doc={doc}>
-    <DemoFrame layout="stack" caption="tone × 5：tone 由图标 + 文案表达，不只靠颜色">
+    <DemoFrame layout="stack" caption="tone × 5: tone expressed via icon + copy, not just color">
         {
             tones.map((tone) => (
-                <Alert tone={tone} title={`${tone} 提示`}>
-                    tone 的识别依据是图标与文案；边框不承担 3:1。
+                <Alert tone={tone} title={`${tone} Prompt`}>
+                    Tone is conveyed by icon and copy; the border does not carry the 3:1 contrast
+                    requirement.
                 </Alert>
             ))
         }
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="dismissible：只渲染关闭按钮，remove 由父级持有">
-        <Alert tone="info" dismissible closeLabel="关闭信息提示">
-            可关闭提示：组件不自持状态，父级绑定事件或重渲染。
+    <DemoFrame
+        layout="stack"
+        caption="dismissible: only render close button; remove owned by parent"
+    >
+        <Alert tone="info" dismissible closeLabel="Close info toast">
+            Dismissible prompt: component does not hold state; parent binds event or re-renders.
         </Alert>
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="live：polite → role=status；assertive → role=alert（仅运行时插入才用）"
+        caption="live: polite → role=status; assertive → role=alert (only used for runtime insertion)"
     >
-        <Alert tone="warning" live="polite" title="polite 实时区">
-            role=status：等当前朗读结束后播报。
+        <Alert tone="warning" live="polite" title="polite live region">
+            role=status: announces after current speech finishes.
         </Alert>
-        <Alert tone="danger" live="assertive" title="assertive 实时区">
-            role=alert：只在内容由用户操作在运行时插入时使用。
+        <Alert tone="danger" live="assertive" title="assertive live region">
+            role=alert: use only when content is inserted at runtime by user action.
         </Alert>
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="icon=false + actions：正文已足够明确时可省图标">
-        <Alert tone="success" icon={false} title="不带图标">
-            图标可以关掉，但文案必须自己说清状态。
+    <DemoFrame
+        layout="stack"
+        caption="icon=false + actions: omit icon when body text is clear enough"
+    >
+        <Alert tone="success" icon={false} title="No icon">
+            Icon can be turned off, but copy must convey state on its own.
             <div slot="actions">
-                <Button variant="secondary" size="sm">操作</Button>
-                <Link href="/design/atoms/alert/" variant="inline">详情</Link>
+                <Button variant="secondary" size="sm">Action</Button>
+                <Link href="/design/atoms/alert/" variant="inline">Details</Link>
             </div>
         </Alert>
     </DemoFrame>

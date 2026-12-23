@@ -1,14 +1,14 @@
 ---
 /**
- * P-02 列表分页（[locale] 模板路由，M2-11a）
+ * P-02 list pagination ([locale] template route, M2-11a)
  *
- * 5 个模板路由里唯一的分页路由。刻意**不重写**取文/排序/富化逻辑：
- * `makeBlogGetStaticPaths(lang)` 已经在生成 `/blog/N/` 与 `/en/blog/N/`，
- * 这里只在它的 `paginate` 外面套一层，把 `locale` 塞进 params ——
- * 复制一份 20 行的挑选逻辑，三处迟早漂移（这正是本卡「路由冲突」风险的另一面）。
+ * The only paginated route among the 5 template routes. Deliberately does **not** rewrite the fetch/sort/enrich logic:
+ * `makeBlogGetStaticPaths(lang)` already generates `/blog/N/` and `/en/blog/N/`,
+ * here we just wrap its `paginate` and stuff `locale` into params —
+ * copying 20 lines of selection logic means three places will eventually drift (the other side of this card's "route conflict" risk).
  *
- * 新语言暂无正文：`contentLocaleOf()` 回落到 zh 文章，页数因此与 `/blog/` 一致，
- * 每页 canonical 由 SeoLinks 指回对应的中文列表页。
+ * New language has no articles: `contentLocaleOf()` falls back to zh articles, so page count matches `/blog/`,
+ * each page's canonical points back to the corresponding Chinese list page via SeoLinks.
  */
 import BlogContent from "~/components/Pages/BlogContent.astro";
 import { makeBlogGetStaticPaths } from "~/utils/blog-paths";
@@ -28,8 +28,8 @@ export async function getStaticPaths({ paginate }: { paginate: LocalePaginate })
     const routes: PageRoute[] = [];
     for (const locale of templateLocales()) {
         const build = makeBlogGetStaticPaths(contentLocaleOf(locale));
-        // blog-paths 的 PaginateFn 只声明了 pageSize，这里补上 locale 后再交回去；
-        // 两边的返回形状（{params, props}[]）由 Astro 的 paginate 保证一致。
+        // blog-paths PaginateFn only declares pageSize; we add locale and pass it back;
+        // both sides' return shape ({params, props}[]) is guaranteed consistent by Astro's paginate.
         const pageRoutes = await (
             build as unknown as (context: { paginate: LocalePaginate }) => Promise<PageRoute[]>
         )({

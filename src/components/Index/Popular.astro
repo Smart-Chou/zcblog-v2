@@ -1,9 +1,9 @@
 ---
 /**
- * Popular — 首页侧栏「近期热门」
+ * Popular — Homepage sidebar "Recent Popular"
  *
- * M2-2（D-0110）：Card atom（padding 由 src/styles/pages/home.css 的侧栏规则统一给）。
- * 数据仍来自 popular.json + config.popular；已删除/草稿的文章会被跳过。
+ * M2-2 (D-0110): Card atom (padding unified by src/styles/pages/home.css sidebar rules)
+ * Data still from popular.json + config.popular; deleted/draft posts skipped
  */
 import { getCollection } from "astro:content";
 import { popular as popularConfig } from "~/config";
@@ -29,7 +29,7 @@ const items: PopularEntry[] = Array.isArray((popularData as { items?: PopularEnt
     ? (popularData as { items: PopularEntry[] }).items
     : [];
 
-// 仅保留仍存在的文章（已删除/草稿的条目跳过），按语言归类，并按配置截取展示数量
+// Keep only existing posts (deleted/draft entries skipped), group by language, slice by config limit
 let entries: { url: string; title: string; pubDate: Date }[] = [];
 if (popularConfig.enable && items.length > 0) {
     const all = await getCollection("article", ({ data }) => !data.draft);

@@ -1,178 +1,178 @@
-# 实体契约 v2（C 层：projects / skills / devices）
+# Entity contract v2 (C layer: projects / skills / devices)
 
-> 状态：**已回填真实数据**（M8-1c），契约版本 `ENTITY_CONTRACT_VERSION = 2`。
-> 唯一事实源是代码，不是本文：类型 + 校验 + 归一化在 `src/types/entities.ts`，
-> 门禁在 `scripts/gates/verify-entities.mjs`。本文只负责「口径」与「这笔账」。
+> Status: **real data backfilled** (M8-1c), contract version `ENTITY_CONTRACT_VERSION = 2`.
+> The sole source of truth is code, not this doc: types + validation + normalization in `src/types/entities.ts`,
+> Gate in `scripts/gates/verify-entities.mjs`. This doc only covers "spec" and "this accounting".
 
 ---
 
-## 1. 版本与三态
+## 1. Version and three states
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 契约版本 | `2`（M8-1a 引入；M8-1b 补门禁；M8-1c 回填真实数据） |
-| 版本递增规则 | schema **破坏性**变更才 +1；v2 相对 v1 纯加法（17 个可选字段 + `EntityLink.kind?`） |
-| 状态机 | `ok` 数据可用 / `empty` 文件在但无条目 / `error` 形状不合法或全部被丢弃 |
-| 运行时口径 | 坏条目**丢弃**并计入 `dropped`，页面不 500（`normalizeCollection` 永不抛） |
-| CI 口径 | `dropped > 0` 即 **FAIL**（E11 硬断言），宽严分界是契约的核心 |
-| 数据新鲜度 | `meta.updated` 超 `ENTITY_FRESHNESS_DAYS = 180` 天只 WARN |
+| Contract version | `2` (M8-1a introduced; M8-1b gate added; M8-1c real data backfilled) |
+| Version increment rules | Only schema **breaking** changes increment +1; v2 relative to v1 is purely additive (17 optional fields + `EntityLink.kind?`) |
+| State machine | `ok` data available / `empty` file exists but no entries / `error` invalid shape or all discarded |
+| Runtime spec | Bad entries **discarded** and counted in `dropped`, page no 500 (`normalizeCollection` never throws) |
+| CI spec | `dropped > 0` means **FAIL** (E11 hard assertion), lenient/strict boundary is the contract's core |
+| Data freshness | `meta.updated` exceeds `ENTITY_FRESHNESS_DAYS = 180` days only WARN |
 
-**v2 的总原则：全部字段 present-only。** 缺省 = v1 渲染行为，旧数据原样通过；
-有值才校验形状与范围。因此「没有真实值」永远可以**不写**，而不是写个 0 / 空数组占位。
+**v2 overarching principle: all fields present-only.** Absent = v1 render behavior, legacy data passes through as-is;
+Validate shape and range only when value present. Therefore "no real value" can always be **omitted**, not written as 0 / empty array placeholder.
 
 ---
 
-## 2. 字段表
+## 2. Field table
 
 ### 2.1 Project（`src/data/entities/projects.ts`）
 
-| 字段 | 类型 | 边界 | 缺省行为 |
+| Field | Type | Boundaries | Default Behavior |
 |---|---|---|---|
-| `category` | `string` | kebab slug，≤24 字符（**开放集合**，不卡枚举） | 不渲染分类 chip |
+| `category` | `string` | kebab slug, ≤24 chars (**open set**, not enum-gated) | Does not render category chip |
 | `featured` | `boolean` | — | `false` |
-| `coverImage` | `string` | 站内 `/images/…`（带扩展名）或 **https** 绝对地址；挡 `data:` 与相对路径 | v1 无封面版式 |
-| `metrics` | `ProjectMetric[]` | ≤6 条；`label` 双语必填，`value` 非空 ≤12 字符，`unit?` 非空 | 页面回落派生值（状态 / 栈数 / 起始年） |
+| `coverImage` | `string` | Internal `/images/…` (with extension) or **https** absolute URL; blocks `data:` and relative paths | v1 no-cover layout |
+| `metrics` | `ProjectMetric[]` | ≤6 items; `label` bilingual required, `value` non-empty ≤12 chars, `unit?` non-empty | Page fallback derived values (status / stack count / start year) |
 
-`ProjectMetric.value` 是**已成文的数字串**（`52` / `1.2k` / `40h`），契约不做单位换算 ——
-换算是页面的事，存进来就得二选一，之后必然和另一边打架。
+`ProjectMetric.value` is an **established numeric string** (`52` / `1.2k` / `40h`); the contract does not perform unit conversion —
+Conversion is a page-level concern; storing it requires choosing one format, which will inevitably conflict with the other.
 
 ### 2.2 Device（`src/data/entities/devices.ts`）
 
-| 字段 | 类型 | 边界 | 缺省行为 |
+| Field | Type | Boundaries | Default Behavior |
 |---|---|---|---|
-| `model` | `string` | 非空 ≤48 字符 | 页面显示 `name` |
-| `image` | `string` | 同 `Project.coverImage` | 无图版式 |
-| `rating` | `number` | **1–5**、0.5 步进（`4.3` 判红） | 不显示评分（**不是 0 分**） |
-| `affiliateLink` | `string` | **只收 https** | 不渲染推广位 |
-| `affiliateDisclosure` | `LocalizedText` | 双语必填 | 不渲染披露条 |
-| `specPairs` | `DeviceSpecPair[]` | ≤8 条，`label`/`value` 均非空 | 继续渲染 `specs[]` |
+| `model` | `string` | Non-empty ≤48 characters | Page displays `name` |
+| `image` | `string` | Same as `Project.coverImage` | No-image layout |
+| `rating` | `number` | **1–5**, 0.5 step (`4.3` flags red) | Do not display rating (**not 0 score**) |
+| `affiliateLink` | `string` | **HTTPS only** | No promo slots rendered |
+| `affiliateDisclosure` | `LocalizedText` | Bilingual required | No disclosure bar rendered |
+| `specPairs` | `DeviceSpecPair[]` | ≤8 items, both `label`/`value` non-empty | Continue rendering `specs[]` |
 | `featured` | `boolean` | — | `false` |
 
-### 2.3 Skill（`src/data/entities/skills.ts`，条目级）
+### 2.3 Skill (`src/data/entities/skills.ts`, item-level)
 
-| 字段 | 类型 | 边界 | 缺省行为 |
+| Field | Type | Boundaries | Default Behavior |
 |---|---|---|---|
-| `percent` | `number` | 0–100 | 不渲染百分比条（`level` 四档仍是唯一语义） |
-| `years` | `number` | 0–60 | 页面按 `since` **现算**，不落字段 |
-| `icon` | `string` | `collection:name` 形状（如 `tabler:gauge`） | 不渲染图标 |
+| `percent` | `number` | 0–100 | Do not render percentage bar (`level` four-tier remains sole semantics) |
+| `years` | `number` | 0–60 | Page computes `since` **on the fly**, no field persisted |
+| `icon` | `string` | `collection:name` shape (e.g. `tabler:gauge`) | Do not render icon |
 | `highlight` | `boolean` | — | `false` |
-| `relatedProjects` | `string[]` | 元素是 slug | 不渲染关联项目 |
-| `relatedArticles` | `string[]` | 元素是 slug | 不渲染关联文章 |
+| `relatedProjects` | `string[]` | Element is a slug | Do not render related projects |
+| `relatedArticles` | `string[]` | Element is a slug | Do not render related posts |
 
-### 2.4 EntityLink（四处 `links` 共用）
+### 2.4 EntityLink (shared across four `links`)
 
-`label` + `href`（http(s) 绝对地址）+ `kind?`（`github` / `demo` / `docs` / `other`）。
-`kind` 只做视觉分组，缺省 = 普通外链。
+`label` + `href` (http(s) absolute URL) + `kind?` (`github` / `demo` / `docs` / `other`).
+`kind` only for visual grouping, default = plain external link.
 
 ---
 
-## 3. 条件约束（门禁与校验器同源，不是文档约定）
+## 3. Conditional constraints (gate and validator share source, not doc convention)
 
-| # | 约束 | 触发 | 判据 |
+| # | Constraints | Trigger | Criterion |
 |---|---|---|---|
-| C1 | `affiliateLink` ⇒ `affiliateDisclosure` | 有返利链接 | 单缺披露 = **FAIL**（合规：页面必须可见）；成对缺失 = 合法缺省（E2b 验绿） |
-| C2 | `specPairs` 与 `specs` 不能同时缺 | `alternatives: ["specs"]` | 两者都缺 = FAIL；并存合法（该 WARN 未实现，见 §6） |
-| C3 | `relatedProjects ⊂ projects.id` | 悬空 id | **FAIL**（E10，含自检：悬空必须被判出、合法引用必须不被误判） |
-| C4 | `relatedArticles` 命中内容仓 | 文章不存在 | **WARN**（E10）。内容仓 `src/content/article` 是 gitignore 的私有内容，CI 取不到 → 每条降级 WARN，绝不 FAIL |
-| C5 | `icon` 命中 sprite 清单 | 清单里没有这个名字 | **尚未闭环**：契约只校 `collection:name` 形状，`verify-icon-sprite` 只校清单自身一致性；回填后靠人工对账（本次 11 个 id 逐个 grep 过 `ICON_VIEWBOXES`） |
-| C6 | `rating` 0.5 步进 | `4.3` | FAIL（`*2` 判整，避开浮点噪声） |
-| C7 | 数值越界 / 枚举越界 / 正则不匹配 | — | E9 由门禁**生成** 47 个坏样例，全部必须被判出；样例数据零硬编码在门禁里 |
+| C1 | `affiliateLink` ⇒ `affiliateDisclosure` | Has referral link | Single missing disclosure = **FAIL** (compliance: page must be visible); pair missing = legal default (E2b passes) |
+| C2 | `specPairs` and `specs` cannot both be missing | `alternatives: ["specs"]` | Both missing = FAIL; coexistence legal (this WARN not implemented, see §6) |
+| C3 | `relatedProjects ⊂ projects.id` | Dangling id | **FAIL** (E10, includes self-check: dangling must be caught, valid refs must not be false-positives) |
+| C4 | `relatedArticles` hits content repo | Post does not exist | **WARN** (E10). Content repo `src/content/article` is gitignored private content, CI cannot fetch → each downgraded to WARN, never FAIL |
+| C5 | `icon` hits sprite manifest | Manifest lacks this name | **Not closed loop**: contract only validates `collection:name` shape, `verify-icon-sprite` only validates list self-consistency; backfill relies on manual reconciliation (this time 11 IDs individually grepped `ICON_VIEWBOXES`) |
+| C6 | `rating` 0.5 step | `4.3` | FAIL (`*2` integer judgment, avoid floating-point noise) |
+| C7 | Numeric overflow / Enum overflow / Regex mismatch | — | E9 gate **generates** 47 bad samples, all of which must be caught; sample data has zero hard-coding in the gate. |
 
-**为什么边界声明在类型文件而不是门禁里**：`spec.optionalFields`（`name` / `path` / `invalid` /
-`requires` / `alternatives`）与 `requiredFields` 对称。契约声明「什么样是坏值」，门禁只负责
-组装 fixture 并判红 —— 断言不会与校验器漂移，也不会在门禁里堆一份假数据。
+**Why boundary declaration in type file instead of gate**: `spec.optionalFields` (`name` / `path` / `invalid` /
+`requires` / `alternatives`) symmetric with `requiredFields`. Contract declares 'what is a bad value', gate only responsible
+assemble fixture and assert red — assertions won't drift from validator, nor pile fake data in gate.
 
 ---
 
-## 4. 回填范围（M8-1c，只用真实内容）
+## 4. Backfill scope (M8-1c, real content only)
 
-回填日：2026-11-10。逐条统计（`grep -c` 可复算）：
+Backfill date: 2026-11-10. Per-item stats (`grep -c` reproducible):
 
-| 实体 | 规模 | 已回填 |
+| Entities | Scale | Backfilled |
 |---|---|---|
-| Project | 5 条 | `category` 5/5 · `featured` 3/5 · `metrics` 2/5（合计 8 条 KPI） |
-| Device | 5 条 | `model` 1/5 · `specPairs` 1/5 · `featured` 1/5 |
-| Skill | 4 组 / 19 条 | `icon` 11/19 · `highlight` 3/19 · `relatedProjects` 19/19 · `relatedArticles` 13/19 |
+| Project | 5 items | `category` 5/5 · `featured` 3/5 · `metrics` 2/5 (total 8 KPIs) |
+| Device | 5 items | `model` 1/5 · `specPairs` 1/5 · `featured` 1/5 |
+| Skill | 4 groups / 19 items | `icon` 11/19 · `highlight` 3/19 · `relatedProjects` 19/19 · `relatedArticles` 13/19 |
 
-### 4.1 `category` 用到的四个值
+### 4.1 `category` Four values used
 
-开放集合，本次用到的是 `website` / `agent` / `infrastructure` / `tool`。
-新增值不需要改契约（只卡 kebab slug 形状），但**同一件事不要出现两个写法**。
+Open set; this time using `website` / `agent` / `infrastructure` / `tool`.
+Adding values does not require contract change (only kebab slug shape enforced), but **the same thing must not appear in two forms**.
 
-### 4.2 `featured` 的判据
+### 4.2 Criteria for `featured`
 
-不是「重要」，是「现在的主线」：`zcblog-2` / `hermes-agent-stack` / `selfhost-stack` ——
-正好是 `/projects/` 页 lede 点名的三件（博客、Agent 底座、撑住它们的机器）。
-设备侧只有 `nuc9`（24×7 服务节点）。3 条 = 未实现的「> 3 条 WARN」阈值之内。
+Not "important", but "current mainline": `zcblog-2` / `hermes-agent-stack` / `selfhost-stack` —
+Exactly the three items named in the `/projects/` page lede (blog, Agent foundation, machines that hold them up).
+Device side only has `nuc9` (24×7 service nodes). 3 items = within the unrealized "> 3 WARN" threshold.
 
-### 4.3 每个数字的出处（`metrics` 不许估算）
+### 4.3 Source for each number (`metrics` no estimates allowed)
 
-| 项目 | 指标 | 值 | 出处（本次实测） |
+| Projects | Metrics | Value | Sources (measured this run) |
 |---|---|---|---|
-| `zcblog-2` | 语义色 Token | 52 | `grep -oE '^\s+--color-[a-z0-9-]+:' src/styles/tokens/tokens.css \| sort -u \| wc -l` |
-| `zcblog-2` | 原子组件 | 10 | `ls src/components/UI/atom \| wc -l` |
-| `zcblog-2` | 构建门禁 | 10 | `gates:all` 串联的 10 个 `node scripts/gates/*.mjs` |
-| `workbench` | 代码行数 | 577 | `wc -l workbench.py`（标准库单文件，仓外 `~/Documents/hermes-desktop-files/workbench`） |
-| `workbench` | 运行时依赖 | 0 | 文件只 import 标准库，无 `requirements.txt` / `pyproject.toml` |
+| `zcblog-2` | Semantic color tokens | 52 | `grep -oE '^\s+--color-[a-z0-9-]+:' src/styles/tokens/tokens.css \| sort -u \| wc -l` |
+| `zcblog-2` | Atom components | 10 | `ls src/components/UI/atom \| wc -l` |
+| `zcblog-2` | Build gates | 10 | `gates:all` chain of 10 `node scripts/gates/*.mjs` |
+| `workbench` | Lines of code | 577 | `wc -l workbench.py` (stdlib single file, out-of-repo `~/Documents/hermes-desktop-files/workbench`) |
+| `workbench` | Runtime dependencies | 0 | Files import only stdlib, no `requirements.txt` / `pyproject.toml` |
 
-> 项目摘要里旧文案仍写「52 个 token、12 个原子组件、七道门禁」——实际是 10 个原子、10 道门禁。
-> 摘要属于文案（不在本卡文件边界内），数字以 `metrics` 为准；文案对齐另开卡。
+> Project summary old copy still says "52 tokens, 12 atom components, seven gates" — actual is 10 atoms, 10 gates.
+> Summary is copy (outside this card's file boundary); numbers follow `metrics`; copy alignment in a separate card.
 
-### 4.4 `specPairs` 与 `specs` 并存是有意的
+### 4.4 `specPairs` and `specs` coexistence is intentional
 
-`specs[]` 是必填的短标签（`i9-9980HK · 8C16T`），`specPairs[]` 是同一批事实的键值化
-（`CPU → i9-9980HK · 8C16T`）。渲染侧若消费 `specPairs`，页面看到的是同一句话、多一个标签，
-没有新增事实、也没有丢事实。C2 允许并存；等 §6 的并存 WARN 落地时，这条会成为它的第一条命中。
+`specs[]` is required short tag (`i9-9980HK · 8C16T`), `specPairs[]` is key-value form of the same facts
+(`CPU → i9-9980HK · 8C16T`). If render consumes `specPairs`, page shows same sentence plus one extra tag,
+no new facts added, none dropped. C2 allows coexistence; when §6 coexistence WARN lands, this becomes its first hit.
 
 ---
 
-## 5. 未回填字段清单（含理由）
+## 5. Unfilled fields list (with reasons)
 
-| 字段 | 未回填 | 理由 |
+| Field | Unfilled | Reason |
 |---|---|---|
-| `Project.coverImage` | 0/5 | 仓内没有项目截图：`public/images/` 只有 douban 封面；`public/cover.png` 是 1920×600 的站点 OG 横幅，拿它冒充项目封面就是造数据 |
-| `Project.metrics` | 3/5 条未写 | `selfhost-stack` 的服务数随部署变动、`hermes-agent-stack` 的技能数随技能库变动 —— 今天写死，明天就是假数字；`arch-deploy-image` 只有「半天 → 十几分钟」这类口头值，没有可复核的采样 |
-| `Device.image` | 0/5 | 没有设备实拍图 |
-| `Device.rating` | 0/5 | 个人评分是主观判断，没有已记录的打分事实；补 4 星等于替用户表态 |
-| `Device.affiliateLink` / `affiliateDisclosure` | 0/5 | 没有任何返利/推广关系。写了就是伪造合规声明，比缺省危险得多 |
-| `Device.model` | 1/5 | 只有 `nuc9` 的英文型号（NUC9 Extreme Kit · Ghost Canyon）可确证。`iMac` 的 SMBIOS 报 `iMac19,1`，但「跑 Hermes 的这台」与数据里的「iMac（键鼠宿主）」是否同一台无法确认，不写 |
-| `Skill.percent` | 0/19 | 数据文件自述「技能不是考试分数」；设计规格 `26-m8-2-entities-design-spec.md` §A5 明确技能页本轮不读 `percent`。填了就是给四档语义开第二个口径 |
-| `Skill.years` | 0/19 | 可由 `since` 现算（契约原文：缺省时页面按 `since` 现算，不落字段）。落字段 = 同一事实的第二个来源，跨年必漂移 |
+| `Project.coverImage` | 0/5 | No project screenshots in repo: `public/images/` only has Douban cover; `public/cover.png` is 1920×600 site OG banner, using it as project cover would be fabricating data |
+| `Project.metrics` | 3/5 items not written | `selfhost-stack` service count varies with deploy, `hermes-agent-stack` skill count varies with skill library — hard-coded today, fake tomorrow; `arch-deploy-image` only has verbal values like "half day → ten-odd minutes", no verifiable samples |
+| `Device.image` | 0/5 | No device real-shot images |
+| `Device.rating` | 0/5 | Personal ratings are subjective; no recorded scoring facts exist. Adding 4 stars would be speaking for the user. |
+| `Device.affiliateLink` / `affiliateDisclosure` | 0/5 | No rebate/promotion relationship exists. Writing one would be a forged compliance statement, which is far more dangerous than leaving it blank. |
+| `Device.model` | 1/5 | Only the English model of `nuc9` (NUC9 Extreme Kit · Ghost Canyon) can be confirmed. `iMac` reports `iMac19,1` via SMBIOS, but it cannot be confirmed if "the machine running Hermes" is the same as the "iMac (keyboard/mouse host)" in the data; do not write it. |
+| `Skill.percent` | 0/19 | The data file README states "skills are not exam scores"; design spec `26-m8-2-entities-design-spec.md` §A5 explicitly states the skills page does not read `percent` this round. Filling it would create a second source of truth for the four-tier semantic tokens. |
+| `Skill.years` | 0/19 | Can be calculated on-the-fly by `since` (contract original text: if default, page calculates based on `since` without persisting to a field). Persisting to a field creates a second source of truth for the same fact, which will drift across years. |
 
 ---
 
-## 6. 已知缺口（不阻塞，但别当已完成）
+## 6. Known gap (not blocking, but do not treat as completed).
 
-1. **页面尚未消费 v2 字段。** 三张 C 层卡片（`ProjectCard` / `SkillGroup` / `DeviceCard`）
-   目前一个 v2 字段都没读（逐字 grep：`featured` / `category` / `coverImage` / `metrics` /
-   `specPairs` / `icon` / `highlight` / `relatedProjects` 在 `src/components/C/**` 零命中）。
-   数据已进入渲染数据流（`normalizeCollection` 保真、`type-check` 通过、门禁 `dropped=0`），
-   但「在页面上看见」要等 M8-3 / M8-5 / M8-6 的消费卡。
-2. **`Skill.icon ⊂ sprite` 未进门禁**（§3 C5）。本次靠人工对账；要闭环，最省的位置是
-   `verify-entities` 的 E10 旁边加一条「icon 引用 ⊂ `ICON_VIEWBOXES`」。
-3. **两条 WARN 未实现**：`featured=true` 超过 3 条、`specPairs` 与 `specs` 并存。机制
-   （`alternatives`）已就位，补的是纯 warning 分支。
-4. **文案与数据不同步**：`zcblog-2` 摘要写「12 个原子组件、七道门禁」，实测 10 / 10。
+1. **Page has not yet consumed v2 fields.** Three C-layer cards (`ProjectCard` / `SkillGroup` / `DeviceCard`).
+   Currently, no v2 fields have been read (grep check: `featured` / `category` / `coverImage` / `metrics` /
+   `specPairs` / `icon` / `highlight` / `relatedProjects` have zero hits in `src/components/C/**`).
+   Data has entered the rendering data stream (`normalizeCollection` fidelity, `type-check` passed, gate `dropped=0`),
+   but "seeing it on the page" depends on the consumption cards for M8-3 / M8-5 / M8-6.
+2. **`Skill.icon ⊂ sprite` has not passed the gate** (§3 C5). This round relies on manual reconciliation; to close the loop, the most efficient place is
+   adding "icon reference ⊂ `ICON_VIEWBOXES`" next to `verify-entities`'s E10.
+3. **Two WARN conditions not implemented**: `featured=true` exceeding 3, and `specPairs` coexisting with `specs`. The mechanism
+   (`alternatives`) is in place; only the pure warning branch needs to be added.
+4. **Copy and data out of sync**: `zcblog-2` summary says "12 atoms, seven gates," but actual test shows 10 / 10.
 
 ---
 
-## 7. 验收记录（M8-1c）
+## 7. Acceptance record (M8-1c)
 
 ```
 node scripts/gates/verify-entities.mjs   →  14/14 PASS · 0 FAIL · 0 WARN
-                                            契约 v2 · E10 5 个 project.id / 89 篇文章
-                                            E11 七实体 dropped = 0
+                                            Contract v2 · E10 5 project.id / 89 articles
+                                            E11 seven entities dropped = 0
 node scripts/gates/verify-atoms.mjs      →  exit 0
 verify-icon-sprite / component-inventory →  exit 0（8/8 PASS）
 pnpm run type-check                      →  exit 0
-prettier --check（4 个文件）             →  pass
-astro build                              →  479 页 / 2m35s
-                                            /projects/ 5 卡 · /devices/ 5 卡
-                                            /skills/ 4 组 19 条 · 页面零 dropped 标记
+prettier --check (4 files) → pass
+astro build → 479 pages / 2m35s
+                                            /projects/ 5 cards · /devices/ 5 cards
+                                            /skills/ 4 groups 19 items · page zero dropped markers
 ```
 
-页面证据的边界：上面三页渲染的是**条目数**与 `data-*`，不是 v2 字段本身 ——
-构建产物里 `Semantic colour tokens` / `NUC9 Extreme Kit` / `tabler:gauge` 命中数均为 **0**，
-即 §6 第 1 条的缺口是可测量的，不是推测。
+Boundary of page evidence: the three pages above render **item counts** and `data-*`, not the v2 fields themselves —
+In the build artifacts, the hit counts for `Semantic colour tokens` / `NUC9 Extreme Kit` / `tabler:gauge` are all **0**,
+meaning the gap in the first item of §6 is measurable, not speculative.
 
-改动面：`src/data/entities/{projects,devices,skills}.ts` + 本文，共 4 个文件（80 行数据 + 本文）。
+Scope of change: `src/data/entities/{projects,devices,skills}.ts` + this document, 4 files total (80 lines of data + this document).

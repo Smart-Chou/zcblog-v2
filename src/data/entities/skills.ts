@@ -1,17 +1,17 @@
 /**
- * 技能实体数据（M2-7a）
+ * Skill entity data (M2-7a)
  * ------------------------------------------------------------------
- * 手写 typed 数据，schema 见 `src/types/entities.ts`（skillGroupSpec）。
- * 分档是闭集四档（探索中 / 常用 / 熟练 / 深耕），不写百分比——技能不是考试分数。
- * `updated` 是这一组技能的最后核对日；超过 180 天门禁只 warning 不拦。
+ * Handwritten typed data; schema at `src/types/entities.ts` (skillGroupSpec).
+ * Tiers are a closed set of four (Exploring / Regular / Proficient / Deep); no percentages — skills aren't exam scores.
+ * `updated` is the last verified date for this skill group; gate only warns (not blocks) after 180 days.
  *
- * v2（M8-1c）回填口径：
- * - `icon` 只写 sprite 清单里真实存在的 id；语义对不上就留空，不硬凑图标。
- * - `highlight` 不按分档给，只给「当前工作的主线」，所以「深耕」档也可能没有。
- * - `relatedProjects` 只写这条技能真正参与过的项目 id；`relatedArticles` 只写本机内容仓里
- *   真实存在的文章 slug（门禁与 89 篇对账，悬空转 WARN）。
- * - `percent` / `years` 故意不回填：`level` 已表达档位、`since` 已能现算年资，
- *   再落一份百分比就是同一事实的第二个来源（必然漂移）。
+ * v2 (M8-1c) backfill guidelines:
+ * - `icon` only writes ids that actually exist in the sprite list; if semantics don't match, leave empty — don't force icons.
+ * - `highlight` not assigned by tier; only gives "current work mainline", so "Deep" tier may also have none.
+ * - `relatedProjects` only writes project ids this skill genuinely participated in; `relatedArticles` only writes article slugs that
+ *  truly exist in the local content repo (gate reconciles with 89 articles; dangling -> WARN).
+ * - `percent` / `years` intentionally not backfilled: `level` already expresses tier, `since` already computes tenure,
+ *  adding another percentage would be a second source for the same fact (inevitable drift).
  */
 import type { EntityMeta, SkillGroup } from "~/types/entities";
 

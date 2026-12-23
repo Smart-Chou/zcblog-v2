@@ -1,142 +1,142 @@
-# N-2b · Twikoo 评论 provider
+# N-2b · Twikoo comment provider
 
-**卡**：评论 provider 契约第 3 个实现（`none` / `waline` → `+twikoo`）
-**日期**：2026-11-20
-**前置**：N-2a（`5ccc8f61`）已落地 `none` / `waline` 与选路骨架
+**Card**: 3rd implementation of comment provider contract (`none` / `waline` → `+twikoo`)
+**Date**: 2026-11-20
+**Prerequisite**: N-2a (`5ccc8f61`) has implemented `none` / `waline` and routing skeleton
 
 ---
 
-## 1. 关键结论：Twikoo 不阻塞于 H-12
+## 1. Key conclusion: Twikoo is not blocked by H-12
 
-H-12 待 PO 决策的是「是否允许第三方 CDN 脚本」。上一轮我把它记成
-「Twikoo 和 Giscus 都需要这个决策」，**这是不准确的**——Twikoo 有两种接入方式，
-代价差一个数量级：
+The PO decision pending for H-12 is "whether to allow third-party CDN scripts". In the last round, I recorded it as
+"Both Twikoo and Giscus require this decision", **which is inaccurate**—Twikoo has two integration methods,
+with a cost difference of an order of magnitude:
 
-| 接入方式 | CSP 代价 | 是否采用 |
+| Integration method | CSP cost | Adopted? |
 |---|---|---|
-| 官方 CDN `<script src="https://cdn.jsdelivr.net/npm/twikoo/...">` | 要放宽 `script-src`，等于允许运行任意第三方 JS + 必须配 SRI | ❌ |
-| **npm 包 + `import("twikoo")`** | 脚本由 Vite 打包进 `'self'`，`script-src` **一字不改**，只在 `connect-src` 加云函数域名 | ✅ |
+| Official CDN `<script src="https://cdn.jsdelivr.net/npm/twikoo/...">` | Relaxing `script-src` means allowing arbitrary third-party JS + mandatory SRI | ❌ |
+| **npm package + `import("twikoo")`** | Scripts are bundled into `'self'` by Vite, `script-src` remains **unchanged**, only adding cloud function domain to `connect-src` | ✅ |
 
-所以 H-12 只阻塞 Giscus（它必须松开 `frame-src 'self'`）。Twikoo 在本卡独立完成。
+So H-12 only blocks Giscus (it must release `frame-src 'self'`). Twikoo is completed independently in this card.
 
 ---
 
-## 2. 改动清单（14 文件）
+## 2. Change list (14 files)
 
-### 配置契约
+### Configuration contract
 
 - `src/config/feature.ts`
-  - `CommentProvider` 加 `"twikoo"`
-  - 新增 `TwikooConfig`（`enable` / `envId` / `lang`），注释写明两种接入方式的 CSP 差异
-  - 新增 `twikoo` 常量，`enable: comments.provider === "twikoo"` —— 与 `waline.enable` 同一套派生纪律，结构上不存在「provider=twikoo 却忘关 waline」
-- `src/config/index.ts` 导出 `twikoo`
-- `apps/demo/src/config/feature.ts` 同步 `CommentProvider` / `TwikooConfig` / `twikoo`（O7 要求示例站导出主题实际 import 的所有符号；N-2a 已踩过这个坑）
+  - `CommentProvider` plus `"twikoo"`
+  - Add `TwikooConfig` (`enable` / `envId` / `lang`), with comments documenting the CSP differences between the two integration methods
+  - Add `twikoo` constant, `enable: comments.provider === "twikoo"` — same derivation discipline as `waline.enable`; structurally, "provider=twikoo with waline left on" cannot occur
+- `src/config/index.ts` exports `twikoo`
+- `apps/demo/src/config/feature.ts` syncs `CommentProvider` / `TwikooConfig` / `twikoo` (O7 requires the demo site to export all symbols the theme actually imports; N-2a already hit this pitfall)
 
-### 组件
+### Component
 
-- **`src/components/UI/TwikooComment.astro`**（新，~250 行）
-  SSR 外壳与 `WalineComment.astro` 同构：`#comment-wrapper` → `#twikoo-toggle` → 抽屉（`.comment-drawer`，复用 `~/scripts/comment-drawer`）。三种形态（桌面内联 / 移动抽屉 / 未配置占位）一套 DOM。
-- **`src/components/UI/Comments.astro`**（新，选路壳）
-  按 `comments.provider` 渲染对应实现。**为什么需要它**：四处调用点原本都写 `waline.enable && <WalineComment>`，若逐处改成三段条件判断，改一处漏三处的风险太高；一个选路组件把映射收敛在一处，调用点只写 `<Comments locale>`。
+- **`src/components/UI/TwikooComment.astro`** (new, ~250 lines)
+  SSR shell is isomorphic to `WalineComment.astro`: `#comment-wrapper` → `#twikoo-toggle` → drawer (`.comment-drawer`, reusing `~/scripts/comment-drawer`). Three forms (desktop inline / mobile drawer / unconfigured placeholder) share one DOM.
+- **`src/components/UI/Comments.astro`** (new, routing shell)
+  Renders the matching implementation based on `comments.provider`. **Why it's needed**: all four call sites originally wrote `waline.enable && <WalineComment>`; converting each to a three-branch conditional risks fixing one and missing three. A routing component centralizes the mapping in one place, so call sites only write `<Comments locale>`.
 
-### 调用点收敛（4 处）
+### Call sites consolidated (4)
 
 `MarkdownLayout.astro` / `FriendsContent.astro` / `TalksContent.astro` / `DonateContent.astro`：
 `waline.enable && <WalineComment>` → `<Comments>`
 
-`MarkdownLayout` 保留了 `frontmatter.waline` 判断——那是**文章级开关**（内容层意愿，`z.boolean().default(true)`），与「用哪个 provider」是两件事。
+`MarkdownLayout` keeps the `frontmatter.waline` check — that is the **article-level switch** (content-layer intent, `z.boolean().default(true)`), separate from "which provider to use".
 
 ### CSP
 
-`ContentSecurityPolicy.astro`：`extraOrigins` 加 `twikoo.enable && twikoo.envId ? twikoo.envId : null`。
-`envId` 为空时被既有 `.filter(Boolean)` 滤掉，未部署云函数不会产生空串。
-**`script-src` 未做任何改动。**
+`ContentSecurityPolicy.astro`: `extraOrigins` adds `twikoo.enable && twikoo.envId ? twikoo.envId : null`.
+When `envId` is empty it is filtered out by the existing `.filter(Boolean)`; an undeployed cloud function produces no empty string.
+**No changes to `script-src`.**
 
-### 构建
+### Build
 
-- `scripts/copy-vendor-css.mjs`（新）：构建期把 `twikoo/dist/twikoo.css` 拷到 `public/assets/vendor/`
-- `package.json`：`build` / `build:ci` 在 `normalize:content` 之后插入该脚本
-- `.gitignore` 排除 `public/assets/vendor/`
+- `scripts/copy-vendor-css.mjs` (new): copies `twikoo/dist/twikoo.css` to `public/assets/vendor/` at build time
+- `package.json`: `build` / `build:ci` insert this script after `normalize:content`
+- `.gitignore` excludes `public/assets/vendor/`
 
-### 测试
+### Testing
 
-`e2e/comments-provider.spec.ts`：`renderedProvider()` 从二态扩到三态、新增 twikoo 用例、契约自洽条覆盖三 provider。
+`e2e/comments-provider.spec.ts`: `renderedProvider()` expanded from two states to three, new twikoo cases added, contract self-consistency entries cover all three providers.
 
-### 门禁分母
+### Gate denominator
 
-`scripts/gates/verify-component-inventory.mjs`：`FROZEN_COUNTS` 的 `ui 24 → 26`、`total 51 → 53`，I3 硬编码同步。注释写明新增的是哪两个组件、为什么它们是「运行时装配壳」而非视觉组件。
-`docs/component-inventory.json` 由 `--update` 重新生成。
+`scripts/gates/verify-component-inventory.mjs`: `FROZEN_COUNTS`'s `ui 24 → 26`, `total 51 → 53`, with I3 hard-coded values synced. Comments state which two components were added and why they are "runtime assembly shells" rather than visual components.
+`docs/component-inventory.json` regenerated from `--update`.
 
 ---
 
-## 3. 实测
+## 3. Measured
 
-### 体积（最关键的一条）
+### Size (the most critical item)
 
-`twikoo.min.js` = **359,395 B / gzip 121,324 B**，而 article JS 门禁只有 **40 KB**。
+`twikoo.min.js` = **359,395 B / gzip 121,324 B**, while article JS gate is only **40 KB**.
 
-| 指标 | 改动前 | 改动后 |
+| Metrics | Before change | After change |
 |---|---|---|
 | article JS p95 | 32.6 KB | **32.5 KB** |
-| 超预算页数 | 0 | **0** |
+| Pages over budget | 0 | **0** |
 
-361 KB 的 chunk 完全不计入首屏——`perf-budget.py` 的 `_static_imports()` 只统计静态 import（注释原文：「`import("./x.js")` 是懒加载，不计入首屏」），Twikoo 走动态 `import()`。
+The 361 KB chunk is completely excluded from first screen — `perf-budget.py`'s `_static_imports()` only counts static imports (original comment: '`import("./x.js")` is lazy-loaded, not counted in first screen'), Twikoo uses dynamic `import()`.
 
-### 三种 provider 的 e2e（互斥，各需独立构建）
+### e2e for three providers (mutually exclusive, each requires separate build)
 
-| 产物 | 结果 | 真实执行的用例 |
+| Artifacts | Results | Executed test cases |
 |---|---|---|
-| `twikoo` | 2 passed / 2 skipped | twikoo 懒加载 + 契约自洽 |
-| `waline` | 2 passed / 2 skipped | waline 懒加载 + 契约自洽 |
-| `none` | 2 passed / 2 skipped | 零请求零 DOM + 契约自洽 |
+| `twikoo` | 2 passed / 2 skipped | Twikoo lazy-load + contract self-consistency |
+| `waline` | 2 passed / 2 skipped | Waline lazy-load + contract self-consistency |
+| `none` | 2 passed / 2 skipped | Zero requests zero DOM + contract self-consistency |
 
-三次跑的都是同一份源码，通过 `PUBLIC_COMMENTS_PROVIDER` 构建期折叠。
+All three runs use the same source code, via `PUBLIC_COMMENTS_PROVIDER` build-time folding.
 
-### 产物核验
+### Artifact verification
 
 ```
 id="twikoo"     : 1
-id="waline"     : 0     ← 选路正确，没有误渲染
-script-src      : 与改动前逐字相同（未放宽）
-connect-src     : envId 为空 → 无额外域名（filter(Boolean) 生效）
-dist/assets/vendor/twikoo.css : 24,472 B 已就位
+id="waline": 0 ← Correct path, no mis-render
+script-src: Byte-identical to pre-change (not relaxed)
+connect-src: envId empty → no extra domains (filter(Boolean) effective)
+dist/assets/vendor/twikoo.css: 24,472 B in place
 ```
 
-### 门禁
+### Gate
 
 ```
 gates:all   RESULT PASS   classified=1777  unclassified=0
-            I3  26 条 UI 100% 登记
+            I3 26 UI items 100% registered
             O1/O7 PASS   · apps/demo files=10 configs=4
 tsc --noEmit  0
-vitest / perf / icons  全绿
+vitest / perf / icons all green
 ```
 
 ---
 
-## 4. 一条弯路（构建失败）
+## 4. Detour (build failure)
 
-第一次构建 twikoo 产物直接失败：
+First Twikoo artifact build fails directly:
 
 ```
 [rolldown:vite-resolve] plugin threw an error
 "./dist/twikoo.css" is not exported under the conditions [...] from package twikoo
 ```
 
-根因：`twikoo` 的 `package.json` 只有 `"exports": { ".": "./dist/twikoo.min.js" }`，
-**没有导出 CSS 子路径**，所以 `import css from "twikoo/dist/twikoo.css?url"` 解析不了。
+Root cause: `twikoo`'s `package.json` only has `"exports": { ".": "./dist/twikoo.min.js" }`,
+**No exported CSS subpath**, so `import css from "twikoo/dist/twikoo.css?url"` cannot resolve it.
 
-三个候选解法与取舍：
+Three candidate solutions and trade-offs:
 
-1. **改成从 CDN 加载 CSS** —— 要放宽 `style-src`，违反 H-12 的「不放宽」原则。❌
-2. **把 36 KB CSS 提交进仓库** —— 会与依赖版本漂移（升级 twikoo 忘重拷 → 样式静默变旧）。❌
-3. **构建期拷贝到 `public/assets/vendor/`（采用）** —— 同源自托管，`style-src 'self'` 已覆盖，产物进 `.gitignore` 永不脱节。✅
+1. **Switch to loading CSS from CDN** — requires relaxing `style-src`, violating H-12's 'no relaxation' principle. ❌
+2. **Commit 36 KB CSS to repo** — would drift from dependency version (upgrade Twikoo forget re-copy → styles silently become stale). ❌
+3. **Copy to `public/assets/vendor/` at build time (adopted)** — same-origin self-hosted, `style-src 'self'` already covered, artifact into `.gitignore` never drifts. ✅
 
 ---
 
-## 5. 遗留
+## 5. Remaining
 
-- **`envId` 目前为空**：Twikoo 云函数尚未部署。此时组件渲染「未配置」占位文案、不发起任何请求（`doInitTwikoo` 在 `!twikoo.envId` 时直接 return）。部署云函数后只需填 `feature.ts → twikoo.envId` 并切 `PUBLIC_COMMENTS_PROVIDER=twikoo`。
-- **生产仍是 `waline`**：本卡只做实现与验收，未切换默认 provider。切换是一次独立的、需要用户确认的上线动作。
-- **`renderedProvider` 在双 toggle 时返回 `unknown`**：那是选路组件写坏的信号，契约自洽条会红。
-- **`giscus` 仍未实现**：等 H-12 决策（要松开 `frame-src 'self'`，是本轮唯一真正削弱隔离面的改动）。
+- **`envId` is currently empty**: Twikoo cloud function not yet deployed. Component renders 'unconfigured' placeholder text, makes no requests (`doInitTwikoo` returns early at `!twikoo.envId`). After deploying cloud function, just fill `feature.ts → twikoo.envId` and switch `PUBLIC_COMMENTS_PROVIDER=twikoo`.
+- **Production still `waline`**: this card only covers implementation and acceptance, default provider not switched. Switch is a separate, user-confirmed release action.
+- **`renderedProvider` returns `unknown` when both toggles on**: that signals broken router component, contract self-consistency test will fail.
+- **`giscus` still not implemented**: awaiting H-12 decision (requires loosening `frame-src 'self'`, the only change this round that truly weakens isolation boundary).

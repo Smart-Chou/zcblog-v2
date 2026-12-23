@@ -3,15 +3,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 /**
- * M8-4 SitePlayer 站级验收（真跑，不做 mock）。
+ * M8-4 SitePlayer site-level acceptance (real run, no mock).
  *
- * 覆盖：
- *  A 未 arm 的访客：全站 0 个 .site-player、0 条 media 请求（spec §2.2 S0）
- *  B /radio/ 页点播放 → 展开态 + 真音频 readyState
- *  C swup 换页后不断播（currentTime 单调增、节点身份不变）
- *  D 关闭 = 停播 + 断源 + 卸载（spec §1.4 第 4 条）
- *  E 375 移动端：不与 BottomTabs 相交
- *  F 回到顶部不被遮挡（spec §3.3 V1）
+ * Coverage:
+ *  A Visitors not armed: 0.site-player site-wide, 0 media requests (spec §2.2 S0)
+ *  B /radio/ page play click → expanded state + real audio readyState
+ *  C No playback interruption after swup page change (currentTime monotonically increasing, node identity unchanged)
+ *  D Close = stop playback + detach source + unload (spec §1.4 item 4)
+ *  E 375 mobile: no intersection with BottomTabs
+ *  F Back-to-top not obscured (spec §3.3 V1)
  */
 const BASE = "http://127.0.0.1:4321";
 const OUT = path.resolve(__dirname, "shots");
@@ -28,7 +28,7 @@ async function mediaRequests(page, sink) {
     fs.mkdirSync(OUT, { recursive: true });
     const browser = await chromium.launch();
 
-    /* ── A：未 arm 访客 ───────────────────────────────────── */
+    /* ── A: visitors not armed ───────────────────────────────────── */
     {
         const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
         const page = await context.newPage();
@@ -47,7 +47,7 @@ async function mediaRequests(page, sink) {
         await context.close();
     }
 
-    /* ── B/C/D：/radio/ 播放 → 换页不断播 → 关闭 ───────────── */
+    /* ── B/C/D: /radio/ play → no interruption on page change → close ───────────── */
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const media = [];
@@ -85,7 +85,7 @@ async function mediaRequests(page, sink) {
         };
     });
 
-    // swup 换页：走站点的全局实例（与用户点导航同一条链路，不刷新页面）
+    // swup page change: uses the site's global instance (same chain as user-clicked navigation, no page refresh)
     await page.evaluate(async () => {
         const swup = window.swup;
         if (swup) await swup.navigate("/archives/");
@@ -122,10 +122,10 @@ async function mediaRequests(page, sink) {
     );
     log("D.mediaRequests", media);
 
-    /* ── F：回到顶部避让 ─────────────────────────────────── */
+    /* ── F: back-to-top avoidance ─────────────────────────────────── */
     {
         const p2 = await context.newPage();
-        // 先 arm（D 步骤把标记清掉了），再 swup 换到文章页量避让
+        // Arm first (step D cleared the flag), then swup to an article page and measure avoidance
         await p2.goto(`${BASE}/radio/`, { waitUntil: "domcontentloaded" });
         await p2.waitForTimeout(1200);
         await p2.click("[data-radio-open]");
@@ -172,7 +172,7 @@ async function mediaRequests(page, sink) {
 
     await context.close();
 
-    /* ── E：375 移动端避让 ───────────────────────────────── */
+    /* ── E: 375 mobile avoidance ───────────────────────────────── */
     {
         const mobile = await browser.newContext({ viewport: { width: 375, height: 812 } });
         const mp = await mobile.newPage();

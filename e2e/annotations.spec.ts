@@ -3,17 +3,17 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-4a · 批注数据层 + 高亮渲染基础
+ * M7-4a · Annotation data layer + highlight rendering foundation
  *
- * 本卡不接文章正文选中，所以判据全部落在两处：
- *   A. **数据层**（`src/scripts/annotations.ts`，纯逻辑、不依赖 DOM）—— 通过演示页
- *      挂出来的 `window.__annotations` 直接调：偏移/重定位、空白与越界拒绝、重叠拒绝、
- *      重复去重、上限、损坏 JSON 与旧版本的自愈清理、跨刷新的读写删；
- *   B. **演示页**（`/design/components/annotations/`）—— 点按钮加高亮 → `<mark>` 出现、
- *      文字一字不多不少、段落高度不变（零布局偏移）、刷新后仍在、深色下也看得见、
- *      清除后归零；页面 0 第三方请求、390/1440 无横向溢出、axe serious/critical = 0。
+ * This card does not hook article text selection, so all criteria land in two places:
+ *  A. **Data layer** (`src/scripts/annotations.ts`, pure logic, no DOM dependency) — via demo page
+ *  exposed `window.__annotations` called directly: offset/reposition, blank & out-of-bounds reject, overlap reject,
+ *  duplicate dedup, cap, corrupt JSON & legacy version self-healing cleanup, cross-refresh read/write/delete;
+ *  B. **Demo page** (`/design/components/annotations/`) — click button add highlight → `<mark>` appears,
+ *  text exact no more no less, paragraph height unchanged (zero layout shift), persists after refresh, visible in dark mode,
+ *  clear returns to zero; page 0 third-party requests, 390/1440 no horizontal overflow, axe serious/critical = 0.
  *
- * 截图（docs/_reviews/annotations/screens）默认跳过，`ANNOTATIONS_SHOTS=1` 才落盘。
+ * Screenshots (docs/_reviews/annotations/screens) are skipped by default; only `ANNOTATIONS_SHOTS=1` is persisted.
  */
 
 const PAGE_PATH = "/design/components/annotations/";
@@ -28,8 +28,8 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
-/* 演示页 fixture 的第 1 段（与 annotations.astro 里的 BLOCKS[0] 同源）。
-   这里只用来做「文字没被改动」的期望值，不参与定位计算 —— 定位由页面自己算。 */
+/* Demo page fixture paragraph 1 (same source as BLOCKS[0] in annotations.astro).
+   Used only as "text not modified" expected value, not involved in position calculation — positioning done by page itself. */
 const BLOCK0_PREFIX = "把批注当成一次对话";
 const PRESET_QUOTES = [
     "把批注当成一次对话",
@@ -90,9 +90,11 @@ async function axe(page: Page): Promise<{ serious: number; total: number; detail
     );
 }
 
-/* ═════════════ A. 数据层 ═════════════ */
+/* ═════════════ A. Data Layer ═════════════ */
 
-test("数据层：偏移切回原文、越界/空区间拒绝、重叠判定按段落隔离", async ({ page }) => {
+test("Data layer: offset falls back to source text; out-of-bounds/empty ranges rejected; overlap detection isolated by paragraph", async ({
+    page,
+}) => {
     await open(page);
     const out = await page.evaluate((key) => {
         const a = (window as unknown as { __annotations: any }).__annotations;
@@ -152,7 +154,9 @@ test("数据层：偏移切回原文、越界/空区间拒绝、重叠判定按�
     expect(out.findMissing).toBe(-1);
 });
 
-test("数据层：同一段落上偏移稳定，重定位只在引文唯一命中时成立", async ({ page }) => {
+test("Data layer: same-paragraph offset stable; relocation only when citation uniquely matches", async ({
+    page,
+}) => {
     await open(page);
     const out = await page.evaluate(() => {
         const a = (window as unknown as { __annotations: any }).__annotations;
@@ -161,13 +165,13 @@ test("数据层：同一段落上偏移稳定，重定位只在引文唯一命�
         const start = text.indexOf(quote);
 
         const exact = a.resolveSpan(text, { start, end: start + quote.length, quote });
-        // 正文前面被插入一段 → 旧偏移失效，靠引文唯一命中重新算出来
+        // Paragraph inserted before body → old offset invalid, recalculated via unique citation match
         const shifted = `（新增的一句。）${text}`;
         const relocated = a.resolveSpan(shifted, { start, end: start + quote.length, quote });
-        // 引文在段落里出现两次 → 不猜，直接判失联
+        // Citation appears twice in paragraph → no guess, directly mark lost
         const twice = `${text}（再说一次：${quote}）`;
         const ambiguous = a.resolveSpan(twice, { start: 0, end: quote.length, quote });
-        // 引文被删掉 → 失联
+        // Citation deleted → lost
         const removed = a.resolveSpan(text.split(quote).join("同步后再说"), {
             start,
             end: start + quote.length,
@@ -189,7 +193,9 @@ test("数据层：同一段落上偏移稳定，重定位只在引文唯一命�
     expect(out.removed).toBeNull();
 });
 
-test("数据层：空白/零长度/越界/引文不一致/重叠都不落盘，重复写入被去重", async ({ page }) => {
+test("Data layer: blank/zero-length/out-of-bounds/citation mismatch/overlap not persisted; duplicate writes deduplicated", async ({
+    page,
+}) => {
     await open(page);
     const out = await page.evaluate((docId) => {
         const a = (window as unknown as { __annotations: any }).__annotations;
@@ -270,7 +276,7 @@ test("数据层：空白/零长度/越界/引文不一致/重叠都不落盘，�
             quote: text.slice(start + quote.length, start + quote.length + 3),
             text,
         });
-        // 另一段同偏移不算重叠
+        // Same offset in another paragraph not considered overlap
         const otherBlock = store.add({
             docId,
             blockIndex: 1,
@@ -317,12 +323,14 @@ test("数据层：空白/零长度/越界/引文不一致/重叠都不落盘，�
     expect(out.overlapRight).toBe("overlap");
     expect(out.adjacent.ok).toBe(true);
     expect(out.otherBlock.ok).toBe(true);
-    // 只有 3 条真的写进去：第一段 1 条 + 相邻 1 条 + 第二段 1 条
+    // Only 3 actually written: first paragraph 1 + adjacent 1 + second paragraph 1
     expect(out.count).toBe(3);
     expect(out.sorted).toBe(true);
 });
 
-test("数据层：每篇上限生效，超限返回 limit 且不写第 N+1 条", async ({ page }) => {
+test("Data layer: per-article limit applies; exceeding returns limit and does not write the N+1th entry", async ({
+    page,
+}) => {
     await open(page);
     const out = await page.evaluate(() => {
         const a = (window as unknown as { __annotations: any }).__annotations;
@@ -364,7 +372,9 @@ test("数据层：每篇上限生效，超限返回 limit 且不写第 N+1 条",
     expect(envelope.schema).toBe("zcblog.annotations");
 });
 
-test("数据层：add → 刷新仍在；remove/clear 后刷新不在", async ({ page }) => {
+test("Data layer: add → persists after refresh; after remove/clear not present after refresh", async ({
+    page,
+}) => {
     await open(page);
     const seeded = await page.evaluate((docId) => {
         const a = (window as unknown as { __annotations: any }).__annotations;
@@ -412,7 +422,9 @@ test("数据层：add → 刷新仍在；remove/clear 后刷新不在", async ({
     expect(afterRemoveReload).toBe(0);
 });
 
-test("数据层：损坏 JSON / 旧版本 / 坏信封 → 安全忽略并清掉 key", async ({ page }) => {
+test("Data layer: corrupted JSON / old version / bad envelope → safely ignore and clear key", async ({
+    page,
+}) => {
     await open(page);
 
     const corrupt = await page.evaluate((key) => {
@@ -435,7 +447,7 @@ test("数据层：损坏 JSON / 旧版本 / 坏信封 → 安全忽略并清掉 
     expect(oldVersion.raw).toBeNull();
 
     const foreignShape = await page.evaluate((key) => {
-        // 别的站点/别的功能在同一个 key 上放了裸数组：不可识别 → 清掉
+        // Another site/another feature placed a raw array under the same key: unrecognizable → clear
         localStorage.setItem(key, JSON.stringify([{ id: "y", docId: "z" }]));
         const a = (window as unknown as { __annotations: any }).__annotations;
         return { count: a.store.list().length, raw: localStorage.getItem(key) };
@@ -458,7 +470,7 @@ test("数据层：损坏 JSON / 旧版本 / 坏信封 → 安全忽略并清掉 
     expect(legacyCleaned.v0).toBeNull();
     expect(legacyCleaned.current).toBeNull();
 
-    // 坏记录混在合法信封里：被过滤，且自愈写回只剩合法那条
+    // Bad record mixed in valid envelope: filtered, and self-healed write back leaving only the valid one
     const healed = await page.evaluate(
         ([key, docId, quote]) => {
             const a = (window as unknown as { __annotations: any }).__annotations;
@@ -502,9 +514,9 @@ test("数据层：损坏 JSON / 旧版本 / 坏信封 → 安全忽略并清掉 
     expect(JSON.parse(healed.raw ?? "{}").records).toHaveLength(1);
 });
 
-/* ═════════════ B. 演示页 ═════════════ */
+/* ════════════ B. Demo Page ════════════ */
 
-test("演示页：添加高亮 → mark 出现、文字不变、段落高度不变；重复去重、重叠被拒", async ({
+test("Demo page: add highlight → mark appears, text unchanged, paragraph height unchanged; duplicates deduplicated, overlaps rejected", async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -526,11 +538,11 @@ test("演示页：添加高亮 → mark 出现、文字不变、段落高度不�
         "added",
     );
 
-    // 高亮只包 mark：文字一字不多、一字不少
+    // Highlight wraps only mark: text not a character more, not a character less
     expect(await block.evaluate((el) => el.textContent)).toBe(textBefore);
-    // 零布局偏移：同样的字、同样的行高，段落高度必须一模一样
+    // Zero layout shift: same characters, same line height, paragraph height must be identical
     expect(await block.evaluate((el) => el.getBoundingClientRect().height)).toBe(heightBefore);
-    // 不靠 padding/margin 撑开，只有底色和 inset 阴影
+    // Not expanded by padding/margin, only background color and inset shadow
     const markBox = await page
         .locator("mark.annotation-mark")
         .first()
@@ -555,7 +567,7 @@ test("演示页：添加高亮 → mark 出现、文字不变、段落高度不�
     expect(markBox.padding).toBe("0px 0px 0px 0px");
     expect(markBox.margin).toBe("0px 0px 0px 0px");
 
-    // 重复同一条 → 去重，不新增
+    // Duplicate same entry → deduplicated, not added
     await addPreset(page, 3);
     await expect(page.locator("[data-annotation-demo]")).toHaveAttribute(
         "data-annotation-last",
@@ -563,7 +575,7 @@ test("演示页：添加高亮 → mark 出现、文字不变、段落高度不�
     );
     await expect(page.locator("mark.annotation-mark")).toHaveCount(1);
 
-    // 故意重叠 → 拒绝，mark 数量不变
+    // Intentional overlap → rejected, mark count unchanged
     await addPreset(page, 4);
     await expect(page.locator("[data-annotation-demo]")).toHaveAttribute(
         "data-annotation-last",
@@ -572,14 +584,14 @@ test("演示页：添加高亮 → mark 出现、文字不变、段落高度不�
     await expect(page.locator("mark.annotation-mark")).toHaveCount(1);
     await expect(page.locator("[data-annotation-status]")).toHaveAttribute("data-tone", "warn");
 
-    // 第二段再加一条 → 两条都在，且各自落在正确的段落
+    // Add another to second paragraph → both present, each in correct paragraph
     await addPreset(page, 1);
     await expect(page.locator("mark.annotation-mark")).toHaveCount(2);
     await expect(page.locator('[data-annotation-block="1"] mark.annotation-mark')).toHaveText(
         PRESET_QUOTES[1],
     );
 
-    // 刷新后仍在（数据层 + 渲染都过一遍）
+    // Persists after refresh (both data and render layers verified)
     await page.reload({ waitUntil: "load" });
     await expect(page.locator("mark.annotation-mark")).toHaveCount(2);
     await expect(page.locator("[data-annotation-demo]")).toHaveAttribute(
@@ -590,7 +602,7 @@ test("演示页：添加高亮 → mark 出现、文字不变、段落高度不�
         PRESET_QUOTES[1],
     );
 
-    // 清除 → 归零，且存储里也没有残留记录
+    // Clear → reset to zero, with no residual records in storage
     await page.locator("[data-annotation-clear]").click();
     await expect(page.locator("mark.annotation-mark")).toHaveCount(0);
     await expect(page.locator("[data-annotation-demo]")).toHaveAttribute(
@@ -605,7 +617,9 @@ test("演示页：添加高亮 → mark 出现、文字不变、段落高度不�
 });
 
 for (const theme of THEMES) {
-    test(`演示页 @${theme}：高亮可见且不透明、深浅色可区分`, async ({ page }) => {
+    test(`Demo page @${theme}: clearly visible, opaque, and distinguishable in light/dark modes`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 1440, height: 1000 });
         await open(page);
         await addPreset(page, 0);
@@ -626,7 +640,7 @@ for (const theme of THEMES) {
         expect(sample.background.length).toBeGreaterThan(0);
         expect(sample.shadow).not.toBe("none");
 
-        // 同一页在另一主题下的底色必须不同（否则 dark 下靠「看不见」混过去了）
+        // Background color must differ on another theme (to prevent passing via invisibility in dark mode)
         await setTheme(page, theme === "dark" ? "light" : "dark");
         const other = await page
             .locator("mark.annotation-mark")
@@ -634,14 +648,16 @@ for (const theme of THEMES) {
             .evaluate((el) => getComputedStyle(el).backgroundColor);
         expect(other).not.toBe(sample.background);
 
-        // 截图时换回本主题，保证证据与断言口径一致
+        // Switch back to current theme when taking screenshots to ensure evidence matches assertion wording
         await setTheme(page, theme);
         const shot = await page.locator("[data-annotation-demo]").screenshot();
         expect(shot.byteLength).toBeGreaterThan(1000);
     });
 }
 
-test("演示页：0 网络请求（全部同源，只拿页面自己的 CSS/JS）", async ({ page }) => {
+test("Demo page: 0 network requests (all same-origin, fetching only its own CSS/JS)", async ({
+    page,
+}) => {
     const requests: string[] = [];
     page.on("request", (request) => requests.push(request.url()));
     await open(page);
@@ -652,18 +668,20 @@ test("演示页：0 网络请求（全部同源，只拿页面自己的 CSS/JS�
     const foreign = requests.filter((url) => {
         const parsed = new URL(url);
         if (parsed.origin !== base.origin) return true;
-        // 同源但不该出现的东西：字体、图片、埋点、外部接口
+        // Same-origin but prohibited: fonts, images, tracking, external APIs
         return (
             /\.(woff2?|ttf|png|jpe?g|gif|svg|webp)$/i.test(parsed.pathname) ||
             parsed.pathname.startsWith("/api/")
         );
     });
-    expect(foreign, `意外请求：${foreign.join(", ")}`).toEqual([]);
+    expect(foreign, `Unexpected request:${foreign.join(", ")}`).toEqual([]);
     expect(requests.length).toBeGreaterThan(0);
 });
 
 for (const width of [1440, 390] as const) {
-    test(`演示页 @${width}：无横向溢出，mark 不撑破容器`, async ({ page }) => {
+    test(`Demo page @${width}: no horizontal overflow, mark does not break container`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
         await open(page);
         await addPreset(page, 0);
@@ -687,30 +705,35 @@ for (const width of [1440, 390] as const) {
 }
 
 for (const theme of THEMES) {
-    test(`axe @${theme}：serious/critical = 0（空态 + 高亮态）`, async ({ page }) => {
+    test(`axe @${theme}: serious/critical = 0 (empty state + highlighted state)`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 1440, height: 1000 });
         await open(page);
         await setTheme(page, theme);
 
         const empty = await axe(page);
         console.log(`[axe] annotations 空态 @${theme} ${JSON.stringify(empty)}`);
-        expect(empty.serious, `空态 axe serious/critical: ${JSON.stringify(empty.detail)}`).toBe(0);
+        expect(
+            empty.serious,
+            `Empty state axe serious/critical: ${JSON.stringify(empty.detail)}`,
+        ).toBe(0);
 
         await addPreset(page, 0);
         const highlighted = await axe(page);
         console.log(`[axe] annotations 高亮态 @${theme} ${JSON.stringify(highlighted)}`);
         expect(
             highlighted.serious,
-            `高亮态 axe serious/critical: ${JSON.stringify(highlighted.detail)}`,
+            `Highlight state axe serious/critical: ${JSON.stringify(highlighted.detail)}`,
         ).toBe(0);
     });
 }
 
-/* ═════════════ C. 证据截图（ANNOTATIONS_SHOTS=1 才跑） ═════════════ */
+/* ═════════════ C. Evidence Screenshots (runs only if ANNOTATIONS_SHOTS=1) ═════════════ */
 
 const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/annotations/screens");
 
-test.describe("批注证据截图", () => {
+test.describe("Annotated evidence screenshots", () => {
     test.skip(process.env.ANNOTATIONS_SHOTS !== "1", "set ANNOTATIONS_SHOTS=1 to capture");
 
     for (const theme of THEMES) {

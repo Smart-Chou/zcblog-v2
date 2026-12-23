@@ -1,16 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * `/unlock/` 的 `?next=` 判定（缺陷修复回归）。
+ * `/unlock/` of `?next=` judgment (defect fix regression).
  *
- * 旧判据是三条字符串规则：以 `/` 开头、不以 `//` 开头、不含反斜杠。`%09` / `%0a` / `%0d`
- * 解码后是制表符与换行，三条全过，浏览器解析 URL 时剥掉它们，`/%09/evil.example`
- * 于是等价于 `//evil.example` 落到站外。现在 SSR 与客户端共用 `safeNextPath()`，
- * 判定交给 URL 解析器：只接受与本站同源、协议为 http(s) 的地址，跳转只用路径部分。
+ * The old criterion is three string rules: starting with `/`, not starting with `//`, not containing backslash. `%09` / `%0a` / `%0d`
+ * Decoded as tabs and newlines; all three pass; browser URL parser strips them, `/%09/evil.example`
+ * thus equivalent to `//evil.example` landing off-site. Now SSR and client share `safeNextPath()`,
+ * decision delegated to URL parser: only accept same-origin, http(s) URLs, redirect uses path only.
  *
- * 本站是 `output: "static"`，构建时 `Astro.url.searchParams` 恒为空，展示侧那段
- * SSR 分支在静态产物里不会出现；共享函数的语义由 `src/utils/__tests__/safe-next.test.ts`
- * 覆盖，这里只验客户端兑换成功后的真实跳转。
+ * Site is `output: "static"`; at build time `Astro.url.searchParams` is always empty, display-side branch
+ * SSR branch absent from static artifacts; shared function semantics governed by `src/utils/__tests__/safe-next.test.ts`
+ * override; here we only verify real navigation after successful client exchange.
  */
 
 const HOSTILE = [
@@ -29,12 +29,12 @@ const SAME_SITE = [
 
 async function openUnlock(page: Page, path: string): Promise<string> {
     const res = await page.goto(path);
-    expect(res?.status(), `${path} 应 200`).toBe(200);
+    expect(res?.status(), `${path} HTTP 200 response required.`).toBe(200);
     await expect(page.locator("[data-paid-unlock-page]")).toBeVisible();
     return new URL(page.url()).origin;
 }
 
-/** 挡掉一切站外导航，并让兑换接口返回成功，以走到跳转那一步。 */
+/** Block all off-site navigation, and make exchange API return success to reach the redirect step. */
 async function arm(page: Page): Promise<{ external: () => string[] }> {
     const external: string[] = [];
     const origin = new URL(page.url()).origin;
@@ -45,7 +45,7 @@ async function arm(page: Page): Promise<{ external: () => string[] }> {
             body: JSON.stringify({ ok: true }),
         }),
     );
-    /* 只拦 document 级导航：站外字体 / 埋点与「是否跳站外」无关，拦了反而造成噪声 */
+    /* Intercept only document-level navigation: off-site fonts / analytics unrelated to "whether navigating off-site", blocking them adds noise */
     await page.route(
         (url) => url.origin !== origin,
         (route) => {
@@ -64,21 +64,21 @@ async function redeemAndSettle(page: Page, path: string): Promise<string> {
     await page.locator("[data-paid-unlock-submit]").click();
     await page.waitForURL((url) => url.origin === origin, { timeout: 5000 });
     await page.waitForTimeout(250);
-    expect(watch.external(), "不得发起任何站外请求").toHaveLength(0);
+    expect(watch.external(), "Outbound requests prohibited.").toHaveLength(0);
     expect(new URL(page.url()).hostname).not.toBe("evil.example");
     return page.url();
 }
 
-test.describe("unlock next 判定 · 客户端跳转", () => {
+test.describe("unlock next decision · client navigation", () => {
     for (const [name, value] of HOSTILE) {
-        test(`不离开本站：${name}`, async ({ page }) => {
+        test(`Stay on site: ${name}`, async ({ page }) => {
             const final = await redeemAndSettle(page, `/unlock/?next=${value}`);
             expect(new URL(final).pathname).toBe("/");
         });
     }
 
     for (const [name, value] of SAME_SITE) {
-        test(`正常站内跳转：${name}`, async ({ page }) => {
+        test(`Normal internal navigation: ${name}`, async ({ page }) => {
             const final = await redeemAndSettle(page, `/unlock/?next=${encodeURIComponent(value)}`);
             const url = new URL(final);
             expect(url.pathname + url.search + url.hash).toBe(value);

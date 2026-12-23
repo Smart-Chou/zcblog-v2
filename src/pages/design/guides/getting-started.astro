@@ -1,33 +1,33 @@
 ---
 /**
- * /design/guides/getting-started/ — 教程 1（M2-10b）
+ * /design/guides/getting-started/ — Tutorial 1 (M2-10b)
  *
- * 目标：一个干净环境从 clone 到「门禁全绿」。这里的每条命令都在本机实跑过，
- * 版本号与输出以 2026-11 的仓库状态为准（命令本身不会过期，数字会）。
+ * versions and output reflect 2026-11 repo state (commands don't expire, numbers do).
+ * Version numbers and output reflect the repository state as of 2026-11 (commands do not expire, numbers do).
  */
 import "../../../styles/tokens/tokens.css";
 
 const STEPS = [
     {
         id: "prereq",
-        title: "1 · 前置条件",
+        title: "1 · Prerequisites",
         body: [
-            "Node 22（CI 用的就是 22）、pnpm 12（`packageManager` 字段钉了版本）、Python 3（四个门禁是 Python 脚本）。",
-            "仓库用 corepack 管 pnpm：不要在全局装另一个版本，`packageManager` 会对不上。",
+            "Node 22 (CI uses 22), pnpm 12 (`packageManager` field pins version), Python 3 (four gates are Python scripts).",
+            "Repo uses corepack to manage pnpm: do not install another version globally, or `packageManager` will mismatch.",
         ],
         code: [
             "node -v          # v22.x",
             "corepack enable",
-            "corepack pnpm -v # 12.10.1（来自 package.json 的 packageManager）",
+            "corepack pnpm -v # 12.10.1 (from package.json packageManager)",
             "python3 -V       # 3.x",
         ].join("\n"),
     },
     {
         id: "install",
-        title: "2 · 安装依赖",
+        title: "2 · Install Dependencies",
         body: [
-            "`preinstall` 里有一条 `only-allow pnpm`：用 npm / yarn 装会直接失败，这是有意的。",
-            "sharp 需要 libvips；macOS 上装依赖时如果报找不到 libvips，先 `brew install vips`（CI 里是 `apt-get install libvips-dev`）。",
+            "`preinstall` contains a `only-allow pnpm`: using npm / yarn to install will fail directly; this is intentional.",
+            "sharp requires libvips; on macOS, if dependency install complains about missing libvips, first `brew install vips` (CI uses `apt-get install libvips-dev`).",
         ],
         code: [
             "corepack pnpm install --frozen-lockfile",
@@ -36,15 +36,15 @@ const STEPS = [
     },
     {
         id: "content",
-        title: "3 · 内容仓（可选，但完整构建需要）",
+        title: "3 · Content Repo (Optional, but Required for Full Build)",
         body: [
-            "文章不在这个仓库里：`src/content/article/` 与 `src/assets/` 都在 .gitignore 里，CI 从私有仓 `Smart-Chou/zcblog-articles` 检出后复制进来。",
-            "只做设计系统 / 文档 / 门禁这类工作，不检出内容仓也能跑：`/design/` 下的 37 份文档不读文章集合（首页与归档会是空列表）。",
-            "反过来，`scripts/verify-build.mjs` 会核对文章数量，所以「全绿」口径的验收需要内容仓。",
+            "Posts are not in this repo: `src/content/article/` and `src/assets/` are both in.gitignore; CI checks out from private repo `Smart-Chou/zcblog-articles` and copies them in.",
+            "If only doing design system / docs / gates work, skipping content checkout still runs: the 37 docs under `/design/` do not read the posts collection (home and archive will be empty lists).",
+            'Conversely, `scripts/verify-build.mjs` verifies post count, so "all green" acceptance requires the content repo.',
         ],
         code: [
             "mkdir -p src/content/article src/assets",
-            "# 有内容仓时：",
+            "# With Content Repo:",
             "# git clone <articles-repo> _articles",
             "# cp _articles/*.md _articles/*.mdx src/content/article/",
             "# node scripts/normalize-frontmatter.mjs src/content/article",
@@ -52,47 +52,47 @@ const STEPS = [
     },
     {
         id: "gates",
-        title: "4 · 十一道门禁",
+        title: "4 · Eleven Gates",
         body: [
-            "`package.json` 把门禁拆成了单条脚本，`gates:all` 串起十一道。它们都是纯 Node/Python，不读 dist、不联网，适合在改完代码立刻跑。",
-            "文档相关的两道（`gates:docs`、`verify-component-docs.mjs`）要读 dist 时加 `--dist`，所以顺序是「先 build 再带 --dist 跑」。",
+            "`package.json` splits gates into individual scripts; `gates:all` chains all eleven. They are pure Node/Python, no dist reads, no network, suitable to run immediately after code changes.",
+            'The two doc-related gates (`gates:docs`, `verify-component-docs.mjs`) need dist reads, so add `--dist`; order is "build first, then run with --dist".',
         ],
         code: [
-            "corepack pnpm gates:atoms     # 12 个 M1-3 组件（10 atom + 2 molecule）的契约与实现一致",
-            "corepack pnpm gates:docs      # 15 份 atom 文档（8 项判据）",
-            "corepack pnpm gates:inventory # 组件清单与源码对账",
-            "corepack pnpm gates:drift     # R-40：DESIGN.md §5.6 ↔ 文档数据",
-            "corepack pnpm gates:tokens    # token 契约（10 项）",
-            "corepack pnpm gates:surfaces  # P5 棘轮：页面 0 硬编码",
-            "corepack pnpm gates:entities  # E1–E11 实体契约（14 项）",
-            "corepack pnpm gates:boundary  # B1–B4 包边界",
-            "corepack pnpm icons:check     # 图标清单与生成物一致",
-            "corepack pnpm gates:icons     # S1–S8 图标 sprite 契约",
-            "corepack pnpm gates:overlay   # T/O/X 归属（O0–O7）",
-            "corepack pnpm gates:all       # 上面十一条串起来",
+            "corepack pnpm gates:atoms # 12 M1-3 components (10 atom + 2 molecule) contract matches implementation",
+            "corepack pnpm gates:docs # 15 atom docs (8 criteria)",
+            "corepack pnpm gates:inventory # Component manifest reconciled with source",
+            "corepack pnpm gates:drift # R-40: DESIGN.md §5.6 ↔ doc data",
+            "corepack pnpm gates:tokens # Token contract (10 items)",
+            "corepack pnpm gates:surfaces # P5 ratchet: page 0 hard-coded",
+            "corepack pnpm gates:entities # E1–E11 entity contracts (14 items)",
+            "corepack pnpm gates:boundary # B1–B4 package boundaries",
+            "corepack pnpm icons:check # Icon manifest matches generated output",
+            "corepack pnpm gates:icons # S1–S8 icon sprite contracts",
+            "corepack pnpm gates:overlay # T/O/X ownership (O0–O7)",
+            "corepack pnpm gates:all # chain the eleven items above",
         ].join("\n"),
     },
     {
         id: "build",
-        title: "5 · 构建与文档站",
+        title: "5 · Build & Docs Site",
         body: [
-            "`astro build` 之后才会生成 `/design/components/<slug>/` 的 22 个页面与 `/design/atoms/<slug>/` 的 15 个页面；文档门禁的 `--dist` 模式读的就是这批产物。",
-            "`pnpm build` 会先跑 `fetch:all`（拉友链、豆瓣、Bangumi 等）+ `fetch:verify`，然后才 build。只想验证文档时用 `corepack pnpm exec astro build` 跳过联网抓取。",
-            "搜索索引是构建后再跑的独立步骤（Pagefind），不跑就只能看到搜索框、搜不到东西。",
+            "After `astro build`, `/design/components/<slug>/`'s 22 pages and `/design/atoms/<slug>/`'s 15 pages are generated; the docs gate's `--dist` mode reads this batch of artifacts.",
+            "`pnpm build` runs `fetch:all` (fetch friend links, Douban, Bangumi, etc.) + `fetch:verify` first, then builds. Use `corepack pnpm exec astro build` to skip network fetches when only validating docs.",
+            "The search index is a separate post-build step (Pagefind); skipping it leaves only the search box with no results.",
         ],
         code: [
             "corepack pnpm exec astro build",
-            "node scripts/gates/verify-component-docs.mjs --dist   # 37 份 · 7 section · 5 表",
-            "corepack pnpm pagefind                                # 生成 /pagefind/ 索引",
-            "corepack pnpm preview                                 # 本地预览 dist",
+            "node scripts/gates/verify-component-docs.mjs --dist # 37 files · 7 sections · 5 tables",
+            "corepack pnpm pagefind # generate /pagefind/ index",
+            "corepack pnpm preview # preview dist locally",
         ].join("\n"),
     },
     {
         id: "e2e",
-        title: "6 · 无障碍与视觉回归",
+        title: "6 · Accessibility & Visual Regression",
         body: [
-            "Playwright 跑在构建产物上（`playwright.config.ts` 里配的 webServer 会起 `astro preview`），所以先 build，再跑用例。",
-            "文档站的用例分三条：atom 文档、legacy UI 文档、specimen 页。/design 首页与 3 篇教程的结构/axe 断言也在文档那条 spec 里。",
+            "Playwright runs against build artifacts (the webServer configured in `playwright.config.ts` starts `astro preview`), so build first, then run tests.",
+            "Doc site tests split into three: atom docs, legacy UI docs, specimen pages. /design homepage and 3 tutorials' structure/axe assertions are also in that doc spec.",
         ],
         code: [
             "corepack pnpm exec playwright test e2e/design-component-docs.a11y.spec.ts",
@@ -103,11 +103,11 @@ const STEPS = [
 ];
 
 const PITFALLS = [
-    "用 npm / yarn 装依赖 → `only-allow pnpm` 直接退出（退出码非 0，不是网络问题）。",
-    "忘了 `corepack enable` → `pnpm: command not found`；用 `corepack pnpm` 前缀最稳。",
-    "没有内容仓就跑 `pnpm build` → `fetch:all` 里几条抓取会失败，但因为命令串了 `|| true`，构建会继续，产物里文章为 0。",
-    "先跑 `verify-component-docs.mjs --dist` 再 build → 读到的是上一次的 dist（或直接报缺产物）。",
-    "在 `src/pages/design/**` 里写 `px` 字面量 → P5 棘轮与文档门禁 D7 会红（页面只允许 0 / 1px / 2px）。",
+    "Using npm / yarn to install deps → `only-allow pnpm` exits directly (non-zero exit code, not a network issue).",
+    "Forgot `corepack enable` → `pnpm: command not found`; prefix with `corepack pnpm` for reliability.",
+    "Without content repo, running `pnpm build` → a few fetches in `fetch:all` fail, but because the command chain includes `|| true`, the build continues with 0 articles in artifacts.",
+    "Run `verify-component-docs.mjs --dist` first, then build → reads last dist (or errors on missing artifacts).",
+    "Writing `px` literal in `src/pages/design/**` → P5 ratchet and docs gate D7 fail (pages only allow 0 / 1px / 2px).",
 ];
 ---
 
@@ -117,19 +117,20 @@ const PITFALLS = [
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>从零开始 · 文档站教程</title>
+        <title>From Scratch · Docs Site Tutorial</title>
     </head>
     <body>
         <header class="guide-head">
             <p class="guide-kicker">Design system · guide 1 / 3</p>
-            <h1 class="guide-title">从零开始</h1>
+            <h1 class="guide-title">Starting from Scratch</h1>
             <p class="guide-lead">
-                把仓库跑起来、跑完门禁、看懂一次构建的产物。每一步都给出**真实命令**与「跑完应该看到什么」；
-                命令本身是稳定的，输出里的数字会随仓库变化。
+                Get the repo running, pass gates, understand one build's artifacts. Every step gives
+                the **real command** and "what you should see when done"; Commands are stable;
+                numbers in output change with the repo.
             </p>
-            <nav class="guide-nav" aria-label="教程导航">
-                <a href="/design/">← 文档站首页</a>
-                <a href="/design/guides/writing-content/">下一篇：写内容 →</a>
+            <nav class="guide-nav" aria-label="← Docs home">
+                <a href="/design/">← Prev: Writing Content</a>
+                <a href="/design/guides/writing-content/">Next: Write Content →</a>
             </nav>
         </header>
 
@@ -149,7 +150,7 @@ const PITFALLS = [
             }
 
             <section class="guide-section" id="pitfalls">
-                <h2 class="guide-h2">7 · 常见坑</h2>
+                <h2 class="guide-h2">7 · Common Pitfalls</h2>
                 <ul class="guide-list">
                     {PITFALLS.map((item) => <li>{item}</li>)}
                 </ul>
@@ -158,8 +159,8 @@ const PITFALLS = [
 
         <footer class="guide-foot">
             <p class="guide-hint">
-                下一篇：<a href="/design/guides/writing-content/">写内容</a> ·
-                <a href="/design/guides/deploy/">部署</a>
+                Next:<a href="/design/guides/writing-content/">Write Content</a> ·
+                <a href="/design/guides/deploy/">Deployment</a>
             </p>
         </footer>
     </body>

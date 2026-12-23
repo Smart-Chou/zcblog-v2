@@ -2,150 +2,150 @@
     "slug": "ui-button",
     "kind": "ui",
     "name": "Button",
-    "cn": "按钮式链接",
+    "cn": "Button-style link",
     "layer": "ui",
-    "spec": "packages/ui/src/Button.astro（以实现为准 · M2-10a，M3-3b 迁入 packages/ui）",
+    "spec": "packages/ui/src/Button.astro (implementation-led · M2-10a, M3-3b migrated to packages/ui)",
     "source": "packages/ui/src/Button.astro",
-    "purpose": "页面上「看起来是按钮」的跳转入口（捐赠、订阅、外部链接）。唯一的实现是 `<a>` 加两种外观：实心 primary、描边 secondary。",
+    "purpose": "Page entry points that \"look like buttons\" (donate, subscribe, external links). Single implementation is `<a>` with two appearances: solid primary, outline secondary.",
     "notFor": [
-        "提交表单 / 触发 JS → 用原生 `<button type=\"button\">`：本组件永远是 `<a>`，回车与空格的行为按链接走。",
-        "页内锚点 / 分页 → `Link`（atom）或 Pagination：按钮式外观在中英混排下太重。",
-        "图标按钮（无可见文本）→ 用 `<a aria-label>` + Icon，别套 Button 的 padding。",
-        "危险操作（删除、退订）→ 本组件没有 danger 变体；先补契约再落地，不要用 primary 加红底。"
+        "Submit form / trigger JS → use native `<button type=\"button\">`: this component is always `<a>`, Enter and Space behave as links.",
+        "In-page anchors / pagination → `Link` (atom) or Pagination: button-style appearance too heavy in mixed Chinese-English.",
+        "Icon button (no visible text) → use `<a aria-label>` + Icon, don't wrap Button padding.",
+        "Dangerous operations (delete, unsubscribe) → This component has no danger variant; complete the contract first before deployment, do not use primary with red background."
     ],
     "props": [
         {
             "name": "href",
             "type": "`string`",
             "default": "—",
-            "values": "必填",
-            "notes": "唯一必填项。外链要自己传 `target` / `rel`（组件不猜）。"
+            "values": "Required",
+            "notes": "Only required prop. External links must pass `target` / `rel` themselves (component does not guess)."
         },
         {
             "name": "variant",
             "type": "`\"primary\" | \"secondary\"`",
             "default": "`\"primary\"`",
             "values": "primary / secondary",
-            "notes": "shape 层面的变体，语义上只有「主/次」两档（§5.5 的 variant 词表）。"
+            "notes": "Shape-level variant; semantically only \"primary/secondary\" two tiers (§5.5 variant vocabulary)."
         },
         {
             "name": "target",
             "type": "`string`",
             "default": "—",
-            "values": "`_blank` 等",
-            "notes": "原样透传；配 `rel=\"noopener noreferrer\"` 由调用方负责。"
+            "values": "`_blank` etc.",
+            "notes": "Pass through as-is; with `rel=\"noopener noreferrer\"` caller is responsible."
         },
         {
             "name": "rel",
             "type": "`string`",
             "default": "—",
             "values": "—",
-            "notes": "原样透传。"
+            "notes": "Pass-through unchanged."
         },
         {
             "name": "class",
             "type": "`string`",
             "default": "—",
             "values": "—",
-            "notes": "**只允许布局类**（`class:list` 里的第三个位置）。颜色/尺寸覆盖按 §6.1 N3 判违规。"
+            "notes": "**Only layout classes allowed** (third position in `class:list`). Color/size overrides judged violations per §6.1 N3."
         }
     ],
     "slots": [
         {
-            "name": "default（唯一 slot）",
-            "required": "是",
-            "notes": "可见文本就是可访问名称。不要只放图标——图标里没有文本，读屏会念空。"
+            "name": "default (single slot)",
+            "required": "Yes",
+            "notes": "Visible text is accessible name. Don't use icon only — icon has no text, screen reader reads empty."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "primary：底色取 `btn-primary-bg`，缺省回落 `color-accent`（两个旧键都缺失 → 实际透明底 + 白字）；secondary：描边取 `btn-secondary-border`，同样缺失 → 无描边",
+            "visual": "primary: background takes `btn-primary-bg`, fallback `color-accent` (both legacy keys missing → actual transparent bg + white text); secondary: border takes `btn-secondary-border`, likewise missing → no border",
             "aria": "—"
         },
         {
             "state": "hover",
             "trigger": "`@media (hover: hover)`",
-            "visual": "`translateY(-2px)` + primary 加投影（投影是 rgba 字面量）；secondary 反色填充",
-            "aria": "无"
+            "visual": "`translateY(-2px)` + primary add shadow (shadow is rgba literal); secondary inverted fill",
+            "aria": "none"
         },
         {
             "state": "active",
             "trigger": "—",
-            "visual": "不适用：组件没有按下态（§5.4 要求 1px 下沉 + 同色，未实现）",
+            "visual": "Not applicable: component has no pressed state (§5.4 requires 1px depress + same color, not implemented)",
             "aria": "—"
         },
         {
             "state": "focus-visible",
-            "trigger": "键盘聚焦",
-            "visual": "没有自定义焦点环 → 浏览器默认（Chrome 的黑色 outline）。§5.4 要求 2px `--color-ring-focus` + offset 2px",
-            "aria": "无（原生）"
+            "trigger": "keyboard focus",
+            "visual": "No custom focus ring → browser default (Chrome black outline). §5.4 requires 2px `--color-ring-focus` + offset 2px",
+            "aria": "None (native)"
         },
         {
             "state": "disabled",
             "trigger": "—",
-            "visual": "不适用：链接没有禁用态。需要禁用就渲染成 `<span aria-disabled=\"true\">` 的另一种组件。",
+            "visual": "Not applicable: links have no disabled state. If disabled needed, render as another `<span aria-disabled=\"true\">` component.",
             "aria": "—"
         },
         {
             "state": "loading",
             "trigger": "—",
-            "visual": "不适用：组件不含异步动作",
+            "visual": "Not applicable: component contains no async actions",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<a href>`。看起来像按钮，语义是链接——所以只用于「跳转」。真正的动作（提交、开抽屉）必须用 `<button>`。",
-        "keyboard": "Enter 激活；空格**不会**激活（链接的默认行为），这是与原生按钮最容易被误用的差别。",
-        "aria": "不注入任何 ARIA。可访问名称 = slot 文本。外链需要 `rel=\"noopener noreferrer\"`（`target=\"_blank\"` 时）。",
+        "semantics": "`<a href>`. Looks like button, semantics are link — so only for \"navigation\". Real actions (submit, open drawer) must use `<button>`.",
+        "keyboard": "Enter activates; Space does **not** activate (link default behavior), this is the most easily confused difference from native button.",
+        "aria": "No ARIA injected. Accessible name = slot text. External links need `rel=\"noopener noreferrer\"` (when `target=\"_blank\"`).",
         "contrast": [
             {
-                "pair": "契约值：`--color-fg-on-accent` / `--color-accent-solid`（实现未接上）",
+                "pair": "Contract values: `--color-fg-on-accent` / `--color-accent-solid` (implementation not wired)",
                 "light": "4.66",
                 "dark": "5.15",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "实测 primary：字面量白字 / 失效底色（透明）压纸底",
+                "pair": "Measured primary: literal white text / failed bg (transparent) over paper bg",
                 "light": "1.05",
                 "dark": "18.58",
-                "threshold": "债 · light 未达 4.5"
+                "threshold": "Debt · light not meeting 4.5"
             },
             {
-                "pair": "secondary hover 契约值：白字 / `--color-accent-solid`",
+                "pair": "Secondary hover contract value: white text / `--color-accent-solid`",
                 "light": "4.66",
                 "dark": "3.61",
-                "threshold": "≥ 4.5（dark 未达标）"
+                "threshold": "≥ 4.5 (dark not meeting)"
             }
         ],
-        "focusRing": "**没有接入 G4**：`:focus-visible` 缺失，走浏览器默认轮廓。这是本组 12 个组件里最常见的缺口，整改归 M2-10b。",
-        "target": "0.75rem × 1.5rem 内边距 + 1 行文本 → 实测高度 ≥ 44px；命中区等于整块按钮。",
-        "reducedMotion": "**未处理**：`translateY(-2px)` 在 `prefers-reduced-motion: reduce` 下仍然执行（债）。",
+        "focusRing": "**Not wired to G4**: `:focus-visible` missing, falls back to browser default outline. This is the most common gap across the 12 components in this group, remediation owned by M2-10b.",
+        "target": "0.75rem × 1.5rem padding + 1 line text → measured height ≥ 44px; hit area equals entire button block.",
+        "reducedMotion": "**Unresolved**: `translateY(-2px)` still executes under `prefers-reduced-motion: reduce` (debt).",
         "notes": [
-            "上面「契约值」两行是 tokens.json 里真有的两个颜色（`--color-fg-on-accent` / `--color-accent-solid`）算出来的；实现里的 `btn-primary-bg` / `btn-primary-color` 等覆盖变量在 tokens.json 里都不存在，所以实际渲染是「白字 + 透明底」——light 主题下几乎看不见（axe 在本页报 1:1 的 color-contrast incomplete）。",
-            "dark 主题的 18.58 不是因为好看，而是白字压深色画布的极端读数；它说明的是「颜色没生效」，不是「达标」。",
-            "结论：这个组件在 light 主题下不可直接用，M2-10b 必须先把 `btn-*` 覆盖变量换成 `--color-accent-solid` / `--color-fg-on-accent`。"
+            "The two \"contract value\" lines above are the two actual colors (`--color-fg-on-accent` / `--color-accent-solid`) computed from tokens.json; the overlay variables `btn-primary-bg` / `btn-primary-color` etc. in the implementation do not exist in tokens.json, so actual rendering is \"white text + transparent bg\" — nearly invisible in light theme (axe reports 1:1 color-contrast incomplete on this page).",
+            "The dark theme 18.58 is not because it looks good, but the extreme reading of white text on dark canvas; it indicates \"color didn't take effect\", not \"passed\".",
+            "Conclusion: this component cannot be used directly in light theme; M2-10b must first replace `btn-*` overlay variables with `--color-accent-solid` / `--color-fg-on-accent`."
         ]
     },
     "tokens": {
         "color": [],
         "metric": ["--duration-slow"],
-        "none": "颜色：0 个 token（`btn-primary-bg` / `btn-primary-color` / `btn-secondary-*` / `color-accent` 全部缺失）。度量：内边距 `0.75rem 1.5rem`、圆角 `0.5rem`、边框 `2px` 都是字面量；`ease-out` 也不在 tokens.json（只有 ease-standard / ease-emphasized / ease-linear）。"
+        "none": "Color: 0 tokens (`btn-primary-bg` / `btn-primary-color` / `btn-secondary-*` / `color-accent` all missing). Metrics: padding `0.75rem 1.5rem`, radius `0.5rem`, border `2px` are all literals; `ease-out` is not in tokens.json either (only ease-standard / ease-emphasized / ease-linear)."
     },
     "sizes": {
-        "title": "尺寸（实现实测，均为字面量 · 未 token 化）",
-        "columns": ["元素", "内边距", "圆角", "边框", "字重"],
+        "title": "Dimensions (measured from implementation, all literals · not tokenized)",
+        "columns": ["Element", "Padding", "Radius", "Border", "Font weight"],
         "rows": [
-            ["primary / secondary", "0.75rem 1.5rem", "0.5rem", "2px transparent", "500（字面量）"]
+            ["primary / secondary", "0.75rem 1.5rem", "0.5rem", "2px transparent", "500 (literal)"]
         ]
     },
     "forbidden": [
-        "把这个组件当 `<button>` 用（表单提交、`onclick` 动作）。",
-        "只放一个图标当子节点（可访问名称为空）。",
-        "在页面里用 `class` 覆盖底色/字色来「修」它的外观——先修组件（M2-10b）。",
-        "新增 `danger` / `ghost` 变体而不改契约（§5.5 的 variant 只有 primary/secondary/ghost/danger 四词，但落地要先改 DESIGN.md）。",
-        "`target=\"_blank\"` 却不带 `rel`。"
+        "Use this component as a `<button>` (form submit, `onclick` action).",
+        "Only a single icon as child (accessible name empty).",
+        "Use `class` in page to override bg/text color to \"fix\" its appearance — fix component first (M2-10b).",
+        "Add `danger` / `ghost` variants without changing contract (§5.5 variant only has primary/secondary/ghost/danger four words, but landing requires changing DESIGN.md first).",
+        "`target=\"_blank\"` yet lacks `rel`."
     ],
     "related": ["button", "link"]
 }

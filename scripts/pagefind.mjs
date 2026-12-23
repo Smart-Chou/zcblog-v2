@@ -1,10 +1,10 @@
 /**
- * 独立运行 Pagefind 索引生成，不需要完整 astro build。
+ * Run Pagefind index generation standalone, no full astro build required.
  *
- * 用法：  pnpm run pagefind
- * 前提：  dist/ 目录中已有构建好的 HTML（至少需要先跑过一次 astro build）
+ * Usage: pnpm run pagefind
+ * Prerequisite: dist/ contains built HTML (must have run astro build at least once)
  *
- * 配置来源：src/schemas/pagefind.ts（修改时请同步更新下面的 CONFIG）
+ * Config source: src/schemas/pagefind.ts (update CONFIG below when changing)
  */
 
 import * as pagefind from "pagefind";
@@ -12,20 +12,20 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// ── 配置（与 src/schemas/pagefind.ts 保持同步）──────────────────────────
+// ── Config (keep in sync with src/schemas/pagefind.ts) ──────────────────────────
 const CONFIG = {
-    forceLanguage: undefined, // ISO 639-1，不设置则自动检测
+    forceLanguage: undefined, // ISO 639-1; auto-detect if not set
     excludeSelectors: ["nav", "footer", ".post-copyright", ".donate", ".toc", "script", "style"],
     keepIndexUrl: false,
     writePlayground: false,
     includeCharacters: `，。！？；：""''（）【】[]`,
     verbose: false,
     logfile: undefined,
-    glob: "**/*.{html}", // 全站扫描，由 rootSelector 把关（中英文文章都会入索引）
+    glob: "**/*.{html}", // Full-site scan, gated by rootSelector (both Chinese and English posts indexed)
     rootSelector: "[data-pagefind-body]",
 };
 
-// ── 工具函数 ────────────────────────────────────────────────────────────
+// ── Utility Functions ────────────────────────────────────────────────────────────
 function assertResponse(response, label) {
     if (response.errors && response.errors.length > 0) {
         for (const err of response.errors) console.error(`[pagefind] ${label} error:`, err);
@@ -34,7 +34,7 @@ function assertResponse(response, label) {
     return response;
 }
 
-// ── 主流程 ──────────────────────────────────────────────────────────────
+// ── Main Flow ──────────────────────────────────────────────────────────────
 async function main() {
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
     const projectRoot = path.resolve(__dirname, "..");
@@ -42,7 +42,7 @@ async function main() {
     const publicDir = path.join(projectRoot, "public");
 
     if (!existsSync(distDir)) {
-        console.error("❌ dist/ 目录不存在，请先运行一次 pnpm build");
+        console.error("❌ dist/ directory does not exist, please run pnpm build once first");
         process.exit(1);
     }
 
@@ -51,7 +51,7 @@ async function main() {
     console.log(`   Source: ${distDir}`);
     console.log(`   Glob:   ${CONFIG.glob}`);
 
-    // 1. 创建索引
+    // 1. Create index
     const { index } = assertResponse(
         await pagefind.createIndex({
             forceLanguage: CONFIG.forceLanguage,
@@ -66,7 +66,7 @@ async function main() {
         "createIndex",
     );
 
-    // 2. 添加 HTML 文件
+    // 2. Add HTML files
     const { page_count } = assertResponse(
         await index.addDirectory({
             path: distDir,
@@ -76,12 +76,12 @@ async function main() {
     );
     console.log(`   Indexed ${page_count} pages.`);
 
-    // 3. 写入 dist/pagefind/
+    // 3. Write to dist/pagefind/
     const outputPath = path.join(distDir, "pagefind");
     const writeResult = assertResponse(await index.writeFiles({ outputPath }), "writeFiles");
     console.log(`   Written to ${outputPath}`);
 
-    // 4. 复制到 public/pagefind/（dev server 需要）
+    // 4. Copy to public/pagefind/ (for dev server)
     const destPath = path.join(publicDir, "pagefind");
     if (!existsSync(destPath)) {
         mkdirSync(destPath, { recursive: true });

@@ -3,20 +3,20 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * P-01 首页验收（M2-2 / D-0110）——`19-m2-plan.md` §3.0 的 8 条页面级判据。
+ * P-01 homepage acceptance (M2-2 / D-0110) — 8 page-level criteria for `19-m2-plan.md` §3.0.
  *
- * 覆盖：
- *  1. 路由 200（`/` 与 `/en/`）
- *  2. 恰好 1 个 <h1>
- *  3. light/dark × 390/768/1440 无横向溢出
- *  4. axe（wcag2a/aa + wcag21a/aa + wcag22aa）双主题：serious=0 critical=0 incomplete=0
- *  5. Tab 顺序 = DOM 顺序；每个可聚焦元素焦点环 ≥2px 且颜色 = --color-ring-focus
- *  6. prefers-reduced-motion：0 运行中动画、关键元素位移 <0.5px
- *  7. 页面级 CLS（PerformanceObserver，load 后 2s）≤ 0.05
- *  8. 关闭态 0 DOM/0 请求：本页无 overlay / 播放器 / 灯箱（N/A，见 run 说明）
+ * Coverage:
+ *  1. Route 200 (`/` and `/en/`)
+ *  2. Exactly 1 <h1>
+ * 3. light/dark × 390/768/1440 no horizontal overflow
+ *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa) dual theme: serious=0 critical=0 incomplete=0
+ *  5. Tab order = DOM order; each focusable element focus ring ≥2px and matches --color-ring-focus color
+ *  6. prefers-reduced-motion: 0 active animations, key element displacement <0.5px
+ *  7. Page-level CLS (PerformanceObserver, 2s after load) ≤ 0.05
+ *  8. Closed state: 0 DOM/0 requests; no overlay / player / lightbox on this page (N/A, see run instructions)
  *
- * 证据截图：`HOME_SHOTS=1 npx playwright test e2e/pages-home.spec.ts -g evidence`
- * 输出到 docs/governance/_reviews/home/home-<theme>-<width>.png（默认跳过，CI 不写盘）。
+ * Evidence screenshot: `HOME_SHOTS=1 npx playwright test e2e/pages-home.spec.ts -g evidence`
+ * Output to docs/governance/_reviews/home/home-<theme>-<width>.png (skipped by default; CI does not write to disk).
  */
 
 const AXE_SOURCE = readFileSync(
@@ -46,7 +46,7 @@ async function openHome(page: Page, theme: Theme, url = "/"): Promise<void> {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 test.describe("routes", () => {
     for (const [name, url] of [
@@ -61,7 +61,9 @@ test.describe("routes", () => {
     }
 });
 
-test("首页字数指标：英文显示数字而非 undefined", async ({ page }) => {
+test("Homepage word count metric: English displays numbers instead of undefined", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await openHome(page, "light", "/en/");
 
@@ -70,7 +72,9 @@ test("首页字数指标：英文显示数字而非 undefined", async ({ page })
     expect(words).toMatch(/\d[\d,]*/);
 });
 
-test("首页字数指标：中文仍显示数字而非 undefined", async ({ page }) => {
+test("Homepage word count metric: Chinese displays numbers instead of undefined", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await openHome(page, "light", "/");
 
@@ -81,7 +85,9 @@ test("首页字数指标：中文仍显示数字而非 undefined", async ({ page
 
 const RATING_BADGE_VIEWPORTS = [375, 768, 1280] as const;
 
-test("评分角标压在封面内且未被裁切（375/768/1280）+ 不透明黑底与对比度", async ({ page }) => {
+test("Score badge is within cover and not clipped (375/768/1280) + opaque black background and contrast", async ({
+    page,
+}) => {
     for (const width of RATING_BADGE_VIEWPORTS) {
         await page.setViewportSize({ width, height: 900 });
         await openHome(page, "light");
@@ -152,49 +158,56 @@ test("评分角标压在封面内且未被裁切（375/768/1280）+ 不透明黑
 
         expect(
             badges.length,
-            `首页 ${width}px 应至少有一个带评分的条目（douban.json 前 3 部电影）`,
+            `Homepage ${width}px must have at least one rated entry (douban.json first 3 movies)`,
         ).toBeGreaterThan(0);
         for (const item of badges) {
-            expect(item.hasCover, `${width}px 角标 ${item.text} 的祖先是 .media-cover`).toBe(true);
+            expect(item.hasCover, `${width}px badge ${item.text} ancestor is.media-cover`).toBe(
+                true,
+            );
             expect(
                 item.coverHasArea,
-                `${width}px 角标 ${item.text} 的 .media-cover 祖先宽高应 >0`,
+                `${width}px badge ${item.text} .media-cover ancestor width and height must be >0`,
             ).toBe(true);
-            expect(item.badgeHasArea, `${width}px 角标 ${item.text} 宽高应 >0`).toBe(true);
+            expect(
+                item.badgeHasArea,
+                `${width}px badge ${item.text} Width and height must be >0`,
+            ).toBe(true);
             expect(
                 item.inside,
-                `${width}px 角标 ${item.text} 必须完整落在封面内（被 overflow:hidden 裁掉即失败）`,
+                `${width}px badge ${item.text} Must sit fully inside cover (clipped by overflow:hidden counts as failure)`,
             ).toBe(true);
 
             expect(
                 item.background.parsed,
-                `${width}px 角标底色应可解析：${item.background.raw}`,
+                `${width}px badge background must be parsable:${item.background.raw}`,
             ).toBe(true);
-            expect(item.background.a, `${width}px 角标底色必须不透明`).toBe(1);
+            expect(item.background.a, `${width}px badge background must be opaque`).toBe(1);
             expect(
                 [item.background.r, item.background.g, item.background.b],
-                `${width}px 角标底色必须为 #000`,
+                `${width}px badge background must be #000`,
             ).toEqual([0, 0, 0]);
 
-            expect(item.color.parsed, `${width}px 角标文字色应可解析：${item.color.raw}`).toBe(
-                true,
-            );
-            expect(item.color.a, `${width}px 角标文字色必须不透明`).toBe(1);
+            expect(
+                item.color.parsed,
+                `${width}px badge text color must be parsable:${item.color.raw}`,
+            ).toBe(true);
+            expect(item.color.a, `${width}px badge text color must be opaque`).toBe(1);
             expect(
                 [item.color.r, item.color.g, item.color.b],
-                `${width}px 角标文字色必须为 #ffd700`,
+                `${width}px badge text color must be #ffd700`,
             ).toEqual([255, 215, 0]);
 
-            expect(item.contrast, `${width}px 角标文字与底色对比度应 ≥ 4.5`).toBeGreaterThanOrEqual(
-                4.5,
-            );
+            expect(
+                item.contrast,
+                `${width}px badge text-to-background contrast must be ≥ 4.5`,
+            ).toBeGreaterThanOrEqual(4.5);
         }
     }
 });
 
 /* ───────────────────────── 2. h1 ───────────────────────── */
 
-test("恰好 1 个 h1", async ({ page }) => {
+test("Exactly 1 h1", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const headings = await page.evaluate(() => ({
         h1: [...document.querySelectorAll("h1")].map((el) => (el.textContent ?? "").trim()),
@@ -205,7 +218,7 @@ test("恰好 1 个 h1", async ({ page }) => {
     expect(headings.h1, "exactly one h1").toHaveLength(1);
     expect(headings.h1[0]).not.toBe("");
 
-    // 标题层级不跳级：每次最多 +1
+    // Heading levels do not skip: increase by at most +1 each time
     let previous = 0;
     const skips: string[] = [];
     for (const level of headings.levels) {
@@ -215,9 +228,11 @@ test("恰好 1 个 h1", async ({ page }) => {
     expect(skips, "heading levels must not skip").toEqual([]);
 });
 
-/* ───────────────────────── 2b. 移动首屏（marx_s_blog_mobile_home） ───────── */
+/* ───────────────────────── 2b. Mobile first screen (marx_s_blog_mobile_home) ───────── */
 
-test("移动首屏：作者行 + 3 格指标，大字 h1 只留给读屏", async ({ page }) => {
+test("Mobile first screen: author row + 3 grid metrics, large h1 only for screen reader", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await openHome(page, "light");
 
@@ -244,24 +259,24 @@ test("移动首屏：作者行 + 3 格指标，大字 h1 只留给读屏", async
         };
     });
 
-    // 首屏顺序：头像 / 姓名 → 指标 → 入口（移动稿压掉了居中 masthead）
+    // First screen order: avatar / name → metrics → entry (mobile version removed centered masthead)
     expect(layout.avatar).toBeLessThan(layout.stats);
     expect(layout.name).toBeLessThan(layout.stats);
     expect(layout.stats).toBeLessThan(layout.primary);
 
-    // h1 仍在 DOM 里，但视觉上只有 1×1（与 .sr-only 同一判据）
+    // h1 remains in DOM, but visually only 1×1 (same criteria as.sr-only)
     expect(layout.h1Width).toBeLessThanOrEqual(1);
 
-    // 三格指标必须在同一行
+    // Three-grid metrics must be on the same line
     expect(new Set(layout.statTops.map((value) => Math.round(value))).size).toBe(1);
 
-    // 桌面稿保持原样：两项指标、大字标题回来
+    // Desktop layout remains unchanged: two metrics, large title restored
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(page.locator(".home-hero .hero-stat--words")).toBeHidden();
     await expect(page.locator(".home-hero .hero-title")).toBeVisible();
 });
 
-/* ───────────────────────── 3. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 test.describe("no horizontal overflow", () => {
     for (const width of VIEWPORTS) {
@@ -350,9 +365,9 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             await page.setViewportSize({ width: 1440, height: 900 });
             await openHome(page, theme);
 
-            // 两次扫描：
-            //  · .home    = 本卡交付的页面内容 → §3.0 严格执行 serious/critical=0 且 incomplete=0
-            //  · document = 含共享 Header/Footer → 只要求 serious/critical=0（chrome 不在本卡边界内）
+            // Two scans:
+            //  ·.home = page content delivered by this card → §3.0 strictly enforces serious/critical=0 and incomplete=0
+            //  · document = includes shared Header/Footer → only requires serious/critical=0 (chrome is out of scope for this card)
             const pageScope = await runAxe(page, ".home");
             const docScope = await runAxe(page);
 
@@ -360,7 +375,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 body: JSON.stringify({ page: pageScope, document: docScope }, null, 2),
                 contentType: "application/json",
             });
-            // 落盘一份，门禁报告的节点明细不用翻 HTML report
+            // Save one copy to disk; gate report node details do not require browsing HTML reports
             const axeDir = path.join(process.cwd(), "test-results", "axe-home");
             if (!existsSync(axeDir)) mkdirSync(axeDir, { recursive: true });
             writeFileSync(
@@ -390,14 +405,14 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 pageScope.incomplete.map((v) => `${v.id} (${v.nodes.length} node(s))`),
                 `axe could not finish on .home at ${theme}`,
             ).toEqual([]);
-            // 整页扫描只做记录：共享 Header/Footer 有 2 条既有问题（不在本卡文件边界内，
-            // 归 M2-12 / V-01 暗色逐页）——dark 下 .pf-trigger-text 3.61:1，
-            // 两端主题下 .footer-stats 的 aria-label 缺 role。页面内容本身的红线在上面。
+            // Full page scan is for logging only: shared Header/Footer has 2 existing issues (outside this card's file scope,
+            // Belongs to M2-12 / V-01 dark per-page) — dark.pf-trigger-text 3.61:1,
+            // Both themes.footer-stats aria-label missing role. Page content red lines are above.
         });
     }
 });
 
-/* ───────────────────────── 5. 键盘 ───────────────────────── */
+/* ───────────────────────── 5. Keyboard ───────────────────────── */
 
 type RingProbe = {
     tag: string;
@@ -422,19 +437,19 @@ const ringProbe = (): RingProbe => {
     };
 };
 
-test("Tab 顺序 + 焦点环", async ({ page }) => {
+test("Tab order + focus ring", async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await openHome(page, "light");
-    // pagefind 搜索触发器是懒加载的：首屏 <pagefind-modal-trigger> 里只有
-    // tabindex="-1" 的静态占位，模块定义后 CSS 撤掉占位、生成真身按钮。
-    // 必须在快照前把模块升级完：否则快照包含占位按钮，Tab 走到它时 focusin
-    // 才触发升级，焦点被转给快照之后才生成的真身（没有 data-kbd），
-    // activeElement 取不到序号，就会误报「Tab 落在页面外」。
-    // 直接调用 Search.astro 暴露的加载钩子，不移动焦点、不改变 Tab 起点。
-    // pagefind 脚本加载失败时 load() 仍 resolve（Search.astro 在 script error
-    // 里 resolve），但 whenDefined 等不到定义，用例会在 90s 超时后红；
-    // 这是红不是假绿，排查时不要误判为 hang。
+    // pagefind search trigger is lazy-loaded: initial <pagefind-modal-trigger> contains only
+    // tabindex="-1" static placeholder; after module definition CSS removes placeholder, generates real button.
+    // Must finish module upgrade before snapshot: otherwise snapshot contains placeholder button, Tab reaches it triggers upgrade,
+    // Focus transferred to real button generated after snapshot (no data-kbd),
+    // activeElement cannot get index, falsely reports "Tab landed outside page".
+    // Directly call Search.astro exposed load hook, no focus move, no Tab start change.
+    // pagefind script load failure still resolves load() (Search.astro resolves in script error
+    // ), but whenDefined never gets definition, test times out red after 90s;
+    // This is a real red not a false green, do not misjudge as hang during debugging.
     await page.evaluate(async () => {
         const load = (window as Window & { __loadPagefindUI?: () => Promise<unknown> })
             .__loadPagefindUI;
@@ -449,12 +464,12 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
     await page.waitForTimeout(300);
 
     const expected = await page.evaluate(() => {
-        // 不再用 `button:not([disabled])` 这种复合选择器：它会把
-        // tabindex="-1" 的按钮也算进来（首屏搜索占位就是），结果 Tab 到不了 → 假红。
+        // No longer use `button:not([disabled])` such compound selector: it includes
+        // tabindex="-1" buttons (initial search placeholder is one), result Tab cannot reach → false red.
         const selector = "a[href], button, input, select, textarea, [tabindex]";
         const nodes = [...document.querySelectorAll<HTMLElement>(selector)].filter(
             (node) =>
-                // checkVisibility 覆盖 display:none / visibility:hidden / content-visibility:hidden
+                // checkVisibility covers display:none / visibility:hidden / content-visibility:hidden
                 ((node as HTMLElement & { checkVisibility?: (o?: object) => boolean })
                     .checkVisibility
                     ? (
@@ -462,10 +477,10 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
                       ).checkVisibility({ checkVisibilityCSS: true })
                     : node.offsetParent !== null || node.getClientRects().length > 0) &&
                 !node.hasAttribute("disabled") &&
-                // tabIndex < 0 = 浏览器不会用 Tab 到它（含 tabindex="-1" 与 aria-hidden 的占位）
+                // tabIndex < 0 = browser will not Tab to it (includes tabindex="-1" and aria-hidden placeholders)
                 node.tabIndex >= 0 &&
                 node.getAttribute("aria-hidden") !== "true" &&
-                // 关闭的导航下拉是 inert，DOM 里在、Tab 到不了
+                // Closed nav dropdown is inert, present in DOM but not reachable via Tab
                 !node.closest("[inert]"),
         );
         nodes.forEach((node, i) => node.setAttribute("data-kbd", String(i)));
@@ -513,8 +528,8 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
         }
         if (probe.inHome) {
             if (ringSamples.length < 6) ringSamples.push(probe);
-            // §3.0-5 的颜色要求只对本卡交付的页面内容成立；
-            // Header/Footer 是共享 chrome（global.css 的 --color-accent），归 M2-12 / V-01。
+            // §3.0-5 color requirements apply only to page content delivered by this card;
+            // Header/Footer is shared chrome (global.css's --color-accent), owned by M2-12 / V-01.
             if (probe.ring.color !== ringToken) {
                 pageColorOffenders.push(`${probe.tag} "${probe.label}" ${probe.ring.color}`);
             }
@@ -536,9 +551,12 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
                 .join(", ")}`,
     );
 
-    expect(ringProblems, "每个获得焦点的元素都要有 ≥2px 的焦点环").toEqual([]);
-    expect(pageColorOffenders, "页面内容的焦点环颜色必须 = --color-ring-focus").toEqual([]);
-    expect(visited, "Tab 顺序必须与 DOM 顺序一致").toEqual(expected.map((entry) => entry.i));
+    expect(ringProblems, "each focused element must have ≥2px focus ring").toEqual([]);
+    expect(
+        pageColorOffenders,
+        "Page content focus ring color must equal --color-ring-focus",
+    ).toEqual([]);
+    expect(visited, "Tab order must match DOM order").toEqual(expected.map((entry) => entry.i));
 
     for (const sample of ringSamples) {
         expect(sample.ring?.style, `outline-style for ${sample.tag}`).toBe("solid");
@@ -562,7 +580,9 @@ test("Tab 顺序 + 焦点环", async ({ page }) => {
     console.log(`[kbd] ${visited.length} 个可聚焦元素，页面内容焦点环样本 ${ringSamples.length}`);
 });
 
-test("语言切换器：按钮聚焦不展开，Enter 后 Tab 可达", async ({ page }) => {
+test("Language switcher: button focus does not open dropdown; after Enter, Tab can reach", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openHome(page, "light");
 
@@ -570,8 +590,8 @@ test("语言切换器：按钮聚焦不展开，Enter 后 Tab 可达", async ({ 
     const dropdown = page.locator(".language-switcher-dropdown");
     const links = page.locator(".language-switcher-link");
 
-    // 按钮被 Tab 聚焦时下拉必须保持收起：否则隐藏链接进入 Tab 序列，
-    // 「Tab 顺序 + 焦点环」用例会误判焦点落在页面外。
+    // When button is Tab-focused, dropdown must stay collapsed: otherwise hidden links enter Tab sequence,
+    // "Tab order + focus ring" test case would misjudge focus as landing outside page.
     await button.focus();
     await expect(button).toBeFocused();
     await expect(button).toHaveAttribute("aria-expanded", "false");
@@ -599,7 +619,7 @@ test("语言切换器：按钮聚焦不展开，Enter 后 Tab 可达", async ({ 
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
-    test("0 动画 / 位移 <0.5px", async ({ page }) => {
+    test("0 animation / displacement <0.5px", async ({ page }) => {
         await page.goto("/", { waitUntil: "load" });
         await page.evaluate(async () => {
             await document.fonts.ready;
@@ -638,7 +658,7 @@ test.describe("prefers-reduced-motion", () => {
                     return `${animation.constructor.name}:${String(effect?.target?.className ?? "?")}`;
                 }),
         );
-        expect(running, "reduced-motion 下不能有运行中的动画").toEqual([]);
+        expect(running, "no running animations under reduced-motion").toEqual([]);
 
         const drift: string[] = [];
         probes.forEach((before, index) => {
@@ -649,14 +669,14 @@ test.describe("prefers-reduced-motion", () => {
                 }
             }
         });
-        expect(drift, "区块位移必须 <0.5px").toEqual([]);
+        expect(drift, "block shift must be <0.5px").toEqual([]);
         console.log(`[motion] 探针 ${probes.length} 个，运行中动画 0，位移 0`);
     });
 });
 
 /* ───────────────────────── 7. CLS ───────────────────────── */
 
-test("CLS ≤ 0.05（load 后 2s）", async ({ page }) => {
+test("CLS ≤ 0.05 (2s after load)", async ({ page }) => {
     await page.addInitScript(() => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (window as any).__cls = 0;
@@ -681,20 +701,22 @@ test("CLS ≤ 0.05（load 后 2s）", async ({ page }) => {
     expect(cls).toBeLessThanOrEqual(0.05);
 });
 
-/* ───────────────────────── 8. 关闭态 0 DOM / 0 请求（N/A） ───────────────────────── */
+/* ───────────────────────── 8. Closed state 0 DOM / 0 requests (N/A) ───────────────────────── */
 
-test("关闭态 0 额外请求（本页无 overlay / 播放器 / 灯箱）", async ({ page }) => {
-    // §3.0-8 只对带 overlay / 播放器 / 灯箱的页面成立；首页没有这类交互。
-    // 这里退化为「首屏没有加载 waline / fancybox / pagefind 的运行时代码」的硬断言：
-    // 这三者都只在对应页面按需 import，首页出现即说明依赖泄漏。
+test("Closed state 0 extra requests (this page has no overlay / player / lightbox)", async ({
+    page,
+}) => {
+    // §3.0-8 only applies to pages with overlay / player / lightbox; home page lacks such interactions.
+    // Here it degrades to a hard assertion: "no waline / fancybox / pagefind runtime code loaded on first screen".
+    // All three are only imported on demand on corresponding pages; appearance on home page indicates dependency leak.
     const requests: string[] = [];
     page.on("request", (request) => requests.push(request.url()));
     await page.goto("/", { waitUntil: "load" });
     const leaked = requests.filter((url) => /waline|fancybox|pagefind|mermaid|katex/i.test(url));
-    expect(leaked, "首页不应加载 overlay / 评论 / 搜索运行时").toEqual([]);
+    expect(leaked, "Home must not load overlay / comments / search runtime").toEqual([]);
 });
 
-/* ───────────────────────── 证据截图（默认跳过） ───────────────────────── */
+/* ───────────────────────── Evidence screenshots (skipped by default) ───────────────────────── */
 
 test.describe("evidence screenshots", () => {
     test.skip(process.env.HOME_SHOTS !== "1", "set HOME_SHOTS=1 to capture");
@@ -705,10 +727,10 @@ test.describe("evidence screenshots", () => {
                 test.setTimeout(120_000);
                 await page.setViewportSize({ width, height: 900 });
                 await openHome(page, theme);
-                // 关掉光标动画，截图不落在半帧上
+                // Disable cursor animation so screenshot doesn't land on half-frame.
                 await page.addStyleTag({ content: ".typewriter::after{display:none!important}" });
-                // 打字机是 JS 定时器驱动：不等它落定，证据图会停在「删到一半」的半句上
-                // （M6-2 首图就拍到过「记录技术与生」）。这里停掉实例并写回首句。
+                // Typewriter is JS timer-driven: if not waited to settle, evidence image stops at "half-deleted" half-sentence.
+                // (M6-2 first screenshot captured "Record technology and life"). Here stop instance and rewrite first sentence.
                 await page.evaluate(() => {
                     document.querySelectorAll<HTMLElement>(".typewriter").forEach((el) => {
                         const instance = (
@@ -721,8 +743,8 @@ test.describe("evidence screenshots", () => {
                         }
                     });
                 });
-                // 全页截图前先滚一遍触发 loading="lazy" 的图（相册是远程 CDN，
-                // 不滚就永远停在占位，证据图会看起来像「图片全丢」）。
+                // Before full-page screenshot, scroll once to trigger loading="lazy" images (gallery is remote CDN,
+                // without scrolling they stay at placeholder forever, evidence image looks like "all images missing").
                 await page.evaluate(async () => {
                     const step = window.innerHeight;
                     for (let y = 0; y < document.body.scrollHeight; y += step) {

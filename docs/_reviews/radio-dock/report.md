@@ -1,93 +1,93 @@
-# Dogeared Radio · 站级 SitePlayer（M8-4）
+# Dogeared Radio · Site-level SitePlayer (M8-4)
 
-> 2026-11-12 · 站级悬浮播放器。契约已在 2026-11-12 并入 **DESIGN.md §5.7.1**（v1.2.0，D-0164）；`blog2.0/docs/26-m8-4-player-spec.md` 降为设计过程稿，冲突以 §5.7.1 为准。
-> 路由：`/radio/`（zh）· `/en/radio/`（en）· 已进主导航与侧边栏，可收录（D-0163）
+> 2026-11-12 · Site-level floating player. Contract merged into **DESIGN.md §5.7.1** on 2026-11-12 (v1.2.0, D-0164); `blog2.0/docs/26-m8-4-player-spec.md` demoted to working design draft; §5.7.1 takes precedence in conflicts.
+> Routes: `/radio/` (zh) · `/en/radio/` (en) · added to main nav and sidebar, indexable (D-0163)
 
-## 1. 状态：从「页面级 Dock」升级为「站级 SitePlayer」
+## 1. Status: upgraded from "page-level Dock" to "site-level SitePlayer"
 
-上一版是 `/radio/` 独占的 `RadioDock`（已删除）。现在：
+Previous version: `/radio/`-exclusive `RadioDock` (removed). Now:
 
-- 播放器由 `SitePlayer.astro` 挂在 **BaseLayout**，节点落在 `#app` 之外 → swup 只替换 `main`，播放器身份不变 → **跨页不断播**。
-- **arm-on-play**：访客没按过播放时，全站 **0 个 `.site-player` 节点、0 条 media 请求、0 字节播放器 chunk**（spec §2.2 S0「不是隐藏，是不存在」，§3.3「无播放器的页面视觉零变化」）。按过播放后写 `localStorage.dogeared-radio-armed=1`，之后每页都带；按关闭清除。
-- `/radio/` 页是唯一例外：它自己带唤起按钮，所以该页总挂载（否则按钮点了没反应）。
+- Player mounted by `SitePlayer.astro` in **BaseLayout**, with its node outside `#app` → swup replaces only `main`, player identity unchanged → **playback continues across pages**.
+- **arm-on-play**: before a visitor presses play, site-wide **0 `.site-player` nodes, 0 media requests, 0 bytes of player chunk** (spec §2.2 S0 'not hidden, absent', §3.3 'zero visual change on pages without a player'). After play is pressed, write `localStorage.dogeared-radio-armed=1`; every page then includes it; pressing close clears it.
+- The `/radio/` page is the only exception: it ships with its own trigger button, so the player is always mounted there (otherwise clicking the button does nothing).
 
-## 2. 电台（数据源 `src/config/radio.ts`）
+## 2. Radio station (data source `src/config/radio.ts`)
 
-| 电台 | 流 | 说明 |
+| Radio station | Stream | Description |
 |---|---|---|
-| **Radio Paradise · Main Mix**（唯一） | `https://stream.radioparadise.com/mp3-128` | 人工策展、无广告，官方 stream links 页面明确面向第三方播放器 |
+| **Radio Paradise · Main Mix** (only) | `https://stream.radioparadise.com/mp3-128` | Manually curated, ad-free; official stream links page explicitly targets third-party players. |
 
-**只留一个电台**（D-0171，施工 `f8f82510`）：Nightride FM 已删除——该站查无任何可援引的授权文本（`/terms` `/tos` `/terms-of-use` `/about` 全部返回同一份首页，旧条款页 410 Gone）。「流可达」不等于「有权播」。`Devs.fm` 更早被排除：客户端停在启动动画，页面与 JS chunk 里都没有音频源。
+**Only one station kept** (D-0171, work `f8f82510`): Nightride FM removed—the site has no citable authorization text (`/terms` `/tos` `/terms-of-use` `/about` all return the same homepage; old terms page 410 Gone). A reachable stream does not grant the right to play. `Devs.fm` was excluded earlier: the client hangs on the startup animation, and neither the page nor JS chunk contains an audio source.
 
-CSP：`media-src 'self' https://stream.radioparadise.com`（精确 origin，无通配；`dist/` 全站 `grep -rl nightride` = 0 文件）。
+CSP: `media-src 'self' https://stream.radioparadise.com` (exact origin, no wildcards; `dist/` site-wide `grep -rl nightride` = 0 files).
 
-## 3. 与 spec 的差异（3 条，都有理由）
+## 3. Differences from spec (3 items, all with rationale)
 
-| spec | 实现 | 理由 |
+| spec | Implementation | Reason |
 |---|---|---|
-| §4.3 进度条 + `aria-valuetext` | **不渲染进度条** | 现存的源是**无限直播流**（无 duration、不可 seek）。画一条永远 0 的条是假状态。切到点播源时按 spec 补回。 |
-| §2.1 S3b `ended` 子态 | 代码保留处理，实际不触发 | 同上：直播流不会 `ended`。 |
-| §3.2 卡片高度算式 132 / 100 | 用 `ResizeObserver` 写真实高度到 `--site-player-block-size` | 文案长度与状态都真实变化，硬编码算式值会在 i18n 或长电台名下失效。避让不变量（V1–V3）不变。 |
+| §4.3 Progress bar + `aria-valuetext` | **Do not render the progress bar** | The current source is an **unbounded live stream** (no duration, cannot seek). Rendering a bar that stays at 0 is a false state. Restore it per spec when switching to an on-demand source. |
+| §2.1 S3b `ended` substate | Handling retained in code; not actually triggered. | Same as above: live stream does not `ended`. |
+| §3.2 card height formula: 132 / 100 | Use `ResizeObserver` to write actual height to `--site-player-block-size` | Copy length and state both vary in practice; hard-coded formula values break under i18n or long station names. Avoidance invariants (V1–V3) remain unchanged. |
 
-## 4. 实测（Playwright / Chromium，本地 preview）
+## 4. Measured (Playwright / Chromium, local preview)
 
-| # | 判据 | 结果 |
+| # | Criterion | Results |
 |---|---|---|
-| A | 冷访客（未按播放）全站播放器节点数 | **0** |
-| A | 冷访客是否加载播放器 chunk | **false** |
-| A | 冷访客 media 请求数 | **0** |
-| B | `/radio/` 点「打开播放器」 | `data-state=expanded`、`data-playing=true`、`readyState=4`、`paused=false`、`aria-label="暂停：Radio Paradise"` |
-| B | 播放键是否带 `aria-pressed` | **false**（spec §4.2 A3） |
-| C | swup 换页 → `/archives/` | 播放器节点数 **1**、`sameNode=true`、`paused=false`、`currentTime` 0.88 → 2.34 单调增 |
-| D | 点关闭 | 节点 **0**、`armed` 标记清除、音频源已摘除 |
-| D | 全程 media 请求 | 只有 1 条 `stream.radioparadise.com/mp3-128` |
-| E | 375 展开态 | 播放器 `bottom=728` vs BottomTabs `top=751` → **23px 间距**；无横向溢出 |
-| F | 文章页 + 播放器 + 滚到底 | 末段正文与页脚均不与播放器相交（V3 PASS），`--site-player-block-size=108px` |
+| A | Site-wide player node count for cold visitors (without pressing play) | **0** |
+| A | Whether cold visitors load the player chunk | **false** |
+| A | Cold visitor media request count | **0** |
+| B | `/radio/` click "Open player" | `data-state=expanded`、`data-playing=true`、`readyState=4`、`paused=false`、`aria-label="暂停：Radio Paradise"` |
+| B | Play button has `aria-pressed` | **false**（spec §4.2 A3） |
+| C | swup page transition → `/archives/` | Player node count **1**; `sameNode=true`, `paused=false`, `currentTime`: 0.88 → 2.34 monotonic increase |
+| D | Click close | Node count **0**; `armed` marker cleared; audio source removed |
+| D | media requests throughout | Only 1 `stream.radioparadise.com/mp3-128` |
+| E | 375 expanded state | Player `bottom=728` vs BottomTabs `top=751` → **23px spacing**; no horizontal overflow |
+| F | Article page + player + scroll to bottom | Last paragraph body text and footer do not intersect the player (V3 PASS), `--site-player-block-size=108px` |
 | — | axe 375 light/dark、1440 dark | serious/critical **0** |
-| — | axe 1440 light | 仅站点原有 `pf-trigger-text` / `nav-menu-btn-label`（4.4:1），非播放器内容 |
-| — | 页面级视觉基线（macOS，42 张） | **42 passed**（arm 策略下未播放访客零变化，基线未重出即通过） |
+| — | axe 1440 light | Only pre-existing site `pf-trigger-text` / `nav-menu-btn-label` (4.4:1), not player content |
+| — | Page-level visual baseline (macOS, 42 snapshots) | **42 passed** (zero changes for non-playing visitors under the arm strategy; pass if no baseline was regenerated) |
 | — | `type-check` | 0 |
-| — | `gates:all` | 8/8 PASS（18/18、10/10、14/14 全绿） |
+| — | `gates:all` | 8/8 PASS (18/18, 10/10, 14/14 all green) |
 
-JS 预算（spec §6.3）：门控脚本 **294 B（未压缩）/ 294 B gz**（预算 ≤0.5KB），播放器 chunk **3025 B gz**（预算 ≤4KB）。
+JS budget (spec §6.3): gating script **294 B (uncompressed) / 294 B gz** (budget ≤0.5KB), player chunk **3025 B gz** (budget ≤4KB).
 
-## 5. 额外做的一条：全站只有一路声音
+## 5. Extra rule: only one audio stream plays site-wide.
 
-spec §6.2 第 12 条要求「不得与 `/music/` 页内播放器同时出声」。实现方式是监听 document 上任意 `HTMLMediaElement` 的 `play` 事件（capture），自己先 `pause()` —— 这样无论页内播放器怎么写、以后再加音频组件，都只有一路在响。
+spec §6.2 item 12 requires "Must not play audio at the same time as the `/music/` in-page player." Implementation: listen on document (capture) for any `play` event from `HTMLMediaElement` and call `pause()` on itself first — so regardless of how the in-page player is written or what audio components are added later, only one stream plays.
 
-## 6. 文件
+## 6. File
 
-- `src/components/UI/organism/SitePlayer.astro` — 全局样式 + 门控脚本（**不输出 DOM**）
-- `src/scripts/site-player.ts` — 播放器 chunk（按需 import）
-- `src/config/radio.ts` — 电台数据（唯一 URL 来源）
-- `src/config/radio-flags.ts` — 门控常量（让门控脚本只内联几百字节）
-- `src/components/Radio/RadioPageContent.astro` — `/radio/` 页内容（只发 `radio-open` / `radio-station` 事件）
-- `src/pages/radio/index.astro` / `src/pages/en/radio/index.astro` — 页面壳
-- `src/styles/pages/radio.css` — 页面排版
-- `src/layouts/BaseLayout.astro` — 挂载 `<SitePlayer />`
+- `src/components/UI/organism/SitePlayer.astro` — global styles + gate script (**no DOM output**)
+- `src/scripts/site-player.ts` — player chunk (on-demand import)
+- `src/config/radio.ts` — radio data (sole URL source)
+- `src/config/radio-flags.ts` — gate constants (so only a few hundred bytes of the gate script are inlined)
+- `src/components/Radio/RadioPageContent.astro` — `/radio/` page content (only emit `radio-open` / `radio-station` events)
+- `src/pages/radio/index.astro` / `src/pages/en/radio/index.astro` — page shell
+- `src/styles/pages/radio.css` — page layout
+- `src/layouts/BaseLayout.astro` — mount `<SitePlayer />`
 - `src/components/BaseHead/ContentSecurityPolicy.astro` — `media-src`
-- 已删除：`src/components/Layout/RadioDock.astro`、`src/scripts/radio-dock.ts`
+- Removed: `src/components/Layout/RadioDock.astro`, `src/scripts/radio-dock.ts`
 
-验收脚本：`docs/_reviews/radio-dock/site-player-check.cjs`（A–F 六组真跑断言）。
-截图：`docs/_reviews/radio-dock/shots/site-player-*.png`。
+Acceptance script: `docs/_reviews/radio-dock/site-player-check.cjs` (A–F: six real-run assertion groups).
+Screenshot: `docs/_reviews/radio-dock/shots/site-player-*.png`.
 
-## 7. 导航入口（D-0163）
+## 7. Navigation entry (D-0163)
 
-- `navLinks` 在「音乐」后加「电台」；`sidebarConfig` 的「项目」组加「电台」。
-- 文案走 i18n 键 `nav.radio`（10 份词典都补了），不在组件里写死中文（§5.6.0 G1）。
-- `/radio/`、`/en/radio/` 去掉 `noindex`，已进 sitemap；页面可被收录。
-- 实测：桌面菜单 17 项一行排开（「电台」夹在「音乐」「文化」之间，两行是因为「快捷键」被折到第二行，既有布局行为）；375 菜单 4 行，无溢出。
+- In `navLinks`, add 'Radio' after 'Music'; in `sidebarConfig`, add 'Radio' to the 'Projects' group.
+- Copy uses i18n key `nav.radio` (added to all 10 dictionaries); no Chinese is hard-coded in components (§5.6.0 G1).
+- In `/radio/` and `/en/radio/`, remove `noindex`; pages are already in sitemap and indexable.
+- Tested: desktop menu: 17 items in one row ('Radio' between 'Music' and 'Culture'; two rows come from 'Shortcuts' wrapping to the second row, existing layout behavior); 375 menu: 4 rows, no overflow.
 
-## 8. 验收
+## 8. Acceptance
 
-- `e2e/pages-radio.spec.ts`：**11 passed / 1 skipped**（IV 类真出声用例默认跳过）；`RADIO_LIVE=1` 时 **12 passed**。
-- `verify-i18n`：**8/8**（I4 120 键 × 8 语言全部直译）。
-- `gates:all`：**8/8**（unclassified=0、total=51 不变）。
-- macOS 页面基线：**42 passed**（未重出——arm 策略下未播放访客零变化）。
+- `e2e/pages-radio.spec.ts`: **11 passed / 1 skipped** (Category IV real-audio test cases skipped by default); **12 passed** with `RADIO_LIVE=1`.
+- `verify-i18n`: **8/8** (I4: 120 keys × 8 languages, all literal translations).
+- `gates:all`: **8/8** (unclassified=0, total=51; unchanged).
+- macOS page baseline: **42 passed** (not regenerated—no change for visitors without playback under the arm policy).
 
-## 9. 明确没做
+## 9. Explicitly not implemented
 
-- 没有为 `/radio/` 单独出页面基线（视觉零变化由 `pages` 42 张证明）。
-- 没有 now-playing 元数据（Radio Paradise API 无 CORS 头，硬拉会被浏览器拦；播放器只声明真实的 LIVE 状态并外链官方页面）。
-- 没有 HLS、没有电台目录、没有播放列表。
-- 没改 `#back-to-top` 的基础值（`bottom: 40px; right: 30px; z-index: 100` 是已登记漂移）：只在播放器存在时用 `:has()` 覆盖它的位置，无播放器的页面零变化。
+- No dedicated page baseline for `/radio/` (zero visual change evidenced by 42 screenshots from `pages`).
+- No now-playing metadata (Radio Paradise API has no CORS headers; direct fetch is blocked by the browser; the player only declares actual LIVE status and links out to the official page).
+- No HLS, no station directory, no playlist.
+- Doesn't change `#back-to-top`'s base value (`bottom: 40px; right: 30px; z-index: 100` is a registered drift): only overrides its position via `:has()` when the player exists; pages without the player see zero changes.

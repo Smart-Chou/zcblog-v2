@@ -1,215 +1,215 @@
-# 26 · M8-4 全局悬浮播放器：组件规格与 a11y 控件清单
+# 26 · M8-4 Global Floating Player: Component spec and a11y control checklist
 
-> **卡**：`t_d85dd55a`（父 `t_b32701ae` = M8-4 里程碑占位）
-> **状态**：规格（**不含实现代码**）· **Owner**：`blog-design` · **规格版本**：1.0
-> **上游**：`25-stitch-v2-plan.md` §M8-4；决策 `D-0153`（M8-0 = BLOCKED）
-> **下游**：`t_e04840df`（实现，挂在 blocked）、`t_5f6ee1ca`（QA 验收）、`t_dc2f7a8b`（CSP diff，前提需修正，见 §7）
-
----
-
-## 0. 这份文档怎么用，以及它不做什么
-
-**它做什么**：在**没有音频源**的前提下，把播放器的形态、状态、避让、可访问性契约先钉死，让实现卡拿到手就能写，不需要再问设计。
-
-**它不做什么**：
-
-1. **不写实现代码**——没有 `.astro` 片段、没有 JS、没有 CSS 规则。§1 的 DOM 骨架是**语义契约**（元素/角色/属性顺序），不是可以直接复制的代码。
-2. **不预设音频源、不预设已批准的 CSP**。所有跨域假设都集中登记在 §7，逐条标「待 M8-0 复审」。
-3. **不改 `DESIGN.md` 与 `tokens.json`**。原因写在 §0.2，不是偷懒。
-
-### 0.1 已核实的前提（全部实查，非推断）
-
-| # | 事实 | 出处 |
-|---|---|---|
-| P1 | M8-0 判定 **BLOCKED**：仓库内外无任何音频文件；`music.ts` 四条作品均无 `audio` 字段 | `decision-log.md` D-0153 |
-| P2 | `default-src 'self'` **已覆盖 `media-src`**：同源音频能播、跨源必被拦（实测 error 4 + `securitypolicyviolation`） | D-0153 第 3 条 + `_data/m80-csp-media-probe-20261109.md` |
-| P3 | CSP 只以 **meta** 形式逐页渲染，`public/_headers` 里没有 CSP | `src/components/BaseHead/ContentSecurityPolicy.astro:41-42` |
-| P4 | swup 只替换 `main`：`containers: ["main"]` | `astro.config.mjs:322` |
-| P5 | `reloadScripts: true`：**每次换页会重跑页面脚本，模块作用域被重置** | `astro.config.mjs:337`；`src/utils/page-lifecycle.ts` 的 D-0080 注释 |
-| P6 | `accessibility: true`：@swup/a11y-plugin 5.2.1 已在用，它自己播报 `Navigated to: {title}` 并把焦点重置到 `body` | `astro.config.mjs:327`；`node_modules/.pnpm/@swup+a11y-plugin@5.2.1*/README.md` |
-| P7 | `viewport-fit=cover` 已声明 → `env(safe-area-inset-*)` 在 iOS 上有效（非 0） | `src/components/BaseHead/GlobalMeta.astro:17` |
-| P8 | `music.ts` 的 `audio` 门禁**只收 http(s) 绝对地址**，同源也必须写 `https://marxchou.com/audio/<slug>.mp3` | `src/types/entities.ts:659-663`；D-0153 A 路线 |
-| P9 | `/music/` 页已有一个**页内**播放器（点击后建 DOM、懒加载、关闭即断流） | `src/scripts/music-player.ts`、`src/styles/pages/music.css:203-330` |
-| P10 | 回到顶部按钮现在是 `position: fixed; bottom: 40px; right: 30px; z-index: 100`（字面量） | `src/styles/article.css:502-506` |
-
-### 0.2 为什么规格落在本文而不是 `DESIGN.md` 的 §5.7
-
-`DESIGN.md` §8.1 把「**新增组件规格**」判为 **minor**（1.x.0），而 §3.12.1 要求 `DESIGN.md` 与 `tokens.json` **同版本号**；`tokens.json` 的签字方是 `blog-platform`（§8.1 表格）。`blog-design` 单方面把 DESIGN 提到 1.2.0，等于让两个版本的契约文件互相指向对方——而且 zcblog-v2 里 `docs/DESIGN.md` 是逐字节快照（`docs/DESIGN.vendor.json` 记着 md5/行数，`scripts/gates/check-tokens.mjs` 的 G-S6 会比对），改真源会让快照过期并打警告。
-
-所以本文按 `DESIGN.md` §5.1 模板的字段顺序写全（Props / Slots / States / 可访问性 / 消费的 token / 尺寸 / 禁止 / 依赖 / 视觉基线），**合并进 §5.7 + DESIGN 升 1.2.0 + `tokens.json` 同步升版 + 快照重同步**这四件事留给 M8-0 复审时由正确的人一起做（§7 第 8 项）。在此之前，本文是这份组件的唯一契约。
-
-> 为什么现在不写 `decision-log`：§8.6 的六类必须记录的事项（palette / semantic role / 断点 / **新增** z-index 层级 / 对比度门槛 / §7 预算）里，本规格只碰了「用完已有的 `--z-overlay`」和「申请一条预算例外」——前者不是新增层级，后者还在 §7 第 7 项等批。§8.6 原文也写明「新增组件规格」不需要单独决策记录，有卡 + 证据即可（本卡两样都有：卡 + §8 探针）。
+> **Card**: `t_d85dd55a` (Parent `t_b32701ae` = M8-4 milestone placeholder)
+> **Status**: Spec (**excluding implementation code**) · **Owner**: `blog-design` · **Spec Version**: 1.0
+> **Upstream**: `25-stitch-v2-plan.md` §M8-4; Decision `D-0153` (M8-0 = BLOCKED)
+> **Downstream**: `t_e04840df` (Implementation, blocked), `t_5f6ee1ca` (QA acceptance), `t_dc2f7a8b` (CSP diff, requires fix per §7)
 
 ---
 
-## 1. 组件解剖
+## 0. How to use this document and what it does not do
 
-### 1.1 归属
+**What it does**: Defines player form, state, avoidance, and accessibility contract assuming **no audio source**, so implementation cards can be written immediately without design queries.
 
-| 项 | 值 | 依据 |
+**What it does not do**:
+
+1. **No implementation code**—no `.astro` snippets, no JS, no CSS rules. The §1 DOM skeleton is a **semantic contract** (element/role/attribute order), not copy-pasteable code.
+2. **No preset audio sources, no preset approved CSP**. All cross-origin assumptions are registered in §7, each marked 'Awaiting M8-0 review'.
+3. **No changes to `DESIGN.md` and `tokens.json`**. Reasons are documented in §0.2, not due to laziness.
+
+### 0.1 Verified assumptions (all verified, not inferred)
+
+| # | Fact | Source |
 |---|---|---|
-| 名称 | `SitePlayer`（站点级悬浮播放器） | 与页内的 `music-player.ts` 区分，后者不重命名 |
-| **层级** | **L3 organism** | 有行为、有生命周期、跨页存活（§4.3「跨组件 / 跨页」格）；不是 molecule（它有状态与副作用） |
-| 目标路径 | `src/components/UI/organism/SitePlayer.astro` + `src/scripts/site-player.ts` | §4.1（`organism/` 目录当前不存在，本卡新开；**不要**建小写 `ui/`，§4.1 已有告警） |
-| import 白名单 | 自身状态机 + `~/utils/page-lifecycle`（`onPageReady`）+ `Icons/*` | 不 import 任何 L1/L2 组件：播放器是自成一体的通信单元，复用 Button 会把「44×44 实底圆键 + 24×24 图标键」两套尺寸拧在一起 |
-| 数据依赖 | 页面内的 `[data-audio-track]` 标记（§1.4） | 由 props/数据注入，L3 不 import `~/content`（D4） |
+| P1 | M8-0 judged **BLOCKED**: No audio files inside or outside repository; `music.ts` four works lack `audio` fields | `decision-log.md` D-0153 |
+| P2 | `default-src 'self'` **covers `media-src`**: Same-origin audio plays, cross-origin blocked (tested error 4 + `securitypolicyviolation`) | D-0153 item 3 + `_data/m80-csp-media-probe-20261109.md` |
+| P3 | CSP rendered page-by-page via **meta** only; no CSP in `public/_headers` | `src/components/BaseHead/ContentSecurityPolicy.astro:41-42` |
+| P4 | swup only replaces `main`: `containers: ["main"]` | `astro.config.mjs:322` |
+| P5 | `reloadScripts: true`: **every page change re-runs page scripts; module scope is reset** | `astro.config.mjs:337`; `src/utils/page-lifecycle.ts`'s D-0080 comment |
+| P6 | `accessibility: true`: @swup/a11y-plugin 5.2.1 is already in use; it announces `Navigated to: {title}` itself and resets focus to `body` | `astro.config.mjs:327`；`node_modules/.pnpm/@swup+a11y-plugin@5.2.1*/README.md` |
+| P7 | `viewport-fit=cover` already declared → `env(safe-area-inset-*)` works on iOS (non-zero) | `src/components/BaseHead/GlobalMeta.astro:17` |
+| P8 | `music.ts`'s `audio` gate **only accepts absolute http(s) URLs**; same-origin must also be written as `https://marxchou.com/audio/<slug>.mp3` | `src/types/entities.ts:659-663`; D-0153 route A |
+| P9 | The `/music/` page already has an **in-page** player (builds DOM on click, lazy-loads, cuts the stream on close) | `src/scripts/music-player.ts`、`src/styles/pages/music.css:203-330` |
+| P10 | The back-to-top button is now `position: fixed; bottom: 40px; right: 30px; z-index: 100` (literal) | `src/styles/article.css:502-506` |
 
-> 为什么不是 atom/molecule：它持有「音频元素 + 播放状态 + 跨页 singleton」，属于 §4.3 的「跨组件 / 跨页」格，只能是 organism。
+### 0.2 Why the spec lives in this document rather than `DESIGN.md`'s §5.7
 
-### 1.2 为什么它必须在 swup 的 `main` 之外
+`DESIGN.md` §8.1 classifies "**new component spec**" as **minor** (1.x.0), while §3.12.1 requires `DESIGN.md` and `tokens.json` to **share the same version number**; `tokens.json`'s sign-off party is `blog-platform` (§8.1 table). `blog-design` unilaterally bumping DESIGN to 1.2.0 amounts to leaving two versions of the contract file pointing at each other—and in zcblog-v2, `docs/DESIGN.md` is a byte-for-byte snapshot (`docs/DESIGN.vendor.json` records md5/line count, and `scripts/gates/check-tokens.mjs`'s G-S6 compares them), so changing the source of truth would expire the snapshot and raise a warning.
 
-三条都已核实：
+So this document is written out fully following the field order of the `DESIGN.md` §5.1 template (Props / Slots / States / accessibility / consumed tokens / sizes / prohibitions / dependencies / visual baseline); the four actions—**merge into §5.7 + bump DESIGN to 1.2.0 + bump `tokens.json` in sync + re-sync the snapshot**—are left to be done together by the right people at M8-0 review (§7 item 8). Until then, this document is the sole contract for this component.
 
-1. `astro.config.mjs:322` 的 `containers: ["main"]` → 换页只替换 `<main id="main-content">`（`BaseLayout.astro:135 / :142`）。
-2. 挂载点选在 `#app` 与 `<Watermark />` **之后**（`BaseLayout.astro:151` 之后），即 `main` 之外 → **节点身份不随换页变化**。
-3. 但 `reloadScripts: true`（`astro.config.mjs:337`）会让脚本每次换页重跑、**模块作用域被重置**。所以「单例」不能只放在模块作用域：
+> Why not write `decision-log` now: of §8.6's six categories that must be recorded (palette / semantic role / breakpoints / **new** z-index tiers / contrast thresholds / §7 budget), this spec only touches "use up the existing `--z-overlay`" and "request one budget exception"—the former is not a new tier, and the latter is still awaiting approval in §7 item 7. §8.6 also states explicitly that a "new component spec" needs no separate decision record; a card + evidence suffices (this card has both: card + §8 probe).
 
-> **硬要求**：单例守卫必须落在 **DOM 上**（根节点的 `data-player-bound`）或 `window.__sitePlayer`，不能只靠模块级 `let instance`。仓库里 `src/scripts/music-player.ts:233` 与 `page-lifecycle.ts` 的 D-0080 注释都踩过这一条。
+---
 
-**渲染方式**：根节点由脚本创建（有数据才建），**不做 SSR 输出**。理由：无 JS / 无数据时必须「整块不渲染」（§2 的 S0），SSR 一个空壳再靠 CSS 隐藏正是任务明令禁止的做法；这也是 `/music/` 页内播放器的既有做法（`music-player.ts` 头注释第 1 条硬约束）。
+## 1. Component anatomy
 
-### 1.3 DOM 骨架（语义契约）
+### 1.1 Ownership
+
+| Item | Value | Basis |
+|---|---|---|
+| Name | `SitePlayer` (site-level floating player) | Distinguished from the in-page `music-player.ts`, which is not renamed |
+| **Tier** | **L3 organism** | Has behavior, a lifecycle, and survives across pages (§4.3 "cross-component / cross-page" cell); not a molecule (it has state and side effects) |
+| Target path | `src/components/UI/organism/SitePlayer.astro` + `src/scripts/site-player.ts` | §4.1 (the `organism/` directory does not currently exist; this card creates it; do **not** create the lowercase `ui/`—§4.1 already warns about this) |
+| import whitelist | Own state machine + `~/utils/page-lifecycle` (`onPageReady`) + `Icons/*` | Does not import any L1/L2 component: the player is a self-contained communication unit; reusing Button would tangle together the two size sets of "44×44 solid round button + 24×24 icon button" |
+| Data dependencies | In-page `[data-audio-track]` markers (§1.4) | Injected via props/data; L3 does not import `~/content` (D4) |
+
+> Why not atom/molecule: It holds 'audio element + playback state + cross-page singleton', fitting §4.3's 'cross-component / cross-page' pattern; must be an organism.
+
+### 1.2 Why it must be outside swup's `main`
+
+All three items verified:
+
+1. `containers: ["main"]` of `astro.config.mjs:322` → pagination only replaces `<main id="main-content">` (`BaseLayout.astro:135 / :142`).
+2. Mount point is selected **after** `#app` and `<Watermark />` (after `BaseLayout.astro:151`), i.e., outside `main` → **site identity does not change with pagination**.
+3. However, `reloadScripts: true` (`astro.config.mjs:337`) causes the script to rerun on every page change, **resetting the module scope**. Therefore, a "singleton" cannot reside solely in the module scope:
+
+> **Hard requirement**: The singleton guard must reside on the **DOM** (root node's `data-player-bound`) or `window.__sitePlayer`, not just rely on module-level `let instance`. The D-0080 comments for `src/scripts/music-player.ts:233` and `page-lifecycle.ts` in the repo have both encountered this issue.
+
+**Rendering method**: The root node is created by the script (only created if data exists), **no SSR output**. Reason: When there is no JS / no data, the entire block must not render (§2's S0). SSR-ing an empty shell and hiding it with CSS is explicitly prohibited; this follows the existing implementation of the `/music/` in-page player (the first hard constraint in `music-player.ts`'s header comment).
+
+### 1.3 DOM Skeleton (semantic contract)
 
 ```
 aside.site-player                      ← data-state = idle | expanded | error
-│   aria-label = {copy.player}         ← 不给 aside 加 role；aside = complementary 地标
-├── audio.site-player__media            ← 无 controls、preload="none"、无 autoplay、aria-hidden 不需要
+│ aria-label = {copy.player} ← No role on aside; aside = complementary landmark
+├── audio.site-player__media ← No controls, preload="none", no autoplay, aria-hidden not needed
 ├── div.site-player__row--head
-│   ├── button.site-player__play        ← 44×44；aria-label 随状态变化（§4.2）
-│   ├── button.site-player__toggle    ← 曲目名 + 艺人名；aria-expanded + aria-controls
-│   ├── button.site-player__mute      ← 24×24；aria-pressed（真 toggle）
+│ ├── button.site-player__play ← 44×44; aria-label changes with state (§4.2)
+│ ├── button.site-player__toggle ← track name + artist name; aria-expanded + aria-controls
+│ ├── button.site-player__mute ← 24×24; aria-pressed (true toggle)
 │   └── button.site-player__close     ← 24×24；aria-label = {copy.close}
-├── div.site-player__body               ← hidden 时整段不可聚焦（§4.6）
+├── div.site-player__body ← when hidden, entire section not focusable (§4.6)
 │   ├── input[type=range].site-player__seek   ← aria-label + aria-valuetext；min/max/value/step=any
-│   └── span.site-player__time          ← 可见文本；aria-hidden="true"（值语义在 slider 上）
-├── div.site-player__volume             ← 只在「宽 > 768」且 volume 可写时存在
-│   ├── svg（aria-hidden）              ← 静态音量图标，无交互
+│ └── span.site-player__time ← visible text; aria-hidden="true" (value semantics on slider)
+├── div.site-player__volume ← only present when "width > 768" and volume writable
+│ ├── svg (aria-hidden) ← static volume icon, no interaction
 │   └── input[type=range].site-player__volume-range
 └── p.site-player__status               ← role="status" aria-live="polite" aria-atomic="true"
-                                           常驻单节点，只写状态转移文本（§4.7）
+                                           Persistent single node, only writes state transition text (§4.7)
 ```
 
-**六个控件与职责**（任务要求的 anatomy，一一对应）：
+**Six controls and responsibilities** (the anatomy required by the task, one-to-one mapping):
 
-| # | 控件 | 元素 | 何时存在 | 备注 |
+| # | Control | Element | Existence condition | Notes |
 |---|---|---|---|---|
-| 1 | 容器 | `aside` | 有数据 | `position: fixed`，`--z-overlay` |
-| 2 | 播放/暂停 | `button` 44×44 | 一直 | 名称随状态变，**不用** `aria-pressed`（§4.2） |
-| 3 | 进度 | `input[type=range]` | 展开态 | `aria-valuetext` = `0:42 / 3:45` |
-| 4 | 音量 | 静音 `button` + `range` | 静音一直在；`range` 条件渲染（§2.2 注） | iOS 上 `volume` 只读 → 只留静音 |
-| 4b | 折叠/展开 | `button`（曲目名区） | 一直 | `aria-expanded` / `aria-controls` |
-| 5 | 曲目名 | 曲目名按钮内的文本 + 艺人名 | 一直 | 不是标题元素（不插进标题大纲） |
-| 6 | 关闭 | `button` 24×24 | 一直 | 停止播放 + 断流 + 卸载 |
+| 1 | Container | `aside` | With data | `position: fixed`，`--z-overlay` |
+| 2 | Play/Pause | `button` 44×44 | Always | Name changes with state, **no need for** `aria-pressed` (§4.2) |
+| 3 | Progress | `input[type=range]` | Expanded state | `aria-valuetext` = `0:42 / 3:45` |
+| 4 | Volume | Mute `button` + `range` | Mute persists; `range` conditional rendering (§2.2 note) | On iOS, `volume` is read-only → keep mute only |
+| 4b | Collapse/Expand | `button` (track name area) | Always | `aria-expanded` / `aria-controls` |
+| 5 | Track name | Text inside track name button + artist name | Always | Not a heading element (does not enter heading outline) |
+| 6 | Close | `button` 24×24 | Always | Stop playback + break stream + unmount |
 
-### 1.4 数据契约（不预设源，只定形状）
+### 1.4 Data contract (no preset source, define shape only)
 
-页面在 `<main>` 内输出一个**隐藏标记**，播放器在每次 `onPageReady` 后读它：
+Page outputs a **hidden marker** within `<main>`; player reads it after every `onPageReady`:
 
-| 属性 | 必需 | 含义 |
+| Attribute | Required | Meaning |
 |---|---|---|
-| `data-audio-track` | 是 | 存在即「本页有音频」 |
-| `data-audio-src` | 是 | 音频 URL。**只接受 http(s) 绝对地址**（与 `entities.ts:659` 的门禁一致），同源也要写全 origin |
-| `data-audio-title` | 是 | 曲目名（i18n 由页面给，组件不写死文案，G1） |
-| `data-audio-artist` | 否 | 艺人名；缺省则折叠态只剩曲目名 |
+| `data-audio-track` | Yes | Presence implies "audio available on this page" |
+| `data-audio-src` | Yes | Audio URL. **Only absolute http(s) addresses accepted** (must match `entities.ts:659` gatekeeper); even same-origin must use full origin |
+| `data-audio-title` | Yes | Track name (i18n provided by page, component does not hard-code copy, G1) |
+| `data-audio-artist` | No | Artist name; if absent, collapsed state shows only track name |
 
-规则：
+Rules:
 
-1. **没有标记 = 没有音频 = 0 个播放器节点**（不是空壳 + `hidden`）。
-2. 源必须是数据，**任何组件内硬编码 URL 都是违规**（本卡验收第 4 条）。
-3. 同源 / 跨域**不由组件判断后网开一面**：组件只负责在 `error` 时进降级态；能不能播由 CSP 决定（§7 第 1、2 项）。
-4. 换页到另一页：标记来自新页面的 `main`，读不到 → `dispose()`（停播 + 移除 `src` + `load()` + 摘节点，照抄 `music-player.ts` 的「关闭时零请求」三条）。
+1. **No marker = no audio = 0 player nodes** (not an empty shell + `hidden`).
+2. Source must be data; **any hard-coded URL inside component is a violation** (this card acceptance criterion 4).
+3. Same-origin / cross-origin **not judged by component to make exceptions**: component only responsible for entering fallback state at `error`; whether playback works is decided by CSP (§7 items 1, 2).
+4. Navigate to another page: marker from new page's `main`, if unreadable → `dispose()` (stop playback + remove `src` + `load()` + detach node, copy `music-player.ts`'s 'zero requests on close' three rules).
 
 ---
 
-## 2. 状态矩阵
+## 2. State matrix
 
-### 2.1 状态矩阵（S0–S5 + `ended` 子态）
+### 2.1 State matrix (S0–S5 + `ended` sub-states)
 
-| # | 状态 | 触发 | 节点 | 视觉（token） | ARIA | 数据条件 |
+| # | state | Trigger | Nodes | Visual (token) | ARIA | Data conditions |
 |---|---|---|---|---|---|---|
-| **S0** | 无数据 | 页面无 `[data-audio-track]` | **不存在** | — | — | `audio` 缺失 |
-| **S1** | idle | 有数据、从未播放 | 折叠 pill | `--space-11` 高、`--radius-pill`、`--color-bg-raised` + 1px `--color-border-strong` + `--shadow-4` | 播放键名 `{play}：{title}`；折叠按钮 `aria-expanded="false"` | 有源 |
-| **S2** | playing | `play` 事件 | 展开卡 | 卡片：`--radius-lg`、`--color-bg-raised` + 1px `--color-border-subtle` + `--shadow-4`；填充 `--color-accent-solid` | 播放键名 `{pause}：{title}`；live 播报 `{playing}：{title}` | 有源、`readyState ≥ 2` |
-| **S3** | paused | `pause` 事件（非 `ended`） | 展开卡 | 同 S2，进度保留 | 播放键名回 `{play}：{title}`；live 播报 `{paused}` | — |
-| **S3b** | ended | `ended` 事件 | 展开卡 | 进度回 0、播放键回「播放」 | live 播报 `{ended}`；**不自动重播** | — |
-| **S4** | loading | `loadstart` / `waiting` | 展开卡 | 播放键换成 spinner（尺寸 `var(--space-3)`，`animation: spin` 属 §3.9 允许的两种 infinite 之一），**按钮尺寸不变**（防抖） | 播放键 `aria-busy="true"`；live **不**播报 | — |
-| **S5** | error | `error` 事件 / `readyState` 永不达标 | **折叠成 `var(--space-11)` 高的错误 pill** | `--color-status-danger-bg` + 1px `--color-status-danger-border` + 文案 `--color-status-danger-fg`（8.19 / 5.63） | live 播报 `{error}` 一次；可重试 / 可关闭 | 源不可达或被 CSP 拦 |
+| **S0** | No data | Page lacks `[data-audio-track]` | **Does not exist** | — | — | `audio` missing |
+| **S1** | idle | Has data, never played | Collapsed pill | `--space-11` high, `--radius-pill`, `--color-bg-raised` + 1px `--color-border-strong` + `--shadow-4` | Play button label `{play}：{title}`; collapse button `aria-expanded="false"` | Has source |
+| **S2** | playing | `play` event | Expanded card | Card: `--radius-lg`, `--color-bg-raised` + 1px `--color-border-subtle` + `--shadow-4`; fill `--color-accent-solid` | Play button label `{pause}：{title}`; live announcement `{playing}：{title}` | Has source, `readyState ≥ 2` |
+| **S3** | paused | `pause` event (not `ended`) | Expanded card | Same as S2, progress retained | Play button label back to `{play}：{title}`; live announcement `{paused}` | — |
+| **S3b** | ended | `ended` event | Expanded card | Progress returns to 0, play button returns to 'Play' | Live broadcast `{ended}`; **no auto-replay** | — |
+| **S4** | loading | `loadstart` / `waiting` | Expanded card | Replace play button with spinner (size `var(--space-3)`, `animation: spin` is one of the two §3.9-allowed infinite types), **button size remains unchanged** (anti-debounce) | Play button `aria-busy="true"`; live **does not** broadcast | — |
+| **S5** | error | `error` event / `readyState` never met | **Collapsed into an error pill with `var(--space-11)` height** | `--color-status-danger-bg` + 1px `--color-status-danger-border` + text `--color-status-danger-fg` (8.19 / 5.63) | Live broadcast `{error}` once; retryable / closable | Source unreachable or blocked by CSP |
 
-> **`data-state` 只有三个值**：`idle` / `expanded` / `error`。上表 S2 / S3 / S3b / S4 全部映射到 `data-state="expanded"`，它们的区别用 `data-playing`、`data-busy` 这两个**只供断言**的属性表达。为什么这么分：`data-state` 是布局契约（§3.3 的 `--player-block-size` 只认三种高度），把 5 个状态全塞进去会让 CSS 与状态机互相绑架。
+> **`data-state` has only three values**: `idle` / `expanded` / `error`. Table S2 / S3 / S3b / S4 all map to `data-state="expanded"`; their differences are expressed via `data-playing` and `data-busy`, which are **assertion-only** attributes. Reason: `data-state` is a layout contract (§3.3's `--player-block-size` only recognizes three heights); stuffing all 5 states into it would tightly couple CSS with the state machine.
 
-### 2.2 三条最容易写错的地方
+### 2.2 Three most common mistakes
 
-1. **S0 不是「隐藏」**：`display:none`、`visibility:hidden`、`opacity:0` 全部不合格。判定用 `document.querySelector(".site-player") === null` + 网络面板 0 条 `media` 请求（任务验收原文）。
-2. **S5 的取舍（本规格的选择）**：**不整块移除，降级成错误 pill**。
-   - 理由：错误只会在**用户点了播放之后**发生；此时把控件整块抽走，等于「点了按钮，按钮消失」，读屏用户得不到任何解释（N5 的延伸：状态必须有第二个通道，而「消失」是零通道）。
-   - 代价：pill 会占着右下角，直到用户关闭或换页。接受——它只有 `var(--space-11)` 高、有明确文案与两个出口。
-   - 备选（否决）：自动重试 ×2 —— 无源时就是反复失败，且会打出无意义请求。
-3. **S4 没有超时**：不设「N 秒判失败」的魔法常数。`stalled` 可能永远不结束，浏览器自己的缓冲 UI 已经在表达「在等」；真失败一定会走 `error`。宁可 spinner 多转一会，也不引入一个无法从设计侧证明的阈值。
+1. **S0 is not "hidden"**: `display:none`, `visibility:hidden`, and `opacity:0` are all invalid. Verification uses `document.querySelector(".site-player") === null` + zero `media` requests in the network panel (per acceptance criteria).
+2. **S5 trade-off (this spec's choice)**: **Do not remove entirely; downgrade to error pill**.
+   - Reason: Errors only occur **after the user clicks play**; removing the control entirely at that point means "clicked button, button vanished," leaving screen reader users without explanation (extension of N5: states must have a second channel, and "vanishing" is zero channels).
+   - Cost: The pill occupies the bottom-right corner until closed or page change. Accepted—it is only `var(--space-11)` high with clear text and two exit points.
+   - Alternative (rejected): Auto-retry x2 — results in repeated failures when no source exists and generates meaningless requests.
+3. **S4 No Timeout**: No magic constant for "N-second failure." `stalled` may never end; the browser's own buffering UI already expresses "waiting"; actual failures will trigger `error`. Better to let the spinner spin longer than to introduce a threshold that cannot be proven from a design perspective.
 
-### 2.3 状态 × 断点的存在性（谁在什么尺寸下存在）
+### 2.3 State × Breakpoint Existence (what exists at which size)
 
-| 元素 | ≤ 768（移动） | > 768（桌面） | 依据 |
+| Element | ≤ 768 (Mobile) | > 768 (Desktop) | Basis |
 |---|---|---|---|
-| 播放 / 折叠 / 静音 / 关闭 | ✓ | ✓ | 核心控件 |
-| 进度 + 时间 | ✓ | ✓ | 拖动需要宽度，移动端整条 bar 最宽 |
-| 音量滑杆 | **不渲染** | ✓（且 `volume` 可写时） | iOS `HTMLMediaElement.volume` 只读；手机上硬件键是既有心智模型。**判定用能力检测**（设 0.5 后读回是否为 0.5），不做 UA 嗅探 |
-| 艺人名 | ✓ | ✓ | 移动端也有 211 的可用宽度（§3.2 算式） |
+| Play / Collapse / Mute / Close | ✓ | ✓ | Core Controls |
+| Progress + Time | ✓ | ✓ | Dragging requires width; the full bar is widest on mobile |
+| Volume Slider | **Do Not Render** | ✓ (and when `volume` is writable) | iOS `HTMLMediaElement.volume` is read-only; hardware keys are the existing mental model on mobile. **Determine via capability detection** (set to 0.5 and read back to see if it returns 0.5), do not use UA sniffing |
+| Artist Name | ✓ | ✓ | Mobile also has 211 usable width (§3.2 formula) |
 
-> 「不渲染」= 从 DOM 移除或用 `hidden` 属性使其离开可访问树。**禁止**用 `display:none` 留下一个仍能被 Tab 到的滑杆。
+> "Do Not Render" = remove from DOM or use `hidden` attribute to remove from accessibility tree. **Prohibited** to use `display:none` and leave a slider that is still tabbable.
 
 ---
 
-## 3. 布局与避让
+## 3. Layout and Avoidance
 
-### 3.1 定位与层级
+### 3.1 Positioning and Layering
 
-| 项 | 值（全部为 token 表达式） |
+| Item | Values (all are token expressions) |
 |---|---|
-| 定位 | `position: fixed` |
-| 桌面 `inset-inline-end` | `var(--space-4)`（16） |
-| 桌面 `inset-block-end` | `calc(env(safe-area-inset-bottom, 0px) + var(--space-4))` |
-| 移动 `inset-inline`（左右同时） | `var(--space-3)`（12） |
-| 移动 `inset-block-end` | `calc(env(safe-area-inset-bottom, 0px) + var(--space-3))` |
+| Positioning | `position: fixed` |
+| Desktop `inset-inline-end` | `var(--space-4)`（16） |
+| Desktop `inset-block-end` | `calc(env(safe-area-inset-bottom, 0px) + var(--space-4))` |
+| Mobile `inset-inline` (both left and right) | `var(--space-3)`（12） |
+| Mobile `inset-block-end` | `calc(env(safe-area-inset-bottom, 0px) + var(--space-3))` |
 | **z-index** | `var(--z-overlay)`（30） |
 
-**z-index 的选择理由（可判定）**：必须在 `--z-sticky`(20，导航/TOC/回到顶部) 之上，必须被 `--z-modal`(50，`<dialog>`/搜索) 与 `--z-toast`(60) 盖住。30 是唯一同时满足的档；`--z-dropdown`(10) 太低、`--z-modal`(50) 太高。
+**Rationale for z-index selection (verifiable)**: Must be above `--z-sticky`(20, Nav/TOC/Back to Top), and must be covered by `--z-modal`(50, `<dialog>`/Search) and `--z-toast`(60). 30 is the only value that satisfies both; `--z-dropdown`(10) is too low, `--z-modal`(50) is too high.
 
-> 语义扩写（不是新增层级，闭集不变）：`--z-overlay` 现有注释是「遮罩、进度条」，本组件是第三个消费方——「压在其他内容上、但不拦截整页交互的常驻浮层」。合并进 DESIGN §3.11 时把这句话补进该行（§7 第 6 项）。
+> Semantic expansion (not adding new layers, closed set remains unchanged): `--z-overlay`'s existing comment is "mask, progress bar"; this component is the third consumer—a "persistent floating layer that sits on top of other content but does not intercept full-page interaction." When merging into DESIGN §3.11, append this sentence to that line (§7 item 6).
 
-### 3.2 尺寸（每一格都能算回 token）
+### 3.2 Dimensions (every unit must map back to a token)
 
-| 部件 | 折叠 pill | 展开卡（> 768） | 展开 bar（≤ 768） |
+| Parts | Collapsed pill | Expanded Card (> 768) | Expanded bar (≤ 768) |
 |---|---|---|---|
-| inline-size | `max-content`，上限 `var(--layout-sidebar)`（280） | `min(var(--layout-sidebar), calc(100vw - var(--space-8)))` | 视口 − `2 × var(--space-3)` |
-| 内边距 | `0 var(--space-2)`（竖向不留，44 全给控件） | `var(--space-3)` | `var(--space-3)` |
-| 行间距 | — | `var(--space-2)` | `var(--space-2)` |
+| inline-size | `max-content`, max `var(--layout-sidebar)` (280) | `min(var(--layout-sidebar), calc(100vw - var(--space-8)))` | Viewport − `2 × var(--space-3)` |
+| Padding | `0 var(--space-2)` (no vertical padding, 44 fully for controls) | `var(--space-3)` | `var(--space-3)` |
+| Line spacing | — | `var(--space-2)` | `var(--space-2)` |
 | block-size | `var(--space-11)`（44） | `calc(2×space-3 + space-11 + 2×space-2 + 2×space-6)` = **132** | `calc(2×space-3 + space-11 + space-2 + space-6)` = **100** |
-| 圆角 | `var(--radius-pill)` | `var(--radius-lg)`（12） | `var(--radius-lg)` |
-| 边框 | 1px `var(--color-border-strong)` | 1px `var(--color-border-subtle)` | 同桌面 |
-| 阴影 | `var(--shadow-4)` | `var(--shadow-4)` | `var(--shadow-4)` |
+| Radius | `var(--radius-pill)` | `var(--radius-lg)`（12） | `var(--radius-lg)` |
+| Border | 1px `var(--color-border-strong)` | 1px `var(--color-border-subtle)` | Same as desktop |
+| Shadow | `var(--shadow-4)` | `var(--shadow-4)` | `var(--shadow-4)` |
 
-**为什么 pill 用 `border-strong`、卡片用 `border-subtle`**：pill 本身**就是一个控件**（整块可点），它的边界要承担「这是控件」的 3:1（探针实测 4.87 / 4.02 PASS）；卡片的边界只是「纸的边」（§3.8 Border Ground Rule 明写：抬升表面 = 1px `border-subtle` + 一级阴影），控件职责下放到里面的每个按钮。
+**Why pill uses `border-strong` and card uses `border-subtle`**: The pill is **a control itself** (entirely clickable); its boundary must meet the 3:1 target (probe measured 4.87 / 4.02 PASS). The card boundary is just "paper edge" (§3.8 Border Ground Rule: raised surface = 1px `border-subtle` + primary shadow); control responsibilities are delegated to individual buttons inside.
 
-**行内构成**（用 token 算出的可用宽度，不是目测）：
+**Inline composition** (calculated available width via tokens, not visual estimation):
 
-- 折叠 pill：`280 − 2×space-2(16) − space-11(44) − 3×space-2(24) − 2×space-6(48)` → 曲目名可用 **148**。
-- 展开卡 row1：`280 − 2×space-3(24) − space-11(44) − 3×space-2(24) − 2×space-6(48)` → 曲目名可用 **140**。
-- 移动 375 视口：`375 − 2×space-3(24, 外) − 2×space-3(24, 内) − space-11(44) − 3×space-2(24) − 2×space-6(48)` → 曲目名可用 **211**。
+- Collapsed pill: `280 − 2×space-2(16) − space-11(44) − 3×space-2(24) − 2×space-6(48)` → available track name **148**.
+- Expanded card row1: `280 − 2×space-3(24) − space-11(44) − 3×space-2(24) − 2×space-6(48)` → available track name **140**.
+- Mobile 375 viewport: `375 − 2×space-3(24, 外) − 2×space-3(24, 内) − space-11(44) − 3×space-2(24) − 2×space-6(48)` → available track name **211**.
 
-> 140–148 只够「两行截断」的短标题（曲目名 + 艺人名各一行，`text-overflow: ellipsis`）。本段与上表里的数值都是**算式结果**（用来验证「够不够」），不是可以写进样式的字面量。这是**有意的克制**：完整的曲目信息在 `/music/` 页与页面本身，悬浮层只负责「现在在放什么」。
+> 140–148 is only enough for short titles with "two-line truncation" (track name + artist name, `text-overflow: ellipsis`). These values are **calculated results** (to verify sufficiency), not literals for styles. This is **intentional restraint**: full track info resides on `/music/` pages and the page itself; the overlay only handles "what is playing now."
 
-### 3.3 三条避让不能破
+### 3.3 Three non-negotiable avoidance rules
 
-| # | 不变量 | 判据（QA 可执行） |
+| # | Invariants | Criteria (QA executable) |
 |---|---|---|
-| V1 | **不遮挡回到顶部按钮**：两个矩形不相交，间距 ≥ `var(--space-3)` | `getBoundingClientRect()` 求交 + 间距比对，6 个状态 × 3 视口 |
-| V2 | **不遮挡导航**：与 Header 矩形不相交 | 同上（top 区 vs bottom 区，理论上不可能相交，仍要断言，防止未来改定位） |
-| V3 | **正文末行可读**：滚到文档底部时，最后一行正文/页脚与播放器不相交 | `scrollTo(0, scrollHeight)` 后取最后一个 `p` 的 rect 与 player 比 |
+| V1 | **Do not overlap Back to Top button**: Rectangles must not intersect; spacing ≥ `var(--space-3)` | Intersection check of `getBoundingClientRect()` + spacing comparison, 6 states × 3 viewports |
+| V2 | **Do not overlap navigation**: Must not intersect Header rectangle | Same as above (top vs bottom area; theoretically impossible to intersect, but must assert to prevent future positioning changes) |
+| V3 | **Last line of body readable**: When scrolled to bottom, last line of body/footer must not intersect player | Compare rect of last `p` after `scrollTo(0, scrollHeight)` with player |
 
-**参考机制（示意，不是交付代码；只要能满足不变量，选择器与机制都可替换）**：
+**Reference mechanism (illustrative, not deliverable code; selectors/mechanisms can be replaced as long as invariants are met)**:
 
 ```css
-/* 播放器自有 scoped <style> 内，用 :global() 一条，不改全局样式表（N12） */
+/* Within player's scoped <style>, use a single:global() to avoid modifying global stylesheet (N12) */
 body:has(.site-player)                { --player-block-size: 0px; }
 body:has(.site-player[data-state="idle"])     { --player-block-size: var(--space-11); }
 body:has(.site-player[data-state="expanded"]) { --player-block-size: calc(var(--space-11) + 2*var(--space-3) + 2*var(--space-2) + 2*var(--space-6)); }
@@ -224,283 +224,283 @@ body:has(.site-player) #back-to-top {
 body:has(.site-player) #app { padding-block-end: calc(var(--player-block-size) + env(safe-area-inset-bottom, 0px) + var(--space-4) + var(--space-3)); }
 ```
 
-要点：
+Key points:
 
-1. `--player-block-size` 是**组件局部变量**，不是设计 token，不进 `tokens.json`；它的每个值都是 token 相加（132 = 44+24+16+48，100 = 44+24+8+24）。
-2. 回到顶部按钮**只在播放器存在时**被抬高 → 无播放器的 400+ 页视觉零变化（这一点是硬要求：本卡不是来改全站视觉的）。
-3. `#back-to-top` 原本的 `bottom: 40px; right: 30px; z-index: 100` 是**已登记漂移**（X2/N8）；本规格只在「播放器存在」时覆盖它，并把由此引入的收敛要求记进 §7 第 6 项。**不顺手改它的基础值**（否则基线全红）。
-4. `#app` 的 `padding-block-end` 是 V3 的实现手段：悬浮层必然会盖住视口中部的内容，能保证的是「**滚到底时最后一行不被压住**」。这是可以写断言的诚实承诺，而「浮动层永不遮住任何正文」是做不到的假承诺。
-5. `:has()` 在 2026 年的目标浏览器里可用；若某天要支持更老的引擎，退路是「播放器自己不信 `:has()`，改为由脚本写 `document.body.dataset.player = state`」——**不变量不变，机制可换**。
+1. `--player-block-size` is a **component local variable**, not a design token; it does not enter `tokens.json`. Each value is a sum of tokens (132 = 44+24+16+48, 100 = 44+24+8+24).
+2. Back to Top button is **elevated only when player exists** → zero visual change on 400+ pages without player (hard requirement: this card is not meant to alter site-wide visuals).
+3. The original `bottom: 40px; right: 30px; z-index: 100` of `#back-to-top` is **already registered drift** (X2/N8); this spec only overrides it when "player exists" and records the resulting convergence requirement in §7 item 6. **Do not modify its base value** (otherwise baseline goes red).
+4. `#app`'s `padding-block-end` is V3's implementation mechanism: the overlay inevitably covers mid-viewport content; what can be guaranteed is '**the last line is not covered when scrolled to the bottom**'. That is an honest promise you can assert, whereas 'the overlay never covers any body text' is an impossible false promise.
+5. `:has()` is available in the 2026 target browsers; if older engines ever need support, the fallback is 'the player itself does not rely on `:has()`; a script writes `document.body.dataset.player = state` instead' — **the invariant stays the same; the mechanism can change**.
 
-### 3.4 运动
+### 3.4 Motion
 
-| 交互 | 属性 | token | reduced-motion |
+| Interaction | Attribute | token | reduced-motion |
 |---|---|---|---|
-| 展开/折叠 | 只做 `opacity` 淡入（**不做高度、不做位移**） | `--duration-fast` + `--ease-standard` | 时长归 0（瞬时切换） |
-| hover / focus | `background-color`、`border-color`、`color` | `--duration-fast` | 不变（颜色过渡不属位移动画） |
-| 进度填充 | 直接设 `inline-size`，**无过渡** | — | 同左 |
-| spinner | `transform: rotate` + `infinite`（§3.9 允许的两处之一） | `--duration-slower` + `--ease-linear` | 换成静态「加载中」文案，不转 |
+| Expand/Collapse | Only do `opacity` fade-in (**no height, no transform**) | `--duration-fast` + `--ease-standard` | Duration to 0 (instant switch) |
+| hover / focus | `background-color`、`border-color`、`color` | `--duration-fast` | Unchanged (color transition not a transform animation) |
+| Progress fill | Directly set `inline-size`, **no transition** | — | Same as left |
+| spinner | `transform: rotate` + `infinite` (one of two allowed by §3.9) | `--duration-slower` + `--ease-linear` | Replace with static 'Loading' text, no spinner |
 
-**禁止**：`height`/`block-size` 过渡（不在 §3.9 白名单）、任何 `translate`（§3.9 硬规则 3）、`backdrop-filter`（DESIGN §7「设计侧的三条自觉」第 1 条只给了导航壳）。
+**Prohibited**: `height`/`block-size` transition (not in §3.9 whitelist), any `translate` (§3.9 hard rule 3), `backdrop-filter` (DESIGN §7 'Design-side three self-disciplines' item 1 only gave nav shell).
 
 ---
 
-## 4. a11y 契约
+## 4. a11y contract
 
-### 4.1 role 与地标
+### 4.1 role and landmark
 
-- 根元素用 `aside`（隐含 `complementary`）+ `aria-label={copy.player}`。**不加 `role="region"`**：播放器是页面的附属内容，不是需要被地标列表强调的主区。
-- 它**不在 `main` 内**（§1.2），因此换页不会把它当内容重读。
-- DOM 位置：`#app` 与 `<Watermark />` 之后 → Tab 顺序里排在页脚之后。取舍：不打断阅读顺序；代价是想操作要按很多次 Tab——补偿是 `Esc` 与折叠态（§4.4）。
+- Root element uses `aside` (implies `complementary`) + `aria-label={copy.player}`. **Do not add `role="region"`**: player is page supplementary content, not a main area needing landmark emphasis.
+- It is **not inside `main`** (§1.2), so page navigation won't re-read it as content.
+- DOM position: after `#app` and `<Watermark />` → Tab order places after footer. Trade-off: doesn't interrupt reading order; cost is many Tab presses to operate—compensated by `Esc` and collapsed state (§4.4).
 
-### 4.2 播放/暂停：名称 vs `aria-pressed`（本规格的判定）
+### 4.2 Play/Pause: name vs `aria-pressed` (this spec's determination)
 
-| 方案 | 可读名称 | `aria-pressed` | 读屏听到 | 判定 |
+| Solution | Accessible name | `aria-pressed` | Screen reader hears | Result |
 |---|---|---|---|---|
-| **A（采用）** | 随状态变：`{play}：{title}` / `{pause}：{title}` | **不使用** | 「暂停：夜曲，按钮」 | **通过** |
-| B（否决） | 固定 `{play}` | `true` = 正在播放 | 「播放，切换按钮，已按下」 | 否决 |
+| **A (adopted)** | Changes with state: `{play}：{title}` / `{pause}：{title}` | **Not used** | 'Pause: Nocturne, button' | **Pass** |
+| B (rejected) | Fixed `{play}` | `true` = playing | "Play, toggle button, pressed" | Reject |
 
-否决 B 的理由（不是口味）：
+Reason for rejecting B (not preference):
 
-1. WAI-ARIA APG 对 toggle button 的定义是「**按下状态在两次激活之间保持**」；播放/暂停改变的是「元素在做什么」，不是「这个按钮被选中了」。
-2. B 会让「暂停」这个动词消失：读屏用户听到「播放，已按下」，最自然的解读是「这个按钮已经点过了、现在点不动」——正好是反的。
-3. `aria-pressed` 在本组件里只留给**真正的 toggle**：静音键（`{mute}` 恒定，`aria-pressed` 翻转）。这样「什么时候用 aria-pressed」在实现侧只有一条规则，不需要判断。
+1. WAI-ARIA APG defines a toggle button as "**pressed state persists between activations**"; play/pause changes "what the element is doing", not "this button is selected".
+2. B removes the verb 'Pause': screen reader users hear 'Play, pressed', and the most natural interpretation is 'this button has already been clicked and is now unclickable'—the exact opposite.
+3. `aria-pressed` is reserved in this component for **true toggles** only: the mute button (`{mute}` constant, `aria-pressed` flips). This leaves exactly one implementation-side rule for "when to use aria-pressed" — no judgment needed.
 
-> 判据（QA）：`document.querySelector("[data-player-play]").hasAttribute("aria-pressed") === false`，且播放后 `getByRole("button", { name: "暂停：<title>" })` 命中。
+> Criteria (QA): `document.querySelector("[data-player-play]").hasAttribute("aria-pressed") === false`, and `getByRole("button", { name: "暂停：<title>" })` hit after playback.
 
-### 4.3 进度条
+### 4.3 Progress bar
 
-- 原生 `input[type="range"]`，`min="0"`、`max={duration}`（秒，`duration` 未知时**整条 `disabled`**，不用 `max=0` 假装可拖）、`value={currentTime}`、`step="any"`。
-- 必需属性：`aria-label={copy.seek}`、`aria-valuetext="{m:ss} / {m:ss}"`（读屏念「0:42 / 3:45」，不是「42」）。
-- `aria-valuenow` 由原生 `value` 提供（**自定义 `role="slider"` 路线必须手写 `aria-valuenow/min/max` 三项**，本规格推荐原生控件，白拿键盘语义）。
-- 可见时间文本 `aria-hidden="true"`：值语义只在滑杆上，避免同一信息被念两遍。
-- **`timeupdate`（约 4Hz）永远不写 live region**。
+- Native `input[type="range"]`, `min="0"`, `max={duration}` (seconds; when `duration` is unknown, **the whole `disabled`** — don't use `max=0` to fake draggability), `value={currentTime}`, `step="any"`.
+- Required attributes: `aria-label={copy.seek}`, `aria-valuetext="{m:ss} / {m:ss}"` (screen reader announces "0:42 / 3:45", not "42").
+- `aria-valuenow` is provided by native `value` (**the custom `role="slider"` route requires hand-writing the three `aria-valuenow/min/max` items**; this spec recommends the native control — keyboard semantics for free).
+- Visible time text `aria-hidden="true"`: value semantics live only on the slider, so the same information isn't announced twice.
+- **`timeupdate` (~4Hz) never goes into a live region**.
 
-### 4.4 键盘
+### 4.4 Keyboard
 
-| 键 | 焦点在 | 行为 |
+| Key | Focus on | Behavior |
 |---|---|---|
-| `Tab` / `Shift+Tab` | — | 依次：播放 → 曲目名（折叠/展开）→ 静音 → 关闭 → 进度 → 音量；**只用原生焦点顺序，不写 `tabindex` 正数** |
-| `Enter` / `Space` | 任一 `button` | 原生激活 |
-| `←` / `→` | 进度 | `∓5s`；`Home` / `End` = 开头 / 结尾 |
-| `←` / `→` | 音量 | `∓5%` |
-| `Esc` | 播放器任意控件 | **折叠到 pill**（不关闭、不停播）。关闭只有显式的「关闭」按钮 |
-| `Esc` | 已折叠 pill | 无操作（不抢页面的 Esc） |
+| `Tab` / `Shift+Tab` | — | In order: play → track name (collapse/expand) → mute → close → progress → volume; **use only the native focus order, no positive `tabindex` values** |
+| `Enter` / `Space` | Any `button` | Native activation |
+| `←` / `→` | Progress | `∓5s`; `Home` / `End` = start / end |
+| `←` / `→` | Volume | `∓5%` |
+| `Esc` | Any player control | **Collapse to pill** (no close, no stop). Closing only via the explicit "Close" button |
+| `Esc` | Collapsed pill | No action (does not hijack the page's Esc) |
 
-`5s` / `5%` 是**行为常量，不是视觉 token**（§3.6 只管间距）。写在这里是为了可判定；若实现换成 10s，必须同时改本节。
+`5s` / `5%` are **behavioral constants, not visual tokens** (§3.6 only governs spacing). Written here for decidability; if the implementation changes to 10s, this section must be updated at the same time.
 
-### 4.5 焦点环与指针目标
+### 4.5 Focus ring and pointer targets
 
-- 全部可聚焦元素：`outline: 2px solid var(--color-ring-focus); outline-offset: 2px`（G4，成对出现；**不用 `box-shadow` 造环**）。
-- 环落在卡片底上：**6.75 / 4.02**（≥3:1 PASS，§8 探针 A 表）。
-- 指针目标：播放键 44×44（`--space-11`，主操作）；折叠/静音/关闭 24（`--space-6`）×44（行高）；进度与音量滑杆 24 高（`--space-6`），可见轨 4（`--space-1`）、拇指 16（`--space-4`）。
+- All focusable elements: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px` (G4, appear in pairs; **do not use `box-shadow` to build the ring**).
+- Ring on card background: **6.75 / 4.02** (≥3:1 PASS, §8 probe A table).
+- Pointer targets: play key 44×44 (`--space-11`, primary action); collapse/mute/close 24 (`--space-6`) ×44 (line height); progress and volume sliders 24 high (`--space-6`), visible track 4 (`--space-1`), thumb 16 (`--space-4`).
 
-### 4.6 展开/折叠与 `hidden`
+### 4.6 Expand/collapse and `hidden`
 
-- 折叠/展开按钮：固定 DOM，只切 `data-state` + 被控区 `hidden`，**不销毁控件**（销毁会让焦点掉到 `body`，键盘用户找不回来）。
-- 被 `hidden` 的区域不可聚焦（原生行为）；**必须**补一条 `[hidden]{display:none}`，否则组件自己写的 `display:flex` 会覆盖 UA 的 `display:none`（这是本组件最容易出的 a11y bug）。
-- `aria-controls` 指向被控区的 `id`；折叠时焦点留在折叠按钮上。
+- Collapse/expand button: fixed DOM, only toggles `data-state` + controlled region `hidden`, **does not destroy controls** (destroying drops focus to `body`, keyboard users cannot get it back).
+- Regions that are `hidden` are not focusable (native behavior); **must** add a `[hidden]{display:none}`, otherwise the component's own `display:flex` overrides the UA's `display:none` (the most likely a11y bug in this component).
+- `aria-controls` points to the controlled region's `id`; when collapsed, focus stays on the collapse button.
 
-### 4.7 屏幕阅读器播报策略（swup 换页不重复）
+### 4.7 Screen reader announcement strategy (no duplication on swup page transitions)
 
-**事实**：`accessibility: true` → @swup/a11y-plugin 5.2.1 已经在每次换页播报 `Navigated to: {title}` 并把焦点重置到 `body`（P6）。因此：
+**Fact**: `accessibility: true` → @swup/a11y-plugin 5.2.1 already announces `Navigated to: {title}` on every page transition and resets focus to `body` (P6). Therefore:
 
-| # | 规则 | 为什么 |
+| # | Rules | Why |
 |---|---|---|
-| R1 | 播放器**不播报页面标题**，不在 `astro:page-load` / 换页回调里写 live region | 会与 @swup/a11y-plugin 的换页播报（P6）叠成两句 |
-| R2 | live region 是**常驻单节点**（在 `main` 外），换页不重建 | DOM 插入才会触发播报；节点稳定 = 换页静默 |
-| R3 | 只写**状态转移**文本：`{playing}：{title}` / `{paused}` / `{ended}` / `{error}` | `timeupdate` 写进去 = 每 250ms 一句，页面无法使用 |
-| R4 | 写入前比较现有文本，**相同则不写** | 重复 `play` 事件、`waiting→playing` 抖动会二次播报 |
-| R5 | 不用 `role="alert"` / `aria-live="assertive"` | 播放是用户主动发起的，不该打断当前朗读；参考 §5.6.11 的同类判断 |
-| R6 | 换页到无音频页面 → `dispose()`，**不播报「播放器已关闭」** | 那会被紧随其后的换页播报抢掉，且属噪音 |
-| R7 | `aria-busy="true"` 只在 loading 态挂播放键上，退出 loading 立刻摘除（不设时长） | 长 `busy` 会让读屏暂缓朗读 |
+| R1 | The player **does not announce the page title**, does not write to the live region in `astro:page-load` / page transition callbacks | would stack with @swup/a11y-plugin's page transition announcement (P6) into two sentences |
+| R2 | The live region is a **persistent single node** (outside `main`), not rebuilt on page transitions | Only DOM insertion triggers announcements; stable node = silent page transitions |
+| R3 | Only write **state transition** text: `{playing}：{title}` / `{paused}` / `{ended}` / `{error}` | Writing `timeupdate` = one sentence every 250ms, page unusable |
+| R4 | Compare against existing text before writing; **if identical, do not write** | Duplicate `play` events and `waiting→playing` jitter cause double announcements |
+| R5 | Do not use `role="alert"` / `aria-live="assertive"` | Playback is user-initiated and should not interrupt the current speech; see the analogous judgment in §5.6.11 |
+| R6 | Page transition to a page without audio → `dispose()`, **do not announce "player closed"** | That gets preempted by the immediately following page-change announcement and is just noise. |
+| R7 | `aria-busy="true"` is attached to the play button only while loading and removed the moment loading ends (no duration) | A long `busy` makes screen readers hold off speech |
 
-> 若 PO 要中文换页播报（插件默认英文），属全站 a11y 配置（`announcements.visit`），**不在本卡范围**。
+> If the PO wants Chinese page-change announcements (the plugin defaults to English), that is site-wide a11y config (`announcements.visit`), **out of scope for this card**.
 
-### 4.8 可判定清单（QA 逐条 PASS / FAIL）
+### 4.8 Decidable checklist (QA: PASS / FAIL per item)
 
-| # | 判据 | 方法 | 通过标准 |
+| # | Criterion | Method | Pass criteria |
 |---|---|---|---|
-| A1 | 无数据页面 0 节点、0 音频请求 | DOM 查询 + 网络面板 | `.site-player` 计数 0；无 `media` 请求 |
-| A2 | 播放键名称随状态翻转 | `getByRole("button", { name })` | 先后命中 `{play}：{title}` / `{pause}：{title}` |
-| A3 | 播放键**无** `aria-pressed` | `hasAttribute` | false |
-| A4 | 静音键 `aria-pressed` 翻转、名称不变 | 属性快照 ×2 | `false→true`，`aria-label` 相同 |
-| A5 | 进度条四项语义齐 | 读 `role`/`aria-valuemin`/`aria-valuemax`/`aria-valuenow`/`aria-valuetext` | 全非空；`valuetext` 匹配 `^\d+:\d{2} / \d+:\d{2}$` |
-| A6 | 键盘全可达 + 焦点环可见 | Tab 序列 + `getComputedStyle(outline)` | 桌面 6 个 / 移动 5 个控件依次获得焦点；`outline-width == 2px`、`outline-color` = ring-focus |
-| A7 | `←/→` 在进度上 ±5s | 键盘脚本 | `currentTime` 变化在 4.5–5.5s |
-| A8 | `Esc` 折叠且不停播 | 键盘 + `paused` 状态 | `data-state=idle` 且 `audio.paused === false` |
-| A9 | reduced-motion 无位移、无过渡 | `emulateMedia({reducedMotion:"reduce"})` + `getComputedStyle` | `transition-duration == 0s`；无 `transform` 变化 |
-| A10 | 换页不重复播报 | 监听 live region 的 `MutationObserver` + 换 3 页 | 播放器 live region 在整个过程中 `mutations == 0`（除媒体事件） |
-| A11 | 换页不抢焦点 | 换页后 `document.activeElement` | `=== body`（插件行为），不是播放器内任何元素 |
-| A12 | 图标按钮全有名称 | axe `button-name` | 0 violation |
-| A13 | 状态不只靠颜色 | 人工 + axe `color-contrast` | 播放/暂停图标形状不同；错误态有图标 + 文案；axe 0 serious |
-| A14 | 无自动播放 | DOM 属性 + 事件 | `<audio autoplay>` 不存在；首屏无 `play()` 调用 |
-| A15 | 指针目标尺寸 | `getBoundingClientRect` | 所有按钮 ≥24×24；播放键 = 44×44 |
-| A16 | 音量滑杆在不可写设备上不存在于可访问树 | 能力检测注入 + `hidden`/DOM 计数 | 滑杆节点数 0 或带 `hidden` |
-| A17 | 触屏命中不靠 hover | `@media (hover:hover)` 检查样式表 | 所有 hover 规则都在该媒体查询内 |
-| A18 | 文本对比度 | 见 §8 探针 A 表 | 0 FAIL |
+| A1 | No-data page: 0 nodes, 0 audio requests | DOM query + network panel | `.site-player` count 0; no `media` requests |
+| A2 | Play button label flips with state. | `getByRole("button", { name })` | Hits `{play}：{title}` then `{pause}：{title}`. |
+| A3 | Play button **has no** `aria-pressed` | `hasAttribute` | false |
+| A4 | Mute button `aria-pressed` toggles, name unchanged | Attribute snapshot ×2 | `false→true` and `aria-label` are identical |
+| A5 | Progress bar: all four semantic attributes present | Read `role`/`aria-valuemin`/`aria-valuemax`/`aria-valuenow`/`aria-valuetext` | All non-empty; `valuetext` matches `^\d+:\d{2} / \d+:\d{2}$` |
+| A6 | Fully keyboard reachable + focus ring visible | Tab sequence + `getComputedStyle(outline)` | 6 desktop / 5 mobile controls receive focus in order; `outline-width == 2px`, `outline-color` = ring-focus |
+| A7 | `←/→` ±5s on progress | Keyboard script | `currentTime` changes in 4.5–5.5s |
+| A8 | `Esc` collapses and keeps playing | Keyboard + `paused` state | `data-state=idle` and `audio.paused === false` |
+| A9 | reduced-motion: no movement, no transitions | `emulateMedia({reducedMotion:"reduce"})` + `getComputedStyle` | `transition-duration == 0s`; no `transform` changes |
+| A10 | No repeated announcements on page change | Monitor the live region's `MutationObserver` + 3 page changes | Player live region stays `mutations == 0` throughout (except media events) |
+| A11 | Page changes do not steal focus | After a page change, `document.activeElement` | `=== body` (plugin behavior), not any element inside the player |
+| A12 | All icon buttons have accessible names | axe `button-name` | 0 violation |
+| A13 | State not conveyed by color alone | Manual + axe `color-contrast` | Play/pause icon shapes differ; error state has icon + text; axe 0 serious |
+| A14 | No autoplay | DOM attributes + events | `<audio autoplay>` absent; no `play()` calls during initial render |
+| A15 | Pointer target size | `getBoundingClientRect` | All buttons ≥24×24; play button = 44×44 |
+| A16 | Volume slider absent from accessibility tree on non-writable devices | Capability detection injection + `hidden`/DOM count | 0 slider nodes or slider nodes with `hidden` |
+| A17 | Touch hit detection does not rely on hover | `@media (hover:hover)` Check stylesheet | All hover rules are inside the media query |
+| A18 | Text contrast | See §8 Probe A table | 0 FAIL |
 
 ---
 
-## 5. 视觉回归基线
+## 5. Visual regression baseline
 
-### 5.1 矩阵（3 视口 × 2 主题 × 5 状态）
+### 5.1 Matrix (3 viewports × 2 themes × 5 states)
 
-| 视口（沿用 `pages.visual` 的三档，375/768/1280） | 主题 | 状态 | 断言重点 |
+| Viewports (reuse the three tiers from `pages.visual`, 375/768/1280) | Theme | state | Assertion focus |
 |---|---|---|---|
-| 375（移动，安全区项见 §5.4） | light / dark | `hidden`（S0 无数据）、`idle`、`playing`、`paused`、`error` | 底部 bar 为移动高度（§3.2 算式 100）、左右 `var(--space-3)`、pill 不遮回到顶部 |
-| 768（断点边界） | light / dark | 同上 | 边界两侧形态切换（≤768 是 bar、>768 是卡）：**768 读作移动** |
-| 1280（桌面） | light / dark | 同上 | 卡宽 `var(--layout-sidebar)`、右下 `var(--space-4)`、三行（§3.2 算式 132） |
+| 375 (mobile; see §5.4 for safe-area items) | light / dark | `hidden` (S0: no data), `idle`, `playing`, `paused`, `error` | Bottom bar uses mobile height (§3.2 calc 100), left/right `var(--space-3)`, pill does not cover back-to-top |
+| 768 (breakpoint boundary) | light / dark | Same as above | Form switch across boundary (≤768 is bar, >768 is card): **768 reads as mobile** |
+| 1280 (desktop) | light / dark | Same as above | Card width `var(--layout-sidebar)`, bottom-right `var(--space-4)`, 3 lines (§3.2 calc 132) |
 
-- **必测三态**（任务原文）：`hidden` / `idle` / `playing`。`paused` / `error` 一并纳入（成本几乎为零，且它们是 §2 契约的一部分）。
-- 主题用 `pages.visual` 既有手法钉死（`data-theme` + `html.dark` 双写，只写 `data-theme` 不触发 `html.dark` 规则——`pages.visual.spec.ts:104-110` 已有注释）。
+- **Three required test states** (task wording): `hidden` / `idle` / `playing`. `paused` / `error` included as well (near-zero cost, and they are part of the §2 contract).
+- The theme pins this down with the existing `pages.visual` approach (`data-theme` + `html.dark` dual-write; writing only `data-theme` does not trigger the `html.dark` rule—`pages.visual.spec.ts:104-110` already has a comment).
 
-### 5.2 文件命名与产出
+### 5.2 File naming and output
 
-| 层级 | 路径 | 说明 |
+| Z-index | Path | Description |
 |---|---|---|
-| 元素级（形态稳定） | `e2e/__screenshots__/design-organism/site-player-<state>-<theme>-<width>.png` | 对播放器包围盒截图（`clip` 到 root rect），**只截元素**，避免页面噪声；视口用 `design-atoms` 的 390/768/1440 三档 |
-| 页面级（遮挡检查） | `e2e/__screenshots__/pages{,-linux}/<page>-player-<state>-<theme>-<width>.png` | 沿用 `pages.visual` 的 375/768/1280 与 macOS + `-linux` 双基线惯例 |
+| Element-level (stable form) | `e2e/__screenshots__/design-organism/site-player-<state>-<theme>-<width>.png` | Screenshot the player bounding box (`clip` to root rect), **capture only the element**, avoid page noise; use the three 390/768/1440 tiers of `design-atoms` for the viewport. |
+| Page-level (occlusion check) | `e2e/__screenshots__/pages{,-linux}/<page>-player-<state>-<theme>-<width>.png` | Follow `pages.visual`'s dual-baseline convention of 375/768/1280 and macOS + `-linux` |
 
-两套都要，因为它们是两种断言：元素级证明**它自己长得对**，页面级证明**它没有压住别人**。截图时把 `currentTime` 固定在 30s、`duration` 用 fixture 常量，避免进度像素抖动造成假红；`error` 态用**同源 404 路径**的 fixture 触发（不需要跨域、不碰 CSP）。
+Need both sets because they are two assertions: element-level proves **it looks right on its own**, page-level proves **it doesn't cover other elements**. For screenshots, pin `currentTime` to 30s and use a fixture constant for `duration` to avoid false failures from progress pixel jitter; trigger the `error` state with a **same-origin 404 path** fixture (no cross-origin needed; doesn't touch CSP).
 
-### 5.3 非像素断言（必须与截图同跑）
+### 5.3 Non-pixel assertions (must run with screenshots)
 
-1. V1 / V2 / V3（§3.3）三个矩形不变量。
-2. 横向溢出 ≤ 1px（沿用 `pages.visual.spec.ts` 的既有断言，含 `KNOWN_OVERFLOW` 机制）。
-3. axe：`color-contrast`、`button-name`、`aria-allowed-attr`、`aria-valid-attr-value` 全 0。
-4. `data-state` 与 `<audio>.paused` 一致（防「图标说在播、音频已停」）。
+1. Three rectangle invariants for V1 / V2 / V3 (§3.3).
+2. Horizontal overflow ≤ 1px (existing assertion from `pages.visual.spec.ts`, including the `KNOWN_OVERFLOW` mechanism).
+3. axe: `color-contrast`, `button-name`, `aria-allowed-attr`, `aria-valid-attr-value` all 0.
+4. `data-state` and `<audio>.paused` stay in sync (prevents 'playing icon with stopped audio').
 
-### 5.4 只能手工验的两项（写清楚，别假装自动化）
+### 5.4 Two items that can only be verified manually (state clearly; don't pretend they're automated)
 
-| 项 | 为什么不能自动化 | 怎么验 |
+| Item | Why they can't be automated | How to verify |
 |---|---|---|
-| iOS Safari 底部安全区 | `env(safe-area-inset-bottom)` 只在真机（刘海/灵动岛 + `viewport-fit=cover`）非 0；Chromium 桌面恒为 0 | 真机竖屏：bar 底边 = 安全区之上 `var(--space-3)`，且不被 Home 指示条压住 |
-| VoiceOver / TalkBack 播报 | 无可靠的自动化读屏断言 | 逐条走 §4.8 的 A2/A4/A5/A10/A11/A13 |
+| iOS Safari bottom safe area | `env(safe-area-inset-bottom)` is non-zero only on real devices (notch/Dynamic Island + `viewport-fit=cover`); always 0 on Chromium desktop | Real device portrait: bar bottom edge = `var(--space-3)` above the safe area, not covered by the Home indicator |
+| VoiceOver / TalkBack announcements | No reliable automated screen-reader assertions | Walk through §4.8's A2/A4/A5/A10/A11/A13 item by item |
 
 ---
 
-## 6. token 白名单 / 禁止 / 依赖 / 预算
+## 6. token whitelist / prohibitions / dependencies / budget
 
-### 6.1 消费的 token（白名单，超出即违规）
+### 6.1 Consumed tokens (whitelist; anything beyond is a violation)
 
-- **颜色**：`--color-bg-raised`、`--color-bg-muted`、`--color-border-subtle`、`--color-border-strong`、`--color-fg-heading`、`--color-fg-default`、`--color-fg-subtle`、`--color-accent-solid`、`--color-accent-solid-hover`、`--color-fg-on-accent`、`--color-ring-focus`、`--color-overlay-hover`、`--color-status-danger-{fg,bg,border}`
-- **度量**：`--space-1 / 2 / 3 / 4 / 6 / 8 / 11`、`--radius-lg`、`--radius-pill`、`--shadow-4`、`--layout-sidebar`、`--text-xs`、`--text-sm`、`--font-sans`、`--font-mono`、`--font-weight-medium`、`--leading-snug`、`--tracking-wide`
-- **动效**：`--duration-fast`、`--duration-slower`、`--ease-standard`、`--ease-linear`
-- **层级**：`--z-overlay`、`--z-sticky`
-- **断点**：`--bp-md`（= 768，`@media` 内写 `768px` 字面量，§3.10 规则 2）
+- **Color**: `--color-bg-raised`, `--color-bg-muted`, `--color-border-subtle`, `--color-border-strong`, `--color-fg-heading`, `--color-fg-default`, `--color-fg-subtle`, `--color-accent-solid`, `--color-accent-solid-hover`, `--color-fg-on-accent`, `--color-ring-focus`, `--color-overlay-hover`, `--color-status-danger-{fg,bg,border}`
+- **Metrics**: `--space-1 / 2 / 3 / 4 / 6 / 8 / 11`, `--radius-lg`, `--radius-pill`, `--shadow-4`, `--layout-sidebar`, `--text-xs`, `--text-sm`, `--font-sans`, `--font-mono`, `--font-weight-medium`, `--leading-snug`, `--tracking-wide`
+- **Motion**: `--duration-fast`, `--duration-slower`, `--ease-standard`, `--ease-linear`
+- **Layers**: `--z-overlay`, `--z-sticky`
+- **Breakpoints**: `--bp-md` (= 768; write the `768px` literal inside `@media`, §3.10 rule 2)
 
-**字面量白名单**（G3）：`0`、`1px`（hairline/边框）、`2px`（焦点环）、百分比、`auto`、`env(safe-area-inset-bottom, 0px)`。除这些之外出现 px/rem = 违规。
+**Literal whitelist** (G3): `0`, `1px` (hairline/border), `2px` (focus ring), percentages, `auto`, `env(safe-area-inset-bottom, 0px)`. Any px/rem beyond these = violation.
 
-### 6.2 本组件专属禁止
+### 6.2 Component-specific prohibitions
 
-1. 无数据时渲染空壳、用 CSS 隐藏代替不渲染。
-2. `autoplay`、无用户手势的 `play()`。
-3. `role="alert"` / `assertive`；`timeupdate` 写入 live region。
-4. 播放/暂停用 `aria-pressed`（§4.2）。
-5. `backdrop-filter`、毛玻璃、渐变。
-6. 滚动字幕 / marquee / 长标题跑马灯（§3.9 + reduced-motion）。
-7. 图标按钮无 `aria-label`；✕ 只有图标没有名称（N4）。
-8. 任何 hex / `rgb()` / 颜色名 / `z-index` 字面量 / `[data-theme]` 判断（N1、N2、N8、N9）。
-9. 第三方音频库（`howler` / `plyr` / `media-chrome` …）——任务约束 + §7「新增运行时依赖 = 0」。
-10. 把悬浮播放器扩成音乐平台：播放列表、歌词、分享、歌单切换。**M8-4 的边界是「一个曲目 + 六个控件」。**
-11. 组件内写死文案（G1）或硬编码 URL（§1.4）。
-12. 在 `/music/` 页与页内播放器**同时出声**（§7 第 5 项是待定项，实现前必须二选一）。
+1. Rendering an empty shell when there is no data; using CSS hiding instead of not rendering.
+2. `autoplay`; `play()` without a user gesture.
+3. `role="alert"` / `assertive`; writing `timeupdate` into a live region.
+4. Play/pause uses `aria-pressed` (§4.2).
+5. `backdrop-filter`, frosted glass, gradients.
+6. Scrolling captions / marquee / long-title ticker (§3.9 + reduced-motion).
+7. Icon buttons without `aria-label`; ✕ has only an icon, no name (N4).
+8. Any hex / `rgb()` / color name / `z-index` literal / `[data-theme]` checks (N1, N2, N8, N9).
+9. Third-party audio libraries (`howler` / `plyr` / `media-chrome`...) — task constraint + §7 "new runtime dependencies = 0".
+10. Expanding the floating player into a music platform: playlists, lyrics, sharing, playlist switching. **The boundary of M8-4 is "one track + six controls".**
+11. Hard-coded copy in components (G1) or hard-coded URLs (§1.4).
+12. On the `/music/` page, audio **plays at the same time** as the in-page player (§7 item 5 is pending; choose one before implementation).
 
-### 6.3 依赖与预算
+### 6.3 Dependencies and budget
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 依赖 | `~/utils/page-lifecycle`（`onPageReady`）、`Icons/*`；**无第三方** |
-| JS | 门控脚本（判断 `[data-audio-track]`）**≤ 0.5KB gz**；播放器 chunk（动态 `import()`）**≤ 4KB gz**；无数据的页面**只有门控** |
-| 新增字体 | 0 |
-| 新增全局样式表规则 | 0（全部在组件 scoped `<style>`；跨组件接触用 `:global()`，N12） |
-| 预算登记 | §7「每个新组件默认 0 字节」→ 本组件是**例外**，需在 M8-0 复审时登记进 `DESIGN.md` §7 与 §6.2（§7 第 7 项） |
+| Dependency | `~/utils/page-lifecycle` (`onPageReady`), `Icons/*`; **no third-party** |
+| JS | Gate script (checks `[data-audio-track]`) **≤ 0.5KB gz**; player chunk (dynamic `import()`) **≤ 4KB gz**; pages with no data **gate only** |
+| New fonts | 0 |
+| New global stylesheet rules | 0 (all in component scoped `<style>`; cross-component contact via `:global()`, N12) |
+| Budget registration | §7 "Every new component defaults to 0 bytes" → this component is an **exception**; it must be registered into `DESIGN.md` §7 and §6.2 at the M8-0 review (§7 item 7) |
 
 ---
 
-## 7. 待 M8-0 复审的未决项（**任何一条未定，不得进入实现**）
+## 7. Open items pending M8-0 review (**if any item is unresolved, implementation must not begin**)
 
-| # | 未决项 | 现状 | 对本规格的影响 | 需谁定 |
+| # | Open item | Current | Impact on this spec | Who decides |
 |---|---|---|---|---|
-| 1 | **音频源与授权** | D-0153：0 个源、无授权 → BLOCKED | 决定 `data-audio-src` 的 origin；无源时本规格整体休眠（0 节点） | PO |
-| 2 | **同源 vs 跨域** | 同源零 CSP 改动（P2）；跨域必被拦 | 跨域路线会让 `t_dc2f7a8b` 的 `media-src` 变更成为硬前置；**本规格不为跨域做任何假设** | PO |
-| 3 | **CSP 落点** | 只在 meta 组件（P3），`_headers` 无 CSP | `t_dc2f7a8b` 卡里写的「Cloudflare Pages `_headers`」与实际不符，需按 D-0153 第 4 条修正 | blog-ops / PO |
-| 4 | **数据入口** | 建议「页面级 `[data-audio-track]`，默认全站不渲染」 | 若改成「全站单曲（config）」，则每个页面都会渲染 pill，§3.3 的 V3 与 §5 的基线矩阵要重做 | blog-platform |
-| 5 | **与 `/music/` 页内播放器的关系** | 页内播放器已存在且是懒加载（P9） | 二选一：① `/music/` 页不挂悬浮播放器（推荐，零双声风险）；② 退役页内播放器（改动面更大） | blog-design + blog-platform |
-| 6 | **z-index / 回到顶部的收敛** | `#back-to-top` 是 `100` 字面量（P10，X2/N8 漂移） | 本规格只覆盖「播放器存在」时；是否顺手把它的基础值收敛到 `--z-sticky` 需单独决定（会动基线） | blog-design（M8-4 实现卡前） |
-| 7 | **JS 预算例外** | §7 默认「每个新组件 0 字节」 | 需在 §7 / §6.2 登记「播放器例外：门控 ≤0.5KB + chunk ≤4KB」 | blog-design + PO |
-| 8 | **规格并入 DESIGN §5.7** | 本文独立存在（§0.2） | 合并 = DESIGN 升 1.2.0 + `tokens.json` 同步升版（同一 PR） | blog-platform + blog-pm |
-| 9 | **文案 i18n 键** | 站点 10 locale（§1.2） | 需要 `copy` 的 **13 个键**：`player` / `play` / `pause` / `seek` / `volume` / `mute` / `close` / `collapse` / `expand` / `error` / `playing` / `paused` / `ended` | blog-platform |
-| 10 | **`DESIGN.md` §3.4.7 的 accent 行与 `tokens.json` 漂移 + `bg-raised` 深色承载能力** | 见 §8.2；已开决策卡 `t_72873bbc`（blog-pm） | 本文数值一律以附录 C 口径实跑为准，不受该漂移影响；`bg-raised` 深色下只能用 `fg-subtle` / `border-strong` 的结论需并入 DESIGN §3.8/§3.4.7 | blog-pm（决策）→ blog-design（落文） |
+| 1 | **Audio source and licensing** | D-0153: 0 sources, no licensing → BLOCKED | Decides the origin of `data-audio-src`; with no source, this spec goes fully dormant (0 nodes) | PO |
+| 2 | **Same-origin vs cross-origin** | Same-origin means zero CSP changes (P2); cross-origin will be blocked | The cross-origin route makes the `media-src` change in `t_dc2f7a8b` a hard prerequisite; **this spec makes no assumptions for cross-origin** | PO |
+| 3 | **CSP placement** | Only in the meta component (P3); `_headers` has no CSP | The `t_dc2f7a8b` card states "Cloudflare Pages `_headers`", which does not match reality; fix per D-0153 item 4 | blog-ops / PO |
+| 4 | **Data entry point** | Recommend "page-level `[data-audio-track]`, not rendered site-wide by default" | If switched to "site-wide single track (config)", every page renders the pill, and §3.3's V3 and §5's baseline matrix must be redone | blog-platform |
+| 5 | **Relationship with the `/music/` in-page player** | The in-page player already exists and is lazy-loaded (P9) | Pick one: ① no floating player on `/music/` pages (recommended, zero double-audio risk); ② retire the in-page player (larger change surface) | blog-design + blog-platform |
+| 6 | **z-index / back-to-top convergence** | `#back-to-top` is a `100` literal (P10, X2/N8 drift) | This spec only covers the case where the player exists; whether to also converge its base value to `--z-sticky` needs a separate decision (touches the baseline) | blog-design (before the M8-4 implementation card) |
+| 7 | **JS budget exception** | §7 default: "0 bytes per new component" | Must register in §7 / §6.2: "Player exception: gate ≤0.5KB + chunk ≤4KB" | blog-design + PO |
+| 8 | **Spec merged into DESIGN §5.7** | This document stands alone (§0.2) | Merge = DESIGN bump to 1.2.0 + `tokens.json` sync bump (same PR) | blog-platform + blog-pm |
+| 9 | **Copy i18n keys** | Site 10 locales (§1.2) | Requires **13 keys** for `copy`: `player` / `play` / `pause` / `seek` / `volume` / `mute` / `close` / `collapse` / `expand` / `error` / `playing` / `paused` / `ended` | blog-platform |
+| 10 | **`DESIGN.md` §3.4.7 accent row drift vs `tokens.json` + `bg-raised` dark mode support** | See §8.2; decision card `t_72873bbc` opened (blog-pm) | All values in this document follow Appendix C actual runs, unaffected by drift; `bg-raised` dark mode conclusion (only `fg-subtle` / `border-strong` usable) must merge into DESIGN §3.8/§3.4.7 | blog-pm (decision) → blog-design (documentation) |
 
 ---
 
-## 8. 证据
+## 8. Evidence
 
-### 8.1 对比度（真跑，可复跑）
+### 8.1 Contrast (actual run, reproducible)
 
 ```
 python3 scripts/probe-player-contrast.py ../../WebSiteCode/zcblog-v2/src/styles/tokens/tokens.json
 ```
 
-**A · 本规格消费的组合**（契约行；0 FAIL）
+**A · Combinations consumed by this spec** (contract rows; 0 FAIL)
 
-| 组合 | light | dark | 门槛 | 判定 | 用途 |
+| Combination | light | dark | Threshold | Result | Purpose |
 |---|---|---|---|---|---|
-| fg-heading / bg-raised | 17.09 | 12.42 | ≥4.5 | PASS | 曲目名 |
-| fg-default / bg-raised | 9.39 | 8.27 | ≥4.5 | PASS | 正文级图标 / 时间文本 |
-| fg-subtle / bg-raised | 4.87 | 5.39 | ≥4.5 | PASS | 艺人名 / 时长 / 音量标签 |
-| ring-focus / bg-raised | 6.75 | 4.02 | ≥3.0 | PASS | 焦点环落卡片底 |
-| border-strong / bg-raised | 4.87 | 4.02 | ≥3.0 | PASS | 折叠 pill 的控件边界 |
-| accent-solid / bg-raised | 6.75 | 4.02 | ≥3.0 | PASS | 进度/音量填充、播放键实底 |
-| fg-on-accent / accent-solid | 6.75 | 5.15 | ≥4.5 | PASS | 播放键图标 |
-| status-danger-fg / status-danger-bg | 8.19 | 5.63 | ≥4.5 | PASS | 失败态文案 |
-| border-subtle / bg-raised | 1.26 | 1.07 | — | INFO | 卡片 hairline（装饰性，§3.8 Border Ground Rule） |
+| fg-heading / bg-raised | 17.09 | 12.42 | ≥4.5 | PASS | Track name |
+| fg-default / bg-raised | 9.39 | 8.27 | ≥4.5 | PASS | Body-level icons / time text |
+| fg-subtle / bg-raised | 4.87 | 5.39 | ≥4.5 | PASS | Artist name / duration / volume label |
+| ring-focus / bg-raised | 6.75 | 4.02 | ≥3.0 | PASS | Focus ring on card background |
+| border-strong / bg-raised | 4.87 | 4.02 | ≥3.0 | PASS | Collapsed pill control boundary |
+| accent-solid / bg-raised | 6.75 | 4.02 | ≥3.0 | PASS | Progress/volume fill, play button solid background |
+| fg-on-accent / accent-solid | 6.75 | 5.15 | ≥4.5 | PASS | Play button icon |
+| status-danger-fg / status-danger-bg | 8.19 | 5.63 | ≥4.5 | PASS | Failure state copy |
+| border-subtle / bg-raised | 1.26 | 1.07 | — | INFO | Card hairline (decorative, §3.8 Border Ground Rule) |
 
-**B · 为什么是这几档（选择依据，不是契约）**
+**B · Why these tiers (selection rationale, not a contract)**
 
-| 文本 | bg-raised | bg-surface | bg-muted | bg-sunken |
+| Text | bg-raised | bg-surface | bg-muted | bg-sunken |
 |---|---|---|---|---|
 | fg-heading | 17.09 / 12.42 | 17.09 / 14.57 | 14.66 / 13.44 | 15.45 / 13.12 |
 | fg-default | 9.39 / 8.27 | 9.39 / 9.69 | 8.05 / 8.94 | 8.49 / 8.73 |
 | fg-muted | 4.87 / **4.02 ⚠** | 4.87 / 4.71 | **4.18 ⚠** / 4.34 | 4.41 / 4.24 |
 | fg-subtle | 4.87 / 5.39 | 4.87 / 6.32 | **4.18 ⚠** / 5.83 | 4.41 / 5.69 |
 
-| 边框 | bg-raised | bg-surface | bg-muted | bg-sunken |
+| Border | bg-raised | bg-surface | bg-muted | bg-sunken |
 |---|---|---|---|---|
 | border-default | 3.19 / **2.59 ⚠** | 3.19 / 3.04 | **2.74 ⚠** / 2.81 | 2.88 / 2.74 |
 | border-strong | 4.87 / 4.02 | 4.87 / 4.71 | 4.18 / 4.34 | 4.41 / 4.24 |
 
-这就是 §6.1 里「次级文本用 `fg-subtle` 而不是 `fg-muted`」「控件边界用 `border-strong` 而不是 `border-default`」的全部理由：**在 `bg-raised` 上，`fg-muted` 与 `border-default` 在深色下都不过线**。现有 `/music/` 页内播放器用的正是这两个（`music.css:218-231`），属既有缺陷——已开卡 `t_d7633c4f`（blog-fe）修它；token 侧的契约问题在 `t_72873bbc`（blog-pm）。新组件**不得重复**这个组合。
+This is the full rationale in §6.1 for "secondary text uses `fg-subtle` rather than `fg-muted`" and "control borders use `border-strong` rather than `border-default`": **On `bg-raised`, both `fg-muted` and `border-default` fail the contrast threshold in dark mode**. The existing `/music/` in-page player uses exactly these two (`music.css:218-231`), an existing defect — card `t_d7633c4f` (blog-fe) is already open to fix it; the token-side contract issue is in `t_72873bbc` (blog-pm). New components **must not repeat** this combination.
 
-### 8.2 与 `DESIGN.md` §3.4.7 的口径差异（必须说清）
+### 8.2 Calculation basis mismatch with `DESIGN.md` §3.4.7 (must be explicit)
 
-`DESIGN.md` §3.4.7 表的 accent 相关行（`fg-link`、`fg-on-accent`、`ring-focus`、`status-danger-*`）与当前 `tokens.json` 实算**曾不一致**（例：表里 `fg-on-accent / accent-solid` 写 4.66，实跑 6.75）。原因是这些行是按旧品牌红算的，而 §3.3.3 / §1.4 与 `tokens.json` 已是 `accent-500 = #a6331b`（D-0148）——表没有跟着重算。**该漂移已于 2026-11-10 修正**：t_78e662c8 按附录 C 重算 §3.4.7 九行（D-0157），同一批过期数字在 §3.14.4 与 §5.6.x 的传播面由 t_03abe89d 清扫；本节保留为当时的记录。
+The accent-related rows in the `DESIGN.md` §3.4.7 table (`fg-link`, `fg-on-accent`, `ring-focus`, `status-danger-*`) **previously mismatched** current `tokens.json` calculated values (e.g., table listed `fg-on-accent / accent-solid` as 4.66; actual run: 6.75). They were computed against the old brand red, while §3.3.3 / §1.4 and `tokens.json` are already `accent-500 = #a6331b` (D-0148)—the table was not recalculated. **This drift was fixed on 2026-11-10**: t_78e662c8 recalculated the nine §3.4.7 rows per Appendix C (D-0157); t_03abe89d cleared the same stale numbers across §3.14.4 and §5.6.x. This section is kept as a historical record.
 
-本规格的处理：**全部数值以附录 C 口径的实跑为准**（探针输出可复现），并把该漂移登记为 §7 第 10 项。这不会改变任何设计结论——本文消费的组合两种口径下都 PASS。
+Handling in this spec: **All values follow actual runs under the Appendix C basis** (probe output reproducible), and this drift is logged as §7 item 10. No design conclusion changes—the combinations used here PASS under both bases.
 
-### 8.3 规格自检（对任务验收四条）
+### 8.3 Spec self-check (against four task acceptance criteria)
 
-| 验收条件 | 落点 | 判定 |
+| Acceptance criteria | Fix location | Result |
 |---|---|---|
-| 含 5 项（解剖 / 状态矩阵 / 布局避让 / a11y / 视觉基线） | §1 / §2 / §3 / §4 / §5 | PASS |
-| 每个视觉值可追溯到 DESIGN/token | §3.1–3.2、§3.4、§4.5、§6.1 全部 token 表达式；仅白名单字面量（`0/1px/2px/%/auto`） | PASS |
-| a11y 清单可逐条判定 | §4.8 A1–A18（每行带方法与通过标准） | PASS |
-| 不含依赖未批准前提的硬编码 | §1.4 无源；§2.2 S5 已给取舍；§7 十条未决项逐条标注；无 URL、无 CSP 断言、无 origin | PASS |
+| Includes 5 items (anatomy / state matrix / layout avoidance / a11y / visual baseline) | §1 / §2 / §3 / §4 / §5 | PASS |
+| Every visual value is traceable to DESIGN/token | §3.1–3.2, §3.4, §4.5, §6.1: all token expressions; only whitelisted literals are allowed (`0/1px/2px/%/auto`) | PASS |
+| Each a11y checklist item is assessable | §4.8 A1–A18 (each row includes method and pass criteria) | PASS |
+| No hard-coded values based on unapproved preconditions | §1.4 no source; §2.2 S5 provides the trade-off; §7 10 open items annotated individually; no URL, no CSP assertion, no origin | PASS |
 
-**没有做的事**（避免下游误读）：没有改 `DESIGN.md`、没有改 `tokens.json`、没有改 `src/`、没有产出任何实现片段、没有为播放器挑选音频源。
+**What was not done** (to avoid downstream misinterpretation): did not modify `DESIGN.md`, did not modify `tokens.json`, did not modify `src/`, did not produce any implementation snippets, did not select an audio source for the player.
 
 ---
 
-## 9. 与现有实现的关系（实现卡的第一份差异清单）
+## 9. Relationship to existing implementation (first diff list for the implementation card)
 
-| 本规格 | 现有最接近的实现 | 差异（实现时必须改的） |
+| This spec | Closest existing implementation | Differences (required implementation changes) |
 |---|---|---|
-| `SitePlayer`（organism，全局悬浮） | `scripts/music-player.ts`（页内、点击后建 DOM） | 新建组件；**不复用**页内播放器的 DOM 结构（它没有进度/音量/折叠语义），只复用三条「关闭即断流」的约定 |
-| 播放/暂停单键 + 名称翻转 | 页内只有浏览器原生 `<audio controls>` | 自建控件（原生 controls 无法满足 §4 的 token 与播报契约） |
-| 进度/音量 | 无（交给原生 controls） | 新建；`aria-valuetext` 必须在 |
-| 无数据不渲染 | 页内 `audio` 缺失时不建 `<audio>` | 同思路，上移到「整块不建」 |
-| 折叠 pill | 页内是「关闭即卸载」 | 悬浮层需要折叠而非卸载（保留播放） |
-| `z-index: var(--z-overlay)` | `#back-to-top` 是 `z-index: 100` | 需要 §3.3 的覆盖规则 + §7 第 6 项 |
-| 状态色失败态 | `music.css:326-329` 用 `status-danger-border/bg` | 一致；信息用 `status-danger-fg`（8.19 / 5.63） |
+| `SitePlayer` (organism, global floating) | `scripts/music-player.ts` (in-page, builds DOM on click) | New component; **do not reuse** the in-page player's DOM structure (it lacks progress/volume/collapse semantics), only reuse the three "close stops the stream" conventions |
+| Play/pause single key + name flip | In-page only has the browser-native `<audio controls>` | Custom controls (native controls cannot meet §4's token and announcement contract) |
+| Progress/volume | None (delegated to native controls) | New; `aria-valuetext` must be present |
+| No data, no render | Don't build `<audio>` when in-page `audio` is missing | Same approach, lifted to "don't build the whole block" |
+| Collapsed pill | In-page is "close means unmount" | Floating layer needs collapse, not unmount (keeps playing) |
+| `z-index: var(--z-overlay)` | `#back-to-top` is `z-index: 100` | Needs §3.3's overlay rules + item 6 of §7 |
+| Status color failure state | `music.css:326-329` uses `status-danger-border/bg` | Consistent; info uses `status-danger-fg` (8.19 / 5.63) |

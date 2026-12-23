@@ -1,148 +1,148 @@
-# 02 · 信息架构与 URL 契约（G2）
+# 02 · Information Architecture and URL contract (G2)
 
-- 门：G2 契约
-- 日期：2026-10-30
-- 依据：`src/pages/**` 实测路由、生产探活（`docs/_data/prod-sitemap-20261030.xml`）、`docs/schema/article.schema.ts` v4
-- 判据：**三个不可逆契约全部签字**（§3），且迁移影响面有统计数字（§8）
+- Gate: G2 contract
+- Date: 2026-10-30
+- Basis: `src/pages/**` measured routes, production health checks (`docs/_data/prod-sitemap-20261030.xml`), `docs/schema/article.schema.ts` v4
+- Criterion: **All three irreversible contracts signed** (§3), and migration impact quantified (§8)
 
 ---
 
-## 1. 站点树（实测，不是设想）
+## 1. Site tree (measured, not theoretical)
 
 ```
-/                              首页
-├── /blog/                    分页桩（meta-refresh → /blog/1/，300 字节）
-│   └── /blog/1/ … /blog/10/  列表分页（85 篇 / 每页 9 篇）
-├── /article/<slug>/          文章页（slug = 文件名，85 篇）
-├── /tags/                    tag 索引（全量列出，noindex）
-│   └── /tags/<TAG>/          tag 聚合页（272 个，全量 noindex）
-├── /archives/                按年归档
-├── /albums/                  相册（P1，可空态）
-├── /services/                服务状态（P1）
-├── /talks/  /douban/  /bangumi/   外部数据页（P1，依赖抓取脚本）
-├── /culture/                 **M2 新增**：书影音聚合页（D-0101；不属于 V1 URL 对等集合）
-├── /friends/                 友链（D-0101：产品内置页）
-├── /donate/                  赞赏（D-0101：产品内置页）
-├── /cookies/  /copyright/    静态页（`[...custom].astro` 从 `src/content/pages/*.md` 渲染）
-├── /privacy-policy/          同上
-├── /redirect/                站内跳转页（robots 已 Disallow）
+/ Home
+├── /blog/ Pagination stub (meta-refresh → /blog/1/, 300 bytes)
+│ └── /blog/1/... /blog/10/ List pagination (85 posts / 9 per page)
+├── /article/<slug>/ Article page (slug = filename, 85 posts)
+├── /tags/ Tag index (full list, noindex)
+│ └── /tags/<TAG>/ Tag aggregation page (272, all noindex)
+├── /archives/ Yearly archive
+├── /albums/ Albums (P1, empty state allowed)
+├── /services/ Service status (P1)
+├── /talks/ /douban/ /bangumi/ External data pages (P1, depend on fetch scripts)
+├── /culture/ **M2 New**: Book/Movie/Game aggregation page (D-0101; not in V1 URL parity set)
+├── /friends/ Friends (D-0101: built-in product page)
+├── /donate/ Donate (D-0101: built-in product page)
+├── /cookies/ /copyright/ Static pages (`[...custom].astro` rendered from `src/content/pages/*.md`)
+├── /privacy-policy/ Same as above
+├── /redirect/ Internal redirect page (robots Disallow)
 ├── /404  /500
-├── /unlock/                  **例外**：只存在于未合并的付费分支，生产 404，V1 不实现
-└── /en/**                    以上主要路由的英文镜像（内容为空集）
+├── /unlock/ **Exception**: exists only in unmerged paid branch, 404 in prod, not implemented in V1
+└── /en/** English mirrors of main routes above (empty content)
 ```
 
-**V1 不新增任何页面类型**，也不删除任何现有路由（见 D-0011）。
+**V1 adds no new page types**, nor deletes any existing routes (see D-0011).
 
-> **D-0101 产品化例外**：M2 新增 `/culture/` 聚合页（书影音），它不属于 V1 URL 对等集合；M2 上线前必须补 IA 与重定向表，旧 `/bangumi/`、`/douban/` 的保留/301 方案在设计时定。
+> **D-0101 Productization exception**: M2 Add `/culture/` aggregation page (books/movies/music), it does not belong to V1 URL equivalence set; M2 Must supplement IA and redirect table before launch, old `/bangumi/`, `/douban/` retain/301 scheme decided at design time.
 
 ---
 
-## 2. URL 规范（写死的规则）
+## 2. URL spec (hard-coded rules)
 
-| 规则 | 值 | 依据 |
+| Rules | Value | Basis |
 |---|---|---|
-| 尾斜杠 | **一律带**（`trailingSlash: "always"`） | 现站 `astro.config.mjs` |
-| slug 来源 | 文件名**转小写**（Astro glob loader 行为）；**不改名、不转写** | 内容仓 `typoraImg-tool.md` → 实际 URL `typoraimg-tool`（D-0036）；85 篇文章的 slug 已在外链与收录中 |
-| 大小写 | tag 路由**大写**（`/tags/DOCKER/`），文章路由原样保留 | `normalizeTag()` = `toUpperCase`；`/tags/Docker/` 实测 404 |
-| 中文 | **文章 slug 一律 ASCII**；tag 路由允许中文，但以百分号编码出现（`/tags/%E4%B8%AD%E6%96%87/`，实测 200）。清单里 151 条含 `%` | 85 篇实测无中文 slug；tag 是内容层词汇，不做转写 |
-| 分页 | `/blog/<n>/`，n≥1；`/blog/` 只做跳转 | 实测 `/blog/11/` = 404 |
-| 英文 | 前缀 `/en`，slug 相同；文件名 `<slug>-en.md`，**禁用 `.en.md`** | Astro 内容层会吞句点（`foo.en` → `fooen`） |
-| 查询串 | 不参与路由判定；分页/筛选不上 query | 保持静态可缓存 |
+| Trailing slash | **Always include** (`trailingSlash: "always"`) | Current site `astro.config.mjs` |
+| slug source | Filename **lowercased** (Astro glob loader behavior); **no rename, no transliteration** | Content repo `typoraImg-tool.md` → actual URL `typoraimg-tool` (D-0036); 85 articles' slugs already in external links and indexes |
+| Case | tag route **uppercase** (`/tags/DOCKER/`), article route kept as-is | `normalizeTag()` = `toUpperCase`; `/tags/Docker/` tested 404 |
+| Chinese | **Article slugs always ASCII**; tag routes allow Chinese but appear percent-encoded (`/tags/%E4%B8%AD%E6%96%87/`, tested 200). List contains 151 entries with `%` | 85 articles tested no Chinese slugs; tag is content-layer vocabulary, no transliteration |
+| Pagination | `/blog/<n>/`, n≥1; `/blog/` only redirects | Tested `/blog/11/` = 404 |
+| English | Prefix `/en`, same slug; filename `<slug>-en.md`, **disable `.en.md`** | Astro content layer swallows periods (`foo.en` → `fooen`) |
+| Query string | Not involved in routing decisions; pagination/filtering not on query | Keep static and cacheable |
 
 ---
 
-## 3. 三个不可逆契约（签字栏）
+## 3. Three irreversible contracts (sign-off)
 
-### 契约 A · URL
+### Contract A · URL
 
-- **内容**：V1 输出与生产站 URL 集合 100% 等价；改 URL 必须配 301 且永久保留
-- **验证**：`scripts/build-url-manifest.py` 生成的 **399 条**清单（sitemap 94 + 探活固定路由 9 + `/en` 镜像 5 + tag 272 + 分页 11 + 端点 9，去重后 399），逐条探活
-- **判定口径**：**只有 HTTP 非 200 算失败**；超时/网络错误单列并单独复测（生产慢页实测 38–45s，8 并发下约 10% 抖动）
-- **签字**：✅ 2026-10-30（D-0011 / D-0027 / **D-0033**）
-- **改动成本**：一旦公开即不可逆，只能加映射表
+- **Content**: V1 output is 100% equivalent to the production site's URL set; any URL change must come with a 301 and be kept permanently
+- **Verification**: the **399-entry** list generated by `scripts/build-url-manifest.py` (sitemap 94 + fixed probed routes 9 + `/en` mirrors 5 + tags 272 + pagination 11 + endpoints 9, 399 after dedup), probed entry by entry
+- **Failure criteria**: **only non-200 HTTP counts as failure**; timeouts/network errors are listed separately and retested (production slow pages measured 38–45s, ~10% jitter at 8 concurrent)
+- **Signed**: ✅ 2026-10-30 (D-0011 / D-0027 / **D-0033**)
+- **Change cost**: once public, irreversible; can only add a mapping table
 
-### 契约 B · 内容模型
+### Contract B · Content model
 
-- **内容**：`docs/schema/article.schema.ts` **v4**——**14 个字段**（title/description/pubDate/tags/summary/upDate/lang/image/features/draft/waline/toc/donate/author），`.strict()`，硬约束只保构建不炸
-- **验证**：`astro sync` + `build` 零 schema 错误（A11）
-- **签字**：✅ 2026-10-30（D-0020 / D-0023 / D-0028）
-- **改动成本**：每加一个字段要迁移全量内容并重跑 A2/A11
+- **Content**: `docs/schema/article.schema.ts` **v4**—**14 fields** (title/description/pubDate/tags/summary/upDate/lang/image/features/draft/waline/toc/donate/author), `.strict()`, hard constraints only keep the build from breaking
+- **Verification**: `astro sync` + `build` zero schema errors (A11)
+- **Signed**: ✅ 2026-10-30 (D-0020 / D-0023 / D-0028)
+- **Change cost**: each new field requires migrating all content and rerunning A2/A11
 
-### 契约 C · 多语言
+### Contract C · Multilingual
 
-- **内容**：机制保留（`<slug>-en.md` + `lang: en` → `/en/article/<slug>/`），**V1 不新增任何英文内容**；`/en/**` 继续输出，空集也必须 200
-- **验证**：`/en/`、`/en/blog/`、`/en/tags/` 三条（均在 A4 清单 ⑥ 端点组内、`docs/_data/url-manifest.txt` 第 106/110/115 行；生产实测 200）
-- **签字**：✅ 2026-10-30（D-0007）
-- **改动成本**：翻译本身是内容工作，不影响架构；但**日后再加 hreflang 会改 sitemap 与全部页面 head**
+- **Content**: mechanism retained (`<slug>-en.md` + `lang: en` → `/en/article/<slug>/`), **V1 adds no new English content**; `/en/**` keeps outputting, an empty set must still return 200
+- **Verification**: three entries `/en/`, `/en/blog/`, `/en/tags/` (all in the A4 checklist ⑥ endpoint group, `docs/_data/url-manifest.txt` row 106/110/115; production measured 200)
+- **Signed**: ✅ 2026-10-30 (D-0007)
+- **Change cost**: translation itself is content work and doesn't affect architecture; but **adding hreflang later would change the sitemap and every page's head**
 
-> 三个契约的共同点：**错了没法用代码修**。其余一切（组件、样式、主题）都在 G3/G4 可自由重构。
+> What the three contracts share: **when wrong, code can't fix it**. Everything else (components, styles, theme) can be freely refactored in G3/G4.
 
 ---
 
-## 4. 多语言细则（V1）
+## 4. Multilingual details (V1)
 
-| 情形 | 行为 |
+| Case | Behavior |
 |---|---|
-| 有 `<slug>-en.md` | 生成 `/en/article/<slug>/`，与中文页互链 |
-| 无英文版 | 不生成 `/en/article/<slug>/`；`/en/` 列表只显示已有英文文章（V1 = 空） |
-| hreflang | **V1 只在成对存在时输出**；空集不输出，避免指向 404 的 alternate |
-| sitemap | 英文 URL 只在存在时进入；V1 的 `/en/` 保留（实测生产有 4 条 `/en/` 页面） |
-| 语言标记 | `lang: en` 必填于 `-en` 文件；中文文件可省略（默认 zh） |
+| Has `<slug>-en.md` | Generate `/en/article/<slug>/`, cross-linked with the Chinese page |
+| No English version | Don't generate `/en/article/<slug>/`; `/en/` list shows only existing English posts (V1 = empty) |
+| hreflang | **V1 outputs only when pair exists**; empty set not output, avoids alternate pointing to 404 |
+| sitemap | English URL only entered when exists; V1's `/en/` retained (tested production has 4 `/en/` pages) |
+| Language marker | `lang: en` required in `-en` file; Chinese files may omit (default zh) |
 
 ---
 
-## 5. 导航与列表规则
+## 5. Navigation and list rules
 
-- **首页**：Hero + 最新文章 + 标签云（沿用现站结构，V1 不重排）
-- **列表**：按 `pubDate` 倒序，每页 9 篇，共 10 页
-- **tag 索引页**：全量列出 272 个；**所有 tag 页 `noindex`**（现站行为，`TagPostsContent.astro:32`），sitemap 不含
-- **导航链接**：只链 ≥3 篇的 29 个 tag，其余仅存在于 URL 空间
-- **不做体裁分流**：`kind` 已从契约移除（D-0028），V1 列表结构与现站一致
-
----
-
-## 6. 404 与重定向
-
-- **301 矩阵：空表**（`docs/redirects.csv` 只有表头）
-- `/404`：必须返回真实 404 状态码，不许 200 软 404（A4c）
-- `/500`：保留
-- `/redirect/`：现站已有的站内跳转页，`robots.txt` 已 Disallow，V1 保留
-- 任何新增跳转必须进 `redirects.csv` 并注明 `reason`，否则视为未授权变更
+- **Home**: Hero + latest posts + tag cloud (retain current site structure, no reorder in V1)
+- **List**: sorted by `pubDate` descending, 9 posts per page, 10 pages total
+- **Tag index page**: lists all 272; **all tag pages `noindex`** (current site behavior, `TagPostsContent.astro:32`), not in sitemap
+- **Nav links**: only link the 29 tags with ≥3 posts; the rest exist only in URL space
+- **No genre split**: `kind` removed from contract (D-0028); V1 list structure matches current site
 
 ---
 
-## 7. 内容与资产的存放契约（实测，容易踩）
+## 6. 404 and redirects
 
-| 项 | 现状 | 影响 |
+- **301 matrix: empty table** (`docs/redirects.csv` has header row only)
+- `/404`: must return real 404 status code; no 200 soft 404 (A4c)
+- `/500`: retained
+- `/redirect/`: existing on-site jump page; `robots.txt` already Disallowed; V1 retains
+- Any new redirect must be added to `redirects.csv` with `reason` noted; otherwise treated as unauthorized change
+
+---
+
+## 7. Content and asset storage contract (measured, easy to trip on)
+
+| Item | Current | Impact |
 |---|---|---|
-| 文章 | 私有仓 `Smart-Chou/zcblog-articles`，CI checkout 到 `_articles/` 后 `cp *.md` **与 `cp *.mdx`** 到 `src/content/article/` | 内容仓是文章唯一源（当前 0 个 mdx） |
-| 图片 | **同一份 CI 也把资产拷进来**：`cp -r _articles/assets/* src/assets/`（deploy.yml:48-50），**合并语义**（同名覆盖、不同名保留；实测 52 追踪 ∪ 165 = 171） | 内容仓是资产主源，但代码仓自有 6 个资产（404/logo/qr）不被覆盖；**删掉内容仓的图也不会同步删**。见 D-0039 |
-| 规模 | 内容仓 `assets/` 165 个（不含 .DS_Store）；代码仓 `src/assets/` 79 个。**集合差 92**（全在 `assets/note/`），代码仓另有 6 个内容仓没有的资产（`404.svg`、`logo.svg`、`logo.webp`、`qr/*`） | 差集不能做减法（165−79≠92），有双向差 |
-| `assets/note/` 的实际用途 | 86 篇正文里 **0 处本地引用**；note 图全部走 `https://s3.marxchou.com/note/...` 远程 URL（10 处） | 那 92 个是**历史残留**，不是构建输入；C-02 仍按「无引用」处理 |
-| 依赖 | 22 处相对路径从 `src/content/article/` 解析到 `src/assets/`，实测全部存在 | 目录结构若变，会静默断图 → 用 A3 + 构建断言兜 |
+| Articles | Private repo `Smart-Chou/zcblog-articles`, CI checks out to `_articles/` then `cp *.md` **and `cp *.mdx`** to `src/content/article/` | Content repo is sole source of posts (currently 0 mdx) |
+| Images | **Same CI also copies assets in**: `cp -r _articles/assets/* src/assets/` (deploy.yml:48-50), **merge semantics** (same name overwrites, different names retained; measured 52 tracked ∪ 165 = 171) | Content repo is primary asset source, but code repo has 6 own assets (404/logo/qr) that are not overwritten; **deleting images in content repo does not sync deletion**. See D-0039 |
+| Scale | Content repo `assets/` 165 (excl..DS_Store); code repo `src/assets/` 79. **Set difference 92** (all in `assets/note/`); code repo also has 6 assets not in content repo (`404.svg`, `logo.svg`, `logo.webp`, `qr/*`) | Difference cannot be simple subtraction (165−79≠92); bidirectional diff exists |
+| Actual use of `assets/note/` | 86 articles, **0 local references**; all note images use `https://s3.marxchou.com/note/...` remote URLs (10) | Those 92 are **legacy leftovers**, not build inputs; C-02 still treated as "no references" |
+| Dependency | 22 relative paths resolved from `src/content/article/` to `src/assets/`; all verified present | Directory changes silently break images → guard with A3 + build assertions |
 
-> 这条契约不是「设计出来的」，是**逐行读 CI 配置读出来的**。第一版读漏了 48–50 行，把「资产也走内容仓」写成了「资产在代码仓」，被红队用同一份文件当场推翻（`G2-round1.md` B-01）。
+> This contract wasn't "designed" — it was **read line-by-line from CI config**. First pass missed lines 48–50, writing "assets also in content repo" as "assets in code repo", overturned on the spot by red team using the same file (`G2-round1.md` B-01).
 
 ---
 
-## 8. 迁移影响面（全部为实测）
+## 8. Migration impact scope (all verified)
 
-| 变更 | 篇数 / 处数 | 方式 |
+| Changes | Count / Occurrences | Method |
 |---|---|---|
-| 删除 `sticky` | 77 | 脚本 |
-| 6 个 render 键（**73 篇含键**，其中 **70 篇全是 false → 只删键**，**3 篇 → 生成 `features[]`**） | 73 | 脚本 |
-| 删除 `category` | 1 | 脚本 |
-| `description` 过短（<60，其中 7 篇 <20） | 12 | **人工改写** |
-| `summary` 超 200 字 | 5 | 保留（新上限 300） |
-| 相对路径图片 | 22 | **不改**，靠 A3 与构建断言 |
-| `image.url: ""` | 57 | **不改**，schema 已合法化并回退默认图 |
-| `kind` | 0 | **字段已移除**（D-0028），省掉 86 篇标注 |
-| **合计需改动的文件** | **78 / 86** | 脚本 dry-run 实测 |
+| Delete `sticky` | 77 | Scripts |
+| 6 render keys (**73 posts with keys**, where **70 posts are all false → delete keys only**, **3 posts → generate `features[]`**) | 73 | Scripts |
+| Delete `category` | 1 | Scripts |
+| `description` too short (<60, 7 posts <20) | 12 | **Manual rewrite** |
+| `summary` exceeds 200 words | 5 | Keep (new limit 300) |
+| Relative path images | 22 | **No change**, rely on A3 and build assertion |
+| `image.url: ""` | 57 | **No change**, schema legalized and reverted to default image |
+| `kind` | 0 | **Field removed** (D-0028), saving 86 annotations |
+| **Total files to modify** | **78 / 86** | Script dry-run test |
 
 ---
 
-## 9. 未决（进 G3）
+## 9. Deferred (move to G3)
 
-1. **内容拷贝 vs 直接指向内容仓**：CI 现在是「checkout 后 cp」，本地开发要手动同步，存在副本过期风险。备选：把 loader `base` 指到 `../zcblog-articles`（需验证 Vite 允许工程外路径 + 图片相对解析）。
-2. **本地内容/资产副本的同步**：CI 已经两样都拷，缺的是本地开发时的同源保障（R-18）。备选：加 `scripts/sync-content.sh` 并在构建前断言篇数与文件数；或让 loader `base` 直指内容仓（需验证 Vite 允许工程外路径）。
-3. **构建期依赖 7 个外部抓取脚本**（talks/douban/friends/bangumi/popular/stats/icons）：`build` 里 `fetch:all || true` 掩盖了失败，需要在 G3 决定解耦方式。
+1. **Content copy vs. direct pointing to content repo**: CI currently performs "checkout then cp", requiring manual sync for local development, risking stale replicas. Alternative: point loader `base` to `../zcblog-articles` (requires verification if Vite allows paths outside the project + relative image resolution).
+2. **Syncing local content/asset replicas**: CI copies both, but local development lacks same-source guarantee (R-18). Alternative: add `scripts/sync-content.sh` and assert post count vs. file count before build; or let loader `base` point directly to content repo (requires verification if Vite allows paths outside the project).
+3. **Build-time dependency on 7 external fetch scripts** (talks/douban/friends/bangumi/popular/stats/icons): `fetch:all || true` in `build` masks failures; decoupling method needs to be decided in G3.

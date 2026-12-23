@@ -2,13 +2,13 @@
    tokens.css — GENERATED FILE, DO NOT EDIT BY HAND
    source : packages/tokens/tokens.json
    version: 1.2.0
-   sha256 : a41cf8cf9dc03fd8b6f975ca24e3d1c7675dec0b680cd69d44812a37e09676cd
+   sha256 : 36e4432b19593bcda89b6a18b79b21241512dd54fbd09497f553549ba0fb6473
    build  : node packages/tokens/scripts/build-tokens.mjs
    order  : :root{palette} → :root{primitive} → :root{semantic.light}
             → [data-theme="dark"]{semantic.dark} → @media{responsive}
    ========================================================================== */
 
-/* ---------- L0 · palette（只允许 tokens.css 自身引用 --palette-*） ---------- */
+/* ---------- L0 · palette (only tokens.css self-references --palette-*) ---------- */
 :root {
   /* paper */
   --palette-paper-0: #ffffff;
@@ -61,7 +61,7 @@
   --palette-viz-unknown: #6b7280;
 }
 
-/* ---------- L2 · primitive（度量 / 字族，键名即 CSS 变量名） ---------- */
+/* ---------- L2 · primitive (metrics / font families, key names are CSS variable names) ---------- */
 :root {
   --font-serif: Newsreader, DM Serif Display, Georgia, "Source Han Serif SC", "Noto Serif CJK SC", serif;
   --font-sans: DM Sans, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, Source Han Sans SC, Noto Sans CJK SC, Sarasa Gothic SC, Microsoft YaHei, sans-serif, Apple Color Emoji, Segoe UI Emoji;
@@ -146,7 +146,7 @@
   --layout-header-height: 64px;
 }
 
-/* ---------- L1 · semantic · light（组件唯一的颜色来源） ---------- */
+/* ---------- L1 · semantic · light (sole color source for components) ---------- */
 :root {
   --color-bg-canvas: var(--palette-paper-50);
   --color-bg-surface: var(--palette-paper-0);
@@ -202,7 +202,7 @@
   --color-viz-unknown: var(--palette-viz-unknown);
 }
 
-/* ---------- L1 · semantic · dark（键集合与 light 完全相等） ---------- */
+/* ---------- L1 · semantic · dark (key set identical to light) ---------- */
 [data-theme="dark"] {
   --color-bg-canvas: var(--palette-ink-950);
   --color-bg-surface: var(--palette-ink-875);
@@ -258,15 +258,15 @@
   --color-viz-unknown: var(--palette-viz-unknown);
 }
 
-/* ---------- responsive（§3.10 上限语义：width <= Npx 即 max-width: Npx） ---------- */
-/* --bp-md = 768px（含等号，与 --bp-* 的「到 N 为止」一致） */
+/* ---------- responsive (§3.10 upper-bound semantics: width <= Npx means max-width: Npx) ---------- */
+/* --bp-md = 768px (inclusive, consistent with --bp-* "up to N") */
 @media (width <= 768px) {
   :root {
     --layout-header-height: 56px;
   }
 }
 
-/* --bp-xs = 450px（含等号，与 --bp-* 的「到 N 为止」一致） */
+/* --bp-xs = 450px (inclusive, consistent with --bp-* "up to N") */
 @media (width <= 450px) {
   :root {
     --layout-header-height: 52px;

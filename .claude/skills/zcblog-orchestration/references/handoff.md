@@ -1,52 +1,52 @@
-# Worker 交付格式
+# Worker Delivery Format
 
-> builder / Orca worker / 外部 agent 完成任务后按此格式回传；主管只读这份摘要，不读完整日志。
+> After builder / Orca worker / external agent completes tasks, return results in this format; Manager reads only this summary, not full logs.
 
 ```markdown
 # Handoff: <card-slug>
 
-- backend：Claude subagent / Orca(codex) / Orca(claude) / 其它
-- 分支：card/<slug>
+- backend: Claude subagent / Orca(codex) / Orca(claude) / Other
+- Branch: card/<slug>
 - commit：<sha>
-- 变更统计：`git diff --stat main...HEAD` 的输出（原样）
-- 改动文件：逐条列出；规格白名单外的文件必须单独标红
+- Change Stats: `git diff --stat main...HEAD` output (verbatim)
+- Changed Files: List each; files outside spec whitelist must be marked red separately
 
-## 验收证据
+## acceptance evidence
 
-| 命令 | exit | 关键输出（≤10 行） |
+| Command | exit | Key Output (≤10 lines) |
 |---|---|---|
 | `pnpm build` | 0 | ... |
 | `pnpm gates:all` | 0 | RESULT PASS ... |
 | ... | ... | ... |
 
-- 失败过又修好的命令也要列出，附第一次失败的原文。
-- 没有跑的命令写「未跑」并说明原因；不要写「应该能过」。
+- Also list commands that failed then were fixed, attaching first failure original text.
+- Commands not run write "not run" and explain reason; do not write "should pass".
 
-## 红检证据
+## Red-Check Evidence
 
-新增或修改了 e2e / unit 用例时必填；纯文档卡或未新增或修改 e2e / unit 用例的卡写「不适用：未新增或修改 e2e / unit 用例」，不得省略本小节。
+Required when e2e / unit tests added or modified; pure doc cards or cards without e2e / unit test changes write "N/A: No e2e / unit tests added or modified", must not omit this subsection.
 
-- 命令（原样）：
-- 还原的实现文件：
-- 还原后旧实现已生效的确认（命令与输出）：
-- 还原后目标用例 exit code / 首次真实 FAIL 原文（≤10 行，不截断关键断言行）：
-- 恢复实现后复跑 exit code：
-- 不算红检通过：编译 / 类型错误、导入失败、skip、0 tests、超时、环境错误。
+- Command (Verbatim):
+- Restored Implementation Files:
+- Confirmation Restored Old Implementation Effective (Command and Output):
+- Target Test Exit Code / First Real FAIL Original Text After Restore (≤10 lines, do not truncate key assertion lines):
+- Re-run Exit Code After Restoring Implementation:
+- Does Not Count as Red-Check Pass: Compile / Type Errors, Import Failures, Skip, 0 Tests, Timeout, Environment Errors.
 
-## 风险 / 未决
+## Risks / Open
 
-- 需要主管确认的视觉差异：
-- 规格歧义或实现取舍：
-- 已知未覆盖的边界：
+- Visual Differences Requiring Lead Confirmation:
+- Spec Ambiguity or Implementation Trade-offs:
+- Known Uncovered Edge Cases:
 
-## 下一步建议
+## Next steps
 
-- （可选）下一张卡 / 需要补的测试 / 需要更新的文档。
+- (Optional) Next card / tests to add / docs to update.
 ```
 
-## 主管收到后
+## Upon receiving from Manager
 
-1. 先跑 `git diff --stat` 与 `git diff` 核对白名单，再信 handoff。
-2. 交 reviewer（`.claude/roles/bin/start.py reviewer --card <slug>`）做独立审查。
-3. 交 gate-runner（`.claude/roles/bin/start.py gate-runner --card <slug>`）在同一个 builder worktree 复跑；Gate 回复未到不合入（D-0261）。主管代跑时按 `.claude/roles/gates.md` 在集成树全量复跑，并把结果写入 `.claude/state/CURRENT.md`。
-4. **合入 / push 前由主管发 needs-you 卡片拿 owner 同意**（见 playbook §0.5；worker 不得自行设 needs-you）；同意后合入并更新 `.claude/state/CURRENT.md`。
+1. First run `git diff --stat` and `git diff` to verify the whitelist, then trust the handoff.
+2. Hand off to reviewer (`.claude/roles/bin/start.py reviewer --card <slug>`) for independent review.
+3. Hand off to gate-runner (`.claude/roles/bin/start.py gate-runner --card <slug>`) to re-run in the same builder worktree; do not merge until Gate replies (D-0261). When Manager runs on behalf, re-run fully on the integration tree according to `.claude/roles/gates.md` and write results to `.claude/state/CURRENT.md`.
+4. **Merge / push requires Manager to send needs-you card for owner approval** (see playbook §0.5; workers must not set needs-you themselves); after approval, merge and update `.claude/state/CURRENT.md`.

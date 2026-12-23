@@ -1,13 +1,13 @@
 /**
- * rich() — 把文档数据里的轻量标记渲染成安全的 HTML（M1-6）。
+ * rich() — renders lightweight markup in document data to safe HTML (M1-6).
  *
- * 约定（与 DESIGN.md 一致）：
- *   `code`     → <code class="tok">（反引号内的内容原样保留，不再解析 token 名）
- *   裸 token   → <code class="tok">（反引号外的 token 名自动上代码样式）
- *   其它       → HTML 转义后原样输出
+ * Conventions (consistent with DESIGN.md):
+ *  `code` → <code class="tok"> (content inside backticks preserved verbatim, token names no longer parsed)
+ *  bare token → <code class="tok"> (token names outside backticks auto-styled as code)
+ *  other → HTML-escaped and output as-is
  *
- * 只用于本仓库自有的 JSON 数据，不接受用户输入；仍然先转义再拼标签，
- * 避免数据里的 `<button>` 之类被当成标签解析。
+ * Only for this repo's own JSON data, no user input; still escape first then wrap tags,
+ * to prevent `<button>`-like strings in data from being parsed as tags.
  */
 
 const TOKEN_RE = /(--[a-z][a-z0-9-]*)/g;
@@ -17,7 +17,7 @@ export function escapeHtml(value: string): string {
 }
 
 export function rich(value: string): string {
-    // split 后奇数下标 = 反引号内的内容
+    // After split, odd indices = content inside backticks
     return value
         .split("`")
         .map((part, index) => {

@@ -31,12 +31,12 @@ let files;
 try {
     files = readdirSync(fixturePath).filter((f) => f.endsWith(".md") || f.endsWith(".mdx"));
 } catch {
-    console.error(`✗ 缺少视觉基线固定内容目录：${FIXTURE_DIR}`);
+    console.error(`✗ Missing visual baseline fixed content directory:${FIXTURE_DIR}`);
     process.exit(1);
 }
 
 if (files.length === 0) {
-    console.error(`✗ ${FIXTURE_DIR} 里没有文章，基线会渲染空页面`);
+    console.error(`✗ ${FIXTURE_DIR} has no posts, baseline will render empty pages`);
     process.exit(1);
 }
 
@@ -48,7 +48,7 @@ const missingUpDate = files.filter((file) => {
 });
 if (missingUpDate.length > 0) {
     console.error(
-        `✗ 以下 fixture 文章缺 upDate（会让构建时间进入像素）：${missingUpDate.join(", ")}`,
+        `✗ Following fixture posts missing upDate (causes build time into pixels):${missingUpDate.join(", ")}`,
     );
     process.exit(1);
 }
@@ -58,7 +58,9 @@ const freezeClock = path.join(ROOT, "scripts", "visual", "freeze-clock.cjs");
 const nodeOptions = [process.env.NODE_OPTIONS, `--require=${freezeClock}`]
     .filter(Boolean)
     .join(" ");
-console.log(`▶ 视觉基线构建：${files.length} 篇固定文章 → dist/（时钟冻结 ${freezeClock}）`);
+console.log(
+    `▶ Visual baseline build:${files.length} fixed posts → dist/ (clock frozen ${freezeClock})`,
+);
 
 const result = spawnSync(astroBin, ["build"], {
     cwd: ROOT,
@@ -67,7 +69,7 @@ const result = spawnSync(astroBin, ["build"], {
         ...process.env,
         CONTENT_ARTICLE_BASE: FIXTURE_DIR,
         ARTICLE_REPO_PATH: path.join(ROOT, ".visual-baseline-no-content-repo"),
-        // 视觉运行不碰第三方抓取；任何 fetch:* 都不在构建脚本里，这里只是显式表态。
+        // Visual run does not touch third-party fetches; no fetch:* in build scripts, this is just an explicit statement.
         CI: process.env.CI ?? "",
         NODE_OPTIONS: nodeOptions,
     },

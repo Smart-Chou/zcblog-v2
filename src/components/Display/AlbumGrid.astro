@@ -1,23 +1,23 @@
 ---
 /**
- * 相册照片网格（M2-8c → M8-3b）
+ * Album photo grid (M2-8c → M8-3b)
  * ------------------------------------------------------------------
- * 只做一件事：把一条相册实体渲染成「缩略图网格 + 原图链接」。
+ * Does one thing: renders an album entity into "thumbnail grid + original image link".
  *
- * 缩略图与原图的分离在这里是**结构性**的，不靠 CSS：
- *   <a href={原图}>   ← 灯箱读它（无宽度，图床原图）
- *     <img src={缩略图}> ← 页面读它（站点 /cdn-cgi/image 按宽度转码）
- * e2e 直接对账：`a[href]` 数量 = `img[src]` 数量 = photos.length，且两组地址互不相等。
+ * Separation of thumbnail and original is **structural** here, not CSS-dependent:
+ *  <a href={original}> ← lightbox reads it (no width, image host original)
+ *  <img src={thumbnail}> ← page reads it (site /cdn-cgi/image transcodes by width)
+ * e2e direct reconciliation: `a[href]` count = `img[src]` count = photos.length, and both URL sets are disjoint.
  *
- * M8-3b 把版式从「按自身比例的多列瀑布流」改成「比例锁定的 1/2/3 列网格」：
- * 数据里没有宽高（`photos` 只存图床相对路径），瀑布流就等于把页面高度交给图片下载速度
- * —— 图一到位就整页往下推。瓦片统一 `aspect-ratio: 4/3` 后，图片到货前后盒子尺寸一致
- * （0 布局偏移），列数也回到与索引页同一口径：< 768 → 1、768 → 2、≥ 1280 → 3。
- * 比例与列数都写在 `albums.css`（版式归 CSS，本组件 0 行 JS 布局计算），
- * 组件只把契约挂成 data 属性，好让 e2e 有据可断。
+ * M8-3b changes layout from "multi-column waterfall by intrinsic aspect ratio" to "aspect-ratio-locked 1/2/3-column grid":
+ * Data lacks dimensions (`photos` stores only image host relative paths), waterfall means page height depends on image download speed
+ * — image arrives, whole page shifts down. After tiles unified to `aspect-ratio: 4/3`, box size consistent before and after image arrival
+ * (0 layout shift), column count also aligns with index page: < 768 → 1, 768 → 2, ≥ 1280 → 3.
+ * Aspect ratio and column count both in `albums.css` (layout belongs to CSS, this component 0 lines JS layout calc),
+ * Component only exposes contract as data attributes, so e2e has assertions.
  *
- * 灯箱是复用：容器 id `#fancybox-gallery` 由 BaseLayout 常驻的
- * `~/scripts/fancybox-album` 绑定（`a[href]` 全组），本组件不引任何灯箱代码。
+ * Lightbox is reused: container id `#fancybox-gallery` resident in BaseLayout
+ * `~/scripts/fancybox-album` binding (`a[href]` whole group), this component imports no lightbox code.
  */
 import { getPicImageUrl } from "~/utils";
 import { albumPhotoAlt, albumPhotoTakenOn } from "~/types/entities";
@@ -26,13 +26,13 @@ import type { Album, EntityLocale } from "~/types/entities";
 interface Props {
     album: Album;
     locale: EntityLocale;
-    /** 缩略图宽度（站点 /cdn-cgi/image 的 width 参数）。换值 = 换一张缩略图，不动原图。 */
+    /** Thumbnail width (site / cdn-cgi/image width param). Changing value = swapping thumbnail, original image untouched. */
     thumbWidth?: number;
 }
 
 const { album, locale, thumbWidth = 640 } = Astro.props;
 
-/** 瓦片比例锁（与 albums.css 的 `.album-grid__item { aspect-ratio }` 同一口径）。 */
+/** Tile aspect ratio lock (same spec as albums.css's `.album-grid__item { aspect-ratio }`). */
 const TILE_RATIO = "4 / 3";
 
 const photos = album.photos.map((path, index) => ({

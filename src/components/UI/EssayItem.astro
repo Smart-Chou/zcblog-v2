@@ -1,14 +1,14 @@
 ---
 /**
- * EssayItem —— 随笔卡片（P-06 · M2-6b）
+ * EssayItem — Essay card (P-06 · M2-6b)
  *
- * 只渲染 adapter 归一化后的 `TalkEntry`：本组件不读数据源、不做状态判定。
- * 颜色全部来自 tokens；间距/字号走 --space-* / --text-*；样式在本文件作用域内。
+ * Only render the `TalkEntry` normalized by the adapter: this component does not read data sources or make state decisions.
+ * All colors from tokens; spacing/font-size follow --space-* / --text-*; styles scoped to this file.
  *
- * a11y：
- * - 头像是装饰（作者名紧邻），alt=""；时间用 <time datetime>，只有解析成功时才带。
- * - 原文入口是新标签页外链，rel=noopener noreferrer；可读名称由 aria-label 承担。
- * - 配图带 width/height（防 CLS）与逐张 alt（内容图，不是装饰）。
+ * a11y:
+ * - Avatar is decorative (author name adjacent), alt=""; time uses <time datetime>, only included when parsing succeeds.
+ * - Original link opens in new tab, rel=noopener noreferrer; accessible name via aria-label.
+ * - Images carry width/height (prevent CLS) and per-image alt (content images, not decorative).
  */
 import { Image } from "astro:assets";
 import Icon from "~/components/UI/atom/Icon.astro";
@@ -17,9 +17,9 @@ import type { Locale } from "~/utils/i18n";
 
 interface Props {
     item: TalkEntry;
-    /** 作者名（站点配置注入，组件不写死任何人名）。 */
+    /** Author name (injected via site config, component hard-codes no names). */
     author: string;
-    /** 头像 URL（站点注入）。 */
+    /** Avatar URL (injected by site). */
     avatar: string;
     locale?: Locale;
 }

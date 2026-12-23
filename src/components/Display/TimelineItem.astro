@@ -1,16 +1,16 @@
 ---
 /**
- * TimelineItem — 展示层（M2-8a）时间线单条事件
+ * TimelineItem — display layer (M2-8a) single timeline event
  *
- * 契约：只吃 `TimelineEvent`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
- * 结构：左轨（日期 + 圆点）→ 标题 · 类别徽标 → 一句话交代 → 标签 / 外链。
- * 样式在 `src/styles/pages/timeline.css`（`.timeline-item*`），本组件不带 <style>：
- * 与 ProjectCard / DeviceCard 同一判据 —— 时间线整列靠轨道对齐，样式散进组件会让轨道错位。
+ * Contract: consumes only `TimelineEvent` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: left rail (date + dot) → title · category badge → one-line context → tags / external links.
+ * Styles in `src/styles/pages/timeline.css` (`.timeline-item*`); this component carries no <style>.
+ * Same criteria as ProjectCard / DeviceCard — entire timeline column aligns to rail; styles scattered into components would misalign rail.
  *
- * a11y：
- * - 圆点与竖线是装饰（aria-hidden），语义由日期文本与标题承担；
- * - 日期写进 `<time datetime>`；「只到月」的条目补 sr-only 文字 + 隐藏的完整日期，
- *   不让精度差异只靠 `11` 与 `11.02` 这点视觉格式表达。
+ * a11y:
+ * - Dot and vertical line are decorative (aria-hidden), semantics carried by date text and title;
+ * - Date written into `<time datetime>`; "month-only" entries supplemented with sr-only text + hidden full date,
+ *  so precision differences are not expressed solely by visual format of `11` and `11.02`.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import {

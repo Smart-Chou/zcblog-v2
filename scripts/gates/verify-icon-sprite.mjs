@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * verify-icon-sprite.mjs — 图标 sprite 与清单的漂移门禁（M5-10 / N-3）
+ * verify-icon-sprite.mjs — icon sprite & manifest drift gate (M5-10 / N-3)
  *
- * 背景：图标图形本体已从每页 HTML 挪到构建期生成的 `public/icons.svg`，
- * `DynamicIcon` 只输出 `<use href="/icons.svg?v=<hash>#id">`。于是有了两处
- * 必须始终一致的生成物 —— sprite 文件与清单模块 `src/components/Icons/sprite.ts`
- * （SPRITE_VERSION / ICON_VIEWBOXES / ICON_INLINE_ONLY）。改动图标引用后忘了跑
- * `node scripts/generate-icons.js`，症状是「线上缺图」或「缓存不失效」，而且构建不报错。
+ * Background: icon graphics moved from per-page HTML to build-time generated `public/icons.svg`,
+ * `DynamicIcon` only outputs `<use href="/icons.svg?v=<hash>#id">`. Thus there are two places
+ * (SPRITE_VERSION / ICON_VIEWBOXES / ICON_INLINE_ONLY). Forgot to run `src/components/Icons/sprite.ts` after changing icon refs,
+ * symptom: "missing icons in prod" or "cache not invalidated", build passes silently.
+ * `node scripts/generate-icons.js`, symptoms are "missing images in production" or "cache not invalidating", and the build does not error.
  *
- * 判据
- *   S1 public/icons.svg 存在，且内容是 `<svg>` 根 + 若干 `<g id="...">`
- *   S2 SPRITE_VERSION = sha256(icons.svg) 前 8 位（改 sprite 不更新版本 = 缓存不失效）
- *   S3 清单里每个图标（非 inlineOnly）在 sprite 里有同名 `<g id>`
- *   S4 sprite 里每个 `<g id>` 都能在清单里查到（孤儿 = 清单过期）
- *   S5 清单 id 唯一、不含 ':'（`<use href="#a:b">` 的 fragment 语义容易踩坑）
- *   S6 ICON_INLINE_ONLY 里的图标不在 sprite 里（它们必须走内联回退）
- *   S7 _headers 有 `/icons.svg` 的 immutable 规则
+ * Criterion
+ *  S1 public/icons.svg exists, and its content is `<svg>` root + several `<g id="...">`
+ *  S3 every icon in manifest (non inlineOnly) has same-named icons.svg in sprite
+ *  S4 every `<g id>` in sprite resolvable in manifest (orphan = stale manifest)
+ *  S5 manifest ids unique, no ':' (`<g id>` fragment semantics easy to trip)
+ *  S5 manifest id unique, no ':' (`<use href="#a:b">` fragment semantics are easy to trip over)
+ *  S6 icons in ICON_INLINE_ONLY are not in the sprite (they must use inline fallback)
+ *  S7 _headers has `/icons.svg` immutable rule
  *
- * 用法: node scripts/gates/verify-icon-sprite.mjs [--json]
- * 退出码: 0 = 全 PASS；1 = 有 FAIL
+ * Usage: node scripts/gates/verify-icon-sprite.mjs [--json]
+ * Parse manifest
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -36,15 +36,15 @@ const add = (id, ok, detail) => checks.push({ id, ok, detail });
 /* S1 */
 const sprite = existsSync(SPRITE) ? readFileSync(SPRITE, "utf-8") : "";
 add(
-    "S1 sprite 文件存在",
+    "S1 sprite file exists",
     sprite.trim().length > 0,
     `${path.relative(ROOT, SPRITE)} ${sprite.length} B`,
 );
 const gIds = [...sprite.matchAll(/<g id="([^"]+)"/g)].map((m) => m[1]);
 add(
-    "S1 sprite 是 SVG 根 + <g id> 列表",
+    "S1 sprite is SVG root + <g id> list",
     /^<svg[\s>]/.test(sprite) && gIds.length > 0,
-    `${gIds.length} 个 <g>`,
+    `${gIds.length} <g> items`,
 );
 
 /* S2 */
@@ -52,12 +52,12 @@ const manifestSrc = existsSync(MANIFEST) ? readFileSync(MANIFEST, "utf-8") : "";
 const version = (manifestSrc.match(/SPRITE_VERSION\s*=\s*"([^"]+)"/) ?? [])[1] ?? "";
 const actual = createHash("sha256").update(sprite).digest("hex").slice(0, 8);
 add(
-    "S2 SPRITE_VERSION = sprite 内容哈希",
+    "S2 SPRITE_VERSION = sprite content hash",
     version === actual,
-    `manifest=${version || "缺失"} actual=${actual}`,
+    `manifest=${version || "missing"} actual=${actual}`,
 );
 
-/* 解析清单 */
+/* S8 — source-referenced icons must exist in manifest */
 const manifestBlock = (manifestSrc.match(/ICON_VIEWBOXES[^{]*\{([\s\S]*?)\n\};/) ?? [])[1] ?? "";
 const manifestIds = [...manifestBlock.matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map((m) => ({
     name: m[1],
@@ -73,20 +73,20 @@ const missing = manifestIds.filter(
     (m) => !inlineOnly.includes(m.name) && !spriteSet.has(sid(m.name)),
 );
 add(
-    "S3 清单图标都在 sprite 里",
+    "S3 manifest icons all in sprite",
     missing.length === 0,
-    missing.map((m) => m.name).join(", ") || "全部命中",
+    missing.map((m) => m.name).join(", ") || "All hit",
 );
 
 /* S4 */
 const known = new Set(manifestIds.map((m) => sid(m.name)));
 const orphans = gIds.filter((id) => !known.has(id));
-add("S4 sprite 无孤儿 <g>", orphans.length === 0, orphans.join(", ") || "无");
+add("S4 sprite has no orphan <g>", orphans.length === 0, orphans.join(", ") || "none");
 
 /* S5 */
 const dupes = gIds.filter((id, i) => gIds.indexOf(id) !== i);
 add(
-    "S5 id 唯一且不含 ':'",
+    "S5 id unique and no ':'",
     dupes.length === 0 && !gIds.some((id) => id.includes(":")),
     dupes.join(", ") || "OK",
 );
@@ -94,7 +94,7 @@ add(
 /* S6 */
 const wronglyInSprite = inlineOnly.filter((name) => spriteSet.has(sid(name)));
 add(
-    "S6 inlineOnly 图标不在 sprite 里",
+    "S6 inlineOnly icons not in sprite",
     wronglyInSprite.length === 0,
     `inlineOnly=[${inlineOnly.join(", ")}]`,
 );
@@ -102,18 +102,18 @@ add(
 /* S7 */
 const headers = existsSync(HEADERS) ? readFileSync(HEADERS, "utf-8") : "";
 const headerOk = /^\/icons\.svg\n\s+Cache-Control:.*immutable/m.test(headers);
-add("S7 _headers 有 /icons.svg immutable", headerOk, headerOk ? "命中" : "缺少规则");
+add("S7 _headers has /icons.svg immutable", headerOk, headerOk ? "Hits" : "Missing rule");
 
-/* S8 —— 源码引用的图标必须在清单里
+/* Why needed: S3 only checks "manifest → sprite", S4 only checks "sprite → manifest".
  *
- * 为什么需要这条：S3 只查「清单 → sprite」，S4 只查「sprite → 清单」。
- * 两侧都是生成物，于是「源码用了清单里没有的图标名」穿过整张网：
- * `icon-markup.ts:52` 遇到未知名直接 `return ""`，页面静默少一个图标，
- * 构建、门禁、e2e 全绿。`tabler:category` 就这样在 skills 页缺了一整版。
+ * Both sides are generated artifacts, so "source uses icon name not in manifest" slips through:
+ * Both sides are generated artifacts, so "source code used an icon name not in the manifest" passes through the entire net:
+ * `icon-markup.ts:52` encounters unknown name and directly `return ""`, page silently misses an icon,
+ * Build, gate, e2e all green. `tabler:category` thus misses an entire section on the skills page.
  *
- * 两种引用形式都要扫（实测各 105 / 26 处）：
- *   - 模板：`<Icon name="tabler:category" />`
- *   - 数据：`icon: "mingcute:code-line"`
+ * Both reference forms must be scanned (measured 105 / 26 occurrences respectively):
+ *  - data: `<Icon name="tabler:category" />`
+ *  - Data: `icon: "mingcute:code-line"`
  */
 const SRC_DIR = path.join(ROOT, "src");
 const walk = (dir, out = []) => {
@@ -126,7 +126,7 @@ const walk = (dir, out = []) => {
 };
 const referenced = new Set();
 for (const file of walk(SRC_DIR)) {
-    // 清单自己不算「引用」：它就是被查的对象
+    // The manifest itself does not count as a "reference": it is the object being queried
     if (
         file.endsWith(path.join("Icons", "index.ts")) ||
         file.endsWith(path.join("Icons", "sprite.ts"))
@@ -137,20 +137,20 @@ for (const file of walk(SRC_DIR)) {
     for (const m of text.matchAll(/<Icon\b[^>]*\bname="([^"]+)"/g)) referenced.add(m[1]);
     for (const m of text.matchAll(/\bicon:\s*"([^"]+)"/g)) referenced.add(m[1]);
 }
-// 只认 `collection:name` 形状，排除 favicon.svg / code 这类非图标串
+// Only recognizes `collection:name` shape, excludes favicon.svg / code and other non-icon strings
 const iconish = [...referenced].filter((n) => /^[a-z-]+:[a-z0-9-]+$/.test(n));
 const notInManifest = iconish.filter(
     (n) => !manifestIds.some((m) => m.name === n) && !inlineOnly.includes(n),
 );
 add(
-    "S8 源码引用的图标都在清单里",
+    "S8 source-referenced icons all in manifest",
     notInManifest.length === 0,
     notInManifest.length === 0
-        ? `引用 ${iconish.length} 个，全部命中`
-        : `未登记：${notInManifest.join(", ")}`,
+        ? `references ${iconish.length} total, all hit`
+        : `Unregistered:${notInManifest.join(", ")}`,
 );
 
-/* 报告 */
+/* Report */
 const json = process.argv.includes("--json");
 let failed = 0;
 for (const c of checks) {

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// M4-4 · 版本 lockstep + tag 一致性校验（只读）
+// M4-4 · Version lockstep + tag consistency check (read-only)
 //
-// 用法：
-//   node scripts/release/verify-versions.mjs                  # 三包同版本 + 配置交叉验证
-//   node scripts/release/verify-versions.mjs --tag v2.1.0      # 外加 tag 与版本一致（CI 用）
+// Usage:
+//   node scripts/release/verify-versions.mjs # Three packs same version + config cross-check
+//   node scripts/release/verify-versions.mjs --tag v2.1.0 # Extra tag and version match (for CI)
 //   node scripts/release/verify-versions.mjs --json
 //
-// 退出码：0 = 通过（WARN 不拦），1 = lockstep 破 / tag 不一致 / 配置错。
+// Exit codes: 0 = pass (WARN does not block), 1 = lockstep broken / tag mismatch / config error.
 import { checkVersions, makeCollector, report } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
@@ -21,7 +21,7 @@ const tagArg = (() => {
 const c = makeCollector();
 const { versions } = checkVersions(c, { tag: tagArg });
 
-const ok = report("版本 lockstep / tag 一致性", c.results, {
+const ok = report("Version lockstep / tag consistency", c.results, {
     json,
     extra: { version: versions[0] ?? null, tag: tagArg },
 });

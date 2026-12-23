@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
  *
  * 12 specimens × 3 viewports × 2 themes = 72 baselines, stored at
  *   e2e/__screenshots__/design-atoms/<name>-<theme>-<width>.png
- * (path convention from DESIGN.md §5.6 / §5.2 「视觉基线」).
+ * (path convention from DESIGN.md §5.6 / §5.2 "visual baseline").
  *
  * Rules encoded here (DESIGN.md §5.6.0 + M1-4 card):
  *  - production build served by `astro preview` (playwright.config webServer), never the dev server

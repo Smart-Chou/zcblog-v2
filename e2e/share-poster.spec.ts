@@ -3,18 +3,18 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-3c · 分享弹层接海报预览 + 下载 / 短链降级
+ * M7-3c · Share overlay adds poster preview + download / short-link fallback
  *
- * 判的是「接进去以后没把懒加载和 a11y 弄丢」：
- *   1. 关闭态：`/poster/*.png` 0 请求、`<img>` 无 src、overlay 基座仍不下载；
- *   2. 1440 打开：左 3:4 海报（naturalWidth/Height = 1200/1600）+ 右 QR/平台；
- *      下载链接指向当前 slug 且带 download；
- *   3. 390 打开：单列 sheet、海报不横向溢出、关闭后焦点回填触发按钮；
- *   4. 「复制短链」没有后端：复制 canonical URL，状态行明说降级（不伪造短链）；
- *   5. axe 打开态 serious/critical = 0（双主题）。
+ * Verifying "integration did not break lazy loading and accessibility":
+ *  1. Closed state: `/poster/*.png` 0 requests, `<img>` no src, overlay base still not downloaded;
+ *  2. 1440 open: left 3:4 poster (naturalWidth/Height = 1200/1600) + right QR/platform;
+ *  Download link points to current slug and has download;
+ *  3. 390 open: single-column sheet, poster no horizontal overflow, focus returns to trigger button after close;
+ *  4. "Copy short link" no backend: copy canonical URL, status line states fallback explicitly (no fake short link);
+ *  5. axe open state serious/critical = 0 (dual theme).
  *
- * 截图（docs/_reviews/share-poster/screens）默认跳过，`SHARE_POSTER_SHOTS=1` 才落盘。
- * 口径与 e2e/share.spec.ts 一致；两个文件互不 import（避免互相拖进 test 收集）。
+ * Screenshots (docs/_reviews/share-poster/screens) are skipped by default; only `SHARE_POSTER_SHOTS=1` is persisted.
+ * Caliber consistent with e2e/share.spec.ts; two files do not import each other (avoid pulling each other into test collection).
  */
 
 const AXE_SOURCE = readFileSync(
@@ -49,7 +49,7 @@ async function settle(page: Page): Promise<void> {
     });
 }
 
-/** 海报是 1200×1600 的真图 —— 等它 decode 完再量尺寸，别量到 0×0 */
+/** Poster is a real 1200×1600 image — wait for decode complete before measuring dimensions, don't measure 0×0 */
 async function openShare(page: Page): Promise<void> {
     await page.locator("[data-share-action='wechat']").click();
     await expect(page.locator('[data-overlay="share"]')).toHaveCount(1);
@@ -89,24 +89,26 @@ async function axeShare(page: Page) {
     );
 }
 
-/* ───────────── 1. 关闭态：0 请求 ───────────── */
+/* ───────────── 1. Closed state: 0 requests ───────────── */
 
-test("1440 关闭态：不请求 /poster/*.png、<img> 无 src、overlay 基座不下载", async ({ page }) => {
+test("1440 closed state: no request for /poster/*.png, <img> no src, overlay base not downloaded", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const requests: { url: string; type: string }[] = [];
     page.on("request", (req) => requests.push({ url: req.url(), type: req.resourceType() }));
 
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
-    await page.waitForTimeout(500); // 懒加载 / 预取窗口
+    await page.waitForTimeout(500); // Lazy load / prefetch window
 
     const img = page.locator("[data-share-poster]");
     await expect(img).toHaveCount(1);
-    // 预览图在 HTML 里只有 slug，没有 src —— 这是「关闭态 0 请求」的根因
+    // Preview image in HTML only has slug, no src — this is the root cause of "closed state 0 requests"
     expect(await img.getAttribute("data-share-poster")).toBe(SLUG);
-    expect(await img.getAttribute("src"), "关闭态 <img> 不能带 src").toBeNull();
+    expect(await img.getAttribute("src"), "Closed state <img> must not have src").toBeNull();
 
-    // 下载链接是静态 href（属性不触发请求）
+    // Download link is static href (attribute does not trigger request)
     const dl = page.locator("[data-share-download]");
     await expect(dl).toHaveCount(1);
     expect(await dl.getAttribute("href")).toBe(POSTER);
@@ -114,14 +116,14 @@ test("1440 关闭态：不请求 /poster/*.png、<img> 无 src、overlay 基座�
 
     expect(
         requests.filter((r) => POSTER_REQ.test(r.url)),
-        "关闭态不该请求海报 PNG",
+        "Closed state must not request poster PNG",
     ).toEqual([]);
     expect(
         requests.filter((r) => OVERLAY_ASSET.test(r.url)),
-        "关闭态不该下载 overlay 基座",
+        "Closed state must not download overlay base",
     ).toEqual([]);
 
-    // 弹层仍按旧口径关闭（aria-hidden + 透明 + 不吃事件）
+    // Overlay still closes per old caliber (aria-hidden + transparent + does not consume events)
     const pop = page.locator(".share-pop").first();
     await expect(pop).toHaveAttribute("aria-hidden", "true");
     const cold = await pop.evaluate((el) => {
@@ -132,10 +134,10 @@ test("1440 关闭态：不请求 /poster/*.png、<img> 无 src、overlay 基座�
     expect(cold.pe).toBe("none");
 });
 
-/* ───────────── 2. 1440 打开：海报 + QR/平台 + 下载 ───────────── */
+/* ───────────── 2. 1440 open: poster + QR/platform + download ───────────── */
 
 for (const theme of THEMES) {
-    test(`${theme}：1440 打开 → 左 3:4 海报 1200×1600、右 QR/平台、下载指向当前 slug、axe=0`, async ({
+    test(`${theme}: 1440 open → left 3:4 poster 1200×1600, right QR/platform, download points to current slug, axe=0`, async ({
         page,
     }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -147,10 +149,13 @@ for (const theme of THEMES) {
         await page.goto(ARTICLE, { waitUntil: "load" });
         await setTheme(page, theme);
         await settle(page);
-        expect(posterReqs, "打开之前 0 个海报请求").toEqual([]);
+        expect(posterReqs, "0 poster requests before opening").toEqual([]);
 
         await openShare(page);
-        expect(posterReqs.length, "打开后按需拉了一次海报").toBeGreaterThanOrEqual(1);
+        expect(
+            posterReqs.length,
+            "Opened and fetched poster once on demand",
+        ).toBeGreaterThanOrEqual(1);
 
         const layout = await page.evaluate(() => {
             const img = document.querySelector<HTMLImageElement>("[data-share-poster]")!;
@@ -162,18 +167,21 @@ for (const theme of THEMES) {
                 ratio: Number((frame.width / frame.height).toFixed(3)),
                 frame: [Math.round(frame.width), Math.round(frame.height)],
                 card: [Math.round(card.width), Math.round(card.height)],
-                // 左海报 / 右面板：面板必须整体在预览右边
+                // Left poster / right panel: panel must be entirely to the right of preview
                 panelLeft: Math.round(panel.left),
                 frameRight: Math.round(frame.right),
             };
         });
         expect(layout.nat).toEqual([1200, 1600]);
-        expect(layout.ratio, "预览框必须是 3:4").toBeCloseTo(0.75, 2);
-        expect(layout.panelLeft, "右栏必须落在海报右侧（两栏）").toBeGreaterThan(layout.frameRight);
-        // 卡片不能顶出视口
+        expect(layout.ratio, "Preview box must be 3:4").toBeCloseTo(0.75, 2);
+        expect(
+            layout.panelLeft,
+            "Sidebar must sit to the right of poster (two-column)",
+        ).toBeGreaterThan(layout.frameRight);
+        // Card must not push out of viewport
         expect(layout.card[1]).toBeLessThanOrEqual(900);
 
-        // 右栏：微信 QR（本地生成）+ 平台直链
+        // Right column: WeChat QR (locally generated) + platform direct links
         await expect(page.locator('[data-overlay="share"] [data-share-qr] svg')).toHaveCount(1);
         await expect(
             page.locator('[data-overlay="share"] .share-platforms .share-platform'),
@@ -182,7 +190,7 @@ for (const theme of THEMES) {
         const dl = page.locator('[data-overlay="share"] [data-share-download]');
         expect(await dl.getAttribute("href")).toBe(POSTER);
         const download = await dl.getAttribute("download");
-        expect(download, "下载必须带 download 属性").toBeTruthy();
+        expect(download, "Download must include download attribute").toBeTruthy();
         expect(download).toMatch(/\.png$/);
 
         await page.evaluate(() =>
@@ -200,9 +208,11 @@ for (const theme of THEMES) {
     });
 }
 
-/* ───────────── 3. 390：单列 sheet、不溢出、关闭回焦 ───────────── */
+/* ───────────── 3. 390: single-column sheet, no overflow, focus return on close ───────────── */
 
-test("390：单列 sheet、海报不溢出、关闭后焦点回填", async ({ page }) => {
+test("390: single-column sheet, poster no overflow, focus returns after close", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
@@ -237,12 +247,12 @@ test("390：单列 sheet、海报不溢出、关闭后焦点回填", async ({ pa
             pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
         };
     });
-    expect(mobile.display, "390 必须是单列 flex").toBe("flex");
-    expect(mobile.flexDirection, "390 必须是单列 flex").toBe("column");
-    expect(mobile.frameRatio, "海报仍是 3:4").toBeCloseTo(0.75, 2);
-    expect(mobile.imgOverflowX, "海报不能横向溢出卡片").toBe(false);
-    expect(mobile.pageOverflow, "390 页面不允许横向滚动").toBe(false);
-    // sheet 贴底、满宽（减去 scrollbar-gutter 的 15px）
+    expect(mobile.display, "390 must be single-column flex").toBe("flex");
+    expect(mobile.flexDirection, "390 must be single-column flex").toBe("column");
+    expect(mobile.frameRatio, "Poster remains 3:4").toBeCloseTo(0.75, 2);
+    expect(mobile.imgOverflowX, "Poster must not overflow card horizontally").toBe(false);
+    expect(mobile.pageOverflow, "390 page must not scroll horizontally").toBe(false);
+    // sheet bottom-aligned, full width (minus scrollbar-gutter 15px)
     expect(mobile.card[1]).toBeGreaterThanOrEqual(390 - 20);
     expect(mobile.card[2]).toBeGreaterThanOrEqual(843);
 
@@ -250,13 +260,16 @@ test("390：单列 sheet、海报不溢出、关闭后焦点回填", async ({ pa
     await expect(page.locator('[data-overlay="share"]')).toHaveCount(0);
     expect(
         await page.evaluate(() => document.activeElement?.matches("[data-share-action='wechat']")),
-        "关闭后焦点回到触发按钮",
+        "Focus returns to trigger button on close",
     ).toBe(true);
 });
 
-/* ───────────── 4. 复制短链：降级不静默 ───────────── */
+/* ───────────── 4. Copy short link: fallback not silent ───────────── */
 
-test("复制短链：无短链服务时复制 canonical URL + 显示降级文案", async ({ page, context }) => {
+test("Copy short link: when no short link service, copy canonical URL + show fallback copy", async ({
+    page,
+    context,
+}) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ARTICLE, { waitUntil: "load" });
@@ -269,13 +282,13 @@ test("复制短链：无短链服务时复制 canonical URL + 显示降级文案
     const btn = page.locator('[data-overlay="share"] [data-share-action="shortlink"]');
     await btn.click();
 
-    // 复制的是 canonical URL（不是伪造的短链）
+    // Copied is canonical URL (not a fabricated short link)
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     expect(clip).toMatch(/^https?:\/\//);
     expect(clip).toContain(ARTICLE);
-    expect(clip, "不能伪造短链域名").not.toMatch(/\/s\/|t\.cn|bit\.ly|dwz\.cn/i);
+    expect(clip, "Must not forge short-link domains").not.toMatch(/\/s\/|t\.cn|bit\.ly|dwz\.cn/i);
 
-    // 降级文案必须出现且明确提到短链不可用
+    // Fallback copy must appear and explicitly mention short link unavailability
     await expect(note).toHaveAttribute("data-tone", "degraded");
     await expect(note).toBeVisible();
     const text = (await note.textContent())?.trim() ?? "";
@@ -284,15 +297,15 @@ test("复制短链：无短链服务时复制 canonical URL + 显示降级文案
     await expect(btn).toHaveClass(/copied/, { timeout: 2000 });
 });
 
-/* ───────────── 5. 证据截图（SHARE_POSTER_SHOTS=1 才跑） ───────────── */
+/* ───────────── 5. Evidence Screenshots (run only if SHARE_POSTER_SHOTS=1) ───────────── */
 
 const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/share-poster/screens");
 
-test.describe("海报弹层证据截图", () => {
+test.describe("Poster overlay evidence screenshots", () => {
     test.skip(process.env.SHARE_POSTER_SHOTS !== "1", "set SHARE_POSTER_SHOTS=1 to capture");
 
     for (const theme of THEMES) {
-        test(`${theme}：1440 打开态`, async ({ page }) => {
+        test(`${theme}: 1440 open state`, async ({ page }) => {
             if (!existsSync(SHOT_DIR)) mkdirSync(SHOT_DIR, { recursive: true });
             await page.setViewportSize({ width: 1440, height: 900 });
             await page.goto(ARTICLE, { waitUntil: "load" });
@@ -302,7 +315,7 @@ test.describe("海报弹层证据截图", () => {
             await page.waitForTimeout(300);
             await page.screenshot({ path: path.join(SHOT_DIR, `modal-${theme}-1440.png`) });
 
-            // 短链降级的状态行也要留证据（这是本卡唯一「文案」产物）
+            // Include evidence for short link fallback status line (this is the only "copy" artifact of this card)
             await page.locator('[data-overlay="share"] [data-share-action="shortlink"]').click();
             await expect(page.locator('[data-overlay="share"] [data-share-note]')).not.toHaveText(
                 "",
@@ -312,7 +325,7 @@ test.describe("海报弹层证据截图", () => {
             });
         });
 
-        test(`${theme}：390 打开态`, async ({ page }) => {
+        test(`${theme}: 390 open state`, async ({ page }) => {
             if (!existsSync(SHOT_DIR)) mkdirSync(SHOT_DIR, { recursive: true });
             await page.setViewportSize({ width: 390, height: 844 });
             await page.goto(ARTICLE, { waitUntil: "load" });

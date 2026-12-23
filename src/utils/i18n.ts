@@ -10,52 +10,52 @@ import ptBR from "~/data/i18n/pt-BR.json";
 import ru from "~/data/i18n/ru.json";
 
 /**
- * i18n registry（M2-11a 建 · M2-11b 收口 10 语言）
+ * i18n registry (M2-11a established · M2-11b consolidated 10 languages)
  * ------------------------------------------------------------------
- * 这一层只做两件事：**语言注册表** + **缺词回退**，不碰任何文案内容。
+ * This layer does only two things: **language registry** + **missing-key fallback**; it does not touch any copy content.
  *
- * 1. registry：`locales` 是唯一的语言清单。新增一门语言 = 加一个 JSON + 一行
- *    import；页面路由、语言切换器、门禁（verify-i18n.mjs）全部从它派生，
- *    不允许任何地方再硬编码 `zh | en`。
- * 2. fallback：词典按 `[locale, "zh"]` 依次查找。没翻到的键回落到中文
- *    （`defaultLocale` = zh，它的 HTML 语言标签就是 `zh-CN`），中文也没有才返回
- *    key 本身（老行为，便于红队发现漏词）。因此**部分翻译是合法状态**：新接
- *    的语言可以只翻「路由关键键」，其余先吃中文兜底，`coverage()` 会把比例
- *    报出来，门禁按「关键键 100% + 总量报数」判。
+ * 1. registry: `locales` is the single source of truth for languages. Adding a language = add one JSON + one line
+ *  import; page routes, language switcher, and gate (verify-i18n.mjs) are all derived from it,
+ *  hard-coding `zh | en` anywhere is prohibited.
+ * 2. fallback: dictionary lookup follows `[locale, "zh"]` in order. Untranslated keys fall back to Chinese
+ *  (`defaultLocale` = zh, its HTML lang tag is `zh-CN`); only if Chinese is also missing does it return
+ *  the key itself (legacy behavior, so red team can spot missing keys). Therefore **partial translation is a valid state**: newly added
+ *  languages can translate only route-critical keys; the rest fall back to Chinese. `coverage()` will report the ratio
+ * Report out; gate judges by "Key 100% + total count".
  *
- * 路由边界（重要）：
- * - `en` 有自己手写的静态路由（src/pages/en/**，既有卡维护），`[locale]`
- *   模板不接管它，否则同一 URL 两个来源；
- * - `defaultLocale`（zh）不建前缀，`prefixDefaultLocale: false`；
- * - 因此 `templateLocales()` = enabled(k) - {zh, en}，只有它会被
- *   `src/pages/[locale]/**` 的 getStaticPaths 消费。
+ * Routing boundary (important):
+ * - `en` has its own hand-written static routes (src/pages/en/**, existing card maintenance), `[locale]`
+ *  template does not take it over, otherwise same URL two sources;
+ * - `defaultLocale` (zh) builds no prefix, `prefixDefaultLocale: false`;
+ * - Therefore `templateLocales()` = enabled(k) - {zh, en}, only it will be
+ *  consumed by `src/pages/[locale]/**`'s getStaticPaths.
  *
- * 构建开关：`I18N_LOCALES=all`（或逗号清单，如 `I18N_LOCALES=ja,ko`）
- * 才把新语言写进 dist；未设置时仍然只构建 zh/en —— 新语言的正文还没有，
- * 先不让它们进生产产物，`dist` 页数保持不变（本卡不改变线上页数）。
+ * Build switch: `I18N_LOCALES=all` (or comma list, e.g. `I18N_LOCALES=ja,ko`)
+ * only then writes new language into dist; when unset still builds only zh/en — new language content not ready yet,
+ * keep them out of production artifacts, `dist` page count unchanged (this card does not change live page count).
  */
 
 export const defaultLocale = "zh";
 
-/** 语言注册表：顺序 = 语言切换器里的展示顺序。 */
+/** Language registry: order = display order in language switcher. */
 export const locales = ["zh", "en", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"] as const;
 export type Locale = (typeof locales)[number];
 
-/** 有独立正文的语言（文章集合的 `lang` 字段取值范围）。 */
+/** Languages with independent content (value range of `lang` field in article collection). */
 export const contentLocales = ["zh", "en"] as const;
 export type ContentLocale = (typeof contentLocales)[number];
 
-/** 未设置 I18N_LOCALES 时构建的路由集：与引入本卡之前完全一致。 */
+/** Route set built when I18N_LOCALES unset: identical to before this card was introduced. */
 const defaultBuildLocales = ["zh", "en"] as const;
 
 interface LocaleMeta {
-    /** 语言切换器里的短标签 */
+    /** Short labels in language switcher */
     label: string;
-    /** `<html lang>` 用的 BCP-47 标签 */
+    /** BCP-47 tags used by `<html lang>` */
     tag: string;
-    /** hreflang 用的标签（沿用站点既有口径：中文写 `zh` 而非 `zh-CN`） */
+    /** hreflang tag (follows existing site convention: Chinese uses `zh` not `zh-CN`) */
     hreflang: string;
-    /** AT 朗读用的语言名（aria-label） */
+    /** Language name for AT readout (aria-label) */
     name: string;
 }
 
@@ -77,7 +77,7 @@ type DeepPartial<T> = {
     [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]>;
 };
 
-/** 词典：新语言允许部分翻译（DeepPartial），缺的键走 fallback 链。 */
+/** Dictionary: new languages allow partial translations (DeepPartial); missing keys follow fallback chain. */
 const translations: Record<Locale, DeepPartial<Dict>> = {
     zh,
     en,
@@ -91,7 +91,7 @@ const translations: Record<Locale, DeepPartial<Dict>> = {
     ru,
 };
 
-/* ─────────────────── 构建开关 ─────────────────── */
+/* ─────────────────── Build Switches ─────────────────── */
 
 function readLocalesEnv(): string {
     try {
@@ -102,10 +102,10 @@ function readLocalesEnv(): string {
 }
 
 /**
- * 本次构建启用的语言（路由生成、切换器、hreflang 共用这一个出处）。
- * - 未设置 → ["zh", "en"]（线上现状）
- * - `all` → 全部 10 个
- * - 逗号清单 → 清单内且在注册表里的语言；一个都不认识时退回默认集
+ * Languages enabled for this build (single source for route generation, switcher, hreflang).
+ * - Unset → ["zh", "en"] (current production)
+ * - `all` → all 10
+ * - Comma list → languages in list and in registry; falls back to default set if none recognized
  */
 export function enabledLocales(): Locale[] {
     const raw = readLocalesEnv();
@@ -122,63 +122,63 @@ export function enabledLocales(): Locale[] {
 }
 
 /**
- * `src/pages/[locale]/**` 接管的语言。
- * `en` 已有独立静态路由（src/pages/en/**），`zh` 无前缀，二者都排除。
+ * Languages taken over by `src/pages/[locale]/**`.
+ * `en` already has independent static routes (src/pages/en/**), `zh` has no prefix; both excluded.
  */
 export function templateLocales(): Locale[] {
     return enabledLocales().filter((locale) => locale !== defaultLocale && locale !== "en");
 }
 
-/* ─────────────────── 解析 / 回退 ─────────────────── */
+/* ─────────────────── Resolution / Fallback ─────────────────── */
 
-/** 严格匹配注册表（大小写不敏感）；不是已知语言返回 null。 */
+/** Strict match against registry (case-insensitive); unknown returns null. */
 export function matchLocale(value: string | undefined | null): Locale | null {
     if (!value) return null;
     const probe = value.trim().toLowerCase();
     return locales.find((locale) => locale.toLowerCase() === probe) ?? null;
 }
 
-/** 语言标签 → 注册表语言；未知一律回落到默认语言（老行为）。 */
+/** Language tag → registry language; unknown always falls back to default language (legacy behavior). */
 export function getLocale(locale: string | undefined | null): Locale {
     return matchLocale(locale) ?? defaultLocale;
 }
 
-/** 回退链：语言本身 → 默认語言（zh）。 */
+/** Fallback chain: language itself → default language (zh). */
 export function fallbackChain(locale: Locale): Locale[] {
     return locale === defaultLocale ? [defaultLocale] : [locale, defaultLocale];
 }
 
-/** 语言对应的正文语言：还没有该语言正文时回落到 zh。 */
+/** Content language for a language: falls back to zh when that language has no content yet. */
 export function contentLocaleOf(locale: Locale): ContentLocale {
     return locale === "en" ? "en" : "zh";
 }
 
-/** 该语言的页面是否只有回退正文（= 需要 noindex 的重复内容页）。 */
+/** Whether a language's page has only fallback content (= duplicate page needing noindex). */
 export function isFallbackContent(locale: Locale): boolean {
     return contentLocaleOf(locale) !== locale;
 }
 
-/** `<html lang>`：注册表里唯一的 BCP-47 出口。 */
+/** `<html lang>`: the only BCP-47 export in the registry. */
 export function htmlLangOf(locale: Locale): string {
     return localeMeta[locale].tag;
 }
 
-/** hreflang 标签（中文沿用 `zh`，不写 `zh-CN`，与既有 head 输出一致）。 */
+/** hreflang tag (Chinese keeps `zh`, not `zh-CN`, consistent with existing head output). */
 export function hreflangOf(locale: Locale): string {
     return localeMeta[locale].hreflang;
 }
 
-/** 语言切换器里的短标签。 */
+/** Short label in language switcher. */
 export function localeLabelOf(locale: Locale): string {
     return localeMeta[locale].label;
 }
 
-/* ─────────────────── 路由能力 ─────────────────── */
+/* ─────────────────── Routing Capabilities ─────────────────── */
 
 /**
- * 本卡建好的 5 个 `[locale]` 模板路由：`/`、`/blog/N/`、`/archives/`、
- * `/tags/`、`/culture/`。语言切换器与 hreflang 都用它判断「目标语言有没有
- * 这一页」，避免把用户送进 404。
+ * Five `[locale]` template routes created by this card: `/`, `/blog/N/`, `/archives/`,
+ * `/tags/`, `/culture/`. Language switcher and hreflang both use it to decide "does target language have this page", avoiding 404s.
+ * this page" to avoid sending users to 404 pages.
  */
 export function hasLocaleRoute(path: string): boolean {
     const clean = (path.split(/[?#]/)[0] || "/").replace(/\/{2,}/g, "/");
@@ -188,7 +188,7 @@ export function hasLocaleRoute(path: string): boolean {
     return false;
 }
 
-/** 从路径里剥掉任一已知语言的 URL 前缀（`/ja/blog/1/` → `/blog/1/`）。 */
+/** Strip any known language URL prefix from path (`/ja/blog/1/` → `/blog/1/`). */
 export function stripLocalePrefix(path: string): string {
     const prefixed = locales
         .filter((locale) => locale !== defaultLocale)
@@ -200,7 +200,7 @@ export function stripLocalePrefix(path: string): string {
     return rest === "" ? "/" : rest;
 }
 
-/** 给路径套上语言前缀（默认语言不带前缀）。 */
+/** Prefix path with language (default language has no prefix). */
 export function getLocalePath(locale: Locale, path: string = ""): string {
     const suffix = path && path !== "/" ? (path.startsWith("/") ? path : `/${path}`) : "/";
     if (locale === defaultLocale) {
@@ -209,7 +209,7 @@ export function getLocalePath(locale: Locale, path: string = ""): string {
     return `/${locale}${suffix === "/" ? "/" : suffix}`;
 }
 
-/* ─────────────────── 取词 ─────────────────── */
+/* ─────────────────── Dictionary Lookup ─────────────────── */
 
 function lookup(dict: unknown, keys: string[]): unknown {
     let value: unknown = dict;
@@ -232,8 +232,8 @@ function format(template: string, params?: Record<string, string | number>): str
 }
 
 /**
- * 取词：按 fallbackChain 逐个词典查找，全都缺才返回 key 本身。
- * 空字符串是**合法译文**（例如 friends.subtitle），不会被当成缺词。
+ * Lookup: iterate fallbackChain dictionaries; return key itself only if all missing.
+ * Empty string is a **valid translation** (e.g., friends.subtitle), not treated as missing.
  */
 export function t(locale: Locale, key: string, params?: Record<string, string | number>): string {
     const keys = key.split(".");
@@ -246,7 +246,7 @@ export function t(locale: Locale, key: string, params?: Record<string, string | 
     return key;
 }
 
-/** 该键最终由哪个语言提供（门禁/排查用；null = 三处都没有）。 */
+/** Which language ultimately provided the key (gate/troubleshooting; null = none of the three). */
 export function tSource(locale: Locale, key: string): Locale | null {
     const keys = key.split(".");
     for (const candidate of fallbackChain(locale)) {
@@ -255,7 +255,7 @@ export function tSource(locale: Locale, key: string): Locale | null {
     return null;
 }
 
-/* ─────────────────── 词典体检（门禁消费） ─────────────────── */
+/* ─────────────────── Dictionary Health Check (Gate Consumer) ─────────────────── */
 
 function flatten(dict: unknown, prefix = ""): string[] {
     if (!dict || typeof dict !== "object") return [];
@@ -266,28 +266,28 @@ function flatten(dict: unknown, prefix = ""): string[] {
     );
 }
 
-/** 默认语言词典的全部键（基准集）。 */
+/** All keys of the default language dictionary (baseline set). */
 export const allKeys: string[] = flatten(zh);
 
-/** 某语言直接翻译了的键（不含 fallback）。 */
+/** Keys directly translated for a language (excluding fallback). */
 export function translatedKeys(locale: Locale): string[] {
     return flatten(translations[locale]);
 }
 
-/** 某语言缺失的键（= 走 fallback 的键）。 */
+/** Missing key in a language (= fallback key). */
 export function missingKeys(locale: Locale): string[] {
     const own = new Set(translatedKeys(locale));
     return allKeys.filter((key) => !own.has(key));
 }
 
-/** 覆盖率（相对默认语言）。 */
+/** Coverage (relative to default language). */
 export function coverage(locale: Locale): { translated: number; total: number; ratio: number } {
     const total = allKeys.length;
     const translated = allKeys.length - missingKeys(locale).length;
     return { translated, total, ratio: total === 0 ? 1 : translated / total };
 }
 
-/** 词典里出现了基准集没有的键（拼错 / 过期），门禁必红。 */
+/** A key appears in the dictionary that is not in the baseline set (misspelled / expired), gate must be red. */
 export function unknownKeys(locale: Locale): string[] {
     const base = new Set(allKeys);
     return translatedKeys(locale).filter((key) => !base.has(key));

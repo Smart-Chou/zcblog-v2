@@ -1,14 +1,14 @@
 ---
 /**
- * P-01 首页（canonical）
+ * P-01 homepage (canonical)
  *
- * M2-2 / D-0110：marx_s_blog_2 的 8/4 双栏版式（桌面），移动单栏。
- * `en/index.astro` 与 `[locale]/index.astro` 只负责路由，渲染本文件；
- * locale 统一由 `Astro.currentLocale` 取得。
+ * M2-2 / D-0110: marx_s_blog_2 8/4 two-column layout (desktop), mobile single column.
+ * `en/index.astro` and `[locale]/index.astro` only handle routing, render this file;
+ * locale unified via `Astro.currentLocale`.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
-// 设计 token 表（M1 生成物）此前只挂在 /design/atoms；生产页首次消费 atom 需要自带。
-// 只在本页加载，不动 BaseLayout（M2-11 统一收口全局注入）。
+// Design token table (M1 artifact) previously only on /design/atoms; production page first atom consumption must self-provide.
+// Loaded only on this page, not BaseLayout (M2-11 unified global injection).
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/home.css";
 import { getCollection } from "astro:content";
@@ -46,7 +46,7 @@ const toMediaItem = (item: (typeof doubanData)[number]) => ({
 const booksItems = doubanData.filter((d) => d.type === "book").map(toMediaItem);
 const moviesItems = doubanData.filter((d) => d.type === "movie").map(toMediaItem);
 
-// 仅统计/展示当前语言的文章（双语完整化，2026-10；M2-11a：新语言暂无正文 → 回退 zh）
+// Only count/display current language articles (bilingual completion, 2026-10; M2-11a: new language no body → fallback zh)
 const allArticles = filterByLang(
     await getCollection("article", ({ data }) => !data.draft),
     contentLocaleOf(loc),
@@ -57,7 +57,7 @@ const latestModified =
 const recentPosts = sortedArticles.slice(0, 5);
 const totalArticles = allArticles.length;
 const tagsCount = new Set(getAllTags(allArticles).map(normalizeTag)).size;
-// 移动稿的第三格指标：与页脚 / 文章页同一口径（reading-time），只统计当前语言
+// Mobile draft third metric: same scope as footer / article page (reading-time), current language only
 const totalWords = allArticles.reduce(
     (sum, post) => sum + getReadingTime(post.body || "").words,
     0,

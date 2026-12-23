@@ -1,42 +1,42 @@
 /**
- * 电台数据（M8-4 SitePlayer 的唯一数据源）
+ * Radio data (M8-4 sole data source for SitePlayer).
  *
- * 规格要求「源必须是数据，组件内硬编码 URL 即违规」（26-m8-4-player-spec §1.4）。
- * 这里就是那份数据：新增电台只改这个文件，组件与脚本都不出现字面量 URL。
+ * Spec requires "source must be data; hard-coded URL inside component is a violation" (26-m8-4-player-spec §1.4).
+ * This is that data: add a station by editing only this file; no literal URLs appear in components or scripts.
  *
- * `live: true` = 无限流（无 duration、不可 seek）。播放器据此**不渲染进度条**
- * ——spec §4.3 的进度条契约只对有长度的曲目成立。
+ * `live: true` = infinite stream (no duration, not seekable). Player therefore **does not render progress bar**
+ *  — spec §4.3 progress bar contract only holds for tracks with length.
  *
- * **空数组是合法状态**：`radioStations = []` 表示全站不渲染播放器（合规停播、
- * 或暂时没有可授权播放的台）。此时 `astro build` 必须照常成功：`/radio/` 渲染
- * 空态、全站 0 个 `site-player` 节点、播放器 chunk 一次都不请求。
- * 因此本文件导出的**任何派生值都不得对空数组解引用**（`radioStations[0].id` 曾在
- * 空数组下抛 `TypeError`，让整站构建在配置模块阶段挂掉 —— D-0172）。
+ * **Empty array is a valid state**: `radioStations = []` means no player rendered site-wide (compliant shutdown,
+ * or temporarily no licensed stations). At this point `astro build` must still succeed: `/radio/` renders
+ * empty state, 0 `site-player` nodes site-wide, player chunk never requested.
+ * Therefore, **any derived value exported from this file must not dereference an empty array** (`radioStations[0].id` was once in
+ * Throw `TypeError` on empty array, causing the entire site build to fail during the config module phase — D-0172.
  *
- * 构建期预览空态：`PUBLIC_RADIO_STATE=empty pnpm build`（与 games / culture 同款
- * 构建期钩子；数据集不变，只用于验收与截图）。回归探针：`pnpm probe:radio-empty`。
+ * Build-time preview empty state: `PUBLIC_RADIO_STATE=empty pnpm build` (same build-time hook as games / culture
+ * dataset unchanged, used only for acceptance and screenshots). Regression probe: `pnpm probe:radio-empty`.
  */
 
 export interface RadioStation {
-    /** 稳定 id（localStorage 与 API 都用它，不随展示名变化）。 */
+    /** Stable id (used by localStorage and API, does not change with display name). */
     id: string;
-    /** 展示名。 */
+    /** Display name. */
     name: string;
-    /** 一行副标题（示于展开态）。 */
+    /** One-line subtitle (shown in expanded state). */
     detail: string;
-    /** 说明文案（示于 /radio/ 页面）。 */
+    /** Description copy (shown on /radio/ page). */
     note: string;
-    /** 说明文案的英文版本；模板语言没有自己的正文时回退 zh 的 `note`。 */
+    /** English version of description copy; falls back to zh `note` when template language has no body of its own. */
     noteEn?: string;
-    /** 直播流地址，必须是 https 绝对地址（CSP 白名单同步）。 */
+    /** Live stream URL, must be https absolute address (CSP allowlist synced). */
     url: string;
-    /** 电台自己的页面，供「官方站点」外链降级。 */
+    /** Station's own page, for "official site" external link fallback. */
     home: string;
-    /** 无限流。 */
+    /** Infinite stream. */
     live: boolean;
 }
 
-/** 数据集本体。**不要直接 import 这个**——用下方的 `radioStations`（它带着构建期空态钩子）。 */
+/** Dataset itself. **Do not import this directly** — use `radioStations` below (it carries the build-time empty-state hook). */
 const ALL_STATIONS: RadioStation[] = [
     {
         id: "radioparadise",
@@ -54,24 +54,24 @@ export const radioStations: RadioStation[] =
     import.meta.env.PUBLIC_RADIO_STATE === "empty" ? [] : ALL_STATIONS;
 
 /**
- * 是否有可播的台。给**门控脚本**用：空列表时连播放器 chunk 都不 import
- * （S0 的「0 字节播放器」由此从数据事实升级成代码保证）。
+ * Whether any playable station exists. For **gate script**: empty list means player chunk not imported at all
+ * (S0's "0-byte player" thus upgraded from data fact to code guarantee).
  *
- * 刻意只导出布尔而不是数组：门控脚本会被内联进每一页，导出数组会把流地址
- * 一起带进全站 HTML。构建期这个三元式与 `ALL_STATIONS` 都会被常量折叠/摇掉。
+ * Deliberately export boolean not array: gate script is inlined into every page; exporting array would pull stream URLs
+ * into site-wide HTML. At build time this ternary and `ALL_STATIONS` are both constant-folded / shaken off.
  */
 export const radioHasStations = radioStations.length > 0;
 
-// Nightride FM 已移除（D-0170 / D-0169）：该站查无任何授权文本可援引
-// —— /terms、/tos、/terms-of-use、/about 全部返回同一份 31,011 字节首页，
-// 旧条款页 nightridefm.creator-spring.com/terms-of-use 已 HTTP 410 Gone。
-// 「流可达」不等于「有权播」，故不进数据源，CSP 也同步收窄到只剩 RP 一个 origin。
-// 要加新电台：先在 decision-log 落一条批准（origin 必须精确，禁止 `*` 与宽泛 `https:`）。
+// Nightride FM removed (D-0170 / D-0169): no authorization text found for that station
+//  — /terms, /tos, /terms-of-use, /about all return same 31,011-byte homepage,
+// old terms page nightridefm.creator-spring.com/terms-of-use now HTTP 410 Gone.
+// "Stream reachable" ≠ "licensed to play", so not in data source; CSP also narrowed to only RP origin.
+// To add a new station: first log an approval in decision-log (origin must be exact; no `*` or broad `https:`).
 
 /**
- * 默认台 id；**空列表时为 `null`**（不是 `undefined`，也不是非空断言）。
+ * Default station id; **empty list yields `null`** (not `undefined`, not non-null assertion).
  *
- * 契约：调用方拿到 `null` 就当「没有可播的台」处理 —— 播放器不挂载、`/radio/`
- * 渲染空态。永远不要在这里用 `radioStations[0]!` 抹掉这一格（D-0172）。
+ * Contract: caller receiving `null` treats it as "no playable station" — player not mounted, `/radio/`
+ * renders empty state. Never use `radioStations[0]!` here to erase this slot (D-0172).
  */
 export const radioDefaultStation: string | null = radioStations[0]?.id ?? null;

@@ -1,11 +1,11 @@
 ---
 /**
- * P-06 随笔（中文路由）
- * M2-6b：页面视觉全部走 src/styles/pages/talks.css + tokens.css；本文件只做「取数 + 交给组件」。
+ * P-06 notes (Chinese route)
+ * M2-6b: Page visuals all go through src/styles/pages/talks.css + tokens.css; this file only does "data retrieval + handing over to components".
  *
- * 数据注入：`src/data/<talksPage.dataFile>`（默认 talks.json）→ talks adapter。
- * 槽位文件缺失 / 内容为空 → 空态；内容坏 → 错误态；两种都是页面状态，路由永远 200。
- * 构建期可用 `PUBLIC_TALKS_STATE=empty|error` 预览另两态（验收/截图用，不改数据文件）。
+ * Data injection: `src/data/<talksPage.dataFile>` (default talks.json) → talks adapter.
+ * Missing slot file / empty content → empty state; bad content → error state; both are page states, routing always 200.
+ * Build-time preview of other two states via `PUBLIC_TALKS_STATE=empty|error` (acceptance/screenshots, no data file changes).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/talks.css";

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// M4-4 · changeset 闭环验证（在临时 monorepo 里跑，**不碰仓库、不碰 registry**）
+// M4-4 · changeset closed-loop verification (run in a temporary monorepo, **without touching the repo or registry**)
 //
 //   node scripts/release/verify-changeset-loop.mjs [--keep] [--json]
 //
-// 验的是：changeset 配置能驱动「加 changeset → status → version（三包 lockstep）→ pack（private 常开后）→ publish-plan（三包齐）」
-// 这一整条链。临时副本里会把三包 private 翻成 false，证明翻转后链路能真正产出 tarball 与发布计划；
-// 真仓库的 private 状态由发布清单（lib.mjs 的 PUBLISH_DIRS，M5-8 起为三包）决定，L8 会核对。
+// Verifies: changeset configuration drives "add changeset → status → version (three-package lockstep) → pack (after private is enabled) → publish-plan (all three packages aligned)"
+// the entire chain. In the temporary replica, the private status of the three packages is flipped to false to prove that the chain can actually produce tarballs and a publish plan after flipping;
+// The private status in the real repo is determined by the publish manifest (lib.mjs's PUBLISH_DIRS, starting with the three packages from M5-8), which L8 will verify.
 import {
     cpSync,
     existsSync,
@@ -36,27 +36,27 @@ const tmp = path.join(os.tmpdir(), `dogeared-changeset-loop-${process.pid}`);
 rmSync(tmp, { recursive: true, force: true });
 mkdirSync(tmp, { recursive: true });
 
-const changedDir = "packages/ui"; // 改动落在 ui 上，验「fixed 组会带着另外两个一起 bump」
+const changedDir = "packages/ui"; // Changes are applied to ui to verify that "the fixed group bumps the other two together"
 
 const cli = path.join(REPO_ROOT, "node_modules", "@changesets", "cli", "bin.js");
 const { env: pnpmPathEnv, cleanup } = pnpmEnv();
-// changesets v3 的 add/version/pack/publish-plan 都会内部 spawn `pnpm`；
-// 本机没装 pnpm 时用 corepack shim 垫一层 PATH（CI 里有 pnpm action，是 no-op）
+// changesets v3's add/version/pack/publish-plan will internally spawn `pnpm`;
+// Local machine lacks pnpm; use corepack shim to wrap the PATH (CI has pnpm action, which is a no-op)
 const runCli = (args) =>
     runSync("node", [cli, ...args], { cwd: tmp, env: pnpmPathEnv, allowFail: true });
 
 try {
     if (!existsSync(cli)) {
-        c.fail("L0", `找不到 changesets CLI：${cli}`, "先 pnpm install");
-        report("changeset 闭环", c.results, { json });
+        c.fail("L0", `changesets CLI not found:${cli}`, "Run pnpm install first");
+        report("changeset loop", c.results, { json });
         process.exit(1);
     }
 
-    // ---- 1. 造临时 monorepo（只拷 metadata + 包内容，不拷 node_modules）----
-    // L6 只验 changesets 的 pack/publish-plan 链；包构建由 build-packages.mjs 与包自身
-    // test 覆盖。prepack 需要 workspace 根的 tsc，而副本故意不带 node_modules；因此：
-    //   1) 先在真仓确保 dist 存在（缺了就 build 一次）；
-    //   2) 拷进副本后去掉 prepack，只 pack 已构建的 dist。
+    // ---- 1. Create temp monorepo (copy only metadata + package contents, not node_modules) ----
+    // L6 only validates the pack/publish-plan chain of changesets; package build handled by build-packages.mjs and package's own
+    // test coverage. prepack needs workspace root tsc, but copy deliberately lacks node_modules; therefore:
+    //   1) First ensure dist exists in real repo (build once if missing);
+    //   2) After copying into replica, remove prepack, just pack the already-built dist.
     const requiredDist = [
         ["packages/tokens", "tokens.css"],
         ["packages/ui", "dist/index.js"],
@@ -77,10 +77,10 @@ try {
         if (built.code !== 0) {
             c.fail(
                 "L1",
-                "包 dist 不存在且 build-packages 失败，无法验证 pack",
+                "Package dist missing and build-packages failed, cannot verify pack",
                 built.combined.slice(-800),
             );
-            report("changeset 闭环", c.results, { json });
+            report("changeset loop", c.results, { json });
             process.exit(1);
         }
     }
@@ -95,7 +95,7 @@ try {
             recursive: true,
             filter: (src) => !src.includes("/node_modules"),
         });
-        // 副本里去掉 prepack：没有 node_modules，prepack 会 ELIFECYCLE；dist 已由真仓拷入。
+        // Remove prepack in replica: no node_modules, prepack would ELIFECYCLE; dist already copied from real repo.
         const manifestPath = path.join(tmp, dir, "package.json");
         const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
         if (manifest.scripts?.prepack) {
@@ -122,31 +122,31 @@ try {
     if (commit.code !== 0)
         c.warn(
             "L1",
-            "git commit 失败（changesets version 可能需要干净工作区）",
+            "git commit failed (changesets version may need clean workspace)",
             commit.combined.slice(0, 400),
         );
-    else c.pass("L1", `临时 monorepo 就绪（${tmp}）`);
+    else c.pass("L1", `Temporary monorepo ready (${tmp})`);
 
-    // ---- 2. 加 changeset（只提一个包，fixed 组应把三个都带上）----
+    // ---- 2. Add changeset (only bump one package, fixed group should bring all three) ----
     const added = runCli(["--patch", "@marxchou/dogeared-ui", "-m", "M4-4 loop: lockstep smoke"]);
     const files = existsSync(path.join(tmp, ".changeset"))
         ? readdirSync(path.join(tmp, ".changeset")).filter((f) => f.endsWith(".md"))
         : [];
     if (added.code === 0 && files.length > 0)
-        c.pass("L2", `changeset add 产出 ${files.join(", ")}`);
-    else c.fail("L2", "changeset add 没产出 changeset 文件", added.combined.slice(0, 800));
+        c.pass("L2", `changeset add produced ${files.join(", ")}`);
+    else c.fail("L2", "changeset add produced no changeset files", added.combined.slice(0, 800));
 
-    // ---- 3. status 能读出来 ----
+    // ---- 3. status can be read ----
     const st = runCli(["status", "--verbose"]);
     if (st.code === 0)
         c.pass(
             "L3",
-            "changeset status 可运行",
+            "changeset status runnable",
             st.combined.split("\n").filter(Boolean).slice(-6).join("\n"),
         );
-    else c.fail("L3", "changeset status 失败", st.combined.slice(0, 600));
+    else c.fail("L3", "changeset status failed", st.combined.slice(0, 600));
 
-    // ---- 4. version：三包 lockstep 一起到 2.1.1 + CHANGELOG ----
+    // ---- 4. version: three packages lockstep to 2.1.1 + CHANGELOG ----
     const ver = runCli(["version"]);
     const after = ["packages/tokens", "packages/ui", "packages/og-image"].map((dir) => ({
         dir,
@@ -156,22 +156,22 @@ try {
     if (ver.code === 0 && versions.length === 1 && versions[0] !== "2.1.0")
         c.pass(
             "L4",
-            `version 后三包仍 lockstep，一起到 ${versions[0]}`,
+            `After version, three packages still lockstep, all at ${versions[0]}`,
             after.map((p) => `${p.pkg.name}@${p.pkg.version}`).join("\n"),
         );
     else
         c.fail(
             "L4",
-            "version 后版本没有 lockstep 前进",
-            `${ver.combined.slice(-600)}\n版本：${JSON.stringify(versions)}`,
+            "After version, versions did not lockstep forward",
+            `${ver.combined.slice(-600)}\nVersions:${JSON.stringify(versions)}`,
         );
 
     const changelogs = after.filter((p) => existsSync(path.join(tmp, p.dir, "CHANGELOG.md")));
     if (changelogs.length === after.length)
-        c.pass("L5", `三包都生成了 CHANGELOG.md（${after.length}/${after.length}）`);
-    else c.warn("L5", `只有 ${changelogs.length}/${after.length} 个包生成 CHANGELOG.md`);
+        c.pass("L5", `All three packages generated CHANGELOG.md (${after.length}/${after.length})`);
+    else c.warn("L5", `only ${changelogs.length}/${after.length} packages generated CHANGELOG.md`);
 
-    // ---- 5. 翻转 private 后：pack 产出三包 tarball、publish-plan 列出三包 ----
+    // ---- 5. After flipping private: pack produces three tarballs, publish-plan lists three ----
     for (const p of after) {
         p.pkg.private = false;
         writeFileSync(path.join(tmp, p.dir, "package.json"), JSON.stringify(p.pkg, null, 4));
@@ -187,11 +187,11 @@ try {
               .map(String)
         : [];
     if (pack.code === 0 && tgz.length === 3)
-        c.pass("L6", `changeset pack 产出 ${tgz.length} 个 tarball`, tgz.join("\n"));
+        c.pass("L6", `changeset pack produced ${tgz.length} tarballs`, tgz.join("\n"));
     else
         c.fail(
             "L6",
-            "changeset pack 没产出三包 tarball",
+            "changeset pack did not produce three-package tarballs",
             `${tgz.join("\n")}\n${pack.combined.slice(-600)}`,
         );
 
@@ -199,7 +199,7 @@ try {
     const plan = runCli(["publish-plan", "--output", planPath]);
     let planJson = null;
     if (existsSync(planPath)) planJson = JSON.parse(readFileSync(planPath, "utf8"));
-    // changesets v3 的 plan 是「分组数组」：plan: [[{kind,name,version,access,tag}, ...]]
+    // changesets v3 plan is a "group array": plan: [[{kind,name,version,access,tag},...]]
     const flat = (Array.isArray(planJson?.plan) ? planJson.plan : []).flat();
     const publishes = flat.filter((e) => e && e.kind === "publish");
     const tanames = publishes.map((e) => e.name);
@@ -212,39 +212,39 @@ try {
     if (plan.code === 0 && publishes.length === 3 && covered)
         c.pass(
             "L7",
-            `publish-plan 列出全部 ${publishes.length} 个待发布包（含 registry 存在性检查）`,
+            `publish-plan lists all ${publishes.length} packages to publish (including registry existence check)`,
             JSON.stringify(flat).slice(0, 900),
         );
     else
         c.fail(
             "L7",
-            "publish-plan 没列全三包（发布链会空转）",
+            "publish-plan did not list all three packages (publish chain will no-op)",
             `${JSON.stringify(planJson).slice(0, 600)}\n${tanames.join(", ")}\n${plan.combined.slice(-400)}`,
         );
 
-    // ---- 6. 真仓库配置未被改动（临时目录里做的一切都不回流）----
+    // ---- 6. Real repo config unchanged (everything done in temp dir does not flow back) ----
     const real = loadPackages();
     const themeVersion = JSON.parse(
         readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"),
     ).version;
     const realVersionsOk = real.every((p) => p.version === themeVersion);
-    // 真仓库的 private 状态必须与发布清单一致（M5-8 起清单是三包）
+    // Real repo private state must match publish manifest (M5-8 manifest is three packages)
     const publishStateOk = real.every((p) =>
         PUBLISH_DIRS.includes(p.dir) ? !p.private : p.private,
     );
     if (realVersionsOk && publishStateOk)
         c.pass(
             "L8",
-            `真仓库三包与 root 同为 ${themeVersion}；private 状态与发布清单（${PUBLISH_DIRS.join(", ")}）一致，临时副本的改动没有回流`,
+            `Real repo three packages same as root ${themeVersion}; private status consistent with publish list (${PUBLISH_DIRS.join(", ")}), temp copy changes not synced back`,
         );
     else
         c.fail(
             "L8",
-            "真仓库版本或 private 状态被改动",
-            `${real.map((p) => `${p.name}@${p.version} private=${p.private}`).join("\n")}\n发布清单：${PUBLISH_DIRS.join(", ")}`,
+            "Real repo version or private status modified",
+            `${real.map((p) => `${p.name}@${p.version} private=${p.private}`).join("\n")}\nPublish list:${PUBLISH_DIRS.join(", ")}`,
         );
 
-    report("changeset 闭环（临时 monorepo）", c.results, {
+    report("changeset loop (temporary monorepo)", c.results, {
         json,
         extra: {
             tmp,
@@ -258,7 +258,7 @@ try {
 } finally {
     cleanup();
     if (!keep) rmSync(tmp, { recursive: true, force: true });
-    else console.log(`\n临时目录保留：${tmp}`);
+    else console.log(`Temporary directory retention:${tmp}`);
 }
 
 process.exit(c.results.some((r) => r.level === "FAIL") ? 1 : 0);

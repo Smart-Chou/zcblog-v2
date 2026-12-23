@@ -1,33 +1,33 @@
-# M7-4b · 文章选区高亮 + 批注工具条（收口）
+# M7-4b · Article selection highlight + annotation toolbar (finalizing)
 
-- 卡：`t_4b5e4e3e`（blog2 板）· assignee `blog-fe`
-- 基线：`14f89b7` + 本卡修复
-- 结论：**完成**；`e2e/annotations-article.spec.ts` **10 passed / 0 failed**，type-check PASS，`gates:all` **8/8 PASS**。
+- Card: `t_4b5e4e3e` (blog2 board) · assignee `blog-fe`
+- Baseline: `14f89b7` + fix from this card
+- Conclusion: **Completed**; `e2e/annotations-article.spec.ts` **10 passed / 0 failed**, type-check PASS, `gates:all` **8/8 PASS**.
 
-## 根因（只读诊断 `t_fce3289c`）
+## Root cause (read-only diagnosis of `t_fce3289c`)
 
-`AnnotationLayer.astro` 内联 bootstrap 的 `selectionchange` 监听器每次都无条件调 `load()`。
-模块已加载后，`initAnnotationLayer()` 再跑 `render()`，其 `unwrap()` 用
-`mark.replaceWith(...)` 把承载当前选区的 `<mark>` 移出文档；选区不是被
-`removeAllRanges()` 清掉的，而是节点脱离后自动塌缩（`collapsed=true`，
-`toString()=''`），随后 rAF 的 `update()` 读到空选区 → `hide()`。
+The `selectionchange` listener in `AnnotationLayer.astro`'s inline bootstrap calls `load()` unconditionally every time.
+After the module loads, `initAnnotationLayer()` runs `render()` again, causing its `unwrap()` to be used
+`mark.replaceWith(...)` moves the `<mark>` carrying the current selection out of the document; the selection is not
+`removeAllRanges()` not cleared, but node detached then auto-collapsed (`collapsed=true`,
+`toString()=''`), then rAF's `update()` reads an empty selection → `hide()`.
 
-表现为工具条先出现、随后消失；旧 `dist` 与源码不一致时更不可复现，必须先
-`astro build` 再测。
+This manifests as the toolbar appearing then disappearing; it is harder to reproduce when the old `dist` is inconsistent with source code, so one must
+reconstruct `astro build` before testing.
 
-## 修复
+## Fix
 
 1. `src/components/Article/AnnotationLayer.astro`
-   - `selectionchange` 的首次懒加载加 `if (state.loaded) return`；模块加载后选区
-     变化交给 `annotation-layer.ts` 自己处理，不再重复 `render()` 拆 mark。
+   - Add `if (state.loaded) return` to `selectionchange`'s initial lazy load; after module load, selection
+     changes are handled by `annotation-layer.ts` itself, with no repeated `render()` mark splitting.
 2. `src/scripts/annotation-layer.ts`
-   - `onViewportChange()` 不再无条件 `hide()`：选区仍有效时重新 `place()`，避免
-     程序化滚动/移动端选中把工具条误收。
+   - `onViewportChange()` no longer `hide()` unconditionally: rerun `place()` while the selection is still valid to avoid
+     the toolbar being mistakenly hidden by programmatic scrolling/mobile selection.
 3. `e2e/annotations-article.spec.ts`
-   - 390 移动端在程序化滚动稳定后再断言；若首轮 toolbar 被滚动收掉，重新落一次
-     选区，避免跨用例负载造成的时序假红。
+   - 390 mobile: assert after programmatic scrolling settles; if the toolbar is scrolled away in the first pass, re-apply the
+     selection once to avoid timing-induced false failures caused by cross-case load.
 
-## 验证
+## Verification
 
 ```text
 pnpm exec playwright test e2e/annotations-article.spec.ts
@@ -40,35 +40,35 @@ pnpm run gates:all
 → 8/8 PASS ✅
 ```
 
-覆盖：关闭态 0 批注请求、正文选中 → 工具条 → mark、刷新后高亮保留、再次选中
-mark → remove、点击已高亮文字 → remove、非正文/空选区/跨段不出工具条、与金句卡
-工具条不重叠、390 移动端、axe light/dark serious 0。
+Coverage: off state with 0 annotation requests, body text selection → toolbar → mark, highlight persists after refresh, re-selection
+mark → remove, clicking highlighted text → remove, no toolbar for non-body/empty/cross-paragraph selections, with quote card
+Toolbar: no overlap; 390px mobile; axe light/dark serious: 0.
 
-## 性能收口
+## Performance wrap-up
 
-M7-4b 的 annotation bootstrap 本身的 gzip 已经压到 982 B；真正把文章页顶到 40.1 KB 的是
-`WalineComment.astro` 里内联的 94 行中英文文案表（约 1.0 KB gzip，随每个页面首屏加载）。
-本次把 `walineLocales` 拆到 `src/scripts/waline-i18n.ts`，只在首次点开评论、
-`doInitWaline()` 执行时动态 import；组件只保留 `展开/收起` 两个按钮文案。
+The gzip size of M7-4b's annotation bootstrap itself is already down to 982 B; what actually brings the post page to 40.1 KB is
+the 94-line Chinese-English copy table inlined in `WalineComment.astro` (~1.0 KB gzip, loaded in every page's initial render).
+This time `walineLocales` was split into `src/scripts/waline-i18n.ts`, only on first comment open,
+or `doInitWaline()` execution, via dynamic import; the component keeps only the two `展开/收起` button labels.
 
-`pnpm gates:all` 的 Performance budget 结果：
+`pnpm gates:all` Performance budget results:
 
 ```text
-扫描 751 页 | 超预算 0 页
-article  JS p95 39.3  JS 最大 39.8
-page     JS p95 24.6  JS 最大 29.3
+Scan 751 pages | over budget 0 pages
+article JS p95 39.3 JS max 39.8
+page JS p95 24.6 JS max 29.3
 SUMMARY {"over": 0}
 ```
 
-`pages-comments.spec.ts` 定点用例复跑通过；全套偶发 `390 打开态 scrollY 821≠800`
-（Waline 客户端异步渲染触发 scroll anchoring）与本卡状态机无关，另行处理。
+`pages-comments.spec.ts` targeted cases pass on re-run; full suite intermittently `390 打开态 scrollY 821≠800`
+(Waline client async rendering triggers scroll anchoring) unrelated to this card's state machine, handled separately.
 
-## 证据
+## Evidence
 
-- 诊断原始事件时序与旧 `dist` 对照：`docs/_reviews/M7-4b/debug.md`
-- 截图：`docs/_reviews/M7-4b/screens/`
-- 诊断卡：`t_fce3289c`；修复卡：`t_4b5e4e3e`
+- Diagnostic raw event sequence vs old `dist`: `docs/_reviews/M7-4b/debug.md`
+- Screenshots: `docs/_reviews/M7-4b/screens/`
+- Diagnostic card: `t_fce3289c`; fix card: `t_4b5e4e3e`
 
-## 边界
+## Boundaries
 
-M8 并行改动未进入本卡，已隔离在本地分支 `m8-wip-20261110`（未推 main）。
+M8 parallel changes are not in this card; isolated in local branch `m8-wip-20261110` (not pushed to main).

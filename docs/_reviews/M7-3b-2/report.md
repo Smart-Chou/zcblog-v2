@@ -1,91 +1,91 @@
-# M7-3b-2 · 文章海报静态资产 + poster 测试接线
+# M7-3b-2 · Article poster static assets + poster test wiring
 
-- 卡：`t_990e78a4`（blog2 板）· assignee `blog-platform` · 2026-11-09
-- 工作区：`/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
-- 结论：**完成** —— 85 篇文章的 3:4 海报在**站点构建期**预渲染成 `dist/poster/<slug>.png`（全部 1200×1600、严格 3:4）；`pnpm --filter ./packages/og-image test` 现在同时跑 smoke + poster（17/17 pass）；`/og/<slug>.png` 的 1200×630 输出未受任何影响。未接分享弹层 UI（M7-3c）、未改浏览器 JS、未改包源码。
+- Card: `t_990e78a4` (blog2 board) · assignee `blog-platform` · 2026-11-09
+- Workspace: `/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
+- Conclusion: **Done** — 3:4 posters for 85 articles pre-rendered to `dist/poster/<slug>.png` at **site build time** (all 1200×1600, strictly 3:4); `pnpm --filter ./packages/og-image test` now runs smoke + poster (17/17 pass); `/og/<slug>.png` 1200×630 output is unaffected. No share overlay UI wired (M7-3c), no browser JS changes, no package source changes.
 
-## 1. 改了什么（3 个源文件，卡上上限 4 个）
+## 1. What changed (3 source files, card limit 4)
 
-| 文件 | 改动 |
+| File | Changes |
 |---|---|
-| `packages/og-image/package.json` | `scripts.test`：`node --test test/smoke.test.mjs` → `node --test test/*.test.mjs`。版本/依赖/`exports` 未动。 |
-| `src/pages/poster/[...slug].png.ts`（新） | Astro 端点：`getStaticPaths()` 枚举 `buildOgImageOptions().posts`，`GET` 用 `createOgImageRoute({ ...options, poster: true })`。 |
-| `e2e/poster-assets.spec.ts`（新） | 三条断言：`dist/poster/*` 全部 3:4、preview 下 `/poster/<slug>.png` 是真静态资产（1200×1600）、同 slug 的 `/og/` 仍 1200×630。 |
+| `packages/og-image/package.json` | `scripts.test`: `node --test test/smoke.test.mjs` → `node --test test/*.test.mjs`. Version/dependencies/`exports` unchanged. |
+| `src/pages/poster/[...slug].png.ts` (new) | Astro endpoint: `getStaticPaths()` enumerates `buildOgImageOptions().posts`, `GET` uses `createOgImageRoute({ ...options, poster: true })`. |
+| `e2e/poster-assets.spec.ts` (new) | Three assertions: all `dist/poster/*` are 3:4; in preview, `/poster/<slug>.png` is an actual static asset (1200×1600); `/og/` for the same slug remains 1200×630. |
 
-`src/integrations/og-image-route.ts` **未改**：它已经 `export async function buildOgImageOptions()`（M3-4 抽取时就导出了），端点直接复用即可 —— 不必为了"动四个文件"去改它，`/og/` 行为因此零风险。
+`src/integrations/og-image-route.ts` **unchanged**: it already `export async function buildOgImageOptions()` (exported when M3-4 was extracted), the endpoint can reuse it directly — no need to change it just to "touch four files", so `/og/` behavior carries zero risk.
 
-### 两个实现坑（都在新端点内解决，没有越界改包）
+### Two implementation gotchas (both resolved in the new endpoint; no out-of-scope package edits)
 
-1. **参数名映射**：包内 `readSlug()` 只读 `params.og`（与 `/og/[...og].png` 同一实现），而本端点的 rest 段按卡上约定叫 `slug`。在 `GET` 里把 `context.params.slug` 映射成 `{ params: { og } }` 传给 factory。
-2. **不能展开 `APIContext`**：第一版写 `route({ ...context, params: {...} })`，`astro build` 直接红：
-   `[PrerenderClientAddressNotAvailable] Astro.clientAddress cannot be used inside prerendered route`。原因是展开对象会触碰 `clientAddress` 等 getter，而 prerender 阶段没有请求上下文。factory 全程只解构 `{ params }`，所以只传 `params` 即可（`as unknown as APIContext`，注释写明了理由）。
+1. **Parameter name mapping**: inside the package, `readSlug()` only reads `params.og` (same implementation as `/og/[...og].png`), while this endpoint's rest segment is named `slug` per the card. In `GET`, map `context.params.slug` to `{ params: { og } }` and pass it to factory.
+2. **Cannot spread `APIContext`**: first version used `route({ ...context, params: {...} })`; `astro build` failed immediately:
+   `[PrerenderClientAddressNotAvailable] Astro.clientAddress cannot be used inside prerendered route`. Spreading the object accesses getters such as `clientAddress`, and the prerender phase has no request context. factory only ever destructures `{ params }`, so passing only `params` is enough (`as unknown as APIContext`; the comment states why).
 
-## 2. 验收（实跑输出）
+## 2. Acceptance (actual run output)
 
-### 包测试接线
+### Package test wiring
 
 ```bash
 $ corepack pnpm --filter ./packages/og-image test
-$ node scripts/build.mjs      → BUILD_OK 5/5 必需产物 · 6 条目 · 29229 B
+$ node scripts/build.mjs → BUILD_OK 5/5 required artifacts · 6 entries · 29229 B
 $ node --test test/*.test.mjs
-ℹ tests 17   ℹ pass 17   ℹ fail 0   ℹ skipped 0      (smoke 10 + poster 7, 4.2s 含 build)
+ℹ tests 17 ℹ pass 17 ℹ fail 0 ℹ skipped 0 (smoke 10 + poster 7, 4.2s incl build)
 ```
 
-`POSTER_METRICS`（同一进程、fixture 预热后单次渲染）：默认 OG `26 ms / 67,910 B`，海报 `64 ms / 179,886 B`；smoke golden `49,574 B / 6b9d8762…` 仍然逐字节命中 —— 默认分支没有回退。
+`POSTER_METRICS` (single render in the same process after fixture warmup): default OG `26 ms / 67,910 B`, poster `64 ms / 179,886 B`; smoke golden `49,574 B / 6b9d8762…` still matches byte-for-byte — no fallback on the default branch.
 
-### 站点构建
+### Site build
 
 ```bash
 $ corepack pnpm run build:ci
 [build] 477 page(s) built in 5m 42s
 [build] Complete!
 real 5m51s
-$ corepack pnpm run type-check       # tsc --noEmit，0 错
+$ corepack pnpm run type-check       # tsc --noEmit, 0 errors
 ```
 
-- **生成数量：85 张**（= 文章数，`/poster/` 构建日志 85 条）。
-- **尺寸：85/85 都是 1200×1600**，`width*4 === height*3` 全部成立（Python 直接读 IHDR 复核，0 例外）。
-- **产物**：`dist/poster/`（13 MB），单张 103,273–192,705 B（均值 164,054 B）。
-- **单张耗时**：构建日志里 `/poster/*.png` 的 `(+Xms)` 求和 **8,358 ms / 85 ≈ 98 ms/张**（含冷启动与并发争用）；包内预热后纯渲染是 **64 ms**。相对 5m42s 的整站构建约 **2.4%**，无需裁剪到单 fixture。
-- **`/og/` 未受影响**：`dist/og/` 85 张，**85/85 仍是 1200×630**（同一脚本复核）。
-- **浏览器包干净**：`grep -rl "satori\|sharp" dist/assets dist/_astro` → 0 命中。satori/sharp 只在构建期 Node 侧。
+- **Generated count: 85 cards** (= post count; 85 entries in `/poster/` build log).
+- **Dimensions: 85/85 all 1200×1600**, `width*4 === height*3` all pass (verified by Python reading IHDR directly; 0 exceptions).
+- **Artifact**: `dist/poster/` (13 MB), per card 103,273–192,705 B (mean 164,054 B).
+- **Per-card time**: summing `(+Xms)` for `/poster/*.png` in the build log gives **8,358 ms / 85 ≈ 98 ms/card** (including cold start and concurrency contention); after in-package warm-up, pure render is **64 ms**. About **2.4%** of the 5m42s full-site build; no need to trim to a single fixture.
+- **`/og/` unaffected**: `dist/og/` 85 images, **85/85 still 1200×630** (rechecked with the same script).
+- **Browser bundle clean**: `grep -rl "satori\|sharp" dist/assets dist/_astro` → 0 hits. satori/sharp only on the Node side at build time.
 
-### e2e（只跑这一个 spec，未跑全量）
+### e2e (ran only this spec; not the full suite)
 
 ```bash
 $ ./node_modules/.bin/playwright test e2e/poster-assets.spec.ts --reporter=line
 3 passed (3.8s)
 ```
 
-## 3. 产物路径
+## 3. Artifact path
 
-| 路径 | 说明 |
+| Path | Description |
 |---|---|
-| `dist/poster/<slug>.png` | 85 张 3:4 海报（1200×1600），构建期生成，不进 git |
-| `dist/poster/blog-as-a-product.png` | 抽查样本 164,809 B；视觉复核：顶部元信息行 / 标题 / 摘要面板 / 6 个 tags 胶囊 / 页脚齐全，无裁切、无溢出、不撞页脚 |
-| `dist/og/<slug>.png` | 既有 1200×630 OG，回归通过 |
+| `dist/poster/<slug>.png` | 85 3:4 posters (1200×1600), generated at build time, not tracked in git |
+| `dist/poster/blog-as-a-product.png` | Spot-checked sample: 164,809 B; visual review: top metadata row / title / summary panel / 6 tags pills / footer all present, no clipping, no overflow, no footer collision |
+| `dist/og/<slug>.png` | Existing 1200×630 OG: regression passed |
 
-## 4. 明确未做 / 已知边界
+## 4. Explicitly not done / known boundaries
 
-1. **不接 UI**：分享弹层（M7-3c）自己引用 `/poster/<slug>.png` 即可；本次没有改 `src/components/**`、`share.ts` 或任何浏览器 JS，`dist` 里也没有任何客户端 chunk 引用海报 URL。
-2. **不发布、不改版本**：`@marxchou/dogeared-og-image` 仍 2.1.2，`dist`（包构建产物）gitignore 未提交。
-3. **构建成本**：85 张海报 ≈ +8.4s 构建机时（并发后墙钟影响更小）。若文章量显著增长再考虑按需子集，当前不必。
-4. **e2e 依赖 `dist`**：`poster-assets.spec.ts` 判的是构建产物，必须在本卡 `build:ci` 之后跑（preview server 也是从 `dist` 起的）。
+1. **No UI wiring**: the share overlay (M7-3c) just references `/poster/<slug>.png` directly; this change did not modify `src/components/**`, `share.ts`, or any browser JS, and `dist` has no client chunk referencing the poster URL
+2. **No release, no version bump**: `@marxchou/dogeared-og-image` remains 2.1.2; `dist` (package build artifact) is in gitignore and not committed.
+3. **Build cost**: 85 posters ≈ +8.4s build machine time (less wall-clock impact with concurrency). Consider an on-demand subset only if post count grows significantly; not needed now.
+4. **e2e dependency `dist`**: `poster-assets.spec.ts` checks the build artifact and must run after this card's `build:ci` (the preview server also starts from `dist`).
 
-## 5. 复核入口（给 operator）
+## 5. Review entry point (for operator)
 
 ```bash
 cd /Users/chowcong/Documents/WebSiteCode/zcblog-v2
-corepack pnpm --filter ./packages/og-image test    # 17/17，含 poster
-corepack pnpm run build:ci                         # 477 页 + 85 张海报
+corepack pnpm --filter ./packages/og-image test    # 17/17, including poster
+corepack pnpm run build:ci                         # 477 pages + 85 posters
 ./node_modules/.bin/playwright test e2e/poster-assets.spec.ts --reporter=line
-# 判据速记：dist/poster/*.png 全部 1200×1600 且 w*4===h*3；dist/og/*.png 仍 1200×630
+# Criteria memo: dist/poster/*.png all 1200×1600 with w*4===h*3; dist/og/*.png still 1200×630
 ```
 
 
-## 6. Operator 收口补记（2026-11-09）
+## 6. Operator wrap-up addendum (2026-11-09)
 
-- 视觉复核发现摘要面板与 tags 之间仍有约 25% 空档：route.ts 在 descBox 之外又插了一个 `flexGrow:1` 占位，剩余高度被两者平分。
-- 已改为有 tags 时占位 `flexGrow:0`，让 descBox 的 `flexGrow:1` 吃满剩余高度（OG 分支 tags=null，占位仍为 1，默认 1200×630 不受影响）。
-- `packages/og-image` build 5/5、poster 7/7 重跑通过；`docs/_reviews/M7-3b-1/poster.png` 已重生成（180,309 B）。
-- 站点侧 85 张海报由 CI `build:ci` 重新生成；本机不再重复 5m42s 构建。
+- Visual review found a ~25% gap remaining between the summary panel and tags: route.ts inserted another `flexGrow:1` placeholder outside descBox, splitting the remaining height between the two.
+- Changed so that when tags exist the placeholder is `flexGrow:0`, letting descBox's `flexGrow:1` fill the remaining height (OG branch has tags=null, placeholder stays 1, default 1200×630 unaffected).
+- `packages/og-image` build 5/5 and poster 7/7 re-runs passed; `docs/_reviews/M7-3b-1/poster.png` regenerated (180,309 B).
+- The site's 85 posters are regenerated by CI `build:ci`; no more repeating the 5m42s build locally.

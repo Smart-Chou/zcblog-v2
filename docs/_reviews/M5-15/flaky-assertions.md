@@ -1,146 +1,146 @@
-# H-11 配套 · 两条时序脆弱断言修复
+# H-11 companion · Fix two timing-fragile assertions
 
-**日期**：2026-11-20
-**范围**：`e2e/encrypted-unlock.spec.ts:147`、`e2e/annotations-hud.spec.ts:298`
-**原则**：**修竞态，不修判据**。两条容差都是原值（`toHaveLength(0)` / `<= 2`）。
+**Date**: 2026-11-20
+**Scope**: `e2e/encrypted-unlock.spec.ts:147`, `e2e/annotations-hud.spec.ts:298`
+**Principle**: **Fix the race, not the criteria**. Both tolerances remain original values (`toHaveLength(0)` / `<= 2`).
 
 ---
 
-## 1. `encrypted-unlock.spec.ts` — 「0 请求」计数竞态
+## 1. `encrypted-unlock.spec.ts` — "0 requests" count race
 
-### 症状
+### Symptom
 
-「门禁态：只有入口按钮，dialog 未打开，0 请求」偶发红。该条对比**两个页面**：
-基线页（不挂夹具）与夹具页，要求夹具页不得新增任何请求。
+"Gate state: only entry button, dialog closed, 0 requests" occasionally fails. This assertion compares **two pages**:
+Baseline page (no fixture) vs. fixture page; the fixture page must not add any requests.
 
-### 原写法的问题
+### Issue with original implementation
 
 ```ts
 target.on("request", onReq);
 if (withFixture) await mount(target);
 else { await target.goto(ARTICLE); /* … */ }
 armed = true;
-await target.waitForTimeout(1200);   // ← 固定窗口
+await target.waitForTimeout(1200);   // ← Fixed window
 ```
 
-两侧都是「导航完成 → 立刻 armed → 固定等 1200ms」，但**两侧的导航完成时刻不同**。
-懒加载 chunk（swup 预取、fancybox、umami 埋点）若落在基线窗口内、夹具窗口外，
-就会被判成「夹具新增了请求」。
+Both sides use "navigation complete → immediately armed → fixed 1200ms wait", but **navigation completion times differ**.
+If lazy-loaded chunks (swup prefetch, fancybox, umami analytics) fall within the baseline window but outside the fixture window,
+they are flagged as "requests added by fixture".
 
-### 修法
+### Fix method
 
-**把两侧的起跑线对齐**：先各自等网络空闲，再从同一状态开始计时。
+**Align the starting lines**: wait for network idle on each side, then start timing from the same state.
 
 ```ts
-// 归一化起点：两侧都等到网络空闲再开始算「新增」
+// Normalize start point: wait for network idle on both sides before counting "new" requests
 await target.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
 target.on("request", onReq);
 armed = true;
 await target.waitForTimeout(800);
-armed = false;          // ← 顺手：窗口结束后立刻停记，避免后续断言期间的请求混入
+armed = false;          // ← Incidental: stop recording immediately after window ends to prevent requests during subsequent assertions from mixing in
 target.off("request", onReq);
 ```
 
-`networkidle` 超时不判错（埋点可能有零星长轮询），只是为了对齐起跑线。
-**判据没变**：测量窗口内新增请求仍必须是 0。
+`networkidle` timeout is not treated as an error (analytics may have sporadic long polls); it is only for aligning start lines.
+**Criteria unchanged**: New requests within the measurement window must still be 0.
 
 ---
 
-## 2. `annotations-hud.spec.ts` — 滚动恢复差恒定 21px
+## 2. `annotations-hud.spec.ts` — scroll restore offset is a constant 21px
 
-这条比上一条难，走了两次弯路，记下来。
+This one was harder than the last; took two wrong turns, so I'm writing it down.
 
-### 症状
+### Symptom
 
-「390 抽屉…滚动锁与恢复」偶发红，且**固定差 21px**：
+The "390 drawer... scroll lock and restore" test flakes red, with a **fixed 21px difference**:
 
 ```
-Error: 抽屉关闭后应回到原滚动位置 1013
+Error: after closing drawer, should return to original scroll position 1013
 Expected: <= 2
 Received:    21
 ```
 
-「恒定 21px」不像随机竞态。实测连跑 6 轮：**R1–R3 全绿，R4–R6 连续红**，
-每次都是 21。
+A constant 21px doesn't look like a random race. Ran 6 rounds in a row: **R1–R3 all green, R4–R6 red every time**,
+Always 21.
 
-### 弯路一：以为是「读得太早」
+### Wrong turn one: assumed it was "reading too early"
 
-原写法 `scrollTo(...)` 后 `waitForTimeout(120)` 就读 `scrollY`。
-我改成「等两帧再读」，仍然偶发。**说明不是读得早。**
+The original code did `scrollTo(...)`, then `waitForTimeout(120)` read `scrollY` right away.
+I switched to "wait two frames, then read"; still intermittent. **So it wasn't reading too early.**
 
-### 弯路二：以为产品恢复有 bug
+### Wrong turn two: assumed the product's restore had a bug
 
-`src/scripts/scroll-lock.ts` 只有 19 行，逻辑看起来没问题：
+`src/scripts/scroll-lock.ts` is only 19 lines, and the logic looks fine:
 
 ```ts
 export function unlockScroll() {
-    /* 清掉 body/html 的锁样式 */
-    window.scrollTo(0, scrollY);   // scrollY 是 lockScroll() 时记的模块级变量
+    /* Clears the lock styles from body/html */
+    window.scrollTo(0, scrollY);   // scrollY is a module-level variable recorded when lockScroll() ran
 }
 ```
 
-于是写探针复现完整流程，并在开/关各阶段记录 `scrollY`、`scrollHeight`、`body.top`。
-**结论：`netDelta: 0`，产品恢复是准确的。** 探针连续开关 5 次，每次落点都精确回到锁定前位置。
+So I wrote a probe to reproduce the full flow, logging `scrollY`, `scrollHeight`, and `body.top` at each stage of open/close.
+**Conclusion: `netDelta: 0` — the product's restore is accurate.** The probe opened and closed 5 times in a row; each time it landed exactly back at the pre-lock position.
 
-### 真因：断言把基点取错了
+### Real cause: the assertion took the wrong baseline
 
-探针暴露了关键一帧：
+The probe exposed the key frame:
 
 ```json
 { "targetY": 1013, "beforeClick": 1034, "afterClose": 1034, "netDelta": 0 }
 ```
 
-`scrollTo(0, 1013)` 执行后，页面**又自己移动到了 1034**（差 21px）。
-原因是 `addHighlight()` 里的 `block.scrollIntoView({block:"center"})`
-与图片/字体加载会继续推动布局 —— scrollY 是个**移动靶**。
+After `scrollTo(0, 1013)` ran, the page **moved itself to 1034 again** (a 21px difference).
+The cause is `block.scrollIntoView({block:"center"})` in `addHighlight()`
+and image/font loading keeps pushing the layout — scrollY is a **moving target**.
 
-于是：
+So:
 
-- 断言记的 `scrolled = 1013`（点击前的**幻影值**）
-- 产品记的 `lockScroll()` 位置 = **1034**（真实值）
-- 解锁后回到 1034 → 与 1013 比 → 恒差 21px
+- The assertion recorded `scrolled = 1013` (the **phantom value** from before the click)
+- The `lockScroll()` position the product recorded = **1034** (the true value)
+- After unlock, back to 1034 → compared with 1013 → constant 21px difference
 
-**产品没错，是断言拿一个已经过期的值当基准。**
+**The product wasn't wrong — the assertion used a stale value as its baseline.**
 
-### 修法：从产品实际记下的位置取基点
+### Fix: take the baseline from the position the product actually recorded
 
-`lockScroll()` 把真实位置写进了 `document.body.style.top = "-1034px"`。
-那才是产品承诺要恢复的值。断言改为：
+`lockScroll()` wrote the actual position into `document.body.style.top = "-1034px"`.
+That is the value the product promises to restore. Updated assertion:
 
 ```ts
-// 打开抽屉后，从 lockScroll 记下的位置取基准
+// After opening the drawer, take the baseline from the position recorded in lockScroll
 const locked = await page.evaluate(() => ({
     html: document.documentElement.style.overflow,
     body: document.body.style.position,
     top: document.body.style.top,
 }));
-expect(locked.top, "滚动锁应记录打开时的位置").toMatch(/^-\d+px$/);
+expect(locked.top, "Scroll lock should record position on open").toMatch(/^-\d+px$/);
 const lockedY = Math.abs(Number.parseInt(locked.top.replace(/[^\d-]/g, ""), 10));
-expect(lockedY, `滚动锁记录的位置异常：${locked.top}`).toBeGreaterThan(0);
+expect(lockedY, `Abnormal position recorded by scroll lock:${locked.top}`).toBeGreaterThan(0);
 
-// 关闭后，等它回到 lockedY
+// After closing, wait for it to return to lockedY
 await expect.poll(
     async () => {
         const now = await page.evaluate(() => Math.round(window.scrollY));
         return Math.abs(now - lockedY);
     },
-    { message: `抽屉关闭后应回到锁定前位置 ${lockedY}`, timeout: 3000 },
+    { message: `Drawer should return to pre-lock position on close ${lockedY}`, timeout: 3000 },
 ).toBeLessThanOrEqual(2);
 ```
 
-**判据反而变强了**：
+**The criterion is actually stronger**:
 
-- 原来只验「回到某个我猜的位置」
-- 现在还额外验「`lockScroll()` 真的记录了位置」（`top` 必须匹配 `-Npx` 且 N > 0）——
-  这能抓住「锁没生效/位置没记」的真 bug，原写法抓不到。
+- Previously, it only verified "returned to some guessed position"
+- Now it additionally verifies "`lockScroll()` actually recorded the position" (`top` must match `-Npx` and N > 0) —
+  This catches real bugs where "locking fails/position not recorded," which the previous method missed.
 
 ---
 
-## 3. 方法教训
+## 3. Methodology Lessons
 
-1. **「恒定差值」不是竞态，是口径错误。** 竞态的表现是忽大忽小、时有时无；
-   每次都差同一个数（21px），说明有一个稳定的错误假设。
-2. **探针要打到「产品记了什么」，而不是「我以为它记了什么」。**
-   这次救场的是 `body.style.top` —— 一行 `evaluate` 就把争论结束了。
-3. **修断言前先证明产品是对的。** 我用探针连续开关 5 次、`netDelta: 0`，
-   才敢断定问题在断言侧。若不验证就改断言，等于把真 bug 掩盖掉。
+1. **"Constant difference" is not a race condition; it is a measurement error.** Race conditions manifest as inconsistent or intermittent values;
+   a consistent difference (21px) every time indicates a stable incorrect assumption.
+2. **Probes should target "what the product recorded," not "what I assumed it recorded."**
+   `body.style.top` saved the day this time — a single line of `evaluate` ended the debate.
+3. **Prove the product is correct before fixing assertions.** I used probes to toggle 5 times with `netDelta: 0`,
+   only then could I conclude the issue was on the assertion side. Modifying assertions without verification is equivalent to masking real bugs.

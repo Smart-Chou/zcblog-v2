@@ -1,16 +1,16 @@
 /**
- * Remark Align 插件
+ * Remark Align Plugin
  *
- * 支持 `:::center` 和 `:::right` 容器指令，用于文本对齐。
+ * Supports `:::center` and `:::right` container directives for text alignment.
  *
- * 语法:
+ * Syntax:
  * ```md
  * :::center
- * 居中的内容
+ * Centered content
  * :::
  *
  * :::right
- * 右对齐的内容
+ * Right-aligned content
  * :::
  * ```
  */

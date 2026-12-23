@@ -2,9 +2,9 @@
 import { h } from "hastscript";
 
 /**
- * GitHub 仓库卡片组件
- * 语法: ::github[owner/repo]
- * 也兼容旧语法: ::github{repo="owner/repo"}
+ * GitHub repo card component
+ * Syntax:::github[owner/repo]
+ * Also supports legacy syntax:::github{repo="owner/repo"}
  */
 export function GithubCardComponent(properties: any, children: any) {
     // New syntax ::github[owner/repo] — label text arrives as children

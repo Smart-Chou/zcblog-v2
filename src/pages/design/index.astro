@@ -1,13 +1,13 @@
 ---
 /**
- * /design/ — 文档站首页（M2-10b）
+ * /design/ — docs site home (M2-10b)
  *
- * 37 份组件文档（15 atom + 22 legacy UI）+ 3 篇教程的索引与静态筛选。
- * 数据直接来自两份 registry（`_docs/index.ts` 的 DOCS、`_docs/components.ts` 的
- * COMPONENT_DOCS）——不另建一份清单，避免第三处「哪些组件有文档」的真相。
+ * Index and static filtering for 37 component docs (15 atom + 22 legacy UI) + 3 tutorials.
+ * Data comes directly from two registries (`_docs/index.ts` DOCS, `_docs/components.ts` COMPONENT_DOCS) — no separate manifest, avoiding a third source of truth for "which components have docs".
+ * COMPONENT_DOCS) — no separate list, avoiding a third source of truth for "which components have docs".
  *
- * 筛选是纯前端的：一行脚本给行加 `hidden`，0 新依赖、0 网络请求。
- * 与 `/design/atoms`、`/design/components` 同口径：noindex，不进主导航。
+ * Filtering is client-side only: a one-line script adds `hidden` to rows, with 0 new dependencies and 0 network requests.
+ * Same rules as `/design/atoms` and `/design/components`: noindex, excluded from main navigation.
  */
 import "../../styles/tokens/tokens.css";
 import { DOCS } from "./_docs/index";
@@ -32,32 +32,32 @@ const components = COMPONENT_DOCS.map((entry) => ({
 const guides = [
     {
         href: "/design/guides/getting-started/",
-        title: "从零开始",
+        title: "Starting from Scratch",
         cn: "getting-started",
-        desc: "把仓库跑起来、跑完十一道门禁、看懂一次构建的产物。",
+        desc: "Spin up the repo, pass all eleven gates, and understand a single build's artifacts.",
         kind: "guide",
     },
     {
         href: "/design/guides/writing-content/",
-        title: "写内容",
+        title: "Write Content",
         cn: "writing-content",
-        desc: "文章从 Markdown 到页面的全链路：frontmatter、组件语法、图片与加密。",
+        desc: "Full pipeline from Markdown to page: frontmatter, component syntax, images, and encryption.",
         kind: "guide",
     },
     {
         href: "/design/guides/deploy/",
-        title: "部署",
+        title: "Deployment",
         cn: "deploy",
-        desc: "两条线：本仓推 Cloudflare Pages 预览，生产走 Smart-Chou/zcblog 的 GitHub Pages。",
+        desc: "Two tracks: this repo recommends Cloudflare Pages for preview; production uses Smart-Chou/zcblog GitHub Pages.",
         kind: "guide",
     },
 ];
 
 const FILTERS = [
-    { id: "all", label: `全部（${atoms.length + components.length + guides.length}）` },
-    { id: "atom", label: `atom（${atoms.length}）` },
-    { id: "ui", label: `legacy UI（${components.length}）` },
-    { id: "guide", label: `教程（${guides.length}）` },
+    { id: "all", label: `All (${atoms.length + components.length + guides.length})` },
+    { id: "atom", label: `atom (${atoms.length})` },
+    { id: "ui", label: `legacy UI (${components.length})` },
+    { id: "guide", label: `Tutorials (${guides.length})` },
 ];
 ---
 
@@ -67,29 +67,31 @@ const FILTERS = [
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>文档站 · Design system</title>
+        <title>Docs site · Design system</title>
     </head>
     <body>
         <header class="page-head">
             <p class="page-kicker">Design system · docs</p>
-            <h1 class="page-title">文档站</h1>
+            <h1 class="page-title">Docs site</h1>
             <p class="page-lead">
-                {atoms.length} 个核心组件（atom / molecule，契约在 <code class="tok"
+                {atoms.length} core components (atom / molecule, contract in <code class="tok"
                     >DESIGN.md §5.6</code
-                >）+ {components.length} 个 legacy UI 组件（实现即契约）+ {guides.length} 篇教程。 每份组件文档都是七个章节
-                + 两个附录，示例区是真实组件实例，不是截图。
+                >)+ {components.length} legacy UI components (implementation is contract)+ {
+                    guides.length
+                } tutorials. Each component doc has seven chapters + two appendices; examples are live
+                component instances, not screenshots.
             </p>
-            <nav class="page-nav" aria-label="文档分区">
-                <a href="/design/atoms/">specimen 实验页</a>
-                <a href="/design/atoms/button/">核心组件文档</a>
-                <a href="/design/components/badge/">legacy UI 文档</a>
+            <nav class="page-nav" aria-label="Doc sections">
+                <a href="/design/atoms/">specimen lab page</a>
+                <a href="/design/atoms/button/">Core component docs</a>
+                <a href="/design/components/badge/">Legacy UI docs</a>
             </nav>
         </header>
 
         <main class="page-main">
             <section class="page-section" aria-labelledby="filter-title">
-                <h2 id="filter-title" class="page-h2">筛选</h2>
-                <div class="filter" role="group" aria-label="按类型筛选">
+                <h2 id="filter-title" class="page-h2">Filter</h2>
+                <div class="filter" role="group" aria-label="Filter by type">
                     {
                         FILTERS.map((filter, index) => (
                             <button
@@ -104,12 +106,12 @@ const FILTERS = [
                     }
                 </div>
                 <p class="page-hint" id="filter-status" role="status" aria-live="polite">
-                    显示全部 {atoms.length + components.length + guides.length} 条
+                    Show all {atoms.length + components.length + guides.length} items
                 </p>
             </section>
 
             <section class="page-section" aria-labelledby="guides-title">
-                <h2 id="guides-title" class="page-h2">教程（{guides.length}）</h2>
+                <h2 id="guides-title" class="page-h2">Tutorials ({guides.length})</h2>
                 <ul class="cards">
                     {
                         guides.map((guide) => (
@@ -126,20 +128,20 @@ const FILTERS = [
             </section>
 
             <section class="page-section" aria-labelledby="atoms-title">
-                <h2 id="atoms-title" class="page-h2">核心组件（{atoms.length}）</h2>
+                <h2 id="atoms-title" class="page-h2">Core components ({atoms.length})</h2>
                 <p class="page-hint">
-                    这一组的契约是 `DESIGN.md §5.6`；文档只把契约与实现摆在一起，不改组件、不改
-                    token。
+                    This group's contract is `DESIGN.md §5.6`; docs place contract and
+                    implementation side by side, no component changes, no token.
                 </p>
                 <div class="table-wrap">
                     <table class="doc-table">
-                        <caption class="visually-hidden">15 个核心组件的文档链接</caption>
+                        <caption class="visually-hidden">15 core component doc links</caption>
                         <thead>
                             <tr>
-                                <th scope="col">组件</th>
-                                <th scope="col">中文</th>
-                                <th scope="col">层</th>
-                                <th scope="col">文档</th>
+                                <th scope="col">Component</th>
+                                <th scope="col">Chinese</th>
+                                <th scope="col">Layer</th>
+                                <th scope="col">Documentation</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -163,19 +165,20 @@ const FILTERS = [
             </section>
 
             <section class="page-section" aria-labelledby="ui-title">
-                <h2 id="ui-title" class="page-h2">legacy UI 组件（{components.length}）</h2>
+                <h2 id="ui-title" class="page-h2">legacy UI components ({components.length})</h2>
                 <p class="page-hint">
-                    这一组是 <code class="tok">src/components/UI/*.astro</code> 的旧组件； 它们没有 §5.6
-                    契约，文档以「实现事实」为准，并把债务逐条写下来。
+                    This group is <code class="tok">src/components/UI/*.astro</code> 's old components;
+                    they have no §5.6 contract; docs follow "implementation facts" and list debts item
+                    by item.
                 </p>
                 <div class="table-wrap">
                     <table class="doc-table">
-                        <caption class="visually-hidden">22 个 legacy UI 组件的文档链接</caption>
+                        <caption class="visually-hidden">22 legacy UI component doc links</caption>
                         <thead>
                             <tr>
-                                <th scope="col">组件</th>
-                                <th scope="col">中文</th>
-                                <th scope="col">层</th>
+                                <th scope="col">Component</th>
+                                <th scope="col">Chinese</th>
+                                <th scope="col">Layer</th>
                                 <th scope="col">slug</th>
                             </tr>
                         </thead>
@@ -204,16 +207,16 @@ const FILTERS = [
 
         <footer class="page-foot">
             <p class="page-hint">
-                {atoms.length + components.length} 份组件文档 + {guides.length} 篇教程 = {
+                {atoms.length + components.length} component docs + {guides.length} tutorials = {
                     atoms.length + components.length + guides.length
                 }
-                个入口。索引不参与 sitemap（<code class="tok">astro.config.mjs</code> 过滤
-                <code class="tok">/design/</code>），也不进主导航。
+                entries. Index excluded from sitemap (<code class="tok">astro.config.mjs</code> filtered
+                <code class="tok">/design/</code>), and not in main navigation.
             </p>
         </footer>
 
         <script>
-            // 静态筛选：只改 hidden，不改 DOM 顺序、不发请求。
+            // Static filtering: only changes hidden; does not change DOM order or send requests.
             const buttons = Array.from(
                 document.querySelectorAll<HTMLButtonElement>(".filter__btn"),
             );
@@ -230,7 +233,7 @@ const FILTERS = [
                 for (const button of buttons) {
                     button.setAttribute("aria-pressed", String(button.dataset.filter === kind));
                 }
-                if (status) status.textContent = `显示 ${visible} 条`;
+                if (status) status.textContent = `Show ${visible} items`;
             }
 
             for (const button of buttons) {
@@ -454,7 +457,7 @@ const FILTERS = [
         border: 0;
     }
 
-    /* `.card` 显式 display:flex 会压过 UA 的 [hidden]，这里显式声明隐藏态，避免依赖强制覆盖。 */
+    /* `.card` Explicit display:flex overrides the UA [hidden] rule; declare the hidden state explicitly here rather than relying on a forced override. */
     [hidden] {
         display: none;
     }

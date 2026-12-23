@@ -1,9 +1,9 @@
 import { imageService, site } from "~/config";
 
-/** 未配置图床时的本地占位图（主题使用者可自行替换 public/cover.png） */
+/** Local placeholder image when image hosting is not configured (theme users can replace public/cover.png themselves). */
 export const PLACEHOLDER_IMAGE = "/cover.png";
 
-/** 是否配置了外部图床服务 */
+/** Whether an external image hosting service is configured */
 export const hasImageService = Boolean(imageService.baseUrl);
 
 function generateRandomString(length: number = 10): string {
@@ -16,9 +16,9 @@ function generateRandomString(length: number = 10): string {
 }
 
 /**
- * 构建 Cloudflare Image Transformations 地址（纯函数，便于测试）。
- * 需站点域名所在 zone 已开启 Image Transformations；仅处理 http(s) 绝对地址，
- * 已带 /cdn-cgi/image/ 的地址原样返回，避免重复嵌套。
+ * Build Cloudflare Image Transformations URL (pure function for testability).
+ * Requires Image Transformations enabled on the zone of the site domain; only processes absolute http(s) URLs,
+ * URLs already containing /cdn-cgi/image/ are returned as-is to avoid duplicate nesting.
  */
 export function buildTransformUrl(
     url: string,
@@ -35,29 +35,29 @@ export function buildTransformUrl(
 }
 
 /**
- * 图片展示地址：图床开启边缘缩略图（imageService.transform）时按宽度套用
- * /cdn-cgi/image/；未启用或不适用（相对路径/占位图）时原样返回。
+ * Image display URL: apply by width when the image host enables edge thumbnails (imageService.transform)
+ * /cdn-cgi/image/; return as-is when disabled or not applicable (relative paths/placeholders).
  */
 export function getDisplayImageUrl(url: string, width: number): string {
     if (!imageService.transform?.enable) return url;
     return buildTransformUrl(url, width, site.url, imageService.transform.quality);
 }
 
-/** 随机配图 URL（未配置图床时回退到本地占位图；可选宽度用于边缘缩略图） */
+/** Random illustration URL (falls back to local placeholder when image hosting not configured; optional width for edge thumbnail) */
 export function getRandomImageUrl(width?: number): string {
     if (!hasImageService) return PLACEHOLDER_IMAGE;
     const url = `${imageService.baseUrl}${imageService.randomPath}?${generateRandomString()}`;
     return width ? getDisplayImageUrl(url, width) : url;
 }
 
-/** 图床指定图片地址拼接（纯函数，便于测试） */
+/** Concatenate image hosting specific image URL (pure function for testability) */
 export function buildPicImageUrl(path: string, baseUrl: string, picPath: string): string {
     if (!path) return PLACEHOLDER_IMAGE;
     if (!baseUrl || /^https?:\/\//.test(path)) return path;
     return `${baseUrl}${picPath}${path}`;
 }
 
-/** 图床指定图片 URL（未配置图床或已是完整 URL 时原样使用；可选宽度用于边缘缩略图） */
+/** Image hosting specific image URL (use as-is when image hosting not configured or already a full URL; optional width for edge thumbnail) */
 export function getPicImageUrl(path: string, width?: number): string {
     const url = buildPicImageUrl(path, imageService.baseUrl, imageService.picPath);
     return width ? getDisplayImageUrl(url, width) : url;

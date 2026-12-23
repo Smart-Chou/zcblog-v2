@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-3c · 相册灯箱验收（与 pages-albums 的基础灯箱用例互补）
+ * M8-3c · Album lightbox acceptance (complements the pages-albums basic lightbox test case)
  *
- * 覆盖本卡新增的四件事：桌面/移动版式、底部缩略条、键盘切图与焦点陷阱、
- * reduced-motion 0 动画。基础用例（原图 / Esc / 焦点归还）留在 pages-albums.spec.ts。
+ * Covers the four new items in this card: desktop/mobile layout, bottom thumbnail strip, keyboard image switching and focus trap,
+ * reduced-motion 0 animation. Basic test case (original image / Esc / focus restoration) stays in pages-albums.spec.ts.
  */
 
 const ROOT = process.cwd();
@@ -67,19 +67,21 @@ async function waitForCaptionSettled(page: Page): Promise<void> {
         .toBe(1);
 }
 
-test("1440：桌面大图 + 底部缩略条，缩略条可横向滚动", async ({ page }) => {
+test("1440: Desktop large image + bottom thumbnail strip; strip scrolls horizontally", async ({
+    page,
+}) => {
     await openLightbox(page, 1440, "light", DETAIL_MANY);
 
     const dialog = page.locator(".fancybox__container").first();
     const box = await dialog.boundingBox();
-    expect(box, "灯箱必须有尺寸").not.toBeNull();
+    expect(box, "Lightbox must have dimensions").not.toBeNull();
     expect(
         (
             await dialog.evaluate((el) =>
                 getComputedStyle(el).getPropertyValue("--f-carousel-slide-padding"),
             )
         ).trim(),
-        "桌面大图必须留 4% 视口边距",
+        "Desktop large image must keep 4% viewport margin",
     ).toBe("4vh 4vw");
 
     const thumbs = page.locator(".fancybox__thumbs .f-thumbs__slide");
@@ -100,7 +102,7 @@ test("1440：桌面大图 + 底部缩略条，缩略条可横向滚动", async (
     );
 });
 
-test("390：全屏 sheet，横向溢出为 0", async ({ page }) => {
+test("390: Full-screen sheet, horizontal overflow 0", async ({ page }) => {
     await openLightbox(page, 390, "light");
 
     const dialog = page.locator(".fancybox__container").first();
@@ -110,8 +112,12 @@ test("390：全屏 sheet，横向溢出为 0", async ({ page }) => {
         width: Math.min(document.documentElement.clientWidth, document.body.clientWidth),
         height: window.innerHeight,
     }));
-    expect(box!.width, "移动 sheet 必须铺满可视宽度").toBeGreaterThanOrEqual(viewport.width - 1);
-    expect(box!.height, "移动 sheet 必须铺满可视高度").toBeGreaterThanOrEqual(viewport.height - 1);
+    expect(box!.width, "Mobile sheet must fill viewport width").toBeGreaterThanOrEqual(
+        viewport.width - 1,
+    );
+    expect(box!.height, "Mobile sheet must fill viewport height").toBeGreaterThanOrEqual(
+        viewport.height - 1,
+    );
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
@@ -119,7 +125,9 @@ test("390：全屏 sheet，横向溢出为 0", async ({ page }) => {
     await expect(page.locator(".fancybox__thumbs .f-thumbs__slide").first()).toBeVisible();
 });
 
-test("键盘：→ 切图、Esc 关闭、焦点回到触发照片", async ({ page }) => {
+test("Keyboard: → switches image, Esc closes, focus returns to triggering photo", async ({
+    page,
+}) => {
     await openLightbox(page, 1440, "light");
 
     const dialog = page.locator(".fancybox__container").first();
@@ -146,7 +154,7 @@ test("键盘：→ 切图、Esc 关闭、焦点回到触发照片", async ({ pag
     await expect(page.locator(TRIGGER).nth(1)).toBeFocused();
 });
 
-test("reduced-motion：灯箱打开态 0 个运行中动画", async ({ page }) => {
+test("reduced-motion: 0 running animations while lightbox is open", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openLightbox(page, 1440, "light");
 
@@ -168,11 +176,11 @@ test("reduced-motion：灯箱打开态 0 个运行中动画", async ({ page }) =
         };
     });
     console.log(`[reduced-motion] 动画对象 ${total} / 运行 ${running.length}`);
-    expect(running, "灯箱打开态 0 个运行中动画").toEqual([]);
+    expect(running, "Lightbox open state 0 running animations").toEqual([]);
 });
 
 for (const theme of ["light", "dark"] as const) {
-    test(`axe ${theme}：灯箱打开态 serious=0 incomplete=0`, async ({ page }) => {
+    test(`axe ${theme}: lightbox open state serious=0 incomplete=0`, async ({ page }) => {
         await openLightbox(page, 1440, theme);
         await waitForCaptionSettled(page);
         await page.addScriptTag({ content: AXE_SOURCE });
@@ -215,7 +223,9 @@ for (const theme of ["light", "dark"] as const) {
         ).toEqual([]);
     });
 
-    test(`caption ${theme}：确定性语义底色 + 对比度 ≥ 4.5`, async ({ page }) => {
+    test(`caption ${theme}: deterministic semantic background color + contrast ≥ 4.5`, async ({
+        page,
+    }) => {
         await openLightbox(page, 1440, theme);
         await waitForCaptionSettled(page);
         const probe = await page.evaluate(() => {
@@ -254,12 +264,12 @@ for (const theme of ["light", "dark"] as const) {
                 contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
             };
         });
-        expect(probe, `${theme}: 灯箱必须渲染 .f-caption`).not.toBeNull();
-        expect(probe!.opacity, `${theme}: caption 不得叠透明度`).toBe(1);
-        expect(probe!.bgAlpha, `${theme}: caption 底色必须不透明`).toBe(1);
+        expect(probe, `${theme}: lightbox must render.f-caption`).not.toBeNull();
+        expect(probe!.opacity, `${theme}: caption must not stack opacity`).toBe(1);
+        expect(probe!.bgAlpha, `${theme}: caption background must be opaque`).toBe(1);
         expect(
             probe!.contrast,
-            `${theme}: caption 对比度不足（${probe!.color} on ${probe!.background}）`,
+            `${theme}: caption contrast insufficient (${probe!.color} on ${probe!.background})`,
         ).toBeGreaterThanOrEqual(4.5);
         console.log(`[caption] ${theme} ${probe!.contrast.toFixed(2)}:1`);
     });

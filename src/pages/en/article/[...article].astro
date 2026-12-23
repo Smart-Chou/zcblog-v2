@@ -8,7 +8,7 @@ import "~/styles/pages/article.css";
 
 export async function getStaticPaths() {
     try {
-        // 英文文章路由：仅生成 lang: en 的文章 → /en/article/<slug>/（-en 后缀会被裁掉）
+        // English article routes: only generate lang: en articles → /en/article/<slug>/ (-en suffix trimmed)
         const article = await getCollection(
             "article",
             ({ data }) => data.lang === "en" && !(data.draft ?? false),

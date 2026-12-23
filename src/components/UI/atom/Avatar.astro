@@ -1,10 +1,10 @@
 ---
 /**
- * Avatar — DESIGN.md §5.6.7（atom）
+ * Avatar — DESIGN.md §5.6.7 (atom)
  *
- * 身份标识：有 src 走 <img>，缺省走首字母回退（构建期分支，不做运行期 onerror）。
- * width/height 属性从 tokens.json 的 --space-* 推导，防 CLS 且不复制数值。
- * 依赖白名单：无。JS 0 字节。
+ * Identity: Use <img> if src exists, otherwise fallback to first letter (build-time branch, no runtime onerror).
+ * width/height attributes derived from tokens.json's --space-* to prevent CLS without copying values.
+ * Dependency whitelist: None. 0 bytes JS.
  */
 import tokens from "~/styles/tokens/tokens.json";
 
@@ -12,13 +12,13 @@ type Size = "xs" | "sm" | "md" | "lg" | "xl";
 
 export interface Props {
     src?: string;
-    /** src 存在且非装饰时必填：身份描述（人名）。 */
+    /** Required when src exists and is not decorative: identity description (name). */
     alt?: string;
     size?: Size;
     shape?: "circle" | "rounded";
-    /** 1–2 个字符；与 src 互斥（src 优先）。 */
+    /** 1–2 characters; mutually exclusive with src (src takes precedence). */
     initials?: string;
-    /** 相邻已有姓名文本时置 true → alt="" + aria-hidden。 */
+    /** Set to true if adjacent to existing name text → alt="" + aria-hidden. */
     decorative?: boolean;
     class?: string;
 }

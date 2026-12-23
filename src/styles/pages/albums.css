@@ -1,38 +1,38 @@
 /* ============================================================
-   C-2 · 相册（M2-8c）
+   C-2 · Gallery (M2-8c)
    ------------------------------------------------------------
-   版式：编辑式页头（复用 entities.css）→ 相册墙（卡片 1/2/3 列）
-        → 相册详情：页头 + 照片网格（1/2/3 列，瓦片比例锁 4/3）。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl() / --palette-*。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 只出现在 1px/2px 描边与断点里。
-   - 列数是**断点决定的**（不是 auto-fill）：< 768 → 1、768 → 2、≥ 1280 → 3。
-     用 auto-fill 的话「768 上恰好 2 列」只是碰巧，e2e 断出来的数字没有契约意义。
-   - 详情页照片网格走 CSS grid（M8-3b）：瓦片比例统一锁 4/3，图片 cover 裁切。
-     原来是多列瀑布流（column-count）——每张按自身比例排、列高错落，代价是
-     「图片到货前不知道高度」，图一到位整页往下推。实测照片比例是混的
-     （1920×1301 / 1920×1440 / 1554×2943 / 1920×2778 / 1920×1663），
-     只有锁瓦片比例才能做到 0 布局偏移；全貌由灯箱给（原图不带宽度参数）。
-   - 本文件只管版式：灯箱样式由 fancybox 自己按需注入（D-0057）。
+   Layout: editorial page header (reuse entities.css) → gallery wall (1/2/3 card columns)
+        → Gallery detail: page header + photo grid (1/2/3 columns, tile aspect ratio locked to 4/3).
+   Constraints:
+   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
+   - Sizing follows --space-* / --text-* / --radius-*; px appears only in 1px/2px borders and breakpoints.
+   - Column count is **breakpoint-driven** (not auto-fill): < 768 → 1, 768 → 2, ≥ 1280 → 3.
+     With auto-fill, "exactly 2 columns at 768" is coincidental; the e2e-asserted number has no contract meaning.
+   - Detail page photo grid uses CSS grid (M8-3b): tile aspect ratio locked to 4/3, images cover-cropped.
+     Previously a multi-column masonry (column-count) — each tile flowed at its own aspect ratio, column heights staggered, at the cost of
+     "image height unknown before arrival", causing the whole page to shift down when the first image loads. Measured photo ratios are mixed.
+ (1920×1301 / 1920×1440 / 1554×2943 / 1920×2778 / 1920×1663), 
+     Only locking the tile aspect ratio achieves 0 layout shift; the full view is provided by the lightbox (original image has no width parameter).
+   - This file handles layout only: lightbox styles are injected on demand by fancybox (D-0057).
    ============================================================ */
 
-/* 相册详情/列表都要 1200 的外框（与 C-1/C-2 其余页同一条判据） */
+/* Both album detail and list require a 1200 outer frame (same criterion as C-1/C-2 other pages). */
 .main:has(> .content > .entities--albums) {
     width: 100%;
 }
 
-/* ── 相册墙（列表页） ─────────────────────────────────────── */
+/* ── Album Wall (list page) ─────────────────────────────────────── */
 
-/* 列数是断点契约（M8-3a）：< 768 → 1 列 · 768 → 2 列 · ≥ 1280 → 3 列。
-   3 列的起点定在 1280 而不是 1024：1200 外框下 3 列每格 ≈ 384px，
-   1024 起就分 3 列的话封面只剩 240×180，卡片从「照片」退化成「邮票」。
-   不做瀑布流（R3）：索引页要的是可扫读的等高等宽格子，不是错落拼图。 */
+/* Column count is a breakpoint contract (M8-3a): < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols.
+   3-col starts at 1280 instead of 1024: under a 1200 frame, 3 cols ≈ 384px each,
+   if 3 cols started at 1024 the cover would shrink to 240×180, degrading cards from "photos" to "stamps".
+   No masonry (R3): the index needs scannable equal-height equal-width cells, not a staggered puzzle. */
 .albums-wall {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    /* 等高：行高由该行最高的卡片决定，其余行补到同一高度。
-       卡片本身 block-size:100% + 说明区 flex 撑满，所以标题换成两行时
-       只在行内长高，不会把整面墙推成锯齿。 */
+    /* Equal height: row height is set by the tallest card in that row; other rows stretch to match.
+       Cards use block-size:100% + description area flex fill, so when a title wraps to two lines
+       only that row grows taller, avoiding a sawtooth wall. */
     grid-auto-rows: 1fr;
     gap: var(--space-4);
     align-items: stretch;
@@ -43,11 +43,11 @@
     min-inline-size: 0;
 }
 
-/* ── 最新一卷（列表页编辑位） ───────────────────────────────
-   数据顺序第一本 ≥3 张的相册：左侧一卷说明 + 右侧 3 张拼图。
-   张数/日期/地点全部复用相册墙同源函数，不新增数据字段。
-   移动：说明在上，拼图「1 大 + 2 小」；≥1024：说明与拼图左右分栏，
-   拼图 2 行（大图跨 2 行），比例由容器 aspect-ratio 锁住，图到货不推页。 */
+/* ── Latest Volume (list page editorial slot) ───────────────────────────────
+   First album in data order with ≥3 photos: left side volume description + right side 3-tile collage.
+   Photo count/date/location all reuse the same-source functions as the album wall; no new data fields.
+   Mobile: description on top, collage "1 large + 2 small"; ≥1024: description and collage side by side,
+   collage 2 rows (large spans 2 rows), aspect ratio locked by container aspect-ratio, no page shift on image load. */
 .albums-spotlight {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -83,7 +83,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 12px 小字：与 .entities-chip 同一判据，用默认前景色而不是 fg-muted。 */
+    /* 12px small text: same criterion as.entities-chip, uses default foreground color instead of fg-muted. */
     color: var(--color-fg-default);
 }
 
@@ -97,8 +97,8 @@
     text-decoration: none;
 }
 
-/* 箭头用伪元素而不是真实文本节点：axe 对链接内的裸箭头会报
-   color-contrast incomplete（无法确定背景），伪元素不进对比度判定。 */
+/* Arrow uses a pseudo-element rather than a real text node: axe flags bare arrows inside links for
+   color-contrast incomplete (background indeterminate); pseudo-elements are excluded from contrast checks. */
 .albums-spotlight__link::after {
     content: "→";
 }
@@ -183,7 +183,7 @@
     }
 }
 
-/* ── 相册详情页头 ─────────────────────────────────────────── */
+/* ── Album Detail Page Header ─────────────────────────────────────────── */
 
 .album-detail__back {
     display: inline-flex;
@@ -213,9 +213,9 @@
     }
 }
 
-/* ── 照片网格（详情页） ─────────────────────────────────────
-   列数与索引页同一口径（M8-3b）：< 768 → 1 列 · 768 → 2 列 · ≥ 1280 → 3 列，
-   由下面的断点块决定（不用 auto-fill，「768 上恰好 2 列」才是契约）。 */
+/* ── Photo Grid (detail page) ─────────────────────────────────────
+   Column count matches the index page (M8-3b): < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols,
+   determined by the breakpoint blocks below (no auto-fill; "exactly 2 cols at 768" is the contract). */
 
 .album-grid {
     display: grid;
@@ -227,9 +227,9 @@
 
 .album-grid__item {
     display: block;
-    /* 比例锁：瓦片在图片到货前就占满这块盒子，图加载完不推动页面（CLS = 0），
-       也让同一行的瓦片严格等高等宽（瀑布流的错落在网格里是噪声）。
-       与索引页封面同一口径 4/3；裁掉的部分在灯箱里看原图全貌。 */
+    /* Aspect lock: tiles occupy their boxes before images arrive, so image load causes no page shift (CLS = 0),
+       and keeps tiles in the same row strictly equal height and width (masonry stagger is noise in a grid).
+       Same criterion as index cover 4/3; cropped portions are viewable in the lightbox at full original. */
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-lg);
     overflow: hidden;
@@ -254,13 +254,13 @@
     display: block;
     inline-size: 100%;
     block-size: 100%;
-    /* 瓦片比例固定，图片按 cover 居中裁切：竖图不会被压扁成横图，
-       横图也不会在瓦片里留出上下两条底色。 */
+    /* Tile aspect ratio fixed, images cover-centered: portrait images won't be squashed to landscape,
+       landscape images won't leave top/bottom bars of background color inside the tile. */
     object-fit: cover;
     object-position: center;
 }
 
-/* 灯箱提示：只在有脚本的浏览器里出现（无 JS 时点开就是原图，不需要这句话） */
+/* Lightbox hint: appears only in script-enabled browsers (no JS → direct link to original, hint not needed). */
 .album-detail__note {
     margin: 0;
     font-size: var(--text-sm);
@@ -268,9 +268,9 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 断点：列数是契约（375 / 768 / 1280 三档 e2e 断言） ─────
-   索引页与详情页同一口径（M8-3a / M8-3b）：
-   < 768 → 1 列 · 768 → 2 列 · ≥ 1280 → 3 列；gap 16 / 20 / 24 分档。 */
+/* ── Breakpoints: Column Count Is a Contract (375 / 768 / 1280 three-tier e2e assertions) ─────
+   Index and detail pages share the same criterion (M8-3a / M8-3b):
+   < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols; gap 16 / 20 / 24 tiers. */
 
 @media (min-width: 768px) {
     .albums-wall {
@@ -287,7 +287,7 @@
 @media (min-width: 1280px) {
     .albums-wall {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        /* DESIGN 基线：3 列画廊 24px gap */
+        /* DESIGN baseline: 3-col gallery 24px gap */
         gap: var(--space-6);
     }
 

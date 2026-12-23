@@ -2,8 +2,8 @@ const FRONTMATTER_FENCE = /^---[ \t]*\r?$/;
 const DRAFT_LINE = /^draft:[ \t]*true(?:[ \t]+#.*)?[ \t]*\r?$/i;
 
 /**
- * 解析 Markdown 的 frontmatter 块（只认文件开头的 `---` 分隔块）。
- * 返回块内各行；没有完整 frontmatter 时返回 null。
+ * Parse the Markdown frontmatter block (only recognizes the `---` delimiter block at the start of the file).
+ * Return each line inside the block; return null when a complete frontmatter is absent.
  */
 export function frontmatterLines(text) {
     const lines = text.replace(/^\uFEFF/, "").split("\n");
@@ -15,8 +15,8 @@ export function frontmatterLines(text) {
 }
 
 /**
- * 判断文章是否为草稿：只在 frontmatter 内匹配 `draft: true`，
- * 允许 CRLF 与行尾注释，正文代码块里的同名行不算。
+ * Determine whether a post is a draft: match `draft: true` only inside frontmatter,
+ * Allow CRLF and trailing comments; same-named lines inside body code blocks do not count.
  */
 export function isDraftMarkdown(text) {
     const lines = frontmatterLines(text);

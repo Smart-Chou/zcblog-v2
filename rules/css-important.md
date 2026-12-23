@@ -1,23 +1,23 @@
-# `!important` 的所有权边界（css-important）
+# `!important` ownership boundary (css-important)
 
-> 本文管：什么时候允许写 `!important`、五类合法场景的判据、以及「用 `html` 前缀补特异性而不是硬顶」这条本仓已有的成熟做法。
-> **必读时机**：任何时候你想在 CSS 里敲 `!important`，或评审时看到别人加了一个。
-> 与 `rules/component-api.md` §5 分工：那边管组件样式的**契约**（用什么 token、怎么暴露 variant），这边只管 `!important` 这一个声明的准入。
-> 现状基线：`src/` 下**代码中实际声明 56 处**（2026-11-14 逐行解析实测；`grep` 报 57 是因为把注释里提到的 `!important` 也算进去了）。其中 13 处在 `@media (prefers-reduced-motion: reduce)` 块内、1 处在 `@media print` 块内，其余 42 处多为第三方库覆盖与布局兜底。
+> This doc covers: when `!important` is allowed, criteria for five legal scenarios, and the established practice in this repo of "use `html` prefix to boost specificity instead of hard override".
+> **Must-read timing**: Any time you want to write `!important` in CSS, or see someone else add one during review.
+> Division with `rules/component-api.md` §5: That side governs component style **contract** (what tokens, how to expose variants), this side only governs admission of this one `!important` declaration.
+> Current baseline: **56 actual declarations in code under `src/`** (2026-11-14 line-by-line parse measured; `grep` reports 57 because it counts `!important` mentioned in comments). Of these, 13 inside `@media (prefers-reduced-motion: reduce)` blocks, 1 inside `@media print` block, remaining 42 mostly third-party library overrides and layout fallbacks.
 
 ---
 
-## 1. 默认答案是「不写」
+## 1. Default answer is "don't write"
 
-`!important` 是一个**声明级别的强制覆盖**：它跳过整个层叠顺序，只在另一条 `!important` 之间比特异性。所以它一旦写上，后续所有普通声明都改不动它——包括未来的你自己。
+`!important` is a **declaration-level forced override**: it skips the entire cascade, only compares specificity against another `!important`. Once written, all subsequent normal declarations can't change it — including future you.
 
-写它的成本不是「这一行多了 11 个字符」，是**这条属性从此脱离层叠体系**。所以默认拒绝，只在下面五类场景里有条件放行。
+The cost of writing it isn't "11 more chars on this line", it's **this property leaves the cascade system forever**. So default reject, only conditionally allowed in the five scenarios below.
 
-## 2. 五类允许的场景
+## 2. Five allowed scenarios
 
-### 2.1 `@media print` 里的打印重置
+### 2.1 Print reset inside `@media print`
 
-打印样式必须压过屏幕样式，而屏幕样式通常特异性更高。这是最正统的用法。
+Print styles must beat screen styles, which usually have higher specificity. This is the most canonical use.
 
 ```css
 @media print {
@@ -28,11 +28,11 @@
 }
 ```
 
-**边界**：只在 `@media print` 块内。往块外写「为了打印而加的」`!important` 一律打回。<!-- global.css:107-157 -->
+**Boundary**: Only inside `@media print` block. Writing `!important` "for print" outside the block is rejected.<!-- global.css:107-157 -->
 
-### 2.2 `prefers-reduced-motion` 的降级
+### 2.2 `prefers-reduced-motion` fallback
 
-同一类道理：无障碍降级必须压过任何动效声明。
+Same logic: accessibility fallback must beat any motion declaration.
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -41,93 +41,93 @@
 }
 ```
 
-**用 `0.01ms` 而不是 `none`**：`none` 会让 `transitionend` 永不触发，某些按需初始化的逻辑（fancybox 的开合、懒加载的占位替换）就死了。`0.01ms` 保留了事件但视觉上等于无动画。<!-- fancybox-overrides.css:75-78 · rules/a11y.md §8 -->
+**Use `0.01ms` not `none`**: `none` makes `transitionend` never fire, certain on-demand init logic (fancybox open/close, lazy-load placeholder swap) dies. `0.01ms` keeps events but visually equals no animation.<!-- fancybox-overrides.css:75-78 · rules/a11y.md §8 -->
 
-**边界**：只在 `prefers-reduced-motion` 块内，且只作用于 `animation` / `transition` 相关属性。
+**Boundary**: Only inside `prefers-reduced-motion` block, and only applies to `animation` / `transition` related properties.
 
-### 2.3 覆盖第三方库的既有声明
+### 2.3 Override existing third-party library declarations
 
-这是本仓最大的一类。判据很简单：**那份 CSS 你改不了，而且它加载在你之后**。
+This is the largest category in this repo. Criteria is simple: **you can't change that CSS, and it loads after yours**.
 
-典型案例是 fancybox：它的样式表在运行时按需 append 到 `<head>`（D-0057），**永远排在 `fancybox-overrides.css` 之后**，同特异性必输。<!-- fancybox-overrides.css:88-90 -->
+Typical case is fancybox: its stylesheet is appended to `<head>` at runtime (D-0057), **always after `fancybox-overrides.css`**, same specificity guarantees loss.<!-- fancybox-overrides.css:88-90 -->
 
-但注意本仓的标准做法**不是**直接上 `!important`，而是先加前缀补特异性：
+But note this repo's standard practice is **not** to reach for `!important` directly, but first add prefix to boost specificity:
 
 ```css
-/* 给「来源顺序」补一级特异性，不用 !important 硬顶 */
+/* Add one level of specificity to "source order", no!important hard override */
 html .fancybox--album .f-thumbs__viewport { ... }
 ```
 
 ```css
-/* 冲突到 0 的（基类把宽度钉死了）才用 !important */
+/* Only use!important when conflict reaches 0 (base class hardcodes width) */
 html .fancybox--album .f-thumbs__viewport { max-width: none !important; }
 ```
 
-**顺序是：先加 `html` 前缀 → 不够再加 `!important`**。直接上 `!important` 跳过第一步，是本仓明确反对的。
+**Order is: add `html` prefix first → if not enough add `!important`**. Jumping straight to `!important` skipping step one is explicitly opposed in this repo.
 
-另一个例子是 CSS 变量被就近作用域压掉——Expressive Code 在 `.expressive-code` 上声明了同名变量，`:root` 的普通声明会被它盖住，只能 `!important`：<!-- global.css:23-27 -->
+Another example: CSS variable shadowed by nearby scope — Expressive Code declares same-named variable on `.expressive-code`, `:root` normal declaration gets covered, must `!important`:<!-- global.css:23-27 -->
 
 ```css
 :root {
-    /* 必须 !important：EC 在 .expressive-code 上声明了同名变量 */
+    /* Must!important: EC declares same-named variable on.expressive-code */
     --ec-lineNumbers-fg: #b0b4bb !important;
 }
 ```
 
-**边界**：必须能在注释里写清「哪个库、为什么普通声明压不住」。写不出来的，说明还没到需要 `!important` 的地步。
+**Boundary**: Must be able to write in comment "which library, why normal declaration can't win". If you can't write it, you haven't reached the point of needing `!important`.
 
-### 2.4 覆盖内联样式或运行时注入的样式
+### 2.4 Override inline styles or runtime-injected styles
 
-第三方组件用 `element.style` 写内联样式时，内联特异性永远赢。这种情况只能 `!important`——但要在注释里指出是哪个库、哪一行注入的。
+When third-party component writes inline styles via `element.style`, inline specificity always wins. This case can only use `!important` — but must note in comment which library, which line injects it.
 
-### 2.5 与 framework 的 `is:inline` 脚本配合的极少数情形
+### 2.5 Rare cases coordinating with framework's `is:inline` script
 
-只有当某个样式必须在脚本执行**之前**就已经生效、且被脚本管理的元素带内联样式时才用。
+Only when a style must already be effective **before** script runs, and the script-managed element carries inline styles.
 
-**这一类要单独评审**，因为它意味着你无法通过正常的层叠解决。
+**This category requires separate review**, because it means you can't solve it through normal cascade.
 
-## 3. 严禁的场景
+## 3. Prohibited scenarios
 
-以下任一出现，评审直接打回，不需要讨论：
+If any of the following appears, review rejects immediately, no discussion needed:
 
-| 场景 | 为什么不行 |
+| Scenario | Why not allowed |
 |---|---|
-| 为了让「自己写的两条规则」里后写的赢 | 改选择器特异性或调整文件顺序即可 |
-| 因为不确定哪条规则生效，都加上 | 说明没定位到问题 |
-| 在 atom / molecule 组件的 scoped style 里 | 组件必须靠 token 和 variant 表达，不许强制穿透 |
-| 覆盖本项目自己的样式（非第三方） | 自己的代码改不动的只有设计问题 |
-| 在 `@media` 查询外给打印/降级用途加 | 那是把 2.1 / 2.2 的边界打破了 |
-| 连续两条同属性都带 `!important` | 后一条只是在跟自己的前一条打架 |
+| To make the later of "two rules you wrote yourself" win | Adjust selector specificity or file order instead |
+| Because unsure which rule applies, add to both | Shows you haven't located the problem |
+| Inside atom / molecule component scoped styles | Components must express via tokens and variants, no forced penetration allowed |
+| Override project's own styles (non-third-party) | Only design problems make your own code unchangeable |
+| Add for print/fallback purposes outside `@media` query | That breaks the 2.1 / 2.2 boundary |
+| Two consecutive entries for the same property both include `!important` | The latter simply conflicts with its own previous entry. |
 
-**特别提醒**：`src/components/` 下的 `.astro` 文件里出现 `!important`，一定是设计有问题。目前只剩 `Header.astro` 有 2 处，属于历史遗留，**不要照抄**。<!-- 实测 grep src/components/*.astro -->
+**Important note**: `!important` in the `.astro` file under `src/components/` is always a design flaw. Only `Header.astro` still has 2 occurrences; they are legacy—**do not copy**. <!-- verified with grep src/components/*.astro -->
 
-## 4. 与 `var(--token)` 的关系：优先级不用来掩盖 token 问题
+## 4. Relationship to `var(--token)`: priority is not used to mask token issues
 
-本仓禁止 palette 直引（`--palette-*` 必须走语义 token，G-T4 硬拦）。有人会想用 `!important` 强行覆盖 token 效果——**那是双重错误**：既绕过了 token 体系，又用了强制覆盖。
+This repo prohibits direct palette references (`--palette-*` must use semantic tokens; G-T4 hard-blocks them). Someone may try to use `!important` to force-override token effects—**that is a double error**: it bypasses the token system and uses a forced override.
 
-如果 token 算出来的值不对，改 token，不改声明。
+If the token computes the wrong value, fix the token, not the declaration.
 
-## 5. 写之前的三问
+## 5. Three questions before writing
 
-1. **这份 CSS 是我能改的吗？** 能改 → 改它，不写 `!important`
-2. **加一级前缀（`html` / 父类 / `[data-theme]`）能赢吗？** 能 → 加前缀
-3. **注释里能写清「哪个库/哪条内联样式，为什么压不住」吗？** 不能 → 不写
+1. **Can I change this CSS?** Yes → change it, don't write `!important`
+2. **Can adding a level of prefix (`html` / parent / `[data-theme]`) win?** Yes → add prefix
+3. **Can the comment clarify which library/inline style and why it can't be overridden?** No → don't write
 
-三问全是「否」才写，并且注释必须落在同一行上方。
+Write only when all three answers are 'no', and the comment must sit directly above the line.
 
-## 6. 评审清单
+## 6. Review checklist
 
-看到一个 `!important` 时逐条核对：
+When seeing a `!important`, verify each item:
 
-- [ ] 是否在 `@media print` 或 `@media (prefers-reduced-motion: reduce)` 块内？→ 是则大概率合法（2.1 / 2.2）
-- [ ] 是否覆盖第三方库？→ 注释里是否点名了库和原因（2.3）
-- [ ] 是否覆盖内联样式？→ 注释里是否指出注入来源（2.4）
-- [ ] 是否在 `src/components/**` 里？→ 打回，除非属于 2.3 且有注释
-- [ ] 是否可以用 `html` 前缀替代？→ 能替代就必须替代
-- [ ] 是否与另一条同属性 `!important` 冲突？→ 说明层叠已失控
+- [] Is it inside a `@media print` or `@media (prefers-reduced-motion: reduce)` block? → Yes means likely valid (2.1 / 2.2)
+- [] Does it override a third-party library? → Does the comment name the library and reason (2.3)
+- [] Does it override inline styles? → Does the comment point to the injection source (2.4)
+- [] Is it inside `src/components/**`? → Reject, unless it falls under 2.3 and has a comment
+- [] Can a `html` prefix replace it? → If replaceable, must replace
+- [] Does it conflict with another same-property `!important`? → Indicates cascade is out of control
 
-## 7. 为什么不禁用
+## 7. Why not ban
 
-技术上可以用 stylelint 禁掉 `!important`。本仓**没有**这么做，原因是打印样式和第三方覆盖是真实需求，禁掉只会让人用 `// stylelint-disable` 绕过——那样比 `!important` 更隐蔽。
+Technically stylelint can ban `!important`. This repo **does not** do so because print styles and third-party overrides are real needs; banning only drives people to bypass with `// stylelint-disable`—which is more covert than `!important`.
 
-**规则的价值在于让人有条件地思考，不在于制造绕过的动机。**
+**The rule's value lies in making people think conditionally, not in creating incentives to bypass.**

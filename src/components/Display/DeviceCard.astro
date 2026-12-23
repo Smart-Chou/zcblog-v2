@@ -1,16 +1,16 @@
 ---
 /**
- * DeviceCard — 展示层（M2-7b）单台设备
+ * DeviceCard — presentation layer (M2-7b) single device
  *
- * 契约：只吃 `Device`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
- * 结构：序号 / 名称 · 分类·时间跨度 / 状态 → 规格（短标签或键值对）→ 一句话交代 → 外链。
- * v2 接线（C28）：`featured` 加版式与文字标记；`specPairs` 优先于 `specs` 渲染成
- * 键值规格表；`rating` 渲染成「刻度 + 数字」，刻度是装饰、数字才是语义。
- * 样式在 `src/styles/pages/entities-b.css`（`.device-card*`），本组件不带 <style>：
- * 与 ProjectCard 同一判据 —— 展示层卡片要在一页里排成网格，样式散进组件会让网格节奏无从统一。
+ * Contract: consumes only `Device` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: index / name · category·timespan / status → specs (short tags or key-value) → one-liner → external link.
+ * v2 wiring (C28): `featured` adds layout and text markers; `specPairs` takes precedence over `specs` to render as
+ * key-value spec table; `rating` renders as "tick + number", tick is decorative, number is semantic.
+ * Styles in `src/styles/pages/entities-b.css` (`.device-card*`); this component carries no <style>.
+ * Same criterion as ProjectCard — presentation cards must align in a grid on a page; scattering styles into components breaks grid rhythm.
  *
- * a11y：序号（.device-card__index）与状态点都是装饰（aria-hidden）；状态另有文字标签，
- * 不靠颜色单独传达；外链一律 target=_blank + rel="noopener noreferrer"（e2e 会断言）。
+ * a11y: index (.device-card__index) and status dot are decorative (aria-hidden); status has text label,
+ * not conveyed by color alone; external links always target=_blank + rel="noopener noreferrer" (e2e asserts).
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import {
@@ -24,12 +24,12 @@ import {
 
 interface Props {
     device: Device;
-    /** 列表序号（从 1 起），只做视觉编号。 */
+    /** List index (1-based), visual numbering only. */
     index: number;
     locale: EntityLocale;
-    /** 「主力」标记文案（页面给，组件不查词典）。 */
+    /** "Primary" marker copy (provided by page, component does not consult dictionary). */
     featuredLabel?: string;
-    /** 评分前缀（如「评分」），只在有 rating 时渲染。 */
+    /** Rating prefix (e.g. "Rating"), rendered only when rating exists. */
     ratingLabel?: string;
 }
 

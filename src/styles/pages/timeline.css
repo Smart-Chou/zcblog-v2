@@ -1,19 +1,19 @@
 /* ============================================================
-   C-2 · 时间线（M2-8a）
+   C-2 · Timeline (M2-8a)
    ------------------------------------------------------------
-   版式：编辑式页头（复用 entities.css）→ 年分组（左列年份，右列条目）
-        → 每条：左轨日期 + 圆点 → 标题 · 类别徽标 → 一句事实 → 标签/外链。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl() / --palette-*。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 规则收在 `.timeline*` 作用域内，**不复制** entities.css 的页头/区块/三态外壳。
-   - 年份只由 `groupTimeline()` 决定（降序），本文件不参与排序，只负责对齐。
-   - 圆点与竖线是装饰（aria-hidden）；日期写在 <time datetime>，“只到月”另有读屏文字。
+   Layout: editorial page header (reuse entities.css) → year groups (left year, right entries)
+        Each entry: left rail date + dot → title · category badge → one fact sentence → tags/external links.
+   Constraints:
+   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   Rules scoped inside `.timeline*`, **no copy** of entities.css header/section/three-state shell.
+   Years decided only by `groupTimeline()` (descending); this file does not sort, only aligns.
+   Dot and vertical line are decorative (aria-hidden); date in <time datetime>, "only to month" has extra screen-reader text.
    ============================================================ */
 
 .timeline {
-    /* 左轨固定宽度：日期列的右边缘必须落在同一条竖线上，
-       否则「11.04」（5 字）与「09」（2 字）各撑各的宽度，竖线会随条目左右跳。 */
+    /* Left rail fixed width: date column right edge must align on same vertical line,
+       otherwise "11.04" (5 chars) and "09" (2 chars) each push own width, line jumps per entry. */
     --timeline-rail: 3.5rem;
     display: flex;
     flex-direction: column;
@@ -21,7 +21,7 @@
     min-inline-size: 0;
 }
 
-/* ── 年分组 ───────────────────────────────────────────────── */
+/* Year groups */
 
 .timeline-year {
     display: grid;
@@ -68,7 +68,7 @@
     min-inline-size: 0;
 }
 
-/* ── 条目 ─────────────────────────────────────────────────── */
+/* Entries */
 
 .timeline-item {
     display: grid;
@@ -77,10 +77,10 @@
     min-inline-size: 0;
 }
 
-/* 左轨：日期在上、圆点压在竖线上。
-   竖线用 **border** 而不是 ::before/::after：axe 的 color-contrast 遇到容器里的伪元素
-   会拿不到背景色，把日期整段判成 incomplete（实测 time[datetime="2026-09"] 等 3 条）。
-   每条自己带 border，竖线随条目高度自适应，也不需要在列表上做定位。 */
+/* Left rail: date on top, dot pinned on vertical line.
+   Vertical line uses **border** not::before/::after: axe color-contrast on container pseudo-elements
+   cannot get background, marks whole date segment incomplete (observed on time[datetime="2026-09"] etc. 3 items).
+   Each entry owns border, line adapts to entry height, no positioning on list needed. */
 .timeline-item__rail {
     position: relative;
     display: flex;
@@ -98,7 +98,7 @@
     font-size: var(--text-xs);
     line-height: var(--leading-snug);
     letter-spacing: var(--tracking-wide);
-    /* 12px 小字是条目的时间锚点，用默认前景色，不压到 4.3 的 fg-muted */
+    /* 12px small text is entry time anchor, uses default foreground, not pressed to 4.3 fg-muted */
     color: var(--color-fg-default);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -167,7 +167,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 底色 bg-muted：12px 小字用默认前景色（fg-muted 在 muted 上只有 4.17） */
+    /* bg-muted background: 12px small text uses default foreground (fg-muted on muted only 4.17) */
     color: var(--color-fg-default);
     white-space: nowrap;
 }
@@ -246,7 +246,7 @@
     outline-offset: 2px;
 }
 
-/* 精度说明：放在列表下方，说明“到月”的条目不是漏了日期 */
+/* Precision note: placed below list, explains "to month" entries are not missing dates */
 .timeline-note {
     margin: 0;
     max-inline-size: var(--measure-prose);
@@ -257,7 +257,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 桌面：年份独立成列（对齐时间线左轨） ─────────────────── */
+/* Desktop: year as separate column (aligned with timeline left rail) */
 
 @media (min-width: 1024px) {
     .timeline-year {
@@ -272,7 +272,7 @@
         gap: var(--space-1);
         padding-block-end: 0;
         border-block-end: 0;
-        /* 长年份组滚动时年份留在视野里：右列的条目多起来也不会失去“这是哪一年” */
+        /* Long year group scrolls with year in view: right entries grow without losing "which year" */
         position: sticky;
         inset-block-start: calc(var(--layout-header-height) + var(--space-4));
     }
@@ -286,7 +286,7 @@
     }
 }
 
-/* ── 窄屏：左轨收窄，日期与标题各占一行 ─────────────────── */
+/* Narrow: left rail narrows, date and title each on own line */
 
 @media (max-width: 450px) {
     .timeline {

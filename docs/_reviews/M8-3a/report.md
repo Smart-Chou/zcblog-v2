@@ -1,80 +1,80 @@
-# M8-3a · 相册索引栅格 3 列 / 移动 1 列（验收报告）
+# M8-3a · album index grid 3 columns / mobile 1 column (acceptance report)
 
-卡：`t_4ff99c95`（blog-fe）· 上游 M8-0 `t_8b1853ff`（`28-m8-card-split.md` §5.3）
-范围：**只动索引页**（`/albums/`）。详情页网格、`AlbumGrid`、fancybox 一行未改（M8-3b / M8-3c 接手）。
+Card: `t_4ff99c95` (blog-fe) · upstream M8-0 `t_8b1853ff` (`28-m8-card-split.md` §5.3)
+Scope: **only index page** (`/albums/`). Detail page grid, `AlbumGrid`, fancybox untouched (M8-3b / M8-3c to take over).
 
-## 1. 改了什么（3 个源文件）
+## 1. What changed (3 source files)
 
-| 文件 | 改动 |
+| File | Changes |
 |---|---|
-| `src/styles/pages/albums.css` | 相册墙列数契约改为 `<768 → 1 / 768 → 2 / ≥1280 → 3`（原 640 → 2、1024 → 3）；`grid-auto-rows: 1fr` + `align-items: stretch` 锁卡片等高；gap 分档 16 / 20 / 24（24 = DESIGN 基线「3 列画廊 24px gap」） |
-| `src/components/Gallery/AlbumCard.astro` | 卡片 `block-size: 100%` + 说明区 `flex: 1`（meta 压到卡片底部）；封面 `aspect-ratio: 4/3` 加注释锁；标题 `line-clamp: 2`、描述 `line-clamp: 2`；元信息 `nowrap` 锁一行、日期不让位、地点走 ellipsis（新增 `.album-card__place-text` 包一层，因为 `text-overflow` 必须落在自己的块上）；张数徽标 `nowrap` + `max-inline-size` |
-| `src/components/Gallery/GalleryFilter.astro` | 筛选条 `min-inline-size: 0` / `max-inline-size: 100%`；按钮 `flex: 0 1 auto` + `max-inline-size: 100%` + `overflow-wrap: anywhere`（一个超长地名不再变成一条横向溢出） |
+| `src/styles/pages/albums.css` | Album wall column contract changed to `<768 → 1 / 768 → 2 / ≥1280 → 3` (original 640 → 2, 1024 → 3); `grid-auto-rows: 1fr` + `align-items: stretch` lock card equal height; gap tiers 16 / 20 / 24 (24 = DESIGN baseline "3-column gallery 24px gap") |
+| `src/components/Gallery/AlbumCard.astro` | Card `block-size: 100%` + caption area `flex: 1` (meta pushed to card bottom); cover `aspect-ratio: 4/3` add comment lock; title `line-clamp: 2`, description `line-clamp: 2`; meta `nowrap` lock single line, date no wrap, location ellipsis (added `.album-card__place-text` wrapper because `text-overflow` must land on its own block); count badge `nowrap` + `max-inline-size` |
+| `src/components/Gallery/GalleryFilter.astro` | Filter bar `min-inline-size: 0` / `max-inline-size: 100%`; buttons `flex: 0 1 auto` + `max-inline-size: 100%` + `overflow-wrap: anywhere` (one super-long place name no longer becomes a horizontal overflow) |
 
-0 行 JS 布局计算；`AlbumGrid` / fancybox / 详情页未触碰。3 文件合计 +66 / −9 行。
+0 lines JS layout calc; `AlbumGrid` / fancybox / detail page untouched. 3 files total +66 / -9 lines.
 
-## 2. 断点实测（这次真的量了，不是照 CSS 抄）
+## 2. Breakpoint measured (actually measured this time, not copied from CSS)
 
-`/albums/` 13 本相册，内容框 1092px：
+`/albums/` 13 albums, content box 1092px:
 
-| 视口 | 列数（前后） | 轨道 | gap | 卡片高 | 封面比例 | scrollWidth/clientWidth |
+| Viewport | Column count (before/after) | Tracks | gap | Card height | Cover aspect ratio | scrollWidth/clientWidth |
 |---|---|---|---|---|---|---|
-| 375 | 1 → 1 | 340px | 16（原 20） | 315 | 1.33 | 360 / 375 |
+| 375 | 1 → 1 | 340px | 16 (was 20) | 315 | 1.33 | 360 / 375 |
 | 768 | 2 → 2 | 354.5 ×2 | 20 | 326 | 1.33 | 753 / 768 |
 | **1023** | **3 → 2** | 470 ×2 | 20 | 413 | 1.33 | — |
 | **1100** | **3 → 2** | 508.5 ×2 | 20 | 441 | 1.33 | — |
 | **1279** | **3 → 2** | 536 ×2 | 20 | 462 | 1.33 | — |
 | 1280 | 3 → 3 | 348 ×3 | 24 | 321 | 1.33 | 1265 / 1280 |
 
-**唯一的行为变化**：1024–1279 这一档从 3 列（每格 348px）回到 2 列。原来 1024 起就分 3 列，1024 宽屏幕上封面只有 240×180，卡片退化成邮票；1280 起 3 列每格 348px 才是本卡要的读图尺寸。
+**Only behavior change**: the 1024–1279 range goes from 3 columns (348px each) back to 2 columns. Previously, the 3-column layout started at 1024; on 1024px-wide screens the cover was only 240×180, and the card degraded into a postage stamp; from 1280, 3 columns (348px each) give the readable image size this card needs.
 
-## 3. 卡片几何锁定
+## 3. Card geometry lock
 
-- **封面 4:3**：三档视口实测 `w/h = 1.33`（1.28 < x < 1.38 断言内）。
-- **等高**：`grid-auto-rows: 1fr` 后同一面墙 13 张卡片高度差 ≤ 1px（315/326/321 各自全等）。
-- **长文本压测**（spec 内现场改 DOM，不改数据）：相册名换成 40 字中文、地名换成 30 字地址、描述三倍长 →
-  标题盒 45px = 恰好 2 行、元信息 22px = 恰好 1 行、`scrollWidth == clientWidth`（不横向溢出）；
-  卡片 315 → 338（只长 1 行）且 13 张**仍然全等**。截断是真在工作，不是数据碰巧短。
+- **Cover 4:3**: measured at three viewport sizes `w/h = 1.33` (asserted 1.28 < x < 1.38).
+- **Equal height**: after `grid-auto-rows: 1fr`, 13 cards on the same wall differ by ≤ 1px in height (315/326/321 each congruent).
+- **Long-text stress test** (live DOM edit in spec, data unchanged): album name set to 40 Chinese characters, place name set to 30-character address, description tripled →
+  Title box height 45px = exactly 2 lines, meta height 22px = exactly 1 line, `scrollWidth == clientWidth` (no horizontal overflow);
+  Card height 315 → 338 (grew by only 1 line) and all 13 are **still equal**. Truncation is actually working, not the data just happening to be short.
 
-## 4. 筛选不回退
+## 4. Filtering does not revert
 
-每个地点按钮点下去，可见卡片数 = 全量卡片 `data-tags` 命中数（期望值由 DOM 现算，不写死）：
+On each location button click, visible card count = `data-tags` match count across all cards (expected value computed live from DOM, not hard-coded):
 
-| 地点 | 命中 / 13 | 375 | 768 | 1280 |
+| Location | Hits / 13 | 375 | 768 | 1280 |
 |---|---|---|---|---|
-| 深圳 | 9 | ✓ | ✓ | ✓ |
-| 广州 / 惠州 / 武汉 / 清远 | 各 1 | ✓ | ✓ | ✓ |
+| Shenzhen | 9 | ✓ | ✓ | ✓ |
+| Guangzhou / Huizhou / Wuhan / Qingyuan | 1 each | ✓ | ✓ | ✓ |
 
-筛完列数不变（列数只由 CSS 断点决定）、0 越界元素；点「全部」（本页唯一的重置入口，不新增控件）13 张全回，`aria-pressed` 正确。
+Column count unchanged after filtering (column count determined only by CSS breakpoints), 0 out-of-bounds elements; click 'All' (sole reset entry on this page, no new controls) returns all 13 cards, `aria-pressed` correct.
 
-## 5. 空态
+## 5. Empty state
 
-空数据真实构建 `PUBLIC_ALBUMS_STATE=empty astro build --outDir dist-m8-3a-empty` → `data-albums-status=empty`：
-`[data-albums-empty]` 可见、0 张卡片、无 `.albums-wall`、无筛选条、`h1` 保留、0 越界。
-常规构建上另有守卫用例：空态不出现、`status=ok`、首卡可见。
+Real empty-data build `PUBLIC_ALBUMS_STATE=empty astro build --outDir dist-m8-3a-empty` → `data-albums-status=empty`:
+`[data-albums-empty]` visible, 0 cards, no `.albums-wall`, no filter bar, `h1` retained, 0 out-of-bounds.
+Regular build also has guard cases: empty state does not appear, `status=ok`, first card visible.
 
-## 6. 验证命令与结果
+## 6. Verification commands and results
 
 ```bash
-# 1) targeted build（常规）
-env -u PUBLIC_ALBUMS_STATE ./node_modules/.bin/astro build --outDir dist-m8-3a   # 479 页 · 1m35s · ok
-# 2) 本卡 spec（8 passed / 1 skipped，含 6 张证据截图）
+# 1) targeted build (regular)
+env -u PUBLIC_ALBUMS_STATE ./node_modules/.bin/astro build --outDir dist-m8-3a   # 479 pages · 1m35s · ok
+# 2) This card spec (8 passed / 1 skipped, including 6 evidence screenshots)
 ALBUMS_BUILD=full ./node_modules/.bin/playwright test \
   --config=playwright.m8-3a.config.ts e2e/pages-albums-grid.spec.ts
-# 3) 空态构建 + 空态用例（1 passed / 1 skipped）
-PUBLIC_ALBUMS_STATE=empty ./node_modules/.bin/astro build --outDir dist-m8-3a-empty    # 479 页 · 54s · empty
+# 3) Empty-state build + empty-state cases (1 passed / 1 skipped)
+PUBLIC_ALBUMS_STATE=empty ./node_modules/.bin/astro build --outDir dist-m8-3a-empty    # 479 pages · 54s · empty
 M83A_DIR=dist-m8-3a-empty M83A_PORT=47324 ALBUMS_BUILD=empty ./node_modules/.bin/playwright test \
-  --config=playwright.m8-3a.config.ts e2e/pages-albums-grid.spec.ts -g "空态"
+  --config=playwright.m8-3a.config.ts e2e/pages-albums-grid.spec.ts -g "empty state"
 ```
 
-新增 `e2e/pages-albums-grid.spec.ts`（375/768/1280 × light/dark 列数 + 比例 + 等高 + 0 溢出 + 筛选计数 + 截断压测 + 空态 + 截图）；
-`playwright.m8-3a.config.ts` 是临时 runner（静态产物 + `python3 -m http.server`，端口 47323/47324），与 M7-4b/5a/5b 同做法，**不提交**（沿用仓库现状：`playwright.m7-*.config.ts` 均为未跟踪文件）。
+Added `e2e/pages-albums-grid.spec.ts` (375/768/1280 × light/dark column counts + aspect ratio + equal height + 0 overflow + filter count + truncation stress test + empty state + screenshots);
+`playwright.m8-3a.config.ts` is a temporary runner (static artifacts + `python3 -m http.server`, port 47323/47324), same approach as M7-4b/5a/5b, **not committed** (following repo status quo: `playwright.m7-*.config.ts` all untracked files).
 
-证据截图：`docs/_reviews/M8-3a/screens/albums-{light,dark}-{375,768,1280}.png` + `albums-empty-light-1280.png`（7 张）。
+Evidence screenshots: `docs/_reviews/M8-3a/screens/albums-{light,dark}-{375,768,1280}.png` + `albums-empty-light-1280.png` (7 images).
 
-## 7. 给 operator 的交接（本卡故意不做）
+## 7. Handoff to operator (intentionally not done in this card)
 
-1. **`/albums/` 6 张视觉基线必须重刷**（`pages.visual` 的 albums × 3 视口 375/768/1280 × 2 主题；每平台 6 条，两平台 12 个文件）。原因：1280 档卡片变窄 2px → gap 20→24、375 档 gap 20→16，像素必变。**本卡没跑全量 Linux 基线**（D-0149 分道：worker 只做 targeted）。
-2. `e2e/pages-albums.spec.ts`（M2-8c 全量：灯箱 / axe / 图床地址形状 / 390·768·1440 列数）未在本卡运行；其中「390 → 1、768 → 2、1440 → 3」在新断点下依然成立，但**整份 spec 含一次真实 build，留给批次跑**。
-3. `gates:all`、`type-check`、perf budget 未跑（批次收口）。
-4. 未合并、未推送之外的动作：本次提交在 `main`（与 M8-1a/b/c 同做法），未 push。
+1. **`/albums/` 6 visual baselines must be regenerated** (`pages.visual` albums × 3 viewports 375/768/1280 × 2 themes; 6 per platform, 12 files across two platforms). Reason: 1280 breakpoint cards narrow by 2px → gap 20→24, 375 breakpoint gap 20→16, pixels will change. **This card did not run full Linux baselines** (D-0149 split: worker only does targeted).
+2. `e2e/pages-albums.spec.ts` (M2-8c full: lightbox / axe / image-host URL shape / 390·768·1440 column counts) not run in this card; the mapping '390 → 1, 768 → 2, 1440 → 3' still holds under new breakpoints, but **the entire spec includes one real build, left for batch run**.
+3. `gates:all`, `type-check`, perf budget not run (batch closure).
+4. Actions beyond unmerged/unpushed: this commit in `main` (same as M8-1a/b/c), not pushed.

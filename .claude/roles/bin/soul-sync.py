@@ -40,7 +40,7 @@ def main():
     args = ap.parse_args()
 
     if not SOULS.is_dir():
-        print(f"!! 找不到 {SOULS}", file=sys.stderr)
+        print(f"!! Cannot find {SOULS}", file=sys.stderr)
         return 2
 
     counts = {"missing-bot": 0, "missing": 0, "drifted": 0}

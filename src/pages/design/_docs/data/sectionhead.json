@@ -1,81 +1,81 @@
 {
     "slug": "sectionhead",
     "name": "SectionHead",
-    "cn": "分组标题行",
+    "cn": "Group title row",
     "layer": "atom",
     "spec": "DESIGN.md §5.6.14",
     "source": "src/components/UI/atom/SectionHead.astro",
-    "purpose": "页面内一个分组的标题行：`title` + 右侧 `meta` 说明 + 右侧 `action` 链接，底边与正文分层。",
+    "purpose": "In-page group title row: `title` + right `meta` description + right `action` link, bottom border separates from body.",
     "notFor": [
-        "页面第一屏大标题 → `PageHero`。",
-        "卡片内部小标题（不需要底边）→ 卡片自己的标题字段。",
-        "需要折叠 / 展开行为 → organism（要 JS）。"
+        "First-screen large heading → `PageHero`.",
+        "Card inner subheading (no bottom border needed) → card's own title field.",
+        "Need collapse/expand behavior → organism (requires JS)."
     ],
     "props": [
         {
             "name": "title",
             "type": "string",
             "default": "—",
-            "values": "**必填**",
-            "notes": "标题文本。"
+            "values": "**Required**",
+            "notes": "Title text."
         },
         {
             "name": "id",
             "type": "string",
             "default": "—",
-            "values": "**必填**",
-            "notes": "h2 / h3 的 id；页面 `<section aria-labelledby>` 依赖它，缺失即红。"
+            "values": "**Required**",
+            "notes": "h2/h3 id; page `<section aria-labelledby>` depends on it, missing = red."
         },
         {
             "name": "meta",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "右侧说明（如「固定顺序」），纯文本，不是 Tag；空则不渲染。"
+            "notes": "Right description (e.g., \"fixed order\"), plain text, not a Tag; omit if empty."
         },
         {
             "name": "level",
             "type": "number",
             "default": "`2`",
             "values": "`2` / `3`",
-            "notes": "标题层级；`3` 只用于已有一层 h2 的页面，不得跳级。"
+            "notes": "Heading level; `3` only for pages that already have an h2, must not skip levels."
         },
         {
             "name": "class",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "只允许布局类。"
+            "notes": "Only layout classes allowed."
         }
     ],
     "slots": [
         {
             "name": "action",
-            "required": "否",
-            "notes": "右侧操作位（页面传入 `Link` 或 `Button`）；不传则只有 meta。"
+            "required": "No",
+            "notes": "Right action slot (page passes `Link` or `Button`); if omitted, only meta shown."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "标题 `--color-fg-heading` + `--text-2xl` + `--tracking-tight`；meta `--color-fg-muted` + `--text-sm`；底边 1px `--color-border-subtle`；`padding-block-end` `--space-3`",
-            "aria": "`id` 落在标题元素上；页面用 `aria-labelledby` 指向"
+            "visual": "Heading `--color-fg-heading` + `--text-2xl` + `--tracking-tight`; meta `--color-fg-muted` + `--text-sm`; bottom border 1px `--color-border-subtle`; `padding-block-end` `--space-3`",
+            "aria": "`id` lands on the heading element; the page points to it with `aria-labelledby`"
         },
         {
             "state": "focus-visible",
-            "trigger": "键盘聚焦（仅 `action` slot 内的元素）",
-            "visual": "G4 焦点环（由 Link / Button 自带）",
-            "aria": "无（原生）"
+            "trigger": "Keyboard focus (only elements inside the `action` slot)",
+            "visual": "G4 focus ring (built into Link / Button)",
+            "aria": "None (native)"
         }
     ],
     "a11y": {
-        "semantics": "真标题元素（`h2` / `h3`，按 `level` 渲染），不是 `<div>` 假装标题；`id` **必填**，否则页面的 `aria-labelledby` 落空。",
-        "keyboard": "自身不聚焦；`action` 里的 Link / Button 进 Tab 序列。",
-        "aria": "不加 `role`；`meta` 是 `<p>`，不进标题大纲；`action` 区不重复 `title` 文案。",
+        "semantics": "Real heading element (`h2` / `h3`, rendered per `level`), not `<div>` faking a heading; `id` **required**, otherwise page `aria-labelledby` falls empty.",
+        "keyboard": "Self non-focusable; `action` inner Link/Button enter tab order.",
+        "aria": "No `role`; `meta` is `<p>`, not in heading outline; `action` area does not repeat `title` copy.",
         "contrast": [
             {
-                "pair": "标题 `fg-heading` / `bg-canvas`",
+                "pair": "Title `fg-heading` / `bg-canvas`",
                 "light": "16.29",
                 "dark": "15.89",
                 "threshold": "≥ 4.5"
@@ -87,24 +87,24 @@
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "action 链接 `fg-link` / `bg-canvas`",
+                "pair": "Action link `fg-link` / `bg-canvas`",
                 "light": "5.76",
                 "dark": "5.15",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "底边 `border-subtle` / `bg-canvas`",
+                "pair": "Bottom border `border-subtle` / `bg-canvas`",
                 "light": "1.20",
                 "dark": "1.37",
-                "threshold": "≥ 1.0（分隔线，非文本不承担 3:1）"
+                "threshold": "≥ 1.0 (divider, non-text does not carry 3:1)"
             }
         ],
-        "focusRing": "不适用（自身无交互）；`action` 内控件自带 G4 焦点环。",
-        "target": "不适用。",
-        "reducedMotion": "无动画、无过渡。",
+        "focusRing": "N/A (no self interaction); `action` inner controls bring own G4 focus ring.",
+        "target": "Not applicable.",
+        "reducedMotion": "No animation, no transition.",
         "notes": [
-            "`id` 必填是本组件唯一「硬」约束：页面 `<section aria-labelledby>` 全靠它。",
-            "≤768 只改布局（折两行），不降字号——标题变小会让 h2 与正文的层级差消失。"
+            "`id` required is this component's only \"hard\" constraint: page `<section aria-labelledby>` relies entirely on it.",
+            "≤768 only layout change (wrap two lines), no font-size reduction — smaller heading erases h2 vs body level contrast."
         ]
     },
     "tokens": {
@@ -126,28 +126,40 @@
             "--tracking-tight",
             "--leading-tight"
         ],
-        "none": "阴影：无。"
+        "none": "Shadow: none."
     },
     "sizes": {
-        "title": "尺寸（DESIGN.md §5.6.14）",
-        "columns": ["项", "≥768", "≤768"],
+        "title": "Size (DESIGN.md §5.6.14)",
+        "columns": ["Item", "≥768", "≤768"],
         "rows": [
             [
-                "布局",
-                "一行，`space-between` + `align-items: baseline`",
-                "折两行（`column`），`gap` `--space-2`"
+                "Layout",
+                "One line, `space-between` + `align-items: baseline`",
+                "Wrap two lines (`column`), `gap` `--space-2`"
             ],
-            ["标题", "`--text-2xl` + `--leading-tight`", "同左（不降字号，只改布局）"],
-            ["meta / action", "同一侧栏竖排，`gap` `--space-2`", "标题下方第二行"],
-            ["底边", "1px `--color-border-subtle` + `padding-block-end` `--space-3`", "同左"]
+            [
+                "Title",
+                "`--text-2xl` + `--leading-tight`",
+                "Same as left (do not reduce font size; only change layout)"
+            ],
+            [
+                "meta / action",
+                "Same sidebar stacked, `gap` `--space-2`",
+                "Second row under heading"
+            ],
+            [
+                "Bottom edge",
+                "1px `--color-border-subtle` + `padding-block-end` `--space-3`",
+                "Same as left"
+            ]
         ]
     },
     "forbidden": [
-        "`id` 不填或填重复值（页面 `aria-labelledby` 会落空，同页两个 `id` 会撞）。",
-        "用 `level=3` 跳过 h2（标题层级不得跳级）。",
-        "把 `meta` 做成 Tag 胶囊或彩色计数（计数是文案，不是状态色）。",
-        "组件自己套 `<section>` / `<header>`（容器与 spacing 归页面）。",
-        "画分隔线以外的装饰（阴影、背景块、图标大字）。"
+        "`id` empty or duplicate values (page `aria-labelledby` will resolve to nothing; two `id` on the same page will collide).",
+        "Use `level=3` to skip h2 (heading hierarchy must not skip levels).",
+        "Turn `meta` into a Tag pill or colored count (the count is text, not a status color).",
+        "The component wraps `<section>` / `<header>` itself (container and spacing are the page's responsibility).",
+        "Decorations beyond divider (shadow, background block, large icon)."
     ],
     "related": ["pagehero", "link", "divider"]
 }

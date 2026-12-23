@@ -1,6 +1,6 @@
 # Dogeared OG Image
 
-OG image route factory for the **Dogeared** (折角) Astro blog theme. Renders 1200×630 PNGs
+OG image route factory for the **Dogeared** Astro blog theme. Renders 1200×630 PNGs
 with Satori (HTML → SVG) and Sharp (SVG → PNG).
 
 The package knows nothing about your site: posts, site identity, palette and fonts are
@@ -10,7 +10,7 @@ code.
 > Status: **published** as `@marxchou/dogeared-og-image@2.1.2` (2026-11-06; `latest` dist-tag).
 > Authoritative version is the registry — check with `npm view @marxchou/dogeared-og-image version`
 > or, in the theme repo, `pnpm verify:registry`. Upgrade/rollback steps live in
-> [`docs/npm-consumer.md`](../../docs/npm-consumer.md) 的 §5（升级）/ §6（回滚）。
+> [`docs/npm-consumer.md`](../../docs/npm-consumer.md) §5 (upgrade) / §6 (rollback).
 
 ## API
 

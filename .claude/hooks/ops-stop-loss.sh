@@ -9,7 +9,7 @@ if [ -z "$prompt" ]; then
 fi
 if printf '%s' "$prompt" | grep -Eiq 'open ?建议|清理.{0,12}建议|dismiss|reconcile-tasks|suggestions\.dismiss|bot suggest|bot look-around|任务对账|无进展|轮次上限|ultracode|建议清单'; then
   cat <<'EOF'
-[ops stop-loss] 先找仓内既有入口（.claude/roles/bin/、references/、Orca CLI/RuntimeClient），最多两条候选路线；连续 2 轮无状态变更就停止并汇报候选方案。清理 open 建议固定模板：reconcile-tasks.py --json → 只关 stale_evidence 非空项（dismiss-stale-suggestions.mjs 默认 dry-run，--apply 才执行）→ 其余列给 owner。运维/管理请求关闭 ultracode，effort 用 medium/low。不改 /opt/stably-orca，不做 GUI 坐标点击。
+[ops stop-loss] Check existing repository entry points first (.claude/roles/bin/, references/, Orca CLI/RuntimeClient), with at most two candidate routes; stop and report candidates if there is no state change for two consecutive rounds. Fixed template for closing open suggestions: reconcile-tasks.py --json -> close only entries with non-empty stale_evidence (dismiss-stale-suggestions.mjs defaults to dry-run and executes only with --apply) -> leave the rest for the owner. Disable ultracode for ops/admin requests and use medium/low effort. Do not modify /opt/stably-orca and do not use GUI coordinate clicks.
 EOF
 fi
 exit 0

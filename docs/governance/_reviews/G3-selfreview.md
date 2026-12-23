@@ -1,57 +1,57 @@
-# Gate Review · G3 架构门（自评）
+# Gate Review · G3 Architecture Gate (Self-assessment)
 
-- 日期：2026-10-30
-- 评审人：产出方自评
-- 被审：`04-architecture.md`、`adr/ADR-0001..0007`、`05-threat-model.md`、`06-performance-budget.md`、`scripts/perf-budget.py`
+- Date: 2026-10-30
+- Reviewer: Producer self-assessment
+- Reviewee: `04-architecture.md`, `adr/ADR-0001..0007`, `05-threat-model.md`, `06-performance-budget.md`, `scripts/perf-budget.py`
 
-## 1. 判据核对（README §2）
+## 1. Criteria check (README §2)
 
-| 判据 | 证据 | 结论 |
+| Criterion | Evidence | Conclusion |
 |---|---|---|
-| 红队评审通过（AI 有否决权） | 待本轮 | ⏳ |
-| 每个 ADR ≥2 个备选 | 0001:4 / 0002:3 / 0003:3 / 0004:3 / 0005:3 / 0006:2+3 / 0007:3 | PASS |
-| 架构图 | `04-architecture.md` §2 组件图 + §3 流水线表 | PASS |
-| 威胁模型 | `05-threat-model.md`，12 条威胁 + 3 条付费专项 | PASS |
-| 性能预算 | `06-performance-budget.md` + `perf-budget.py` 可执行 | PASS（LCP 类除外，见 §2）|
+| Red Team review passed (AI has veto power) | Pending this round | ⏳ |
+| Each ADR ≥ 2 alternatives | 0001:4 / 0002:3 / 0003:3 / 0004:3 / 0005:3 / 0006:2+3 / 0007:3 | PASS |
+| Architecture diagrams | `04-architecture.md` §2 component diagrams + §3 pipeline table | PASS |
+| Threat model | `05-threat-model.md`, 12 threats + 3 paid specialized items | PASS |
+| performance budget | `06-performance-budget.md` + `perf-budget.py` executable | PASS (except LCP, see §2)|
 
-## 2. 未覆盖（知道但没做）
+## 2. Not covered (known but not implemented)
 
-| 项 | 原因 | 归属 |
+| Item | Reason | Owner |
 |---|---|---|
-| **LCP / CLS / INP 无任何数据** | Google PSI 在本机不可达（TLS 握手失败）；没有在 CI 里跑 Lighthouse | G4（Lighthouse CI） |
-| **ClientRouter 移除未实测** | 只做了体积测量，没验证移除后 TOC / 评论 / 滚动位置是否正常 | G4（ADR-0003 定稿前必做） |
-| **Cloudflare Transform Rules 未实配** | 只在响应头里确认了「站点在 CF 后面」，没验证规则能生效 | G4 |
-| **构建增量策略未评估** | 63s / 411 页现在是可接受的，超过 200 篇才需要 | V2 |
-| **`sitemap` filter 排除的 tag/分页是否影响 A12** | 已由 G1 的 A12 覆盖，属于需求层 | — |
+| **LCP / CLS / INP missing all data** | Google PSI unreachable locally (TLS handshake failed); Lighthouse not running in CI | G4（Lighthouse CI） |
+| **ClientRouter removal untested** | Only bundle-size measured; did not verify TOC / comments / scroll position after removal | G4 (required before ADR-0003 finalization) |
+| **Cloudflare Transform Rules not configured** | Only confirmed 'site behind CF' in response headers, didn't verify rules take effect | G4 |
+| **Incremental build strategy not evaluated** | 63s / 411 pages acceptable now; only needed beyond 200 posts | V2 |
+| **Whether `sitemap` filter-excluded tags/pagination affect A12** | Already covered by G1's A12, belongs to requirements layer | — |
 
-## 3. 如果我是评审，我最可能拒的理由
+## 3. If I were reviewer, most likely reasons for rejection
 
-1. **「ADR-0003 只凭体积就砍掉一个功能，没有体验评估」**——98.5KB 是硬指标，但「View Transitions 值不值」是主观判断。我的辩护是「文字博客首屏 0 JS 就能读」，但这条没有数据支撑（没有 LCP 对比）。
-2. **「威胁模型里 T-01 直接『接受』，但正文 HTML 完全不过滤」**——单人作者可控是真的，但 `remark-include` 之类的插件会引入外部内容吗？没查。
-3. **「性能预算的 15KB 是拍出来的」**——移除 ClientRouter 后实测约 6KB，15KB 有 2.5 倍余量，但没写「为什么是 15 而不是 10」。
-4. **「ADR-0002 说 loader 直连『与 image() 冲突风险高』，没验证过」**——这是典型的「用猜测当理由」。
+1. **"ADR-0003 cuts a feature solely on size, no UX evaluation"** — 98.5KB is a hard metric, but "whether View Transitions are worth it" is subjective. My defense: "text blog first screen readable with 0 JS", but this lacks data support (no LCP comparison).
+2. **"Threat model T-01 directly 'accepted', but body HTML not sanitized"** — single-author control is true, but do plugins like `remark-include` introduce external content? Not checked.
+3. **"Performance budget 15KB pulled out of thin air"** — measured ~6KB after removing ClientRouter, 15KB has 2.5x headroom, but no rationale for 15 vs 10.
+4. **"ADR-0002 says the loader direct connection 'has high conflict risk with image()' — never verified"** — a classic case of "treating guesses as reasons".
 
-## 4. 自查发现的自我更正（已改）
+## 4. Self-corrections found during self-review (already fixed)
 
-**ADR-0004 原稿写「GH Pages 不能下发自定义响应头 → V1 接受无 CSP」。**
-实测响应头发现站点在 **Cloudflare 代理**后面（`server: cloudflare` + `x-github-request-id`），源站是 GH Pages，但最终响应可被 CF 改写。**把「源站限制」误当成「最终响应限制」**——已更正为「源站不动，CF 层注入 CSP」，并从威胁模型 T-04 的「接受」改为「V1 可缓解」。
+**ADR-0004 originally stated "GH Pages cannot serve custom response headers → V1 accepts no CSP".**
+Testing actual response headers revealed the site sits behind a **Cloudflare proxy** (`server: cloudflare` + `x-github-request-id`); the origin is GH Pages, but the final response can be rewritten by CF. **Mistook "origin limitation" for "final-response limitation"** — corrected to "origin unchanged, CSP injected at the CF layer", and threat model T-04 moved from "accepted" to "mitigatable in V1".
 
-## 5. 结论
+## 5. Conclusion
 
-`PASS`（自评）。等红队复核。预期会被打回 1–2 点，最可能是 ADR-0003 的体验论证与 ADR-0002 的猜测式理由。
+`PASS` (self-assessment). Awaiting red-team review. Expect 1–2 points to be pushed back, most likely ADR-0003's UX argument and ADR-0002's guess-based rationale.
 
-## 6. 风险登记册变化（G3 复审）
+## 6. Risk register changes (G3 review)
 
-| 风险 | 变化 |
+| Risks | Change |
 |---|---|
-| **R-06**（外部抓取依赖） | **降级**：原登记「G3 落盘 JSON、构建只读盘」，ADR-0007 改为「V1 只加 `fetchedAt` 检查，解耦推 V2」。降级原因与代价已记录（D-0038） |
-| **R-13**（基线漂移） | 复审：G3 的性能基线又一次踩中同一坑（用了 `feature/paid-reading` 的产物），已在 06 §1 写明来源 |
-| **R-18**（内容副本过期） | 复审：ADR-0002 定了「CI 拷贝 + 篇数断言」，并补上了 v2 仓缺失的 assets（165 个） |
-| **新增 R-20**（性能预算不可达） | 两条解法（移除 ClientRouter / 图标 sprite）各自有依赖，G4 中期要复验 |
-| **新增 R-21**（PWA 与 hash 冲突） | 旧 HTML + 已删除的 hash 资源 = 404；G4 改 SW 策略 |
+| **R-06** (external fetch dependency) | **Downgraded**: originally logged as "G3 writes JSON to disk, build reads disk only"; ADR-0007 changed to "V1 only adds `fetchedAt` check, decoupling deferred to V2". Downgrade reason and cost recorded (D-0038) |
+| **R-13** (baseline drift) | Review: G3's performance baseline hit the same pitfall again (used `feature/paid-reading`'s artifact); source documented in 06 §1 |
+| **R-18** (stale content copy) | Review: ADR-0002 set "CI copy + post-count assertion" and backfilled the 165 assets missing from the v2 repo |
+| **New R-20** (performance budget unattainable) | Both solutions (removing ClientRouter / icon sprite) have their own dependencies; G4 needs re-verification mid-term |
+| **New R-21** (PWA and hash conflict) | Old HTML + deleted hash assets = 404; G4 change SW strategy |
 
-## 7. 本轮的自我更正
+## 7. This round's self-corrections
 
-1. ADR-0004：把「源站限制」当成「最终响应限制」——实测响应头后改为 CF 层注入 CSP
-2. ADR-0002：断言数字 `-ge 159` 在任何仓上都无法满足，且 v2 仓当时**没有 assets 目录**——已补资产并改为 `-eq 165`
-3. 06 §1：把 `feature/paid-reading` 的本地构建标成「当前 main 构建」——已写明三个口径差异
+1. ADR-0004: Treating the "origin restriction" as the "final response restriction" — after testing actual response headers, switched to injecting CSP at the CF layer
+2. ADR-0002: The assertion number `-ge 159` could not be satisfied on any repo, and the v2 repo **had no assets directory** at the time — assets added and changed to `-eq 165`
+3. 06 §1: Labeling `feature/paid-reading`'s local build as the "current main build" — three measurement-basis differences documented

@@ -3,22 +3,22 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-4 · Dogeared Radio / SitePlayer 验收（确定性部分）
+ * M8-4 · Dogeared Radio / SitePlayer Acceptance (Deterministic Part)
  *
- * 覆盖：
- *  1. 路由 200：`/radio/`、`/en/radio/`
- *  2. 导航入口：主菜单有「电台」→ `/radio/`（en 为 `/en/radio/`），点击 200
- *  3. **arm-on-play**：冷访客（无 localStorage）在首页 0 个 `.site-player` 节点，
- *     且不请求播放器 chunk、不发 media 请求（spec §2.2 S0「不是隐藏，是不存在」）
- *  4. `/radio/` 页自带唤起按钮 → 该页挂载播放器
- *  5. 折叠/展开、Esc 收起、关闭即卸载（关闭后 0 节点 + 标记清除）
- *  6. ARIA 契约：播放键名称随状态翻转、**不带** `aria-pressed`；静音键 `aria-pressed` 翻转
- *  7. light/dark × 390/768/1440 无横向溢出；播放器不与 BottomTabs 相交（≤640）
+ * Coverage:
+ *  1. Route 200: `/radio/`, `/en/radio/`
+ *  2. Navigation entry: main menu has 'Radio' → `/radio/` (en is `/en/radio/`), click 200
+ *  3. **arm-on-play**: cold visitor (no localStorage) has 0 `.site-player` nodes on homepage,
+ *  and does not request player chunk, no media requests (spec §2.2 S0 'not hidden, but non-existent')
+ *  4. `/radio/` page has built-in summon button → page mounts player
+ *  5. Collapse/expand, Esc dismiss, close unloads (after close 0 nodes + markers cleared)
+ *  6. ARIA contract: play button name flips with state, **without** `aria-pressed`; mute key `aria-pressed` flips
+ *  7. light/dark × 390/768/1440 no horizontal overflow; player does not intersect BottomTabs (≤640)
  *  8. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：serious/critical = 0
  *
- * 真·出声（`readyState` / `currentTime` 单调增 / swup 跨页不断播）需要连外部广播流，
- * 在 CI 上不确定，所以由 `docs/_reviews/radio-dock/site-player-check.cjs` 在本地跑，
- * 或本次用 `RADIO_LIVE=1 pnpm exec playwright test e2e/pages-radio.spec.ts` 打开。
+ * True audio output (`readyState` / `currentTime` monotonic increase / swup cross-page continuous playback) requires external broadcast stream,
+ * Unsure on CI, so run locally via `docs/_reviews/radio-dock/site-player-check.cjs`,
+ * or open with `RADIO_LIVE=1 pnpm exec playwright test e2e/pages-radio.spec.ts` this time.
  */
 
 const ROOT = process.cwd();
@@ -32,7 +32,7 @@ type Theme = (typeof THEMES)[number];
 const PLAYER = ".site-player";
 
 async function setTheme(page: Page, theme: Theme) {
-    // 只写 data-theme 不触发 html.dark 规则（同 pages.visual.spec.ts 的既有注释）
+    // Setting data-theme alone doesn't trigger html.dark rule (per existing comment in pages.visual.spec.ts)
     await page.evaluate((value) => {
         const root = document.documentElement;
         root.setAttribute("data-theme", value);
@@ -58,9 +58,9 @@ async function axeSerious(page: Page) {
     );
 }
 
-/* ─────────────────── 1. 路由与导航 ─────────────────── */
+/* ─────────────────── 1. Routing & Navigation ─────────────────── */
 
-test("`/radio/` 与 `/en/radio/` 都是 200，各恰好 1 个 h1", async ({ page }) => {
+test("Both `/radio/` and `/en/radio/` return 200, each with exactly 1 h1", async ({ page }) => {
     for (const url of ["/radio/", "/en/radio/"]) {
         const response = await page.goto(url);
         expect(response?.status(), url).toBe(200);
@@ -68,7 +68,9 @@ test("`/radio/` 与 `/en/radio/` 都是 200，各恰好 1 个 h1", async ({ page
     }
 });
 
-test("主导航有「电台」入口，中英各自指向对应路由", async ({ page }) => {
+test('Main navigation includes "Radio" entry, linking to corresponding routes in both languages', async ({
+    page,
+}) => {
     await page.goto("/");
     await page.locator("#nav-menu-btn").click();
     const zh = page.locator('#nav-dropdown a[href="/radio/"]');
@@ -82,7 +84,9 @@ test("主导航有「电台」入口，中英各自指向对应路由", async ({
     await expect(en).toHaveText("Radio");
 });
 
-test("导航入口真的可点：跟随链接后 200 且落地页有播放器唤起按钮", async ({ page }) => {
+test("Navigation entries are clickable: following links returns 200 and shows player trigger button on landing page", async ({
+    page,
+}) => {
     await page.goto("/");
     await page.locator("#nav-menu-btn").click();
     await page.locator('#nav-dropdown a[href="/radio/"]').click();
@@ -91,7 +95,9 @@ test("导航入口真的可点：跟随链接后 200 且落地页有播放器唤
     await expect(page.locator("[data-radio-open]")).toBeVisible();
 });
 
-test("SPA 从其他页面直达 `/radio/` 后播放器仍会挂载", async ({ page }) => {
+test("In SPA, navigating directly to `/radio/` from other pages still mounts the player", async ({
+    page,
+}) => {
     await page.goto("/");
     await page.evaluate(async () => {
         const swup = (window as unknown as { swup?: { navigate: (url: string) => Promise<void> } })
@@ -104,15 +110,17 @@ test("SPA 从其他页面直达 `/radio/` 后播放器仍会挂载", async ({ pa
     await expect(page.locator(PLAYER)).toHaveCount(1);
 });
 
-/* ─────────────────── 2. arm-on-play：冷访客零节点零请求 ─────────────────── */
+/* ─────────────────── 2. arm-on-play: Cold Visitor Zero Nodes Zero Requests ─────────────────── */
 
-test("冷访客在首页：0 个播放器节点、0 条 media 请求、不加载播放器 chunk", async ({ page }) => {
+test("Cold visitor on homepage: 0 player nodes, 0 media requests, no player chunk loaded", async ({
+    page,
+}) => {
     const media: string[] = [];
     page.on("request", (request) => {
         if (request.resourceType() === "media") media.push(request.url());
     });
 
-    // 首页有第三方请求（一言/统计/友链头像），`networkidle` 在 preview 下可能永不成立
+    // Homepage has third-party requests (Hitokoto/analytics/friend links avatars), `networkidle` may never pass in preview
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1500);
     await expect(page.locator(PLAYER)).toHaveCount(0);
@@ -126,13 +134,15 @@ test("冷访客在首页：0 个播放器节点、0 条 media 请求、不加载
     expect(chunkLoaded).toBe(false);
 });
 
-test("`/radio/` 页自带唤起按钮 → 该页挂载播放器（折叠态）", async ({ page }) => {
+test("`/radio/` page includes trigger button → mounts player (collapsed state)", async ({
+    page,
+}) => {
     await page.goto("/radio/");
     await expect(page.locator(PLAYER)).toHaveCount(1);
     await expect(page.locator(PLAYER)).toHaveAttribute("data-state", "idle");
 });
 
-test("冷启动保留默认音量，已保存的静音音量仍被尊重", async ({ page }) => {
+test("Cold start retains default volume, saved mute volume still respected", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() => localStorage.removeItem("dogeared-radio-volume"));
     await page.goto("/radio/");
@@ -144,9 +154,9 @@ test("冷启动保留默认音量，已保存的静音音量仍被尊重", async
     await expect(page.locator(`${PLAYER} audio`)).toHaveJSProperty("volume", 0);
 });
 
-/* ─────────────────── 3. 交互契约（不需要真出声） ─────────────────── */
+/* ─────────────────── 3. Interaction Contract (No Actual Sound Required) ─────────────────── */
 
-test("折叠 / 展开 / Esc 收起 / 关闭卸载", async ({ page }) => {
+test("Collapse / Expand / Esc to hide / Close to unmount", async ({ page }) => {
     await page.goto("/radio/");
     const player = page.locator(PLAYER);
     const toggle = page.locator("[data-player-toggle]");
@@ -169,16 +179,18 @@ test("折叠 / 展开 / Esc 收起 / 关闭卸载", async ({ page }) => {
     expect(armed).toBeNull();
 });
 
-test("播放键名称随状态翻转且不带 aria-pressed；静音键 aria-pressed 翻转", async ({ page }) => {
+test("Play button label toggles without aria-pressed; Mute button toggles aria-pressed", async ({
+    page,
+}) => {
     await page.goto("/radio/");
     const play = page.locator("[data-player-play]");
     const mute = page.locator("[data-player-mute]");
 
-    // §4.2 A2/A3：名称是动词 + 电台名，不是 toggle button
+    // §4.2 A2/A3: Label is verb + radio name, not a toggle button
     await expect(play).toHaveAttribute("aria-label", /^播放：/);
     await expect(play).not.toHaveAttribute("aria-pressed", /.+/);
 
-    // §4.2 A4：真正的 toggle 只有静音键
+    // §4.2 A4: Only Mute button is a true toggle
     await expect(mute).toHaveAttribute("aria-pressed", "false");
     const muteName = await mute.getAttribute("aria-label");
     await mute.click();
@@ -186,7 +198,7 @@ test("播放键名称随状态翻转且不带 aria-pressed；静音键 aria-pres
     expect(await mute.getAttribute("aria-label")).toBe(muteName);
 });
 
-test("关闭按钮与静音键都有可读名称（button-name）", async ({ page }) => {
+test("Close button and Mute button both have readable names (button-name)", async ({ page }) => {
     await page.goto("/radio/");
     for (const selector of ["[data-player-play]", "[data-player-mute]", "[data-player-close]"]) {
         const label = await page.locator(selector).getAttribute("aria-label");
@@ -195,14 +207,14 @@ test("关闭按钮与静音键都有可读名称（button-name）", async ({ pag
 });
 
 /**
- * F-100 · 播报节点必须留在无障碍树里。
+ * F-100 · Announcement node must remain in accessibility tree.
  *
- * 只定位具体 `[data-player-live]` 节点，不做 `getByRole("status")` 全局计数——
- * 页面上还可能有 notice / toast 等其它 live region。`hidden` 等价 display:none，
- * 会把节点移出无障碍树；`.sr-only` 只是 1px 裁剪，节点仍可见于 Playwright 的
- * visibility 判据（非 hidden、有 bounding box）。
+ * Target specific `[data-player-live]` node only, no `getByRole("status")` global counting—
+ * Page may have other live regions like notice/toast. `hidden` equivalent to display:none,
+ * removes node from accessibility tree; `.sr-only` is 1px clip, node still visible in Playwright's
+ * visibility check (not hidden, has bounding box).
  */
-test("播报节点在无障碍树内（sr-only，不是 hidden）", async ({ page }) => {
+test("Announcement node stays in accessibility tree (sr-only, not hidden)", async ({ page }) => {
     await page.goto("/radio/");
     await page.locator("[data-player-play]").waitFor({ state: "attached" });
 
@@ -217,19 +229,21 @@ test("播报节点在无障碍树内（sr-only，不是 hidden）", async ({ pag
 });
 
 /**
- * M8-4 后续 · 文案 10-locale（DESIGN §5.7.1 禁止第 11 条 G1）。
+ * M8-4 follow-up · copy 10-locale (DESIGN §5.7.1 prohibits item 11 G1).
  *
- * 播放器的 UI 文案由 `BaseHead/SitePlayerCopy.astro` 按页 locale 服务端输出到
- * `<script type="application/json" id="site-player-copy">`，脚本读取、缺块回落 zh。
- * 这里断言「页面上真正读到的 a11y 名称」——不是断言那个 JSON 的字面内容：
- * 文案最终要挂在控件的 `aria-label` / `title` 上才算数。
+ * Player UI copy is output by `BaseHead/SitePlayerCopy.astro` per-page locale server-side to
+ * `<script type="application/json" id="site-player-copy">`, script reads, missing blocks fallback to zh.
+ * Here we assert "the actual a11y name read on the page" — not asserting the literal content of that JSON:
+ * Copy must ultimately be attached to control's `aria-label` / `title` to count.
  */
-test("文案随页面语言：en 页播放器全部英文，zh 页全部中文", async ({ page }) => {
+test("Copy follows page language: en page player all English, zh page all Chinese", async ({
+    page,
+}) => {
     const read = async (url: string) => {
         await page.goto(url);
-        // 播放器由门控脚本动态 import 后才创建 DOM，page.goto（load 事件）返回时
-        // 未必已挂载。这里显式等播放键出现再取属性——否则慢机上会读到 null，
-        // 变成「未挂载」的假红（728c477 run 曾偶发）。
+        // Player creates DOM only after gate script dynamic import; when page.goto (load event) returns
+        // may not be mounted yet. Here we explicitly wait for play button to appear before reading attributes — otherwise slow machines read null,
+        // becoming 'unmounted' false red (728c477 run occasionally occurred).
         await page.locator("[data-player-play]").waitFor({ state: "attached" });
         return page.evaluate(() => {
             const player = document.querySelector(".site-player");
@@ -247,16 +261,16 @@ test("文案随页面语言：en 页播放器全部英文，zh 页全部中文",
     };
 
     const en = await read("/en/radio/");
-    // 播放键名 = 动词 + 电台名，冒号沿用站内全角（中文排版约定），动词必须是英文
+    // Play key name = verb + station name, colon follows site-wide full-width (Chinese typesetting convention), verb must be English
     expect(en.play).toMatch(/^(Play|Pause)：/);
     expect(en.region).toBe("Radio player");
     expect(en.mute).toBe("Mute");
     expect(en.close).toBe("Close player");
     expect(en.volume).toBe("Volume");
     expect(en.toggleTitle).toBe("Expand player");
-    // 反向护栏：英文页上不许再出现中文字符
+    // Reverse guard: English page must not contain any Chinese characters
     for (const [key, value] of Object.entries(en)) {
-        expect(value, `${key} 不应含中文`).not.toMatch(/[\u4e00-\u9fff]/);
+        expect(value, `${key} must not contain Chinese`).not.toMatch(/[\u4e00-\u9fff]/);
     }
 
     const zh = await read("/radio/");
@@ -268,7 +282,7 @@ test("文案随页面语言：en 页播放器全部英文，zh 页全部中文",
     expect(zh.toggleTitle).toBe("展开播放器");
 });
 
-test("跨语种换页（swup）后播放器文案跟着换，不重建节点", async ({ page }) => {
+test("Cross-language navigation (swup) updates player copy, no node rebuild", async ({ page }) => {
     await page.goto("/radio/");
     const en = page.locator("[data-player-play]");
     await expect(en).toHaveAttribute("aria-label", /^播放：/);
@@ -280,14 +294,14 @@ test("跨语种换页（swup）后播放器文案跟着换，不重建节点", a
     });
     await page.waitForURL("**/en/radio/");
 
-    // 节点是同一个（跨页单例），文案换了
+    // Same node (cross-page singleton), copy changed
     await expect(page.locator(PLAYER)).toHaveCount(1);
     await expect(en).toHaveAttribute("aria-label", /^(Play|Pause)：/);
 });
 
-/* ─────────────────── 4. 布局与 a11y ─────────────────── */
+/* ─────────────────── 4. Layout & a11y ─────────────────── */
 
-test("light/dark × 390/768/1440：无横向溢出", async ({ page }) => {
+test("light/dark × 390/768/1440: no horizontal overflow", async ({ page }) => {
     for (const width of VIEWPORTS) {
         await page.setViewportSize({ width, height: 900 });
         for (const theme of THEMES) {
@@ -301,13 +315,13 @@ test("light/dark × 390/768/1440：无横向溢出", async ({ page }) => {
     }
 });
 
-test("≤640：播放器不与底部导航相交", async ({ page }) => {
+test("≤640: player does not intersect bottom nav", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/radio/");
-    // `.site-player` 由 SitePlayerGate.astro 里的 `void import("~/scripts/site-player")`
-    // 异步注入 —— goto() 返回时 HTML 已解析，但该 chunk 可能还没执行完。
-    // 直接 evaluate 会在元素出现前返回 null，是测试侧的竞态（main 曾因此在
-    // PR 绿、合并后红，见 D-0194）。等元素真的挂上再测量。
+    // `.site-player` provided by `void import("~/scripts/site-player")` inside SitePlayerGate.astro
+    // Async injection — goto() returns after HTML parsed, but chunk may not have finished executing.
+    // Calling evaluate directly returns null before the element appears; this is a test-side race (main was previously affected by this in
+    // axe: dual-theme D-0194 = 0 (player content introduces no new violations)
     await page.waitForSelector(".site-player", { state: "attached", timeout: 10000 });
     const layout = await page.evaluate(() => {
         const player = document.querySelector(".site-player")?.getBoundingClientRect();
@@ -328,14 +342,16 @@ test("≤640：播放器不与底部导航相交", async ({ page }) => {
     expect(layout?.gap ?? 0).toBeGreaterThan(0);
 });
 
-test("axe：双主题 serious/critical = 0（播放器内容不引入新违规）", async ({ page }) => {
+test("axe: both themes serious/critical = 0 (player content adds no new violations)", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const theme of THEMES) {
         await page.goto("/radio/");
         await setTheme(page, theme);
         const serious = await axeSerious(page);
-        // 站点壳层（搜索占位、菜单标签、页脚统计）在浅色下已有 4.4:1 的既有欠账，
-        // 与本卡无关；这里只要求「播放器自身」不出现在违规节点里。
+        // Use armed flag to bring player to non-/radio/ pages: there is no [data-radio-open], gate will not allow
+        // Two consecutive page-change events: before fix boot() called mount(), node count became 1
         const playerTargets: string[] = [];
         for (const violation of serious) {
             for (const node of violation.nodes as Array<{ target?: unknown }>) {
@@ -348,12 +364,14 @@ test("axe：双主题 serious/critical = 0（播放器内容不引入新违规�
     }
 });
 
-/* ─────────────────── 5. 真·出声（可选） ─────────────────── */
+/* ─────────────────── 5. True·Sound (optional) ─────────────────── */
 
-test.describe("真·出声（RADIO_LIVE=1 才跑）", () => {
+test.describe("True·Sound (only runs when RADIO_LIVE=1)", () => {
     test.skip(!LIVE, "需要连外部广播流，CI 不确定；本地用 RADIO_LIVE=1 打开");
 
-    test("播放 → readyState 达标；swup 换页不断播；关闭后节点消失", async ({ page }) => {
+    test("Play → readyState meets criteria; swup page transition continues playback; after closing, node disappears", async ({
+        page,
+    }) => {
         await page.goto("/radio/");
         await page.locator("[data-radio-open]").click();
         await page.waitForTimeout(3500);
@@ -396,7 +414,7 @@ test.describe("真·出声（RADIO_LIVE=1 才跑）", () => {
     });
 });
 
-/* ─────────────────── 5. SPA 生命周期（F-101 / F-102） ─────────────────── */
+/* ─────────────────── 5. SPA Lifecycle (F-101 / F-102) ─────────────────── */
 
 const swupNavigate = async (page: Page, url: string) => {
     await page.evaluate(async (target) => {
@@ -408,10 +426,12 @@ const swupNavigate = async (page: Page, url: string) => {
     await page.waitForURL(`**${url}`);
 };
 
-test("关闭播放器后连续 astro:page-load 不再重新挂载（F-101）", async ({ page }) => {
+test("After closing the player, consecutive astro:page-load no longer remounts (F-101)", async ({
+    page,
+}) => {
     await page.goto("/radio/");
     await page.waitForSelector(PLAYER, { state: "attached" });
-    // 借 armed 标记把播放器带到非 /radio/ 页：那里没有 [data-radio-open]，门控不会放行
+    // Using the armed flag to move the player to a page outside /radio/: [data-radio-open] is absent there, so the gate won't let it through
     await page.evaluate(() => localStorage.setItem("dogeared-radio-armed", "1"));
     await swupNavigate(page, "/");
     await expect(page.locator(PLAYER)).toHaveCount(1);
@@ -420,14 +440,14 @@ test("关闭播放器后连续 astro:page-load 不再重新挂载（F-101）", a
     await expect(page.locator(PLAYER)).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem("dogeared-radio-armed"))).toBeNull();
 
-    // 连续两次换页事件：修复前 boot() 会 mount()，节点数变 1
+    // 3 rounds of "mount → close": each round must end at zero, count must not accumulate
     for (let i = 0; i < 2; i += 1) {
         await page.evaluate(() => document.dispatchEvent(new Event("astro:page-load")));
         await expect(page.locator(PLAYER)).toHaveCount(0);
     }
 });
 
-test("关闭后 document/window 监听与 ResizeObserver 归零，且重挂不叠加（F-102）", async ({
+test("After close, document/window listeners and ResizeObserver instances drop to zero, and remounting does not stack (F-102)", async ({
     page,
 }) => {
     await page.goto("/radio/");
@@ -444,7 +464,7 @@ test("关闭后 document/window 监听与 ResizeObserver 归零，且重挂不�
 
     await expect.poll(debug, { timeout: 10_000 }).toEqual({ listeners: 4, observers: 1 });
 
-    // 3 轮「挂载 → 关闭」：每轮结束都必须归零，计数不得累积
+    // Page has [data-radio-open] → shouldMount() must allow, otherwise player CTA becomes dead button
     for (let round = 0; round < 3; round += 1) {
         await page.locator("[data-player-close]").click();
         await expect(page.locator(PLAYER)).toHaveCount(0);
@@ -457,13 +477,13 @@ test("关闭后 document/window 监听与 ResizeObserver 归零，且重挂不�
     }
 });
 
-test("/radio/ 页关闭后 SPA 回到 /radio/ 仍能挂载（防过修）", async ({ page }) => {
+test("Player geometry not stable within 7s (ResizeObserver jitter?)", async ({ page }) => {
     await page.goto("/radio/");
     await page.waitForSelector(PLAYER, { state: "attached" });
     await page.locator("[data-player-close]").click();
     await expect(page.locator(PLAYER)).toHaveCount(0);
 
     await swupNavigate(page, "/en/radio/");
-    // 该页有 [data-radio-open] → shouldMount() 必须放行，否则播放器的 CTA 变死按钮
+    // This page has [data-radio-open] → shouldMount() must allow it, otherwise the player CTA becomes a dead button
     await expect(page.locator(PLAYER)).toHaveCount(1);
 });
