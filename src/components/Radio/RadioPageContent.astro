@@ -2,11 +2,11 @@
 /**
  * Dogeared Radio · page content (shared by `/radio/` and `/en/radio/`)
  *
- * 播放器本体是站级的 `SitePlayer`（挂在 BaseLayout）；本页只负责
- *  - 展示电台清单（数据来自 `~/config/radio`，与播放器同源）
- *  - 通过 `radio-open` / `radio-station` 两个事件驱动它
+ * Player itself is site-level `SitePlayer` (mounted in BaseLayout); this page only handles
+ *  - Display station list (data from `~/config/radio`, same source as player)
+ *  - Drive it via `radio-open` / `radio-station` two events
  *
- * 这样页面与播放器解耦：`/radio/` 不再是播放器的宿主，换页也不中断播放。
+ * Thus page decouples from player: `/radio/` no longer hosts player, navigation doesn't interrupt playback.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/radio.css";
@@ -78,7 +78,7 @@ const copy = isEn
         meta={hasStations
             ? [
                   {
-                      // 单复数随数据源自动变：删站/加站不用再改文案。
+                      // Singular/plural follows the data source automatically: adding or removing a station needs no copy change.
                       label: `${radioStations.length} ${radioStations.length === 1 ? "station" : "stations"}`,
                       quiet: true,
                   },
@@ -184,12 +184,12 @@ const copy = isEn
 </div>
 
 <script>
-    // 页面只发事件，不碰播放器内部（站级 SitePlayer 在 BaseLayout 里监听）。
+    // Page only emits events, never touches player internals (site-level SitePlayer in BaseLayout listens).
     //
-    // 空数据集（`radioStations = []`）时页面上没有 `[data-radio-open]` /
-    // `[data-radio-station]`：`querySelectorAll` 返回空 NodeList，下面两个 forEach
-    // 整块空转，零监听器、零事件 —— 不需要额外判空，也不会产生「点了没反应的按钮」，
-    // 因为那些按钮在构建期就没被渲染（见上方 `hasStations` 分支）。
+    // Empty dataset (`radioStations = []`) means page has no `[data-radio-open]` /
+    // `[data-radio-station]`: `querySelectorAll` returns empty NodeList, the two forEach below
+    // spin with zero listeners, zero events — no extra null checks needed, and no "clicked but nothing happens" buttons,
+    // because those buttons aren't rendered at build time (see `hasStations` branch above).
     document.querySelectorAll<HTMLElement>("[data-radio-open]").forEach((button) => {
         button.addEventListener("click", () => {
             window.dispatchEvent(new Event("radio-open"));

@@ -4,13 +4,13 @@ import { config, umami, site } from "~/config";
 const gaId = config.ga ?? null;
 
 /**
- * gtag 延迟到「空闲或首次交互」再加载（D-0086）。
+ * gtag deferred to "idle or first interaction" (D-0086).
  *
- * gtag.js 单文件 ~178KB，之前用 async 从 head 里直接拉：它和首屏资源抢带宽，
- * 还会在主线程上跑出 200–400ms 的阻塞时间（Lighthouse 移动端 TBT 从 ~50ms 升到 ~300ms）。
- * 埋点晚几百毫秒没有意义损失，但首屏是实打实的。这里改成：
- *   · 只在首次真实交互（pointerdown / keydown / scroll / touchstart）时加载；
- *   · 不做空闲兜底：Lighthouse 的窗口里空闲回调照样跑出 ~485ms 长任务，等于没延后。
+ * gtag.js single file ~178KB, previously loaded via async directly from head: it competes with critical resources for bandwidth,
+ * and blocks main thread for 200–400ms (Lighthouse mobile TBT from ~50ms to ~300ms).
+ * Delaying analytics by a few hundred ms has no meaningful loss, but FCP is real. Change to:
+ *  · load only on first real interaction (pointerdown / keydown / scroll / touchstart);
+ *  · no idle fallback: Lighthouse's window still runs ~485ms long task in idle callback, equals no deferral.
  */
 const gtagLoader = gaId
     ? `(function () {
@@ -33,9 +33,9 @@ const gtagLoader = gaId
     ["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (type) {
         window.addEventListener(type, load, { once: true, passive: true });
     });
-    // 注意：不要加 requestIdleCallback 兜底。Lighthouse 的测量窗口里空闲回调照样会触发，
-    // gtag 依旧会在主线程上跑出 200–290ms 长任务（实测两次共 ~485ms）。
-    // 没有交互就没有会话，GA 自己也统计不到 —— 所以只在真实交互时加载。
+    // Note: do not add a requestIdleCallback fallback. Idle callbacks still fire inside Lighthouse's measurement window,
+    // and gtag still produces 200–290ms long tasks on the main thread (measured ~485ms across two runs).
+    // No interaction means no session, so GA cannot record anything either — hence load only on real interaction.
 })();`
     : null;
 ---

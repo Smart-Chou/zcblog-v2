@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * check-personalization.mjs — 去个人化门禁
+ * check-personalization.mjs — remove personal gate.
  *
- * 扫描仓库中的个人标识（域名 / 昵称 / 邮箱 / 用户 ID 等）：
- *   --mode=personal（默认）：命中仅允许出现在白名单文件中，出现新泄漏点即失败
- *   --mode=theme            ：任何命中都失败（已发布包的 npm 身份、LICENSE/NOTICE/package.json 署名与根 README 除外；
- *                             公开仓库 slug `smart-chou` 也放行；用于主题快照与公开导出时的门禁）
- *   --mode=dist             ：扫「站点产物 / overlay 源目录」，只认身份串（昵称、个人域名），
- *                             大小写敏感（与 demo.yml 原 grep 同口径）；`@marxchou/dogeared-*`
- *                             这类 npm 包名不算身份，命中行数单独打印。用于 R-50 demo 漂移门禁。
- *   --dir=<path>            ：扫描指定目录而非当前仓库（用于对生成的快照做门禁）
+ * Scan repo for personal identifiers (domain / nickname / email / user ID etc.):
+ *  --mode=personal (default): matches allowed only in allowlisted files; any new leak fails
+ *  --mode=theme: Any hit fails (except npm identity and LICENSE/NOTICE/package.json attribution in the published package, and root README;
+ *  `smart-chou`=dist: scan "site artifacts / overlay source dirs", only identity strings (nickname, personal domain),
+ *  --mode=dist: Scan 'site artifacts / overlay source directory', only match identity strings (nickname, personal domain),
+ *  for these demo.yml, matched line numbers printed separately. Used for `@marxchou/dogeared-*` demo drift gate.
+ * npm package name is not identity=R-50: scan specified directory instead of current repo (used to gate generated snapshots)
+ *  --dir=<path>: scan the specified directory instead of the current repository (used to gate generated snapshots)
  *
- * 用法:
- *   node scripts/check-personalization.mjs                          # 个人仓自检
+ *  Usage:
+ *  node scripts/check-personalization.mjs # Personal repo self-check
  *   node scripts/check-personalization.mjs --mode=theme --dir=/tmp/dogeared
  *   node scripts/check-personalization.mjs --mode=dist --dir=/tmp/demo/dist
  */
@@ -24,17 +24,17 @@ import path from "node:path";
 const SELF = "scripts/check-personalization.mjs";
 const MODE = process.argv.find((a) => a.startsWith("--mode="))?.split("=")[1] ?? "personal";
 if (!["personal", "theme", "dist"].includes(MODE)) {
-    console.error(`✗ 未知 mode：${MODE}（可选 personal / theme / dist）`);
+    console.error(`✗ Unknown mode: ${MODE} (expected personal / theme / dist)`);
     process.exit(2);
 }
 const DIR = process.argv.find((a) => a.startsWith("--dir="))?.split("=")[1] ?? null;
 const ROOT = DIR ? path.resolve(DIR) : process.cwd();
 if (MODE === "dist" && !DIR) {
-    console.error("✗ --mode=dist 必须配 --dir=<dist 或 overlay 目录>");
+    console.error("✗ --mode=dist requires --dir=<dist or overlay directory>");
     process.exit(2);
 }
 
-// 个人标识模式：拆段拼接，避免脚本自身被扫中
+// Personal identity mode: split and concatenate to avoid script scanning itself
 const P = (...parts) => new RegExp(parts.join(""), "i");
 const PATTERNS = [
     P("marx", "chou"),
@@ -45,7 +45,7 @@ const PATTERNS = [
     P("chow", "cong"),
 ];
 
-/** 主题模式额外禁止的旧账号、旧品牌与旧设计稿名。 */
+/** Additional prohibited legacy accounts, legacy brands, and legacy design names in theme mode. */
 const THEME_EXTRA_PATTERNS = [
     P("Smart", "-Chou"),
     P("Marx", "'s Blog"),
@@ -55,19 +55,19 @@ const THEME_EXTRA_PATTERNS = [
 ];
 
 /**
- * dist 模式的身份串：大小写敏感，与 `demo.yml` 原来那行 grep 完全同口径
- * （昵称 MarxChou / 昵称缩写 MIFSH / 个人域名 mcc.im）。
- * npm 包名 `@marxchou/dogeared-*` 是全小写，因此不会被当成站点身份。
+ * Identity string in dist mode: case-sensitive, exactly same caliber as the original grep line in `demo.yml`
+ * (Nickname MarxChou / nickname abbreviation MIFSH / personal domain mcc.im).
+ * npm package name `@marxchou/dogeared-*` are all lowercase, so they won't be treated as site identity.
  */
 const DIST_PATTERNS = [
     new RegExp("MIF" + "SH"),
     new RegExp("mcc" + "\\." + "im"),
     new RegExp("Marx" + "Chou"),
 ];
-/** dist 模式下允许出现、只做计数的包名标识（`@marxchou/` scope）。 */
+/** Package name identifiers allowed in dist mode, only counted (`@marxchou/` scope). */
 const DIST_PACKAGE_IDENTITY = new RegExp("@" + "marx" + "chou/", "i");
 
-/** 主题模式允许保留的已发布包身份（含源码转义形式、URL 编码与 npm pack 产物名）。 */
+/** Published package identities allowed to retain in theme mode (including source-escaped forms, URL encoding, and npm pack artifact names). */
 const THEME_PACKAGE_IDENTITY = new RegExp(
     "@" +
         "marx" +
@@ -79,10 +79,10 @@ const THEME_PACKAGE_IDENTITY = new RegExp(
     "gi",
 );
 
-/** 公开仓库 slug（小写）在主题模式下放行；`Smart-Chou` 仍会被旧账号规则拦下。 */
+/** Public repo slug (lowercase) allowed in theme mode; `Smart-Chou` still blocked by legacy account rule. */
 const THEME_REPO_IDENTITY = /\bsmart-chou\b/g;
 
-// personal 模式白名单（这些文件出现个人值为预期）
+// personal mode whitelist (these files expected to contain personal values)
 const ALLOWLIST = [
     "src/config/",
     "src/content/pages/",
@@ -128,7 +128,7 @@ function fromWalk(dir, out = []) {
     return out;
 }
 
-// files：相对 ROOT 的 posix 路径
+// files: posix paths relative to ROOT
 let files;
 if (DIR) {
     files = fromWalk(ROOT).map((p) => path.relative(ROOT, p).split(path.sep).join("/"));
@@ -160,7 +160,7 @@ for (const file of files) {
     } catch {
         continue;
     }
-    if (text.includes("\u0000")) continue; // 跳过二进制
+    if (text.includes("\u0000")) continue; // Skip binary files
     text.split("\n").forEach((line, i) => {
         const probe =
             MODE === "theme"
@@ -176,7 +176,7 @@ for (const file of files) {
     });
 }
 
-// 主题模式允许保留的署名类文件（作者致谢 / License / 包元数据）
+// Attribution files allowed to retain in theme mode (author acknowledgments / License / package metadata)
 const THEME_ATTRIBUTION_BASENAMES = new Set(["LICENSE", "NOTICE", "package.json"]);
 const isThemeAttribution = (file) =>
     file === "README.md" || THEME_ATTRIBUTION_BASENAMES.has(path.posix.basename(file));
@@ -190,12 +190,14 @@ const leaked =
 
 if (MODE === "dist") {
     console.log(
-        `[check-personalization:dist] 扫描 ${files.length} 个文件｜身份串命中 ${leaked.length} 处` +
-            `｜允许的包名标识（${DIST_PACKAGE_IDENTITY.source}）${packageIdentityHits.length} 行`,
+        `[check-personalization:dist] scanned ${files.length} files | identity hits ${leaked.length}` +
+            ` | allowed package identity (${DIST_PACKAGE_IDENTITY.source}) on ${packageIdentityHits.length} lines`,
     );
     for (const h of leaked) console.log(`  ${h.file}:${h.line}  ${h.text}`);
     if (leaked.length > 0) {
-        console.error(`\n❌ 产物/overlay 里还有 ${leaked.length} 处站点身份串（R-50）`);
+        console.error(
+            `\n❌ ${leaked.length} site identity strings remain in artifacts/overlay (R-50)`,
+        );
         process.exit(1);
     }
     console.log(
@@ -205,13 +207,15 @@ if (MODE === "dist") {
 }
 
 console.log(
-    `[check-personalization:${MODE}] 扫描 ${files.length} 个文件｜命中 ${hits.length} 处，白名单外 ${leaked.length} 处` +
-        (MODE === "theme" ? `｜已放行包身份 ${packageIdentityHits.length} 行` : ""),
+    `[check-personalization:${MODE}] scanned ${files.length} files | ${hits.length} hits, ${leaked.length} outside allowlist` +
+        (MODE === "theme"
+            ? ` | allowed package identity on ${packageIdentityHits.length} lines`
+            : ""),
 );
 for (const h of leaked) console.log(`  ${h.file}:${h.line}  ${h.text}`);
 
 if (leaked.length > 0) {
-    console.error(`\n❌ 发现 ${leaked.length} 处白名单外的个人标识`);
+    console.error(`\n❌ Found ${leaked.length} personal identifiers outside the allowlist`);
     process.exit(1);
 }
-console.log("✅ 门禁通过：白名单外零个人标识");
+console.log("✅ Gate passed: zero personal identifiers outside the allowlist");

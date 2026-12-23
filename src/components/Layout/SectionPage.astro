@@ -53,10 +53,10 @@ const defaultEmptyTitle = locale === "en" ? "No data" : "暂无数据";
 const showEmpty = empty !== undefined ? empty : false;
 const hasEmptyIcon = Astro.slots.has("empty-icon");
 /**
- * h1 的 id 由路由末段派生（bangumi / douban / services / albums）。
- * PageHero 要求 id 或 slug 至少给一个，这里页面不必各自传。
- * 旧的居中图标块（slot="icon"）不再渲染：它属于 Stitch 模板遗迹，
- * 与全站左对齐的 PageHero 体系冲突；调用方的死 slot 由 P3-a 统一清。
+ * h1 id derived from route tail (bangumi / douban / services / albums).
+ * PageHero requires id or slug at least one; pages don't need to pass individually.
+ * old centered icon block (slot="icon") no longer renders: it's a Stitch template relic,
+ * conflicts with site-wide left-aligned PageHero system; caller's dead slot cleaned by P3-a.
  */
 const slug = Astro.url.pathname.split("/").filter(Boolean).pop() || "section";
 ---
@@ -74,9 +74,9 @@ const slug = Astro.url.pathname.split("/").filter(Boolean).pop() || "section";
     locale={locale}
 >
     {
-        /* 栏目页与 home / archives / projects 共用同一套页头（PageHero）：
-        左对齐、桌面 h1 44 / ≤768 32、1140 外壳。旧的 PageHeader 是居中
-        32px 小标题 + 1440 容器，换页时标题的位置和尺度都会跳。 */
+        /* Section pages share the same page header (PageHero) as home / archives / projects:
+        left-aligned, desktop h1 44 / ≤768 32, 1140 shell. The old PageHeader was a centered
+        32px small title + 1440 container, so title position and scale jumped on navigation. */
     }
     <PageHero
         title={title}

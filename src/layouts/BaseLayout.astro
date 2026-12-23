@@ -1,13 +1,13 @@
 ---
 import "~/styles/global.css";
-// 生成的设计 token 是全站唯一尺度（圆角 / 字阶 / 语义色 / 1140 外框）。
-// 以前靠各页面自行 import，22 个真实路由漏掉后静默退回 packages/tokens/variables.css
-// 的旧尺度（2/4px 圆角、30/36px 字阶、全宽外壳）。这里一次加载；
-// 生成物未分层，优先于 global.css 里 @layer(variables) 的旧值。
+// Generated design tokens are the single site-wide scale (radius / type scale / semantic colors / 1140 outer frame).
+// Previously relied on each page importing it; 22 real routes omitted the import and silently fell back to packages/tokens/variables.css's
+// old scale (2/4px radius, 30/36px font-size scale, full-width shell). Loaded once here;
+// Generated output is unlayered, taking precedence over the old values in global.css's @layer(variables).
 import "~/styles/tokens/tokens.css";
-// 页面级样式统一进全局样式链（D-0083 / D-0085）：
-// 换页时不再新拉一份 CSS —— 慢链路上那一次请求就是「内容出来了、样式还没到」的根因。
-// home.css 的规则已全部收进 .home-page 作用域；article.css 放最后，组件规则仍排在基础样式之后。
+// Page-level styles are consolidated into the global style chain (D-0083 / D-0085):
+// No longer fetch a fresh CSS copy on page navigation — on slow links, that request was the root cause of content appearing before styles arrived.
+// home.css rules are now all scoped under.home-page; article.css is last, and component rules still follow base styles.
 import "~/styles/home.css";
 import "~/styles/article.css";
 import "~/styles/remark-aside.css";
@@ -40,13 +40,13 @@ interface Props {
     nextUrl?: string | null;
     noindex?: boolean;
     noEnAlternate?: boolean;
-    /** M5-12：这一页没有中文对照（英文系列页专用，见 BaseHead/SeoLinks） */
+    /** M5-12: This page has no Chinese copy (English series page only, see BaseHead/SeoLinks) */
     noZhAlternate?: boolean;
     template?: "default" | "splash" | "doc";
     /**
-     * M6-1：shell 分栏。`auto`（默认）= 只有 `template="doc"` 或显式传 `columns` 才进 wrapper；
-     * `8-4` / `4-8` = 1140 shell 的 12 栅格可选列（主栏 8 / 侧栏 4），
-     * 供 M6-2 起的页面重做直接使用；不传 props 的页面输出逐字节不变。
+     * M6-1: Shell columns. `auto` (default) = wrapper only when `template="doc"` exists or `columns` is explicitly passed;
+     * `8-4` / `4-8` = optional 12-col grid columns for 1140 shell (main 8 / sidebar 4),
+     * For direct use by pages refactored for M6-2; pages without props output byte-for-byte unchanged.
      */
     columns?: "auto" | "8-4" | "4-8";
 }
@@ -76,17 +76,17 @@ const {
 const isSplash = template === "splash";
 const isDoc = template === "doc";
 const loc = getLocale(locale);
-/** 有列定义才进 page-wrapper（8/4 需要栅格容器；旧页面没有 props → 行为不变） */
+/** Enter page-wrapper only when columns defined (8/4 needs grid container; legacy pages without props → behavior unchanged) */
 const hasColumns = columns === "8-4" || columns === "4-8";
 const useWrapper = isDoc || hasColumns;
 
 /**
- * `<html lang>` 只从 i18n 注册表取（M2-11a）：以前是 `locale === "en" ? "en" : "zh-CN"`，
- * 新接的 ja/ko/fr/zh-TW 会被压成 zh-CN —— 屏幕阅读器和浏览器断字都拿错语言。
- * 未知 locale 仍然回落到 zh-CN（getLocale 的默认行为），zh/en 输出逐字节不变。
+ * `<html lang>` sourced only from i18n registry (M2-11a): previously was `locale === "en" ? "en" : "zh-CN"`,
+ * Newly added ja/ko/fr/zh-TW gets coerced to zh-CN — screen readers and browser hyphenation both pick wrong language.
+ * Unknown locale falls back to zh-CN (default behavior of getLocale), zh/en output remains byte-for-byte unchanged.
  */
 const lang = htmlLangOf(loc);
-// 预览构建（PUBLIC_PREVIEW=1）才打包这段清理脚本，正式站不引入
+// This cleanup script is only bundled during preview builds (PUBLIC_PREVIEW=1); it is not included in the production site.
 ---
 
 <!doctype html>
@@ -145,34 +145,38 @@ const lang = htmlLangOf(loc);
             }
             {!isSplash && <Footer />}
         </div>
-        {/* M8-6-6：≤640 底部主导航。默认 display:none，纯 CSS 断点决定，无 JS 也安全 */}
+        {
+            /* M8-6-6: Bottom main navigation for ≤640. Defaults to display:none, controlled purely by CSS breakpoints, safe without JS. */
+        }
         {!isSplash && <BottomTabs locale={locale} />}
         {
             /*
-            M8-4：站级悬浮播放器。挂在 #app 之外（main 之外），swup 换页不销毁 →
-            跨页不断播。门控在组件内部：没按过播放的访客全站 0 个节点、0 请求。
+            M8-4: site-level floating player. Mounted outside #app (outside main), so swup does not destroy it on navigation →
+            playback continues across pages. Gating lives inside the component: visitors who never pressed play get 0 nodes, 0 requests.
         */
         }
         {!isSplash && <SitePlayer />}
         <Watermark />
-        {/* M7-5a：全站快捷键速查（`?` / Ctrl-Cmd + /）。关闭态 = display:none，零布局零请求 */}
+        {
+            /* M7-5a: Global keyboard shortcut cheat sheet (`?` / Ctrl-Cmd + /). When disabled = display:none, zero layout impact and zero requests. */
+        }
         <ShortcutHelp locale={locale} />
         {config.redirect && <script>import "~/scripts/redirect-handler";</script>}
         <script>
             import "~/scripts/a11y-scroll";
             import "~/scripts/anchor-scroll";
             import "~/scripts/tab-nav";
-            // 文章浏览量：常驻模块 + 按需动态 import（D-0090，SPA 换页后模块不会重新执行）
+            // Article view count: Persistent module + on-demand dynamic import (D-0090; module does not re-execute after SPA navigation).
             import "~/scripts/pageview";
-            // 阅读进度条（D-0089）：常驻监听，SPA 换页后换的是元素不是监听器
+            // Reading progress bar (D-0089): Persistent listener; SPA navigation replaces the element, not the listener.
             import "~/scripts/reading-progress";
             import "~/scripts/pwa-register";
-            // 灯箱：常驻模块 + astro:page-load 监听。页面级 <script> 在 swup 换页时
-            // 不会重新执行（脚本在 head，容器替换不带它），所以必须放在 BaseLayout。
+            // Lightbox: Persistent module + astro:page-load listener. Page-level <script> during swup navigation
+            // will not re-execute (script is in head, container replacement does not include it), so it must be placed in BaseLayout.
             import "~/scripts/fancybox-handler";
             import "~/scripts/fancybox-essay";
-            // 相册灯箱只在含相册网格的页面加载：模块本身按需 import，避免文章页背上
-            // 相册专用代码（perf 预算 article JS 40KB）。swup 换页后由事件再判一次。
+            // Album lightbox only loads on pages containing an album grid: the module itself is imported on demand to avoid bloating article pages with
+            // album-specific code (perf budget article JS 40KB). Re-evaluated via events after swup navigation.
             const loadAlbumLightbox = () => {
                 if (document.querySelector("#fancybox-gallery")) {
                     void import("~/scripts/fancybox-album");
@@ -181,15 +185,15 @@ const lang = htmlLangOf(loc);
             loadAlbumLightbox();
             document.addEventListener("astro:page-load", loadAlbumLightbox);
 
-            // `/radio/` 页的播放器由 BaseLayout 的 SitePlayer 承担（M8-4）：
-            // 它是站级节点，不在这里按路由加载。
+            // The player on `/radio/` pages is handled by BaseLayout's SitePlayer (M8-4):
+            // It is a site-level node and is not loaded per route here.
         </script>
     </body>
 </html>
 
 <style is:global>
-    /* M6-1：shell 容器。宽度走 1140（`--layout-content-wide`），外边距 24；
-       旧 `--content-width-max`(1440) 只保留给全宽模板。 */
+    /* M6-1: shell container. Width follows 1140 (`--layout-content-wide`), margin 24;
+       Old `--content-width-max` (1440) is reserved only for full-width templates. */
     .page-wrapper {
         display: grid;
         width: 100%;
@@ -206,7 +210,7 @@ const lang = htmlLangOf(loc);
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     }
 
-    /* 12 栅格的可选列：主栏 8 / 侧栏 4（M6-2 起直接用 columns="8-4"） */
+    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly from M6-2) */
     .page-wrapper--8-4 {
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }
@@ -215,7 +219,7 @@ const lang = htmlLangOf(loc);
         grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     }
 
-    /* 8/4 分栏里正文吃满 shell，不再被 860 的旧阅读宽截断（页面自己可再收窄） */
+    /* In 8/4 columns, the main content fills the shell and is no longer truncated by the old 860 reading width (the page can narrow itself further). */
     .page-wrapper--8-4 .content,
     .page-wrapper--4-8 .content {
         max-width: none;

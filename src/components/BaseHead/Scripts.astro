@@ -9,8 +9,8 @@ const { mathjax, katex, mermaid } = Astro.props;
 ---
 
 <!-- Style / Scripts -->{
-    /* MathJax 只在显式声明 mathjax 时加载。KaTeX 走构建期 rehype-katex，
-       不需要这份客户端脚本（KaTeX CSS 由 KatexManager 按 katex 单独 gate）。 */
+    /* MathJax is loaded only when mathjax is explicitly declared. KaTeX runs through build-time rehype-katex,
+       so it does not need this client script (KaTeX CSS is gated separately by KatexManager on katex). */
 }
 {
     mathjax && (
@@ -21,7 +21,7 @@ const { mathjax, katex, mermaid } = Astro.props;
     )
 }
 {
-    // mermaid 不再在这里同步加载（S3 / D-0055）：3.3MB 的 CDN 脚本会阻塞解析，
-    // 本机实测单个资源 26s。改由 MermaidRenderer 在「页面确实有 ```mermaid 块」时
-    // 动态加载，正文先渲染、图表后补。
+    // mermaid is no longer loaded synchronously here (S3 / D-0055): the 3.3MB CDN script would block parsing,
+    // Local measurement: 26s for a single resource. MermaidRenderer instead loads mermaid when the page actually has a ```mermaid block
+    // Dynamic loading: render body content first, then add charts.
 }
