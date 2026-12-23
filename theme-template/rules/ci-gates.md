@@ -145,7 +145,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 
 ### 3.12 内容三道（详见 `rules/content-contract.md`）
 
-- `check-content-contract.py`（**A2b 未知键**）：允许键 = `content.config.ts` 的 18 个 schema 键 ∪ `normalize-frontmatter.mjs` 消费的 7 个 = 25；两份清单都从源文件解析，不手抄。退出码 `0` 全认识 / `1` 有未知键（部署必须中断）/ `2` 门禁自身故障（含**空内容目录**）。**必须在 normalize 之前跑**，否则 v1 旧键已被删掉、看不见。
+- `check-content-contract.py`（**A2b 未知键**）：允许键 = `content.config.ts` 的 18 个 schema 键 ∪ `normalize-frontmatter.mjs` 消费的 7 个 = 25；两份清单都从源文件解析，不手抄。退出码 `0` 全认识 / `1` 有未知键（PR 的 `build` job 必须中断，合并前必须修复）/ `2` 门禁自身故障（含**空内容目录**）；公开 `deploy.yml` 不重复执行该检查。**必须在 normalize 之前跑**，否则 v1 旧键已被删掉、看不见。
 - `check-legacy-keys.py`（A2 已知旧键）：`LEGACY` 手抄清单（`mermaid mathjax katex plantuml chart markmap tabs fancybox reveal paid type palette rendering references`），只查有 `pubDate` 的真实文章。退出码 `0`/`1`。它是 A2b 的前身，**对没见过的新字段天生失明**——别把它当契约门禁。
 - `check-relative-assets.py`（A3 相对图）：三种形态（Markdown `![]()`、HTML `<img src>`、frontmatter `image.url`）都查，非 `http(s)://`、非 `/` 开头、非 `#`/`data:` 即命中；`--verify <code-repo>` 解析能否找到文件；`--expect <n>` 锁处数。退出码 `0`/`1`。
 
@@ -169,7 +169,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 其余公开 workflow：
 
 - `deploy.yml`：push `main` 或手动触发 → `pnpm build` → GitHub Pages；可选 IndexNow 提交失败不影响部署。
-- `release.yml`：tag `v*` 或 `workflow_dispatch`；preflight 阶段含 `pnpm gates:all`，默认 dry-run。
+- `release.yml`：tag `v*` 推送按真发布处理；`workflow_dispatch` 默认 `dry_run=true`，真发布需 `dry_run=false` 且 `confirm_publish=PUBLISH`；preflight 含 `pnpm gates:all`。
 - `friend-link.yml`：issue 自动化（校验申请、回评、合并到 `src/data/friends.json`）。
 
 **没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。
