@@ -146,6 +146,7 @@ const PUBLIC_DENY = [
     "scripts/paid-admin.mjs",
     "scripts/paid-codes.mjs",
     "scripts/paid-import.mjs",
+    "src/scripts/__tests__/export-public.test.ts",
     // 待定资产（330 张 PNG，--with-screenshots 才带出）
     "e2e/__screenshots__/**",
 ];
@@ -380,7 +381,6 @@ const GLOBAL_REWRITES = [
 
 // 悬空引用：未导出的 workflow / 私有脚本 / 不存在的脚本路径改为中性表述
 const WORKFLOW_LABELS = {
-    ci: "CI 流水线",
     perf: "性能流水线",
     "a11y-pr": "无障碍 PR 流水线",
     "a11y-nightly": "无障碍夜间流水线",
@@ -398,12 +398,12 @@ const DANGLING_REWRITES = [
     },
     {
         id: "workflow-ref",
-        from: /\.github\/workflows\/(ci|perf|a11y-pr|a11y-nightly|deploy-matrix|demo|visual-baseline-linux|notify)\.yml(?::\d+)?/g,
+        from: /\.github\/workflows\/(perf|a11y-pr|a11y-nightly|deploy-matrix|demo|visual-baseline-linux|notify)\.yml(?::\d+)?/g,
         to: (_match, name) => WORKFLOW_LABELS[name],
     },
     {
         id: "workflow-ref",
-        from: /(?<![A-Za-z0-9_./-])(ci|perf|a11y-pr|a11y-nightly|deploy-matrix|demo|visual-baseline-linux|notify)\.yml(?::\d+)?(?![A-Za-z0-9_.-])/g,
+        from: /(?<![A-Za-z0-9_./-])(perf|a11y-pr|a11y-nightly|deploy-matrix|demo|visual-baseline-linux|notify)\.yml(?::\d+)?(?![A-Za-z0-9_.-])/g,
         to: (_match, name) => WORKFLOW_LABELS[name],
     },
     {
