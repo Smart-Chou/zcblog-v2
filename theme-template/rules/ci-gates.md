@@ -170,9 +170,9 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 
 - `deploy.yml`：push `main` 或手动触发 → `pnpm build` → GitHub Pages；可选 IndexNow 提交失败不影响部署。
 - `release.yml`：tag `v*` 推送按真发布处理；`workflow_dispatch` 默认 `dry_run=true`，真发布需 `dry_run=false` 且 `confirm_publish=PUBLISH`；preflight 含 `pnpm gates:all`。
-- `friend-link.yml`：issue 自动化（校验申请、回评、合并到 `src/data/friends.json`）。
+- `friend-link.yml`：issue 自动化——`opened` 校验并回评；`approved` 更新 `src/data/friends.json` 后新开 PR 待人工合并。
 
-**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（未接入 workflow，需本地直接运行 `node scripts/gates/<name>.mjs`；`verify-theme-readiness` 另有 `pnpm gates:readiness`）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。
+**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（未接入 workflow，需本地直接运行 `node scripts/gates/<name>.mjs`；`verify-theme-readiness` 另有 `pnpm gates:readiness`），以及内容层的 `check-legacy-keys.py`、`check-relative-assets.py`（本地运行 `python3 scripts/gates/check-legacy-keys.py <content-dir>` 与 `python3 scripts/gates/check-relative-assets.py <content-dir>`）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。
 
 ## 5. 哪些是阻断性的
 
