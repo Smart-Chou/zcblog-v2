@@ -4990,14 +4990,14 @@ frame-src 'self'
 
 - **日期**：2026-12-23
 - **门**：治理（决策记录订正登记；每日复盘窗口记号统一）
-- **状态**：已生效并合入 `main`（PR #70 `18b5521`；窗口记号订正与 D-0296 随 PR #73 合入）
+- **状态**：随 PR #73 合入 `main` 后生效（PR #70 已合入 `main` `18b5521`；窗口记号订正 `9bc6784` 与 D-0296 同在该 PR）
 - **背景**：PR #70 合入后 PR 评审 run 21 两条发现：① `.claude/roles/souls/bot-3.md:34` 与 `.claude/skills/zcblog-orchestration/references/team-roster.md:52` 同句混用方向相反的两个半开区间；② PR #70 三张治理卡订正了 D-0290 / D-0291 / D-0292 的口径但 decision-log 未补记新条目。owner 2026-12-23 确认方案（item 190）。
 - **决定**（只增不改，D-0290 / D-0291 / D-0292 原文保留）：
-  - **D-0290 订正**：每日复盘窗口由「当天（Asia/Shanghai）」明确为 `(上次运行, 本次运行]`（每日 23:30 Asia/Shanghai 运行时即 `(前一日 23:30, 当日 23:30]`）。PR #70 卡 `gov-daily-review-window-20261222`（`9210155`）改写 `bot-3.md:34` 与 `team-roster.md:52` 并订正 roster 行首列/第二列；订正卡 `gov-daily-review-window-notation-20261223`（`412627c`，rebase 到 `be7babf` 后 `9bc6784`）把两处 `[上次运行, 本次运行)` 统一为 `(上次运行, 本次运行]`。运行态 automation prompt `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4` 与本地 `.claude/state/_automation-daily-review-20261221.txt` 同步为同一记号，rrule / bot / enabled 不变。
+  - **D-0290 订正**：每日复盘窗口由「当天（Asia/Shanghai）」明确为 `(上次运行, 本次运行]`（每日 23:30 Asia/Shanghai 运行时即 `(前一日 23:30, 当日 23:30]`）。PR #70 卡 `gov-daily-review-window-20261222`（`9210155`）改写 `bot-3.md:34` 与 `team-roster.md:52` 并订正 roster 行首列/第二列；订正卡 `gov-daily-review-window-notation-20261223`（`412627c`，rebase 到 `be7babf` 后 `9bc6784`）把两处 `[上次运行, 本次运行)` 统一为 `(上次运行, 本次运行]`。运行态 automation prompt `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4` 与本地 `.claude/state/_automation-daily-review-20261221.txt` 已由主管于 2026-12-23 用 `orca automations edit 2bcac20a-7fb2-49a8-946a-69cd9edc6cd4` 同步为同一记号（旧记号 0 次、新记号 4 次：`:10`、`:11`、`:21`、`:43`；`rrule 30 23 * * *`、`enabled=true`、name 未变），rrule / bot / enabled 不变。
   - **D-0291 订正**：PR #70 卡 `gov-reviewer-stop-scope-20261222`（`c20df93`）明确视觉基线、`site.manifest.json`、`tokens*` 即使在白名单内也按停审清单第 8 项走停审、不算越界；停审清单第 3 项补部署与装配适配层（`astro.config.mjs`、`vercel.json`、`public/_redirects`、`public/_headers`、`scripts/deploy-matrix.sh`、`scripts/gates/verify-deploy-artifacts.mjs`、`scripts/create-site.mjs`、`apps/**`）；`.claude/roles/souls/reviewer.md` 补 `STOPPED — 敏感改动待 owner 授权` 产出模板。
   - **D-0292 订正**：PR #70 卡 `gov-red-check-wording-20261222`（`1efa081`）把红检豁免措辞改为「未新增或修改 e2e / unit 用例」；补实现已 commit 时 `git reset --mixed <基准 commit>` 拆回工作区后 `git stash push -u -- <实现文件...>` 的流程与「还原后旧实现已生效的确认」证据字段。
 - **验证**：
   - 卡 `gov-daily-review-window-notation-20261223`（`412627c`，rebase 后 `9bc6784`）：`git diff --stat origin/dev...HEAD` 2 文件 +2/−2；旧记号 0 命中，新记号两文件各 1 命中；`soul-sync.py --apply` 已同步 `~/.orca/bots/bot-3/SOUL.md`，`--check` exit 0（`drifted=0`）；`pnpm run test:roles` 102 OK；`pnpm lint`、`pnpm type-check`、`pnpm gates:all`（`RESULT PASS files=526 violations=0`）均 exit 0。
-  - Reviewer PASS（0 findings）、Gate-runner PASS（独立只读复跑）；PR #70 10 pass + 1 skipped，合入 `main` `18b5521`。
+  - 卡 `412627c`（rebase 前）Reviewer PASS（0 findings）、Gate-runner PASS（独立只读复跑）；PR #70 10 pass + 1 skipped，合入 `main` `18b5521`。PR #73 最终 head 的 Reviewer / Gate-runner 复核记录见该 PR。
 - **可逆性**：可逆。revert 窗口记号提交会恢复旧文本（矛盾写法，不建议）；运行态 prompt 可改回旧文本；decision-log 只追加，不回改旧条目。
 - **参考**：PR #70、PR #73、PR 评审 run 21、`.claude/state/cards/gov-daily-review-window-notation-20261223.md`、`.claude/roles/souls/bot-3.md:34`、`.claude/skills/zcblog-orchestration/references/team-roster.md:52`、`.claude/roles/specs/reviewer.md`、`.claude/roles/souls/reviewer.md`、`.claude/skills/zcblog-orchestration/references/card-spec.md`、`.claude/skills/zcblog-orchestration/references/handoff.md`、Orca automation `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`、D-0290、D-0291、D-0292、Orca item 190。
