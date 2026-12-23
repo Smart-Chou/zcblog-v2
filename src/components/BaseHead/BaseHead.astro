@@ -32,9 +32,9 @@ interface Props {
     nextUrl?: string | null;
     noindex?: boolean;
     noEnAlternate?: boolean;
-    /** M5-12：这一页没有中文对照（英文系列页专用，见 SeoLinks） */
+    /** M5-12: this page has no Chinese counterpart (English series page only, see SeoLinks) */
     noZhAlternate?: boolean;
-    /** M8-4 后续：决定 `site-player-copy` 数据块的语言 */
+    /** M8-4 follow-up: decide `site-player-copy` data block language */
     locale?: string;
 }
 
@@ -63,9 +63,9 @@ const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.sp
 
 <head>
     <meta charset="UTF-8" />
-    <!-- 关键主题 CSS，防止闪烁 - 放在脚本之前确保立即应用 -->
+    <!-- Critical theme CSS, prevent flash - place before scripts to ensure immediate application -->
     <style>
-        /* 内联关键主题变量，防止外部CSS加载延迟导致的闪烁 */
+        /* Inline critical theme variables, prevent flash from external CSS load delay */
         html {
             background-color: #fbf8f4;
             color: #2d2822;
@@ -76,13 +76,13 @@ const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.sp
             color: #e8e3de;
         }
 
-        /* 初始禁用所有过渡，防止页面加载时闪烁 */
+        /* Initially disable all transitions, prevent flash during page load */
         html:not(.theme-transitions-enabled),
         html:not(.theme-transitions-enabled) body {
             transition: none;
         }
 
-        /* 启用过渡的类（页面加载后或用户交互时添加） */
+        /* Class to enable transitions (added after page load or on user interaction) */
         html.theme-transitions-enabled {
             transition:
                 background-color 0.3s ease,
@@ -110,14 +110,14 @@ const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.sp
                 document.documentElement.style.colorScheme = isDark ? "dark" : "light";
             }
 
-            // 首屏：立即应用主题，避免闪烁
+            // Above the fold: apply theme immediately, avoid flash
             applyTheme();
 
-            // View Transitions 切换前/后重新应用主题
+            // View Transitions re-apply theme before/after switch
             document.addEventListener("astro:before-swap", applyTheme);
             document.addEventListener("astro:after-swap", applyTheme);
 
-            // 过渡期间冻结页面 CSS 动画/过渡，防止视图抖动
+            // Freeze page CSS animations/transitions during transition, prevent view jitter
             document.addEventListener("astro:before-swap", function () {
                 document.documentElement.classList.add("vt-freeze");
             });
@@ -165,10 +165,10 @@ const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.sp
     <ExternalResources />
     <ContentSecurityPolicy />
     {
-        /* M8-4 后续：播放器 UI 文案（按本页 locale）。放 head 是为了让 swup 的
-        HeadPlugin 在换页时一并替换 —— 跨语种导航后播放器语言跟着页面变。
-        没有电台时整块不渲染：那一页根本没有播放器，0.4KB 的文案块纯属浪费，
-        而且 S0「0 字节播放器」里不该剩一个 `site-player-*` 标记（D-0172）。 */
+        /* M8-4 follow-up: player UI copy (per page locale). Placed in head so swup's
+        HeadPlugin swaps it on navigation — the player language follows the page across locales.
+        Without a radio station the whole block is not rendered: that page has no player and a 0.4KB copy block is pure waste,
+        and the S0 "0-byte player" should not leave a `site-player-*` marker behind (D-0172). */
     }
     {radioHasStations && <SitePlayerCopy locale={locale} />}
 </head>

@@ -4,7 +4,7 @@
  * Requires `pnpm build` once to generate public/pagefind/ for dev server.
  */
 import { t, getLocale, type Locale } from "~/utils/i18n";
-// M2-5：overlay 基座样式（搜索 / 分享 / 速查 / 灯箱 / 跳转守卫共用一份）
+// M2-5: overlay base styles (shared by search / share / cheatsheet / lightbox / redirect guard)
 import "~/styles/pages/overlays.css";
 
 interface Props {
@@ -14,8 +14,8 @@ interface Props {
 const { locale = "zh" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const searchPlaceholder = t(loc, "common.searchPlaceholder");
-// M7-1a：状态芯片与页脚键帽文案。i18n 数据文件不在本卡文件边界内，
-// 只做 zh/en 二元回退（其余语言回落中文，与 defaultLocale 一致）。
+// M7-1a: status chip and footer keycap copy. The i18n data files are outside this card's file boundary;
+// only provide binary zh/en fallback (other languages fall back to Chinese, matching defaultLocale).
 const isEn = loc === "en";
 const statusLabel = isEn ? "Pagefind · local index" : "Pagefind · 本地索引";
 const hintNav = isEn ? "navigate" : "导航";
@@ -25,19 +25,19 @@ const hintClose = isEn ? "close" : "关闭";
 
 <script is:inline data-swup-ignore-script>
     // ============================================================
-    // 修复 Pagefind 中文 (CJK) 搜索分词不一致问题
+    // Fix Pagefind's inconsistent CJK search tokenization
     //
-    // 背景：
-    //   Pagefind 构建时用 Rust 索引器分词，搜索时用浏览器的 Intl.Segmenter
-    //   分词。二者结果可能不一致，"好家伙" 索引时被拆成 "好家"+"伙"，搜索时
-    //   Intl.Segmenter 拆成 "好"+"家伙"，导致 "好家伙" 搜不到但 "好" 可以。
+    // Background:
+    //   Pagefind uses a Rust indexer at build time, and the browser's Intl.Segmenter at search time.
+    //   The two results can disagree: "好家伙" is indexed as "好家"+"伙" but segmented by
+    //   Intl.Segmenter as "好"+"家伙", so searching "好家伙" misses while "好" matches.
     //
-    // 修复策略：
-    //   覆写 Intl.Segmenter，对 CJK 语言的 word 分词结果后处理：将包含
-    //   中日韩文字的单词拆为单字，非 CJK 单词（英文等）保持原样。
-    //   效果："好家伙" → "好 家 伙"，"LobeChat 导出" → "LobeChat 导 出"
+    // Fix strategy:
+    //   Override Intl.Segmenter and post-process word segmentation for CJK locales: split
+    //   words containing CJK characters into single characters; leave non-CJK words as-is.
+    //   Effect: "好家伙" → "好 家 伙", "LobeChat 导出" → "LobeChat 导 出"
     //
-    // 注意：此修复仅在 Pagefind 修复索引/搜索分词对齐之前需要。
+    // Note: this fix is only needed until Pagefind aligns index and search tokenization.
     // ============================================================
     (function () {
         var O = typeof Intl !== "undefined" && Intl.Segmenter;
@@ -66,7 +66,7 @@ const hintClose = isEn ? "close" : "关闭";
                 return new _Orig(locales, opts);
             }
 
-            // CJK 语言：后处理 word 分词结果，将 CJK 单词拆为单字
+            // CJK languages: post-process word segmentation, splitting CJK words into single characters
             var wordSeg = new _Orig(locales, { granularity: "word" });
             var charSeg = new _Orig(locales, { granularity: "grapheme" });
 
@@ -94,10 +94,10 @@ const hintClose = isEn ? "close" : "关闭";
 
         Intl.Segmenter.prototype = _Orig.prototype;
 
-        // 加载 Pagefind Component UI 模块 —— 按需（S3 / D-0053）
-        // 这个模块 38.3KB gz，比整站首屏 JS 还大。原来在解析期无条件 append，
-        // 等于每个访客为「从没点过的搜索」付一次全量下载。改为首次交互才加载：
-        //   鼠标/手指悬停在搜索按钮、按下 ⌘K/Ctrl+K、点击按钮
+        // Load the Pagefind Component UI module on demand (S3 / D-0053)
+        // This module is 38.3KB gz, larger than the whole site's first-screen JS. It used to be appended unconditionally at parse time,
+        // making every visitor pay a full download for a search they never click. Now load on first interaction:
+        //   hover/finger over the search button, press ⌘K/Ctrl+K, or click the button
         var base = "/pagefind/";
         var src = base + "pagefind-component-ui.js";
 
@@ -111,8 +111,8 @@ const hintClose = isEn ? "close" : "关闭";
             document.head.appendChild(l);
         }
         function loadPagefind() {
-            // M2-5：overlay 基座与 pagefind 同一批热身时机（悬停 / ⌘K / 点按），
-            // 二者都是按需加载 —— 关闭态 0 请求 / 0 初始化。
+            // M2-5: overlay base shares the same warm-up timing as pagefind (hover / ⌘K / tap),
+            // both load on demand — closed state = 0 requests / 0 initialization.
             if (window.__ovlWarm) window.__ovlWarm();
             if (pfPromise) return pfPromise;
             ensurePagefindCss();
@@ -133,13 +133,13 @@ const hintClose = isEn ? "close" : "关闭";
             });
             return pfPromise;
         }
-        // 暴露给其它脚本（如首页搜索框）按需触发
+        // Expose to other scripts (e.g. the home search box) to trigger on demand
         window.__loadPagefindUI = loadPagefind;
 
-        // 1) 悬停意图：抢在点击之前把模块拉下来（用户几乎感觉不到）
-        //    只对鼠标生效——触摸设备没有 hover，pointerenter 会和手指的 pointerdown 同时到达，
-        //    模块在「按下去」和「松开」之间升级，pagefind 会替换掉内部按钮，click 落在被摘掉的节点上
-        //    → 第一次点按没有反应，要再点一次（这就是移动端「点两次」的根因）。
+        // 1) Hover intent: pull the module in before the click (users barely notice)
+        //    Mouse only — touch devices have no hover; pointerenter arrives together with the finger's pointerdown,
+        //    the module upgrades between "press" and "release", pagefind replaces its internal button, and the click lands on a detached node
+        //    → the first tap does nothing and needs a second tap (this is the root cause of mobile "tap twice").
         document.addEventListener(
             "pointerenter",
             function (e) {
@@ -149,11 +149,11 @@ const hintClose = isEn ? "close" : "关闭";
             },
             true,
         );
-        // 2) 快捷键：mod+k（pagefind 按平台渲染角标并绑定：Mac=⌘K，其它=Ctrl+K）
+        // 2) Shortcut: mod+k (pagefind renders the platform badge and binds it: Mac=⌘K, others=Ctrl+K)
         document.addEventListener("keydown", function (e) {
             if (!(e.metaKey || e.ctrlKey) || String(e.key).toLowerCase() !== "k") return;
-            // 模块还没升级：这次按键只有我们能接住（pagefind 自己的快捷键监听还没绑），
-            // 所以先拦下浏览器默认行为，加载完再手动开一次。
+            // The module has not upgraded yet: only we can catch this keypress (pagefind's own shortcut listener is not bound),
+            // so prevent the browser default first, then open it manually once loaded.
             if (customElements.get("pagefind-modal-trigger")) return;
             e.preventDefault();
             var trigger = document.querySelector("pagefind-modal-trigger");
@@ -161,9 +161,9 @@ const hintClose = isEn ? "close" : "关闭";
                 if (trigger && typeof trigger.openModal === "function") trigger.openModal();
             });
         });
-        // 3) 打开搜索：自己接管，不依赖 pagefind 内部的按钮
-        //    · 已经打开 → 直接放行，避免重复 showModal
-        //    · 未打开 → 拦下，等模块就绪后调宿主元素上的 openModal()
+        // 3) Open search: handle it ourselves, without relying on pagefind's internal button
+        //    · Already open → let it through, avoid calling showModal twice
+        //    · Not open → intercept, wait for the module to be ready, then call openModal() on the host element
         function modalIsOpen() {
             var m = document.querySelector("pagefind-modal");
             if (!m) return false;
@@ -173,13 +173,13 @@ const hintClose = isEn ? "close" : "关闭";
         function openSearch() {
             return loadPagefind().then(function () {
                 var t = document.querySelector("pagefind-modal-trigger");
-                // 触发器的点击处理绑在内部按钮上，宿主元素的 click() 不会冒泡进去，
-                // 实测 trigger.click() 打不开模态框；有 openModal 就直接调。
+                // The trigger's click handler is bound to its internal button; click() on the host element does not bubble into it,
+                // and in testing trigger.click() does not open the modal; call openModal directly when available.
                 if (t && typeof t.openModal === "function") t.openModal();
             });
         }
-        // 3a) 按下即接管：触摸时 pointerdown 的目标一定还连着 DOM，
-        //     不会像 click 那样随组件升级一起被摘掉 —— 这是「点一次就开」的关键。
+        // 3a) Take over on press: on touch, the pointerdown target is still attached to the DOM,
+        //     so it will not be detached by the component upgrade like click — this is the key to "opens on one tap".
         document.addEventListener(
             "pointerdown",
             function (e) {
@@ -191,7 +191,7 @@ const hintClose = isEn ? "close" : "关闭";
             },
             true,
         );
-        // 3b) click 兜底（键盘回车、辅助技术触发，或不产生 pointerdown 的场景）
+        // 3b) click fallback (keyboard Enter, assistive tech, or scenarios without pointerdown)
         document.addEventListener(
             "click",
             function (e) {
@@ -204,9 +204,9 @@ const hintClose = isEn ? "close" : "关闭";
             },
             true,
         );
-        // 4) SPA 换页后 head 会被 swup 的 head 插件重写，已注入的 CSS 可能被移除
-        //    注意：本段是 is:inline，拿不到 import，不能调 utils 里的 onPageReady
-        //    （之前那一版在这里抛 ReferenceError，换页后 CSS 就再没补回来）。
+        // 4) After SPA navigation swup's head plugin rewrites <head>, so injected CSS may be removed
+        //    Note: this block is is:inline, has no imports, and cannot call onPageReady from utils
+        //    (an earlier version threw ReferenceError here, so CSS never came back after navigation).
         var pageReady = function (fn) {
             if (document.readyState === "loading") {
                 document.addEventListener("DOMContentLoaded", fn, { once: true });
@@ -215,7 +215,7 @@ const hintClose = isEn ? "close" : "关闭";
             }
             document.addEventListener("astro:page-load", fn);
         };
-        // 4) 首屏静态占位的平台键：Mac 显示 ⌘，其它显示 Ctrl（与 pagefind 的渲染规则一致）
+        // 4) Platform key for the first-screen static placeholder: Mac shows ⌘, others show Ctrl (same as pagefind's render rule)
         var isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
         function syncModKey() {
             var keys = document.querySelectorAll(
@@ -233,12 +233,12 @@ const hintClose = isEn ? "close" : "关闭";
 <pagefind-modal-trigger placeholder={searchPlaceholder} shortcut="mod+k">
     {
         /*
-        首屏静态占位（D-0066 / D-0071）。
-        pagefind 的组件 JS 按需加载，升级前 <pagefind-modal-trigger> 是空元素（0×0），
-        首屏等于「搜索框不见了」。这里直接复用 pagefind 自己的类名结构，
-        样式由它自带的 CSS 提供，所以和升级后的真实按钮像素级一致——
-        之前那版自定义类名做出来的占位，宽高、颜色、快捷键角标都和真实 UI 有小差别。
-        元素升级后由 `pagefind-modal-trigger:defined .search-trigger-fallback{display:none}` 撤掉。
+        Static first-screen placeholder (D-0066 / D-0071).
+        The pagefind component JS loads on demand, so before upgrade <pagefind-modal-trigger> is an empty element (0×0),
+        meaning "the search box is gone" on first paint. This reuses pagefind's own class structure
+        with styling from its bundled CSS, so it matches the upgraded real button pixel for pixel —
+        the earlier custom-class placeholder differed in width, height, colors and shortcut badge from the real UI.
+        Once the element is upgraded, `pagefind-modal-trigger:defined .search-trigger-fallback{display:none}` removes it.
     */
     }
     <button
@@ -257,7 +257,9 @@ const hintClose = isEn ? "close" : "关闭";
 
 <pagefind-modal reset-on-close>
     <pagefind-modal-header>
-        {/* M7-1a：图标块 + 裸输入 + 索引状态；三段都由 pagefind 收进 .pf-modal-header-content */}
+        {
+            /* M7-1a: icon block + bare input + index status; all three parts are pulled into .pf-modal-header-content by pagefind */
+        }
         <span class="search-head-icon" aria-hidden="true"></span>
         <pagefind-input></pagefind-input>
         <span class="search-head-status" aria-hidden="true">
@@ -286,9 +288,9 @@ const hintClose = isEn ? "close" : "关闭";
     import { applyResultTemplate } from "~/utils/search-template.js";
 
     /**
-     * M2-5：overlay 基座按需加载（关闭态 = 0 请求 / 0 初始化）。
-     * 与 pagefind 同一批热身时机 —— is:inline 段在「悬停 / ⌘K / 点按」时调 __ovlWarm()，
-     * 从没碰过搜索的人不为这套行为付任何字节；import() 由浏览器缓存，重复调用不重复下载。
+     * M2-5: overlay base loads on demand (closed state = 0 requests / 0 initialization).
+     * Same warm-up timing as pagefind — the is:inline block calls __ovlWarm() on hover / ⌘K / tap,
+     * so anyone who never touches search pays no bytes for this behavior; imports are browser-cached, so repeat calls do not re-download.
      */
     (window as unknown as { __ovlWarm?: () => void }).__ovlWarm = () =>
         void import("~/scripts/overlay").then((mod) => mod.watchSearch());
@@ -299,21 +301,21 @@ const hintClose = isEn ? "close" : "关闭";
             mod.openSheet(name as "shortcuts" | "gestures", opener as HTMLElement),
         );
 
-    // View Transition 的 DOM morphing 会破坏 Pagefind 内部创建的 <dialog> 元素。
-    // 导航后完全销毁旧实例并创建新实例，确保 clean state。
+    // View Transition DOM morphing breaks the <dialog> element created internally by Pagefind.
+    // Fully destroy the old instance and create a new one after navigation to ensure clean state.
     document.addEventListener("astro:after-swap", () => {
-        // 换页期间不要再把焦点抢回新页面：清空上一页遗留的待转移焦点
+        // Do not grab focus back to the new page during navigation: clear the pending focus left over from the previous page
         searchA11yWindow.__searchA11y!.pendingFocusFallback = null;
         const oldTrigger = document.querySelector("pagefind-modal-trigger");
         const oldModal = document.querySelector("pagefind-modal");
         if (!oldTrigger || !oldModal) return;
 
-        // 清除旧 utility 注册，防止 getUtilities("modal")[0] 返回已脱离文档的旧 modal
+        // Clear old utility registration so getUtilities("modal")[0] does not return a detached old modal
         if ((oldModal as any).instance?.componentsByType) {
             (oldModal as any).instance.componentsByType.utility = [];
         }
 
-        // 获取 light DOM 子元素，排除 Pagefind 内部创建的 <dialog>（morph 后已损坏）
+        // Get light DOM children, excluding the <dialog> created internally by Pagefind (broken after morph)
         const children = Array.from(oldModal.childNodes).filter(
             (node) => !(node instanceof HTMLElement) || node.tagName !== "DIALOG",
         );
@@ -328,9 +330,9 @@ const hintClose = isEn ? "close" : "关闭";
         const newTrigger = document.createElement("pagefind-modal-trigger");
         newTrigger.setAttribute("placeholder", placeholder);
         newTrigger.setAttribute("shortcut", "mod+k");
-        // ⚠️ 必须把首屏静态占位一起搬过来（D-0071）：这个 handler 每次换页都会
-        // 新建一个空的 <pagefind-modal-trigger>，而 pagefind 模块是按需加载的，
-        // 新建后没人升级它 → 搜索框在换页后整个消失（实测 0×0、innerHTML 为空）。
+        // ⚠️ The first-screen static placeholder must be moved along (D-0071): this handler creates a new,
+        // empty <pagefind-modal-trigger> on every navigation, and the pagefind module loads on demand,
+        // so nobody upgrades the new one → the search box disappears after navigation (observed 0×0, empty innerHTML).
         const fallback = oldTrigger.querySelector(".search-trigger-fallback");
         if (fallback) newTrigger.appendChild(fallback.cloneNode(true));
 
@@ -341,14 +343,14 @@ const hintClose = isEn ? "close" : "关闭";
     });
 
     // ============================================================
-    // 搜索触发器的键盘可达性（WCAG 2.1.1 / 2.5.3）
+    // Keyboard accessibility of the search trigger (WCAG 2.1.1 / 2.5.3)
     //
-    // 这些逻辑原本写在 is:inline 段里，但 is:inline 会逐字节进每页 HTML 且
-    // 不压缩，把最紧的 archives/index.html 顶穿了 HTML 预算；移到打包脚本后
-    // 计入 JS 预算（有富余），行为不变。
+    // This logic used to live in the is:inline block, but is:inline ships byte-for-byte into every page's HTML
+    // uncompressed, pushing the tightest archives/index.html over the HTML budget; moved to the bundled script it
+    // counts against the JS budget (which has headroom), with behavior unchanged.
     // ============================================================
     type SearchA11yState = {
-        /** 键盘聚焦占位后，等待模块升级时要把焦点交还的真身按钮 */
+        /** The real button to return focus to after the placeholder gains keyboard focus while waiting for the module upgrade */
         pendingFocusFallback: Element | null;
     };
     const searchA11yWindow = window as unknown as {
@@ -356,8 +358,8 @@ const hintClose = isEn ? "close" : "关闭";
         __loadPagefindUI?: () => Promise<unknown>;
     };
 
-    // reloadScripts 每次换页会重跑模块脚本；document 级监听只在模块顶层注册一次，
-    // 换页后继续生效（astro:after-swap 重建 trigger/fallback，事件委托不受影响）。
+    // reloadScripts re-runs module scripts on every navigation; document-level listeners are registered once at module top level
+    // and remain effective after navigation (astro:after-swap rebuilds trigger/fallback, event delegation is unaffected).
     if (!searchA11yWindow.__searchA11y) {
         const state: SearchA11yState = { pendingFocusFallback: null };
         searchA11yWindow.__searchA11y = state;
@@ -367,22 +369,22 @@ const hintClose = isEn ? "close" : "关闭";
             const dialog = modal && modal.querySelector("dialog");
             return Boolean(dialog && dialog.open);
         };
-        // 外部脚本不能复制 is:inline 里的 loadPagefind，直接复用已暴露的入口。
+        // External scripts cannot replicate loadPagefind from is:inline; reuse the exposed entry point directly.
         const loadPagefindUI = (): Promise<unknown> =>
             searchA11yWindow.__loadPagefindUI
                 ? searchA11yWindow.__loadPagefindUI()
                 : Promise.resolve();
 
-        // 键盘聚焦即升级（WCAG 2.1.1）：占位按钮在 Tab 序里，但真身要等模块加载。
-        // focus 不冒泡，所以用 focusin 委托；升级时 pagefind 会清空占位（innerHTML=""），
-        // 因此模块就绪后必须把焦点交给真身按钮，否则键盘用户的焦点会掉到 body。
+        // Keyboard focus triggers upgrade (WCAG 2.1.1): the placeholder button is in the Tab order, but the real button waits for the module to load.
+        // focus does not bubble, so delegate via focusin; the upgrade clears the placeholder (innerHTML=""),
+        // so once the module is ready focus must be handed to the real button, or keyboard users' focus drops to body.
         document.addEventListener(
             "focusin",
             (e) => {
                 const target = e.target instanceof Element ? e.target : null;
                 const fallback = target && target.closest(".search-trigger-fallback");
                 if (!fallback) {
-                    // 用户已经继续 Tab 到别处：升级完成后不要再把焦点抢回来
+                    // User already Tabbed elsewhere: do not grab focus back after the upgrade completes
                     if (
                         state.pendingFocusFallback &&
                         !(target && target.closest("pagefind-modal-trigger"))
@@ -398,7 +400,7 @@ const hintClose = isEn ? "close" : "关闭";
                     .then(() => {
                         if (state.pendingFocusFallback !== fallback) return;
                         state.pendingFocusFallback = null;
-                        // 已经点开搜索（模态会自己把焦点放到输入框）时不要再抢回来
+                        // Do not grab focus back when search is already open (the modal puts focus in the input itself)
                         if (modalIsOpen()) return;
                         const trigger = document.querySelector("pagefind-modal-trigger");
                         const real =
@@ -408,7 +410,7 @@ const hintClose = isEn ? "close" : "关闭";
             },
             true,
         );
-        // 鼠标改去点别处时同样取消待转移焦点（focusin 只覆盖键盘移动）
+        // Cancel pending focus transfer as well when the mouse clicks elsewhere (focusin only covers keyboard movement)
         document.addEventListener(
             "pointerdown",
             (e) => {
@@ -424,9 +426,9 @@ const hintClose = isEn ? "close" : "关闭";
             true,
         );
 
-        // WCAG 2.5.3（Label in Name）：可见的快捷键角标也属于可见标签，
-        // aria-label 必须覆盖它，否则 axe 的 label-content-name-mismatch 判 serious。
-        // 直接用按钮完整可见文本（占位文案 + 快捷键角标）作名字，避免分词差异。
+        // WCAG 2.5.3 (Label in Name): the visible shortcut badge is part of the visible label,
+        // so aria-label must cover it; otherwise axe flags label-content-name-mismatch as serious.
+        // Use the button's full visible text (placeholder copy + shortcut badge) as the name to avoid segmentation differences.
         const syncFallbackLabel = (): void => {
             const fallbacks = document.querySelectorAll(
                 "pagefind-modal-trigger .search-trigger-fallback",
@@ -436,9 +438,9 @@ const hintClose = isEn ? "close" : "关闭";
                 if (label) btn.setAttribute("aria-label", label);
             });
         };
-        // 首屏模块先于 DOMContentLoaded 执行，此时 is:inline 的 syncModKey 还没写入
-        // 平台键（Mac ⌘ / 其它 Ctrl）；等 DOMContentLoaded 再读可见文本，标签才一致。
-        // 换页后模块重跑（readyState=complete）时直接补一次，并监听 astro:page-load。
+        // The first-screen module runs before DOMContentLoaded, when is:inline's syncModKey has not yet written
+        // the platform key (Mac ⌘ / others Ctrl); read the visible text after DOMContentLoaded so labels match.
+        // When the module re-runs after navigation (readyState=complete) sync once immediately, and also listen for astro:page-load.
         if (document.readyState === "complete") {
             syncFallbackLabel();
         } else {

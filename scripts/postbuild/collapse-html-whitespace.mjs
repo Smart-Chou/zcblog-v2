@@ -1,57 +1,57 @@
 #!/usr/bin/env node
 /**
- * 构建收尾：HTML 空白折叠（M2-11a）。
+ * Build wrap-up: HTML whitespace collapsing (M2-11a).
  *
- * ── 为什么需要它 ─────────────────────────────────────────────────────────────
- * `perf-budget.py` 的 list 桶对 `archives/index.html` 是 105KB（原始字节），
- * archives 页随文章数线性增长，本卡（i18n 切换器 +4 门语言）后 106.1~106.3KB 越线。
+ * ── Why it's needed ─────────────────────────────────────────────────────────────
+ * `perf-budget.py`'s list bucket is 105 KB (raw bytes) for `archives/index.html`,
+ * archives page grows linearly with posts; after this card (i18n switcher +4 languages) it's 106.1–106.3 KB, over the line.
  *
- * 实测结论（先量后改，别信"缩进占 5KB"的直觉）：
- *   Astro 默认 `compressHTML: true`，`>\n\s+<` 这种缩进**在产物里一个都没有**，
- *   所以按字面做「折叠标签间空白」省 0 字节。真正的冗余是另外三类：
- *     ① HTML 注释（`<!-- Global Meta -->` 之类，每页 ~800B）；
- *     ② 属性值多余的引号（`class="foo"` → `class=foo`，每页 ~1.7KB）；
- *     ③ Astro 作用域标记 `data-astro-cid-xxx="true"` 里的 `="true"`
- *        （scoped CSS 用的是 `[data-astro-cid-xxx]` 存在性选择器，值无意义）。
+ * Measured conclusion (measure first, don't trust "indentation costs 5 KB" intuition):
+ *  Astro defaults `compressHTML: true`; that kind of indentation in `>\n\s+<` **does not exist in the artifact at all**,
+ *  so literally "collapse whitespace between tags" saves 0 bytes. Real redundancy is three other categories:
+ *  ① HTML comments (e.g. `<!-- Global Meta -->`, ~800 B/page);
+ *  ② Superfluous quotes on attribute values (`class="foo"` → `class=foo`, ~1.7 KB/page);
+ *  ③ Astro scope markers `data-astro-cid-xxx="true"`'s `="true"`
+ *  (scoped CSS uses `[data-astro-cid-xxx]` existence selector; value is meaningless).
  *
- * ── 安全边界（每一条都对应一个断言/测试）─────────────────────────────────────
- * 1. `script/style/pre/textarea/code` 内部**一个字节都不碰**；折叠前后会逐块比对，
- *    不一致直接 exit 1 且不写盘（JSON-LD、inline script 字节不变的机器保证）。
- * 2. 只折叠**整段都是空白**的文本节点，且折叠成单个空格（不是删掉）——
- *    这样即便两侧是 inline 元素，词间距也不变。混合文本节点内部不动。
- * 3. 引号只在「值只含保守字符集 + 不落在自闭合标签 + 不以 / 结尾」时去掉，
- *    避免 `<img src=x/>` 把 `/` 吞进值里（HTML5 无引号属性值的经典坑）。
- * 4. 条件注释（`<!--[if`）、`<!--<`、`<!--!`）保留；其余注释删除。
- * 5. 幂等：同一份产物跑第二次报告 0 字节变化（构建链里 integration 与
- *    package.json 各跑一次，不能互相打架）。
+ * ── Safety boundary (each item maps to an assertion/test) ─────────────────────────────────────
+ * 1. `script/style/pre/textarea/code` internals: **not a single byte touched**; block-by-block diff before/after,
+ *  mismatch → exit 1, no write (machine guarantee that JSON-LD, inline script bytes unchanged).
+ * 2. Only collapse **entirely whitespace** text nodes, and collapse them to a single space (rather than removing them)—
+ *  This keeps word spacing unchanged even when inline elements are on both sides. Mixed text nodes are left untouched.
+ * 3. Remove quotes only when the value contains only conservative characters + is not in a self-closing tag + does not end with /,
+ *  to avoid `<img src=x/>` absorbing `/` into the value (a classic HTML5 unquoted attribute-value pitfall).
+ * 4. Keep conditional comments (`<!--[if`, `<!--<`, `<!--!`); remove all other comments.
+ * 5. Idempotence: a second run for the same artifact reports 0 bytes changed (in the build chain, integration and
+ *  package.json each run once and must not conflict with each other).
  *
- * 用法:
+ *  Usage:
  *   node scripts/postbuild/collapse-html-whitespace.mjs [dist] [--dry-run] [--verbose]
  *   import { collapseDist } from "./collapse-html-whitespace.mjs";
  *   await collapseDist("dist", { logger });
  *
- * 退出码: 0 = 成功（或无需改动）；1 = 校验失败（受保护块被改动 / 文件变大）
+ * Elements whose internal bytes must be preserved verbatim (allowlist: only these elements' content copied as-is).
  */
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 
-/** 内部字节必须原样保留的元素（白名单式：只有这些元素的内容按原文复制）。 */
+/** Charset for attributes allowed to drop quotes: no spaces/quotes/backticks/angle brackets/equals/&. */
 const PROTECTED_ELEMENTS = new Set(["script", "style", "pre", "textarea", "code"]);
 
-/** 允许去掉引号的属性值字符集：无空格/引号/反引号/尖括号/等号/&。 */
+/** Allowed unquoted attribute-value characters: no spaces/quotes/backticks/angle brackets/equals signs/&. */
 const UNQUOTABLE = /^[A-Za-z0-9._:\/#?~+@!$%-]+$/;
 
 /**
- * 这些属性的引号**必须保留**：仓库里有 5 处「在产物 HTML 上做字符串断言」的检查，
- * 去引号会让它们假红（不是真的坏了，而是断言写成了 `class="x"` 这种字面形态）：
+ * Quotes for these attributes **must be kept**: the repo has 5 checks that make string assertions on the artifact HTML,
+ * Removing quotes would cause false failures (not real breakage; the assertions are written in a literal form like `class="x"`):
  *   · scripts/gates/verify-atom-docs.mjs:333 · verify-component-docs.mjs:551/578 → `id="props"`
  *   · e2e/pages-article.spec.ts:552-560 → `class="toc-list"` / `class="toc-link"` / `id="<slug>"`
  *   · e2e/pages-friends.spec.ts:520/522 → `class="friend-card"` / `class="friends-apply"`
  *   · e2e/pages-talks-donate.spec.ts:613/641 → `class="essay-card"` / `class="donator"`
- * 改这些断言（改成正则/quote-agnostic）应当单独开卡：本卡的边界不允许动别人的门禁，
- * 而且「产物形态变了要连带改门禁」这件事该一次说清，不该顺手埋进来。
- * `lang`/`hreflang`/`rel` 也留着：i18n 门禁与 SeoLinks 的断言直接比字符串语义。
+ * and "artifact shape changed → update gates together" must be explicit once, not slipped in.
+ * Also, the point that artifact shape changes require corresponding gate updates should be stated clearly once, not slipped in incidentally.
+ * `lang`/`hreflang`/`rel` also stay: assertions in the i18n gate and SeoLinks compare string semantics directly.
  */
 const UNQUOTE_SKIP = new Set([
     "class",
@@ -65,15 +65,15 @@ const UNQUOTE_SKIP = new Set([
     "aria-labelledby",
 ]);
 
-/** ` name = "value"` —— 只在标签内部匹配，值不含 `"`（HTML 不允许未转义引号）。 */
+/** ` name = "value"` — matches only inside tags; value must not contain `"` (HTML disallows unescaped quotes). */
 const ATTRIBUTE_RE = /\s([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*"([^"]*)"/g;
 
-/** 保留的注释前缀（条件注释 / 压缩器约定）。 */
+/** Preserved comment prefix (conditional comment / minifier convention). */
 const KEEP_COMMENT = /^<!--(\[if|<!|!)/i;
 
 /**
- * 从 `i`（指向 `<` 之后）找到标签结束的 `>`，跳过引号内的 `>`。
- * @returns {number} `>` 的下标；找不到时返回 -1
+ * Starting at `i` (pointing after `<`), find the `>` that ends the tag, skipping `>` inside quotes.
+ * Get `>` end position (case-insensitive); -1 if not found.
  */
 function findTagEnd(html, i) {
     let quote = null;
@@ -90,14 +90,14 @@ function findTagEnd(html, i) {
     return -1;
 }
 
-/** 取 `</name ...>` 的结束位置（大小写不敏感），找不到返回 -1。 */
+/** Get the end position of `</name ...>` (case-insensitive); return -1 if not found. */
 function findCloseTag(html, from, name) {
     const lower = html.toLowerCase();
     const needle = `</${name}`;
     let at = lower.indexOf(needle, from);
     while (at !== -1) {
         const after = html[at + needle.length];
-        // `</script>` 之后必须是空白或 `>`，避免命中 `</scriptx>`
+        // `</script>` must be followed by whitespace or `>` to avoid matching `</scriptx>`
         if (after === undefined || after === ">" || /\s/.test(after)) {
             const end = findTagEnd(html, at + 2);
             return end === -1 ? -1 : end + 1;
@@ -107,7 +107,7 @@ function findCloseTag(html, from, name) {
     return -1;
 }
 
-/** 收集所有受保护块的原始字节（用于折叠前后比对）。 */
+/** Collect raw bytes of all protected blocks (to compare before and after folding). */
 export function collectProtected(html) {
     const blocks = [];
     let i = 0;
@@ -134,7 +134,7 @@ export function collectProtected(html) {
     return blocks;
 }
 
-/** 重写单个标签：去 `="true"`、去多余引号。非标签原样返回。 */
+/** Rewrite a single tag: remove `="true"` and extra quotes. Return non-tags as-is. */
 function rewriteTag(tag, stats) {
     if (tag.startsWith("</") || tag.startsWith("<!")) return tag;
     let out = tag.replace(/(\sdata-astro-cid-[A-Za-z0-9]+)="true"/g, (match, attr) => {
@@ -142,7 +142,7 @@ function rewriteTag(tag, stats) {
         stats.cidCount += 1;
         return attr;
     });
-    // 自闭合标签里不能去引号：`<img src=x/>` 的 `/` 会被吞进属性值
+    // Do not remove quotes in self-closing tags: in `<img src=x/>`, `/` would be swallowed into the attribute value
     if (/\/\s*>$/.test(out)) return out;
     out = out.replace(ATTRIBUTE_RE, (match, name, value) => {
         if (!value || UNQUOTE_SKIP.has(name.toLowerCase())) return match;
@@ -155,7 +155,7 @@ function rewriteTag(tag, stats) {
 }
 
 /**
- * 折叠一份 HTML 文档。
+ * Fold an HTML document.
  * @param {string} html
  * @returns {{ html: string, stats: object }}
  */
@@ -177,11 +177,11 @@ export function collapseHtml(html) {
     while (i < html.length) {
         const lt = html.indexOf("<", i);
 
-        // ── 标签之间的文本节点 ──────────────────────────────────────────────
+        // All-whitespace: collapse to single space (preserve inline word spacing), drop at doc start/end
         const text = lt === -1 ? html.slice(i) : html.slice(i, lt);
         if (text) {
             if (/^[ \t\r\n\f]+$/.test(text)) {
-                // 整段空白：折叠成单个空格（保留 inline 词间距），文档首尾直接丢
+                // Mixed text nodes: not a single byte touched
                 if (lastWasTag && lt !== -1) {
                     parts.push(" ");
                     stats.wsCount += 1;
@@ -190,12 +190,12 @@ export function collapseHtml(html) {
                     stats.wsBytes += text.length;
                 }
             } else {
-                parts.push(text); // 混合文本节点内部一个字节都不动
+                parts.push(text); // ── Comments ───────────────────────────────────────────────────────────
             }
         }
         if (lt === -1) break;
 
-        // ── 注释 ───────────────────────────────────────────────────────────
+        // ── Doctype / CDATA / Processing instructions: copy verbatim ──────────────────────────────
         if (html.startsWith("<!--", lt)) {
             const close = html.indexOf("-->", lt + 4);
             const end = close === -1 ? html.length : close + 3;
@@ -211,7 +211,7 @@ export function collapseHtml(html) {
             continue;
         }
 
-        // ── 声明 / CDATA / 处理指令：原样复制 ──────────────────────────────
+        // ── Declarations / CDATA / Processing Instructions: copy verbatim ──────────────────────────────
         if (html.startsWith("<![CDATA[", lt)) {
             const close = html.indexOf("]]>", lt + 9);
             const end = close === -1 ? html.length : close + 3;
@@ -229,10 +229,10 @@ export function collapseHtml(html) {
             continue;
         }
 
-        // ── 普通标签 ───────────────────────────────────────────────────────
+        // ── Regular Tags ───────────────────────────────────────────────────────
         const end = findTagEnd(html, lt + 1);
         if (end === -1) {
-            parts.push(html.slice(lt)); // 残缺标签：原样保留，不猜
+            parts.push(html.slice(lt)); // Malformed tags: keep as-is, no guessing
             break;
         }
         const tag = html.slice(lt, end + 1);
@@ -242,7 +242,7 @@ export function collapseHtml(html) {
         const m = /^\s*([A-Za-z][A-Za-z0-9:-]*)/.exec(inner);
         const name = m ? m[1].toLowerCase() : "";
 
-        // 受保护元素：从开标签到闭标签整段原样复制（内部不做任何处理）
+        // Protected elements: copy verbatim from opening to closing tag (no internal processing)
         if (m && !inner.startsWith("/") && PROTECTED_ELEMENTS.has(name) && !/\/\s*$/.test(inner)) {
             const close = findCloseTag(html, i, name);
             const stop = close === -1 ? html.length : close;
@@ -260,7 +260,7 @@ export function collapseHtml(html) {
     return { html: out, stats };
 }
 
-/** 递归收集目录下的 .html 文件。 */
+/** Recursively collect.html files under directory. */
 async function walk(dir, acc = []) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
         const p = join(dir, entry.name);
@@ -271,14 +271,14 @@ async function walk(dir, acc = []) {
 }
 
 /**
- * 对构建产物目录执行折叠。
- * @param {string} dist 产物目录
+ * Collapse the build artifact directory.
+ * @param {string} dist artifact directory
  * @param {{ dryRun?: boolean, verbose?: boolean, logger?: Console }} [opts]
  */
 export async function collapseDist(dist, opts = {}) {
     const { dryRun = false, verbose = false, logger = console } = opts;
     const dir = dist.replace(/\/+$/, "");
-    if (!existsSync(dir)) throw new Error(`[collapse-html] 目录不存在: ${dir}`);
+    if (!existsSync(dir)) throw new Error(`[collapse-html] directory not found: ${dir}`);
 
     const files = (await walk(dir)).sort();
     const total = {
@@ -303,7 +303,7 @@ export async function collapseDist(dist, opts = {}) {
         const { html: after, stats } = collapseHtml(before);
         const sizeAfter = Buffer.byteLength(after);
 
-        // ① 受保护块必须逐字节不变
+        // ① Protected blocks must remain byte-for-byte identical
         const protectedBefore = collectProtected(before);
         const protectedAfter = collectProtected(after);
         if (
@@ -311,13 +311,15 @@ export async function collapseDist(dist, opts = {}) {
             protectedBefore.some((block, idx) => block !== protectedAfter[idx])
         ) {
             failures.push(
-                `${relative(dir, file)}: 受保护块（script/style/pre/textarea/code）被改动`,
+                `${relative(dir, file)}: protected block (script/style/pre/textarea/code) modified`,
             );
             continue;
         }
-        // ② 产物只许变小
+        // ② Artifacts may only shrink
         if (sizeAfter > sizeBefore) {
-            failures.push(`${relative(dir, file)}: 折叠后变大 ${sizeBefore} → ${sizeAfter}`);
+            failures.push(
+                `${relative(dir, file)}: expands when folded ${sizeBefore} → ${sizeAfter}`,
+            );
             continue;
         }
 
@@ -348,13 +350,13 @@ export async function collapseDist(dist, opts = {}) {
     const saved = total.before - total.after;
     const pct = total.before ? ((saved / total.before) * 100).toFixed(2) : "0.00";
     logger.log(
-        `[collapse-html] ${total.files} 页 · ${total.changed} 页有改动 · ${total.before} → ${total.after} B（-${saved} B / -${pct}%）` +
-            ` | 注释 -${total.commentBytes}（${total.comments} 处）· 引号 -${total.quoteBytes}（${total.quoteCount} 处）` +
-            ` · cid -${total.cidBytes}（${total.cidCount} 处）· 空白节点 -${total.wsBytes}（${total.wsCount} 处）`,
+        `[collapse-html] ${total.files} page · ${total.changed} pages changed · ${total.before} → ${total.after} B (-${saved} B / -${pct}%)` +
+            ` | comment -${total.commentBytes} (${total.comments} occurrences) · quotes -${total.quoteBytes} (${total.quoteCount} occurrences)` +
+            ` · cid -${total.cidBytes} (${total.cidCount} occurrences) · empty nodes -${total.wsBytes} (${total.wsCount} occurrences)`,
     );
     if (failures.length) {
         for (const f of failures) logger.error(`[collapse-html] ✗ ${f}`);
-        throw new Error(`[collapse-html] ${failures.length} 个文件校验失败，未写入`);
+        throw new Error(`[collapse-html] ${failures.length} files failed validation, not written`);
     }
     return { ...total, saved, pct, dryRun };
 }

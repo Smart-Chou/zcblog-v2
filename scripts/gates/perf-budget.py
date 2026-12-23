@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""A6 / 性能预算的可执行判据（G3）——dist 层门禁。
+"""Executable criteria for A6 / performance budget (G3) — dist layer gate.
 
-读 `dist/` 的构建产物，按页面类型（article / list / page）统计 HTML / JS(gz) / CSS(gz)，
-与预算表比对。不依赖网络、不依赖浏览器——LCP/CLS 这类现场指标按 D-0077 的机房口径
-另测（见 docs/_reviews/a11y-audit/perf.md），不进这条门禁。
+Reads build artifacts from `dist/`, aggregates HTML / JS(gz) / CSS(gz) by page type (article / list / page),
+and compares against the budget table. No network or browser dependency — field metrics like LCP/CLS follow the data center spec in D-0077
+and are tested separately (see docs/_reviews/a11y-audit/perf.md), excluded from this gate.
 
-用法:
+ Usage:
   python3 scripts/gates/perf-budget.py <dist> [--json out.json] [--summary out.md] [--scale 0.5]
 
-CI（.github/workflows/perf.yml / ci.yml）:
-  --summary <path>        或环境变量 GITHUB_STEP_SUMMARY → 追加 markdown 表到 job summary
-  --scale <f>             或环境变量 PERF_BUDGET_SCALE    → 门禁阈值整体缩放（默认 1.0）
-                          只为「负向验证」而存在：`PERF_BUDGET_SCALE=0.4` 必须红，不设即绿。
-  stdout 最后一行 `SUMMARY {...}` → CI 可 grep 归档（与 verify-entities 同款约定）。
+CI (.github/workflows/perf.yml / ci.yml):
+  --summary <path> or env var GITHUB_STEP_SUMMARY → appends markdown table to job summary
+  --scale <f> or env var PERF_BUDGET_SCALE → scales gate thresholds globally (default 1.0)
+                          Exists solely for "negative verification": `PERF_BUDGET_SCALE=0.4` must fail; if unset, it passes.
+  Last line of stdout `SUMMARY {...}` → CI can grep for archiving (same convention as verify-entities).
 
-退出码: 0 = 全部页面在预算内；1 = 有超支；2 = 用法错误 / dist 不存在
+Exit codes: 0 = all pages within budget; 1 = over budget; 2 = usage error / dist missing
 """
 import json
 import os
@@ -22,12 +22,12 @@ import re
 import sys
 import gzip
 
-# 预算（KB, gz for js/css; raw for html）—— 见 docs/06-performance-budget.md
-# 2026-10-30 修订（D-0051）：口径改为「跟随静态 import 链」，并分两级——
-#   BUDGET = 门禁（CI 必红，取当前 p95 + 约 3~5%，防回归）
-#   TARGET = 目标（不阻断，只报告差距；= 已签需求 A6 的 100KB）
-# 2026-10-30 二次收紧（D-0052）：去掉 vendor 兜底后 JS 大降，门禁随之下调
-# —— 预算是棘轮，只许往下调，不许往上抬。
+# Budget (KB, gz for js/css; raw for html) — see docs/06-performance-budget.md
+# 2026-10-30 revision (D-0051): metric changed to "follow static import chain", split into two levels —
+#   BUDGET = gate (CI must fail, set to current p95 + ~3-5% to prevent regression)
+#   TARGET = goal (non-blocking, reports gap only; = 100KB from signed requirement A6)
+# 2026-10-30 second tightening (D-0052): JS dropped significantly after removing vendor fallback; gate lowered accordingly
+# — Budget is a ratchet: only allowed to decrease, never increase.
 BUDGET = {
     "article": {"html": 215, "js": 40, "css": 45},
     "list":    {"html": 105, "js": 28, "css": 40},
@@ -36,8 +36,8 @@ BUDGET = {
 
 TARGET = {"article": 100, "list": 100, "page": 100}
 
-# D-0077 / A7 的固定 5 页（lab 层 LCP 门禁的测量集）。dist 层不测 LCP，但会核对这 5 个
-# URL 是否还在产物里——路由改名/内容欠检时 lab 门禁会静默失去对象，这里提前报出来。
+# Fixed 5 pages for D-0077 / A7 (measurement set for lab layer LCP gate). Dist layer does not test LCP, but verifies these 5
+# URLs still exist in artifacts — if routes are renamed or content is missing, the lab gate silently loses targets; this reports it early.
 A7_PAGES = [
     "index.html",
     "article/self-hosted-git-platform-guide/index.html",
@@ -46,9 +46,9 @@ A7_PAGES = [
     "archives/index.html",
 ]
 
-TIGHT_RATIO = 0.01  # 余量 < 1% 记「临界限」，只报告不判红
+TIGHT_RATIO = 0.01  # Margin < 1% marked as "near limit", reported only, not failed
 
-USAGE = "用法: python3 scripts/gates/perf-budget.py <dist> [--json out.json] [--summary out.md] [--scale 1.0]"
+USAGE = "usage: python3 scripts/gates/perf-budget.py <dist> [--json out.json] [--summary out.md] [--scale 1.0]"
 
 
 def gz(path):
@@ -65,7 +65,7 @@ def classify(rel):
 
 
 def _static_imports(path):
-    """只取静态 import（`from"./x.js"` / `import"./x.js"`）；`import("./x.js")` 是懒加载，不计入首屏。"""
+    """Only static imports (`from"./x.js"` / `import"./x.js"`) are counted; `import("./x.js")` is lazy-loaded and excluded from first screen."""
     text = open(path, encoding="utf-8", errors="ignore").read()
     names = re.findall(r'from\s*"(\.[^"]+\.js)"', text)
     names += re.findall(r'\bimport\s*"(\.[^"]+\.js)"', text)
@@ -73,10 +73,10 @@ def _static_imports(path):
 
 
 def js_total(dist, entry_urls, missing):
-    """JS 按模块图汇总：entry + 静态 import 链去重。
+    """JS aggregated by module graph: entry + deduplicated static import chain.
 
-    G4 修正（2026-10-30）：旧版只累加 HTML 里 <script src>，把 vendor chunk
-    整块漏掉——实测文章页报 5.8KB 而真实首屏 JS 是 100KB+。预算必须跟着 import 走。
+    G4 fix (2026-10-30): old version only accumulated <script src> in HTML, missed vendor chunk
+    entirely — measured article page reported 5.8KB but real first-screen JS is 100KB+. Budget must follow imports.
     """
     seen, stack, total = set(), list(entry_urls), 0
     while stack:
@@ -110,7 +110,7 @@ def stats(dist, page):
             if os.path.exists(p):
                 b += gz(p)
             else:
-                missing.append(u)      # 引用缺失 = 失败，不是 0（红队 G3-round1 I-03）
+                missing.append(u)      # Missing reference = failure, not 0 (red team G3-round1 I-03)
         return b
 
     inline_js = sum(len(x) for x in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, re.S))
@@ -138,13 +138,13 @@ def parse_args(argv):
             raise SystemExit(0)
         if a in ("--json", "--summary", "--scale"):
             if i + 1 >= len(argv):
-                print(f"{a} 需要参数值\n{USAGE}", file=sys.stderr)
+                print(f"{a} requires a value\n{USAGE}", file=sys.stderr)
                 raise SystemExit(2)
             opts[a.lstrip("-")] = argv[i + 1]
             i += 2
             continue
         if a.startswith("-"):
-            print(f"未知参数 {a}\n{USAGE}", file=sys.stderr)
+            print(f"Unknown argument {a}\n{USAGE}", file=sys.stderr)
             raise SystemExit(2)
         opts["dist"] = a
         i += 1
@@ -152,17 +152,17 @@ def parse_args(argv):
 
 
 def resolve_scale(explicit):
-    """--scale 优先，其次 PERF_BUDGET_SCALE，默认 1.0。缩放 = 负向验证的开关。"""
+    """--scale takes priority, then PERF_BUDGET_SCALE, default 1.0. Scaling = negative validation switch."""
     raw = explicit if explicit is not None else os.environ.get("PERF_BUDGET_SCALE")
     if raw in (None, "", "1", "1.0"):
         return 1.0
     try:
         scale = float(raw)
     except ValueError:
-        print(f"无法解析阈值缩放 {raw!r}（要正数）\n{USAGE}", file=sys.stderr)
+        print(f"Cannot parse threshold scale {raw!r}; expected a positive number\n{USAGE}", file=sys.stderr)
         raise SystemExit(2)
     if scale <= 0:
-        print(f"阈值缩放必须 > 0，收到 {scale}", file=sys.stderr)
+        print(f"Threshold scale must be > 0; received {scale}", file=sys.stderr)
         raise SystemExit(2)
     return scale
 
@@ -183,7 +183,7 @@ def p95(values):
 
 
 def tightest(dist_row, budget_row):
-    """返回 (余量最小的指标, 余量 KB, 余量占预算比例)。正数 = 还有空间。"""
+    """Return (the smallest margin metric, margin KB, margin as a percentage of budget). Positive = still space."""
     worst = None
     for m in ("html", "js", "css"):
         head = round(budget_row[m] - dist_row[f"{m}_kb"], 1)
@@ -197,12 +197,12 @@ def build_summary(rows, over, budget, scale, a7_missing):
     total = len(rows)
     ok = not over
     out = []
-    title = f"### 性能预算 (A6 / G3) · dist {total} 页 · 超预算 {len(over)} 页 {'✅' if ok else '❌'}"
+    title = f"### Performance budget (A6 / G3) · dist {total} pages · over budget {len(over)} pages {'✅' if ok else '❌'}"
     if scale != 1.0:
-        title += f" · ⚠️ 阈值已缩放 ×{scale}（负向验证）"
+        title += f" · ⚠️ thresholds scaled ×{scale} (negative verification)"
     out.append(title)
     out.append("")
-    out.append("| 页型 | 页数 | HTML p95 | JS p95 | CSS p95 | 门禁 html/js/css | 最紧余量 | 结果 |")
+    out.append("| page type | pages | HTML p95 | JS p95 | CSS p95 | gate html/js/css | tightest margin | result |")
     out.append("|---|---|---|---|---|---|---|---|")
     for kind, b in budget.items():
         sub = kind_rows(rows, kind)
@@ -224,19 +224,23 @@ def build_summary(rows, over, budget, scale, a7_missing):
         key=lambda r: tightest(r, budget[r["kind"]])[2],
     )
     if tight:
-        out.append(f"<details><summary>临界限：余量 &lt; {TIGHT_RATIO * 100:.0f}% 的页面（{len(tight)}）——只报告不判红</summary>")
+        out.append(
+            f"<details><summary>Near limit: pages with headroom &lt; {TIGHT_RATIO * 100:.0f}% ({len(tight)}); report only</summary>"
+        )
         out.append("")
         for r in tight[:10]:
             m, head, ratio = tightest(r, budget[r["kind"]])
-            out.append(f"- `{r['page']}`（{r['kind']}）：{m} 余量 {head:+.1f} KB（{ratio * 100:.2f}%）")
+            out.append(
+                f"- `{r['page']}` ({r['kind']}): {m} headroom {head:+.1f} KB ({ratio * 100:.2f}%)"
+            )
         out.append("")
         out.append("</details>")
         out.append("")
 
     if over:
-        out.append(f"**超支页面（前 10 / 共 {len(over)}）**")
+        out.append(f"**Pages over budget (top 10 / {len(over)} total)**")
         out.append("")
-        out.append("| 页面 | 类型 | html | js | css | 超 |")
+        out.append("| page | type | html | js | css | over |")
         out.append("|---|---|---|---|---|---|")
         for r in over[:10]:
             out.append(
@@ -246,12 +250,14 @@ def build_summary(rows, over, budget, scale, a7_missing):
         out.append("")
 
     if a7_missing:
-        out.append(f"**D-0077 / A7 固定 5 页缺失 {len(a7_missing)} 个**（lab 层 LCP 门禁会失去对象）：")
+        out.append(
+            f"**{len(a7_missing)} of the five fixed A7 pages are missing** (the lab LCP gate loses its measurement targets):"
+        )
         out.append("")
         for p in a7_missing:
             out.append(f"- `{p}`")
     else:
-        out.append("D-0077 / A7 固定 5 页全部存在于 dist（LCP 门禁的测量集完整）。")
+        out.append("D-0077 / A7 fixed 5 pages all present in dist (LCP gate measurement set complete).")
     return "\n".join(out)
 
 
@@ -259,7 +265,7 @@ def main():
     opts = parse_args(sys.argv[1:])
     dist = os.path.expanduser(opts["dist"])
     if not os.path.isdir(dist):
-        print(f"dist 不存在: {dist}", file=sys.stderr)
+        print(f"dist does not exist: {dist}", file=sys.stderr)
         return 2
     scale = resolve_scale(opts["scale"])
     budget = scaled_budget(scale)
@@ -272,7 +278,7 @@ def main():
                 pages.append(rel)
     pages.sort()
     if not pages:
-        print(f"{dist} 里没有 index.html——构建没产物？", file=sys.stderr)
+        print(f"No index.html under {dist}; did the build produce output?", file=sys.stderr)
         return 2
 
     rows, over = [], []
@@ -281,7 +287,7 @@ def main():
         b = budget[s["kind"]]
         bad = [k for k in ("html", "js", "css") if s[f"{k}_kb"] > b[k]]
         if s["missing"]:
-            bad.append(f"引用缺失({len(s['missing'])})")
+            bad.append(f"missing refs ({len(s['missing'])})")
         s["over"] = bad
         rows.append(s)
         if bad:
@@ -289,8 +295,8 @@ def main():
 
     a7_missing = [p for p in A7_PAGES if not os.path.exists(os.path.join(dist, p))]
 
-    print(f"扫描 {len(rows)} 页 | 超预算 {len(over)} 页")
-    print(f"{'类型':8} {'页数':>4} {'HTML p95':>9} {'JS p95':>7} {'CSS p95':>8} {'JS 最大':>8} {'门禁 h/j/c':>12} {'最紧余量':>10}")
+    print(f"Scanned {len(rows)} pages | over budget {len(over)} pages")
+    print(f"{'Type':8} {'Page count':>4} {'HTML p95':>9} {'JS p95':>7} {'CSS p95':>8} {'JS max':>8} {'Gate h/j/c':>12} {'Tightest headroom':>10}")
     for kind, b in budget.items():
         sub = kind_rows(rows, kind)
         if not sub:
@@ -303,16 +309,18 @@ def main():
             f"{p95(js):>7.1f} {p95([r['css_kb'] for r in sub]):>8.1f} {max(js):>8.1f} "
             f"{b['html']}/{b['js']}/{b['css']:>2} {head:>+7.1f} KB ({ratio * 100:.1f}%) {worst['page']}·{m}"
         )
-    print("\n门禁:", json.dumps(budget, ensure_ascii=False), "| 目标(JS):", json.dumps(TARGET, ensure_ascii=False))
+    print("\nGate:", json.dumps(budget, ensure_ascii=False), "| target(JS):", json.dumps(TARGET, ensure_ascii=False))
     if scale != 1.0:
-        print(f"⚠️ 阈值缩放 PERF_BUDGET_SCALE=×{scale}（这是负向验证路径，不是真实门禁）")
+        print(f"⚠️ Threshold scale PERF_BUDGET_SCALE=×{scale} (negative verification path, not a real gate)")
     if a7_missing:
-        print(f"⚠️ D-0077 / A7 固定 5 页缺失 {len(a7_missing)}：{', '.join(a7_missing)}")
+        print(f"⚠️ Fixed A7 pages missing: {len(a7_missing)}: {', '.join(a7_missing)}")
 
     if over:
-        print(f"\n超支页面（前 10 / 共 {len(over)}）：")
+        print(f"\nPages over budget (top 10 / {len(over)} total):")
         for r in over[:10]:
-            print(f"  {r['page']}: html={r['html_kb']} js={r['js_kb']} css={r['css_kb']} 超 {r['over']}")
+            print(
+                f"  {r['page']}: html={r['html_kb']} js={r['js_kb']} css={r['css_kb']} over {r['over']}"
+            )
 
     if opts["json"]:
         json.dump(

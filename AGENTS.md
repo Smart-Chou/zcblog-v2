@@ -74,7 +74,7 @@ zcblog-v2 是中文内容型个人站的 Astro 主题与组件系统（主题名
 ## Validation
 
 - 改源码：`pnpm build`（`normalize:content` → `fetch:all` → `fetch:verify` → `astro build` → 压缩 HTML；当前 `dist/` 766 个 `index.html`）。
-- 改 TS / 工具函数：`pnpm test:unit`（vitest，**21 文件（20 运行 + 1 skip）/ 225 用例（221 passed + 4 skip，缺加密产物）**，约 1s）。
+- 改 TS / 工具函数：`pnpm test:unit`（vitest，**24 文件（23 运行 + 1 skip）/ 248 用例（248 passed + 4 skip，缺加密产物）**，约 1s）。
 - 改页面 / 组件：`pnpm test:e2e`（Playwright，**56 个 spec**；它自带 `astro preview` 服务 `dist/`，所以先 `pnpm build`）。
 - 改 token / 样式：`pnpm gates:tokens`（10 条 token 契约，实测 10/10 PASS）与 `pnpm gates:surfaces`（P5 棘轮，颜色只减不增）。
 - 提交前：`pnpm gates:all`（串 12 个常驻门禁；`scripts/gates/` 下共 21 个脚本，其余按改动类型单跑，逐条见 `rules/ci-gates.md`）+ `pnpm lint`（= `prettier --check .`，只读）+ `pnpm type-check`（`tsc --noEmit`，覆盖 `src/` + `e2e/` + 两份 config）。`pnpm format` 带 `-w`，别拿它当检查。

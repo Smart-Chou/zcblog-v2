@@ -1,19 +1,19 @@
 ---
 /**
- * P-05 · 友链页（M2-6a）
+ * P-05 · Friends Page (M2-6a)
  *
- * 结构（沿用 M2-2/M2-4 的编辑式版面语言：mono kicker + 衬线标题 + accent 短尺）：
- *   1. hero        —— h1 / 一句话定位 / 友人计数 / 跳到申请
- *   2. 朋友的小站  —— 三态：ok（卡片网格）/ empty（空态块）/ error（警示块）
- *   3. 申请友链    —— 本站信息（可复制）+ 三步流程 + 模板 + GitHub 入口
- *   4. 注意事项    —— 四条互换规则
- *   5. 评论区      —— 放在 `.friends` 之外：第三方组件不进页面主体的样式/a11y 范围
+ * Structure (follows M2-2/M2-4 editorial layout: mono kicker + serif heading + accent short rule):
+ *  1. hero — h1 / one-sentence positioning / friend count / jump to application
+ *  2. Friends' Sites — Three states: ok (card grid) / empty (empty state block) / error (warning block)
+ *  3. Apply for Link — This site info (copyable) + three-step process + template + GitHub entry
+ *  4. Precautions — Four mutual exchange rules
+ *  5. Comments — Placed outside `.friends`: third-party components are outside the page body's style/accessibility scope
  *
- * 约束：
- * - 数据只来自 props.feed（friends adapter 的产物）；本组件 0 数据、0 站点私有文案。
- * - 样式在 src/styles/pages/friends.css（0 颜色字面量、尺寸全部 token）。
- * - 标题层级 h1 → h2 → h3，任何一态都不跳级（e2e 覆盖）。
- * - 空态/错误态都是页面状态：路由照常 200，申请入口与评论不受影响。
+ * Constraints:
+ * - Data comes exclusively from props.feed (friends adapter artifact); this component has 0 data and 0 site-private copy.
+ * - Styles are in src/styles/pages/friends.css (0 color literals, all dimensions use tokens).
+ * - Heading hierarchy h1 → h2 → h3; no skipping levels in any state (e2e covered).
+ * - Empty/error states are page states: route remains 200, apply entry and comments unaffected.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import Card from "~/components/UI/atom/Card.astro";
@@ -30,16 +30,16 @@ import type { FriendsFeed } from "~/data/adapters/friends";
 
 interface Props {
     locale?: string;
-    /** friends adapter 的三态产物；缺省为空态（组件被单独渲染时也不炸）。 */
+    /** Friends adapter three-state artifact; defaults to empty state (component does not crash when rendered alone). */
     feed?: FriendsFeed;
     /**
-     * 友圈文章（构建期快照归一化产物）。M8-5a：空数组 = 快照缺失/为空/全条目非法
-     * → 整个「友圈」区块不渲染（不留空壳），页面其余部分照常。
+     * Friends articles (build-time snapshot normalized artifact). M8-5a: empty array = snapshot missing/empty/all entries invalid
+     * → Entire "Friends" section not rendered (no empty shell), rest of page works normally.
      */
     articles?: readonly FriendsArticle[];
 }
 
-/** 友圈文章条目（与 FriendCard 的 props 同形）。 */
+/** Friends article entry (same shape as FriendCard props). */
 interface FriendsArticle {
     site: string;
     title: string;
@@ -370,15 +370,15 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
     </article>
 
     {
-        /* M8-5c：申请弹层（原生 dialog，关闭态 hidden；触发入口 = 上面那张卡里的「通过 GitHub 申请」） */
+        /* M8-5c: apply dialog (native dialog, hidden when closed; trigger = "Apply via GitHub" in the card above) */
     }
     <FriendApply locale={loc} />
 
     {comments.provider !== "none" && <Comments locale={loc} />}
     <script>
         /**
-         * 复制按钮：事件委托 → swup 换页后无需重新绑定。
-         * 非安全上下文（http）下 clipboard 不可用：静默降级，按钮本身仍可聚焦、可读。
+         * Copy button: event delegation → no rebind needed after swup navigation.
+         * Insecure context (http) clipboard unavailable: silent degradation, button remains focusable and readable.
          */
         const FEEDBACK_MS = 1500;
         const boundKey = Symbol.for("friends-copy");

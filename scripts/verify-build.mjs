@@ -11,6 +11,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { isDraftMarkdown } from "./lib/frontmatter.mjs";
 
 const DIST = process.argv[2] ?? "dist";
 const CONTENT = process.argv[3] ?? "src/content/article";
@@ -19,7 +20,7 @@ const contentFiles = existsSync(CONTENT)
     ? readdirSync(CONTENT).filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
     : [];
 const draftFiles = contentFiles.filter((file) =>
-    /^draft:[ \t]*true[ \t]*$/m.test(readFileSync(join(CONTENT, file), "utf8")),
+    isDraftMarkdown(readFileSync(join(CONTENT, file), "utf8")),
 );
 
 // 未显式提供环境变量时按内容目录实际篇数计算；CI 可传入固定期望值。

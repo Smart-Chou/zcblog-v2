@@ -1,25 +1,25 @@
 #!/usr/bin/env node
 /**
- * export-public.mjs — 从私有工作仓导出可公开的主题源码树
+ * export-public.mjs — export public theme source tree from private working repo
  *
- * 流程：白名单复制 → theme-template 覆盖（仅 overlay 文件）→ 文本清洗 →
- * 去个人化门禁（check-personalization --mode=theme）→ 导出报告。
+ * Flow: allowlist copy → theme-template overlay (overlay files only) → text sanitization →
+ * Remove personalization gate (check-personalization --mode=theme) → Export report.
  *
- * 用法:
+ *  Usage:
  *   node scripts/export-public.mjs --dry-run
  *   node scripts/export-public.mjs --out /tmp/dogeared-export --force
  *   node scripts/export-public.mjs --out ../dogeared --force
  *
- * 参数:
- *   --out <dir>         输出目录（默认 ../dogeared-public）
- *   --force             输出目录非空时先清空
- *   --dry-run           只计算与打印，不写任何文件
- *   --template <dir>    模板目录（默认 theme-template）
- *   --with-screenshots  连同 e2e/__screenshots__ 一起导出（默认排除）
- *   --no-gate           跳过 check-personalization 门禁
- *   --report <path>     报告路径（默认 <out>.report.md，放在导出目录外）
+ * Parameters:
+ *  --out <dir> output directory (default ../dogeared-public)
+ *  --force clear output directory if not empty
+ *  --dry-run only compute and print, do not write any files
+ *  --template <dir> template directory (default theme-template)
+ *  --with-screenshots export e2e/__screenshots__ together (excluded by default)
+ *  --no-gate skip check-personalization gate
+ *  --report <path> report path (default <out>.report.md, placed outside export directory)
  *
- * 退出码: 0 = 导出完成（且门禁通过）；1 = 参数 / IO / 门禁失败
+ * Exit codes: 0 = export complete (and gate passes); 1 = param / IO / gate failure
  */
 
 import { execFileSync } from "node:child_process";
@@ -40,7 +40,7 @@ import * as prettier from "prettier";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/* ───────────────────────── 参数 ───────────────────────── */
+/* ───────────────────────── Parameters ───────────────────────── */
 
 const argv = process.argv.slice(2);
 const hasFlag = (name) => argv.includes(`--${name}`);
@@ -58,13 +58,13 @@ const OUT = path.resolve(
     argValue("out") ?? path.join(ROOT, "..", "dogeared-public"),
 );
 const TEMPLATE_DIR = argValue("template") ?? "theme-template";
-// 报告放在导出目录外，避免被公开仓提交，也避免 check-personalization 把报告里的规则 id 当成泄漏
+// Report placed outside export directory to avoid committing to public repo and to prevent check-personalization from treating rule IDs in the report as leaks
 const REPORT_PATH = argValue("report") ?? `${OUT}.report.md`;
 
-/* ───────────────────────── 公开清单 ───────────────────────── */
+/* ───────────────────────── Public Manifest ───────────────────────── */
 
 const PUBLIC_ALLOW = [
-    // 根配置
+    // Root config
     ".changeset/config.json",
     ".editorconfig",
     ".env.example",
@@ -82,12 +82,12 @@ const PUBLIC_ALLOW = [
     "tsconfig.json",
     "vercel.json",
     "vitest.config.ts",
-    // 主题级 GitHub 自动化
+    // Theme-level GitHub automation
     ".github/ISSUE_TEMPLATE/friend-link.yml",
     ".github/scripts/friend-link.mjs",
     ".github/workflows/friend-link.yml",
     ".github/workflows/release.yml",
-    // 主题源码（O 层个人配置 / 数据 / 内容 / 资产由模板覆盖，不入白名单）
+    // Theme source (O-layer personal config / data / content / assets covered by template, not in allowlist)
     "src/components/**",
     "src/content.config.ts",
     "src/data/adapters/**",
@@ -106,7 +106,7 @@ const PUBLIC_ALLOW = [
     "src/config/index.ts",
     "src/config/radio.ts",
     "src/config/radio-flags.ts",
-    // 主题级静态资源
+    // Theme-level static assets
     "public/assets/rss/**",
     "public/favicon.*",
     "public/fonts/**",
@@ -114,15 +114,15 @@ const PUBLIC_ALLOW = [
     "public/logo.webp",
     "public/_headers",
     "public/_redirects",
-    // 可发布包
+    // Publishable packages
     "packages/**",
-    // 构建 / 门禁 / 发布 / 视觉脚本
+    // Build / gate / release / visual scripts
     "scripts/**",
-    // 示例 overlay
+    // Example overlay
     "apps/demo/**",
-    // 测试
+    // Testing
     "e2e/**",
-    // 公开契约文档
+    // Public contract docs
     "docs/06-performance-budget.md",
     "docs/DESIGN.md",
     "docs/component-inventory.json",
@@ -134,12 +134,12 @@ const PUBLIC_ALLOW = [
     "docs/release.md",
     "docs/surface-token-baseline.json",
     "docs/upgrade.md",
-    // 硬规则
+    // Hard rules
     "rules/**",
 ];
 
 const PUBLIC_DENY = [
-    // 私有仓工具 / 个人部署
+    // Private repo tools / personal deploy
     "scripts/check-personalization.mjs",
     "scripts/export-public.mjs",
     "scripts/snapshot-theme.mjs",
@@ -147,12 +147,12 @@ const PUBLIC_DENY = [
     "scripts/paid-codes.mjs",
     "scripts/paid-import.mjs",
     "src/scripts/__tests__/export-public.test.ts",
-    // 待定资产（330 张 PNG，--with-screenshots 才带出）
+    // Tentative assets (330 PNGs, included only in --with-screenshots)
     "e2e/__screenshots__/**",
 ];
 
-// 模板里只取 overlay 文件；package.json 过期、design-guide 与 DESIGN.md 重复，均不取
-// 模板另提供公开版 rules/ci-gates.md，覆盖导出的私有版门禁文档
+// Template takes only overlay files; package.json expired, design-guide and DESIGN.md duplicate, all excluded
+// Template also provides public rules/ci-gates.md, overriding the exported private gate doc
 const TEMPLATE_ALLOW = [
     "README.md",
     "AGENTS.md",
@@ -173,9 +173,9 @@ const TEMPLATE_ALLOW = [
     "src/data/entities/**",
 ];
 
-/* ───────────────────────── 文本清洗 ───────────────────────── */
+/* ───────────────────────── Text Sanitization ───────────────────────── */
 
-// 针对单个文件的替换（i18n 站点文案，沿用 snapshot-theme.mjs 的口径）
+// Per-file replacements (i18n site copy, following snapshot-theme.mjs terminology)
 const FILE_REWRITES = [
     {
         file: "src/data/i18n/zh.json",
@@ -227,7 +227,7 @@ const FILE_REWRITES = [
     },
 ];
 
-// 针对单个文件的替换：公开仓保留发布链文档，但去掉个人 npm 账号与裸 scope 指向
+// Per-file replacements: public repo keeps release-chain docs but removes personal npm account and bare scope references
 const PATH_REWRITES = [
     {
         file: "src/components/Index/HeroMasthead.astro",
@@ -345,9 +345,53 @@ const PATH_REWRITES = [
         from: /`friend-link\.mjs`、`ISSUE_TEMPLATE\/friend-link\.yml`/g,
         to: "`.github/scripts/friend-link.mjs`、`.github/ISSUE_TEMPLATE/friend-link.yml`",
     },
+    {
+        file: "docs/package-boundary.md",
+        id: "public-package-boundary-ci",
+        from: /CI：`\.github\/workflows\/ci\.yml` 的 `contract` job（源码级契约，不读 `dist`、不需要构建），与 `check-tokens` \/ `surface-tokens` \/ `entities` 同源。/,
+        to: "CI：`.github/workflows/ci.yml` 的 `check` job 运行 `pnpm gates:all`，包含 `verify-package-boundary`；`check-tokens` / `surface-tokens` / `entities` 同属这套源码级契约（不读 `dist`、不需要构建）。",
+    },
+    {
+        file: "rules/ci-gates.md",
+        id: "public-ci-jobs-section",
+        from: /## 4\. CI 里各门的位置[\s\S]*?(?=## 5\. 哪些是阻断性的)/,
+        to: [
+            "## 4. CI 里各门的位置",
+            "",
+            "`.github/workflows/ci.yml` 三个 job：",
+            "",
+            "| job | 步骤里的门禁 |",
+            "|---|---|",
+            "| `check` | `pnpm lint` → `pnpm type-check` → `pnpm test:unit` → `pnpm gates:all` |",
+            "| `build` | `check-content-contract.py src/content/article` → `pnpm build:ci` → `verify-build.mjs` → `verify-atom-docs --dist` → `perf-budget.py dist` |",
+            "| `demo` | `create-site.mjs --overlay apps/demo --out … --build` → `verify-deploy-artifacts.mjs --target cloudflare` |",
+            "",
+            "其余 workflow：`deploy.yml` 在 push 到 `main` 或手动 dispatch 时执行 `pnpm build` 并发布 GitHub Pages；`release.yml` 负责三包发布，publish job 前运行 `pnpm gates:all`。",
+            "",
+            "**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。<!-- grep .github/workflows + package.json -->",
+            "",
+            "",
+        ].join("\n"),
+    },
+    {
+        file: "rules/ci-gates.md",
+        id: "public-blocking-section",
+        from: /- \*\*阻断部署\*\*[\s\S]*?- \*\*阻断合并\*\*[^\n]*\n/,
+        to: [
+            "- **阻断部署**（`deploy.yml` 的 `build-and-deploy` job 任一红即中断，不许注释、不许加 `|| true`）：`pnpm build` 与 Pages 发布步骤；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。",
+            "- **阻断合并**（PR 上红）：`check` / `build` / `demo` **三个 job 的全部步骤**。",
+            "",
+        ].join("\n"),
+    },
+    {
+        file: "rules/ci-gates.md",
+        id: "public-icons-check-rationale",
+        from: /\*\*为什么这个洞特别隐蔽\*\*[\s\S]*?(?=\n\n\*\*红 = 跑 `pnpm run icons`)/,
+        to: "**为什么这个洞特别隐蔽**：视觉基线构建脚本直接 spawn `astro build`，**绕过 `pnpm build` 的 `fetch:all`**。所以只升 iconify 不重跑生成器时，CI 拿旧图标比旧基线 → 绿；而部署会重跑 `fetch:all` 出新的 → 线上是新图形。**门禁与线上静默分叉**。",
+    },
 ];
 
-// 全局替换：先长串后短串
+// Global replacements: longer strings first, then shorter
 const GLOBAL_REWRITES = [
     { id: "pkg-name", from: /@marxchou\/zcblog/g, to: "dogeared" },
     {
@@ -381,7 +425,8 @@ const GLOBAL_REWRITES = [
     { id: "umami-id", from: /73b29141/g, to: "00000000" },
 ];
 
-// 悬空引用：未导出的 workflow / 私有脚本 / 不存在的脚本路径改为中性表述
+// Dangling references: unexported workflows / private scripts / non-existent script paths replaced with neutral wording
+// Already exported (PUBLIC_ALLOW / TEMPLATE_ALLOW) ci.yml, deploy.yml, release.yml, friend-link.yml are not in the table.
 const WORKFLOW_LABELS = {
     perf: "性能流水线",
     "a11y-pr": "无障碍 PR 流水线",
@@ -395,8 +440,8 @@ const WORKFLOW_LABELS = {
 const DANGLING_REWRITES = [
     {
         id: "workflow-ref",
-        from: /\.github\/workflows\/\{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix\}\.yml/g,
-        to: "CI 与辅助流水线",
+        from: /`\.github\/workflows\/\{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix\}\.yml`/g,
+        to: "`.github/workflows/ci.yml`、`.github/workflows/friend-link.yml` 与其余辅助流水线",
     },
     {
         id: "workflow-ref",
@@ -455,7 +500,7 @@ const DANGLING_REWRITES = [
     },
 ];
 
-// 内部治理引用 → 公开仓中性表述（仅导出时生效，不改源仓）
+// Internal governance refs → neutral wording in public repo (applies only at export, does not modify source repo)
 const GOV_M = String.raw`M\d+(?:-[0-9A-Za-z]+)+`;
 const GOV_D = String.raw`D-(?:\d{4}(?:-\d+)?|0xxx|[ED])`;
 const GOV_H = String.raw`H-\d{2}`;
@@ -508,7 +553,7 @@ const HISTORICAL_REVIEW_DIRS = [
 ];
 
 const GOVERNANCE_REWRITES = [
-    // 路径与文档名（长串优先）
+    // Paths and doc names (longer strings first)
     {
         id: "gov-paths",
         from: /docs\/governance\/decision-log\.md/g,
@@ -534,7 +579,7 @@ const GOVERNANCE_REWRITES = [
         from: /test-results\/reviews\/m3-exit\//g,
         to: "test-results/reviews/readiness/",
     },
-    // path.join("docs", "_reviews", ...) 这类拆开拼接的路径同样归一化
+    // Paths like path.join("docs", "_reviews",...) are also normalized
     {
         id: "gov-paths",
         from: /"docs",\s*"governance",\s*"_reviews"/g,
@@ -545,7 +590,7 @@ const GOVERNANCE_REWRITES = [
         from: /"docs",\s*"_reviews"/g,
         to: '"test-results", "reviews"',
     },
-    // 历史阶段代号目录 → 语义目录名
+    // Historical phase code directories → semantic directory names
     ...HISTORICAL_REVIEW_DIRS.map(([from, to]) => ({
         id: "gov-paths",
         from: new RegExp(String.raw`test-results\/reviews\/${from}(?![0-9a-z-])`, "g"),
@@ -566,7 +611,7 @@ const GOVERNANCE_REWRITES = [
         from: /`m8-wip-20261110`/g,
         to: "`visual-baseline`",
     },
-    // 内部治理文档 → 中性名称（这些文档不随公开仓导出）
+    // Internal governance docs → neutral names (these docs are not exported with the public repo)
     {
         id: "gov-paths",
         from: /docs\/governance\/12-product-charter\.md/g,
@@ -617,7 +662,7 @@ const GOVERNANCE_REWRITES = [
         from: /docs\/governance\/11-team-org\.md/g,
         to: "协作规范",
     },
-    // 源里省略 docs/governance/ 前缀的裸文档文件名
+    // Bare doc filenames in source that omit the docs/governance/ prefix
     {
         id: "gov-paths",
         from: /\b16-m1-brief(?:\.md)?/g,
@@ -723,7 +768,7 @@ const GOVERNANCE_REWRITES = [
         from: /\.agents\//g,
         to: "Agent 配置",
     },
-    // 决策记录（含被路径规则替换后剩下的引用）
+    // Decision records (including references left after path-rule replacement)
     {
         id: "decision-log",
         from: /decision-log\.md/g,
@@ -734,7 +779,7 @@ const GOVERNANCE_REWRITES = [
         from: /decision[ -]log/gi,
         to: "决策记录",
     },
-    // 编号占位符
+    // Numbered placeholders
     {
         id: "id-placeholder",
         from: /\bD-(?:[Xx]{4}|[Nn]{4})\b/g,
@@ -770,13 +815,13 @@ const GOVERNANCE_REWRITES = [
         from: /决策\s*D-D\b/g,
         to: "既有决策",
     },
-    // 只含编号的 HTML 注释整段移除
+    // HTML comments containing only a number are removed entirely
     {
         id: "gov-id-comment",
         from: new RegExp(String.raw`<!--\s*(?:${GOV_ANY}\s*(?:[·,，/]\s*)?)+-->`, "g"),
         to: "",
     },
-    // 里程碑区间、M/D 组合
+    // Milestone ranges combined with M/D
     {
         id: "gov-id-combined",
         from: new RegExp(
@@ -805,7 +850,7 @@ const GOVERNANCE_REWRITES = [
         from: new RegExp(String.raw`\b${GOV_M}\s*[/／]\s*${GOV_D}\b`, "g"),
         to: "既有决策",
     },
-    // 斜杠列表按其中最强语义整体合并
+    // Slash-separated lists merged by strongest semantic whole
     {
         id: "gov-id-slash-list",
         from: new RegExp(
@@ -846,7 +891,7 @@ const GOVERNANCE_REWRITES = [
         ),
         to: "该阶段",
     },
-    // 纯编号括号、区间括号整体移除
+    // Pure numbered parentheses and range parentheses removed entirely
     {
         id: "gov-id-paren",
         from: new RegExp(String.raw`[（(]\s*(?:${GOV_ANY}\s*(?:[/／、,，·]\s*)?)+[）)]`, "g"),
@@ -857,13 +902,13 @@ const GOVERNANCE_REWRITES = [
         from: new RegExp(String.raw`[（(]\s*${GOV_M}\s*[起后]\s*[）)]`, "g"),
         to: "",
     },
-    // 括号里以编号开头：保留括号与后续文字
+    // Parentheses starting with a number: keep parentheses and following text
     {
         id: "gov-id-label",
         from: new RegExp(String.raw`([（(]\s*)${GOV_ANY}\s*[，,]\s*`, "g"),
         to: "$1",
     },
-    // 编号后接「的」时保留语义
+    // Retain semantics when a number is followed by "de"
     {
         id: "gov-id-possessive",
         from: new RegExp(String.raw`${GOV_D}[ \t]*的`, "g"),
@@ -879,7 +924,7 @@ const GOVERNANCE_REWRITES = [
         from: new RegExp(String.raw`${GOV_M}[ \t]*的`, "g"),
         to: "该阶段的",
     },
-    // 时间/方位后缀
+    // Time/Direction suffixes
     {
         id: "gov-id-time",
         from: new RegExp(String.raw`(?:自\s*)?${GOV_ANY}[ \t]*[起后]`, "g"),
@@ -890,7 +935,7 @@ const GOVERNANCE_REWRITES = [
         from: new RegExp(String.raw`(?:自\s*)?${GOV_ANY}[ \t]*前`, "g"),
         to: "此前",
     },
-    // 收尾的「· 编号」直接去掉
+    // Remove trailing "· ID"
     {
         id: "gov-id-label",
         from: new RegExp(
@@ -899,7 +944,7 @@ const GOVERNANCE_REWRITES = [
         ),
         to: "",
     },
-    // 行首 / 分隔符后的编号标签直接去掉
+    // Remove ID tags following line starts or separators
     {
         id: "gov-id-label",
         from: new RegExp(
@@ -908,7 +953,7 @@ const GOVERNANCE_REWRITES = [
         ),
         to: "$1",
     },
-    // 剩余编号替换为中性词
+    // Replace remaining IDs with neutral terms
     {
         id: "decision-id",
         from: new RegExp(String.raw`\b${GOV_D}\b`, "g"),
@@ -929,7 +974,7 @@ const GOVERNANCE_REWRITES = [
         from: /\bD-(?=[0-9A-Za-z]*[A-Za-z])[0-9A-Za-z]+\b/g,
         to: "既有决策",
     },
-    // 文本整理：只收拢替换词周边的空格与悬空标点（不碰 ASCII 代码符号与原有排版）
+    // Text cleanup: only collapse spaces and dangling punctuation around replacement terms (do not touch ASCII symbols or original layout)
     {
         id: "gov-tidy",
         from: /(既有决策|既有事项|该阶段|早期阶段|此前|此后)(?:[ \t]*[·、,，;；/／][ \t]*\1)+/g,
@@ -977,7 +1022,7 @@ const GOVERNANCE_REWRITES = [
     },
 ];
 
-// 裸阶段名 M1–M8 → 中性表述；路径数据与矩阵公式在应用前先保护
+// Raw stage names M1–M8 → neutral phrasing; protect path data and matrix formulas before application
 const BARE_M_BOUNDARY = String.raw`(?<![A-Za-z0-9_-])M[1-8](?![0-9A-Za-z_-])`;
 const BARE_M_REWRITES = [
     {
@@ -1042,7 +1087,7 @@ const BARE_M_REWRITES = [
     },
 ];
 
-// 未导出的内部工作卡 / 页面 / 风险编号（N/P/R/C 家族）；公开契约编号 P1–P10、N1–N12、C1–C3、R1–R11 不在此列
+// Internal work cards / pages / risk IDs (N/P/R/C family) are not exported; public contract IDs P1–P10, N1–N12, C1–C3, R1–R11 are excluded from this
 const INTERNAL_CODE_SRC = String.raw`(?<![A-Za-z0-9_#-])(?:P-(?:\d{2}|RD)|P\d+-[0-9A-Za-z]+(?:[/／]\d{2})*|N-\d+[a-z]?|R-\d{2}|R\d+-\d{2}|C-\d+[a-z]?|C\d{2})(?![A-Za-z0-9_-])`;
 const INTERNAL_CODE_RE = new RegExp(INTERNAL_CODE_SRC, "g");
 const INTERNAL_DROP = "\uE010";
@@ -1284,9 +1329,9 @@ const INTERNAL_CODE_CLEANUP = [
     },
 ];
 
-// 内部流程措辞（任务卡 / 看板 / 协作角色）在导出时改为中性表述
+// Convert internal process terminology (task cards / kanban / collaborative roles) to neutral phrasing during export
 const WORKFLOW_WORDING_REWRITES = [
-    // 本卡
+    // This card
     { id: "workflow-wording", from: /（本卡核心）/g, to: "（核心约束）" },
     { id: "workflow-wording", from: /本卡核心/g, to: "核心约束" },
     { id: "workflow-wording", from: /（本卡的核心判据）/g, to: "（核心判据）" },
@@ -1299,7 +1344,7 @@ const WORKFLOW_WORDING_REWRITES = [
     { id: "workflow-wording", from: /本卡判据/g, to: "本次判据" },
     { id: "workflow-wording", from: /本卡的主场/g, to: "本次改动的重点" },
     { id: "workflow-wording", from: /(?<!账)本卡/g, to: "本次改动" },
-    // 卡面 / 卡面 §…
+    // Card face / Card face §...
     { id: "workflow-wording", from: /判据（卡面 §验收）：/g, to: "判据：" },
     { id: "workflow-wording", from: /判据（卡面）：/g, to: "判据：" },
     { id: "workflow-wording", from: /（卡面硬要求）/g, to: "（硬要求）" },
@@ -1310,7 +1355,7 @@ const WORKFLOW_WORDING_REWRITES = [
     },
     { id: "workflow-wording", from: /（卡面[^）\n]*）/g, to: "" },
     { id: "workflow-wording", from: /卡面/g, to: "" },
-    // 任务卡 / 看板流程
+    // Task card / Kanban process
     { id: "workflow-wording", from: /（卡粒度）/g, to: "（单次改动粒度）" },
     { id: "workflow-wording", from: /卡粒度/g, to: "单次改动粒度" },
     { id: "workflow-wording", from: /卡纪律/g, to: "改动纪律" },
@@ -1385,11 +1430,11 @@ const WORKFLOW_WORDING_REWRITES = [
     { id: "workflow-wording", from: /已在 report\.md 记为遗留/g, to: "已记为遗留" },
     { id: "workflow-wording", from: /已在 report\.md 记为待决项/g, to: "已记为待决项" },
     { id: "workflow-wording", from: /供 report\.md 引用/g, to: "供报告引用" },
-    // 流程完成时点
+    // Process completion point
     { id: "workflow-wording", from: /docs-misc-sync 收口时/g, to: "最近一次盘点时" },
     { id: "workflow-wording", from: /从该阶段收口的/g, to: "从该阶段完成时的" },
     { id: "workflow-wording", from: /收口时/g, to: "完成时" },
-    // 协作角色与内部看板名
+    // Collaborative roles and internal kanban names
     { id: "workflow-wording", from: /PO（项目负责人）/g, to: "项目负责人" },
     {
         id: "workflow-wording",
@@ -1441,7 +1486,7 @@ const WORKFLOW_WORDING_REWRITES = [
     },
 ];
 
-// 验收项编号（M-xx）与 QA 文档章节引用在导出时移除
+// Remove acceptance item IDs (M-xx) and QA document section references during export
 const ACCEPTANCE_REF_REWRITES = [
     {
         id: "acceptance-ref",
@@ -1461,7 +1506,7 @@ const ACCEPTANCE_REF_REWRITES = [
 const PACKAGE_IDENTITY_RE =
     /@marxchou(?:\\?\/|%2F)dogeared-[a-z0-9*._-]*|marxchou-dogeared-[a-z0-9*._-]*/gi;
 
-// 导出后残留扫描（用于报告，不自动改写）
+// Post-export residual scan (for reporting, not automatic rewriting)
 const RESIDUAL_CHECKS = [
     {
         id: "个人标识（除已发布包名 / 署名文件）",
@@ -1539,7 +1584,7 @@ const FILENAME_RESIDUAL_CHECKS = [
     { id: "单字母组件目录", re: /(^|\/)src\/components\/[A-Z]\// },
 ];
 
-/* ───────────────────────── 工具函数 ───────────────────────── */
+/* ───────────────────────── Utility Functions ───────────────────────── */
 
 const toPosix = (p) => p.split(path.sep).join("/");
 
@@ -1659,6 +1704,7 @@ function protectCode(text) {
 
 function applyRewrites(rel, buf, stats) {
     let text = buf.toString("utf8");
+    const originalText = text;
     const record = (id, count) => {
         if (!count) return;
         const entry = stats.get(id) ?? { files: new Set(), count: 0 };
@@ -1700,7 +1746,7 @@ function applyRewrites(rel, buf, stats) {
     for (const rule of GLOBAL_REWRITES) apply(rule);
     for (const rule of DANGLING_REWRITES) apply(rule);
 
-    // SVG 路径数据、图标字符串与 OKLab 矩阵变量不参与阶段名 / 内部编号改写
+    // SVG path data, icon strings, and OKLab matrix variables are excluded from stage name / internal ID rewriting
     const guarded = protectCode(text);
     text = guarded.text;
     for (const rule of GOVERNANCE_REWRITES) apply(rule);
@@ -1712,7 +1758,14 @@ function applyRewrites(rel, buf, stats) {
         for (const rule of INTERNAL_CODE_CLEANUP) apply(rule);
     }
     for (const rule of ACCEPTANCE_REF_REWRITES) apply(rule);
-    return guarded.restore(text);
+    const restored = guarded.restore(text);
+    for (const name of exportedWorkflowNames) {
+        const workflowPath = `.github/workflows/${name}`;
+        if (originalText.split(workflowPath).length > restored.split(workflowPath).length) {
+            workflowViolations.push({ rel, name });
+        }
+    }
+    return restored;
 }
 
 function rewritePackageJson(buf, droppedScripts) {
@@ -1983,7 +2036,7 @@ function buildPublicManifest(files) {
     };
 }
 
-/* ───────────────────────── 主流程 ───────────────────────── */
+/* ───────────────────────── Main Flow ───────────────────────── */
 
 const allowRes = matchers(PUBLIC_ALLOW);
 const denyPats = WITH_SCREENSHOTS
@@ -2012,7 +2065,7 @@ if (DRY_RUN) {
     console.log("[dry-run] 不写任何文件");
 }
 
-// 输出目录校验
+// Output directory validation
 if (!DRY_RUN) {
     if (OUT === ROOT || ROOT.startsWith(`${OUT}${path.sep}`)) {
         console.error(`✗ 输出目录不能是仓库根或其父目录: ${OUT}`);
@@ -2028,8 +2081,10 @@ if (!DRY_RUN) {
     mkdirSync(OUT, { recursive: true });
 }
 
-// 组装导出内容（内存中完成改写，dry-run 也能得到完整统计）
+// Assemble export content (rewriting performed in memory; dry-run provides full statistics)
 const rewriteStats = new Map();
+const workflowViolations = [];
+let exportedWorkflowNames = new Set();
 const droppedScripts = [];
 const written = [];
 const outBuffers = new Map();
@@ -2059,6 +2114,12 @@ const addFile = (rel, abs, isTemplate) => {
         writeFileSync(dest, out);
     }
 };
+
+exportedWorkflowNames = new Set(
+    [...selected, ...overlay.map(({ rel }) => rel), ...baseline.map(({ rel }) => rel)]
+        .filter((rel) => rel.startsWith(".github/workflows/") && rel.endsWith(".yml"))
+        .map((rel) => rel.slice(".github/workflows/".length)),
+);
 
 for (const rel of selected) addFile(rel, path.join(ROOT, rel), false);
 for (const { rel, src } of overlay) addFile(rel, src, true);
@@ -2104,7 +2165,7 @@ for (const rel of [
 const exportedFiles = [...outBuffers.keys()].sort();
 const residuals = scanResiduals(exportedFiles, (rel) => outBuffers.get(rel));
 
-// 汇总统计
+// Summary statistics
 const topCounts = new Map();
 for (const rel of exportedFiles) {
     const seg = rel.includes("/") ? rel.split("/")[0] : "(root)";
@@ -2263,6 +2324,13 @@ if (failed.length > 0) {
     push("");
     for (const f of failed) push(`- \`${f.rel}\`：${f.reason}`);
 }
+if (workflowViolations.length > 0) {
+    push("");
+    push("## 已导出 workflow 被改写");
+    push("");
+    for (const v of workflowViolations)
+        push(`- \`${v.rel}\`：\`.github/workflows/${v.name}\` 被改写`);
+}
 push("");
 const report = `${lines.join("\n")}\n`;
 
@@ -2273,7 +2341,7 @@ if (!DRY_RUN) {
 
 console.log(report);
 
-// 去个人化门禁（对导出目录跑；dry-run 跳过）
+// De-identification gate (runs on export directory; skipped during dry-run)
 let gatePass = null;
 if (!DRY_RUN && !NO_GATE) {
     console.log("── check-personalization --mode=theme ──");
@@ -2293,6 +2361,13 @@ const residualFiles = new Set();
 for (const entry of residuals.values()) {
     for (const rel of entry.files) residualFiles.add(rel);
 }
-const summary = `RESULT ${gatePass === false ? "FAIL" : "PASS"} files=${exportedFiles.length} overlay=${overlay.length} rewrites=${rewriteStats.size} residuals=${residualFiles.size}`;
+const failedExport = gatePass === false || workflowViolations.length > 0;
+const summary = `RESULT ${failedExport ? "FAIL" : "PASS"} files=${exportedFiles.length} overlay=${overlay.length} rewrites=${rewriteStats.size} residuals=${residualFiles.size} workflowViolations=${workflowViolations.length}`;
 console.log(summary);
-process.exit(gatePass === false ? 1 : 0);
+if (workflowViolations.length > 0) {
+    console.error("✗ 已导出的 workflow 路径被改写规改掉：");
+    for (const v of workflowViolations) {
+        console.error(`  - ${v.rel}: .github/workflows/${v.name}`);
+    }
+}
+process.exit(failedExport ? 1 : 0);

@@ -1,43 +1,43 @@
 ---
 /**
- * CultureHeatmap — 展示层（M8-6-2）豆瓣入账热力图
+ * CultureHeatmap — display layer (M8-6-2) Douban intake heatmap
  *
- * **数据口径（写死在这里，改之前先读卡）**：只吃 `douban.json` 的 `date` 字段
- * （条目进库/抓取的时间戳），标题必须写「豆瓣入账日期」。
- * **禁止**用 bangumi 的 `updated_at` 冒充消费日期 —— 那是同一批抓取快照
- * （全库集中在 2026-05-14），画出来是一条竖线，不是打卡。
+ * **Data scope (hard-coded here, read card before changing)**: only consumes `douban.json`'s `date` field
+ * (entry ingest/scrape timestamp), title must read "Douban intake date".
+ * **Prohibited** to use bangumi's `updated_at` as proxy for consumption date — that's the same scrape snapshot
+ * (entire library concentrated on 2026-05-14), renders as a vertical line, not a check-in.
  *
- * 形态：GitHub 风格的 7 行 × 53 列格子，按年对齐；格子的可访问性交给整块
- * `role="img"` + aria-label 摘要（365 个格子逐条朗读是噪音，且装饰性色块
- * 不该参与对比度判定）。等级 0–4 由当天条数分档，图例在标题行右侧。
+ * Form: GitHub-style 7 rows × 53 columns grid, year-aligned; grid accessibility delegated to entire
+ * `role="img"` + aria-label summary (reading 365 cells individually is noise, and decorative color blocks
+ * should not participate in contrast judgment). Levels 0–4 binned by daily count, legend on title row right.
  *
- * 样式在 `src/styles/pages/culture.css`（`.culture-heatmap*`），本组件不带 <style>。
+ * Styles in `src/styles/pages/culture.css` (`.culture-heatmap*`); this component carries no <style>.
  */
 export interface HeatmapDay {
-    /** `YYYY-MM-DD`（本地口径，已由页面切好时区）。 */
+    /** `YYYY-MM-DD` (local scope, timezone already sliced by page). */
     date: string;
     count: number;
 }
 
 interface Props {
-    /** 年份（取豆瓣记录里最新的那条）。 */
+    /** Year (taken from latest Douban record). */
     year: number;
     days: HeatmapDay[];
     title: string;
-    /** 右侧图例两端文案（「较少」/「频繁」）。 */
+    /** Legend end labels ("Less" / "Frequent"). */
     legendLow: string;
     legendHigh: string;
-    /** 图例档位说明（读屏用）。 */
+    /** Legend tier descriptions (for screen readers). */
     legendLabel: string;
-    /** 底部统计行（已格式化的自然语言，页面注入）。 */
+    /** Bottom stats row (pre-formatted natural language, injected by page). */
     summary: string;
-    /** 口径脚注（「只统计 douban.json 的 date」）。 */
+    /** Scope footnote ("Only counts douban.json's date"). */
     footnote: string;
-    /** `<section aria-labelledby>` 的标题 id。 */
+    /** `<section aria-labelledby>`'s title id. */
     id: string;
-    /** 月份行标签（12 个，i18n 由页面注入）。 */
+    /** Month row labels (12, i18n injected by page). */
     months: string[];
-    /** 7 行星期标签（空格 = 不标）。 */
+    /** 7 weekday labels (blank = no label). */
     weekRows: string[];
 }
 
@@ -55,13 +55,13 @@ const {
     weekRows,
 } = Astro.props;
 
-/** 行标签：只标周一/三/五/日（与稿一致，密度够读、不塞满）。 */
+/** Row labels: only Mon/Wed/Fri/Sun (matches design, readable density, not cramped). */
 
 const inYear = days.filter((day) => day.date.startsWith(`${year}-`));
 const countByDay = new Map(inYear.map((day) => [day.date, day.count]));
 const total = inYear.reduce((sum, day) => sum + day.count, 0);
 
-/** 档位：1 / 2–3 / 4–6 / ≥7 条 —— 阈值写死，保证同一份数据每次构建同一张图。 */
+/** Tiers: 1 / 2–3 / 4–6 / ≥7 items — thresholds hard-coded so the same data always produces the same chart on every build. */
 const levelOf = (count: number): number => {
     if (count <= 0) return 0;
     if (count === 1) return 1;
@@ -74,7 +74,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const iso = (date: Date) =>
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-/* 网格：从当年 1 月 1 日所在周的周日起算，到 12 月 31 日所在周的周六止。 */
+/* Grid: starts on the Sunday of the week containing Jan 1 of the year, ends on the Saturday of the week containing Dec 31. */
 const first = new Date(year, 0, 1);
 const gridStart = new Date(first);
 gridStart.setDate(first.getDate() - first.getDay());
@@ -90,9 +90,9 @@ for (const cursor = new Date(gridStart); cursor <= gridEnd; cursor.setDate(curso
 }
 const weeks = Math.ceil(cells.length / 7);
 
-/* 月份标签：取每月 1 日所在的列，并**跨到下一个月份之前**（span），
-   否则 12px 的单列装不下「12月」/「Jan」，文字溢出盒子会让 axe 的
-   color-contrast 判成 incomplete（背景不确定），视觉上也会压到邻居。 */
+/* Month labels: take the column of the 1st of each month and **span to the next month** (span),
+   otherwise a 12px single column cannot fit "Dec" / "Jan", text overflow makes axe's
+   color-contrast rule incomplete (background indeterminate), and visually it crowds neighbors. */
 const monthColumns = months
     .map((label, index) => {
         const firstOfMonth = new Date(year, index, 1);
@@ -159,12 +159,12 @@ const activeDays = inYear.filter((day) => day.count > 0).length;
             </div>
             <div class="culture-heatmap__grid">
                 {
-                    /* 单元格属性刻意保持最短（M8-9，HTML 预算 105KB 卡得最紧）：
-                    · 0 档不输出 class —— culture.css 没有 cell--0 规则，371 格里 370 格是 0；
-                    · 0 值不输出 title —— 「2025-12-28 · 0」无信息量却占 8.7KB，
-                      有内容的日子保留完整 title，hover 提示反而更准；
-                    · 逐格 aria-hidden 省略 —— 祖先 .culture-heatmap__body 是 role="img"
-                      + aria-label，按 ARIA 规范其子树已不暴露给辅助技术。 */
+                    /* Cell attributes are kept as short as possible (M8-9, the 105KB HTML budget is the tightest):
+                    · Level 0 emits no class — culture.css has no cell--0 rule and 370 of 371 cells are 0;
+                    · Value 0 emits no title — "2025-12-28 · 0" carries no information yet costs 8.7KB;
+                      days with content keep the full title, which makes hover hints more accurate;
+                    · Per-cell aria-hidden is omitted — the ancestor .culture-heatmap__body is role="img"
+                      + aria-label, so per ARIA its subtree is already hidden from assistive technology. */
                 }
                 {
                     cells.map((cell) => (

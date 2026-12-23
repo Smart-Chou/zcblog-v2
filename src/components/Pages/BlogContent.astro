@@ -40,7 +40,7 @@ const { locale = "zh", page } = Astro.props;
 const loc = getLocale(locale);
 const postsWithMeta = page.data;
 const latestModified = postsWithMeta[0]?.modifiedTime || new Date();
-// 分页链接前缀跟着语言走（M2-11a：/ja/blog/2/ 不能把上一页/下一页送回 /blog/N/）
+// pagination prefix follows language (M2-11a: /ja/blog/2/ can't send prev/next back to /blog/N/).
 const blogPath = getLocalePath(loc, "/blog");
 const prevUrl = page.url.prev ? new URL(page.url.prev, Astro.site).toString() : undefined;
 const nextUrl = page.url.next ? new URL(page.url.next, Astro.site).toString() : undefined;
@@ -60,9 +60,9 @@ const nextUrl = page.url.next ? new URL(page.url.next, Astro.site).toString() : 
     noindex={page.currentPage > 1}
 >
     {
-        /* 列表页视觉上没有大标题（靠卡片承载），但每页应有且仅有一个 h1：
-        swup 的 a11y 插件会检查 main h1，缺失时会报 "No main heading found"。
-        分页时把页码写进去，屏幕阅读器能听出「这是第几页」。 */
+        /* The list page has no visual large title (cards carry it), but each page must have exactly one h1:
+        swup's a11y plugin checks the main h1 and reports "No main heading found" when it is missing.
+        The page number is included so screen readers can tell which page it is. */
     }
     <h1 class="sr-only">
         {t(loc, "blog.title")}{page.currentPage > 1 ? ` · ${page.currentPage}` : ""}

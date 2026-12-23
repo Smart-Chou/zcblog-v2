@@ -50,12 +50,15 @@ export function getRandomImageUrl(width?: number): string {
     return width ? getDisplayImageUrl(url, width) : url;
 }
 
+/** 图床指定图片地址拼接（纯函数，便于测试） */
+export function buildPicImageUrl(path: string, baseUrl: string, picPath: string): string {
+    if (!path) return PLACEHOLDER_IMAGE;
+    if (!baseUrl || /^https?:\/\//.test(path)) return path;
+    return `${baseUrl}${picPath}${path}`;
+}
+
 /** 图床指定图片 URL（未配置图床或已是完整 URL 时原样使用；可选宽度用于边缘缩略图） */
 export function getPicImageUrl(path: string, width?: number): string {
-    if (!path) return PLACEHOLDER_IMAGE;
-    const url =
-        !hasImageService || /^https?:\/\//.test(path)
-            ? path
-            : `${imageService.baseUrl}${imageService.picPath}${path}`;
+    const url = buildPicImageUrl(path, imageService.baseUrl, imageService.picPath);
     return width ? getDisplayImageUrl(url, width) : url;
 }
