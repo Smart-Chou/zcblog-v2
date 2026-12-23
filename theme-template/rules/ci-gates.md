@@ -172,7 +172,7 @@ O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.ver
 - `release.yml`：tag `v*` 推送按真发布处理；`workflow_dispatch` 默认 `dry_run=true`，真发布需 `dry_run=false` 且 `confirm_publish=PUBLISH`；preflight 含 `pnpm gates:all`。
 - `friend-link.yml`：issue 自动化（校验申请、回评、合并到 `src/data/friends.json`）。
 
-**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。
+**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（未接入 workflow，需本地直接运行 `node scripts/gates/<name>.mjs`；`verify-theme-readiness` 另有 `pnpm gates:readiness`）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。
 
 ## 5. 哪些是阻断性的
 
