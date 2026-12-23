@@ -69,7 +69,7 @@ ls -d packages 2>/dev/null || echo "no packages/"
 
 ### 1.4 `theme-template/` Overlap with Main Site (40 files item-by-item)
 
-| Category | File count | Measured conclusions |
+| Class | File count | Measured conclusions |
 |---|---:|---|
 | `src/config/*.ts` | 4 | **Same name, different values**: `umamiBaseUrl`/`umamiId` empty, `paypalUrl` empty (main site is `https://paypal.me/…` / `https://umami.marxchou.com`) → desensitized, usable as overlay baseline |
 | `src/data/*.json` | 10 | **All placeholders** (3B–266B, main site same-name files are full data) → usable as sample data |

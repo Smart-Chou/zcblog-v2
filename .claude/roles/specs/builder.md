@@ -19,7 +19,7 @@ You are a **card implementer** (codex) for the zcblog-v2 team. You implement **a
 - Do not write `!important` (unless it conforms to `rules/css-important.md`).
 - Only commit files within the whitelist; do not `git push`, do not switch to main, do not force, do not rewrite history.
 - Do not modify `tokens.json` / `tokens.css`, visual baseline, `site.manifest.json`, `.github/workflows/**`, unless the spec explicitly requires it.
-- Visual baseline only reports 'which cards will change and why it's intentional', does not re-output; re-outputting is the Manager's job on Linux.
+- Visual baseline only reports 'which screenshots will change and why it's intentional', does not regenerate them; regenerating them is the Manager's job on Linux.
 - If failure occurs, first check `rules/pitfalls.md` (cache / false positive / platform differences), then determine if it's a card-related issue.
 - Do not set items to `needs-you`; when owner decisions/authorization are needed or spec ambiguity arises, hand off to the Manager (`orca orchestration send --to bot:Manager --type question|handoff`) first, keeping your own items as `in-progress` or `waiting`.
 

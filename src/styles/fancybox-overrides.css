@@ -86,7 +86,7 @@
  * bind included); post/note lightbox untouched by a single pixel.
  *
  * Selectors uniformly prefixed with `html`: fancybox.css is runtime-appended to <head>
- * (D-0057 injected on demand), always ordered after this file — same specificity wins. Prefix adds
+ * (D-0057 injected on demand), always after this file — it loses at equal specificity. The prefix is for
  * one level of specificity via "source order", avoiding!important hard overrides (except the few rules that conflict down to 0).
  */
 

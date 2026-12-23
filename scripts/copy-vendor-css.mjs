@@ -13,7 +13,7 @@
  * Why not commit CSS directly to repo:
  *  It's a 36 KB third-party generated artifact that drifts with dependency versions; committing would decouple from `node_modules`
  *  (upgrade twikoo forget to re-copy → styles silently become stale). Build-time copied artifact written into `.gitignore`,
- * Why not switch to loading CSS from CDN:
+ *  always consistent with the current dependencies.
  *
  * Why not switch to loading CSS from a CDN:
  *  `style-src` now only has `'self'` + `'unsafe-inline'` + bootcdn and pulls CSS from jsdelivr

@@ -89,7 +89,7 @@ Result: 18/18 PASS · 0 FAIL
 ```
 $ node scripts/gates/verify-atom-docs.mjs --dist
 PASS D1 12 doc data files all present src/pages/design/_docs/data/*.json found 12/12
-PASS D2 Seven fields complete and non-empty
+PASS  D2  Seven fields complete and non-empty
 PASS D3 12 doc pages all present and use real components src/pages/design/atoms/*.astro found 12/12
 PASS D4 Token names all resolvable in tokens.json Scanned 31 files · deduped tokens 79 · unresolved 0
 PASS D5 No hex / rgb() / hsl() Literal color hits 0

@@ -308,7 +308,7 @@
     outline-offset: 2px;
 }
 
-/* Responsive. */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 /* Topology is showpiece, not content: ≤767 entire block not rendered (selection.md §4.10). */
 @media (max-width: 767px) {

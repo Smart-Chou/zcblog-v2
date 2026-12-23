@@ -31,7 +31,7 @@
 
 ## 2. Time distribution (determines IA's actual shape)
 
-| Year | Post count |
+| Year | Post Count |
 |---|---|
 | 2020 | 6 |
 | 2021 | 7 |

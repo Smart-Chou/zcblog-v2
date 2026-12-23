@@ -174,7 +174,7 @@ const order = (docsBlock?.[1] ?? "")
 
 if (imports.length !== LEGACY_SLUGS.length) {
     registryProblems.push(
-        `data/components/*.json import ${imports.length} items (expected ${LEGACY_SLUGS.length})`,
+        `data/components/*.json import ${imports.length} Individual (should ${LEGACY_SLUGS.length})`,
     );
 }
 if (order.length !== LEGACY_SLUGS.length) {

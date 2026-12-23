@@ -385,7 +385,7 @@ Structure: `序号 → 标题 / 周期·角色 / 状态徽标 → 摘要 → 要
 
 ### 2.7 Four state types
 
-| Category | Trigger | Rendering | Not rendered | Acceptance selectors |
+| Class | Trigger | Rendering | Not rendered | Acceptance selectors |
 |---|---|---|---|---|
 | No data | `PUBLIC_PROJECTS_STATE=empty` / real `source-empty` | Header + section header + `DataState kind="empty"` (icon `tabler:folders`, title "No projects yet") | KPI / filters / last page | `[data-projects-status="empty"]` + `[data-projects-empty]` |
 | Loading | `PUBLIC_PROJECTS_STATE=loading` | Header + 4 skeleton blocks + filter skeleton + 2 card skeletons; `aria-busy="true"` | Real entries / count | `[data-projects-status="loading"]` + `[aria-busy="true"]` |
@@ -432,7 +432,7 @@ Structure: `序号 → 标题 / 周期·角色 / 状态徽标 → 摘要 → 要
 │ │ Status: All 5 · In Use 5 │ │
 │ └────────────────────────────────────────────────────────┘    │
 │ Computer 4 Devices │
-│ ┌ Card (6 Col)───────────┐┌ Card (6 Col)───────────┐ │
+│ ┌ Card (6 columns)───────────┐┌ Card (6 columns)───────────┐                │
 │ └────────────────────────┘└────────────────────────┘            │
 │ Network 1 Device │
 │ ┌ Card (6 Col)───────────┐ │
@@ -1033,8 +1033,8 @@ Allowed literal list see Appendix B. **`line-clamp: 2|3`, `repeat(12|8|4, …)` 
 | `--color-accent-solid` | Kicker short bar, bullet marker, meter active segment |
 | `--color-ring-focus` | focus ring |
 | `--color-status-success-{fg,bg,border}` | In-progress / active badge |
-| `--color-status-info-{fg,bg,border}` | Maintenance / fallback logo |
-| `--color-status-warning-{fg,bg,border}` | Data needs update logo, error state Alert, dropped notice |
+| `--color-status-info-{fg,bg,border}` | Maintenance / fallback badge |
+| `--color-status-warning-{fg,bg,border}` | Data needs update badge, error state Alert, dropped notice |
 | `--color-status-danger-*` | **Not for this round** (data corruption is not the user's fault) |
 
 ### A.3 Color pairs used (all from DESIGN §3.4.7, measured)
@@ -1109,8 +1109,8 @@ The 25 lines of DESIGN.md §3.4.7 only cover "general color pairings in the toke
 | `fg-default` / `bg-muted` | 8.05 | 8.94 | PASS |
 | `border-strong` / `bg-surface` | 4.87 | 4.71 | PASS（≥3.0） |
 | `fg-muted` / `bg-selected` | 4.11 | 4.56 | **FAIL（light）** |
-| `fg-muted` / `bg-muted` | 4.18 | 4.34 | **FAIL (dual)** |
-| `fg-muted` / `bg-sunken` | 4.41 | 4.24 | **FAIL (dual)** |
+| `fg-muted` / `bg-muted` | 4.18 | 4.34 | **FAIL (both)** |
+| `fg-muted` / `bg-sunken` | 4.41 | 4.24 | **FAIL (both)** |
 
 Re-run (in `zcblog-v2` root, read `src/styles/tokens/tokens.json`, same oklab algorithm as DESIGN Appendix C; this repo lacks `scripts/gates/design-tokens-check.py` yet, so script inlined here):
 

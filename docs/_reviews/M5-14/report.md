@@ -52,7 +52,7 @@ The repository has undergone two similar refactors; the pattern is standardized 
 **The only behavioral change** (other parameters remain identical):
 
 ```ts
-// The directory is rendered during build time (the.toc-list mapped by Astro in the template):
+// The TOC is rendered during build time (the .toc-list mapped by Astro in the template):
 // Tells tocbot not to clear and rebuild, but only to attach highlighting logic.
 const prerendered = tocContent.querySelector(".toc-list") !== null;
 tocbot.init({ /* ...as is... */, skipRendering: prerendered });
@@ -95,7 +95,7 @@ New lazy-loaded chunk: `dist/_astro/toc-highlight.C0ROdhhw.js` 13,048B raw (incl
 Before: article js_kb 36.4 (gate 40, margin 3.6)
 After: article js_kb 30.8 (gate 40, margin 9.2) ← N-7 exit requirement ≤34
 page 25.1 → 25.1 (unchanged)
-Original code (unchanged) 0px→active=0 3000px→active=0 8000px→active=0 14000px→active=0
+page  25.1 → 25.1 (unchanged)
 SUMMARY {"pages":766,"over":0,...}
 ```
 

@@ -303,7 +303,7 @@ test("Friends contract: site name → title external link (http(s)/noopener/_bla
     console.log(`[feed] ${data.rows.length} 条友圈，0 外链图`);
 });
 
-/* Friends list from independent snapshot: friend links empty does not affect it; snapshot empty (articles=[]) means entire section not rendered */
+/* ───────────────── 5. Empty state (real build output) ───────────────── */
 
 test("Empty state: 0 friend link cards + empty state block visible, friends section unaffected.", async () => {
     test.setTimeout(600_000);

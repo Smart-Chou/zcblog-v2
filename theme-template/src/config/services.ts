@@ -21,7 +21,7 @@ export interface ServiceItem {
     deliveryMode: DeliveryMode;
     deliveryLabel: string;
     pricing: PricingMode;
-    priceLabel: string; // Display price when fixed (e.g., "¥500+"), display when negotiable (e.g., "Contact for quote")
+    priceLabel: string; // Shown as the price when fixed (e.g., "¥500+"); when negotiable, shown as a label (e.g., "Contact for quote")
 }
 
 /**

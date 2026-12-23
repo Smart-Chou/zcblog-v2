@@ -11,7 +11,7 @@ while [[ "$extension" != "md" && "$extension" != "mdx" ]]; do
 done
 
 # Step 3: Choose file creation location
-# ⚠️ Default destination is the content repo, not src/content/article — the latter is.gitignore'd,
+# ⚠️ Default destination is the content repository, not src/content/article — the latter is ignored by .gitignore;
 # it's a build-time cache copied from the content repo; writing there gets overwritten on next build and cannot be committed.
 echo "Note: the source content lives in the zcblog-articles repository; this directory is only a gitignored build cache."
 read -p "Enter the file destination (default: '../zcblog-articles'): " filepath

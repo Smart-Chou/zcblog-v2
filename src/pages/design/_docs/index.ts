@@ -94,7 +94,9 @@ export function assertRegistry(): void {
             throw new Error(`Registry slug does not match the name:${entry.slug} / ${entry.name}`);
         }
         if (prefixed && !ATOM_SLUGS.has(base)) {
-            throw new Error(`Only legacy UIs named 'atom' receive the ui- prefix.${entry.slug}`);
+            throw new Error(
+                `Only legacy UI sharing a name with an atom gets the ui- prefix:${entry.slug}`,
+            );
         }
         if (seen.has(entry.slug)) throw new Error(`Registry slug is duplicated:${entry.slug}`);
         seen.add(entry.slug);

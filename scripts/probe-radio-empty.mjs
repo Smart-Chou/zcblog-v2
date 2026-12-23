@@ -47,8 +47,7 @@ const fail = (msg) => {
 };
 const skip = (msg) => console.log(`  – ${msg}`);
 
-/* Build log may be long, only replay tail on failure */
-
+/* ───────────────────────── 1. Real build ───────────────────────── */
 console.log("E1 `PUBLIC_RADIO_STATE=empty` real build");
 if (SKIP_BUILD) {
     skip("--no-build: skip build, only verify existing dist");
@@ -63,14 +62,14 @@ if (SKIP_BUILD) {
         cwd: ROOT,
         env: { ...process.env, PUBLIC_RADIO_STATE: "empty" },
         encoding: "utf-8",
-        // Before was this arrow: empty array throws TypeError at config module evaluation time
+        // Build log may be long, only replay tail on failure
         maxBuffer: 64 * 1024 * 1024,
     });
     const seconds = ((Date.now() - started) / 1000).toFixed(0);
     if (build.status === 0) {
         const pages = /(\d+)\s+page\(s\)\s+built/.exec(build.stdout ?? "")?.[1];
         pass(`astro build succeeded (${seconds}s${pages ? ` · ${pages} pages` : ""})`);
-        // ───────────────────────── Traverse dist ─────────────────────────
+        // This is the arrow that used to break: an empty array throws a TypeError during config module evaluation
         if (/Cannot read properties of undefined/.test(build.stderr ?? "")) {
             fail(
                 "`Cannot read properties of undefined` appears in build log — derived value dereferences empty array again",
@@ -87,7 +86,7 @@ if (SKIP_BUILD) {
     }
 }
 
-/* ─────────────────── 2. Site-wide 0 site-player ─────────────────── */
+/* ───────────────────────── Traverse dist ───────────────────────── */
 
 function walk(dir, out = []) {
     if (!existsSync(dir)) return out;
@@ -102,7 +101,7 @@ function walk(dir, out = []) {
 const allFiles = walk(DIST);
 const htmlFiles = allFiles.filter((file) => file.endsWith(".html"));
 
-/* Only trust real DOM shape, not bare strings. */
+/* ─────────────────── 2. Site-wide 0 site-player ─────────────────── */
 
 console.log('E2 dist site-wide no site-player (S0: "not hidden, but absent")');
 /* Only real DOM shape counts, not bare strings.
@@ -110,7 +109,7 @@ console.log('E2 dist site-wide no site-player (S0: "not hidden, but absent")');
  * Cause: component/variable names like `SitePlayerCopy.astro` contain `site-player`; using
  * `.includes("site-player")` would flag all 439 pages as "still rendering the player",
  * whereas actual `<site-player` elements and `class="*site-player*"` nodes are both 0.
- * ─────────────────── 3. Player Chunk 0 References ─────────────────── */
+ * The criterion should check "whether the page contains this node", not "whether the artifact contains this word". */
 const PLAYER_NODE = /<site-player[\s>]|class="[^"]*\bsite-player\b[^"]*"|id="[^"]*\bsite-player\b/;
 const withPlayer = htmlFiles.filter((file) => PLAYER_NODE.test(readFileSync(file, "utf-8")));
 if (withPlayer.length === 0) {
@@ -120,7 +119,7 @@ if (withPlayer.length === 0) {
     for (const file of withPlayer.slice(0, 8)) console.log(`      · ${relative(DIST, file)}`);
 }
 
-/* Chunk existing on disk not fatal (won't be downloaded if unreferenced), but cleaner to not emit */
+/* ─────────────────── 3. Player chunk 0 references ─────────────────── */
 
 console.log("E3 player chunk unreferenced");
 const chunks = allFiles.filter(
@@ -129,7 +128,7 @@ const chunks = allFiles.filter(
 if (chunks.length === 0) {
     pass("_astro has no site-player chunk (tree-shaken clean)");
 } else {
-    // ─────────────────── 4. /radio/ Empty State ───────────────────
+    // The chunk itself remaining on disk isn't fatal (it won't be downloaded as long as nothing references it), but it's cleaner not to emit it at all
     const referencedBy = htmlFiles.filter((file) => {
         const html = readFileSync(file, "utf-8");
         return chunks.some((chunk) => html.includes(chunk.split("/").pop()));
@@ -141,7 +140,7 @@ if (chunks.length === 0) {
     }
 }
 
-/* Status line must not still say "0 stations" treating empty set as data */
+/* ─────────────────── 4. /radio/ empty state ─────────────────── */
 
 console.log("E4 `/radio/` and `/en/radio/` render empty state, no trigger button");
 for (const [route, lang] of [
@@ -180,7 +179,7 @@ for (const [route, lang] of [
                 `${label} /${pattern.source}/ hit ${actual} times, expected ${expected === 0 ? "0" : `≥${expected}`}`,
             );
     }
-    // ───────────────────────── Summary ─────────────────────────
+    // The status line must not still say things like "0 stations", which treats an empty set as data
     if (/0\s*stations/.test(html))
         fail(`${label} still renders "0 stations" stat (empty set!= 0 stations)`);
     else pass(`${label} does not render "0 stations" stat`);

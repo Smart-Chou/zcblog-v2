@@ -599,7 +599,7 @@ Test output: `129 page(s) built in 2m 19s` (hot cache rerun ~20s), `Complete!`; 
 5. **Post-build restore**: Empty state build artifacts only for assertions/screenshots; must rebuild normal `dist` before perf/visual/full e2e, cannot treat `test-results/*` as production artifact.
 6. **Do not modify repo data**: Forbidden to change `src/data/*.json` to `[]` for empty state and commit; use switch or out-of-tree fixture.
 
-### 5.6 This card empirical evidence (reproducible)
+### 5.6 Empirical evidence from this card (reproducible)
 
 - Build: `129 page(s) built in 2m 19s` (hot cache rerun ~20s), exit 0; all four pages hit `h1=1`, `footer=1`, empty-state attribute once each.
 - Artifact attributes (HTML collapsed, original):
@@ -718,7 +718,7 @@ pnpm exec playwright test e2e/pages-culture.spec.ts               # Culture
 pnpm exec playwright test e2e/pages-talks-donate.spec.ts          # Essays / Sponsorship
 pnpm run series:e2e                                               # Series
 pnpm exec playwright test e2e/pages-home.spec.ts e2e/pages-article.spec.ts \
-  e2e/pages-albums.spec.ts e2e/pages-culture.spec.ts              # Move 4 pages
+  e2e/pages-albums.spec.ts e2e/pages-culture.spec.ts              # Mobile 4 pages
 
 # Visual baseline (per §4.3)
 node scripts/visual/build-pages-baseline.mjs

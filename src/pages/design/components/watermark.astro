@@ -38,7 +38,11 @@ const doc = byComponentSlug("watermark");
         caption="Static reproduction (not component output): tiling pattern under same params — pure black, opacity 0.06, rotation -20°, tile spacing 200×150"
     >
         <div class="wm-preview">
-            <svg viewBox="0 0 420 260" role="img" aria-label="Demo Author · No Reproduction">
+            <svg
+                viewBox="0 0 420 260"
+                role="img"
+                aria-label="Watermark pattern preview: light diagonal tiled text"
+            >
                 <defs>
                     <pattern
                         id="watermark-pattern-demo"
@@ -48,7 +52,7 @@ const doc = byComponentSlug("watermark");
                         patternTransform="rotate(-20)"
                     >
                         <text x="0" y="80" fill="currentColor" opacity="0.06" font-size="16">
-                            Demo Author · No Reproduction
+                            Demo Author · Reproduction prohibited
                         </text>
                     </pattern>
                 </defs>

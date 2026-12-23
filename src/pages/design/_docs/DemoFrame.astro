@@ -3,7 +3,7 @@
  * DemoFrame — The frame for the "Example" section on doc pages (M1-6).
  *
  * Pure layout scaffolding: border / background / spacing all use tokens; does not participate in component visuals.
- * Slot content is passed by the doc page (real component instance), so the frame uses:global() to restrict
+ * Slot content is passed by the doc page (real component instance), so the frame itself uses :global() to restrict
  * the 3 demo typography rules to `.frame__stage` — this is not component styling; component styling remains in the component.
  */
 interface Props {

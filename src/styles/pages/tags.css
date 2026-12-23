@@ -250,7 +250,7 @@
     list-style: none;
 }
 
-/* Capsules must not break across columns */
+/* Keep the first 12 primary topics on their own rows: `columns` would push them all into the first column, leaving the layout visually heavy on the left */
 .tag-cloud--featured {
     display: flex;
     flex-wrap: wrap;
@@ -341,7 +341,7 @@
     }
 }
 
-/* Tag detail: article list */
+/* ── Tag Details: Article List ───────────────────────────────────── */
 
 .tag-detail .posts {
     display: flex;

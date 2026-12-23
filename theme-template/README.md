@@ -71,13 +71,13 @@ Root `src/config/`, `src/content/`, `src/data/`, `src/assets/`, `public/` are de
 
 Repo uses three path categories to manage theme/site boundary:
 
-| Category | Meaning | Upgrade behavior |
+| Class | Meaning | Upgrade behavior |
 | --- | --- | --- |
 | **T · theme** | Theme code, styles, routes, tooling, docs, and packages | Updated wholesale by `theme-sync --apply` |
 | **O · overlay** | Site identity, content, data, assets, and platform config | Unchanged during upgrade |
 | **X · exclude** | Build artifacts, cache, and archive files | Not involved in theme upgrade |
 
-Category source of truth is root `site.manifest.json`. The following tools share the same manifest and classifier:
+Classification source of truth is root `site.manifest.json`. The following tools share the same manifest and classifier:
 
 - `scripts/gates/verify-overlay.mjs`: Checks that all tracked files belong exactly to T / O / X.
 - `scripts/theme-sync.mjs`: Previews or applies theme upgrade, writes only to T paths.

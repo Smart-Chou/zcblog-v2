@@ -39,7 +39,7 @@
     min-inline-size: 0;
 }
 
-/* Page header (PageHero provides layout, here only page-level elements) */
+/* ── Header (PageHero provides layout; this only supplements page-level elements) ─────────── */
 
 .talks-source {
     display: inline-flex;
@@ -68,7 +68,7 @@
     outline-offset: 2px;
 }
 
-/* Two-column skeleton */
+/* ── Two-column layout ─────────────────────────────────────────────── */
 
 .talks-layout {
     display: grid;
@@ -106,7 +106,7 @@
     }
 }
 
-/* Topic cloud (Tag atom, neutral / sm) */
+/* ── Tag atom (neutral / sm) ─────────────────────── */
 
 .talks-topics {
     display: flex;
@@ -229,13 +229,13 @@
     }
 }
 
-/* Empty/error states (DataState provides structure, here only page-level placement) */
+/* ── DataState: empty / error states (only page-level layout here) ── */
 
 .talks-state {
     min-inline-size: 0;
 }
 
-/* Responsive. */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
     .talks-layout {

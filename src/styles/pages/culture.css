@@ -29,7 +29,7 @@
     min-inline-size: 0;
 }
 
-/* Banner. */
+/* ── Banner ─────────────────────────────────────────────────── */
 
 .culture-card {
     position: relative;
@@ -152,7 +152,7 @@
     color: var(--color-fg-default);
 }
 
-/* Stats. */
+/* ── Stats ─────────────────────────────────────────────────── */
 
 .culture-card__stats {
     grid-area: stats;
@@ -186,7 +186,7 @@
     color: var(--color-fg-heading);
 }
 
-/* Category composition. */
+/* ── Category composition ─────────────────────────────────────────────── */
 
 .culture-card__breakdown {
     grid-area: foot;
@@ -210,7 +210,7 @@
     color: var(--color-border-strong);
 }
 
-/* Footnotes. */
+/* ── Footnotes ─────────────────────────────────────────────────── */
 
 .culture-note {
     margin: 0;
@@ -360,7 +360,7 @@
     background-color: var(--color-bg-sunken);
 }
 
-/* Placeholder layer drawn with CSS (no HTML bytes): shows this background when image loads or fails */
+/* The placeholder layer is drawn in CSS (no HTML bytes): shown while the image is loading or fails */
 .culture-media__cover::before {
     content: "";
     position: absolute;
@@ -602,7 +602,7 @@
 /* Month row is purely decorative (already aria-hidden, semantic summary handled by role="img" aria-label).
    Text uses `data-month` +::before: grid only 12px wide, 53 columns at 375px inevitably scroll
    Container clips, real text nodes cause axe color-contrast to be incomplete (clipping prevents background adoption), but visual and screen reader unaffected.
-   Color ramp derived entirely from accent token (0 hex): opacity mix defines tiers */
+   background can't be sampled), while both visual and screen-reader results are unaffected. */
 .culture-heatmap__month::before {
     content: attr(data-month);
 }
@@ -646,7 +646,7 @@
     background-color: transparent;
 }
 
-/* ── Breakpoint: ≤768 single column + four snap (card alignment between segments) ──────────── */
+/* All color steps derive from accent tokens (0 hex): opacity mixing defines the levels */
 .culture-heatmap__cell--1,
 .culture-heatmap__swatch--1 {
     background-color: color-mix(in oklab, var(--color-accent-solid) 22%, var(--color-bg-surface));

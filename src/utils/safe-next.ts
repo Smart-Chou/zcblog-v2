@@ -23,7 +23,7 @@ export function safeNextPath(raw: string | null | undefined, origin: string): st
     if (target.origin !== base.origin) return "";
 
     /* A same-origin URL's pathname can still be `//host` (`http://self//evil`), assigned directly to
-       Pagefind search results — custom template + click enhancement */
+       // `location.href` is treated as a protocol-relative URL. Only paths starting with a single `/` are allowed. */
     if (!target.pathname.startsWith("/") || target.pathname.startsWith("//")) return "";
 
     return target.pathname + target.search + target.hash;

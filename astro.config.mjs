@@ -26,7 +26,7 @@ import { remarkInclude } from "./src/remark-plugin/remark-include.ts";
 import { site as siteCfg } from "./src/config/site.ts";
 import { loadEnvFile } from "./scripts/lib/env.mjs";
 
-// Load.env into process.env (for local development/builds for remark-encrypted etc. to read; silently skip if CI has no.env)
+// Load .env into process.env (for local development/builds for remark-encrypted etc. to read; silently skip if CI has no .env)
 loadEnvFile();
 import { remarkEncrypted } from "./src/remark-plugin/remark-encrypted.ts";
 import { rehypeEncrypted } from "./src/remark-plugin/rehype-encrypted.ts";
@@ -72,7 +72,7 @@ const pwaPlugins = isPreviewBuild
               // Each deploy changes hashed resources entirely. Old HTML in pre-cache will reference deleted CSS,
               // visitors with SW installed see "page has no styles".
               // Now HTML always goes through the network (see navigate rule NetworkFirst below).
-              // Pre-cache only keeps hashed resources from the build artifact sh stable static assets.
+              // Pre-cache only keeps static assets in the build artifact whose hashes are stable.
               globPatterns: ["**/*.{js,css,woff2,woff,svg,ico}"],
               // Must be explicitly disabled: the plugin registers by default
               // NavigationRoute(createHandlerBoundToURL("index.html")),
@@ -84,7 +84,7 @@ const pwaPlugins = isPreviewBuild
                   {
                       // Page navigation: network first, fallback to cache after 4s timeout (offline readable last visited page).
                       // Original rule was StaleWhileRevalidate and matched same-origin requests for the entire site,
-                      // effectively returning cache first for all HTML — deploy changes hashes sh then exposed.
+                      // effectively returning cache first for all HTML — exposed once a deploy changes hashes.
                       urlPattern: ({ request }) => request.mode === "navigate",
                       handler: "NetworkFirst",
                       options: {
@@ -136,7 +136,7 @@ const pwaServiceWorker = {
                 // Preview build writes a "self-destructing SW": browser fetches sw.js on every navigation,
                 // gets new script → installs → activates → clears all cache → self-unregisters → reloads window.
                 // Without this file, browsers with old SW installed will always fetch old HTML from cache
-                // (old CSS hashes sh already gone with new deploy = page has no styles), and will never wait for an update.
+                // (old CSS hashes are already gone with the new deploy = page has no styles), and will never wait for an update.
                 await writeFile(
                     new URL("sw.js", dir),
                     `self.addEventListener("install", () => self.skipWaiting());

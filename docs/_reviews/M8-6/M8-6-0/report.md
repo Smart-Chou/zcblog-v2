@@ -38,7 +38,7 @@ New source code: **493 lines** (including comments and styles). **Exceeds ideal 
 | PageHero: 1 `<header class="page-hero">` in each of the two forms | 2 |
 | `divider` renders once by default; `divider={false}` does not render | 1 (none in minimal) |
 | Empty kicker → short rule/full row not rendered (0 `.page-hero__kicker` in minimal form) | 0 (the other 1 is in the full form) |
-| `id` passed explicitly as `games-title`; only `slug` given → `series-title` fallback | Both hit |
+| `id` passed explicitly as `games-title`; only `slug` given → `series-title` fallback | All hitss matched |
 | `meta[]`: 4 chips; `quiet` tier: 1 occurrence | chip-label=4 / quiet=1 |
 | h1 base `--text-4xl`; `(width <= 768px)` steps down to `--text-3xl` | Both hit; no `clamp()`/`vw` |
 | SectionHead `level=2→h2` / `level=3→h3`; `id` resolved value | Both hit |

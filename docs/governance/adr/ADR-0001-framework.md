@@ -39,7 +39,7 @@ Current site: Astro 7.3.6 + Tailwind v4; 89 content items migrated to the v2 rep
 
 ## Consequences
 
-- Continue bearing Astro upgrade adaptation costs (v6→v7 known to handle Vite 7 environment model)
+- Continue bearing Astro upgrade adaptation costs (we already know v6→v7 requires handling the Vite 7 environment model)
 - Benefit from the A11 criterion enabled by the zod content layer (switching to Hugo = no such layer)
 
 ## Reversibility

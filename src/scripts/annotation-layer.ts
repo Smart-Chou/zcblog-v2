@@ -3,19 +3,19 @@
  *
  * This module is lazy-loaded via `AnnotationLayer.astro`'s inline bootstrap on demand `import()`: when historical annotations exist,
  * or on first non-empty selection in the body. Data layer (`~/scripts/annotations.ts`) is only consumed,
- * A few non-negotiable constraints:
+ * The API is not changed at all.
  *
  * a few non-negotiable constraints:
  *  · **Body paragraphs only** (`<p>` inside `#post-content .article-content`): navigation, TOC,
  *  share bar, comments, toolbar's own selections are all ignored; cross-paragraph selections also ignored — one annotation
  *  must land in a single paragraph; cross-paragraph means the user intent isn't "highlight".
- *  · **Zero layout shift**: `Range` is an inline element; appearance (background + inset shadow) comes from
+ *   · **No text mutation**: offsets are measured with `Range` from the paragraph start to the selection endpoints (UTF-16 code units, same
  *  `Selection` / `slice` same scope), render by only `extractContents()` then wrap with
  *  `<mark>`, no `replaceChildren`, no reflow of original text; links/emphasis/code blocks inside paragraph preserved as-is.
  *  · **Zero layout shift**: `<mark>` is inline, appearance (background + inset shadow) from
  *  `mark.annotation-mark`, does not touch padding/margin/font.
  *  · **Reversible**: when selection intersects existing annotation, same button becomes "Remove highlight"; click already highlighted
- * Clicking the toolbar button collapses the selection first: give a very short grace period, don't dismiss the toolbar.
+ *     clicking the highlighted text re-selects it and shows a cancel button (no direct deletion, to avoid accidental removal).
  */
 
 import {
@@ -58,7 +58,7 @@ interface Pending {
 }
 
 let pending: Pending | null = null;
-/** ───────────────────────── Selection → Annotation ───────────────────────── */
+/** Clicking a toolbar button makes the browser collapse the selection first: allow a short grace period instead of hiding the toolbar. */
 let holdUntil = 0;
 /** Keep the toolbar on pointerdown inside it, preventing selectionchange from hiding it before click. */
 let holding = false;
@@ -123,7 +123,7 @@ function offsetIn(block: HTMLElement, node: Node, offset: number): number {
  *
  * `Selection` existing does not imply a range: overlay/drawer open, after `removeAllRanges()`
  * `rangeCount` will be 0, then `getRangeAt(0)` throws `IndexSizeError`. `?.` only blocks `null`,
- * Flatten existing H-13 back to text (don't merge adjacent elements, M7-4c handles coalescing text nodes).
+ * It doesn't guard against empty ranges — all read sites go through here uniformly (pageerror for H-13 / M7-4c).
  */
 export function firstRange(selection: Selection | null): Range | null {
     if (!selection || selection.rangeCount === 0) return null;
@@ -407,7 +407,7 @@ function selectMark(mark: HTMLElement): void {
     document.dispatchEvent(new Event("selectionchange"));
 }
 
-/* Desktop popover has no overlay: click outside to close (trigger button handled by branch above). */
+/* ───────────────────────── Events ───────────────────────── */
 
 function onSelectionChange(): void {
     cancelAnimationFrame(frame);

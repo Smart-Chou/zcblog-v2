@@ -23,7 +23,7 @@
  *  node scripts/report-data-freshness.mjs --json # Machine-readable (for future gate)
  *   node scripts/report-data-freshness.mjs --dir src/data --status-file .cache/x.jsonl
  *
- * ── Tiered thresholds (days) ──
+ * Exit code is always 0 (even on its own errors): visibility tool, not a gate. Whether to escalate to blocking is up to the PO.
  */
 
 import { execFile } from "node:child_process";
@@ -53,7 +53,7 @@ const STATUS_FILE = argOf(
 /**
  * Used to say "skipped because X not configured" even without fetch logs.
  * If script/var names drift, runtime does a source diff and prints drift (no silent staleness).
- * ── Small utils ──
+ * // If scripts/variable names change, a source code comparison is performed at runtime to report any discrepancies (no silent failures).
  */
 const PRODUCERS = [
     {
@@ -372,7 +372,7 @@ const buildCounts = { ok: 0, skipped: 0, empty: 0, failed: 0, static: 0, unknown
 for (const row of rows) buildCounts[row.buildKind] = (buildCounts[row.buildKind] || 0) + 1;
 const driftWarnings = await checkProducerDrift();
 
-//  — Terminal output —
+// ── Terminal output ──
 
 function renderText() {
     const lines = [];

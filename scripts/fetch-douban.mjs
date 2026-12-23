@@ -175,7 +175,7 @@ async function downloadCover(imageUrl, subjectId) {
     }
 }
 
-// Clean up orphan covers
+// ── Clean up orphaned covers ──
 
 async function cleanOrphanCovers(validSubjectIds) {
     const idSet = new Set(validSubjectIds);

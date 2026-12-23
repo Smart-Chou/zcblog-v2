@@ -926,7 +926,7 @@
 
 /* M6-3: TOC changed from "fixed floating on viewport right" to 8/4 card inside right column;
    sticky handled by `.post-rail__sticky` whole column (see above), this file only paints surface.
-   Selector prefix.toc.post-toc has higher specificity than toc.css's.toc-* links; refactor does not depend on bundle order. */
+   The .toc.post-toc selector prefix outweighs the .toc-* chain in toc.css, so restyling doesn't depend on bundle order. */
 .toc.post-toc {
     box-sizing: border-box;
     position: static;
@@ -1057,7 +1057,7 @@
     color: var(--color-fg-link);
 }
 
-/* TOC drawer (M6-3): desktop = regular block, mobile = slide-in from right. */
+/* ── TOC drawer (M6-3): Desktop = normal block, Mobile = slide out from right ─────── */
 
 /* `popover` UA styles default `display:none` + fixed/inset/margin auto; desktop needs it as a regular block.
    Card participates in right-rail grid, so revert UA layer entirely to static block (selector includes [popover] for semantics). */
@@ -1081,7 +1081,7 @@
     display: none;
 }
 
-/* Right rail: TOC card / Author card / Related reading. */
+/* ── Right column: Table of Contents Card / Author Card / Related Reading ─────────────────────── */
 
 .post-rail__card {
     padding: var(--space-5);
@@ -1248,7 +1248,7 @@
     transition: color var(--duration-fast) var(--ease-standard);
 }
 
-/* Keyboard reachable: TOC link focus ring (tocbot generates a[href]; browser default ring removed in newer versions). */
+/* ── Keyboard accessibility: focus ring for TOC links (tocbot generates a[href]; browsers removed the default ring in newer versions) ── */
 .toc.post-toc .toc-link:focus-visible,
 /* Focus ring consolidation: global.css's `:focus-visible` uses old --color-accent (loads after this file).
    Elements inside `.post` / `.toc` all switch to --color-ring-focus (§3.0-5 criteria). */
@@ -1275,7 +1275,7 @@
     background: var(--color-accent-solid);
 }
 
-/* Responsive. */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (width <= 1023px) {
     /* Breakpoints must align seamlessly with the above `min-width: 1024px`: when both sides are set to 1024,

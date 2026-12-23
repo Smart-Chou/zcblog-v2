@@ -128,7 +128,7 @@ Rules:
 | # | state | Trigger | Nodes | Visual (token) | ARIA | Data conditions |
 |---|---|---|---|---|---|---|
 | **S0** | No data | Page lacks `[data-audio-track]` | **Does not exist** | — | — | `audio` missing |
-| **S1** | idle | Has data, never played | Collapsed pill | `--space-11` high, `--radius-pill`, `--color-bg-raised` + 1px `--color-border-strong` + `--shadow-4` | Play button label `{play}：{title}`; collapse button `aria-expanded="false"` | Has source |
+| **S1** | idle | Has data, never played | collapsible pill | `--space-11` high, `--radius-pill`, `--color-bg-raised` + 1px `--color-border-strong` + `--shadow-4` | Play button label `{play}：{title}`; collapse button `aria-expanded="false"` | Has source |
 | **S2** | playing | `play` event | Expanded card | Card: `--radius-lg`, `--color-bg-raised` + 1px `--color-border-subtle` + `--shadow-4`; fill `--color-accent-solid` | Play button label `{pause}：{title}`; live announcement `{playing}：{title}` | Has source, `readyState ≥ 2` |
 | **S3** | paused | `pause` event (not `ended`) | Expanded card | Same as S2, progress retained | Play button label back to `{play}：{title}`; live announcement `{paused}` | — |
 | **S3b** | ended | `ended` event | Expanded card | Progress returns to 0, play button returns to 'Play' | Live broadcast `{ended}`; **no auto-replay** | — |

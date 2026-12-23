@@ -72,7 +72,7 @@ BaseLayout
   ├ <p.entities-notice> ○fallback notice (appears on entry-dropped)
   ├ <div.game-sections>
   │ └ <section.entities-section> ×N (playing/completed/backlog/on-hold, fixed order)
-  │ ├ <div.entities-section__head> ★subtitle + meta
+  │   ├ <div.entities-section__head>             ★section heading + meta
   │ └ <ol.game-grid><li><GameCard/></li> ◆card shell ○card content (index/platform/year/five-star/rating/duration)
   └ Error state <div.entities-state> Alert + hint ★error state (Alert ◆ + mono reason code)
     Empty state <div.entities-state--empty> icon+title+text ★empty state
@@ -197,7 +197,7 @@ SeriesPosts (single series)
 
 ### 5.2 Cross-page common deviations (each includes verifiable locations)
 
-| # | Deviation | Evidence | Conflict with DESIGN.md | Mitigation |
+| # | Deviation | Evidence | Conflict with DESIGN.md | Disposition |
 |---|---|---|---|---|
 | D1 | **Three h1 slopes**: 4.5vw (4 pages) / 4.4vw (Series + Archive) / 4.6vw (Home) | `entities.css:70`、`talks.css:69`、`donate.css:65`、`tags.css:69`、`archives.css:58`、`home.css:66` | §3.5.4 h1 = `--text-4xl` 700/tight/tight; §3.5.2 only explicitly states "no clamp" in display, while §3.6 explicitly rejects fluid typography | **Foundation card finalization**: Inside PageHero, use `text-4xl` for ≥768 and `text-3xl` for <768; follow `@media` instead of `vw` |
 | D2 | Using spacing tokens as font size | `culture.css:144` `font-size: var(--space-6)`；`:243` `var(--space-8)` | §3.6 specifies space only for padding/margin/gap; §3.5.2 font size must use text tokens | Modify `--text-2xl` / `--text-3xl` (values are identical; pure semantic correction, pixels unchanged) |

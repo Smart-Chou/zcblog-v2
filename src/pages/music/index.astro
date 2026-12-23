@@ -242,7 +242,7 @@ const spanText = `${copy.spanOne} ${spanLabel}`;
 
 <script>
     // Player lazy load: here only ~30 lines wiring, real player (with <audio> creation) on first "Listen" click. List container new node per page change, so listener on list not
-    // document — swup reloadScripts won't stack same listener.
+    // import() only when "Preview" is clicked. The list container is a new node on every page change, so the listener is attached to the list, not
     // On document — swup's reloadScripts prevents the same listener from stacking up.
     (() => {
         const list = document.querySelector<HTMLElement>("[data-music-list]");

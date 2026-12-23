@@ -55,7 +55,7 @@ const groups = GAME_STATUS_ORDER.map((status) => ({
     items: items.filter((game) => game.status === status),
 })).filter((group) => group.items.length > 0);
 
-// Numbering by visual order (after grouping): number first then group avoids on-screen number jumps.
+// Number by visual order (after grouping): numbering before grouping makes on-screen ordinals skip.
 const ordinalOf = new Map(
     groups.flatMap((group) => group.items).map((game, position) => [game.id, position + 1]),
 );

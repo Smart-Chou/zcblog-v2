@@ -565,7 +565,7 @@ export function validateProject(value: unknown): string[] {
         (!Array.isArray(value.highlights) || !value.highlights.every(isLocalizedText))
     )
         problems.push(`${at("highlights")} must be a bilingual entry array`);
-    //    v2 optional field: present-only (default always passes, validation shape/range only when present)
+    // ── v2 optional fields: present-only (absent passes, present triggers shape/range validation) ──
     if (value.category !== undefined && !isKebabSlug(value.category, CATEGORY_MAX))
         problems.push(
             `${at("category")} must be a lowercase hyphenated slug (≤${CATEGORY_MAX} characters)`,
@@ -694,7 +694,7 @@ export function validateDevice(value: unknown): string[] {
         );
     if (isIsoMonth(value.since) && isIsoMonth(value.until) && value.until < value.since)
         problems.push(`${at("until")} Not earlier than since (${value.until} < ${value.since})`);
-    //    v2 optional field: present-only (default always passes, validation shape/range only when present)
+    // ── v2 optional fields: present-only (absent passes, present triggers shape/range validation) ──
     if (value.model !== undefined && !isBoundedString(value.model, MODEL_MAX))
         problems.push(
             `${at("model")} Must be a non‑empty string and ≤ (some bound).${MODEL_MAX} character`,

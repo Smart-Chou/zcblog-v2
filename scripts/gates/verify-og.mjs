@@ -67,7 +67,7 @@ const pngSlugs = () =>
 const articleSlugs = () =>
     subdirs(ARTICLE_DIR).filter((slug) => existsSync(path.join(ARTICLE_DIR, slug, "index.html")));
 
-/** Extract og:image content from HTML (tolerate unquoted attrs after HTML minification). */
+/** Read PNG dimensions and size from the IHDR header; rejects files that are not PNG. */
 function pngMeta(file) {
     const size = statSync(file).size;
     if (size < 24) return { ok: false, reason: `${size} B, less than one PNG header` };
@@ -83,7 +83,7 @@ function pngMeta(file) {
     };
 }
 
-/** ───────────────────────── O1 ~ O4: artifacts ───────────────────────── */
+/** Extract the og:image content from the HTML (tolerating unquoted attributes after HTML collapsing). */
 function ogImageOf(html) {
     for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
         if (!/property\s*=\s*["']?og:image["']?(?![:\w-])/i.test(tag)) continue;
@@ -93,7 +93,7 @@ function ogImageOf(html) {
     return null;
 }
 
-/* O2 — slug sets bidirectional consistent */
+/* ───────────────────────── O1 ~ O4: Artifacts ───────────────────────── */
 
 const pngs = pngSlugs();
 const articles = articleSlugs();

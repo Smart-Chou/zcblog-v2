@@ -149,16 +149,15 @@ const drawerId = "post-toc-drawer";
         }
 
         /**
-         * Fallback 2 (required, found in testing): on narrow screens, TOC uses the `popover` drawer, `.toc.post-toc`
-         * and `getBoundingClientRect()` on its parent `post-toc-drawer` **all are 0**
-         * never reports intersecting for zero-size targets — pure IO solution loses highlight entirely in this viewport.
-         * So three tiers:
-         *
-         * So split into three tiers:
-         *  ① TOC has no layout dimensions (drawer mode) = invisible → wait for the user to open the drawer
-         *  (`toggle` event + `resize` retry), **do not preload**;
-         *  ③ Has size but out of viewport → arm IntersectionObserver.
-         * Drawer mode: highlight only meaningful after drawer opens. Listen popover toggle.
+         * Fallback 2 (required, found in testing): on narrow screens the TOC becomes a `popover` drawer, and
+         * `getBoundingClientRect()` on `.toc.post-toc` and its parent `post-toc-drawer` **are all 0**
+         * (measured at a 756×413 viewport: w=0 h=0 top=0, unchanged even after scrolling to the bottom).
+         * IntersectionObserver never reports intersecting for zero-size targets, so a pure IO approach loses the
+         * highlight entirely in this viewport. Split into three tiers instead:
+         *  ① TOC has no layout size (drawer mode) = invisible → wait for the user to open the drawer
+         *    (`toggle` event + `resize` retry), **do not preload**;
+         *  ② Has size and is inside the viewport → load immediately;
+         *  ③ Has size but is outside the viewport → arm IntersectionObserver.
          */
         const hasLayout = () => tocRoot.getBoundingClientRect().height > 0;
 

@@ -93,7 +93,7 @@ Probe output (`redirect-probe.log`): `✓ 1 passed`, `ext1.href=/redirect/?url=a
 |---|---|---|
 | **Change to direct `~/config/feature` (Adopted)** | -2.84KB/page | — |
 | Dynamic `import("./scripts/redirect-handler")` | Gatekeeper number further -2.0KB | Just moves the cost out of the **static import graph**; the browser still downloads it. Optimizing against the measurement metric is just self-deception. |
-| Move two class lists to `<html data-redirect-*>` | Another −1.05KB | Adds a hidden contract: "properties fail silently if deleted"; worth the 1KB |
+| Move two class lists to `<html data-redirect-*>` | Another −1.05KB | Adds a hidden contract: "properties fail silently if deleted"; not worth it for 1KB |
 | Raise budget to 30KB | 0 | Explicitly prohibited on card faces; furthermore, the root cause of R-44 is "unused items in public chunk," not insufficient budget |
 | Disable swup a11y plugin | −9.6KB | Page transitions lose screen reader announcements (D-0057 explicitly requires preservation) |
 

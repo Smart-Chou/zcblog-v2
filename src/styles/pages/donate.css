@@ -8,8 +8,8 @@
    - All rules are scoped to `.donations` (plus two:has() rules to cap page width).
      Use `.donations` for the shell name, not `.donate`: the latter is already the post-page tip modal
      (src/styles/article.css), so the same name would pull in the modal styles.
-   this file only keeps page-level layout, no duplicate visual language (G-05).
-     ── Block wrapper ───────────────────────────────────────────────
+   - Page header / section header / empty-error state structure and typography belong to PageHero / SectionHead / DataState;
+     This file only keeps page-level layout; do not duplicate a second visual language (G-05).
    ============================================================ */
 
 .main:has(> .content > .donations) {
@@ -31,7 +31,7 @@
     min-inline-size: 0;
 }
 
-/* ── Payment methods (3 columns ≥1024 / 2 columns 769–1023 / 1 column ≤768) ────── */
+/* ── Block wrapper ─────────────────────────────────────────────── */
 
 .donations-section {
     display: flex;
@@ -40,7 +40,7 @@
     min-inline-size: 0;
 }
 
-/* QR code scales proportionally in narrow columns (QrCard only adjusts layout, not component contract) */
+/* ── Payment methods (3 cols ≥1024 / 2 cols 769–1023 / 1 col ≤768) ────── */
 
 .donations-methods {
     display: grid;
@@ -56,20 +56,20 @@
     min-inline-size: 0;
 }
 
-/* "Open PayPal" style external link buttons are only clickable elements → hit area padded to 44×44 (G-22) */
+/* QR image scales proportionally in narrow columns (QrCard only adjusts layout, not the component contract) */
 .donations-methods .qr-card .qr-card__image {
     inline-size: 10rem;
     block-size: 10rem;
     max-inline-size: 100%;
 }
 
-/* ── Annual ledger ─────────────────────────────────────────────── */
+/* External link buttons like "Open PayPal" are the only clickable elements → expand hit area to 44×44 (G-22) */
 .donations-methods .qr-card .qr-card__action {
     min-block-size: var(--space-11);
     padding-inline: var(--space-2);
 }
 
-/* caption inherits table's white-space computed value; explicit wrap declared, otherwise narrow screen inherits header rule becoming nowrap, */
+/* ── Annual ledger ─────────────────────────────────────────────── */
 
 .donations-ledger {
     display: flex;
@@ -92,8 +92,8 @@
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
     text-align: start;
-    /* single-line caption stretches table into horizontal scroll.
-       ── Sponsor FAQ ─────────────────────────────────────────────── */
+    /* caption inherits the table's computed white-space; declare wrapping explicitly, otherwise narrow screens get nowrap from the header rule,
+       and a single-line caption would push the whole table into horizontal scroll. */
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -133,7 +133,7 @@
     line-height: var(--leading-relaxed);
 }
 
-/* ── Thanks ─────────────────────────────────────────────────── */
+/* ── Sponsorship FAQ ─────────────────────────────────────────────── */
 
 .donations-faq__list {
     display: grid;
@@ -194,7 +194,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── Empty state / error state / not open / unconfigured shell ─────────────────── */
+/* ── Acknowledgements ─────────────────────────────────────────────────── */
 
 .donations-thanks {
     display: flex;
@@ -235,8 +235,8 @@
     color: var(--color-fg-default);
 }
 
-/* Content typography handled by DataState / Alert; this file only manages outer flow layout.
-   ── Animation: only enabled when "supports hover and not reduced motion" ────────── */
+/* ── Shell for empty / error / not-yet-open / unconfigured states ───────────────────
+   Content typography belongs to DataState / Alert; this only handles the outer flow layout. */
 
 .donations-state {
     display: flex;
@@ -245,7 +245,7 @@
     min-inline-size: 0;
 }
 
-/* Ledger: table becomes card list (no horizontal scroll). */
+/* ── Motion: enabled only when hover is supported and reduced motion is not requested ────────── */
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .donations-methods .qr-card {
@@ -270,7 +270,7 @@
     }
 }
 
-/* Responsive. */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 1023px) {
     .donations-methods,

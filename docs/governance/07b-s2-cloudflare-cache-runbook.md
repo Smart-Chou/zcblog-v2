@@ -10,7 +10,7 @@
 
 `cache_level = aggressive`, `edge_cache_ttl = 7200`, `browser_cache_ttl = 14400`, `ssl = strict`. There are already **6 rules** in Cache Rules (from the 2026-10-01 batch):
 
-| # | Description | Action | TTL |
+| # | Notes | Action | TTL |
 |---|---|---|---|
 | 1 | Legacy unhashed images (note/rss) | cache | 30d |
 | 2 | Hashed static assets (`/_astro/`, `/assets/` except note/rss) | cache | 1y |

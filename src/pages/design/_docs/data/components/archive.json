@@ -7,7 +7,7 @@
     "spec": "src/components/UI/Archive.astro + src/styles/pages/archives.css (per implementation · M2-10a)",
     "source": "src/components/UI/Archive.astro",
     "styleSource": "src/styles/pages/archives.css",
-    "purpose": "One row on the archive page: left `MM/DD` date (`<time datetime>`), right article title link. The component itself has only six tokens, zero lines of CSS.",
+    "purpose": "Archive entry row: `MM/DD` date (`<time datetime>`) on the left, article title link on the right. The component consists of only six tags and has no CSS.",
     "notFor": [
         "Article list card (needs excerpt/cover) → `ui-card` or `PostCardShell`.",
         "Timeline (needs year grouping, connecting line) → `ArchivesContent`'s `timeline` form.",

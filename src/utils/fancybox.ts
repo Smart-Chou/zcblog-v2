@@ -187,7 +187,7 @@ async function initDynamicFancybox(
 }
 
 /**
- * Initialize static gallery mode Fancybox
+ * // Initialize Fancybox for static gallery mode
  */
 async function initStaticFancybox(options: Partial<FancyboxOptions> = {}): Promise<void> {
     const debug = options.debug ?? !isProduction();

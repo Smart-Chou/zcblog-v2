@@ -10,7 +10,7 @@
  * Convention consistent with ~10 existing components in repo: `DOMContentLoaded` run once on first paint,
  * `astro:page-load` run on every page change. Don't only listen page-load.
  *
- * Background 2 (D-0080): `@swup/astro` has `reloadScripts` enabled, **on every page change it affects the page's
+ * Background 2 (D-0080): `@swup/astro` with `reloadScripts` enabled, **every page change will [affect] the page's
  * scripts in the page** (including bundled module scripts, module scope thus reset to initial values).
  * So each component's `onPageReady` call attaches another `astro:page-load`
  * listener to document; N page changes = N copies; each event runs all N init logic, slower over time.

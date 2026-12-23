@@ -3,7 +3,7 @@
  *
  * Module bootstrapped by `QuoteSelection.astro` inline bootstrap only after **first non-empty selection in article body**
  * Only after `import()`; the renderer `~/scripts/quote-card` runs one step later — only when clicked
- *
+Only loads when "Make quote card" is clicked. Therefore: *
  *  · Closed: 0 `[data-overlay]`, 0 quote-card requests
  *  · Selected: only this module + overlay base (~2KB gz)
  *  · Opened: renderer fetched
@@ -203,7 +203,7 @@ function closeDialog(ui: Roots): void {
     hideToolbar(ui);
 }
 
-/* Desktop popover has no overlay: click outside to close (trigger button handled by branch above). */
+/* ───────────────────────── Events ───────────────────────── */
 
 let frame = 0;
 

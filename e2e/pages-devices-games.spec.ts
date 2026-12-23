@@ -531,7 +531,7 @@ test("no cards means no index/scale to assert — but once cards exist, decorati
     page,
 }) => {
     // `required: false` entries allowed 0 hits: M8-6-1 games page launches with real empty state,
-    // Navigation: two new entries exist, no overflow, clickable
+    // no cards means no index/scale to assert — but once cards exist, decorative pieces must be aria-hidden.
     const expectations = [
         {
             url: DEVICES.url,
@@ -572,7 +572,7 @@ test("no cards means no index/scale to assert — but once cards exist, decorati
 
 /* ───────────────────────── 8. Navigation ───────────────────────── */
 
-test("Navigation: two new entries exist, no overflow, clickable", async ({ page }) => {
+test("Nav: two new entries exist, don't overflow, and are clickable", async ({ page }) => {
     for (const width of [390, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/", { waitUntil: "load" });
@@ -599,7 +599,7 @@ test("Navigation: two new entries exist, no overflow, clickable", async ({ page 
     }
 });
 
-/* M8-6-03: Total chip always present; cleared / hours chip only when >0; updated time chip only when feed.updated non-empty */
+/* ───────────────────────── 8.5 M8-6-1 games page specifics ───────────────────────── */
 
 test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desktop only", async ({
     page,
@@ -642,7 +642,7 @@ test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desk
     console.log("[devices-games] Hero chips 条件渲染 OK · 拓扑 1440 可见 / 375·390 隐藏");
 });
 
-/* ───────────────────────── 10. Evidence screenshots ───────────────────────── */
+/* ───────────────────────── 9. Empty data (real build) ───────────────────────── */
 
 test("Empty data buildable: real build two pages as empty state, routes still 200", async ({
     page,
@@ -676,7 +676,7 @@ test("Empty data buildable: real build two pages as empty state, routes still 20
     }
 });
 
-/* ───────────────────────── 10. Evidence screenshots ───────────────────────── */
+/* ───────────────────────── 10. Evidence Screenshots ───────────────────────── */
 
 test("Evidence screenshots: games 1440 light/dark + 390 light + 375 light", async ({ page }) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });

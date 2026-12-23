@@ -69,7 +69,7 @@ TAB = 4
 
 
 class ContractError(Exception):
-    """Gate itself can't parse pre-file -- such failure must return 2, cannot masquerade as green or red."""
+    """The gate itself cannot parse the prerequisite file — such failure must exit 2, and must not masquerade as green or red."""
 
 
 def strip_comments(js):
@@ -225,7 +225,7 @@ def keys_by_indent(body):
 
     Why not collect all keys within curly braces: `image: z.object({ url, alt })` is a nested object,
     the inner url/alt would be treated as a frontmatter key; the regex `{ message: "..." }` option
-    would also miss one message. Testing retrieved 22 keys, 4 of which were false positives.
+    This also leaks one message. In practice, this extracts 22 keys, 4 of which are false positives.
     """
     keys = []
     base = None

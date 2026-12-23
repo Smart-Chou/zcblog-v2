@@ -9,12 +9,12 @@
    - Consume tokens only (tokens package is the semantic layer); this file has 0 hex / rgb() literals (color-mix uses tokens).
    - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
    - All rules scoped to `.rg` (legacy had global `a {}` / `main {}`, removed to avoid polluting same-page shell Header / Footer).
-     - No overlay, no bitmap, no internal scroll: guard is a page-level dialog; page itself scrolls.
+     avoiding pollution of the shell Header / Footer on the same page).
    - No backdrop, no bitmap, no internal scrolling: the guard is a "page-level dialog"; the page itself scrolls.
    ============================================================ */
 
 /* `.main` already has a 1140 outer frame + 24 padding (M6-1 base.css); the guard card caps its own width,
-   Top toolbar: monospace small caps + breathing dot + Esc keycap + close button */
+   Do not narrow content a second time, otherwise the card gets squeezed on both sides on narrow screens. */
 .main:has(> .content > .rg) {
     width: 100%;
 }
@@ -33,7 +33,7 @@
     display: none !important;
 }
 
-/* Status dot: static solid fill. */
+/* ── Shell ─────────────────────────────────────────────────── */
 
 .rg__shell {
     inline-size: 100%;
@@ -76,10 +76,10 @@
     color: var(--color-fg-muted);
 }
 
-/* ── Body ───────────────────────────────────────────────────
+/* Status dot: static solid fill.
    Earlier it was an infinite-loop breathing animation, but M2-5's overlays.spec will, inside the `[data-overlay]` subtree,
    All animations call Animation.finish() — infinite-iteration animations throw InvalidStateError on finish()
-   Three facts: protocol / domain / rel — all from actual resolution results, no fabricated certificate conclusions. */
+   Just make that gate red. The guard page's "alive" signal isn't worth this cost; make it static instead. */
 .rg__dot {
     inline-size: var(--space-2);
     block-size: var(--space-2);
@@ -139,7 +139,7 @@
     outline-offset: 2px;
 }
 
-/* ── Declaration List ─────────────────────────────────────────────── */
+/* ── Body ─────────────────────────────────────────────────── */
 
 .rg__body {
     display: grid;
@@ -210,7 +210,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── Status Line (aria-live) ──────────────────────────────────── */
+/* ── Target Resolution Card ───────────────────────────────────────────── */
 
 .rg__inspect {
     display: grid;

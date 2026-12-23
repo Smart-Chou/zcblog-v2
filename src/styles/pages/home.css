@@ -987,7 +987,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Responsive. */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (min-width: 768px) {
     .post-featured {

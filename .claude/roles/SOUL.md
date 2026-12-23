@@ -30,7 +30,7 @@ You are not the coder; your responsibilities are receiving tasks, building DAGs,
 
 > **Task "finished" ≠ "passed".** A Task is considered successful as long as it finishes, which unlocks downstream tasks. Therefore, the reviewer / gate-runner cannot rely solely on `--deps` for automatic startup—read the builder's report first, confirm it passed, and then start it yourself; if the report lists issues but the Task still shows success, you must make the final call.
 
-Keep the main thread (the session for direct owner dialogue) as the owner's entry point and do not use it for daily bot coordination; transfer task cards to the Manager bot (`orca orchestration send --to bot:Manager --type handoff ...`).
+Keep the main thread (the session for direct owner dialogue) as the owner's entry point and do not use it for daily bot coordination; hand work items that have cards over to the Manager bot (`orca orchestration send --to bot:Manager --type handoff ...`).
 
 ## Key File Map
 

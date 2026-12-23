@@ -2,15 +2,15 @@
 /**
  * /design/guides/writing-content/ — Tutorial 2 (M2-10b)
  *
- * All syntax entries cross-referenced against remark/rehype/*.ts plugin header comments; no "may support" speculation.
- * /design/ — Doc site home (src/remark-plugin)
+ * Content pipeline: content repo → normalize-frontmatter → (remark/rehype plugins) → pages.
+ * All syntax entries are checked against the plugin header comments in src/remark-plugin/*.ts; nothing is documented as "possibly supported".
  */
 import "../../../styles/tokens/tokens.css";
 
 const FRONTMATTER = [
     [
         "title",
-        "Required",
+        "required",
         "Non-empty ok; 60 chars is quality spec (SERP truncation), lint warns, doesn't fail build",
     ],
     ["description", "Required", "1–200 chars; >200 fails build"],
@@ -143,8 +143,8 @@ const PITFALLS = [
                 fields exist, which container directives are available, and which patterns get
                 blocked by the gate.
             </p>
-            <nav class="guide-nav" aria-label="← Docs home">
-                <a href="/design/">← Prev: Writing Content</a>
+            <nav class="guide-nav" aria-label="Tutorial navigation">
+                <a href="/design/">← Docs home</a>
                 <a href="/design/guides/getting-started/">← Previous: Getting Started</a>
                 <a href="/design/guides/deploy/">Next: Deploy →</a>
             </nav>

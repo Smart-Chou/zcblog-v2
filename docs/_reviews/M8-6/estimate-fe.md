@@ -55,7 +55,7 @@ Confidence definition: **High** = within ±20%; **Medium** = ±20–40%; **Low**
 | Essays | 2.5 (two-column sticky) | 2 (timeline redo) | 1.5 (768–1024 fallback horizontal scroll) | 1 | 1 |
 | Sponsorship | — | 4.5 (payment card 1.5 / ledger table 2 / FAQ 1) | 1 | 0.5 | 0 (reuse existing 4-state preview) |
 | Series | 1.5 (extract `series.css`) | 2.5 (series card + progress + episode number) | 0.5 | 0.5 (0 series = no route, no empty state) | 1 (/tags/ regression check) |
-| Mobile Pages | 3 (bottom tab bar component) | — | 3 (4 breakpoint acceptances) | — | 2 (baseline refresh coordination + evidence) |
+| Mobile Pages | 3 (bottom tab bar component) | — | 3 (4 drafts breakpoint consolidation) | — | 2 (baseline refresh coordination + evidence) |
 
 ---
 

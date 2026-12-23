@@ -264,7 +264,7 @@ Four accompanying rules:
 | dropped | `#ef4444` | viz-dropped(d)、viz-dropped(l) |
 | unknown | `#6b7280` | viz-unknown(d)、viz-unknown(l) |
 
-**Two hard rules**
+**Two Hard Rules**
 
 1. `--palette-*` is only allowed on `tokens.css` (§3.12.3 G-T4). Appearing in components, pages, or other stylesheets is a violation (§6.1).
 2. **Monotonic luminance**: For each hue, in step order, relative luminance strictly decreases (script in Appendix C runs this). New steps must not break monotonicity - this is the only evidence for the statement "step = luminance index".
@@ -298,7 +298,7 @@ The value column lists **actual references**, not palette numbers:
 | `--color-bg-hover` | `paper-100` | `ink-825` | **Solid background** hover (cards, navigation items) |
 | `--color-overlay-hover` | `rgba(28, 28, 24, 0.04)` | `rgba(240, 237, 230, 0.04)` | **Overlay** hover (image cards, list rows, any background) |
 | `--color-bg-selected` | `color-mix(accent-500 8%, paper-50)` | `color-mix(accent-400 12%, ink-950)` | Selected row / selected tag / `::selection` |
-| `--color-bg-inverse` | `paper-950` | `ink-0` | Inverted surface text (tooltips) |
+| `--color-bg-inverse` | `paper-950` | `ink-0` | Inverted surface (tooltips) |
 | `--color-bg-scrim` | `rgba(18, 19, 22, 0.55)` | `rgba(0, 0, 0, 0.65)` | Modal mask |
 
 > `--color-bg-hover` has the same value in light as `bg-sunken` (`paper-100`), and in dark as `bg-sunken` (`ink-825`): Stitch has no independent hover surface, hover is expressed by `border` + `shadow` (§3.8 Border Ground Rule). The key is reserved for navigation items / list rows.
@@ -1999,7 +1999,7 @@ Other (**non-state terms**): `prefers-reduced-motion: reduce` → static color b
 **Accessibility**
 
 - role / semantic elements: outer `<div role="status" aria-busy="true" aria-live="polite">`; inner shape `aria-hidden="true"`. Screen readers will only hear `loadingLabel` once, not be flooded by 6 gray blocks.
-- Mouse: primary (hover/focus can be used as an enhancement).
+- Keyboard: not involved (not focusable).
 - ARIA: `role="status"` + `aria-live="polite"` (when content arrives, the parent can simply replace the whole block); **do not** use `aria-label` to replace `loadingLabel`'s visible text role—it is for screen readers and displays no text visually.
 - **Must unmount after content arrives**: Skeleton is not part of the "loaded" state (the parent handles replacement; the component does not set timers).
 - Contrast: **1.08 / 1.16** between `bg-muted` and the shimmer overlay—decorative; no 3:1 requirement; `bg-muted` against the canvas **1.05 / 1.21** (the skeleton is not a control, so no threshold is set; INFO line).
@@ -2686,7 +2686,7 @@ Normal patch (value fine-tuning, new component spec) does not need separate deci
 | V10 | Current-state layer assignment includes counts | §4.4 covers 90 components (11 directories), totaling 90 | §4.4 | |
 | V11 | Spec template is fillable | §5.1 template includes purpose/props/slots/states/a11y/token/forbidden/dependency/baseline; §5.2 has a complete example | §5 | |
 | V12 | Unified state vocabulary | §5.4 eight states, each with trigger/visual/ARIA | §5.4 | |
-| V13 | Checkable prohibitions | §6.1 twelve items, each with a check method + **current baseline numbers** | §6 | |
+| V13 | Prohibitions are checkable | §6.1 twelve items, each with a check method + **current baseline numbers** | §6 | |
 | V14 | Exceptions have an exit | §6.2 five exceptions (X1–X5), each with an owner and resolution time | §6.2 | |
 | V15 | Change process is executable | §8.2 five steps, §8.4 four pieces of evidence, §8.5 rollback, §8.6 six mandatory record categories | §8 | |
 | V16 | Performance constraints with numbers | §7 seven limits; tokens.css ≤12KB has a current-state comparison (13,005B) | §7 | |

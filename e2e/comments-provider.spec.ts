@@ -96,7 +96,7 @@ test.describe("N-2a Comment provider contract", () => {
         // Closed state zero DOM
         test.skip(provider !== "none", `当前产物 provider=${provider}，跳过 none 用例`);
 
-        // Zero requests
+        // zero requests
         expect(await page.evaluate(() => document.getElementById("comment-wrapper"))).toBeNull();
         expect(await page.evaluate(() => document.getElementById("waline"))).toBeNull();
         expect(await page.evaluate(() => document.getElementById("waline-toggle"))).toBeNull();

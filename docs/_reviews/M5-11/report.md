@@ -172,7 +172,7 @@ The local shell has no pnpm (only corepack); for re-verification, run the same c
 
 ```text
 verify-atoms               18/18 PASS
-verify-doc-drift PASS mismatch=0 · docs=12 · contrast lines=49
+verify-doc-drift           PASS            mismatch=0 · docs=12 · contrast lines=49
 verify-component-inventory PASS            atoms=12 ui=23 page-organisms=11 layout=1 dup=0 total=47
 verify-doc-drift PASS mismatch=0 · docs=12 · contrast lines=49
 check-tokens               10/10 PASS

@@ -13,11 +13,11 @@
  *  rounded corners and background color, rather than stretching the first and last lines' rounded corners into a single strip.
  *  3. **light/dark always visible**: Use `color-mix` to mix the background color from the theme palette, following
  *  `[data-theme]`; raise the strength slightly in dark mode, otherwise it is barely visible on the ink-950 background.
- * Background: light uses accent-500 at 24%, visible but not obscuring glyphs
+ *      a 1px accent underline provides a non-color redundancy so color-blind users can still tell it apart.
  */
 
 mark.annotation-mark {
-    /* Highlight is an "annotation", not a "link": inherits no clickable visual cues */
+    /* Background: light uses 24% of accent-500, visible enough without obscuring glyphs */
     --annotation-mark-bg: color-mix(in oklab, var(--palette-accent-500) 24%, transparent);
     --annotation-mark-line: color-mix(in oklab, var(--palette-accent-600) 70%, transparent);
 

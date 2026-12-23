@@ -214,7 +214,7 @@
         ]
     },
     "forbidden": [
-        "Do not use Tag to carry multiple sentences or link lists.",
+        "Don't use Tag for multi-sentence copy or link lists.",
         "Use `--color-accent-subtle` as background for accent Tag (3.53 in dark mode).",
         "Custom 7th `tone`.",
         "Remove button has only icon, no `aria-label` (N4).",

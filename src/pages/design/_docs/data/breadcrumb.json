@@ -45,7 +45,7 @@
         {
             "state": "default",
             "trigger": "—",
-            "visual": "Ancestor items: weight `--color-fg-muted`, no underline; current item: weight `--color-fg-default` + `--font-weight-medium`",
+            "visual": "Ancestor item: text `--color-fg-muted`, no underline; current item: text `--color-fg-default` + `--font-weight-medium`",
             "aria": "Current item `aria-current=\"page\"` (not a link)"
         },
         {

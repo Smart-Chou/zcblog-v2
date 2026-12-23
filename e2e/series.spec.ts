@@ -47,7 +47,6 @@ const TITLES = {
 async function open(page: Page, url: string): Promise<void> {
     const response = await page.goto(url, { waitUntil: "domcontentloaded" });
     expect(response?.status(), `GET ${url}`).toBe(200);
-    // ───────────────────────── 1. Index ─────────────────────────
     await page.evaluate(async () => {
         await document.fonts.ready;
         await new Promise<void>((resolve) =>

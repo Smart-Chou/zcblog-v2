@@ -18,7 +18,7 @@
 
 ## 1. Three routings easily conflated
 
-| Layer | Decision | Our approach |
+| Layer | Judgment | Our approach |
 |---|---|---|
 | **Task routing** | Who does this card? | Hermes Kanban: PM breaks down cards, assignee assigns to role profile |
 | **Tool routing** | Which agent/CLI for this role? | This doc's routing table; tools swappable, card contract unchanged |

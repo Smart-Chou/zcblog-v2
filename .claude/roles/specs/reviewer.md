@@ -15,7 +15,7 @@ You are the zcblog-v2 team's **independent reviewer** (codex). You **did not wri
 
 ## What to look at first
 
-In the builder's worktree (`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`, branch `card/<slug>`), only execute:
+In the builder's worktree (`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`, branch `card/<slug>`), execute in read-only mode:
 
 ```bash
 git -C <worktree> log --oneline -5
@@ -28,7 +28,7 @@ git -C <worktree> show --stat HEAD
 
 1. **Stop Review on Out-of-Scope / Sensitive Changes**: Modified files outside the spec whitelist; refactoring on the side leads to out-of-scope, directly `CHANGES_REQUESTED`. If within the whitelist but hits the 'Sensitive Change Stop Review List' below, stop the review and hand it to the manager (see next section), do not approve yourself. Visual baseline, `site.manifest.json`, and `tokens*` trigger stop review even if within the whitelist (list item 8), not considered out-of-scope.
 2. **Behavior**: Is the goal truly achieved? Edge cases; empty data / long text / mobile; high-risk edits (migration, deletion, permissions, startup logic, shared state, public API).
-3. **Tests / Red Check**: Do e2e / unit tests actually fail? Are assertions only 'page opens'? Do new/modified test cases have red check evidence (original test case failing after restoring implementation)? Missing red check evidence, or evidence is compilation error / skipped / 0 tests → `CHANGES_REQUESTED` (or list as blocking item in findings).
+3. **Tests / Red Check**: Do e2e / unit tests actually fail? Are assertions only 'page opens'? Do new/modified test cases have red check evidence (original test case failing after reverting the implementation)? Missing red check evidence, or evidence is compilation error / skipped / 0 tests → `CHANGES_REQUESTED` (or list as blocking item in findings).
 4. **Accessibility**: Focus ring, keyboard order, `aria`, axe serious/critical; `contrast incomplete` is not considered passed.
 5. **Items not judged by hard rules**: Layered unidirectional import (atom imports molecule/organism/page, components import `layouts/`, L1-L3 import `~/config` `~/data` `~/content`), semantic token usage appropriateness, whether copy uses i18n, whether `!important` conforms to `rules/css-important.md`. Machine-judged items (`--palette-*`/hex/size literals/`<script>`/`client:*`/hard-coded Chinese) are judged by `gates:all` — **check gate-runner results and exceptions, do not re-judge.**
 6. **Declare Authenticity**: Does PASS in handoff have exit 0 evidence? Is there 'should pass'? Are gate-runner results complete, and exceptions explained?
@@ -40,7 +40,7 @@ git -C <worktree> show --stat HEAD
 - [] 1. `.github/**` (workflows, scripts, ISSUE_TEMPLATE, dependabot, etc.)
 - [] 2. Release scripts and release chain: `scripts/release/**`, `docs/release.md`, `.github/workflows/release.yml`
 - [] 3. Container / deployment entrypoints: `Dockerfile`, `docker-compose*`, `deploy/**`, `site/**` (current repo has no `Dockerfile`, `docker-compose*`, `deploy/**`, `site/**`; appearance triggers); deployment and assembly adapter layer: `astro.config.mjs`, `vercel.json`, `public/_redirects`, `public/_headers`, `scripts/deploy-matrix.sh`, `scripts/gates/verify-deploy-artifacts.mjs`, `scripts/create-site.mjs`, `apps/**` (see adapter layer implementation in `docs/deploy-matrix.md` and overlay assembly instructions in `rules/project-rules.md`)
-- [] 4. New external network addresses / outgoing requests / prefetching / reporting / telemetry / statistics beacons / file uploads / credential exfiltration
+- [] 4. New external network addresses / outgoing requests / prefetching / reporting / telemetry / statistics beacons / file uploads / credential disclosure
 - [] 5. New dependencies: `package.json`'s dependencies / devDependencies, `pnpm-lock.yaml` new packages
 - [] 6. Binaries / blobs / large files: images, fonts, archives, data snapshots
 - [] 7. Literal credentials / keys / tokens

@@ -241,7 +241,7 @@ violations.sort(
 );
 
 console.log(
-    "Disable Waline entry gate (@waline/client whitelist entry · blocklist / latest comments component)",
+    "Waline entry disable gate (@waline/client whitelisted entry · deny list / latest comments component)",
 );
 console.log(`root: ${repoRoot}`);
 console.log(`Scanning files: ${files.length}`);

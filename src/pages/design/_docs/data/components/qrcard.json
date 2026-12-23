@@ -204,7 +204,7 @@
             ["placeholder box", "`10rem × 10rem`", "Literal"],
             [
                 "Radius",
-                "card `--radius-lg` / QR code box `--radius-md` / image `--radius-sm`",
+                "Card `--radius-lg` / Frame `--radius-md` / Image `--radius-sm`",
                 "token"
             ]
         ]

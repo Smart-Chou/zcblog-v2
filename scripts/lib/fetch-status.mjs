@@ -84,7 +84,7 @@ export function skipFetch(output, reason) {
 
 /**
  * Record "failure": config complete but fetch/parse failed (upstream down, field renamed, rate limited, RSS 404).
- * Skip and exit are recorded separately because their handling differs completely. **No exit**; the caller decides what happens next.
+ * Recorded separately from skip because the two require completely different fixes. **No exit**; the caller decides what happens next.
  * @param {string} output artifact path
  * @param {string} reason human-readable reason, e.g. "RSS fetch failed: HTTP 404"
  */

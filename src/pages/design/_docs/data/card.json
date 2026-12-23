@@ -158,7 +158,7 @@
             "--duration-fast",
             "--ease-standard"
         ],
-        "none": "Does not consume `--color-bg-raised`: Card's bottom is always `bg-surface`, `raised` only adds shadow."
+        "none": "Don't use `--color-bg-raised`: Card backgrounds are always `bg-surface`, `raised` only adds shadow."
     },
     "sizes": {
         "title": "Size (DESIGN.md §5.6.5)",

@@ -90,7 +90,7 @@ for (const cursor = new Date(gridStart); cursor <= gridEnd; cursor.setDate(curso
 }
 const weeks = Math.ceil(cells.length / 7);
 
-/* Month labels: take the column of the 1st of each month and **span to the next month** (span),
+/* Month labels: Take the column containing the 1st of each month, and **span until the start of the next month** (span).
    otherwise a 12px single column cannot fit "Dec" / "Jan", text overflow makes axe's
    color-contrast rule incomplete (background indeterminate), and visually it crowds neighbors. */
 const monthColumns = months

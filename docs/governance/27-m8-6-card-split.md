@@ -48,7 +48,7 @@
 
 ## 2. 7 cards ↔ 6 pages (decision table: no missing/no duplicates)
 
-| # | Card | Page | Routing | Batch | QA section | In PAGES | Move acceptance records |
+| # | Card | Page | Routing | Batch | QA section | In PAGES | Mobile acceptance records |
 |---|---|---|---|---|---|---|---|
 | 0 | **M8-6-0** | Shared structural pieces (non-page) | — | Batch 1 | This article §4.1 + QA §4 V-01...V-04 | Site-wide shared | — |
 | 1 | **M8-6-1** | Games | `/games/`、`/en/games/` | Batch 2 | §1 + §2.1 | No | Minimum |
@@ -104,7 +104,7 @@ M8-1（t_c166bd51，schema v2，todo）
 ## Goal
 Provide 3 shared structural pieces (page header / group subheading / empty-error states) for M8-6 6 page cards, and land P9 component denominator expansion into decision-log. Page-exclusive visuals stay in page cards.
 
-## Scope (do)
+## Scope (to do)
 1. `src/components/UI/molecule/PageHero.astro`: kicker (mono uppercase + 48px accent short rule) + h1 + lede + `meta[]` (Icon+text, `quiet` muted tier) + optional divider (`divider` default true, series page passes false) + optional default slot (only Link/Button). 5 pages reuse (games/culture/talks/donate/series). h1 breakpoint: >=768 `--text-4xl`, <768 `--text-3xl`, **no clamp()/vw** (D1). Spec see 26 §7.1.
 2. `src/components/UI/atom/SectionHead.astro`: `title` / `meta?` / `id` (required, for `aria-labelledby`) / `level?` (2|3) / `action?` slot; >=768 one row space-between + bottom 1px `border-subtle`, <=768 wrap two lines. 4 pages reuse. Spec see 26 §7.2.
 3. `src/components/UI/molecule/DataState.astro`: `kind="empty"|"error"`; empty = circle icon base + h2 + description + action slot; error = `Alert tone="warning"` + mono reason code line (`code` default does not render that line). 4 pages empty / 3 pages error. No loading variant. Spec see 26 §7.3.
@@ -113,7 +113,7 @@ Provide 3 shared structural pieces (page header / group subheading / empty-error
 6. `docs/component-inventory.json`: atom 10->11, molecule 2->4, total 47->50; sync `scripts/gates/verify-component-inventory.mjs`'s `FROZEN_COUNTS` (script comment notes "change here = change P9 definition, must go through decision-log").
 7. Decision pre-written by PM: `blog2.0/docs/decision-log.md` **D-0155** (P9 denominator expansion). First step on start only verify it exists, do not rewrite.
 
-## Scope (don't, explicit list)
+## Scope (not doing, explicit list)
 PageShell, meta chip standalone component, Ordinal, Pagination (6 pages 0 use), Skeleton (6 pages 0 client fetch, no loading state), sponsor slot QrCard/DonatorsList refactor, timeline/topic cloud/four-panel carousel, add prop to Card atom, **new `pages/entities-c.css`** (FE comment proposal, design file inventory lacks it, ruling see 27 §5.1). Reasons per item see 26 §6.2.
 
 ## Hard constraints
@@ -180,7 +180,7 @@ Rebuild `/games/` from "status group + plain text card" into `marx_s_blog_gaming
 - Page header / group header / empty-error states are each one of 4 copies from `.entities-hero` / `.entities-section__head` / `.entities-state*`; h1 uses `clamp(...,4.5vw,...)` (D1 violation).
 - Data: `src/data/entities/games.ts` 4 items `id=sample-*`, title contains "(Example)", `meta.source="seed（待替换为真实记录）"`.
 
-## Scope (do)
+## Scope (to do)
 1. **Data closure (default empty state, no fabrication)**: delete 4 example records; page goes live with **real empty state** (empty state is a designed state, QA verified buildable). If PO provides real play records before start, replace with real title/platform/status/one-line review; `hours`/`rating` missing → drop field, do not fill 0.
 2. Hero → `PageHero` (`kicker` uses existing mono short copy; chips migrate to `meta[]`: total constant, `已通关` only when finished>0, `小时` only when totalHours>0, updated time only when feed.updated non-empty).
 3. Groups → `SectionHead` (4 fixed groups order `playing → finished → backlog → shelved`, `id="game-state-<status>"`) + card grid.
@@ -255,7 +255,7 @@ Redo `/culture/` from "3 entry cards" into `marx_s_blog_blog_3` desktop form (th
 - Deviations: `culture.css:144` `font-size: var(--space-6)`, `:243` `var(--space-8)` (using spacing token as font size, hard violation); **0 max-width breakpoints**; card hover `--shadow-2` (should be `shadow-3`); `2px` top edge (should be 1px); `auto-fill 30rem` no column-count contract.
 - Empty state: `PUBLIC_CULTURE_STATE=empty`; missing entity `PUBLIC_CULTURE_OMIT=music,douban`; **no error state** (missing entity = whole card not rendered, is this page's product criterion, must not add error branch).
 
-## Scope (do)
+## Scope (to do)
 1. Three-zone structure (anime / bookshelf / movie three source entries + catch-up track), Hero → `PageHero`, zone header → `SectionHead`, empty state → `DataState`.
 2. **Heatmap data scope (hard-coded)**: only use `douban.json`'s `date` (collection timestamp), label "Douban entry date"; **prohibited** to use bangumi's `updated_at` as consumption date (that is a scrape snapshot, entire library concentrated on 2026-05-14). To mix real bangumi collection time, first add optional field in M8-1, not in this card.
 3. `CultureCard` layout: index (`fg-muted`), source kicker, title+arrow, description, `dl` stats row, category composition `ul`; hover moved to Card atom's `shadow-3`; card top edge 2px → 1px `border-subtle`.
@@ -326,7 +326,7 @@ Refactor `/talks/` from "single-column + in-page topics" to `marx_s_blog_talks_b
 - Currently single-column; in-page topics cloud; timeline `grid-template-columns: 8rem minmax(0,1fr)` (8rem not in token set); Hero `.talks-hero`, section head `.talks-section__head`, empty/error states `.talks-state*` each a duplicated set; h1 `clamp(4.5vw)`.
 - Data: `src/data/talks.json` 8 real memos → `loadSiteTalks` adapter; three states `PUBLIC_TALKS_STATE`.
 
-## Scope (do)
+## Scope (to do)
 1. Hero → `PageHero` (count chip always present; tag-count chip only when tags>0; latest-time chip only when newest exists).
 2. Group header → `SectionHead` (meta uses "newest on top").
 3. Desktop two-column: left 3.5-col sticky filter (≥1024 persistent), right timeline; 768–1023 degrades to top horizontal swipe, no content squeeze; ≤768 single-column.
@@ -393,7 +393,7 @@ Refactor `/donate/` into `marx_s_blog_donate_supporters_2` (3-col payment cards 
 - **Data blocker**: `donators.json` 4 entries are Zhang San / Li Si / Wu Shi / Zheng Shiyi, already entered `dist/donate/index.html` → G-08 S1.
 - Gaps this cycle: annual ledger table, FAQ block; footer block `radius-xl` oversize (should be lg); no reduced-motion.
 
-## Scope (do)
+## Scope (to do)
 1. Hero → `PageHero` (chips: supporter count / total amount / method count, rendered conditionally on data); section header → `SectionHead`; empty/error states → `DataState`.
 2. Payment methods: 3-col grid (wechat/alipay/paypal), `QrCard` only adjusts layout, does not change component contract; QR codes real assets, `alt` readable, **0 empty `src`**; PayPal external link real `http(s)`.
 3. **Annual ledger (new block)**: `<table>` has `caption`, `th[scope]`; at 375 becomes card list (container horizontal scroll not a violation); structure lands first. **Value scope**: amount/progress rendered only from real data provided by PO; if PO provides none, **do not render amount column or coverage progress** (no zeros, no copying design mock ¥1,420 / 68%) — P4-06 asserts caption/th/mobile form, structure can pass independently.
@@ -465,7 +465,7 @@ Refactor `/series/` index and detail into `marx_s_blog_series_collections_1` (mo
 - Empty state: zero series = zero routes, **no empty state verifiable** (QA §2.5 / §5.2 B); baseline fixture 0 posts with series → no `/series/` produced.
 - Real data: 2 series (`hermes-agent`, `sing-box`).
 
-## Scope (do)
+## Scope (to do)
 1. **Phase a pure move (rule content unchanged verbatim)**: extract `.series-*` and `.series-hub`/`.series-detail` container rules from `tags.css` to new file `src/styles/pages/series.css`; `[...slug].astro` change import. **First** manually run `/tags/`, `/tags/<tag>/` 1440/390 × light/dark screenshot comparison (4 total/sizes), confirm 0 visual diff, then enter phase b.
 2. Hero → `PageHero` (`divider={false}`, consistent with tags-hero current); detail page "← Back" uses default slot `Link`.
 3. Index: `SeriesHub` list items (name / link / `共 N 篇文章` / latest update time), sorted by display name.
@@ -534,7 +534,7 @@ Complete site-wide mobile form factor: ≤640 bottom tab bar (new component, sit
 - Already implemented (this card only accepts, does not redo): Home ≤767 hide `.popular-section` / `.friends-section`; Post ≤1023 `.post-toc-drawer[popover]` top-right drawer + `.post-toolbar` sticky; Gallery `.albums-wall` <640=1 / 640–1023=2 / ≥1024=3 columns; Culture four-section horizontal swipe delivered by M8-6-2.
 - Two mobile width sets: baseline 375, page spec 390 (QA §8-6) → both must pass.
 
-## Scope (do)
+## Scope (to do)
 1. **Bottom tab bar (new component)**: renders only at `≤640` and defaults to `display:none` (safe without JS), `env(safe-area-inset-bottom)`, 4 entries (Home/Post?/Gallery/Archive or Culture — per `mobile_home` design), current page `aria-current="page"`, hit area ≥44×44, adjacent ≥8px; accept first at `/design/components/` or existing preview slot, then roll out site-wide.
 2. `/`: `.home` / `.home-shell` exist; h1/author card/recent posts/notes/photos within first viewport; ≤767 popular/friends `display:none` and do not occupy layout height.
 3. `/article/<slug>/`: `.post` exists; under `javaScriptEnabled:false` h1 + first paragraph readable; TOC trigger clickable; closed state does not occupy viewport, open state `::backdrop` uses `--color-bg-scrim`; `Esc` close, focus return, scroll lock/restore.

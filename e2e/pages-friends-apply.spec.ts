@@ -217,7 +217,7 @@ test.describe("copy paths（stub navigator.clipboard）", () => {
         await expect(status).toHaveAttribute("data-tone", "error");
         await expect(status).toContainText("复制失败");
         await expect(status).toBeVisible();
-        // ───────────────── Overflow matrix + EN page ─────────────────
+        // Failure message is visible (not screen-reader only): contrast / size are both positive
         const box = await status.boundingBox();
         expect(box!.height).toBeGreaterThan(8);
         await shot(page, "copy-fail-390");
@@ -298,8 +298,6 @@ test.describe("0 horizontal overflow: 375 / 768 / 1440 × closed / open", () => 
         }
     }
 });
-
-/* EN page: same dialog + English copy */
 
 test("Avatar initial contrast", async ({ page }) => {
     for (const theme of THEMES) {

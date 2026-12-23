@@ -2,11 +2,11 @@
 /**
  * C-1 Device (M2-7b, Chinese-language route)
  * ------------------------------------------------------------------
- * Empty / error states are page states: route always 200, nav and other pages unaffected.
+ * The page does only three things: fetch data (entity contract normalization) → group by category → hand off to display-layer cards.
  * Empty state / error state are both page states: the route always returns 200; navigation and other pages are unaffected.
  * Build-time `PUBLIC_DEVICES_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
  *
- * This page only adds one extra `pages/entities.css` (device and game two card systems).
+ * The shell (page header / sections / three states / dropped notice) reuses `pages/entities.css`;
  * This page only includes one additional `pages/entities-b.css` (two card systems: devices and games).
  */
 import "~/styles/tokens/tokens.css";
@@ -35,7 +35,7 @@ const feed = normalizeCollection(devices, devicesMeta, deviceSpec, {
     force: import.meta.env.PUBLIC_DEVICES_STATE,
 });
 
-// Primary device first in group: it spans full row, place it first to avoid half-column gap on first row.
+// In-group sorting: active items first, retired ones last; same status sorted by name so the order stays stable when scanning.
 const items = [...feed.items].sort(
     (a, b) =>
         DEVICE_STATUS_RANK[a.status] - DEVICE_STATUS_RANK[b.status] || a.name.localeCompare(b.name),

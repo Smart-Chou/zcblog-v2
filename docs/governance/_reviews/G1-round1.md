@@ -22,7 +22,7 @@
 |---|---|---|---|
 | B-01 | blocking | Schema would break build on 57 empty covers / 12 short descriptions / 5 summaries over limit; old default cover fallback removed | Contract v2: hard constraints layered (desc 20–200, summary ≤300, empty-string preprocessor + site default image fallback); D-0014 |
 | B-02 | blocking | Whether `/tags/` generates all, two definitions in requirements and D-0012 | Requirements §1.1 changed to "generate all + 27 in nav + rest noindex" |
-| B-03 | blocking | A2/A3 points to non-existent `content/`, grep exit 2 gives false green | Change to real path + override frontmatter and body relative paths |
+| B-03 | blocking | A2/A3 points to non-existent `content/`, grep exit 2 gives false green | Change to real path + cover frontmatter and body relative paths |
 | B-04 | blocking | A1's 86 is coincidence (includes paid demo, missing draft) | Change to = 85 and explicitly assert paid-demo absent; D-0017 |
 | B-05 | blocking | No acceptance criteria verifying "new schema ingests 86 posts" | Add A11 (astro sync + build zero schema errors); also add A12–A15 |
 | I-01 | important | 8 toggle list is fabricated, tabs/fancybox default true silently disabled, reveal vanished | D-0015: features keep only 6; tabs/fancybox/reveal moved to site-level config |

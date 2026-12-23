@@ -124,7 +124,7 @@
         "notes": [
             "Using `--color-fg-default` instead of `--color-fg-muted` for the subtitle is backed by measurement: `--color-fg-muted` on `--color-bg-raised` dark is only 4.01:1, small text (`--text-xs`) does not qualify for large-text exemption → switching default foreground yields 8.27:1.",
             "Initial fallback 4.18 / 4.34 is below 4.5, but it is `aria-hidden` decoration and only appears when there is no avatar — not treated as a text contrast debt.",
-            "Subtitle host is computed by `new URL(url)` at runtime: providing non-http(s) URLs like `javascript:` may parse but produce unusable links; URL validation belongs to the adapter (`src/data/adapters/friends.ts`)."
+            "The secondary-line host is computed on the fly with `new URL(url)`: for non-http(s) addresses like `javascript:`, parsing may succeed but the link is unusable; URL validation is the adapter's responsibility (`src/data/adapters/friends.ts`)."
         ]
     },
     "tokens": {

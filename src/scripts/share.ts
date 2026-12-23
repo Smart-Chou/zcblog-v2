@@ -177,8 +177,8 @@ function resetShortlinkNote(root: HTMLElement) {
  * M7-3c: "Copy short link".
  *
  * This site has no short-link service (this card explicitly uses no third-party services), so **do not fabricate short links**: what gets copied is
- * Clipboard rejection also shows visible feedback (prompt manual copy), never silent fail.
- * User may have dismissed during download: mount only if still open.
+ * canonical URL, and the status line explicitly says "No short-link service; full article link copied".
+ * When clipboard access is denied, there is visible feedback too (prompting manual copy) — no silent failure.
  */
 function handleShortlink(actionEl: Element, root: HTMLElement) {
     const url = root.dataset.shareUrl || location.href;

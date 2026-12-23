@@ -21,7 +21,7 @@
     min-inline-size: 0;
 }
 
-/* Year groups */
+/* ── Year Grouping ───────────────────────────────────────────────── */
 
 .timeline-year {
     display: grid;
@@ -68,7 +68,7 @@
     min-inline-size: 0;
 }
 
-/* Entries */
+/* ── Entries ─────────────────────────────────────────────────── */
 
 .timeline-item {
     display: grid;
@@ -257,7 +257,7 @@
     color: var(--color-fg-muted);
 }
 
-/* Desktop: year as separate column (aligned with timeline left rail) */
+/* ── Desktop: year in its own column (aligned with timeline left rail) ─────────────────── */
 
 @media (min-width: 1024px) {
     .timeline-year {
@@ -286,7 +286,7 @@
     }
 }
 
-/* Narrow: left rail narrows, date and title each on own line */
+/* ── Narrow screen: left track narrows, date and title each occupy one line ─────────────────── */
 
 @media (max-width: 450px) {
     .timeline {

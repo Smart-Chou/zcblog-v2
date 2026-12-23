@@ -400,7 +400,7 @@ function applyCopy(player: Player, loaded: { copy: Copy; raw: string }): void {
 
 function mount(): void {
     if (w.__sitePlayer) return;
-    // Must return before creating any nodes: S0's "0 bytes / 0 nodes" is a code guarantee, not a "data is never empty" guarantee (`~/config/radio`).
+    // Empty dataset = site-wide no player rendering (valid state, see `~/config/radio` file header).
     // Must return here **before creating any nodes**: S0's "0 bytes / 0 nodes" is guaranteed by code,
     // Not backed by a "data is always non-empty" guarantee (D-0172).
     if (radioStations.length === 0) return;
@@ -453,7 +453,7 @@ function render(player: Player): void {
 function setPlaying(player: Player, playing: boolean): void {
     player.playing = playing;
     player.root.dataset.playing = String(playing);
-    // spec §4.2 A4: mute key is a true toggle — name constant, aria-pressed flips.
+    // §4.2: Name flip, no aria-pressed
     player.playButton.removeAttribute("aria-pressed");
     player.playButton.setAttribute(
         "aria-label",
@@ -541,7 +541,7 @@ function bind(player: Player): void {
     player.muteButton.addEventListener("click", () => {
         const muted = !audio.muted;
         audio.muted = muted;
-        // Site-wide single audio stream (spec §4.2 item 12: must not play simultaneously with /music/ page player).
+        // spec §4.2 A4: Mute key is a true toggle – label remains constant, aria-pressed toggles.
         // Renaming (Mute → Unmute) changes both screen-reader "Name" and "Pressed State",
         // and also violates A4's "same aria-label" criterion.
         player.muteButton.setAttribute("aria-pressed", String(muted));
@@ -575,9 +575,9 @@ function bind(player: Player): void {
     });
     audio.addEventListener("error", () => setError(player));
 
-    // Synonymous with §6.2:19-28 armIfNeeded(). Both places must be updated together.
+    // Only one audio source site-wide (spec §6.2 item 12: must not play at the same time as the in-page player on /music/).
     // The in-page player (`music-player.ts`) is outside this component's control, so listen here for **any** other
-    // Site-level singleton: when swup re-runs the script, reuse the node if it already exists in the DOM.
+    // Media element play event (capture, received across shadow/subtree); stops itself first.
     player.onDocPlay = (event) => {
         const target = event.target;
         if (!(target instanceof HTMLMediaElement)) return;
@@ -598,7 +598,7 @@ function bind(player: Player): void {
     document.addEventListener("keydown", player.onDocKeydown);
     debug.listeners += 1;
 
-    // After page change the node remains, but `/radio/` changed — no data needs syncing.
+    // `/radio/` explicit invocation and station selection (page and player decoupled, communicating via events)
     player.onRadioOpen = () => {
         setState(player, "expanded");
         if (player.playing) return;
@@ -636,11 +636,11 @@ function bind(player: Player): void {
 function shouldMount(): boolean {
     if (radioPersistMode === "always") return true;
     if (read(ARMED_KEY) === "1") return true;
-    // Compare against original marker text, not `/radio/`: language list lives on the server, script should not pull another copy into the chunk.
+    // `/radio/` page includes a built-in activation button: This page must be mounted, otherwise the button will have no effect
     return Boolean(document.querySelector("[data-radio-open]"));
 }
 
-/** In-page tab switching (Douban page: Books/Movies/Music; Bangumi page: Anime/Books/Music/Games/Movies). */
+/** Site-level singleton: when swup re-runs the script, reuse the existing DOM node if one is already present. */
 function boot(): void {
     if (w.__sitePlayer) {
         const player = w.__sitePlayer;

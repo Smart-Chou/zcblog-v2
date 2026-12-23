@@ -1,5 +1,5 @@
 /**
- * Paves the way for douban-tabs-keyboard: Douban and Bangumi pages share the same roving tabindex convention.
+ * In-page tab switching (Douban page: Books/Movies/Music; Bangumi page: Anime/Books/Music/Games/Movies).
  *
  * Why not put it in the component (D-0080):
  * Astro will inline `<script type="module">` from the component into `<head>`, while swup's head plugin
@@ -27,7 +27,7 @@ function doubanActivate(root: ParentNode, id: string): void {
     root.querySelectorAll<HTMLElement>(".tab-section[data-section]").forEach((sec) => {
         sec.classList.toggle("hidden", sec.getAttribute("data-section") !== id);
     });
-    // Intercept and use replaceState so clicking multiple TOC items keeps only one history entry.
+    // Paving the way for douban-tabs-keyboard: Douban page and program page share the same roving tabindex convention.
     syncTabIndex(root);
 }
 
@@ -41,7 +41,7 @@ function bangumiActivate(root: ParentNode, id: string): void {
         const on = sec.getAttribute("data-section") === id;
         sec.style.display = on ? "block" : "none";
         if (!on) return;
-        // Restore original pushState on page navigation to avoid conflicts with other libraries.
+        // Card images are lazy-loaded (data-src); they are only fetched when the tab is switched to
         sec.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
             const src = img.getAttribute("data-src");
             if (src) {
@@ -64,7 +64,7 @@ function activate(btn: HTMLElement): void {
     else if (root.querySelector(".tab-section[data-section]")) doubanActivate(root, id);
 }
 
-/** ---- Active path management: highlight only the current active heading and its ancestors ---- */
+/** On first load / after page change: sync display based on the URL hint or the current active tab; the Douban and Bangumi pages share the same dispatch logic. */
 function sync(): void {
     document.querySelectorAll<HTMLElement>(".tab-nav").forEach((nav) => {
         const requestedId = initialTabId();

@@ -134,7 +134,7 @@ Format:
 - Decision: all 282 tag pages **generated as usual** (URL equivalence, no 404); but navigation links only for the 26 tags with ≥3 posts; remaining pages `noindex` and excluded from sitemap
 - Alternative: simply not generate tag pages with <3 posts (would conflict with D-0011, producing 221 404s)
 - Basis: 26 tags with ≥3 posts, 60 with ≥2 posts, 221 singletons; singleton tag pages are thin content
-- Rationale: URL equivalence takes precedence over page reduction; correct handling of thin content is "noindex, nofollow", not "not generated"
+- Rationale: URL equivalence takes precedence over page reduction; correct handling of thin content is "not indexed, not linked", not "not generated"
 - Cost: 221 low-value pages still exist (but unreachable, not indexed)
 - Reversibility: reversible (threshold and noindex policy are constants)
 - Numerical errata (**this entry superseded by D-0019 / D-0026, do not cite**): ~~≥3 posts 27, ≥2 posts 61, 275 tag directories~~. Correct values: 272 tag pages after normalization, ≥3 posts **29**, ≥2 posts **61**, singletons **211**; `dist/tags` is **274 directories + index.html** (including 2 tags from paid demo)
@@ -194,7 +194,7 @@ Format:
 
 ## D-0018 · numeric errata summary (**fully superseded by D-0019 / D-0023 / D-0026 / D-0024, do not cite this table**)
 - Date: 2026-10-29 · Gate: G1 (void after third round R3-05 / G4-03)
-- Decision: The following numbers supersede this table; corresponding numbers in old documents are void.
+- Decision: This table is authoritative for the following numbers; corresponding numbers in old documents are void.
 - Details:
   | Item | Old Value | Measured |
   |---|---|---|
@@ -1835,7 +1835,7 @@ Format:
   Max page `/blog/1/` **28.0 → 25.2KB**; page JS p95 **27.3 → 24.5KB**; 0 pages over budget; A7 fixed 5 pages complete.
 - **Not adopted**: ① Dynamic `import()` redirect-handler — just moves ~2KB out of static import graph, browser still downloads it, qualifies as "optimizing for the metric";
   ② Move two class lists to `<html data-*>` — saves another 1KB, but adds a hidden contract "silently breaks if attribute deleted", not worth it.
-- **Side effects (recorded, not hidden)**: article JS p95 **38.2 → 38.5KB** (+0.3). Few article pages simultaneously pull bundle file chunk and newly split feature
+- **Side effects (recorded, not hidden)**: article JS p95 **38.2 → 38.5KB** (+0.3). Few article pages simultaneously pull barrel file chunk and newly split feature
   chunk; still well below 40KB gate, and total site first-screen payload down (list/page each −2.84KB).
 - **Budget unchanged**: 28KB stays. Ratchet consistent value should be 24.5×1.05≈25.7→26KB, but `24-m5-plan.md` §M5-9 and subsequent cards still cite 28KB,
   Tightening alone couples "budget change" with "new feature selection"; defer tightening to M5-9 later as a separate card + separate decision.
@@ -2312,7 +2312,7 @@ Format:
 - **Date**: 2026-11-12
 - **Gate**: M8-0 (M8-4 sole hard prerequisite; card `t_9079ba85`, second execution)
 - **Re-review trigger**: card rescheduled to `todo`. Per original exit requirement "re-run all prerequisites" not restate D-0153 conclusion.
-- **Conclusion**: **BLOCKED** (narrow calibre). External site **has** a defensible legal audio source (Radio Paradise), but this card's contract hardcodes "cross-origin requires PO separate approval of exact origin, PO not approved → BLOCKED", that approval **has no record to date**; and the second origin already written into CSP (Nightride FM) **has no authorization basis found**. Therefore not PASS, not self-approve.
+- **Conclusion**: **BLOCKED** (narrow interpretation). External site **has** a defensible legal audio source (Radio Paradise), but this card's contract hardcodes "cross-origin requires PO separate approval of exact origin, PO not approved → BLOCKED", that approval **has no record to date**; and the second origin already written into CSP (Nightride FM) **has no authorization basis found**. Therefore not PASS, not self-approve.
 - **Evidence (all verified, raw output see `docs/_data/m80-reaudit-20261112.md`)**:
   1. **Self-hosted audio still 0**: `zcblog-v2` repo (incl. `dist/`) lacks mp3/m4a/ogg/flac/wav/aac, `public/audio/` missing → D-0153's "Route A (same-origin)" never delivered.
   2. **Usable external source appears (absent at D-0153)**: Radio Paradise explicitly states at <https://radioparadise.com/listen/stream-links> "**Stream URL for WiFi Radios & other players**" and provides channel/bitrate/codec selectors to generate a URL labeled "Paste into your player". Verified `https://stream.radioparadise.com/mp3-128` → `206` + `content-type: audio/mpeg` + `icy-br: 128`. **Endpoint the operator publicly invites third-party players to consume; this site is client-only; RP handles performance licensing on its side**. Honest boundary: "public endpoint + usage invitation", not written permission for "arbitrary-site embedding"; this determination does not claim redistribution rights for this site.
@@ -2341,7 +2341,7 @@ Format:
 
 - **Date**: 2026-11-12
 - **Gate**: M8-0 (M8-4 sole hard prerequisite). This item is **supplement/errata** entry, appended per file header "append only, no rewrite", **does not rewrite D-0153 / D-0169 original text**, conclusion direction consistent with D-0169 (still BLOCKED), only updates rationale and unblock conditions.
-- **Conclusion**: **BLOCKED** (narrow caliber). D-0169 blocking wording was "one unapproved origin + one unauthorized"; this item proves **former no longer required** — legal same-origin path exists and evidence collected; simultaneously points out one thing D-0169 and D-0153 both unevaluated: **M8-4 current implementation is live-stream radio, same-origin CC0 short clips are not its equivalent substitute**. This is not technical debt, is product decision, hence not judged PASS by this card.
+- **Conclusion**: **BLOCKED** (narrow interpretation). D-0169 blocking wording was "one unapproved origin + one unauthorized"; this item proves **former no longer required** — legal same-origin path exists and evidence collected; simultaneously points out one thing D-0169 and D-0153 both unevaluated: **M8-4 current implementation is live-stream radio, same-origin CC0 short clips are not its equivalent substitute**. This is not technical debt, is product decision, hence not judged PASS by this card.
 - **Rationale (all verified)**:
   1. **Same-origin legal audio: legality gap closed, but repo still has 0 files.** 6 **CC0 1.0** audio tracks (Wikimedia Commons) verified one by one: `License=cc0`, `AttributionRequired=false`, wikitext contains `{{cc-zero}}` / `{{Cc-0}}` templates, **download SHA-1 matches Commons published value 6/6**; converted to mp3 96 kbps mono at 178–589 KB, **total 2,391,726 B (2.33 MiB)**, `ffmpeg -v error -f null -` decode self-check 6/6 passed. License full text committed (`zcblog-v2/docs/licenses/CC0-1.0-legalcode.txt`, sha256 `a2010f34…cf0499`), per-file ledger `zcblog-v2/docs/licenses/AUDIO-SOURCES.md`. **But** `public/audio/` does not exist, entire repo mp3/m4a/ogg/flac/wav/aac measured **0** — card criterion "same-origin **self-hosted** legal audio exists" literally unmet, D-0153 Route A still undelivered.
   2. **CSP: same-origin playback works with zero changes (independently reproduced twice).** Ran real Chromium 1.63.0 using the production site's CSP byte-for-byte (`curl https://marxchou.com/` verbatim, no `media-src`): same-origin audio `loadedmetadata`, **0 `securitypolicyviolation`**; cross-origin `error code 4` + 1 violation; explicit `media-src 'self'` and implicit fallback **behave identically**; under `media-src 'self' + 白名单 origin`, cross-origin source `readyState=4` plays. Thus: the same-origin path **requires no CSP changes**; the cross-origin path **requires an exact origin allowlist**.
@@ -3173,7 +3173,7 @@ frame-src 'self'
 ```
 
 It is already at its strictest form. This entry **does not trigger code changes**; it only ratchets the decision "do not relax" into place —
-otherwise, the next person seeing "why not Giscus" might mistake it for an omission and relax it by mistake.
+otherwise, the next person seeing "why not Giscus" might mistake it for an omission and casually relax it.
 
 **Rationale** (three points, by weight):
 
@@ -3326,7 +3326,7 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
   2. Left caption (date / location / count + full album link), right 1 large + 2 small mosaic; ≥1024 side-by-side, mobile caption top mosaic bottom.
   3. Mosaic whole is a link with `aria-label`, internal images `alt=""` to avoid duplicate readout; arrow via CSS pseudo-element (bare arrow inside link flagged `color-contrast` incomplete by axe).
 - **Rationale**: Reuse gallery wall same-source `albumSpan` / `albumPlaceLabel` / `getPicImageUrl`, 0 new data, 0 new components, 0 JS; single card 3 source files (page + styles + e2e).
-- **Out of scope**: Waterfall / view switching / lightbox thumbnail bar / equipment cabinet / shutter statistics — requires JS or new data; this batch only adds editing positions. Photo wall order and filter counts remain unchanged.
+- **Out of scope**: Waterfall / view switching / lightbox thumbnail bar / equipment cabinet / shutter statistics — requires JS or new data; this batch only adds editorial slots. Photo wall order and filter counts remain unchanged.
 - **Verification** (2026-12-06 local test):
   - `pnpm gates:all` → PASS（classified=1784 unclassified=0）；`pnpm lint` → PASS；`pnpm type-check` → exit 0
   - `pnpm exec playwright test e2e/pages-albums.spec.ts` → **17 passed** (includes axe dual-theme: 0 violations / 0 incomplete)
@@ -4057,7 +4057,7 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
   - **music**: `MusicTrack.astro` play button appends `<span class="sr-only"> · {track.title}</span>`, consistent with existing external-link pattern in same file; accessible name becomes "Preview · track" / "Preview · title". `[data-music-play]` and `data-music-*` attributes unchanged, no CSS changes.
   - **bangumi**: `TabNav.astro` server button adds `tabindex={activeTab ? 0 : -1}`; `tab-nav.ts` adds `syncTabIndex()` and global `keydown` delegation (`ArrowLeft` / `ArrowRight` loop, `Home` / `End` to first/last), delegation double-gated by `.tab-nav .tab-btn[data-tab]`, no `stopPropagation`, `tabs.length < 2` early return; `FilterControls.astro` first-screen and post-click sync `aria-pressed`; `sync()` reads `#tab-<id>` / `?tab=<id>` as initial tab, **does not write back to URL** (avoid polluting history and swup state). `doubanActivate` end adds one `syncTabIndex(root)`, paving way for `douban-tabs-keyboard`.
 - **Verification**:
-  - `back-to-top-motion-i18n`: builder `a1cfd62` (4 files 137+/5-) → Reviewer **PASS** (1 of 4 low: new spec not in any workflow, `pages-article.spec.ts:480` stale comment, `translateY = 8` hard-coded, reduce case missing hidden-state assertion, `transition: none` and a11y.md `0.01ms` suggested scope differs) → Lead Gate 13 all 0 (unit 200·4, pages-article 29 passed, back-to-top 3 passed, perf 766/0).
+  - `back-to-top-motion-i18n`: builder `a1cfd62` (4 files 137+/5-) → Reviewer **PASS** (1 medium 4 low: new spec not in any workflow, `pages-article.spec.ts:480` stale comment, `translateY = 8` hard-coded, reduce case missing hidden-state assertion, `transition: none` and a11y.md `0.01ms` suggested scope differs) → Lead Gate 13 all 0 (unit 200·4, pages-article 29 passed, back-to-top 3 passed, perf 766/0).
   - `music-track-play-labels`: builder `02f3297` (2 files 11+/1-) → Reviewer **PASS** (only low/hints: empty-title branch unreachable due to `validateMusicTrack` rejecting blank title, zh-only coverage, pages-music not in CI list) → Lead Gate 13 all 0 (pages-music 17 passed, perf 0 over budget).
   - `bangumi-tabs-keyboard`: builder `1cbacf8` (4 files 181+/2-) → Reviewer **PASS** (4 low: `keydown` not excluding Cmd/Ctrl/Alt modifier keys, douban page first-screen still no roving (downstream card), `?tab=` first frame shows anime, 4 e2e coverage gaps). **Found 1 genuine regression** (newly added `keydown` captures browser forward/back shortcuts), asked builder to add modifier-key early return and one `Alt+ArrowRight` assertion before merge.
 - **Known boundaries**:
@@ -4278,7 +4278,7 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Reference**: `.claude/roles/team.json`, `.claude/roles/SOUL.md`, `.claude/roles/playbook.md`, `.claude/roles/gates.md`, `.claude/roles/souls/*.md`, `.claude/roles/bin/soul-sync.py`, `.claude/skills/zcblog-orchestration/SKILL.md`, `references/team-roster.md`, `~/.orca/bots/*/{SOUL.md,skills,MEMORY.md,.claude/settings.local.json}`.
 
 
-## D-0261 · Card specification unique author is Planner; Gate reply not arrived does not conform to inclusion and supervisor proxy rules; three roles not merged.
+## D-0261 · Card spec sole author is Planner; Gate reply not received → no merge; supervisor proxy-run rule; three roles not merged
 
 - **Date**: 2026-12-17
 - **Gate**: governance (multi-agent card splitting and acceptance process).

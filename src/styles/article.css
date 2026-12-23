@@ -7,7 +7,7 @@
  * the common "content loaded, styles not yet arrived" scenario.
  *
  * Now unified into the single site-wide CSS (imported by BaseLayout). Prerequisite verified:
- * All top-level selectors in these blocks start with.: [#, no bare tag selectors; moving to global won't leak to other pages.
+ * All top-level selectors in these blocks start with . : [ # and contain no bare tag selectors, so converting to global won't leak into other pages.
  */
 
 /* ---------- from src/layouts/MarkdownLayout.astro ---------- */
@@ -216,7 +216,7 @@
     /* Closed state must be truly "unfocusable": overlay has a.share-close button with opacity:0 + pointer-events:none
        Still enters the Tab order (axe aria-hidden-focus serious, 85 article pages). visibility:hidden removes the entire
        subtree from the Tab order and screen reader tree; visibility is a discrete property; use `0s linear <duration>` to delay until the fade-out completes
-       Copy link feedback */
+       takes effect, keeping the animation look unchanged. For the open state, see the next rule (visibility:visible + zero delay). */
     visibility: hidden;
     pointer-events: none;
     transition:
@@ -306,7 +306,7 @@
     display: block;
 }
 
-/* Copy link feedback */
+/* Re-applies, animation unchanged. Open state: see next rule (visibility:visible + zero delay). */
 .share-copied-chip {
     position: absolute;
     bottom: calc(100% + 7px);
@@ -332,7 +332,7 @@
     opacity: 0.96;
 }
 
-/* When title wraps multi-line, separator aligns with first line baseline (not vertically centered floating between lines) */
+/* System share: shown on mobile only (share-visible added by script) */
 .share-icon--native {
     display: none;
 }
@@ -533,7 +533,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    /* Originally -3.5rem (paired with Author's 8rem top spacing); */
+    /* .active has higher specificity and must be overridden too, otherwise the computed value remains the translateY(0) matrix. */
     #back-to-top,
     #back-to-top.active {
         transform: none;

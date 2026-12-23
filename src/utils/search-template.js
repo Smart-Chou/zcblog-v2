@@ -58,7 +58,7 @@ function createResultTemplate(r, resultsEl) {
 
     h += '<li class="custom-result-item" data-url="' + esc(url) + '">';
 
-    // ── Main title row: icon + link ──
+    // ── Main Title Row: Icon + Link ──
     h += '<div class="custom-header">';
     h += '  <span class="custom-icon">';
     h +=

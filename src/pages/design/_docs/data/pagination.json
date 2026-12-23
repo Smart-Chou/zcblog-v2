@@ -146,7 +146,7 @@
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "hover weight `fg-link` / `bg-canvas`",
+                "pair": "// Hover text `fg-link` / `bg-canvas`",
                 "light": "5.76",
                 "dark": "5.15",
                 "threshold": "≥ 4.5"

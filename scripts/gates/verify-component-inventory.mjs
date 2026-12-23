@@ -561,7 +561,7 @@ for (const component of registeredUi.filter((entry) => entry.layer === "ui")) {
     }
     if (component.status !== "pending" && component.status !== "dead") {
         uiProblems.push(
-            `${component.slug}: status must be pending / dead, actual "${component.status}"`,
+            `${component.slug}: status must be pending / dead, tested in practice "${component.status}"`,
         );
     }
 }

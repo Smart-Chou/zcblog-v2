@@ -13,7 +13,7 @@ export interface SiteConfig {
     url: string; // Website URL
     domains: string[]; // Site domain list, used for redirect allowlist and Umami client domain filtering
     startYear: string; // Website start year
-    beian: string; // China policy / ICP
+    beian: string; // China ICP filing (Chinese site policy)
     beianURL: string; // ICP filing link
     shortName?: string; // PWA short name (optional, defaults to title)
     pwaDescription?: string; // PWA description (optional, defaults to description)

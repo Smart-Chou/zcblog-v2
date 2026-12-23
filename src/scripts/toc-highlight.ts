@@ -59,7 +59,7 @@ export function initTocHighlight(): void {
             });
 
             // tocbot uses pushState to update hash on TOC link click, creates history entry
-            // Update path after tocbot finishes DOM refresh.
+            // Intercept and switch to replaceState so clicking multiple TOC items keeps only one history entry
             const _push = history.pushState.bind(history);
             history.pushState = function (state, title, url) {
                 if (typeof url === "string" && url.startsWith("#")) {
@@ -68,13 +68,13 @@ export function initTocHighlight(): void {
                 return _push(state, title, url);
             };
 
-            // ---- On hover, prevent page scroll, scroll TOC only ----
+            // Restore the original pushState on page transitions to avoid conflicts with other libraries
             document.addEventListener("astro:after-swap", function restore() {
                 history.pushState = _push;
                 document.removeEventListener("astro:after-swap", restore);
             });
 
-            // Already at boundary, let page take over scrolling.
+            // ---- Active path management: highlight only the current active heading and its ancestors ----
             // M6-3 TOC now uses CSS sticky (no longer script-calculated fixed/absolute bottom-stick):
             // Layout moves to stylesheet, script only manages state; SPA navigation no longer needs to clear inline styles.
             function updateActivePath() {

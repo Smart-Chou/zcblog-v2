@@ -5,10 +5,10 @@
  * Structure is generated at build time by `src/remark-plugin/rehype-encrypted.ts`; this file only handles appearance.
  *
  * Three hard constraints:
- *  `--color-*` auto-follows `--color-status-danger-*`, no new theme branch.
- *  2. No global changes: no token edits, no light/dark existing rules; only namespace `[data-theme]` styles.
+ *   1. 0 color literals — everything goes through semantic tokens (`--color-*` / `--color-status-danger-*`),
+ *      light/dark follows `[data-theme]` automatically, no new theme branches.
  *  2. Don't touch globals: don't change tokens or existing `overlays.css` rules; only style the `.enc-*` namespace.
- * Layout: desktop centered (native dialog `prefers-reduced-motion: reduce`), ≤768px bottom-full-width (bottom sheet).
+ *   3. Motion can be disabled: under `prefers-reduced-motion: reduce`, dialog and panels have 0 animations / 0 transitions.
  *
  * Layout: centered on desktop (native dialog `margin: auto`), bottom-aligned full-width at ≤768px (bottom sheet).
  */
@@ -60,7 +60,7 @@
 }
 
 .enc-gate__hint {
-    /* ---------- Unlock dialog ---------- */
+    /* The hint is a "clue from the author"; one font size step down but still readable */
     font-size: var(--text-xs, 0.75rem);
 }
 
@@ -84,7 +84,7 @@
     }
 }
 
-/* Close button accessible text (visually hidden, kept for screen reader; no aria-label because */
+/* ---------- Unlock dialog ---------- */
 
 .enc-dialog {
     width: min(26rem, calc(100% - var(--space-4, 1rem) * 2));
@@ -159,7 +159,7 @@
     }
 }
 
-/* icon aria-hidden causes axe label-content-name-mismatch)
+/* Readable text for the close button (visually hidden, kept for screen readers; aria-label is not used because
    After setting aria-hidden on the icon, axe flags label-content-name-mismatch) */
 .enc-dialog__close-text {
     position: absolute;

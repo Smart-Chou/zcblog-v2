@@ -44,8 +44,8 @@ Done. Gallery lightbox retains existing `@fancyapps/ui` 6.1.15, a card-style lar
 ## Performance wrap-up
 
 `BaseLayout.astro` previously statically rendered `import "~/scripts/fancybox-album"`, stuffing 200+ lines of gallery lightbox into
-Site-wide common chunk, article JS increased from 39.6 to 41.2 KB (90 pages over budget). Changed to: "page exists"
-Only `#fancybox-gallery` `import("~/scripts/fancybox-album")`", re-evaluate `astro:page-load`;
+Site-wide common chunk, article JS increased from 39.6 to 41.2 KB (90 pages over budget). Changed to: "import `~/scripts/fancybox-album` only when
+`#fancybox-gallery` exists", re-evaluate on `astro:page-load`;
 CSS and l10n changed to async import. Final article JS p95 **39.5 KB / over=0**.
 
 ## baseline

@@ -27,7 +27,7 @@
 | 4 | `SitePlayerGate.astro:19-32` + `site-player.ts:483-487` | Player SPA direct access never mounts; cold start volume 0 (muted) | Gate change to listen to swup events; volume read checks raw value non-null first |
 | 5 | `ArchivesContent.astro:544` / `FriendsContent.astro:381` | SPA entry heatmap blank, copy button broken | Move script into main scope or mark `data-swup-ignore-script` + idempotent guard |
 | 6 | `SeoLinks.astro:54-55` | hreflang points to non-existent English page (404) | Add existence check to en branch |
-| 7 | `Bangumi/Card.astro:36` + `DoubanCard.astro:41` | Chinese badge on English page in 23 places / `douban.status.` null leak | Logo fix: t() + dictionary update; status null values use fallback instead of raw key |
+| 7 | `Bangumi/Card.astro:36` + `DoubanCard.astro:41` | Chinese badge on English page in 23 places / `douban.status.` null leak | Badge fix: t() + dictionary update; status null values use fallback instead of raw key |
 | 8 | `TalksContent.astro:173` | Invalid date in essay breaks entire site build | formatDay adds null fallback for invalid dates |
 | 9 | `Analytics.astro:52` **[Needs your confirmation]** | Umami data-domains lacks production domain zcblog-v2.pages.dev | Confirm if analytics are discarded; if so, add domain |
 | 10 | `MarkdownLayout.astro:292-294` etc. | chart/markmap/reveal/plantuml "Docs claim support, implementation broken" | **Decision**: Truly fix (add schema key + gate) or remove docs/code; avoid leaving "seemingly supported" features |

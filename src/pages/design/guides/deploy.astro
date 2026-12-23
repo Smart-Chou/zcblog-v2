@@ -14,7 +14,7 @@ const PREVIEW = [
 ];
 
 const PIPELINE = [
-    ["1", "Normal checkout (v5)", "Checkout content repo"],
+    ["1", "Checkout this repo", "Plain checkout (v5)"],
     [
         "2",
         "Checkout content repo",
@@ -22,34 +22,34 @@ const PIPELINE = [
     ],
     [
         "3",
-        "Normalize frontmatter",
+        "Copy articles and images",
         "`*.md` / `*.mdx` → `src/content/article/`; `assets/*` → `src/assets/`",
     ],
-    [
-        "4",
-        "Calculate expected post count",
-        "`node scripts/normalize-frontmatter.mjs src/content/article`",
-    ],
+    ["4", "Normalize frontmatter", "`node scripts/normalize-frontmatter.mjs src/content/article`"],
     [
         "5",
         "Calculate expected post count",
         "Write `EXPECT_CONTENT` / `EXPECT_ARTICLES` to env vars based on content count and `draft: true` count",
     ],
     ["6", "System dependencies", "`libvips-dev` (required by sharp)"],
-    ["7", "Three source gates", "pnpm + `--frozen-lockfile`"],
+    ["7", "Install dependencies", "pnpm + `--frozen-lockfile`"],
     [
         "8",
         "Three source gates",
         "`check-tokens.mjs` → `verify-surface-tokens.mjs` → `verify-entities.mjs`",
     ],
-    ["9", "Build", "Build artifact gates"],
+    [
+        "9",
+        "Build",
+        "With all data source environment variables (Bangumi / Douban / Umami / Blinko / ENCRYPTION_PASSWORD)",
+    ],
     [
         "10",
         "Build artifact gate",
         "`scripts/verify-build.mjs` (A1/A11/A13 + pagefind) + two Python scripts for content checks",
     ],
-    ["11", "performance budget", "`perf-budget.py dist` (A6)"],
-    ["12", "prettier", "`pnpm run lint` (`prettier --check.`)"],
+    ["11", "Performance budget", "`perf-budget.py dist` (A6)"],
+    ["12", "prettier", "`pnpm run lint` (`prettier --check .`)"],
     ["13", "Release", "Only on `refs/heads/main`: `upload-pages-artifact` → `deploy-pages`"],
     [
         "14",
@@ -63,11 +63,17 @@ const FAILURES = [
         "`verify-build.mjs` red",
         "Build artifact post count mismatch (draft count, pagination count, A11 assertions) — first check whether printed expected values match env vars",
     ],
-    ["`perf-budget.py` red", "Fix local perf-budget.py then commit; CI doesn't auto-format"],
-    ["`prettier --check` red", "Fix `pnpm format` locally before pushing; CI does not auto-format"],
-    ["`verify-entities` red", "Purge failed (HTTP non-200)"],
     [
-        "Doesn't block deploy: HTML edge TTL is 300s, worst case auto-expires in 5 min",
+        "`perf-budget.py` red",
+        "Two baselines: local runs often produce false positives from network jitter; the trusted baseline runs in a data center (see the perf-budget.py header comment)",
+    ],
+    ["`prettier --check` red", "Fix `pnpm format` locally before pushing; CI does not auto-format"],
+    [
+        "`verify-entities` red",
+        "The entity data contracts (E1–E8) fail — usually an entry in the content repo is missing a field",
+    ],
+    [
+        "Purge failed (HTTP non-200)",
         "Does not block deploy: HTML edge TTL is 300s, worst case auto-expires after 5 minutes",
     ],
 ];
@@ -94,12 +100,13 @@ const RULES = [
             <p class="guide-kicker">Design system · guide 3 / 3</p>
             <h1 class="guide-title">Deployment</h1>
             <p class="guide-lead">
-                's GitHub Pages. Mixing these two tracks is the costliest error in this workflow.
-                <code>Smart-Chou/zcblog</code> Tutorial nav
+                Two tracks: this repo is a Cloudflare Pages preview, production is
+                <code>Smart-Chou/zcblog</code> GitHub Pages. Confusing these two tracks is the most costly
+                mistake in this workflow.
             </p>
-            <nav class="guide-nav" aria-label="← Docs home">
-                <a href="/design/">← Prev: Writing Content</a>
-                <a href="/design/guides/writing-content/">1 · Preview (this repo)</a>
+            <nav class="guide-nav" aria-label="Tutorial navigation">
+                <a href="/design/">← Docs home</a>
+                <a href="/design/guides/writing-content/">← Previous: Write content</a>
             </nav>
         </header>
 
@@ -179,8 +186,8 @@ const RULES = [
                 <h2 class="guide-h2">5 · Rollback</h2>
                 <ul class="guide-list">
                     <li>
-                        Preview: Redeploy Previous Commit (Cloudflare Pages Each deployment has an
-                        independent subdomain; you can point directly back to it.
+                        Preview: redeploy the previous commit. Every Cloudflare Pages deployment
+                        gets its own subdomain, so you can point back to it directly.
                     </li>
                     <li>
                         Production: GitHub Pages artifact recovery has no ready-made button; actual
@@ -198,9 +205,9 @@ const RULES = [
 
         <footer class="guide-foot">
             <p class="guide-hint">
-                <a href="/design/guides/getting-started/">Starting from Scratch</a> ·
+                <a href="/design/guides/getting-started/">Getting Started</a> ·
                 <a href="/design/guides/writing-content/">Write Content</a> ·
-                <a href="/design/">Doc site home</a>
+                <a href="/design/">Docs home</a>
             </p>
         </footer>
     </body>

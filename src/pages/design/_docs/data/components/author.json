@@ -97,7 +97,7 @@
         "reducedMotion": "Hover offset only under `prefers-reduced-motion: no-preference`; under reduce `transition: none`, background feedback retained.",
         "notes": [
             "Colors formerly consumed `variables.css` legacy keys (`color-title` / `color-text-muted` / `color-accent` / `color-hover`), now switched to tokens.json semantic keys; legacy keys still consumed by other components, this card only consolidates `.author` block.",
-            "Most entries in `categories` / `socialLinks` carry inline `src/config/ui.ts` (brand color) in `style`, overriding `.author-links a` default `color`; default color only applies to tags entry without style.",
+            "Most entries in `categories` / `socialLinks` in `src/config/ui.ts` have inline `style` (brand color), overriding the default `color` of `.author-links a`; the default color actually only applies to the single tag without style set.",
             "Styles not in component: `Author.astro` ends with single comment \"Styles moved to src/styles/article.css (D-0085)\". Avatar radius rule also in that sheet, but doc page doesn't load it → example area has no radius.",
             "If `categories` / `socialLinks` URL starts with `/`, component auto-prefixes `/en` (by current path) — the only place in the site where a component \"guesses language\" itself.",
             "Doc page doesn't load `article.css`, but `DemoFrame` gives example area icon links 24×24 hit-area fallback, axe `target-size` no longer reports violation; entry previously logged in e2e `DEMO_EXCEPTIONS` removed. Production pages still fallback via `.author` 34px hit-area."

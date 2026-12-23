@@ -37,7 +37,7 @@ export const playerCopyKeys = [
 
 export type PlayerCopy = Record<(typeof playerCopyKeys)[number], string>;
 
-/** Plain-text summary generation (no `t()` dependency) */
+/** Fetch 14 keys by locale; unknown/missing translations fall back to zh via `t()`'s fallback chain (consistent with the rest of the site's copy). */
 export function playerCopy(locale: string | undefined): PlayerCopy {
     const resolved = getLocale(locale);
     const entries = playerCopyKeys.map((key) => [key, t(resolved, `player.${key}`)] as const);

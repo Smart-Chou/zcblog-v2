@@ -14,13 +14,13 @@ HEAD: `3f3ce0c` (includes concurrent card M7-4b WIP) + three pages uncommitted c
 |---|---|
 | `gates:all` | **9/10 PASS**; only red `verify-doc-drift D3` (mismatch=16) **proven unrelated to M8-2**, responsibility card `t_72873bbc` (also changed `scripts/gates/check-tokens.mjs` added G-T7). Evidence see §1.2 |
 | Three-page e2e (added 3 specs, 35 cases) | **35/35 PASS** |
-| Existing C-1 contract e2e (2 specs, 36 cases) | **35 passed / 1 failed** ← blocking item |
+| Existing C-1 contract e2e (2 specs, 36 cases) | **35 passed / 1 failed** ← blocker |
 | Visual baseline macOS | **54/54 × 2 passes, 0 diff** |
 | Visual baseline Linux | **54/54 × 2 passes, 0 diff** (18 new snapshots generated this round) |
 | Real data does not rollback | PASS (no mock rollback path; three states controlled via build-time flags only) |
 | a11y spot check | PASS (axe 0 violations / 0 incomplete, keyboard + focus ring + 44px) |
 
-### Prohibitions (1 item, responsible page: devices page)
+### Blockers (1 item, responsible page: devices page)
 
 **B-1 Device page changes group container class from `.entities-section` to `.entity-group`, breaking existing C-1 contract test—pick one fix:**
 

@@ -136,8 +136,8 @@ const SECTIONS = [
             <section class="doc-section" id="states">
                 <h2 class="doc-h2">4 · States</h2>
                 <p class="doc-hint">
-                    State words for §5.4: list the eight states this component actually holds;
-                    others are N/A.
+                    State words come from the eight-word closed set in §5.4; list only the states
+                    this component actually has and mark the rest "N/A".
                 </p>
                 <DocTable
                     label={`${doc.name} States`}
@@ -185,7 +185,7 @@ const SECTIONS = [
             <section class="doc-section" id="tokens">
                 <h2 class="doc-h2">6. Consumed token whitelist.</h2>
                 <p class="doc-hint">
-                    Tokens outside the whitelist are all unused; all names come from other sources.
+                    Never use a token outside this whitelist; every name here comes from
                     <code class="tok">src/styles/tokens/tokens.json</code>.
                 </p>
                 {

@@ -5,7 +5,7 @@ description: Multi-agent card orchestration for zcblog-v2 - split work into card
 
 # zcblog-v2 Multi-Agent Card Splitting and Acceptance
 
-This page answers four things only: **how to split, who dispatches, how to accept, and how to reconnect after compression**. Hard rules still follow `AGENTS.md`, `rules/`, `docs/DESIGN.md`; this page does not copy criteria.
+This page answers four things only: **how to split, who to dispatch to, how to accept, and how to reconnect after compression**. Hard rules still follow `AGENTS.md`, `rules/`, `docs/DESIGN.md`; this page does not copy criteria.
 
 Execution workers are always **Orca bot**; the team defines the source of truth in `.claude/roles/` (`team.json` + `specs/*.md` + `souls/*.md` + `playbook.md` + `gates.md` + `bin/`, tracked, `site.manifest.json` maps to X). The local runtime state is in `.claude/state/` (gitignored). Dispatch goes via `.claude/roles/bin/setup.py` / `.claude/roles/bin/start.py`; this page covers zcblog-specific card splitting/acceptance guidelines only.
 

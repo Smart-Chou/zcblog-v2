@@ -4,7 +4,7 @@
  * Data: src/pages/design/_docs/data/components/hitokoto.json
  *
  * **This page makes a real request to v1.hitokoto.cn at build time** (in component frontmatter's
- * `await fetch()`). On failure component silently returns null, example area is empty — this itself is a fact the doc must record: Hitokoto is not stable content.
+ * `await fetch()`). If it fails, the component silently returns null and the example area is empty — which is itself a fact the docs should state
  * Fact: Hitokoto is not stable content.
  *
  * After 60 seconds on page, it rotates (component has built-in timer + fade out/in).

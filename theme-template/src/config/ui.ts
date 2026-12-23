@@ -67,7 +67,7 @@ export interface DonateAccountItem {
  */
 export interface DonatePageConfig {
     dataFile?: string; // Ledger slot: src/data/ JSON filename
-    accounts?: DonateAccountItem[]; // Payment method; empty array = render neither
+    accounts?: DonateAccountItem[]; // Payment methods; an empty array = render none of them
 }
 
 /**
