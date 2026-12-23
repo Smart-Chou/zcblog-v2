@@ -152,10 +152,12 @@ const PUBLIC_DENY = [
 ];
 
 // 模板里只取 overlay 文件；package.json 过期、design-guide 与 DESIGN.md 重复，均不取
+// 模板另提供公开版 rules/ci-gates.md，覆盖导出的私有版门禁文档
 const TEMPLATE_ALLOW = [
     "README.md",
     "AGENTS.md",
     "CONTRIBUTING.md",
+    "rules/ci-gates.md",
     ".gitignore",
     ".github/workflows/ci.yml",
     ".github/workflows/deploy.yml",
