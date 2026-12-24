@@ -102,6 +102,7 @@ Minimal set before local commit (all must exit 0 to pass):
 - `pnpm build:ci` = normalize + astro build + minify HTML, **no fetch**; CI and visual baseline builds use this.
 - `pnpm preview` reads `dist/`. Visual gate needs `astro preview`, so build first.
 - Node: CI `test`/`contract` jobs use Node 24, `gates`/`deploy`/`perf` use Node 22; don't verify locally with older versions, results won't match CI.
+- Local test runbook (pnpm env pins, sandbox `EPERM` workaround, ports, container visual run, a11y smoke, local/cloud split) lives in `rules/ci-gates.md` §7. <!-- D-0298 -->
 - macOS built-in BSD grep doesn't support `-P`; `\u` treated as literal; for CJK/Unicode matches use Python regex or `rg`. <!-- D-0178 -->
 
 ## 9. Change Boundaries (Card Granularity)
