@@ -16,9 +16,11 @@ name: Perf
 
 on:
     push:
-        branches: [main, theme]
+        branches: [main]
     pull_request:
-        branches: [main, theme]
+        branches: [main]
+        # D-0297: draft PRs skip the job below; `ready_for_review` runs it on the current head SHA.
+        types: [opened, synchronize, reopened, ready_for_review]
     workflow_dispatch:
         inputs:
             budget_scale:
@@ -36,6 +38,7 @@ concurrency:
 jobs:
     budget:
         name: perf budget (dist)
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 25
 

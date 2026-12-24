@@ -5001,3 +5001,28 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
   - Card `412627c` (before rebase) Reviewer PASS (0 findings), Gate-runner PASS (independent read-only rerun); PR #70 10 pass + 1 skipped, merged to `main` `18b5521`. Reviewer / Gate-runner recheck records for PR #73 final head are in that PR.
 - **Reversibility**: Reversible. Reverting the window notation commit restores the old text (contradictory wording, not recommended); runtime prompt can be changed back to old text; decision-log is append-only and old entries are not rewritten.
 - **References**: PR #70, PR #73, PR review run 21, `.claude/state/cards/gov-daily-review-window-notation-20261223.md`, `.claude/roles/souls/bot-3.md:34`, `.claude/skills/zcblog-orchestration/references/team-roster.md:52`, `.claude/roles/specs/reviewer.md`, `.claude/roles/souls/reviewer.md`, `.claude/skills/zcblog-orchestration/references/card-spec.md`, `.claude/skills/zcblog-orchestration/references/handoff.md`, Orca automation `2bcac20a-7fb2-49a8-946a-69cd9edc6cd4`, D-0290, D-0291, D-0292, Orca item 190.
+## D-0297 · Draft PRs skip PR workflows; `ready_for_review` reruns the full suite; remove dead `theme` triggers (2026-12-24)
+
+- **Date**: 2026-12-24
+- **Gate**: Governance / CI cost
+- **Status**: Implemented on `dev`; PR #76 was converted to draft before the first push of this change.
+- **Background**: `push dev` already triggers no workflow (`ci` / `a11y-pr` / `perf` listen on `[main, theme]`, `demo` / `deploy-matrix` / `deploy` on `[main]`). The cost comes from the long-lived PR #76 (`dev` → `main`, not draft): every `dev` push reruns five `pull_request` workflows. Measured over 12 pushes on 2026-12-22/23: 60 runs, 245.6 runner-minutes — CI 115.0, Deploy matrix 41.7, A11y PR smoke 40.3, Perf 39.1, Demo site 9.4. All ten required contexts on `main` come from these five workflows, so `paths` filters remain forbidden (D-0196). `theme` has no remote branch (`git ls-remote --heads origin` lists only `dev` and `main`), leaving dead trigger entries.
+- **Decision**:
+  - `ci.yml`, `a11y-pr.yml`, `perf.yml`, `demo.yml`, `deploy-matrix.yml`: `pull_request` restricted to `branches: [main]` and `types: [opened, synchronize, reopened, ready_for_review]`; default types are listed explicitly because `types` replaces the default set.
+  - Every job in those workflows gets `if: github.event_name != 'pull_request' || github.event.pull_request.draft == false`; jobs on `push(main)` and `workflow_dispatch` keep running.
+  - Draft PRs therefore create skipped checks (GitHub treats `if`-skipped jobs as success) without consuming runner minutes; converting to ready triggers `ready_for_review` and reruns the full suite on the current head SHA.
+  - Remove `theme` from all `push` / `pull_request` trigger lists; `demo.yml` and `deploy-matrix.yml` also gain an explicit `branches: [main]` on `pull_request` (previously unfiltered, required checks only apply to `main`).
+  - Required checks and branch protection stay unchanged; `dev` is unprotected, so draft gating does not affect it.
+- **Alternatives**:
+  - Close PR #76 between releases: zero cost, but loses the always-visible diff and requires reopening at each release.
+  - Add `paths` filters: forbidden for these workflows under D-0196 (missing required check-runs leave `main` PRs BLOCKED).
+  - Merge `dev` → `main` more often: reduces the window but not the per-push fan-out.
+- **Rationale**: The release PR stays open for days while `dev` moves; gating on draft keeps required checks intact at merge time while eliminating runs for intermediate commits.
+- **Cost / What was given up**: Merging a draft PR remains impossible by GitHub design; checks only appear after `ready_for_review`. If a PR is marked ready and merged immediately, the merge button is enabled only after the new runs report — the ready transition must be followed by waiting for green, as before.
+- **Verification**:
+  - `gh pr list --head dev --state open` → PR #76 `dev` → `main`, not draft; `gh run list --branch dev` shows 5 `pull_request` workflows per push.
+  - `gh api repos/Smart-Chou/zcblog-v2/branches/main/protection` → 10 required contexts, `strict: true`; `branches/dev/protection` → 404 (unprotected).
+  - `python3 -c "import yaml, glob; ..."` → all `.github/workflows/*.yml` parse; trigger dump shows `branches: [main]`, `types: [opened, synchronize, reopened, ready_for_review]`.
+  - `./node_modules/.bin/prettier --check .github/workflows/*.yml` → `All matched files use Prettier code style!` (exit 0).
+- **Reversibility**: Reversible. Revert the five workflow trigger/job edits plus doc lines; no branch-protection change, no secret, no artifact.
+- **References**: `.github/workflows/{ci,a11y-pr,perf,demo,deploy-matrix}.yml`, `AGENTS.md`, `rules/ci-gates.md` §5.2, `.claude/roles/playbook.md`, D-0196, D-0275, D-0288, PR #76.

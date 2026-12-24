@@ -2,9 +2,13 @@ name: CI
 
 on:
     push:
-        branches: [main, theme]
+        branches: [main]
     pull_request:
-        branches: [main, theme]
+        branches: [main]
+        # D-0297: draft PRs are skipped (job-level `if` below); `ready_for_review` re-runs the suite
+        # on the current head SHA once the PR becomes reviewable. Default types are kept explicitly
+        # because declaring `types` replaces the default set.
+        types: [opened, synchronize, reopened, ready_for_review]
     # S4: Allow manual execution of a full gate suite (without deployment) for acceptance evidence.
     workflow_dispatch:
 
@@ -17,6 +21,7 @@ concurrency:
 
 jobs:
     test:
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
 
         steps:
@@ -67,6 +72,7 @@ jobs:
     # The three commands are completely homologous to local `pnpm gates:tokens|gates:surfaces|gates:entities`.
     contract:
         name: contract (tokens · surfaces · entities)
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 10
 
@@ -155,6 +161,7 @@ jobs:
     visual:
         # Four separate accounting buckets, not merged into one number: if any bucket is skipped entirely, the combined count remains green.
         name: visual (atoms 72 + pages 42 + states 36 + player 12 · + pages-radio / spa-ui e2e · linux)
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 35
         container:
@@ -519,6 +526,7 @@ jobs:
     # ---- S4 Gate: Build Assertions + Content Checks + Performance Budget ----
     # Keep the same env as the Build stage of deploy.yml; **do not deploy** here, only verify gates.
     gates:
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
 
         steps:

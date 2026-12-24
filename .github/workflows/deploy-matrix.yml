@@ -9,6 +9,9 @@ name: Deploy matrix
 # `paths` includes only inputs that change artifacts; pure documentation/gate changes do not trigger it.
 on:
     pull_request:
+        # D-0297: draft PRs skip the job below; `ready_for_review` runs it on the current head SHA.
+        branches: [main]
+        types: [opened, synchronize, reopened, ready_for_review]
         # D-0196: **Do not set paths**.
         #
         # The matrix for this workflow (gh-pages / cloudflare / vercel) is the main branch
@@ -56,6 +59,7 @@ env:
 jobs:
     target:
         name: ${{ matrix.target }}
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 20
         strategy:

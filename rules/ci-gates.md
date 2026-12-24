@@ -215,7 +215,14 @@ globs would not receive these four check-runs**, getting stuck at `BLOCKED`. Thi
 **Refactored according to this criterion (D-0196)**: the `pull_request` triggers of the two workflows **completely removed
 `paths`**, keeping `push(main)` (at that time `deploy.yml` was running the full suite, so duplicate builds offered no benefit).
 Measured cost: `deploy-matrix` three jobs in parallel ≈ 3 minutes, `demo` ≈ 1 minute, with
-`concurrency.cancel-in-progress` handling concurrency (`ci.yml` does not cancel concurrency on `main`, while other refs (`theme`, PR) maintain cancellation).
+`concurrency.cancel-in-progress` handling concurrency (`ci.yml` does not cancel concurrency on `main`, while PR refs maintain cancellation).
+
+**Draft PR gate (D-0297)**: the five PR workflows (`ci`, `a11y-pr`, `perf`, `demo`, `deploy-matrix`) restrict
+`pull_request` to `branches: [main]` with `types: [opened, synchronize, reopened, ready_for_review]`, and every job
+carries `if: github.event_name != 'pull_request' || github.event.pull_request.draft == false`. Pushing to a draft PR
+reports skipped checks without running jobs (GitHub treats a job skipped by `if` as success), while marking the PR
+ready reruns the full suite on the current head SHA. Every trigger list must keep `ready_for_review`; without it the
+ready transition creates no check runs. `theme` was removed from all triggers — the remote has only `main` and `dev`.
 
 Why not extract a 'lightweight workflow that only reports status': that would create an **empty check that reports green without running a real build**,
 which is exactly what §5.1 'check command reports green ≠ thing was checked' prohibits. Either run it for real,

@@ -26,6 +26,9 @@ on:
             - "pnpm-lock.yaml"
             - ".github/workflows/demo.yml"
     pull_request:
+        # D-0297: draft PRs skip the job below; `ready_for_review` runs it on the current head SHA.
+        branches: [main]
+        types: [opened, synchronize, reopened, ready_for_review]
         # D-0196: **Do not set paths**. The `assemble + build + verify` of this workflow
         # is a required check protected by the main branch. With paths set, any PR that does not touch those globs will not receive
         # this check-run, getting stuck in BLOCKED. See criteria in deploy-matrix.yml and
@@ -52,6 +55,7 @@ env:
 jobs:
     build:
         name: assemble + build + verify
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 20
         steps:
