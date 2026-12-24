@@ -180,7 +180,7 @@ test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page })
             previous = level;
         }
         expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-        console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
@@ -332,7 +332,7 @@ for (const theme of THEMES) {
         await assertClean("error");
 
         console.log(
-            `[axe] player panel ${theme}: no-source + error 均 0 violations / 0 incomplete`,
+            `[axe] player panel ${theme}: 0 violations / 0 incomplete in both no-source and error`,
         );
     });
 }
@@ -381,7 +381,9 @@ test("Closed state: 0 player chunks, 0 audio requests, 0 <audio>", async ({ page
     // Production data has no preview sources (site doesn't self-host audio): this number is 0, page must report 0 truthfully
     await expect(page.locator(MUSIC.shell)).toHaveAttribute(MUSIC.sources, "0");
 
-    console.log(`[closed] ${requests.length} 个请求 · 0 播放器 chunk · 0 音频 · 0 <audio>`);
+    console.log(
+        `[closed] ${requests.length} requests · 0 player chunks · 0 audio files · 0 <audio>`,
+    );
 });
 
 /* ───────────────────────── 7. On-demand load (no-source item) ───────────────────────── */
@@ -467,7 +469,7 @@ test("Click 'Preview' to load player chunk; no-source item 0 audio requests, Esc
         "No further requests after close",
     ).toEqual([]);
 
-    console.log(`[lazy] chunk=1 · audio=0 · 面板状态 no-source · Esc 归还焦点`);
+    console.log(`[lazy] chunk=1 · audio=0 · panel state no-source · Esc restores focus`);
 });
 
 /* ───────────────────────── 8. With-source path (test injection) ───────────────────────── */
@@ -515,7 +517,7 @@ test("With-source item: click → 1 audio request, close → cut source and no f
     await page.waitForTimeout(800);
     expect(audioRequests.length, "No audio requests after close").toBe(1);
 
-    console.log(`[source] 1 个音频请求 · 关闭后 audio=0 · 无补发`);
+    console.log(`[source] 1 audio request · audio=0 after close · no extra request`);
 });
 
 /* ───────────────────────── 9. No JS ───────────────────────── */
@@ -542,7 +544,7 @@ test("No JS: list / external links / notes all in HTML, page contains no <audio>
         // Closed-state note also in SSR: knows "player not opened" without JS
         await expect(page.locator("[data-music-player-idle]")).toBeVisible();
 
-        console.log(`[no-js] ${total} 条作品 · ${total} 个外链 · 0 <audio>`);
+        console.log(`[no-js] ${total} tracks · ${total} external links · 0 <audio>`);
     } finally {
         await context.close();
     }
@@ -615,7 +617,7 @@ test("Contract: each item has title/performer/year, id unique, years descending 
     expect(again, "Two loads must have identical order").toEqual(rows.map((row) => row.id));
 
     console.log(
-        `[contract] ${rows.length} 条 · ${declaredSources} 条带源 · 年份降序 · 外链安全属性齐`,
+        `[contract] ${rows.length} rows · ${declaredSources} with a source · years descending · external link safety attributes complete`,
     );
 });
 
@@ -641,7 +643,7 @@ test("Navigation: music entry exists, does not overflow, and is clickable", asyn
         await link.click();
         await page.waitForURL("**/music/");
         await expect(page.locator(MUSIC.shell)).toHaveCount(1);
-        console.log(`[nav] ${width}px: 音乐入口可点击 → ${page.url()}`);
+        console.log(`[nav] ${width}px: music entry clickable → ${page.url()}`);
     }
 });
 
@@ -674,7 +676,9 @@ test("Empty data buildable: real build produces empty state, routes still 200", 
             "closed",
         );
         await expect(page.locator("audio")).toHaveCount(0);
-        console.log("[empty] 隔离构建：空态、0 条目、页头与播放器保留、路由 200");
+        console.log(
+            "[empty] isolated build: empty state, 0 items, page header and player kept, route 200",
+        );
     } finally {
         await server.close();
     }
@@ -707,5 +711,5 @@ test("Evidence screenshots: music light/dark 1440 + light 390 (including player 
         fullPage: true,
     });
 
-    console.log(`[evidence] ${shots.length + 1} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length + 1} screenshots → ${EVIDENCE_DIR}`);
 });

@@ -718,7 +718,7 @@ The output order for `tokens.css` is fixed as: `:root{palette}` → `:root{primi
 | G-T3 | **Table-Code Consistency** | The key list from §3.4 (parsed from this document) equals the semantic key set of `tokens.json` | CI Red |
 | G-T4 | **No Palette Leakage** | `--palette-` appears 0 times in `src/components/**`, `src/pages/**`, and `src/styles/*.css` (excluding `tokens.css`) | CI Red |
 
-> Implementation suggestion for G-T3: The first column of the table rows for §3.4 contains the key names. Scripts use `^\| \`--color-` 正则即可解析——**文档即契约**不是修辞，是真的能被 grep 的。v1.1 起 §3.4 的取值列与 `tokens.json` source code (this card was regenerated from JSON), so the intermediate state of "two sets of values: documentation vs. JSON" no longer exists.
+> Implementation suggestion for G-T3: The first column of the table rows for §3.4 contains the key names. Scripts parse the table with the regex `^\| \`--color-` — **the document is the contract** is not a figure of speech, it is literally greppable. Since v1.1 the value column of §3.4 is generated from `tokens.json` source code (this card was regenerated from JSON), so the intermediate state of "two sets of values: documentation vs. JSON" no longer exists.
 
 ### 3.13 Migration Mapping (Old Token → New Token)
 

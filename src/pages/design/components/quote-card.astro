@@ -18,70 +18,73 @@ import "../../../styles/fonts.css";
 
 /** Fixed fixture: a quote in a real voice, long enough to run three lines (the criterion needs the wrap rules visible). */
 const FIXTURE = {
-    quote: "把博客当成一个产品来做，你会开始计较每一次首屏、每一行文案；把它当成一篇日记来写，你只会计较自己有没有说实话。",
-    title: "把博客当成一个产品来做",
+    quote: "Treat the blog as a product and you will start counting every first screen and every line of copy; write it as a diary and you will only count whether you told the truth.",
+    title: "Treat the blog as a product",
     author: "周聪",
-    kicker: "金句 · QUOTE",
+    kicker: "QUOTE",
     site: "marxchou.com",
 };
 
 const CONTRACT = [
     {
-        label: "画布",
-        value: "1080 × 1440（3:4），1:1 像素，不做 DPR 缩放",
+        label: "Canvas",
+        value: "1080 × 1440 (3:4), 1:1 pixels, no DPR scaling",
     },
     {
-        label: "输入",
-        value: "quote / title / author（另有可选的 kicker 与 site）",
+        label: "Input",
+        value: "quote / title / author (plus the optional kicker and site)",
     },
     {
-        label: "输出",
+        label: "Output",
         value: "canvas.toBlob('image/png') → object URL → <a download>",
     },
     {
-        label: "字体",
-        value: "只读系统字体栈 + 本站自托管 woff2，不加载任何新字体",
+        label: "Fonts",
+        value: "System font stack plus the self-hosted woff2 on this site; no new font is loaded",
     },
     {
-        label: "网络",
-        value: "0 第三方请求；卡片的每个像素都在本地画出来",
+        label: "Network",
+        value: "0 third-party requests; every pixel of the card is drawn locally",
     },
     {
-        label: "不做的",
-        value: "不接文章选中、不做抽屉、不改文章正文与分享弹层",
+        label: "Out of scope",
+        value: "No article selection, no drawer, no changes to the article body or the share layer",
     },
 ];
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>金句卡 Canvas 渲染器 · 内部演示</title>
+        <title>Quote card Canvas renderer · internal demo</title>
     </head>
     <body>
         <header class="page-head">
-            <p class="page-kicker">Design system · 内部演示 · M7-3d-1</p>
-            <h1 class="page-title">金句卡 Canvas 渲染器</h1>
+            <p class="page-kicker">Design system · internal demo · M7-3d-1</p>
+            <h1 class="page-title">Quote card Canvas renderer</h1>
             <p class="page-lead">
-                一段引文、一个出处、一个署名，在浏览器本地画成 1080×1440（3:4）的 PNG。
-                不引第三方库、不发任何网络请求。这一页只用来证明渲染器成立：
-                <strong>还没有接文章选中</strong>，文章页上的入口会在 M7-3d 的下一刀出现。
+                One quote, one source, one signature, drawn locally in the browser as a 1080×1440
+                (3:4) PNG. No third-party library, no network request. This page only proves the
+                renderer works:
+                <strong>article selection is not wired yet</strong>; the entry point on article
+                pages arrives in the next M7-3d cut.
             </p>
-            <nav class="page-nav" aria-label="相关页面">
-                <a href="/design/">文档站首页</a>
-                <a href="/article/blog-as-a-product/">一篇文章（看现有分享入口）</a>
+            <nav class="page-nav" aria-label="Related pages">
+                <a href="/design/">Documentation home</a>
+                <a href="/article/blog-as-a-product/">An article (see the existing share entry)</a>
             </nav>
         </header>
 
         <main class="page-main">
             <section class="page-section" aria-labelledby="stage-title">
-                <h2 id="stage-title" class="page-h2">生成态</h2>
+                <h2 id="stage-title" class="page-h2">Generation state</h2>
                 <p class="page-hint">
-                    进页面就自动画一张；下面按钮重画，下载走 <code class="tok">canvas.toBlob</code>
-                    的 PNG，文件名固定带 <code class="tok">quote</code>。
+                    The card is drawn once on page load; the button below redraws it, and the
+                    download is a <code class="tok">canvas.toBlob</code>
+                    PNG whose filename always contains <code class="tok">quote</code>.
                 </p>
 
                 <div
@@ -101,47 +104,50 @@ const CONTRACT = [
                             width="1080"
                             height="1440"
                             role="img"
-                            aria-label="金句卡（生成中）"></canvas>
+                            aria-label="Quote card (generating)"></canvas>
                     </div>
 
                     <div class="stage__controls">
                         <button type="button" class="btn btn--primary" data-quote-generate>
-                            重新生成
+                            Regenerate
                         </button>
                         <a
                             class="btn"
                             data-quote-download
                             download="quote-card-1080x1440.png"
-                            aria-disabled="true">下载 PNG</a
+                            aria-disabled="true">Download PNG</a
                         >
                         <p class="stage__status" role="status" aria-live="polite" data-quote-status>
-                            正在生成…
+                            Generating…
                         </p>
                     </div>
                 </div>
             </section>
 
             <section class="page-section" aria-labelledby="fixture-title">
-                <h2 id="fixture-title" class="page-h2">固定 fixture</h2>
-                <p class="page-hint">写死在页面上的文案，脚本只读不改 —— 换文案是下一刀的事。</p>
+                <h2 id="fixture-title" class="page-h2">Fixed fixture</h2>
+                <p class="page-hint">
+                    Copy hard-coded in the page; the script only reads it — changing the copy is a
+                    later cut.
+                </p>
                 <dl class="fixture">
                     <div class="fixture__row">
-                        <dt>引文</dt>
+                        <dt>Quote</dt>
                         <dd>{FIXTURE.quote}</dd>
                     </div>
                     <div class="fixture__row">
-                        <dt>出处（title）</dt>
+                        <dt>Source (title)</dt>
                         <dd>《{FIXTURE.title}》</dd>
                     </div>
                     <div class="fixture__row">
-                        <dt>署名（author）</dt>
+                        <dt>Signature (author)</dt>
                         <dd>{FIXTURE.author}</dd>
                     </div>
                 </dl>
             </section>
 
             <section class="page-section" aria-labelledby="contract-title">
-                <h2 id="contract-title" class="page-h2">契约</h2>
+                <h2 id="contract-title" class="page-h2">Contract</h2>
                 <dl class="fixture">
                     {
                         CONTRACT.map((row) => (
@@ -153,9 +159,10 @@ const CONTRACT = [
                     }
                 </dl>
                 <p class="page-hint">
-                    排版保证：中文逐字可断、标点不顶行；引文放不下时先缩字号（60→36 像素），
-                    缩到下限仍放不下才截断并在
-                    <code class="tok">data-quote-truncated</code> 上留证据。
+                    Typesetting guarantee: Chinese breaks per character and punctuation never starts
+                    a line; when the quote does not fit, the font size shrinks first (60 → 36 px),
+                    and only at that lower bound is it truncated, leaving evidence on
+                    <code class="tok">data-quote-truncated</code>.
                 </p>
             </section>
         </main>

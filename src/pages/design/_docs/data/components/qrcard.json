@@ -202,11 +202,7 @@
             ["Code frame padding", "`--space-3`", "token"],
             ["QR code", "`inline-size: 10rem`, `aspect-ratio: 1`", "Literals (sole exception)"],
             ["placeholder box", "`10rem × 10rem`", "Literal"],
-            [
-                "Radius",
-                "Card `--radius-lg` / Frame `--radius-md` / Image `--radius-sm`",
-                "token"
-            ]
+            ["Radius", "Card `--radius-lg` / Frame `--radius-md` / Image `--radius-sm`", "token"]
         ]
     },
     "forbidden": [

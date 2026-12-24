@@ -129,7 +129,7 @@ test("272+ tags fully rendered: links to /tags/<tag>/, counts consistent", async
     });
 
     console.log(
-        `[tags] ${data.items} 个标签 · 计数和 ${data.sumCounts} · 列数 ${data.columnCount} · meta "${data.meta}"`,
+        `[tags] ${data.items} tags · count sum ${data.sumCounts} · ${data.columnCount} columns · meta "${data.meta}"`,
     );
     expect(data.items, "Tag count must match stats row").toBe(
         Number((data.meta.match(/^(\d+)/) ?? [])[1]),

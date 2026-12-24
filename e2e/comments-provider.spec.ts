@@ -94,7 +94,10 @@ test.describe("N-2a Comment provider contract", () => {
         // Skip instead of red when artifact is not none: the two halves of this spec are **mutually exclusive** (one artifact = one provider), forcing both green would demand one tree produce two HTMLs.
         // "Whether none artifact actually ran" is guaranteed by the ledger test cases below, not by memory.
         // Closed state zero DOM
-        test.skip(provider !== "none", `当前产物 provider=${provider}，跳过 none 用例`);
+        test.skip(
+            provider !== "none",
+            `current build provider=${provider}, skipping the none case`,
+        );
 
         // zero requests
         expect(await page.evaluate(() => document.getElementById("comment-wrapper"))).toBeNull();
@@ -119,7 +122,10 @@ test.describe("N-2a Comment provider contract", () => {
         await openArticle(page);
 
         const provider = await renderedProvider(page);
-        test.skip(provider !== "waline", `当前产物 provider=${provider}，跳过 waline 用例`);
+        test.skip(
+            provider !== "waline",
+            `current build provider=${provider}, skipping the waline case`,
+        );
 
         // Collapsed state: button present, #waline empty
         await expect(page.locator("#waline-toggle")).toBeVisible();
@@ -145,7 +151,10 @@ test.describe("N-2a Comment provider contract", () => {
         await openArticle(page);
 
         const provider = await renderedProvider(page);
-        test.skip(provider !== "twikoo", `当前产物 provider=${provider}，跳过 twikoo 用例`);
+        test.skip(
+            provider !== "twikoo",
+            `current build provider=${provider}, skipping the twikoo case`,
+        );
 
         // Collapsed state: button present, #twikoo empty
         await expect(page.locator("#twikoo-toggle")).toBeVisible();

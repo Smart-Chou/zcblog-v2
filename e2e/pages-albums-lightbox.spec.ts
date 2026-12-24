@@ -266,7 +266,7 @@ test("1440 · Open: image ≤92% viewport and centered · bottom thumbnail strip
 
     expect(await counter(page)).toBe("1/12");
     console.log(
-        `[1440] 图 ${Math.round(image.width)}×${Math.round(image.height)} · 缩略条 ${geo.thumbCount} 张 · ${label}`,
+        `[1440] image ${Math.round(image.width)}×${Math.round(image.height)} · ${geo.thumbCount} thumbnails · ${label}`,
     );
 });
 
@@ -299,12 +299,12 @@ test("1440 · →/← navigate: count, aria title, main image, selected thumbnai
 
     await page.keyboard.press("ArrowLeft");
     await expect.poll(async () => counter(page), { timeout: 5_000 }).toBe("1/12");
-    console.log("[keyboard] → 2/12 → ← 1/12：主图与缩略条选中项同步");
+    console.log("[keyboard] → 2/12 → ← 1/12: main image and thumbnail selection stay in sync");
 });
 
 /* ───────────────────── 3. Three close methods + focus restore ───────────────────── */
 
-for (const how of ["Esc", "关闭键", "遮罩"] as const) {
+for (const how of ["Esc", "close button", "backdrop"] as const) {
     test(`1440 · ${how} close → focus returns to the clicked thumbnail`, async ({ page }) => {
         await openDetail(page, "light", 1440, 900);
         const target = page.locator(ITEM).nth(2);
@@ -315,7 +315,7 @@ for (const how of ["Esc", "关闭键", "遮罩"] as const) {
 
         if (how === "Esc") {
             await page.keyboard.press("Escape");
-        } else if (how === "关闭键") {
+        } else if (how === "close button") {
             await page.locator(`${READY} .f-carousel__toolbar [data-fancybox-close]`).click();
         } else {
             // Overlay click: click the empty overlay on the left of the image (the image itself sits in the middle; clicking the image zooms, not closes)
@@ -329,7 +329,7 @@ for (const how of ["Esc", "关闭键", "遮罩"] as const) {
             target,
             `[${how}] Focus must return to triggering photo on close`,
         ).toBeFocused();
-        console.log(`[close] ${how} → dialog 已销毁 · 焦点回 a[data-photo-index="2"]`);
+        console.log(`[close] ${how} → dialog destroyed · focus back to a[data-photo-index="2"]`);
     });
 }
 
@@ -398,7 +398,7 @@ test("1440 · Tab / Shift+Tab focus trap: background content inert, focus only b
     );
 
     console.log(
-        `[focus] Tab×30 + Shift+Tab×10：0 次落到后台页面元素 · ${visited.size} 个不同焦点目标 · 后台 inert`,
+        `[focus] Tab×30 + Shift+Tab×10: 0 landings on background page elements · ${visited.size} distinct focus targets · background inert`,
     );
 });
 
@@ -468,7 +468,7 @@ for (const theme of ["light", "dark"] as const) {
         expect(after.thumbsScroll!.scrollLeft, "Strip scrolled itself").toBeGreaterThan(0);
 
         console.log(
-            `[390/${theme}] sheet 390×844 · 图 ${Math.round(geo.image!.width)}×${Math.round(geo.image!.height)} · 条带 ${geo.thumbsScroll!.scrollWidth}>${geo.thumbsScroll!.clientWidth} · scrollLeft=${Math.round(after.thumbsScroll!.scrollLeft)}`,
+            `[390/${theme}] sheet 390×844 · image ${Math.round(geo.image!.width)}×${Math.round(geo.image!.height)} · strip ${geo.thumbsScroll!.scrollWidth}>${geo.thumbsScroll!.clientWidth} · scrollLeft=${Math.round(after.thumbsScroll!.scrollLeft)}`,
         );
     });
 }
@@ -502,7 +502,9 @@ test("390 · Real touch sequence swipe left to navigate (CDP Input.dispatchTouch
     await touch("touchEnd", to);
 
     await expect.poll(async () => counter(page), { timeout: 8_000 }).toBe("2/12");
-    console.log("[touch] 左滑 260px → 2/12（同一套 pointer/gesture，无第二套灯箱代码）");
+    console.log(
+        "[touch] swipe left 260px → 2/12 (same pointer/gesture path, no second lightbox implementation)",
+    );
 });
 
 /* ───────────────────── 7. reduced-motion: 0 running animations ───────────────────── */
@@ -562,7 +564,7 @@ test("reduced-motion: 1440 / 390 open and post-slice lightbox with 0 running ani
         await expect(page.locator(DIALOG)).toHaveCount(0, { timeout: 10_000 });
         await context.close();
         console.log(
-            `[reduced-motion ${viewport.width}] 打开 ${atOpen.total} 个动画对象 / 运行 0 · 切图后运行 0`,
+            `[reduced-motion ${viewport.width}] ${atOpen.total} animated targets at open / 0 running · 0 running after switching image`,
         );
     }
 });
@@ -637,5 +639,5 @@ test("Evidence screenshots: 1440/390 × light/dark open state + thumbnail bar cl
             path: path.join(SCREENS, `thumbs-${shot.theme}-${shot.width}.png`),
         });
     }
-    console.log(`[evidence] 8 张截图 → ${SCREENS}`);
+    console.log(`[evidence] 8 screenshots → ${SCREENS}`);
 });

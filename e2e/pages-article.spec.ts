@@ -74,7 +74,10 @@ test.describe("routes", () => {
         // Once added to an English article (lang: en), this will automatically become a true assertion.
         const enDir = path.join(process.cwd(), "dist", "en", "article");
         const hasEnArticles = existsSync(enDir);
-        test.skip(!hasEnArticles, "内容仓没有 lang: en 的文章：/en/article/* 路由为空");
+        test.skip(
+            !hasEnArticles,
+            "the content repo has no lang: en articles: /en/article/* routes are empty",
+        );
 
         const response = await page.goto(ARTICLE_EN, { waitUntil: "load" });
         expect(response?.status(), `GET ${ARTICLE_EN}`).toBe(200);
@@ -108,7 +111,7 @@ test("Exactly 1 h1, heading levels do not skip", async ({ page }) => {
     }
     expect(skips, "heading levels must not skip").toEqual([]);
     console.log(
-        `[h1] 1 个 h1，${headings.levels.length} 个进大纲的标题，0 处跳级（另有 ${headings.hiddenAsideHeadings} 个 aria-hidden 的 aside 标题）`,
+        `[h1] 1 h1, ${headings.levels.length} headings in the outline, 0 level skips (plus ${headings.hiddenAsideHeadings} aria-hidden aside headings)`,
     );
 });
 
@@ -243,9 +246,9 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
 
             for (const [label, result] of [
-                ["文章主体 .post", postScope],
-                ["目录 .toc", tocScope],
-                ["整页 document", docScope],
+                ["article body .post", postScope],
+                ["TOC .toc", tocScope],
+                ["whole page document", docScope],
             ] as const) {
                 console.log(
                     `[axe] ${theme}@1440 ${label}: serious/critical=${seriousOf(result).length} moderate=${result.violations.filter((v) => v.impact === "moderate").length} minor=${result.violations.filter((v) => v.impact === "minor").length} incomplete=${result.incomplete.length}`,
@@ -255,8 +258,8 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             }
 
             for (const [label, result] of [
-                ["文章主体 .post", postScope],
-                ["目录 .toc", tocScope],
+                ["article body .post", postScope],
+                ["TOC .toc", tocScope],
             ] as const) {
                 expect(
                     seriousOf(result).map((v) => `${v.id} (${v.nodes.length} node(s))`),
@@ -371,13 +374,13 @@ test("Tab order + focus ring", async ({ page }) => {
         if (index === null) {
             const missed = expected[step];
             ringProblems.push(
-                `Tab #${step + 1} 落在页面外（${probe.tag}）；DOM 里第 ${step + 1} 个可聚焦元素是 <${missed?.tag} class="${missed?.cls}"> "${missed?.text}"，Tab 无法到达`,
+                `Tab #${step + 1} lands outside the page (${probe.tag}); focusable element #${step + 1} in the DOM is <${missed?.tag} class="${missed?.cls}"> "${missed?.text}" and Tab cannot reach it`,
             );
             break;
         }
         visited.push(index);
         if (!probe.ring) {
-            ringProblems.push(`${probe.tag} "${probe.label}" 没有焦点环`);
+            ringProblems.push(`${probe.tag} "${probe.label}" has no focus ring`);
             continue;
         }
         if (probe.scope === "chrome") {
@@ -397,7 +400,7 @@ test("Tab order + focus ring", async ({ page }) => {
         )}`,
     );
     console.log(
-        `[kbd] 页面内焦点环 samples=${ringSamples.length} 颜色偏差=${colorOffenders.length} ｜ chrome（共享 Header/Footer）samples=${chromeSamples
+        `[kbd] in-page focus rings samples=${ringSamples.length} color deviations=${colorOffenders.length} | chrome (shared Header/Footer) samples=${chromeSamples
             .map((sample) => `${sample.tag}:${sample.ring?.color}`)
             .join(", ")}`,
     );
@@ -470,7 +473,7 @@ test("Back to Top: keyboard Enter / Space triggers scroll to top", async ({ page
         await expect
             .poll(() => page.evaluate(() => window.scrollY), {
                 timeout: 8_000,
-                message: `${key} 应触发平滑回顶`,
+                message: `${key} should trigger a smooth scroll back to top`,
             })
             .toBeLessThan(2);
     }
@@ -539,7 +542,7 @@ test.describe("prefers-reduced-motion", () => {
             }
         });
         expect(drift, "block shift must be <0.5px").toEqual([]);
-        console.log(`[motion] 探针 ${probes.length} 个，运行中动画 0，位移 0`);
+        console.log(`[motion] ${probes.length} probes, 0 running animations, 0 movement`);
     });
 });
 
@@ -620,7 +623,7 @@ test("Share overlay closed state: 0 extra network requests (QR code generated lo
     expect(hrefs.length).toBeGreaterThan(0);
     for (const href of hrefs) expect(href.startsWith("http")).toBe(true);
 
-    console.log(`[share] 关闭态请求 ${requests.length} 个，第三方 QR 相关 0`);
+    console.log(`[share] ${requests.length} requests while closed, 0 third-party QR related`);
 });
 
 test("Logo sprite: icons use /icons.svg and all resolve to graphics (no missing images)", async ({
@@ -673,7 +676,7 @@ test("Logo sprite: icons use /icons.svg and all resolve to graphics (no missing 
     });
 
     console.log(
-        `[sprite] ${report.total} 个 <use> 实例，sprite 内 ${report.spriteG} 个 <g>，缺 id ${report.missing.length}，零尺寸 ${report.zeroBox}（隐藏 ${report.invisible.length}）`,
+        `[sprite] ${report.total} <use> instances, ${report.spriteG} <g> in the sprite, missing id ${report.missing.length}, zero size ${report.zeroBox} (hidden ${report.invisible.length})`,
     );
     expect(report.total, "post page icon instances should be > 20").toBeGreaterThan(20);
     expect(
@@ -702,7 +705,9 @@ test("D-0082: TOC is written into the build artifact", async () => {
     expect(html).toMatch(/class="post-toc__title">(目录|Contents)</);
 
     const nested = (html.match(/class="toc-list-item is-collapsible"/g) ?? []).length;
-    console.log(`[toc] 构建产物：${links.length} 个目录锚点，${nested} 个可折叠一级项，0 个缺 id`);
+    console.log(
+        `[toc] build output: ${links.length} TOC anchors, ${nested} collapsible top-level items, 0 missing ids`,
+    );
 });
 
 test("TOC links navigable (1440, after tocbot takes over)", async ({ page }) => {
@@ -744,7 +749,7 @@ test("TOC links navigable (1440, after tocbot takes over)", async ({ page }) => 
         decodeURIComponent(hash ?? ""),
     );
     console.log(
-        `[toc] 点击 ${hash} → 标题 top=${(target as number).toFixed(1)}px（页头 ${headerHeight.toFixed(1)}px）`,
+        `[toc] click ${hash} → heading top=${(target as number).toFixed(1)}px (header ${headerHeight.toFixed(1)}px)`,
     );
 });
 
@@ -774,7 +779,7 @@ test.describe("No JS: TOC still renders and navigable (D-0082)", () => {
         }, href ?? "#");
         expect(target).not.toBeNull();
         expect(Math.abs(target as number)).toBeLessThan(160);
-        console.log(`[toc] no-js：${count} 个目录链接，点击 ${href} 命中标题`);
+        console.log(`[toc] no-js: ${count} TOC links, clicking ${href} hits the heading`);
     });
 });
 
@@ -859,7 +864,7 @@ test.describe("M6-3: Mobile TOC drawer", () => {
         expect(await isOpen(), "Clicking mask must close drawer").toBe(false);
 
         console.log(
-            `[toc] 移动抽屉：${linkCount} 条目录，x=${drawerBox!.x}，Esc/遮罩关闭 + 焦点回填`,
+            `[toc] mobile drawer: ${linkCount} TOC links, x=${drawerBox!.x}, closes on Esc/backdrop + focus restored`,
         );
     });
 });
@@ -891,7 +896,7 @@ test.describe("No JS: Mobile TOC drawer still works (declarative popover)", () =
         );
         expect(target, "Clicking TOC without JS must jump to heading").not.toBeNull();
         expect(Math.abs(target as number)).toBeLessThan(160);
-        console.log(`[toc] 移动 no-js：${count} 条目录，点击 ${href} → top=${target}`);
+        console.log(`[toc] mobile no-js: ${count} TOC links, clicking ${href} → top=${target}`);
     });
 });
 

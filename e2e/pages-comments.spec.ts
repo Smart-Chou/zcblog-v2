@@ -508,7 +508,7 @@ for (const theme of THEMES) {
 /* ─────────────────────────── Screenshots (Dark Closed) ─────────────────────────── */
 
 test("390 closed state (dark) evidence screenshot", async ({ page }) => {
-    test.skip(!SHOTS, "设置 COMMENTS_SHOTS=1 才写 docs/_reviews/comments/screens/");
+    test.skip(!SHOTS, "set COMMENTS_SHOTS=1 to write docs/_reviews/comments/screens/");
     await openArticle(page, MOBILE, "dark");
     await page.locator("#waline-toggle").scrollIntoViewIfNeeded();
     await page.waitForTimeout(150);

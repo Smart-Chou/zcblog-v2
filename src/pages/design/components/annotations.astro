@@ -21,69 +21,99 @@ const DOC_ID = "design/components/annotations";
 
 /** Fixed fixture: three realistic body paragraphs, long enough and repetitive enough (repeated words exercise "unique hit" relocation). */
 const BLOCKS = [
-    "把批注当成一次对话：你不是在书上画道道，而是在跟自己较劲——这句话到底成立吗，换个例子还站得住吗。划线本身不是目的，把它变成一句能复述的话才是。",
-    "所以本地优先：批注先落在你自己的浏览器里，不好用就删掉，不留任何服务端痕迹。等它真的长成一套方法，再谈同步、谈分享、谈别人看不看得见。",
-    "写作与阅读其实是同一件事的两面。读的时候把疑问留住，写的时候才有东西可写；反过来，写过的段落会教你下次读到哪里该停下来。",
+    "Treat an annotation as a conversation: you are not drawing lines in a book, you are arguing with yourself — does this sentence hold, would another example still stand? The underline is not the goal; turning it into a sentence you can repeat is.",
+    "Local-first, therefore: annotations land in your own browser first; delete them when they get in the way, nothing reaches a server. Once it really grows into a method, then talk about sync, sharing, and whether others can see it.",
+    "Writing and reading are two sides of the same thing. Keep your questions while reading and you will have something to write; in turn, the paragraphs you wrote teach you where to stop next time.",
 ];
 
 /** Presets: each entry is "paragraph index + substring of the original"; offsets are computed at runtime via indexOf. */
 const PRESETS = [
-    { block: 0, quote: "把批注当成一次对话", label: "添加高亮 · 第 1 段", tone: "primary" },
-    { block: 1, quote: "批注先落在你自己的浏览器里", label: "添加高亮 · 第 2 段", tone: "default" },
+    {
+        block: 0,
+        quote: "Treat an annotation as a conversation",
+        label: "Add highlight · block 1",
+        tone: "primary",
+    },
+    {
+        block: 1,
+        quote: "Local-first, therefore",
+        label: "Add highlight · block 2",
+        tone: "default",
+    },
     {
         block: 2,
-        quote: "写过的段落会教你下次读到哪里该停下来",
-        label: "添加高亮 · 第 3 段",
+        quote: "the paragraphs you wrote teach you where to stop",
+        label: "Add highlight · block 3",
         tone: "default",
     },
 ];
 
 const CONTRACT = [
     {
-        label: "存储",
-        value: "localStorage · key = zcblog:annotations:v1 · 值带 schema/version 信封",
+        label: "Storage",
+        value: "localStorage · key = zcblog:annotations:v1 · the value carries a schema/version envelope",
     },
     {
-        label: "定位",
-        value: "docId + blockIndex + [start, end)，UTF-16 code unit，与 Selection 同口径",
+        label: "Locating",
+        value: "docId + blockIndex + [start, end), UTF-16 code units, the same convention as Selection",
     },
-    { label: "去重", value: "同段同区间重复写入 → duplicate，不新增记录" },
-    { label: "拒绝", value: "空白 / 零长度 / 越界 / 与已有批注重叠 → 返回 reason，不落盘" },
-    { label: "自愈", value: "非 JSON / 旧版本 / 结构不对 → 清 key 并当空库，绝不猜测迁移" },
-    { label: "渲染", value: '只包 <mark class="annotation-mark">，不改字号间距，零布局偏移' },
-    { label: "不做的", value: "不接文章选中、不出工具条、不做侧栏与同步（M7-4b / M7-4c）" },
+    {
+        label: "Dedupe",
+        value: "Repeated write for the same block and range → duplicate, no new record",
+    },
+    {
+        label: "Rejection",
+        value: "Blank / zero length / out of range / overlapping an existing annotation → returns a reason, nothing persisted",
+    },
+    {
+        label: "Self-heal",
+        value: "Non-JSON / old version / wrong shape → clear the key and treat it as empty; never guess a migration",
+    },
+    {
+        label: "Rendering",
+        value: 'Wraps <mark class="annotation-mark"> only; no font-size or spacing change, zero layout shift',
+    },
+    {
+        label: "Out of scope",
+        value: "No article selection, no toolbar, no sidebar, no sync (M7-4b / M7-4c)",
+    },
 ];
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="light">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
-        <title>批注数据层 · 内部演示</title>
+        <title>Annotation data layer · internal demo</title>
     </head>
     <body>
         <header class="page-head">
-            <p class="page-kicker">Design system · 内部演示 · M7-4a</p>
-            <h1 class="page-title">批注数据层与高亮渲染</h1>
+            <p class="page-kicker">Design system · internal demo · M7-4a</p>
+            <h1 class="page-title">Annotation data layer and highlight rendering</h1>
             <p class="page-lead">
-                一段文字、一个偏移区间、一条 localStorage 记录 —— 写进去、画出来、刷新还在、清得掉。
-                这一页只证明这条链路和 <code class="tok">mark.annotation-mark</code> 这一种渲染态成立：
-                <strong>还没有接文章选中</strong>，正文上的工具条会在 M7-4b 出现。
+                A piece of text, an offset range, one localStorage record — write it, render it,
+                reload and it is still there, clear it and it is gone. This page only proves that
+                chain and the single render state <code class="tok">mark.annotation-mark</code>:
+                <strong>article selection is not wired yet</strong>; the toolbar over the body
+                arrives in M7-4b.
             </p>
-            <nav class="page-nav" aria-label="相关页面">
-                <a href="/design/">文档站首页</a>
-                <a href="/design/components/quote-card/">金句卡渲染器（上一个演示页）</a>
+            <nav class="page-nav" aria-label="Related pages">
+                <a href="/design/">Documentation home</a>
+                <a href="/design/components/quote-card/">Quote card renderer (previous demo page)</a
+                >
             </nav>
         </header>
 
         <main class="page-main">
             <section class="page-section" aria-labelledby="stage-title">
-                <h2 id="stage-title" class="page-h2">演示</h2>
+                <h2 id="stage-title" class="page-h2">Demo</h2>
                 <p class="page-hint">
-                    按钮把预设子串交给数据层（偏移由脚本现算，不写死数字）。第三条按钮故意与第一条
-                    同段同区间，用来验证去重；第四条故意重叠，验证拒绝。
+                    Each button hands a preset substring to the data layer (the script computes
+                    offsets at runtime; no hard-coded numbers). The third button deliberately
+                    targets the same block and range as the first to prove deduplication; the fourth
+                    deliberately overlaps to prove rejection.
                 </p>
 
                 <div
@@ -116,21 +146,21 @@ const CONTRACT = [
                             class="btn"
                             data-annotation-add
                             data-block="0"
-                            data-quote="把批注当成一次对话"
+                            data-quote="Treat an annotation as a conversation"
                         >
-                            重复加第一条（应被去重）
+                            Add the first one again (should dedupe)
                         </button>
                         <button
                             type="button"
                             class="btn"
                             data-annotation-add
                             data-block="0"
-                            data-quote="一次对话：你不是"
+                            data-quote="conversation: you are not"
                         >
-                            加一条重叠的（应被拒绝）
+                            Add an overlapping one (should be rejected)
                         </button>
                         <button type="button" class="btn btn--ghost" data-annotation-clear
-                            >清除全部高亮</button
+                            >Clear all highlights</button
                         >
                         <p
                             class="stage__status"
@@ -138,10 +168,10 @@ const CONTRACT = [
                             aria-live="polite"
                             data-annotation-status
                         >
-                            尚未添加任何高亮。
+                            No highlights yet.
                         </p>
                         <p class="stage__meta" data-annotation-meta>
-                            存储：<code class="tok" data-annotation-key>—</code>
+                            Storage: <code class="tok" data-annotation-key>—</code>
                         </p>
                     </div>
 
@@ -162,7 +192,7 @@ const CONTRACT = [
             </section>
 
             <section class="page-section" aria-labelledby="contract-title">
-                <h2 id="contract-title" class="page-h2">契约</h2>
+                <h2 id="contract-title" class="page-h2">Contract</h2>
                 <dl class="fixture">
                     {
                         CONTRACT.map((row) => (
@@ -174,8 +204,9 @@ const CONTRACT = [
                     }
                 </dl>
                 <p class="page-hint">
-                    数据层（<code class="tok">src/scripts/annotations.ts</code>）不依赖 DOM：偏移与
-                    「重定位」都是纯字符串运算，本页只负责把记录包成 <code class="tok">mark</code>。
+                    The data layer (<code class="tok">src/scripts/annotations.ts</code>) does not
+                    depend on the DOM: offsets and relocation are pure string arithmetic; this page
+                    only wraps records into a <code class="tok">mark</code>.
                 </p>
             </section>
         </main>
@@ -252,13 +283,13 @@ const CONTRACT = [
                 };
 
                 const REASONS: Record<string, string> = {
-                    blank: "选区是空白，不写。",
-                    "invalid-span": "区间不合法（起止颠倒或零长度），不写。",
-                    overflow: "区间越过了段落末尾，不写。",
-                    "quote-mismatch": "引文与原文对不上，不写。",
-                    overlap: "与已有高亮重叠，不写。",
-                    limit: "这篇的批注已经到上限，不写。",
-                    "invalid-target": "缺 docId 或段落序号，不写。",
+                    blank: "The selection is blank; nothing written.",
+                    "invalid-span": "Invalid range (reversed or zero length); nothing written.",
+                    overflow: "The range runs past the end of the block; nothing written.",
+                    "quote-mismatch": "The quote does not match the source text; nothing written.",
+                    overlap: "Overlaps an existing highlight; nothing written.",
+                    limit: "This article reached the annotation limit; nothing written.",
+                    "invalid-target": "Missing docId or block index; nothing written.",
                 };
 
                 const addPreset = (button: HTMLButtonElement): void => {
@@ -267,14 +298,17 @@ const CONTRACT = [
                     const text = texts[blockIndex];
 
                     if (typeof text !== "string") {
-                        announce(`第 ${blockIndex + 1} 段不存在，什么都没做。`, "warn");
+                        announce(
+                            `Block ${blockIndex + 1} does not exist; nothing was done.`,
+                            "warn",
+                        );
                         root.dataset.annotationLast = "invalid-target";
                         return;
                     }
 
                     const start = annotations.findQuoteOffset(text, quote);
                     if (start < 0) {
-                        announce("原文里找不到这段文字，什么都没做。", "warn");
+                        announce("That text is not in the source; nothing was done.", "warn");
                         root.dataset.annotationLast = "not-found";
                         return;
                     }
@@ -294,15 +328,18 @@ const CONTRACT = [
                         root.dataset.annotationLast = result.duplicate ? "duplicate" : "added";
                         announce(
                             result.duplicate
-                                ? "这条已经在库里了（去重，没有新增记录）。"
-                                : `已高亮第 ${blockIndex + 1} 段：${quote}。刷新后仍在。`,
+                                ? "This one is already stored (deduped, no new record)."
+                                : `Highlighted block ${blockIndex + 1}: ${quote}. It survives a reload.`,
                             "ok",
                         );
                         return;
                     }
 
                     root.dataset.annotationLast = result.reason ?? "rejected";
-                    announce(REASONS[result.reason ?? ""] ?? "数据层拒绝了这次写入。", "warn");
+                    announce(
+                        REASONS[result.reason ?? ""] ?? "The data layer rejected this write.",
+                        "warn",
+                    );
                 };
 
                 root.addEventListener("click", (event) => {
@@ -317,7 +354,9 @@ const CONTRACT = [
                         render();
                         root.dataset.annotationLast = "cleared";
                         announce(
-                            removed > 0 ? `已清除 ${removed} 条高亮。` : "本来就没有高亮。",
+                            removed > 0
+                                ? `Cleared ${removed} highlights.`
+                                : "There were no highlights.",
                             "muted",
                         );
                     }
@@ -328,7 +367,9 @@ const CONTRACT = [
                 render();
                 const count = Number(root.dataset.annotationCount ?? "0");
                 announce(
-                    count > 0 ? `从本地恢复 ${count} 条高亮。` : "尚未添加任何高亮。",
+                    count > 0
+                        ? `Restored ${count} highlights from local storage.`
+                        : "No highlights yet.",
                     "muted",
                 );
 

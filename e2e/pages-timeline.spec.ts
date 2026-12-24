@@ -138,7 +138,7 @@ test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page })
             previous = level;
         }
         expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-        console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
@@ -317,7 +317,9 @@ test("Sort: year desc, same-year date desc, same-day id asc, year label consiste
         groups,
     );
 
-    console.log(`[sort] ${yearList.join(" > ")} · ${total} 条 · 组内日期降序 · 同日 id 兜底`);
+    console.log(
+        `[sort] ${yearList.join(" > ")} · ${total} entries · dates descending within a group · same-day items fall back to id`,
+    );
 });
 
 /* ───────────────────────── 7. Field & Precision Contract ───────────────────────── */
@@ -389,7 +391,9 @@ test("Contract: each item has title/fact/valid category, date precision matches 
         monthOnly,
         "Sample data should also include day precision (otherwise day-precision branch uncovered)",
     ).toBeLessThan(items.length);
-    console.log(`[contract] ${items.length} 条 · ${monthOnly} 条只到月 · 精度标注与日期一致`);
+    console.log(
+        `[contract] ${items.length} entries · ${monthOnly} month-only · precision labels match dates`,
+    );
 });
 
 /* ───────────────────────── 8. Decorative elements aria-hidden ───────────────────────── */
@@ -403,7 +407,7 @@ test("Decorative elements aria-hidden (dots)", async ({ page }) => {
         nodes.every((node) => node.getAttribute("aria-hidden") === "true"),
     );
     expect(hidden, "Dots must be aria-hidden (semantics carried by date and title)").toBe(true);
-    console.log(`[a11y] ${count} 个圆点均 aria-hidden`);
+    console.log(`[a11y] all ${count} dots are aria-hidden`);
 });
 
 /* ───────────────────────── 9. Navigation ───────────────────────── */
@@ -428,7 +432,7 @@ test("Navigation: timeline entry exists, no overflow, clickable", async ({ page 
         await link.click();
         await page.waitForURL("**/timeline/");
         await expect(page.locator(TIMELINE.shell)).toHaveCount(1);
-        console.log(`[nav] ${width}px: 时间线入口可点击 → ${page.url()}`);
+        console.log(`[nav] ${width}px: timeline entry clickable → ${page.url()}`);
     }
 });
 
@@ -457,7 +461,7 @@ test("Empty data buildable: real build produces empty state, routes still 200", 
         await expect(page.locator(`${TIMELINE.shell} .timeline-year`)).toHaveCount(0);
         // Page header still present: empty state is page state, not an error
         await expect(page.locator(`${TIMELINE.shell} h1`)).toHaveCount(1);
-        console.log("[empty] 真实构建：空态、0 条目、页头保留、路由 200");
+        console.log("[empty] real build: empty state, 0 entries, page header kept, route 200");
     } finally {
         await server.close();
     }
@@ -486,5 +490,5 @@ test("Evidence screenshot: timeline light/dark 1440 + light 390", async ({ page 
         await openPage(page, TIMELINE.url, shot.theme);
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
-    console.log(`[evidence] ${shots.length} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length} screenshots → ${EVIDENCE_DIR}`);
 });

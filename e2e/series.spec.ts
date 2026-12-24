@@ -92,7 +92,7 @@ test.describe("Series index /series/", () => {
         const sectionMeta =
             (await page.locator(".series-hub .section-head__meta").textContent()) ?? "";
         expect(sectionMeta.replace(/\s+/g, "")).toContain("共2个系列");
-        console.log(`[series] 索引 ${rows.length} 个系列：${JSON.stringify(rows)}`);
+        console.log(`[series] index ${rows.length} series: ${JSON.stringify(rows)}`);
     });
 });
 
@@ -125,7 +125,7 @@ test.describe("Series directory /series/<slug>/", () => {
         expect(rows.map((row) => row.marker)).toEqual(["01", "02"]);
         expect(rows.map((row) => row.title)).toEqual([TITLES.stepOne, TITLES.stepTwo]);
         expect(rows.every((row) => row.href.startsWith("/article/"))).toBe(true);
-        console.log(`[series] 目录顺序：${JSON.stringify(rows)}`);
+        console.log(`[series] TOC order: ${JSON.stringify(rows)}`);
     });
 
     test("Single-post series also renders (default seriesOrder does not block)", async ({
@@ -292,7 +292,9 @@ test.describe("Series navigation on article pages", () => {
         await page.waitForURL(`**${FIXTURE.selfHosted}`, { timeout: 15000 });
         await expect(page.locator(".series-detail")).toBeVisible({ timeout: 15000 });
         await expect(page.locator(".series-detail h1")).toHaveText("Self Hosted");
-        console.log(`[series] 文章页导航 → 系列目录可达：${rows.map((r) => r.label).join(" | ")}`);
+        console.log(
+            `[series] article nav → series TOC reachable: ${rows.map((r) => r.label).join(" | ")}`,
+        );
     });
 
     test('Last post: has "Previous" but no "Next"; current post is 2nd item', async ({ page }) => {

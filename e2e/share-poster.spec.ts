@@ -60,7 +60,7 @@ async function openShare(page: Page): Promise<void> {
                     const img = document.querySelector<HTMLImageElement>("[data-share-poster]");
                     return img ? img.naturalWidth : 0;
                 }),
-            { timeout: 20000, message: "海报预览没有加载出真实像素" },
+            { timeout: 20000, message: "poster preview did not load real pixels" },
         )
         .toBe(1200);
 }

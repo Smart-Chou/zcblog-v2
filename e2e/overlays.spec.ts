@@ -229,7 +229,7 @@ for (const theme of THEMES) {
              */
             if (axe.incomplete > 0) {
                 console.log(
-                    `[axe] ${recipe.name} @${theme} incomplete=${axe.incomplete}（不判红，见 M2-12 §6.2）` +
+                    `[axe] ${recipe.name} @${theme} incomplete=${axe.incomplete} (not a red flag, see M2-12 §6.2)` +
                         ` ${JSON.stringify(axe.incompleteIds)}`,
                 );
             }
@@ -237,7 +237,7 @@ for (const theme of THEMES) {
             const opened = await overlayAssets(page);
             const pulled = opened.filter((name) => !base.includes(name));
             console.log(
-                `[net] ${recipe.name} @${theme} 打开拉了 ${pulled.length} 个 overlay 资源: ${pulled
+                `[net] ${recipe.name} @${theme} open pulls ${pulled.length} overlay assets: ${pulled
                     .map((n) => n.split("/").pop())
                     .join(",")}`,
             );

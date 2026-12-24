@@ -198,8 +198,8 @@ test.describe("legacy UI docs · structure", () => {
             expect(
                 structure.inlineScripts.length,
                 allowedScripts > 0
-                    ? `${slug} 的内联脚本不超过组件自带的 ${allowedScripts} 段`
-                    : `${slug} 文档页没有内联脚本`,
+                    ? `${slug} inline scripts must not exceed the ${allowedScripts} the component ships`
+                    : `${slug} docs page has no inline script`,
             ).toBeLessThanOrEqual(allowedScripts);
             if (slug === "typewritertext") {
                 for (const script of structure.inlineScripts) {
@@ -256,20 +256,20 @@ test.describe("legacy UI docs · axe (WCAG 2.x A/AA)", () => {
                     const registered = allowed[violation.id];
                     if (!registered) {
                         demoProblems.push(
-                            `${violation.id} (${violation.nodes.length} node(s)) —— 未登记的示例区违规`,
+                            `${violation.id} (${violation.nodes.length} node(s)) — unregistered violation in the example zone`,
                         );
                         continue;
                     }
                     if (registered.count !== violation.nodes.length) {
                         demoProblems.push(
-                            `${violation.id} 数量变了：登记 ${registered.count}，实测 ${violation.nodes.length} —— 收紧后请同步登记表`,
+                            `${violation.id} count changed: registered ${registered.count}, measured ${violation.nodes.length} — update the registry when you tighten it`,
                         );
                     }
                 }
                 for (const rule of Object.keys(allowed)) {
                     if (!demo.violations.some((violation) => violation.id === rule)) {
                         demoProblems.push(
-                            `登记表里的 ${rule} 已不再违规 —— 从 DEMO_EXCEPTIONS 删掉`,
+                            `${rule} in the registry no longer violates — remove it from DEMO_EXCEPTIONS`,
                         );
                     }
                 }
@@ -347,10 +347,10 @@ test.describe("legacy UI docs · cross-links", () => {
 /* ───────────────────── /design/ home page and 3 tutorials (M2-10b) ───────────────────── */
 
 const DOC_ENTRIES = [
-    { path: "/design/", name: "文档站首页" },
-    { path: "/design/guides/getting-started/", name: "教程 · 从零开始" },
-    { path: "/design/guides/writing-content/", name: "教程 · 写内容" },
-    { path: "/design/guides/deploy/", name: "教程 · 部署" },
+    { path: "/design/", name: "docs home" },
+    { path: "/design/guides/getting-started/", name: "tutorial · getting started" },
+    { path: "/design/guides/writing-content/", name: "tutorial · writing content" },
+    { path: "/design/guides/deploy/", name: "tutorial · deploy" },
 ] as const;
 
 test.describe("design docs · home page and tutorial structure", () => {

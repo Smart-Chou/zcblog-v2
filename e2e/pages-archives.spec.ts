@@ -136,7 +136,7 @@ test("Exactly 1 h1, heading hierarchy does not skip levels (four pages)", async 
             previous = level;
         }
         expect(skips, `${item.key}: heading levels must not skip`).toEqual([]);
-        console.log(`[h1] ${item.key}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${item.key}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
@@ -252,7 +252,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 const serious = (r: { violations: AxeViolation[] }) =>
                     r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
                 console.log(
-                    `[axe] ${item.key} ${theme}@1440 页面主体: serious=${serious(shell).length} incomplete=${shell.incomplete.length} ｜ document: serious=${serious(doc).length} incomplete=${doc.incomplete.length}（共享 chrome 存量只记录）`,
+                    `[axe] ${item.key} ${theme}@1440 page body: serious=${serious(shell).length} incomplete=${shell.incomplete.length} | document: serious=${serious(doc).length} incomplete=${doc.incomplete.length} (shared chrome backlog is record-only)`,
                 );
                 for (const v of [...shell.violations, ...shell.incomplete]) {
                     console.log(`[axe]   ${v.impact} ${v.id} × ${v.nodes.length} — ${v.help}`);
@@ -363,15 +363,16 @@ test.describe("keyboard", () => {
                 }
                 entered = true;
                 visited.push(probe.text);
-                if (!probe.hasRing) problems.push(`${probe.tag} "${probe.text}" 没有 ≥2px 焦点环`);
+                if (!probe.hasRing)
+                    problems.push(`${probe.tag} "${probe.text}" has no ≥2px focus ring`);
                 else if (probe.color !== ringToken)
                     problems.push(
-                        `${probe.tag} "${probe.text}" 焦点环 ${probe.color} ≠ ${ringToken}`,
+                        `${probe.tag} "${probe.text}" focus ring ${probe.color} ≠ ${ringToken}`,
                     );
             }
 
             console.log(
-                `[kbd] ${item.key}: 壳内可聚焦 ${focusables.length} 个，逐个 Tab 检查 ${visited.length} 个`,
+                `[kbd] ${item.key}: ${focusables.length} focusable elements in the shell, ${visited.length} checked one Tab at a time`,
             );
             expect(entered, `${item.key}: Tab must reach main content`).toBe(true);
             expect(problems, `${item.key}: focus ring`).toEqual([]);
@@ -436,7 +437,7 @@ test.describe("prefers-reduced-motion", () => {
                 }
             });
             expect(drift, `${item.key}: block displacement must be <0.5px`).toEqual([]);
-            console.log(`[motion] ${item.key}: 探针 ${before.length} 个，0 动画，0 位移`);
+            console.log(`[motion] ${item.key}: ${before.length} probes, 0 animations, 0 movement`);
         }
     });
 });
@@ -531,7 +532,7 @@ test("Tag map: 390 width no overflow, capsules consistent with stats", async ({ 
         };
     });
 
-    console.log(`[tags] 390 宽：${JSON.stringify(data)}`);
+    console.log(`[tags] 390 wide: ${JSON.stringify(data)}`);
     expect(data.count, "Tag count must match stats row").toBe(
         Number((data.meta.match(/^(\d+)/) ?? [])[1]),
     );
@@ -556,7 +557,7 @@ test("Tag details: all cards point to internal articles", async ({ page }) => {
         hrefs.every((href) => href.startsWith("/article/")),
         "Card links must be internal articles",
     ).toBe(true);
-    console.log(`[tag-detail] ${count} 张卡片，全部指向 /article/*`);
+    console.log(`[tag-detail] ${count} cards, all pointing at /article/*`);
 });
 
 /* ───────────────────────── Special: 404 (Zero JS) ───────────────────────── */
@@ -595,7 +596,7 @@ test("swup: page styles are correct after Home → Archive (internal click)", as
         const link = [
             ...document.querySelectorAll('main a[href="/archives/"], header a[href="/archives/"]'),
         ].find((anchor) => !anchor.closest("[inert]")) as HTMLAnchorElement | undefined;
-        if (!link) throw new Error("找不到指向 /archives/ 的站内链接");
+        if (!link) throw new Error("no internal link pointing at /archives/");
         link.click();
     });
     await page.waitForURL("**/archives/");
@@ -605,7 +606,7 @@ test("swup: page styles are correct after Home → Archive (internal click)", as
         const el = document.querySelector(".archives") as HTMLElement;
         return Math.round(el.getBoundingClientRect().width);
     });
-    console.log(`[swup] 换页后 .archives 宽度 = ${width}（页面 CSS 已生效）`);
+    console.log(`[swup] .archives width after navigation = ${width} (page CSS applied)`);
     // M6-1 receives 1140 (1440 viewport − 15px classic scrollbar − 2×24 gutter = 1077),
     // so the criterion changed from ">1100 in the 1200 era" to ">1050": still sufficient to prove page CSS is loaded
     // (without loading,.archives is a zero-width flex column).

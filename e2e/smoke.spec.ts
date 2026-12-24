@@ -1,17 +1,17 @@
 import { test, expect } from "@playwright/test";
 
 const PAGES = [
-    { name: "首页", path: "/" },
-    { name: "博客列表", path: "/blog/1/" },
-    { name: "归档", path: "/archives/" },
-    { name: "标签", path: "/tags/" },
-    { name: "友链", path: "/friends/" },
-    { name: "随笔", path: "/talks/" },
-    { name: "相册", path: "/albums/" },
-    { name: "番剧", path: "/bangumi/" },
-    { name: "豆瓣", path: "/douban/" },
-    { name: "打赏", path: "/donate/" },
-    { name: "文章详情", path: "/article/bitwarden/" },
+    { name: "home", path: "/" },
+    { name: "blog list", path: "/blog/1/" },
+    { name: "archives", path: "/archives/" },
+    { name: "tags", path: "/tags/" },
+    { name: "friends", path: "/friends/" },
+    { name: "talks", path: "/talks/" },
+    { name: "albums", path: "/albums/" },
+    { name: "bangumi", path: "/bangumi/" },
+    { name: "douban", path: "/douban/" },
+    { name: "donate", path: "/donate/" },
+    { name: "article detail", path: "/article/bitwarden/" },
 ];
 
 for (const { name, path } of PAGES) {

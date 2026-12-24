@@ -207,7 +207,7 @@ for (const theme of THEMES) {
         /* Title/quote/author all present */
         await expect(page.locator("dl.fixture dd").first()).not.toHaveText("");
         await expect(page.locator("[data-quote-status]")).toContainText("1080 × 1440");
-        expect(metrics.title.lines.join("")).toContain("把博客当成一个产品来做");
+        expect(metrics.title.lines.join("")).toContain("Treat the blog as a product");
     });
 }
 

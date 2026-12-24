@@ -30,11 +30,11 @@ type Theme = (typeof THEMES)[number];
 
 /* Demo page fixture paragraph 1 (same source as BLOCKS[0] in annotations.astro).
    Used only as "text not modified" expected value, not involved in position calculation — positioning done by page itself. */
-const BLOCK0_PREFIX = "把批注当成一次对话";
+const BLOCK0_PREFIX = "Treat an annotation as a conversation";
 const PRESET_QUOTES = [
-    "把批注当成一次对话",
-    "批注先落在你自己的浏览器里",
-    "写过的段落会教你下次读到哪里该停下来",
+    "Treat an annotation as a conversation",
+    "Local-first, therefore",
+    "the paragraphs you wrote teach you where to stop",
 ];
 
 async function open(page: Page): Promise<void> {
@@ -99,8 +99,8 @@ test("Data layer: offset falls back to source text; out-of-bounds/empty ranges r
     const out = await page.evaluate((key) => {
         const a = (window as unknown as { __annotations: any }).__annotations;
         const text = a.texts[0] as string;
-        const start = text.indexOf("批注当成一次对话");
-        const end = start + "批注当成一次对话".length;
+        const start = text.indexOf("annotation as a conversation");
+        const end = start + "annotation as a conversation".length;
 
         return {
             key: a.store.key as string,
@@ -114,7 +114,7 @@ test("Data layer: offset falls back to source text; out-of-bounds/empty ranges r
             invalidZero: a.isValidSpan(start, start),
             invalidFraction: a.isValidSpan(0.5, 2),
             blank: a.isBlankText("  \n "),
-            notBlank: a.isBlankText("批注"),
+            notBlank: a.isBlankText("note"),
             overlapSameBlock: a.spansOverlap(
                 { blockIndex: 0, start: 2, end: 8 },
                 { blockIndex: 0, start: 6, end: 9 },
@@ -127,17 +127,17 @@ test("Data layer: offset falls back to source text; out-of-bounds/empty ranges r
                 { blockIndex: 0, start: 2, end: 8 },
                 { blockIndex: 1, start: 2, end: 8 },
             ),
-            findFirst: a.findQuoteOffset("甲-批注-乙-批注-丙", "批注"),
-            findSecond: a.findQuoteOffset("甲-批注-乙-批注-丙", "批注", 1),
-            findMissing: a.findQuoteOffset(text, "压根不存在的句子"),
-            findThird: a.findQuoteOffset("甲-批注-乙-批注-丙", "批注", 2),
+            findFirst: a.findQuoteOffset("a-note-b-note-c", "note"),
+            findSecond: a.findQuoteOffset("a-note-b-note-c", "note", 1),
+            findMissing: a.findQuoteOffset(text, "a sentence that is not there"),
+            findThird: a.findQuoteOffset("a-note-b-note-c", "note", 2),
         };
     }, STORAGE_KEY);
 
     expect(out.key).toBe(STORAGE_KEY);
     expect(out.schemaVersion).toBe(1);
     expect(out.key).toBe(out.storageKey);
-    expect(out.slice).toBe("批注当成一次对话");
+    expect(out.slice).toBe("annotation as a conversation");
     expect(out.sliceOutOfRange).toBe("");
     expect(out.sliceReversed).toBe("");
     expect(out.validSpan).toBe(true);
@@ -161,18 +161,18 @@ test("Data layer: same-paragraph offset stable; relocation only when citation un
     const out = await page.evaluate(() => {
         const a = (window as unknown as { __annotations: any }).__annotations;
         const text = a.texts[1] as string;
-        const quote = "本地优先";
+        const quote = "annotations land in your own browser first";
         const start = text.indexOf(quote);
 
         const exact = a.resolveSpan(text, { start, end: start + quote.length, quote });
         // Paragraph inserted before body → old offset invalid, recalculated via unique citation match
-        const shifted = `（新增的一句。）${text}`;
+        const shifted = `(an inserted sentence.)${text}`;
         const relocated = a.resolveSpan(shifted, { start, end: start + quote.length, quote });
         // Citation appears twice in paragraph → no guess, directly mark lost
-        const twice = `${text}（再说一次：${quote}）`;
+        const twice = `${text} (again: ${quote})`;
         const ambiguous = a.resolveSpan(twice, { start: 0, end: quote.length, quote });
         // Citation deleted → lost
-        const removed = a.resolveSpan(text.split(quote).join("同步后再说"), {
+        const removed = a.resolveSpan(text.split(quote).join("say it later"), {
             start,
             end: start + quote.length,
             quote,
@@ -184,11 +184,11 @@ test("Data layer: same-paragraph offset stable; relocation only when citation un
     expect(out.start).toBeGreaterThan(-1);
     expect(out.exact).toEqual({
         start: out.start,
-        end: out.start + "本地优先".length,
+        end: out.start + "annotations land in your own browser first".length,
         mode: "exact",
     });
     expect(out.relocated.mode).toBe("relocated");
-    expect(out.relocated.start).toBe(out.start + "（新增的一句。）".length);
+    expect(out.relocated.start).toBe(out.start + "(an inserted sentence.)".length);
     expect(out.ambiguous).toBeNull();
     expect(out.removed).toBeNull();
 });
@@ -203,8 +203,8 @@ test("Data layer: blank/zero-length/out-of-bounds/citation mismatch/overlap not 
         store.clear(docId);
 
         const text = a.texts[0] as string;
-        const padded = "   开头的空白";
-        const quote = "把批注当成一次对话";
+        const padded = "   leading blanks";
+        const quote = "Treat an annotation as a conversation";
         const start = text.indexOf(quote);
 
         const results = {
@@ -230,7 +230,7 @@ test("Data layer: blank/zero-length/out-of-bounds/citation mismatch/overlap not 
                 blockIndex: 0,
                 start,
                 end: start + quote.length,
-                quote: "对不上的引文",
+                quote: "a quote that does not match",
                 text,
             }),
             noTarget: store.add({ docId: "", blockIndex: 0, start: 0, end: 3, quote: "abc" }),
@@ -316,7 +316,7 @@ test("Data layer: blank/zero-length/out-of-bounds/citation mismatch/overlap not 
     expect(out.results.noTarget.reason).toBe("invalid-target");
 
     expect(out.first.ok).toBe(true);
-    expect(out.first.quote).toBe("把批注当成一次对话");
+    expect(out.first.quote).toBe("Treat an annotation as a conversation");
     expect(out.duplicate.duplicate).toBe(true);
     expect(out.duplicate.id).toBe(out.first.id);
     expect(out.overlapLeft).toBe("overlap");
@@ -341,7 +341,7 @@ test("Data layer: per-article limit applies; exceeding returns limit and does no
             removeItem: (key: string) => void cells.delete(key),
         };
         const store = a.createAnnotationStore({ storage, max: 2, key: "zcblog:annotations:test" });
-        const text = "一二三四五六七八九十";
+        const text = "abcdefghij";
 
         const first = store.add({ docId: "d", blockIndex: 0, start: 0, end: 2, text });
         const second = store.add({ docId: "d", blockIndex: 1, start: 0, end: 2, text });
@@ -379,7 +379,7 @@ test("Data layer: add → persists after refresh; after remove/clear not present
     const seeded = await page.evaluate((docId) => {
         const a = (window as unknown as { __annotations: any }).__annotations;
         const text = a.texts[0] as string;
-        const quote = "划线本身不是目的";
+        const quote = "The underline is not the goal";
         const start = text.indexOf(quote);
         const added = a.store.add({
             docId,
@@ -398,7 +398,7 @@ test("Data layer: add → persists after refresh; after remove/clear not present
         const a = (window as unknown as { __annotations: any }).__annotations;
         return { count: a.store.list(docId).length, quote: a.store.list(docId)[0]?.quote };
     }, DEMO_DOC_ID);
-    expect(afterReload).toEqual({ count: 1, quote: "划线本身不是目的" });
+    expect(afterReload).toEqual({ count: 1, quote: "The underline is not the goal" });
     await expect(page.locator("mark.annotation-mark")).toHaveCount(1);
 
     const removed = await page.evaluate(
@@ -428,7 +428,7 @@ test("Data layer: corrupted JSON / old version / bad envelope → safely ignore 
     await open(page);
 
     const corrupt = await page.evaluate((key) => {
-        localStorage.setItem(key, "{ 这不是 JSON");
+        localStorage.setItem(key, "{ this is not JSON");
         const a = (window as unknown as { __annotations: any }).__annotations;
         return { count: a.store.list().length, raw: localStorage.getItem(key) };
     }, STORAGE_KEY);
@@ -713,7 +713,7 @@ for (const theme of THEMES) {
         await setTheme(page, theme);
 
         const empty = await axe(page);
-        console.log(`[axe] annotations 空态 @${theme} ${JSON.stringify(empty)}`);
+        console.log(`[axe] annotations empty state @${theme} ${JSON.stringify(empty)}`);
         expect(
             empty.serious,
             `Empty state axe serious/critical: ${JSON.stringify(empty.detail)}`,
@@ -721,7 +721,7 @@ for (const theme of THEMES) {
 
         await addPreset(page, 0);
         const highlighted = await axe(page);
-        console.log(`[axe] annotations 高亮态 @${theme} ${JSON.stringify(highlighted)}`);
+        console.log(`[axe] annotations highlighted state @${theme} ${JSON.stringify(highlighted)}`);
         expect(
             highlighted.serious,
             `Highlight state axe serious/critical: ${JSON.stringify(highlighted.detail)}`,

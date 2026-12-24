@@ -156,7 +156,7 @@ test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async
                 previous = level;
             }
             expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-            console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+            console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
         }
     }
 });
@@ -317,7 +317,9 @@ test("Contract: device card count = data rows, name/spec/status complete and id 
             card.category,
         );
     }
-    console.log(`[devices] ${total} 台 · ${groups} 个分类 · id 唯一 · 规格与状态齐全`);
+    console.log(
+        `[devices] ${total} devices · ${groups} groups · unique ids · specs and status complete`,
+    );
 });
 
 /* C28: featured / specPairs / rating wiring, plus category filter. */
@@ -407,7 +409,7 @@ test("C28 device: featured badge, key-value specs, rating and category filter", 
     await filter.locator('[data-filter-value="all"]').click();
     await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(total);
     console.log(
-        `[C28] ${total} 台 · featured=${featuredCount} · specPairs=${pairsCount} · rating=${ratingCount} · 筛选同步`,
+        `[C28] ${total} devices · featured=${featuredCount} · specPairs=${pairsCount} · rating=${ratingCount} · filters in sync`,
     );
 });
 
@@ -451,7 +453,7 @@ test("Contract: game card count/group count = data, rating scale and text self-c
         await expect(page.locator(`${GAMES.shell} .game-card`)).toHaveCount(0);
         // G-13: Empty state must not have skeleton fake cards / empty images
         expect(await page.locator(`${GAMES.shell} .game-card img`).count()).toBe(0);
-        console.log("[games] 真实空态：0 款 · 0 分组 · 0 卡 · 空态块可见");
+        console.log("[games] real empty state: 0 games · 0 groups · 0 cards · empty block visible");
         return;
     }
 
@@ -522,7 +524,7 @@ test("Contract: game card count/group count = data, rating scale and text self-c
             expect(card.score).toBe("");
         }
     }
-    console.log(`[games] ${total} 款 · ${groups} 个状态分组 · 评分与文字自洽`);
+    console.log(`[games] ${total} games · ${groups} status groups · ratings consistent with text`);
 });
 
 /* ───────────────────────── 7. Decorative elements aria-hidden ───────────────────────── */
@@ -552,7 +554,7 @@ test("decorative elements are all aria-hidden (index / status dot / rating scale
         for (const selector of selectors) {
             const count = await page.locator(`${shell} ${selector}`).count();
             if (count === 0 && !required) {
-                console.log(`[a11y] ${url}: 空态下没有 ${selector}，跳过`);
+                console.log(`[a11y] ${url}: no ${selector} in the empty state, skipping`);
                 continue;
             }
             expect(count, `${url}: none ${selector} assertable`).toBeGreaterThan(0);
@@ -567,7 +569,7 @@ test("decorative elements are all aria-hidden (index / status dot / rating scale
             ).toBe(true);
         }
     }
-    console.log("[a11y] 序号 / 状态点 / 评分刻度均 aria-hidden");
+    console.log("[a11y] index / status dots / rating ticks are all aria-hidden");
 });
 
 /* ───────────────────────── 8. Navigation ───────────────────────── */
@@ -581,8 +583,8 @@ test("Nav: two new entries exist, don't overflow, and are clickable", async ({ p
         await expect(nav).toBeVisible();
 
         for (const [label, href] of [
-            ["设备", "/devices/"],
-            ["游戏", "/games/"],
+            ["devices", "/devices/"],
+            ["games", "/games/"],
         ] as const) {
             const link = nav.locator(`a[href="${href}"]`);
             await expect(link, `${width}px: nav missing ${label}`).toHaveCount(1);
@@ -639,7 +641,9 @@ test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desk
             expect(shown, `${width}px ${theme}: topological visibility`).toBe(visible);
         }
     }
-    console.log("[devices-games] Hero chips 条件渲染 OK · 拓扑 1440 可见 / 375·390 隐藏");
+    console.log(
+        "[devices-games] Hero chips render conditionally OK · topology visible at 1440 / hidden at 375·390",
+    );
 });
 
 /* ───────────────────────── 9. Empty data (real build) ───────────────────────── */
@@ -670,7 +674,7 @@ test("Empty data buildable: real build two pages as empty state, routes still 20
             await expect(page.locator(`[${emptyAttr}]`)).toBeVisible();
             await expect(page.locator(`${shell} ${card}`)).toHaveCount(0);
         }
-        console.log("[empty] 真实构建：两页均为空态，0 卡片，路由 200");
+        console.log("[empty] real build: both pages in the empty state, 0 cards, routes 200");
     } finally {
         await server.close();
     }
@@ -692,5 +696,5 @@ test("Evidence screenshots: games 1440 light/dark + 390 light + 375 light", asyn
         await openPage(page, shot.url, shot.theme);
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
-    console.log(`[evidence] ${shots.length} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length} screenshots → ${EVIDENCE_DIR}`);
 });

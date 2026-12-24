@@ -367,7 +367,10 @@ test("axe: both themes serious/critical = 0 (player content adds no new violatio
 /* ─────────────────── 5. True·Sound (optional) ─────────────────── */
 
 test.describe("True·Sound (only runs when RADIO_LIVE=1)", () => {
-    test.skip(!LIVE, "需要连外部广播流，CI 不确定；本地用 RADIO_LIVE=1 打开");
+    test.skip(
+        !LIVE,
+        "needs an external live stream, unstable in CI; enable locally with RADIO_LIVE=1",
+    );
 
     test("Play → readyState meets criteria; swup page transition continues playback; after closing, node disappears", async ({
         page,

@@ -232,10 +232,10 @@ for (const theme of THEMES) {
             ).toBeLessThanOrEqual(over.clientWidth + 1);
 
             console.log(
-                `[grid] ${theme} ${width}px → ${grid.tracks} 列 · gap ${grid.gap} · ` +
-                    `${grid.tiles.length} 瓦片 · 瓦片 ${Math.round(grid.tiles[0].w)}×${Math.round(grid.tiles[0].h)} · ` +
-                    `比例 ${Math.min(...ratios).toFixed(2)}–${Math.max(...ratios).toFixed(2)} · ` +
-                    `行 ${rows.size} · scroll ${over.scrollWidth}/${over.clientWidth}`,
+                `[grid] ${theme} ${width}px → ${grid.tracks} columns · gap ${grid.gap} · ` +
+                    `${grid.tiles.length} tiles · tile ${Math.round(grid.tiles[0].w)}×${Math.round(grid.tiles[0].h)} · ` +
+                    `ratio ${Math.min(...ratios).toFixed(2)}–${Math.max(...ratios).toFixed(2)} · ` +
+                    `rows ${rows.size} · scroll ${over.scrollWidth}/${over.clientWidth}`,
             );
         }
     });
@@ -257,7 +257,7 @@ test("Breakpoint transitions: 767 → 1, 768 → 2, 1279 → 2, 1280 → 3", asy
         await openDetail(page, "light", width);
         const grid = await gridReport(page);
         expect(grid.tracks, `${width}px: Column count (${grid.columns})`).toBe(expected);
-        console.log(`[breakpoint] ${width}px → ${grid.tracks} 列（${grid.columns}）`);
+        console.log(`[breakpoint] ${width}px → ${grid.tracks} columns (${grid.columns})`);
     }
 });
 
@@ -348,8 +348,8 @@ test("Zero layout shift: tile position and size must be pixel-perfect between im
         }
 
         console.log(
-            `[cls] ${width}px: 图片 ${beforeLoaded}/${before.tiles.length} → ${afterLoaded}/${after.tiles.length} · ` +
-                `页高 ${before.height} → ${after.height} · ${before.tiles.length} 瓦片偏移 0`,
+            `[cls] ${width}px: images ${beforeLoaded}/${before.tiles.length} → ${afterLoaded}/${after.tiles.length} · ` +
+                `page height ${before.height} → ${after.height} · ${before.tiles.length} tiles shift 0`,
         );
 
         await page.unroute("https://marxchou.com/cdn-cgi/image/**");
@@ -395,7 +395,7 @@ test("Lightbox remains functional: main view shows original image; Esc closes li
         "Focus must return to triggering photo after closing lightbox",
     ).toBeFocused();
 
-    console.log(`[lightbox] 主视图 ${mainSrcs.length} 条原图 · Esc 关闭 → 焦点归还`);
+    console.log(`[lightbox] main view ${mainSrcs.length} originals · Esc closes → focus restored`);
 });
 
 /* ───────────────────────── 5. Thumbnail / Original Image Separation Regression ───────────────────────── */
@@ -421,7 +421,7 @@ test("Thumbnail/Original separation: verify count + width=640 thumbnails.", asyn
         expect(photo.href, "Originals must not have width parameter").not.toMatch(THUMB);
         expect(THUMB.exec(photo.src)?.[1], "Thumbnail width must be 640").toBe("640");
     }
-    console.log(`[split] ${declared} 张：原图走图床 · 缩略图 width=640`);
+    console.log(`[split] ${declared} images: originals from image host · thumbnails width=640`);
 });
 
 /* ───────────────────────── 6. Evidence Screenshots ───────────────────────── */
@@ -451,5 +451,5 @@ test("Evidence screenshots: 375 / 768 / 1280 × light / dark + lightbox open sta
     });
     shots += 1;
 
-    console.log(`[evidence] ${shots} 张截图 → ${SCREENS}`);
+    console.log(`[evidence] ${shots} screenshots → ${SCREENS}`);
 });

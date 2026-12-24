@@ -59,10 +59,10 @@ The example site ultimately consists of 2 articles — the baseline `getting-sta
 
 ## Add your own site
 
-1. Copy this directory to `apps/<你的站点>` (`cp -r apps/demo apps/mysite`)
+1. Copy this directory to `apps/<your-site>` (`cp -r apps/demo apps/mysite`)
 2. Modify the **values** of the 4 config files (do not change `interface`, otherwise O7 in `verify-overlay` will report missing exports)
 3. Replace `src/content/article/`, `src/data/*.json`, and `src/data/entities/projects.ts`
-4. `node scripts/create-site.mjs --overlay apps/<你的站点> --out /tmp/mysite --build`
+4. `node scripts/create-site.mjs --overlay apps/<your-site> --out /tmp/mysite --build`
 
 ## Deploy to Cloudflare Pages preview (leave production untouched)
 

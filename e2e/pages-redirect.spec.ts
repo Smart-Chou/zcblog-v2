@@ -234,7 +234,9 @@ test.describe("redirect · Layout and accessibility", () => {
             for (const viewport of VIEWPORTS) {
                 await open(page, UNLISTED, theme, viewport);
                 const overflow = await overflowPx(page);
-                console.log(`[redirect:${theme}] ${viewport.width}px 横向溢出 = ${overflow}px`);
+                console.log(
+                    `[redirect:${theme}] ${viewport.width}px horizontal overflow = ${overflow}px`,
+                );
                 expect(
                     overflow,
                     `${viewport.width}px · ${theme} No horizontal overflow`,
@@ -296,7 +298,7 @@ test.describe("redirect · Layout and accessibility", () => {
                     .getAnimations({ subtree: true })
                     .filter((a) => a.playState === "running").length,
         );
-        console.log(`[redirect] reduced-motion 运行中动画 = ${running}`);
+        console.log(`[redirect] reduced-motion running animations = ${running}`);
         expect(running).toBe(0);
     });
 });

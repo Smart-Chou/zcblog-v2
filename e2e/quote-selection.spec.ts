@@ -55,7 +55,7 @@ async function selectBodyText(page: Page): Promise<string> {
     await page.waitForTimeout(120); // Let scroll listener dismiss previous toolbar
     const text = await page.evaluate(() => {
         const host = document.querySelector("#post-content .article-content");
-        if (!host) throw new Error("找不到正文容器");
+        if (!host) throw new Error("article body container not found");
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
         let node: Text | null = null;
         while (walker.nextNode()) {
@@ -65,7 +65,7 @@ async function selectBodyText(page: Page): Promise<string> {
                 break;
             }
         }
-        if (!node) throw new Error("正文里找不到够长的文本节点");
+        if (!node) throw new Error("no long enough text node in the body");
         const start = node.data.search(/\S/u);
         const range = document.createRange();
         range.setStart(node, start);
@@ -87,7 +87,7 @@ async function selectBodyText(page: Page): Promise<string> {
 async function selectIn(page: Page, selector: string): Promise<void> {
     await page.evaluate((sel) => {
         const host = document.querySelector(sel);
-        if (!host) throw new Error(`找不到 ${sel}`);
+        if (!host) throw new Error(`${sel} not found`);
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
         let node: Text | null = null;
         while (walker.nextNode()) {
@@ -97,7 +97,7 @@ async function selectIn(page: Page, selector: string): Promise<void> {
                 break;
             }
         }
-        if (!node) throw new Error(`${sel} 里没有文本`);
+        if (!node) throw new Error(`no text inside ${sel}`);
         const range = document.createRange();
         range.setStart(node, 0);
         range.setEnd(node, Math.min(2, node.data.length));
@@ -125,7 +125,7 @@ async function axeIn(page: Page, selector: string) {
     // Only waits for fonts and two frames, does not wait for CSS animations.
     await page.evaluate(async (sel) => {
         const root = document.querySelector(sel);
-        if (!root) throw new Error(`axeIn: 找不到 ${sel}`);
+        if (!root) throw new Error(`axeIn: ${sel} not found`);
         // Filter infinite / paused animations: both current are finite entrance animations, but if overlay adds loading
         // shimmer, `finished` never resolves, will hang 120s test timeout.
         await Promise.all(

@@ -278,7 +278,7 @@ test("Exactly one h1; no heading level skipping (list page + detail page, biling
             previous = level;
         }
         expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-        console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
@@ -318,7 +318,9 @@ test("Page order = data order; remains unchanged after reload", async ({ page })
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-album-item")));
     expect(again, "Two loads must have identical order").toEqual(order);
 
-    console.log(`[order] ${order.length} 本相册 · 详情 ${detailOrder.length} 张 · reload 顺序不变`);
+    console.log(
+        `[order] ${order.length} albums · detail ${detailOrder.length} photos · order unchanged after reload`,
+    );
 });
 
 /* ───────────────────────── 4b. Location Filter (Reuse GalleryFilter) ───────────────────────── */
@@ -355,7 +357,7 @@ test('Location filter: selecting a location shows only local albums; selecting "
             visible.every((tags) => tags.includes(label)),
             `${label}: Filter returned albums from other cities`,
         ).toBe(true);
-        console.log(`[filter] ${label}: ${visible.length}/${total} 本`);
+        console.log(`[filter] ${label}: ${visible.length}/${total} albums`);
     }
 
     await page.locator('.filter-tag[data-tag="all"]').click();
@@ -423,7 +425,7 @@ test("Thumbnail and original image separation: quantity reconciliation + mutuall
     expect(thumbHits.length, "Grid must contain exactly N 640-wide thumbnails").toBe(declared);
 
     console.log(
-        `[split] ${declared} 张：缩略图 ${thumbHits.length} 条（width=640）· 原图 ${distinct.size} 条（图床，无宽度）`,
+        `[split] ${declared} images: ${thumbHits.length} thumbnails (width=640) · ${distinct.size} originals (image host, no width)`,
     );
 });
 
@@ -464,7 +466,7 @@ test("Three viewport column counts: 390 → 1, 768 → 2, 1440 → 3 (list page 
         );
 
         console.log(
-            `[columns] ${width}px → 墙 ${wall.tracks} 列（${wall.value}）· 照片 ${grid.tracks} 列（${grid.value}）`,
+            `[columns] ${width}px → wall ${wall.tracks} columns (${wall.value}) · photos ${grid.tracks} columns (${grid.value})`,
         );
     }
 });
@@ -521,7 +523,7 @@ test("Lightbox: click to show original image; Esc to close and return focus to t
     ).toBeFocused();
 
     console.log(
-        `[lightbox] 打开 → 主视图 ${mainSrcs.length} 条原图 · Esc 关闭 → 焦点归还 a[data-photo-index="0"]`,
+        `[lightbox] open → main view ${mainSrcs.length} originals · Esc closes → focus back to a[data-photo-index="0"]`,
     );
 });
 
@@ -660,7 +662,7 @@ test("Navigation: album entry exists, no overflow, clickable", async ({ page }) 
         await link.click();
         await page.waitForURL("**/albums/");
         await expect(page.locator(ALBUMS.shell)).toHaveCount(1);
-        console.log(`[nav] ${width}px: 相册入口可点击 → ${page.url()}`);
+        console.log(`[nav] ${width}px: albums entry clickable → ${page.url()}`);
     }
 });
 
@@ -689,7 +691,7 @@ test("Empty data buildable: real build produces empty state, routes still 200", 
         await expect(page.locator(ALBUMS.item)).toHaveCount(0);
         // Page header still present: empty state is page state, not an error
         await expect(page.locator(`${ALBUMS.shell} h1`)).toHaveCount(1);
-        console.log("[empty] 隔离构建：空态、0 本相册、页头保留、路由 200");
+        console.log("[empty] isolated build: empty state, 0 albums, page header kept, route 200");
     } finally {
         await server.close();
     }
@@ -727,5 +729,5 @@ test("Evidence screenshots: list page light/dark 1440 + light 390, detail page +
         fullPage: false,
     });
 
-    console.log(`[evidence] ${shots.length + 1} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length + 1} screenshots → ${EVIDENCE_DIR}`);
 });

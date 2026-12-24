@@ -168,7 +168,9 @@ test.describe("404 · Layout & accessibility", () => {
             for (const viewport of VIEWPORTS) {
                 await open404(page, theme, viewport);
                 const overflow = await overflowPx(page);
-                console.log(`[404:${theme}] ${viewport.width}px 横向溢出 = ${overflow}px`);
+                console.log(
+                    `[404:${theme}] ${viewport.width}px horizontal overflow = ${overflow}px`,
+                );
                 expect(
                     overflow,
                     `${viewport.width}px · ${theme} No horizontal overflow`,
@@ -208,7 +210,7 @@ test.describe("404 · Layout & accessibility", () => {
         const running = await page.evaluate(
             () => document.getAnimations().filter((a) => a.playState === "running").length,
         );
-        console.log(`[404] reduced-motion 运行中动画 = ${running}`);
+        console.log(`[404] reduced-motion running animations = ${running}`);
         expect(running).toBe(0);
     });
 });

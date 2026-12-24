@@ -387,8 +387,8 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
 
             for (const [label, result] of [
-                ["页面内容 .home", pageScope],
-                ["整页 document", docScope],
+                ["page content .home", pageScope],
+                ["whole page document", docScope],
             ] as const) {
                 console.log(
                     `[axe] ${theme}@1440 ${label}: serious/critical=${seriousOf(result).length} moderate=${result.violations.filter((v) => v.impact === "moderate").length} minor=${result.violations.filter((v) => v.impact === "minor").length} incomplete=${result.incomplete.length}`,
@@ -453,7 +453,7 @@ test("Tab order + focus ring", async ({ page }) => {
     await page.evaluate(async () => {
         const load = (window as Window & { __loadPagefindUI?: () => Promise<unknown> })
             .__loadPagefindUI;
-        if (!load) throw new Error("Search.astro 未暴露 __loadPagefindUI");
+        if (!load) throw new Error("Search.astro does not expose __loadPagefindUI");
         await load();
         await customElements.whenDefined("pagefind-modal-trigger");
     });
@@ -517,13 +517,13 @@ test("Tab order + focus ring", async ({ page }) => {
         if (index === null) {
             const missed = expected[step];
             ringProblems.push(
-                `Tab #${step + 1} 落在页面外（${probe.tag}）；DOM 里第 ${step + 1} 个可聚焦元素是 <${missed?.tag} class="${missed?.cls}"> "${missed?.text}"，Tab 无法到达`,
+                `Tab #${step + 1} lands outside the page (${probe.tag}); focusable element #${step + 1} in the DOM is <${missed?.tag} class="${missed?.cls}"> "${missed?.text}" and Tab cannot reach it`,
             );
             break;
         }
         visited.push(index);
         if (!probe.ring) {
-            ringProblems.push(`${probe.tag} "${probe.label}" 没有焦点环`);
+            ringProblems.push(`${probe.tag} "${probe.label}" has no focus ring`);
             continue;
         }
         if (probe.inHome) {
@@ -545,8 +545,8 @@ test("Tab order + focus ring", async ({ page }) => {
         )}`,
     );
     console.log(
-        `[kbd] 页面内容焦点环 samples=${ringSamples.length} 颜色偏差=${pageColorOffenders.length}` +
-            ` ｜ chrome（共享 Header/Footer，非本卡边界）samples=${chromeSamples
+        `[kbd] page content focus rings samples=${ringSamples.length} color deviations=${pageColorOffenders.length}` +
+            ` | chrome (shared Header/Footer, outside this card's scope) samples=${chromeSamples
                 .map((sample) => `${sample.tag}:${sample.ring?.color}`)
                 .join(", ")}`,
     );
@@ -577,7 +577,9 @@ test("Tab order + focus ring", async ({ page }) => {
         ),
         contentType: "application/json",
     });
-    console.log(`[kbd] ${visited.length} 个可聚焦元素，页面内容焦点环样本 ${ringSamples.length}`);
+    console.log(
+        `[kbd] ${visited.length} focusable elements, ${ringSamples.length} focus-ring samples in page content`,
+    );
 });
 
 test("Language switcher: button focus does not open dropdown; after Enter, Tab can reach", async ({
@@ -670,7 +672,7 @@ test.describe("prefers-reduced-motion", () => {
             }
         });
         expect(drift, "block shift must be <0.5px").toEqual([]);
-        console.log(`[motion] 探针 ${probes.length} 个，运行中动画 0，位移 0`);
+        console.log(`[motion] ${probes.length} probes, 0 running animations, 0 movement`);
     });
 });
 
@@ -781,7 +783,7 @@ test.describe("evidence screenshots", () => {
                         .map((img) => img.currentSrc.slice(0, 120)),
                 );
                 if (broken.length > 0)
-                    console.log(`[shot] ${theme}@${width} 未完成加载图 ${broken.length} 张`);
+                    console.log(`[shot] ${theme}@${width} unloaded images ${broken.length}`);
                 await page.screenshot({ path: file, fullPage: true, animations: "disabled" });
                 console.log(`[shot] ${file}`);
                 expect(existsSync(file)).toBe(true);

@@ -82,9 +82,9 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 20): Promise
     const text = await page.evaluate(
         ([index, want]) => {
             const host = document.querySelector("#post-content .article-content");
-            if (!host) throw new Error("找不到正文容器");
+            if (!host) throw new Error("article body container not found");
             const block = host.querySelectorAll("p")[index as number];
-            if (!block) throw new Error(`第 ${index} 段不存在`);
+            if (!block) throw new Error(`block ${index} does not exist`);
             block.scrollIntoView({ block: "center" });
             const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
             let node: Text | null = null;
@@ -95,7 +95,7 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 20): Promise
                     break;
                 }
             }
-            if (!node) throw new Error("段落里找不到够长的文本节点");
+            if (!node) throw new Error("no long enough text node in block");
             const start = node.data.search(/\S/u);
             const end = Math.min(start + (want as number), node.data.length);
             const range = document.createRange();
@@ -384,7 +384,7 @@ test.describe("M7-4c · Annotation HUD", () => {
                     return Math.abs(now - lockedY);
                 },
                 {
-                    message: `抽屉关闭后应回到锁定前位置 ${lockedY}`,
+                    message: `drawer should return to the position before locking: ${lockedY}`,
                     timeout: 3000,
                 },
             )

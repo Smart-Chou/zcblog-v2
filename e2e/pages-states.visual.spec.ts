@@ -87,7 +87,7 @@ test.beforeAll(async () => {
     );
     if (missing.length > 0) {
         throw new Error(
-            `.visual-states 缺少构建：${missing.join(", ")} —— 先跑 ` +
+            `.visual-states builds missing: ${missing.join(", ")} — run ` +
                 "`node scripts/visual/build-state-baseline.mjs` (pnpm visual:build:states)",
         );
     }

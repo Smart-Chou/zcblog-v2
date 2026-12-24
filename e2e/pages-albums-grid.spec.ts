@@ -199,9 +199,9 @@ for (const theme of THEMES) {
             ).toBeLessThanOrEqual(over.clientWidth + 1);
 
             console.log(
-                `[grid] ${theme} ${width}px → ${grid.tracks} 列 · gap ${grid.gap} · ` +
-                    `${grid.cards} 卡 · 高 ${Math.round(grid.heightMin)}–${Math.round(grid.heightMax)} · ` +
-                    `比例 ${grid.ratioMin.toFixed(2)}–${grid.ratioMax.toFixed(2)} · scroll ${over.scrollWidth}/${over.clientWidth}`,
+                `[grid] ${theme} ${width}px → ${grid.tracks} columns · gap ${grid.gap} · ` +
+                    `${grid.cards} cards · height ${Math.round(grid.heightMin)}–${Math.round(grid.heightMax)} · ` +
+                    `ratio ${grid.ratioMin.toFixed(2)}–${grid.ratioMax.toFixed(2)} · scroll ${over.scrollWidth}/${over.clientWidth}`,
             );
         }
     });
@@ -262,7 +262,7 @@ for (const width of VIEWPORTS) {
             ).toEqual([]);
             expect(over.scrollWidth).toBeLessThanOrEqual(over.clientWidth + 1);
 
-            console.log(`[filter] @${width} ${tag}: ${expected[tag]}/${total} 张卡片`);
+            console.log(`[filter] @${width} ${tag}: ${expected[tag]}/${total} cards`);
         }
 
         // 'All' = reset button: no new control, clicking 'All' again resets
@@ -350,8 +350,8 @@ test("Long title / long place name: 2 lines + 1 line truncation, card height unc
         expect(over.scrollWidth).toBeLessThanOrEqual(over.clientWidth + 1);
 
         console.log(
-            `[clamp] ${width}px: 标题 ${Math.round(name.h)}px / 元信息 ${Math.round(meta.h)}px · ` +
-                `卡片 ${Math.round(before.heightMin)}–${Math.round(before.heightMax)} → ${Math.round(after.heightMin)}–${Math.round(after.heightMax)}`,
+            `[clamp] ${width}px: title ${Math.round(name.h)}px / meta ${Math.round(meta.h)}px · ` +
+                `cards ${Math.round(before.heightMin)}–${Math.round(before.heightMax)} → ${Math.round(after.heightMin)}–${Math.round(after.heightMax)}`,
         );
     }
 });
@@ -361,7 +361,10 @@ test("Long title / long place name: 2 lines + 1 line truncation, card height unc
 test(`Empty state: 0 cards, empty-state copy visible, header retained (ALBUMS_BUILD=${VARIANT})`, async ({
     page,
 }) => {
-    test.skip(VARIANT !== "empty", "本用例只在空数据构建上运行（ALBUMS_BUILD=empty）");
+    test.skip(
+        VARIANT !== "empty",
+        "this case runs only on the empty-data build (ALBUMS_BUILD=empty)",
+    );
 
     await openAlbums(page, "light", 1280);
     await expect(page.locator("[data-albums-status]")).toHaveAttribute(
@@ -385,11 +388,11 @@ test(`Empty state: 0 cards, empty-state copy visible, header retained (ALBUMS_BU
         fullPage: true,
     });
 
-    console.log("[empty] 0 张卡片 · 空态可见 · h1 保留 · 0 溢出");
+    console.log("[empty] 0 cards · empty state visible · h1 kept · 0 overflow");
 });
 
 test("Non-empty guard: empty state does not appear in non-empty builds", async ({ page }) => {
-    test.skip(VARIANT !== "full", "只在常规构建上运行");
+    test.skip(VARIANT !== "full", "runs only on the regular build");
     await openAlbums(page, "light", 1280);
     await expect(page.locator("[data-albums-status]")).toHaveAttribute("data-albums-status", "ok");
     await expect(page.locator("[data-albums-empty]")).toHaveCount(0);
@@ -401,7 +404,10 @@ test("Non-empty guard: empty state does not appear in non-empty builds", async (
 test("Evidence screenshots: 375 / 768 / 1280 × light / dark → docs/_reviews/albums-grid/screens/", async ({
     page,
 }) => {
-    test.skip(VARIANT !== "full", "截图只在常规构建上跑（空态另有 1 张）");
+    test.skip(
+        VARIANT !== "full",
+        "screenshots run only on the regular build (empty state has its own)",
+    );
     mkdirSync(SCREENS, { recursive: true });
     let shots = 0;
     for (const theme of THEMES) {
@@ -414,5 +420,5 @@ test("Evidence screenshots: 375 / 768 / 1280 × light / dark → docs/_reviews/a
             shots += 1;
         }
     }
-    console.log(`[evidence] ${shots} 张截图 → ${SCREENS}`);
+    console.log(`[evidence] ${shots} screenshots → ${SCREENS}`);
 });

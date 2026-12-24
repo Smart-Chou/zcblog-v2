@@ -98,7 +98,7 @@ test.describe("cards × viewport × theme", () => {
                 const file = path.join(SHOTS, `friends-${theme}-${width}.png`);
                 await page.screenshot({ path: file, fullPage: true });
                 console.log(
-                    `[shot] ${width}/${theme} ${c.cards} 张卡片 / ${c.articles} 条友圈 → ${file}`,
+                    `[shot] ${width}/${theme} ${c.cards} cards / ${c.articles} friend posts → ${file}`,
                 );
             });
         }
@@ -198,9 +198,9 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 (v) => v.impact === "serious" || v.impact === "critical",
             );
             console.log(
-                `[axe] friends ${theme}@1440: serious=${serious.length} incomplete=${shell.incomplete.length} 全部=${shell.violations.length}`,
+                `[axe] friends ${theme}@1440: serious=${serious.length} incomplete=${shell.incomplete.length} total=${shell.violations.length}`,
             );
-            console.log(`[axe] incomplete 明细 ${JSON.stringify(shell.incomplete)}`);
+            console.log(`[axe] incomplete details ${JSON.stringify(shell.incomplete)}`);
             // Historical issue: axe couldn't even give incomplete results with --color-fg-muted for initials;
             // changed to fg-heading, now 0/0. Keep this guardrail: incomplete only allowed for color-contrast,
             // other rules must be clean, decorative initials covered by contrast calculation below.
@@ -258,7 +258,7 @@ test.describe("Avatar initial contrast.", () => {
                 `${theme}: initial contrast insufficient`,
             ).toEqual([]);
             console.log(
-                `[contrast] ${theme}: ${rows.length} 个首字母，最低 ${Math.min(...rows.map((r) => r.ratio))}:1`,
+                `[contrast] ${theme}: ${rows.length} initials, lowest ${Math.min(...rows.map((r) => r.ratio))}:1`,
             );
         });
     }
@@ -300,7 +300,7 @@ test("Friends contract: site name → title external link (http(s)/noopener/_bla
         expect(row.updated, "Time copy from snapshot").not.toBe("");
     }
     expect(data.externalImages, "No external images on page (third-party requests)").toEqual([]);
-    console.log(`[feed] ${data.rows.length} 条友圈，0 外链图`);
+    console.log(`[feed] ${data.rows.length} friend posts, 0 external images`);
 });
 
 /* ───────────────── 5. Empty state (real build output) ───────────────── */
@@ -335,5 +335,7 @@ test("Empty state: 0 friend link cards + empty state block visible, friends sect
     expect(html, "Application entry unaffected").toContain("friends-apply");
     // Friends list from independent snapshot: empty friend link data does not affect it; snapshot empty (articles=[]) → entire section not rendered.
     expect(html, "Friend circle block renders as usual").toContain("data-friends-feed");
-    console.log("[empty] 空态：0 卡片 / 空态块在 / 友圈区块仍在");
+    console.log(
+        "[empty] empty state: 0 cards / empty block present / friend feed section still there",
+    );
 });

@@ -53,7 +53,7 @@ test.describe("N-7 lazy loading", () => {
         // the narrow screen drawer use case below.
         await expect
             .poll(() => tocChunks.length, {
-                message: "目录可见后应动态请求 toc-highlight chunk",
+                message: "should request the toc-highlight chunk once the TOC is visible",
                 timeout: 5_000,
             })
             .toBeGreaterThan(0);
@@ -61,7 +61,7 @@ test.describe("N-7 lazy loading", () => {
         // After the highlight module loads, it should add is-active-link to a toc item (tocbot scroll detection)
         await expect
             .poll(() => page.locator(".toc-link.is-active-link").count(), {
-                message: "tocbot 接管后应出现 is-active-link 高亮",
+                message: "is-active-link should appear once tocbot takes over",
                 timeout: 5_000,
             })
             .toBeGreaterThan(0);
@@ -107,13 +107,13 @@ test.describe("N-7 lazy loading", () => {
 
         await expect
             .poll(() => tocChunks.length, {
-                message: "打开抽屉后应请求 toc-highlight chunk",
+                message: "opening the drawer should request the toc-highlight chunk",
                 timeout: 5_000,
             })
             .toBeGreaterThan(0);
         await expect
             .poll(() => page.locator(".toc-link.is-active-link").count(), {
-                message: "抽屉打开后应出现 is-active-link 高亮",
+                message: "is-active-link should appear after the drawer opens",
                 timeout: 5_000,
             })
             .toBeGreaterThan(0);
@@ -176,13 +176,14 @@ test.describe("N-7 lazy loading", () => {
         await page.locator(".post-toc-trigger").first().click();
         await expect
             .poll(() => tocChunks.length, {
-                message: "换页后打开抽屉应请求 toc-highlight chunk",
+                message:
+                    "after navigation, opening the drawer should request the toc-highlight chunk",
                 timeout: 5_000,
             })
             .toBeGreaterThan(0);
         await expect
             .poll(() => page.locator(".toc-link.is-active-link").count(), {
-                message: "换页后打开抽屉应出现 is-active-link 高亮",
+                message: "after navigation, opening the drawer should show is-active-link",
                 timeout: 5_000,
             })
             .toBeGreaterThan(0);

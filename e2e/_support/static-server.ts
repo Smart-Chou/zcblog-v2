@@ -102,7 +102,9 @@ export async function startStaticServer(root: string, port: number): Promise<Sta
         server.once("error", (error: NodeJS.ErrnoException) => {
             reject(
                 error.code === "EADDRINUSE"
-                    ? new Error(`端口 ${port} 已被占用：上一次运行残留，或另一个 runner 正在跑`)
+                    ? new Error(
+                          `port ${port} is already in use: a previous run is still alive, or another runner is running`,
+                      )
                     : error,
             );
         });

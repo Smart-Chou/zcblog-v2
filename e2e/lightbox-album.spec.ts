@@ -98,7 +98,7 @@ test("1440: Desktop large image + bottom thumbnail strip; strip scrolls horizont
     expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
 
     console.log(
-        `[lightbox] 1440 缩略条 ${await thumbs.count()} 张 · scrollWidth=${scroll.scrollWidth}`,
+        `[lightbox] 1440 thumbnail strip ${await thumbs.count()} items · scrollWidth=${scroll.scrollWidth}`,
     );
 });
 
@@ -175,7 +175,7 @@ test("reduced-motion: 0 running animations while lightbox is open", async ({ pag
                 }),
         };
     });
-    console.log(`[reduced-motion] 动画对象 ${total} / 运行 ${running.length}`);
+    console.log(`[reduced-motion] animated targets ${total} / running ${running.length}`);
     expect(running, "Lightbox open state 0 running animations").toEqual([]);
 });
 

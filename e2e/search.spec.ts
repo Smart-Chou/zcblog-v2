@@ -247,7 +247,7 @@ for (const theme of THEMES) {
 }
 
 test("Evidence screenshots: 1440 / 390 × light / dark", async ({ page }) => {
-    test.skip(!SHOTS, "设置 SEARCH_SHOTS=1 才写 docs/_reviews/search/screens/");
+    test.skip(!SHOTS, "set SEARCH_SHOTS=1 to write docs/_reviews/search/screens/");
     mkdirSync(SCREENS_DIR, { recursive: true });
     for (const [label, viewport] of Object.entries(VIEWPORTS)) {
         for (const theme of THEMES) {

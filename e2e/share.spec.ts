@@ -157,7 +157,7 @@ test("1440 closed: 10 share hooks unchanged order, external links retain real sh
 
     expect(await count(page), "Closed state 0 [data-overlay] elements").toBe(0);
     console.log(
-        "[net] 关闭态命中 overlay 基座的请求：",
+        "[net] requests hitting the overlay base while closed: ",
         JSON.stringify(requests.filter((r) => COLD_ASSET.test(r.url))),
     );
     expect(
@@ -233,7 +233,7 @@ for (const theme of THEMES) {
         const scriptsAfter = requests.filter((url) => /\/_astro\/[\w.-]+\.js/.test(url));
         const pulled = scriptsAfter.filter((url) => !scriptsBefore.includes(url));
         console.log(
-            `[net] share @${theme} 打开时新拉 ${pulled.length} 个 chunk: ${pulled
+            `[net] share @${theme} open pulls ${pulled.length} new chunks: ${pulled
                 .map((u) => u.split("/").pop())
                 .join(",")}`,
         );

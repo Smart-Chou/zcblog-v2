@@ -13,7 +13,7 @@ pnpm-debug.log*
 # env
 .env
 
-# 抓取状态日志（fetch-*.mjs → report-data-freshness.mjs 上报，本地/CI 生成，不入库）
+# Fetch status logs (fetch-*.mjs → reported by report-data-freshness.mjs; generated locally/in CI, not tracked)
 .cache/
 
 # macOS
@@ -33,7 +33,7 @@ pnpm-debug.log*
 playwright-report/
 test-results/
 
-# e2e 证据截图（写入 docs/governance/_reviews，不入库）
+# E2E evidence screenshots (written to docs/governance/_reviews, not tracked)
 docs/governance/_reviews/**/*.png
 
 # AI / Claude
@@ -42,7 +42,7 @@ docs/governance/_reviews/**/*.png
 .superpowers/
 .codegraph/
 
-# 旧 Orca 团队本机目录（2026-12-17 起真源迁到 tracked 的 .claude/roles/，D-0260；这里只留作本机备份）
+# Legacy local Orca team directory (since 2026-12-17 the source of truth lives in tracked .claude/roles/, D-0260; kept as a local backup only)
 .team/
 
 # impeccable
@@ -66,29 +66,29 @@ src/content/article/
 tasks/
 scripts/check-content-sync.py
 
-# 主题快照输出（若生成到仓库内）
+# Theme snapshot output (when generated inside the repo)
 theme-snapshot/
 
-# Python 门禁脚本的字节码缓存
+# Bytecode cache of the Python gate scripts
 __pycache__/
 *.pyc
 release-pack/
 
-# 本地取证用的构建产物快照（`dist-<批次>-<阶段>`，每次 e2e/视觉对比后生成）
+# Build-output snapshots kept for local investigation (`dist-<batch>-<stage>`, created after each e2e / visual comparison)
 dist-*/
 .visual-states/
 .scratch-*/
-# 同上，但 scratch 名也可能是「一条日志文件」而不是目录（.scratch-m866-build.log）。
-# 只写 .scratch-*/ 的话这些文件不被忽略，会长期污染 git status。
+# Same as above, but a scratch name can also be a single log file rather than a directory (.scratch-m866-build.log).
+# Ignoring only .scratch-*/ leaves those files untracked and polluting git status.
 .scratch-*
 .probe-*.mjs
 playwright.m7-*.config.ts
 playwright.m8-*.config.ts
 playwright.baseline.config.ts
 
-# N-2b: 构建期从 npm 包拷入的第三方 CSS（scripts/copy-vendor-css.mjs）
+# N-2b: third-party CSS copied in from npm packages at build time (scripts/copy-vendor-css.mjs)
 public/assets/vendor/
 
-# 本地付费网关密钥与开发 KV（不入库）
+# Local paid-gateway keys and dev KV (not tracked)
 paid-keys/
 workers/paid-gateway/dev-kv.json

@@ -113,7 +113,7 @@ test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page })
             previous = level;
         }
         expect(skips, `${item.key}: Heading hierarchy must be continuous`).toEqual([]);
-        console.log(`[h1] ${item.key}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${item.key}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
@@ -226,7 +226,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             const serious = (r: { violations: AxeViolation[] }) =>
                 r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
             console.log(
-                `[axe] friends ${theme}@1440 页面主体: serious=${serious(shell).length} incomplete=${shell.incomplete.length} ｜ document: serious=${serious(doc).length} incomplete=${doc.incomplete.length}（共享 chrome 存量只记录）`,
+                `[axe] friends ${theme}@1440 page body: serious=${serious(shell).length} incomplete=${shell.incomplete.length} | document: serious=${serious(doc).length} incomplete=${doc.incomplete.length} (shared chrome backlog is record-only)`,
             );
             for (const v of [...shell.violations, ...shell.incomplete]) {
                 console.log(`[axe]   ${v.impact} ${v.id} × ${v.nodes.length} — ${v.help}`);
@@ -320,13 +320,13 @@ test("Tab order + focus ring ≥2px & --color-ring-focus", async ({ page }) => {
         }
         entered = true;
         visited.push(probe.text);
-        if (!probe.hasRing) problems.push(`${probe.tag} "${probe.text}" 没有 ≥2px 焦点环`);
+        if (!probe.hasRing) problems.push(`${probe.tag} "${probe.text}" has no ≥2px focus ring`);
         else if (probe.color !== ringToken)
-            problems.push(`${probe.tag} "${probe.text}" 焦点环 ${probe.color} ≠ ${ringToken}`);
+            problems.push(`${probe.tag} "${probe.text}" focus ring ${probe.color} ≠ ${ringToken}`);
     }
 
     console.log(
-        `[kbd] friends: 壳内可聚焦 ${focusables.length} 个，逐个 Tab 检查 ${visited.length} 个`,
+        `[kbd] friends: ${focusables.length} focusable elements in the shell, ${visited.length} checked one Tab at a time`,
     );
     expect(entered, "Tab must be able to enter page main").toBe(true);
     expect(visited.length, "Must reach at least card and copy button").toBeGreaterThanOrEqual(6);
@@ -380,7 +380,7 @@ test.describe("prefers-reduced-motion", () => {
             }
         });
         expect(drift, "block shift must be <0.5px").toEqual([]);
-        console.log(`[motion] friends: 探针 ${before.length} 个，0 动画，0 位移`);
+        console.log(`[motion] friends: ${before.length} probes, 0 animations, 0 movement`);
     });
 });
 
@@ -454,7 +454,7 @@ test("Card contract: external links http(s) / target=_blank / rel noopener / ava
             expect(row.avatarSized, "Avatar must have 48×48 to prevent CLS").toBe(true);
         }
     }
-    console.log(`[cards] ${rows.length} 张卡片，外链安全属性齐全`);
+    console.log(`[cards] ${rows.length} cards, external links carry all safety attributes`);
 });
 
 /* ───────────────────────── 9. Copy Button ───────────────────────── */
@@ -585,7 +585,7 @@ for (const state of ["empty", "error"] as const) {
                 "data-friends-empty",
             );
         }
-        console.log(`[fixture] ${state}: dist 产出 ${outDir}，zh/en 双路由 200-ready`);
+        console.log(`[fixture] ${state}: dist written to ${outDir}, zh/en routes both 200-ready`);
     });
 }
 

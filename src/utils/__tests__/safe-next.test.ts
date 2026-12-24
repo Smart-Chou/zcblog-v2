@@ -12,14 +12,14 @@ const sameOrigin = (value: string) => new URL(value || "/", ORIGIN).origin === O
 
 describe("safeNextPath", () => {
     const hostile = [
-        ["%09 制表符", "/%09/evil.example"],
-        ["%0a 换行", "/%0a/evil.example"],
-        ["%0d 回车", "/%0d/evil.example"],
-        ["协议相对地址", "//evil.example"],
-        ["反斜杠", "/\\evil.example"],
-        ["编码反斜杠", "/%5c/evil.example"],
-        ["绝对站外地址", "https://evil.example/x"],
-        ["非 http(s) 协议", "javascript:alert(document.domain)"],
+        ["%09 tab", "/%09/evil.example"],
+        ["%0a newline", "/%0a/evil.example"],
+        ["%0d carriage return", "/%0d/evil.example"],
+        ["protocol-relative URL", "//evil.example"],
+        ["backslash", "/\\evil.example"],
+        ["encoded backslash", "/%5c/evil.example"],
+        ["absolute external URL", "https://evil.example/x"],
+        ["non-http(s) scheme", "javascript:alert(document.domain)"],
     ] as const;
 
     for (const [name, value] of hostile) {

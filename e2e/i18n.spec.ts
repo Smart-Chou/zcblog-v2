@@ -39,7 +39,7 @@ async function localeBuilt(page: Page, code: string): Promise<boolean> {
 
 function absolute(path: string): string {
     const baseURL = test.info().project.use.baseURL;
-    if (!baseURL) throw new Error("Playwright baseURL 未配置");
+    if (!baseURL) throw new Error("Playwright baseURL is not configured");
     return new URL(path, baseURL).href;
 }
 
@@ -138,14 +138,20 @@ for (const locale of LOCALES) {
     const { code, htmlLang, label, archivesTitle } = locale;
 
     test(`[${code}] Homepage lang / title uses that language`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/`);
         await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
         await expect(page.locator(".language-switcher-button .language-label")).toHaveText(label);
     });
 
     test(`[${code}] All 5 template routes accessible`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         for (const path of ["/", "/blog/1/", "/archives/", "/tags/", "/culture/"]) {
             const res = await page.request.get(`/${code}${path}`);
             expect(res.status(), `/${code}${path}`).toBe(200);
@@ -153,14 +159,20 @@ for (const locale of LOCALES) {
     });
 
     test(`[${code}] Archive page title is that language`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/archives/`);
         await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
         await expect(page).toHaveTitle(new RegExp(archivesTitle));
     });
 
     test(`[${code}] Switcher lists all languages and highlights current item`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/`);
         const links = page.locator(".language-switcher-link");
         await expect(links).toHaveCount(LOCALES.length + 2); // zh + en + 4
@@ -172,7 +184,10 @@ for (const locale of LOCALES) {
     test(`[${code}] Navigation only points to routes that actually have pages in that language`, async ({
         page,
     }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/`);
         const nav = page.locator("#nav-dropdown");
         // Template-created routes → with language prefix
@@ -186,7 +201,10 @@ for (const locale of LOCALES) {
     test(`[${code}] Canonical points back to Chinese page (fallback content not duplicated in index)`, async ({
         page,
     }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/archives/`);
         const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
         expect(canonical).toContain("/archives/");
@@ -197,7 +215,7 @@ for (const locale of LOCALES) {
 test("Fallback content language not in hreflang, canonical points back to Chinese page", async ({
     page,
 }) => {
-    test.skip(!(await localeBuilt(page, "ja")), "ja 未构建（需 I18N_LOCALES=all）");
+    test.skip(!(await localeBuilt(page, "ja")), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/");
     // Fallback content language page canonical points back to Chinese page → per hreflang spec cannot be annotated
     await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveCount(0);
@@ -213,7 +231,7 @@ test("Fallback content language not in hreflang, canonical points back to Chines
 });
 
 test("Switch from new language back to Chinese", async ({ page }) => {
-    test.skip(!(await localeBuilt(page, "ja")), "ja 未构建（需 I18N_LOCALES=all）");
+    test.skip(!(await localeBuilt(page, "ja")), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/archives/");
     await page.locator(".language-switcher").hover();
     await page.locator('.language-switcher-link[hreflang="zh"]').click();
@@ -222,7 +240,7 @@ test("Switch from new language back to Chinese", async ({ page }) => {
 });
 
 test("Switch from new language to another new language", async ({ page }) => {
-    test.skip(!(await localeBuilt(page, "ja")), "ja 未构建（需 I18N_LOCALES=all）");
+    test.skip(!(await localeBuilt(page, "ja")), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/archives/");
     await page.locator(".language-switcher").hover();
     await page.locator('.language-switcher-link[hreflang="ko"]').click();
@@ -240,7 +258,10 @@ test("Switch from new language to another new language", async ({ page }) => {
  */
 for (const code of ["de", "ru"]) {
     test(`[${code}] 390 width no horizontal overflow`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         for (const theme of ["light", "dark"]) {
             for (const path of ["/", "/archives/", "/tags/"]) {
                 await page.setViewportSize({ width: 390, height: 844 });

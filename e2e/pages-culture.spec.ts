@@ -191,7 +191,7 @@ test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page })
             previous = level;
         }
         expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-        console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
@@ -351,7 +351,7 @@ test("Contract: each card has source/title/description/3 stats/composition; 1 li
     const listMeta = (await page.locator(".section-head__meta").first().innerText()).trim();
     for (const card of cards)
         expect(listMeta, `Order description missing ${card.id}`).toContain(card.title);
-    console.log(`[contract] 顺序说明：${listMeta}`);
+    console.log(`[contract] order description: ${listMeta}`);
 
     // Single count source: sum of card numbers = raw total; deduped = raw − same-origin
     expect(
@@ -366,7 +366,7 @@ test("Contract: each card has source/title/description/3 stats/composition; 1 li
     );
 
     console.log(
-        `[contract] ${cards.length} 个入口 · raw ${root.raw} − overlap ${root.overlap} = unique ${root.unique}`,
+        `[contract] ${cards.length} entries · raw ${root.raw} − overlap ${root.overlap} = unique ${root.unique}`,
     );
 });
 
@@ -394,7 +394,7 @@ test("Link only existing routes: each entry 200 and no redirect; no 404 for inte
         expect(response.status(), `On-page links GET ${href} (maxRedirects:0)`).toBe(200);
     }
 
-    console.log(`[routes] ${cards.length} 个入口 + ${internal.length} 条站内链接全部 200`);
+    console.log(`[routes] ${cards.length} entries + ${internal.length} internal links all 200`);
 });
 
 /* ───────────────────────── 8. Legacy Routes Retained ───────────────────────── */
@@ -416,7 +416,7 @@ test("Legacy routes retained: /bangumi/ /douban/ /music/ 200 and no 301/302", as
         ).toBeNull();
         expect(new URL(page.url()).pathname, `${route} Should render in place`).toBe(route);
     }
-    console.log(`[legacy] ${LEGACY_ROUTES.join(" ")} · 全部 200 · 0 重定向`);
+    console.log(`[legacy] ${LEGACY_ROUTES.join(" ")} · all 200 · 0 redirects`);
 });
 
 /* ───────────────────────── 9. Navigation ───────────────────────── */
@@ -441,7 +441,7 @@ test("Navigation: culture entry exists, no overflow, clickable", async ({ page }
         await link.click();
         await page.waitForURL("**/culture/");
         await expect(page.locator(CULTURE.shell)).toHaveCount(1);
-        console.log(`[nav] ${width}px: 文化入口可点击 → ${page.url()}`);
+        console.log(`[nav] ${width}px: culture entry clickable → ${page.url()}`);
     }
 });
 
@@ -480,7 +480,7 @@ test("Conditional render: real build PUBLIC_CULTURE_OMIT=music → music entry n
         expect(cardLinks.length, "dist must not contain music entry card").toBe(0);
         expect(hrefOccurrences.length, "Artifact retains only global nav /music/").toBe(1);
         console.log(
-            `[conditional] ${OMIT_OUT_DIR}/culture/index.html: data-culture-link="music" 0 次；href="/music/" ${hrefOccurrences.length} 次（全局导航）`,
+            `[conditional] ${OMIT_OUT_DIR}/culture/index.html: data-culture-link="music" 0 times; href="/music/" ${hrefOccurrences.length} times (global nav)`,
         );
 
         // Page layer: new context (disable service worker) to avoid reading previous build cache
@@ -533,7 +533,7 @@ test("Conditional render: real build PUBLIC_CULTURE_OMIT=music → music entry n
             });
 
             console.log(
-                `[conditional] 页面：2 张卡 · raw ${root.raw} · unique ${root.unique} · overlap ${root.overlap} · 音乐入口 0`,
+                `[conditional] page: 2 cards · raw ${root.raw} · unique ${root.unique} · overlap ${root.overlap} · music entry 0`,
             );
         } finally {
             await context.close();
@@ -557,7 +557,7 @@ test("Evidence screenshots: culture light/dark 1440 + light 390", async ({ page 
         await openPage(page, CULTURE.url, shot.theme);
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
-    console.log(`[evidence] ${shots.length} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length} screenshots → ${EVIDENCE_DIR}`);
 });
 
 /* ═════════════ 12. Culture page redo (four tracks / Douban heatmap / mobile four) ═════════════
@@ -701,7 +701,9 @@ test("M8-6-2 cover: poster/thumbnail variants, placeholder layer persistent, int
         expect(existsSync(path.join(ROOT, "dist", src)), `${src} Not in dist`).toBe(true);
     }
 
-    console.log(`[covers] ${total} 张卡 · ${localCovers.size} 张站内封面文件均在 dist`);
+    console.log(
+        `[covers] ${total} cards · all ${localCovers.size} local cover files present in dist`,
+    );
 });
 
 test("M8-6-2 heatmap scope: only consumes douban.json's date, title reads 'Douban entry date', counts reconciled with data files", async ({
@@ -748,7 +750,9 @@ test("M8-6-2 heatmap scope: only consumes douban.json's date, title reads 'Douba
             .evaluateAll((nodes) => nodes.every((node) => (node.textContent ?? "").trim() === "")),
     ).toBe(true);
 
-    console.log(`[heatmap] ${HEAT_DAYS} 个入账日 / ${HEAT_TOTAL} 条 · ${cells} 格 · 「${title}」`);
+    console.log(
+        `[heatmap] ${HEAT_DAYS} active days / ${HEAT_TOTAL} entries · ${cells} cells · "${title}"`,
+    );
 });
 
 test("M8-6-2 structure: no error state, culture-note both numbers reported, card top border 1px + hover shadow-3", async ({
@@ -922,7 +926,7 @@ test("M8-6-2 mobile four sections (375/390): snap works, Tab reachable, height s
             `culture@${width}: Tab cannot reach some cards in these four sections`,
         ).toEqual([...RAIL_ORDER].sort());
 
-        console.log(`[mobile] ${width}: 四段 snap/Tab/高度/裁切 全部成立`);
+        console.log(`[mobile] ${width}: all four sections pass snap/Tab/height/clipping checks`);
     }
 });
 
@@ -984,7 +988,7 @@ test("M8-6-2 evidence: 1440 light/dark, 390/375 light, start/end screenshots for
         await track.screenshot({ path: path.join(dir, `rail-${id}-375-end.png`) });
     }
 
-    console.log(`[evidence] 4 张页级 + 8 张四段起终 → ${dir}`);
+    console.log(`[evidence] 4 page-level + 8 four-section start/end → ${dir}`);
 });
 
 /* ───────────────────────── Douban tablist keyboard model ───────────────────────── */
@@ -1057,7 +1061,7 @@ test("Douban tablist: roving tabindex on first screen, arrow keys / Home / End s
     await expect(page.locator(`#panel-${firstId}`)).toBeVisible();
     await expect(page.locator(`#panel-${lastId}`)).toBeHidden();
 
-    console.log(`[douban-tabs] Arrow/Home/End 均生效：${firstId} → ${secondId} → ${lastId}`);
+    console.log(`[douban-tabs] Arrow/Home/End all work: ${firstId} → ${secondId} → ${lastId}`);
 });
 
 test("Douban tablist:?tab= activates second tab on load.", async ({ page }) => {
@@ -1069,7 +1073,7 @@ test("Douban tablist:?tab= activates second tab on load.", async ({ page }) => {
     await expect(second).toHaveAttribute("tabindex", "0");
     await expect(page.locator(`#panel-${secondId}`)).toBeVisible();
 
-    console.log(`[douban-tabs] ?tab=${secondId} 初始激活`);
+    console.log(`[douban-tabs] ?tab=${secondId} initially active`);
 });
 
 test("Douban tablist: #tab- activates last tab on load.", async ({ page }) => {
@@ -1084,7 +1088,7 @@ test("Douban tablist: #tab- activates last tab on load.", async ({ page }) => {
     await expect(last).toHaveAttribute("tabindex", "0");
     await expect(page.locator(`#panel-${lastId}`)).toBeVisible();
 
-    console.log(`[douban-tabs] #tab-${lastId} 初始激活`);
+    console.log(`[douban-tabs] #tab-${lastId} initially active`);
 });
 
 test("Douban tablist axe: serious+critical=0, aria-controls points to real panel.", async ({

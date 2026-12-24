@@ -276,7 +276,7 @@ test.describe("0 horizontal overflow: 375 / 768 / 1440 × closed / open", () => 
                     (v) => v.impact === "serious" || v.impact === "critical",
                 );
                 console.log(
-                    `[axe] dialog ${theme}@${width}: serious=${serious.length} 全部=${scoped.violations.length} incomplete=${scoped.incomplete.length}`,
+                    `[axe] dialog ${theme}@${width}: serious=${serious.length} total=${scoped.violations.length} incomplete=${scoped.incomplete.length}`,
                 );
                 if (scoped.violations.length)
                     console.log(`[axe] ${theme}@${width} ${JSON.stringify(scoped.violations)}`);

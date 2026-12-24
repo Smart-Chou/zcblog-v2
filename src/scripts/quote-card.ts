@@ -316,13 +316,13 @@ export function renderQuoteCard(
     canvas.height = QUOTE_CARD_HEIGHT;
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("quote-card: 拿不到 2d 上下文");
+    if (!ctx) throw new Error("quote-card: cannot get a 2d context");
 
     const palette = readPalette(canvas);
     const quote = input.quote.trim();
     const title = input.title.trim();
     const author = input.author.trim();
-    const kicker = (input.kicker ?? "金句 · QUOTE").trim();
+    const kicker = (input.kicker ?? "QUOTE").trim();
     const site = (input.site ?? "marxchou.com").trim();
 
     ctx.save();
@@ -510,7 +510,7 @@ export function quoteCardBlob(canvas: HTMLCanvasElement): Promise<Blob> {
     return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
             if (blob && blob.type === "image/png" && blob.size > 0) resolve(blob);
-            else reject(new Error("quote-card: toBlob 没有产出 PNG"));
+            else reject(new Error("quote-card: toBlob produced no PNG"));
         }, "image/png");
     });
 }
@@ -574,8 +574,8 @@ export function mountQuoteCard(options: MountOptions = {}): void {
             canvas.dataset.quoteRender = String(Number(canvas.dataset.quoteRender ?? "0") + 1);
             canvas.setAttribute(
                 "aria-label",
-                `金句卡：${input.quote} —— 出自《${input.title}》，${input.author}。` +
-                    `1080×1440，引文 ${metrics.quote.lines.length} 行。`,
+                `Quote card: ${input.quote} — from "${input.title}", ${input.author}. ` +
+                    `1080×1440, ${metrics.quote.lines.length} quote lines.`,
             );
 
             const blob = await quoteCardBlob(canvas);
@@ -591,12 +591,17 @@ export function mountQuoteCard(options: MountOptions = {}): void {
 
             root.dataset.quoteState = "ready";
             announce(
-                `已生成 ${metrics.width} × ${metrics.height}（3:4）· 引文 ${metrics.quote.lines.length} 行 / ` +
+                `Generated ${metrics.width} × ${metrics.height} (3:4) · ${metrics.quote.lines.length} quote lines / ` +
                     `${metrics.quote.fontSize}px · ${(blob.size / 1024).toFixed(0)} KB PNG`,
             );
         } catch (error) {
             root.dataset.quoteState = "error";
-            announce(error instanceof Error ? `生成失败：${error.message}` : "生成失败", "error");
+            announce(
+                error instanceof Error
+                    ? `Generation failed: ${error.message}`
+                    : "Generation failed",
+                "error",
+            );
             throw error;
         } finally {
             if (generateButton) generateButton.disabled = false;

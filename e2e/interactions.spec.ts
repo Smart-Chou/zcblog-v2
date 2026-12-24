@@ -294,7 +294,7 @@ test("Chinese homepage theme and language switcher aria remain Chinese", async (
 
 test("Template language /ja/ theme and language switcher aria localized", async ({ page }) => {
     const res = await page.request.get("/ja/");
-    test.skip(!res.ok(), "ja 未构建（需 I18N_LOCALES=all）");
+    test.skip(!res.ok(), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/");
 
     const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";

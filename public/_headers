@@ -1,29 +1,30 @@
-# Cloudflare Pages 响应头
+# Cloudflare Pages response headers
 #
-# 背景：Pages 默认给静态资源 `max-age=0, must-revalidate`，浏览器每次打开页面都要
-# 重新验证那份 100KB+ 的 CSS。弱网/代理下这次验证失败，页面就只剩 HTML，
-# 点一次链接（swup 重新拉 HTML + CSS）才恢复——表现成「刚打开没样式，点一下才有」。
+# Background: Pages serves static assets with `max-age=0, must-revalidate`, so every page open
+# revalidates that 100KB+ CSS file. On a weak network or behind a proxy that revalidation fails
+# and the page shows HTML only; clicking one link (swup refetches HTML + CSS) restores it —
+# visible as "opened the page with no styles, one click fixed it".
 #
-# 注意：`_headers` 里多条规则命中同一路径时是**追加**而不是覆盖（实测会得到
-# `max-age=0, must-revalidate, max-age=604800` 这种双值），所以这里只留一条
-# 通配规则，不再给 /assets/rss/styles.css 单独开例外。
-# 代价：那份 RSS 预览样式最多缓存 7 天，它极少变，可以接受。
+# Note: when several `_headers` rules match the same path they are **appended**, not overridden
+# (measured: a doubled value such as `max-age=0, must-revalidate, max-age=604800`), so only one
+# wildcard rule is kept here and /assets/rss/styles.css gets no separate exception.
+# Cost: that RSS preview stylesheet is cached for at most 7 days; it rarely changes, acceptable.
 
-# 带内容哈希的构建产物：文件名变了才会变，可以放心长缓存
-# （/assets 是 Astro 的资源目录，/_astro 是 JS chunk 目录 —— 两个都要，
-#   之前只写了 /assets，所有 JS chunk 每次访问都回源验证一遍）
+# Content-hashed build output: the name only changes when the content changes, safe to cache long
+# (/assets is Astro's asset directory, /_astro is the JS chunk directory — both are needed;
+#  with /assets alone every JS chunk was revalidated on each visit)
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 图标 sprite（构建期由 scripts/generate-icons.js 生成）：
-# 内容变了文件名不变，所以引用方用 `/icons.svg?v=<内容哈希#id>` 破缓存；
-# 这里给长缓存 + immutable，让第二次访问起 0 字节、0 往返。
+# Icon sprite (generated at build time by scripts/generate-icons.js):
+# the filename stays the same when its content changes, so callers bust the cache with
+# `/icons.svg?v=<content hash>#id`; a long cache plus immutable keeps later visits at 0 bytes and 0 round trips.
 /icons.svg
   Cache-Control: public, max-age=31536000, immutable
 
-# HTML 每次验证，保证发版即时可见
+# HTML revalidates every time so a release is visible immediately
 /*.html
   Cache-Control: public, max-age=0, must-revalidate

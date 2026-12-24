@@ -17,14 +17,14 @@ const HOSTILE = [
     ["%09", "/%09/evil.example"],
     ["%0a", "/%0a/evil.example"],
     ["%0d", "/%0d/evil.example"],
-    ["协议相对地址", "//evil.example"],
-    ["反斜杠", "/\\evil.example"],
-    ["编码反斜杠", "/%5c/evil.example"],
+    ["protocol-relative URL", "//evil.example"],
+    ["backslash", "/\\evil.example"],
+    ["encoded backslash", "/%5c/evil.example"],
 ] as const;
 
 const SAME_SITE = [
-    ["站内列表页", "/blog/2/"],
-    ["带 query 与 hash", "/x?a=1#h"],
+    ["internal list page", "/blog/2/"],
+    ["with query and hash", "/x?a=1#h"],
 ] as const;
 
 async function openUnlock(page: Page, path: string): Promise<string> {

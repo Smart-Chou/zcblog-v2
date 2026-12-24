@@ -148,7 +148,8 @@ async function settle(page: Page): Promise<void> {
         previous = snapshot;
         await page.waitForTimeout(60);
     }
-    if (stable < 3) throw new Error("播放器几何在 7s 内没有稳定（ResizeObserver 抖动？）");
+    if (stable < 3)
+        throw new Error("player geometry did not stabilize within 7s (ResizeObserver jitter?)");
 }
 
 /**
@@ -224,7 +225,7 @@ async function assertInvariants(page: Page, shape: Shape, label: string): Promis
     if (!result.clearance) {
         // Only the article route carries `#back-to-top`; if the page under test loses it the
         // assertion would silently pass, so make its absence explicit instead.
-        test.fail(true, `${label}: 页面上没有 #back-to-top，V1 无法判定`);
+        test.fail(true, `${label}: no #back-to-top on the page, cannot decide in V1`);
         return;
     }
 

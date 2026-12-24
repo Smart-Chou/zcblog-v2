@@ -133,7 +133,7 @@ test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async
                 previous = level;
             }
             expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-            console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+            console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
         }
     }
 });
@@ -254,7 +254,7 @@ for (const page_ of PAGES) {
             const serious = (r: { violations: AxeViolation[] }) =>
                 r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
             console.log(
-                `[axe] ${page_.key} ${theme}@1440 页面主体: serious=${serious(shell).length} incomplete=${shell.incomplete.length} ｜ document: serious=${serious(doc).length} incomplete=${doc.incomplete.length}（共享 chrome 存量只记录）`,
+                `[axe] ${page_.key} ${theme}@1440 page body: serious=${serious(shell).length} incomplete=${shell.incomplete.length} | document: serious=${serious(doc).length} incomplete=${doc.incomplete.length} (shared chrome backlog is record-only)`,
             );
             for (const v of [...shell.violations, ...shell.incomplete]) {
                 console.log(`[axe]   ${v.impact} ${v.id} × ${v.nodes.length} — ${v.help}`);
@@ -357,15 +357,15 @@ test("Tab order + focus ring ≥2px and = --color-ring-focus (both pages)", asyn
             entered = true;
             visited.push(probe.text);
             if (!probe.hasRing)
-                problems.push(`${page_.key}: ${probe.tag} "${probe.text}" 无 ≥2px 焦点环`);
+                problems.push(`${page_.key}: ${probe.tag} "${probe.text}" has no ≥2px focus ring`);
             else if (probe.color !== ringToken)
                 problems.push(
-                    `${page_.key}: ${probe.tag} "${probe.text}" 焦点环 ${probe.color} ≠ ${ringToken}`,
+                    `${page_.key}: ${probe.tag} "${probe.text}" focus ring ${probe.color} ≠ ${ringToken}`,
                 );
         }
 
         console.log(
-            `[kbd] ${page_.key}: 壳内可聚焦 ${focusables.length} 个，逐个 Tab 检查 ${visited.length} 个`,
+            `[kbd] ${page_.key}: ${focusables.length} focusable elements in the shell, ${visited.length} checked one Tab at a time`,
         );
         expect(entered, `${page_.key}: Tab must reach main content`).toBe(true);
         expect(
@@ -424,7 +424,7 @@ test.describe("prefers-reduced-motion", () => {
                 }
             });
             expect(drift, `${page_.key}: block displacement must be <0.5px`).toEqual([]);
-            console.log(`[motion] ${page_.key}: 探针 ${before.length} 个，0 动画，0 位移`);
+            console.log(`[motion] ${page_.key}: ${before.length} probes, 0 animations, 0 movement`);
         }
     });
 });
@@ -511,7 +511,7 @@ test("Essay contract: card count = adapter total / external link security attrib
         }
     }
     console.log(
-        `[cards] ${rows.length} 条随笔，${rows.reduce((sum, row) => sum + row.images.length, 0)} 张配图，id 唯一`,
+        `[cards] ${rows.length} talks, ${rows.reduce((sum, row) => sum + row.images.length, 0)} inline images, unique ids`,
     );
 });
 
@@ -592,7 +592,7 @@ test("Appreciation contract: payment method = injection count, each QR code has 
 
     const donators = await page.locator(`${DONATE.shell} .donator`).count();
     expect(donators, "roster entry count = adapter total").toBe(total);
-    console.log(`[donate] ${methods.length} 种方式 / ${donators} 位支持者 / 0 空 src`);
+    console.log(`[donate] ${methods.length} methods / ${donators} supporters / 0 empty src`);
 });
 
 /* ───────────────────────── 9b. Icon Closed Set ───────────────────────── */
@@ -866,7 +866,7 @@ test("Mobile (375 / 390): Payment cards and Q&A in single column, Ledger cardifi
             );
         }
         console.log(
-            `[donate-mobile] ${width}: 单列支付/答疑，账本 ${probe.rowDisplay}，0 溢出，${probe.actions.length} 个外链按钮 ≥44`,
+            `[donate-mobile] ${width}: single-column payment/FAQ, ledger ${probe.rowDisplay}, 0 overflow, ${probe.actions.length} external link buttons ≥44`,
         );
     }
 });
@@ -969,7 +969,9 @@ test("P3-04/05: Timeline is <ol>, card count = total, body/external link contrac
         expect(link.target).toBe("_blank");
         expect(link.rel).toContain("noopener");
     }
-    console.log(`[P3] ${probe.cards} 张卡片 / ol / id 唯一 / ${probe.links.length} 条外链合格`);
+    console.log(
+        `[P3] ${probe.cards} cards / ol / unique ids / ${probe.links.length} external links valid`,
+    );
 });
 
 test("P3-06: ≥1024 left column sticky persistent; 768–1023 degrade to top horizontal scroll without squeezing main content", async ({
@@ -1022,7 +1024,7 @@ test("P3-06: ≥1024 left column sticky persistent; 768–1023 degrade to top ho
     );
     expect(scrolled!.asideTop, "Left column still stays below page header").toBeLessThan(200);
     console.log(
-        `[P3-06] 1440: 两栏，左栏 ${(desktop!.ratio * 100).toFixed(1)}%，sticky（滚动 500 后 top=${Math.round(scrolled!.asideTop)}）`,
+        `[P3-06] 1440: two columns, left column ${(desktop!.ratio * 100).toFixed(1)}%, sticky (top=${Math.round(scrolled!.asideTop)} after scrolling 500)`,
     );
 
     // 768–1023: single column + non-sticky + filter above main content + tag cloud horizontal scroll + no main content squeeze
@@ -1068,7 +1070,7 @@ test("P3-07: Tag cloud uses Tag atom (neutral/sm), renders only in ok state", as
         expect(tag.cls, "Tag must be sm").toContain("tag--sm");
         expect(tag.text.startsWith("#"), "Topic starts with #").toBe(true);
     }
-    console.log(`[P3-07] ${tags.length} 个话题走 Tag atom（neutral/sm）`);
+    console.log(`[P3-07] ${tags.length} topics use the Tag atom (neutral/sm)`);
 });
 
 test("Notes mobile (375/390): single column, 0 horizontal overflow, external link hit area ≥44", async ({
@@ -1136,7 +1138,7 @@ test("Notes mobile (375/390): single column, 0 horizontal overflow, external lin
             ).toBeGreaterThanOrEqual(44);
         }
         console.log(
-            `[talks-mobile] ${width}: 单列 / 0 溢出 / 外链 ${probe.cardSources.length} 个 ≥44`,
+            `[talks-mobile] ${width}: single column / 0 overflow / ${probe.cardSources.length} external links ≥44`,
         );
     }
 });
@@ -1190,7 +1192,7 @@ for (const state of ["empty", "error"] as const) {
 
         for (const route of ["talks", "en/talks"]) {
             const html = readBuilt(outDir, route);
-            expectAttr(html, "data-talks-status", state, `${route}: 状态必须是 ${state}`);
+            expectAttr(html, "data-talks-status", state, `${route}: status must be ${state}`);
             expect(html, `${route}: Not a single note may render`).not.toContain(
                 'class="essay-card"',
             );
@@ -1212,7 +1214,9 @@ for (const state of ["empty", "error"] as const) {
             );
             expect(zh, "Error state does not render topic cloud").not.toContain("talks-topics");
         }
-        console.log(`[fixture] talks-${state}: dist 产出 ${outDir}，zh/en 双路由 200-ready`);
+        console.log(
+            `[fixture] talks-${state}: dist written to ${outDir}, zh/en routes both 200-ready`,
+        );
     });
 
     test(`Appreciation ${state} state: full page builds successfully, zero code images when payment methods = 0 (zh + en)`, async () => {
@@ -1221,8 +1225,8 @@ for (const state of ["empty", "error"] as const) {
 
         for (const route of ["donate", "en/donate"]) {
             const html = readBuilt(outDir, route);
-            expectAttr(html, "data-donate-status", state, `${route}: 状态必须是 ${state}`);
-            expectAttr(html, "data-donate-accounts", "0", `${route}: 没有注入收款方式`);
+            expectAttr(html, "data-donate-status", state, `${route}: status must be ${state}`);
+            expectAttr(html, "data-donate-accounts", "0", `${route}: no payment methods injected`);
             expect(html, `${route}: Not a single supporter may render`).not.toContain(
                 'class="donator"',
             );
@@ -1254,7 +1258,9 @@ for (const state of ["empty", "error"] as const) {
                 "data-donate-empty",
             );
         }
-        console.log(`[fixture] donate-${state}: dist 产出 ${outDir}，zh/en 双路由 200-ready`);
+        console.log(
+            `[fixture] donate-${state}: dist written to ${outDir}, zh/en routes both 200-ready`,
+        );
     });
 }
 
@@ -1267,8 +1273,13 @@ test("Appreciation no-accounts state (fifth state): build succeeds, 0 code image
     for (const route of ["donate", "en/donate"]) {
         const html = readBuilt(outDir, route);
         // Current fixture also empties ledger → status=empty, accounts=0 (QA §2.4 explicitly states this constraint)
-        expectAttr(html, "data-donate-status", "empty", `${route}: no-accounts 的 status`);
-        expectAttr(html, "data-donate-accounts", "0", `${route}: 一种收款方式都不许渲染`);
+        expectAttr(html, "data-donate-status", "empty", `${route}: no-accounts status`);
+        expectAttr(
+            html,
+            "data-donate-accounts",
+            "0",
+            `${route}: not a single payment method may render`,
+        );
         expect(html, `${route}: No QR code images may appear`).not.toContain('class="qr-card"');
         expect(html, `${route}: Empty src never allowed`).not.toContain('src=""');
         expect(html, `${route}: Unconfigured prompt block`).toContain("data-donate-no-methods");
@@ -1280,7 +1291,9 @@ test("Appreciation no-accounts state (fifth state): build succeeds, 0 code image
             "donations-ledger__table",
         );
     }
-    console.log(`[fixture] donate-no-accounts: dist 产出 ${outDir}，0 码图 0 空图`);
+    console.log(
+        `[fixture] donate-no-accounts: dist written to ${outDir}, 0 QR images 0 empty images`,
+    );
 });
 
 /* ───────────────────────── 11. Evidence Screenshots ───────────────────────── */

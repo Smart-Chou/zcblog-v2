@@ -128,7 +128,7 @@ test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async
                 previous = level;
             }
             expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
-            console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+            console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
         }
     }
 });
@@ -319,7 +319,7 @@ test("Contract: project card count = data count; cards include title/period/tech
         expect(rel).toContain("noreferrer");
         expect(await link.getAttribute("href")).toMatch(/^https?:\/\//);
     }
-    console.log(`[projects] ${total} 张卡 · ${count} 条外链 · id 唯一`);
+    console.log(`[projects] ${total} cards · ${count} external links · unique ids`);
 });
 
 /* C20: featured project gets dedicated spotlight. When data has no featured, entire section not rendered, grid count still equals total. */
@@ -360,7 +360,7 @@ test("C20 spotlight: featured item standalone section with cover, remaining item
 
     // Total page cards still equals data count (spotlight not a duplicate).
     await expect(page.locator(".project-card")).toHaveCount(total);
-    console.log(`[C20] ${total} 个项目：1 张特写（${kind}）+ ${total - 1} 张网格卡`);
+    console.log(`[C20] ${total} projects: 1 spotlight (${kind}) + ${total - 1} grid cards`);
 });
 
 /* C21: category filter only toggles hidden. Options from data, so assertions also computed from data, no hard-coded category count. */
@@ -407,7 +407,7 @@ test("C21 filter: options from data, select → keep matching category, count an
     await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(counts.length);
     await expect(filter.locator("[data-filter-count]")).toHaveText(String(counts.length));
     console.log(
-        `[C21] ${options.length - 1} 个分类 · ${counts.length} 个项目 · 计数与 aria-pressed 同步`,
+        `[C21] ${options.length - 1} categories · ${counts.length} projects · counts in sync with aria-pressed`,
     );
 });
 
@@ -471,7 +471,7 @@ test('C27 skills: icon and "mainline" marker render, filter by tier then count a
     await filter.locator('[data-filter-value="all"]').click();
     await expect(page.locator(".skill:not([hidden])")).toHaveCount(total);
     console.log(
-        `[C27] ${total} 项技能 · ${badges ? await badges.count() : 0} 个主线标记 · 分档筛选同步`,
+        `[C27] ${total} skills · ${badges ? await badges.count() : 0} mainline markers · tier filters in sync`,
     );
 });
 
@@ -503,7 +503,7 @@ test("Contract: skill group count/items = data, each row has text tier and decor
         expect(["exploring", "working", "solid", "deep"]).toContain(entry.level);
         expect(entry.meterHidden, "ticks are decorative, must be aria-hidden").toBe("true");
     }
-    console.log(`[skills] ${groups} 组 · ${total} 项 · 分档全部有文字`);
+    console.log(`[skills] ${groups} groups · ${total} items · every tier has text`);
 });
 
 /* ───────────────────────── 7. Navigation ───────────────────────── */
@@ -517,8 +517,8 @@ test("Navigation: two new entries exist, no overflow, clickable", async ({ page 
         await expect(nav).toBeVisible();
 
         for (const [label, href] of [
-            ["项目", "/projects/"],
-            ["技能", "/skills/"],
+            ["projects", "/projects/"],
+            ["skills", "/skills/"],
         ] as const) {
             const link = nav.locator(`a[href="${href}"]`);
             await expect(link, `${width}px: nav missing ${label}`).toHaveCount(1);
@@ -564,7 +564,9 @@ test("Empty data buildable: real build two pages as empty state, routes still 20
             await expect(page.locator(`${shell} .project-card`)).toHaveCount(0);
             await expect(page.locator(`${shell} .skill-group`)).toHaveCount(0);
         }
-        console.log("[empty] 真实构建：两页均为空态，0 卡片 / 0 分组，路由 200");
+        console.log(
+            "[empty] real build: both pages in the empty state, 0 cards / 0 groups, routes 200",
+        );
     } finally {
         await server.close();
     }
@@ -590,5 +592,5 @@ test("Evidence screenshots: two pages × light/dark 1440 + skills light 390", as
         await openPage(page, shot.url, shot.theme);
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
-    console.log(`[evidence] ${shots.length} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length} screenshots → ${EVIDENCE_DIR}`);
 });

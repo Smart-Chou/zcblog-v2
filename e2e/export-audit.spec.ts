@@ -339,7 +339,7 @@ test.describe("v01-all-pages", () => {
     test.beforeAll(() => ensureDir(AUDIT_DIR));
     test.skip(
         ALL_PAGES.length === 0,
-        "dist 不存在：先跑 `npx astro build`（本 spec 审构建产物，不审源码）",
+        "dist does not exist: run `npx astro build` first (this spec audits build output, not sources)",
     );
 
     test("denominator", () => {
@@ -354,7 +354,7 @@ test.describe("v01-all-pages", () => {
             ) + "\n",
         );
         console.log(
-            `[audit] 分母 ${ALL_PAGES.length} 页 · 跳转桩 ${REDIRECT_STUBS.length} 个：${REDIRECT_STUBS.join(" ")}`,
+            `[audit] denominator ${ALL_PAGES.length} pages · ${REDIRECT_STUBS.length} redirect stubs: ${REDIRECT_STUBS.join(" ")}`,
         );
         expect(ALL_PAGES.length).toBeGreaterThan(0);
     });
@@ -487,8 +487,11 @@ test.describe("p09-mobile-matrix", () => {
 /* ───────────────────────── 3. V-01 Evidence screenshots (AUDIT_SHOTS=1) ───────────────────────── */
 
 test.describe("v01-shots", () => {
-    test.skip(process.env.AUDIT_SHOTS !== "1", "证据截图默认不写盘（AUDIT_SHOTS=1 打开）");
-    test.skip(ALL_PAGES.length === 0, "dist 不存在");
+    test.skip(
+        process.env.AUDIT_SHOTS !== "1",
+        "evidence screenshots are not written by default (set AUDIT_SHOTS=1)",
+    );
+    test.skip(ALL_PAGES.length === 0, "dist does not exist");
 
     test("dark-desktop", async ({ page }) => {
         test.setTimeout(15 * 60_000);

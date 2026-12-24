@@ -76,7 +76,7 @@ test("C01 first visit: announcement bar visible, header pushed down by --notice-
             },
             {
                 message:
-                    "固定页头的 top 必须让到公告条下方（--notice-height 由 ResizeObserver 写入）",
+                    "the sticky header top must clear the notice bar (--notice-height is written by ResizeObserver)",
             },
         )
         .toBeGreaterThanOrEqual(bannerBox!.y + bannerBox!.height - 1);
@@ -97,7 +97,7 @@ test("C01 first visit: in place before first paint, no layout shift (#app not pu
 
     const fs = await readLayoutShift(page);
     console.log(
-        `[cls] /donate/ @390 首访 = ${fs.cls.toFixed(4)} sources=${fs.sources.join(",") || "(none)"}`,
+        `[cls] /donate/ @390 first visit = ${fs.cls.toFixed(4)} sources=${fs.sources.join(",") || "(none)"}`,
     );
     expect(fs.cls).toBeLessThanOrEqual(0.002);
     expect(fs.sources).not.toContain("div#app");
@@ -142,7 +142,7 @@ test("C01 return visit (read): hidden before first paint, no displacement, no fl
 
     const fs = await readLayoutShift(page);
     console.log(
-        `[cls] /donate/ @390 已读 = ${fs.cls.toFixed(4)} sources=${fs.sources.join(",") || "(none)"}`,
+        `[cls] /donate/ @390 after dismiss = ${fs.cls.toFixed(4)} sources=${fs.sources.join(",") || "(none)"}`,
     );
     expect(fs.cls).toBeLessThanOrEqual(0.002);
     expect(fs.sources).toEqual([]);

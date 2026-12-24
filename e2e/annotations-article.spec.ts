@@ -76,9 +76,9 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise
     const text = await page.evaluate(
         ([index, want]) => {
             const host = document.querySelector("#post-content .article-content");
-            if (!host) throw new Error("找不到正文容器");
+            if (!host) throw new Error("article body container not found");
             const block = host.querySelectorAll("p")[index as number];
-            if (!block) throw new Error(`第 ${index} 段不存在`);
+            if (!block) throw new Error(`block ${index} does not exist`);
             block.scrollIntoView({ block: "center" });
             const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
             let node: Text | null = null;
@@ -89,7 +89,7 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise
                     break;
                 }
             }
-            if (!node) throw new Error("段落里找不到够长的文本节点");
+            if (!node) throw new Error("no long enough text node in block");
             const start = node.data.search(/\S/u);
             const end = Math.min(start + (want as number), node.data.length);
             const range = document.createRange();
@@ -111,7 +111,7 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise
 async function selectIn(page: Page, selector: string): Promise<void> {
     await page.evaluate((sel) => {
         const host = document.querySelector(sel);
-        if (!host) throw new Error(`找不到 ${sel}`);
+        if (!host) throw new Error(`${sel} not found`);
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
         let node: Text | null = null;
         while (walker.nextNode()) {
@@ -121,7 +121,7 @@ async function selectIn(page: Page, selector: string): Promise<void> {
                 break;
             }
         }
-        if (!node) throw new Error(`${sel} 里没有文本`);
+        if (!node) throw new Error(`no text inside ${sel}`);
         const range = document.createRange();
         range.setStart(node, 0);
         range.setEnd(node, Math.min(4, node.data.length));
@@ -290,7 +290,7 @@ test.describe("M7-4b · Article selection highlight", () => {
         // Programmatically re-select text of the same mark (clicking highlighted text in real interaction follows this path)
         await page.evaluate(() => {
             const mark = document.querySelector("mark.annotation-mark");
-            if (!mark) throw new Error("没有高亮");
+            if (!mark) throw new Error("no highlight rendered");
             const range = document.createRange();
             range.selectNodeContents(mark);
             const selection = window.getSelection()!;
@@ -337,7 +337,7 @@ test.describe("M7-4b · Article selection highlight", () => {
         // Empty selection (caret)
         await page.evaluate(() => {
             const block = document.querySelector("#post-content .article-content p");
-            if (!block) throw new Error("没有正文段落");
+            if (!block) throw new Error("no body paragraphs");
             const range = document.createRange();
             range.setStart(block, 0);
             range.collapse(true);
