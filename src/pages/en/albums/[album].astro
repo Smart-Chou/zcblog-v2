@@ -1,9 +1,9 @@
 ---
 /**
- * C-2 相册详情（英文路由，M2-8c）
+ * C-2 gallery detail (English route, M2-8c)
  *
- * 与中文页同源：静态路径直接复用中文页的 `getStaticPaths`（同一份契约归一化结果），
- * markup 直接渲染中文页组件，语言由 `/en/` 推出。复制一份路由表 = 两边迟早各说各话。
+ * Same origin as Chinese page: static paths directly reuse Chinese page's `getStaticPaths` (same contract normalization result),
+ * markup directly renders Chinese page components, language inferred by `/en/`. Copying a route table = both sides eventually diverge.
  */
 import AlbumDetail, { getStaticPaths as zhGetStaticPaths } from "~/pages/albums/[album].astro";
 import type { Album } from "~/types/entities";

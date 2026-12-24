@@ -1,8 +1,8 @@
-/* Fancybox 主题样式覆盖
- * 确保 Fancybox 与现有暗色/亮色主题兼容
+/* Fancybox theme style overrides
+ * Ensure Fancybox compatibility with existing dark/light themes
  */
 
-/* Fancybox 根容器样式 */
+/* Fancybox root container styles */
 .fancybox__container {
     --fancybox-accent: var(--color-accent);
     --fancybox-bg: var(--color-bg);
@@ -11,7 +11,7 @@
     --fancybox-radius: var(--radius);
 }
 
-/* 暗色主题适配 */
+/* Dark theme adaptation */
 [data-theme="dark"] .fancybox__container {
     --fancybox-accent: var(--color-accent);
     --fancybox-bg: var(--color-bg);
@@ -19,7 +19,7 @@
     --fancybox-border-color: var(--color-border);
 }
 
-/* 按钮样式 */
+/* Button styles */
 .fancybox__button {
     border-radius: var(--radius);
 }
@@ -29,7 +29,7 @@
     outline-offset: 2px;
 }
 
-/* 图片样式 */
+/* Image styles */
 .fancybox__image {
     border-radius: var(--radius);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
@@ -39,7 +39,7 @@
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
-/* 箭头按钮 */
+/* Arrow buttons */
 .fancybox__button--arrow {
     background-color: rgba(0, 0, 0, 0.3);
     border-radius: 4px;
@@ -61,7 +61,7 @@
     }
 }
 
-/* 移动端适配 */
+/* Mobile adaptation */
 @media (max-width: 768px) {
     .fancybox__button {
         width: 36px;
@@ -69,7 +69,7 @@
     }
 }
 
-/* 减少动画偏好设置 */
+/* Reduce motion preference */
 @media (prefers-reduced-motion: reduce) {
     .fancybox,
     .fancybox__image,
@@ -80,17 +80,17 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════
- * M8-3c · 相册灯箱（桌面大图 + 底部缩略条 / 移动全屏 sheet）
+ * M8-3c · Album lightbox (desktop large image + bottom thumbnail strip / mobile full-screen sheet)
  * ----------------------------------------------------------------------
- * 全部规则作用域在 `.fancybox--album`（fancybox 的 `mainClass`，只有相册
- * bind 带），文章/随笔灯箱一个像素都不动。
+ * All rules scoped to `.fancybox--album` (fancybox's `mainClass`, only album
+ * bind included); post/note lightbox untouched by a single pixel.
  *
- * 选择器统一加 `html` 前缀：fancybox.css 是运行时 append 到 <head> 的
- * （D-0057 按需注入），永远排在本文件之后 —— 同特异性会输。前缀是给
- * 「来源顺序」补一级特异性，不用 !important 硬顶（冲突到 0 的那几条除外）。
+ * Selectors uniformly prefixed with `html`: fancybox.css is runtime-appended to <head>
+ * (D-0057 injected on demand), always after this file — it loses at equal specificity. The prefix is for
+ * one level of specificity via "source order", avoiding!important hard overrides (except the few rules that conflict down to 0).
  */
 
-/* 1 · 桌面：居中的大图，最大 92% 视口（padding 4vh/4vw = 上下左右各 4%） */
+/* 1 · Desktop: centered large image, max 92% viewport (padding 4vh/4vw = 4% each side) */
 html .fancybox__container.fancybox--album {
     --f-carousel-slide-padding: 4vh 4vw;
     --f-carousel-gap: 0;
@@ -113,9 +113,9 @@ html .fancybox--album .f-caption {
     background-color: var(--color-bg);
 }
 
-/* 2 · 底部缩略条：横向原生滚动（fancybox 的 scrollable 默认是竖排侧栏） */
-/* scrollable 会给容器加 has-vertical-thumbs → row-reverse（侧栏）。相册要底部横条，
- * 把主轴掰回 column，条带高度锁在「缩略图高 + 上下 padding」。 */
+/* 2 · Bottom thumbnail strip: horizontal native scroll (fancybox's scrollable defaults to vertical sidebar) */
+/* scrollable adds has-vertical-thumbs → row-reverse (sidebar). Album needs bottom horizontal bar,
+ * flip main axis back to column, lock strip height to "thumbnail height + vertical padding". */
 html .fancybox__container.fancybox--album.has-vertical-thumbs {
     flex-direction: column;
 }
@@ -129,7 +129,7 @@ html .fancybox--album .fancybox__thumbs {
 html .fancybox--album .fancybox__thumbs.is-scrollable {
     --f-thumbs-padding-x: 12px;
     --f-thumbs-padding-y: 10px;
-    /* 基类用 max-width 把侧栏卡成一列宽，横向条必须整宽、限高 */
+    /* Base class uses max-width to collapse sidebar into single column width; horizontal bar must be full-width, height-constrained */
     max-width: none !important;
     max-height: calc(var(--f-thumb-height) + var(--f-thumbs-padding-y) * 2 + 4px);
 }
@@ -160,13 +160,13 @@ html .fancybox--album .f-thumbs.is-scrollable .f-thumbs__slide img {
     border-radius: inherit;
 }
 
-/* 3 · 移动 ≤640：全屏 sheet（图贴边、遮罩取主题底色、留 safe-area） */
+/* 3 · Mobile ≤640: full-screen sheet (image edge-to-edge, overlay takes theme background, respects safe-area) */
 @media (max-width: 640px) {
     html .fancybox__container.fancybox--album {
         --f-carousel-slide-padding: 0;
         --f-thumb-width: 64px;
         --f-thumb-height: 48px;
-        /* 满屏 sheet：遮罩直接吃主题背景，透出「一整页」而不是浮层 */
+        /* Full-screen sheet: overlay directly consumes theme background, revealing "one whole page" rather than a floating layer */
         --fancybox-backdrop-bg: var(--color-bg, #101012);
     }
 
@@ -183,13 +183,13 @@ html .fancybox--album .f-thumbs.is-scrollable .f-thumbs__slide img {
         font-size: 12px;
     }
 
-    /* 触摸设备上左右滑动就是翻页，箭头只是两块压图的浮标 */
+    /* On touch devices horizontal swipe navigates; arrows are just two floating overlays on the image */
     html .fancybox--album .f-button.is-arrow {
         display: none;
     }
 }
 
-/* 4 · reduced-motion：灯箱子树内 0 动画（JS 侧同时关掉 fancybox 自己的过渡） */
+/* 4 · reduced-motion: zero animation inside lightbox subtree (JS side also disables fancybox's own transitions) */
 @media (prefers-reduced-motion: reduce) {
     html .fancybox--album,
     html .fancybox--album *,

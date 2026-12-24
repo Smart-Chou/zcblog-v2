@@ -1,23 +1,23 @@
 /**
  * fetch-talks.mjs
- * 从 Blinko REST API 抓取公开笔记，生成 talks.json
+ * Fetch public notes from Blinko REST API, generate talks.json
  *
- * 环境变量: BLINKO_API_URL   (Blinko 服务地址，如 https://memos.example.com)
- *            BLINKO_API_TOKEN (Blinko 设置 → API Token)
- * 用法:      node scripts/fetch-talks.mjs
+ * Environment variables: BLINKO_API_URL (Blinko service URL, e.g. https://memos.example.com)
+ *  BLINKO_API_TOKEN (Blinko Settings → API Token)
+ * Usage: node scripts/fetch-talks.mjs
  */
 
 import { writeFile } from "node:fs/promises";
 import { loadEnvFile } from "./lib/env.mjs";
 import { failFetch, okFetch, skipFetch } from "./lib/fetch-status.mjs";
 
-// Blinko 服务地址在 main() 中根据 BLINKO_API_URL 初始化
-// （模块顶层先于 .env 加载执行，不能在此直接读取环境变量）
+// Blinko service URL initialized in main() from BLINKO_API_URL
+// (Module top-level runs before.env loads; cannot read env vars directly here)
 let BLINKO_BASE = "";
 let BLINKO_API = "";
 const OUTPUT = "src/data/talks.json";
 
-// ── 工具函数 ──
+// ── Utility Functions ──
 
 function relativeTime(iso) {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -40,7 +40,7 @@ function formatDate(iso) {
     return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-/** 补全协议 + 补全域名 */
+/** Complete protocol + complete domain */
 const fullUrl = (raw) => {
     if (raw.startsWith("http://") || raw.startsWith("https://")) {
         return raw.replace(/^http:/, "https:");
@@ -48,11 +48,11 @@ const fullUrl = (raw) => {
     return BLINKO_BASE + (raw.startsWith("/") ? "" : "/") + raw;
 };
 
-/** 从笔记中提取所有图片 URL */
+/** Extract all image URLs from notes */
 function extractImages(note) {
     const urls = [];
 
-    // 结构化附件
+    // Structured attachments
     for (const a of note.attachments || []) {
         if (
             a.mimeType?.startsWith("image/") ||
@@ -62,7 +62,7 @@ function extractImages(note) {
         }
     }
 
-    // Markdown 兜底
+    // Markdown fallback
     for (const [, url] of (note.content || "").matchAll(/!\[.*?\]\(([^)\s]+)\)/g)) {
         urls.push(fullUrl(url));
     }
@@ -70,7 +70,7 @@ function extractImages(note) {
     return [...new Set(urls)];
 }
 
-// ── 主逻辑 ──
+// ── Main Logic ──
 
 async function main() {
     loadEnvFile();
@@ -80,10 +80,10 @@ async function main() {
 
     const TOKEN = process.env.BLINKO_API_TOKEN;
     if (!TOKEN || !BLINKO_BASE) {
-        skipFetch(OUTPUT, "未设置 BLINKO_API_URL 或 BLINKO_API_TOKEN 环境变量");
+        skipFetch(OUTPUT, "BLINKO_API_URL or BLINKO_API_TOKEN is not set");
     }
 
-    // 分页拉取所有公开笔记
+    // Paginated fetch of all public notes
     const allNotes = [];
     let page = 1;
     const PAGE_SIZE = 50;
@@ -117,16 +117,16 @@ async function main() {
             page++;
         }
     } catch (err) {
-        failFetch(OUTPUT, `无法获取 Blinko API: ${err.message}`);
+        failFetch(OUTPUT, `Blinko API fetch failed: ${err.message}`);
         process.exit(0);
     }
 
     if (allNotes.length === 0) {
-        failFetch(OUTPUT, "API 返回格式异常（未取到任何笔记）");
+        failFetch(OUTPUT, "Unexpected API response shape (no notes returned)");
         process.exit(0);
     }
 
-    // 只保留真正公开的笔记（无密码、未过期）
+    // Keep only truly public notes (no password, not expired)
     const publicNotes = allNotes.filter(
         (n) =>
             n.isShare &&
@@ -135,7 +135,7 @@ async function main() {
     );
 
     if (publicNotes.length === 0) {
-        failFetch(OUTPUT, "无有效公开笔记");
+        failFetch(OUTPUT, "No valid public notes found");
         process.exit(0);
     }
 
@@ -155,12 +155,12 @@ async function main() {
 
     items.sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime());
 
-    // 移除仅用于排序的内部字段
+    // Remove internal fields used only for sorting
     for (const item of items) delete item.sortDate;
 
     await writeFile(OUTPUT, JSON.stringify(items, null, 2) + "\n", "utf-8");
-    okFetch(OUTPUT, `${items.length} 条`);
-    console.log(`✅ talks.json 已更新 (${items.length} 条)`);
+    okFetch(OUTPUT, `${items.length} entries`);
+    console.log(`✅ talks.json updated (${items.length} entries)`);
 }
 
 main();

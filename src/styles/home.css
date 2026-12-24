@@ -13,7 +13,7 @@
     contain-intrinsic-size: auto 280px;
 }
 
-/* 移动端卡片更矮，缩小首次渲染占位避免 CLS */
+/* Mobile cards are shorter; shrink the initial-render placeholder to avoid CLS. */
 @media (max-width: 768px) {
     .home-page .post-card:nth-child(n + 4) {
         contain-intrinsic-size: auto 220px;
@@ -566,8 +566,8 @@
    7. Friends — Floating Pills
    ======================================== */
 .home-page .friends-section {
-    /* 全宽突破父容器：100vw 撑满视口 + 负 margin 居中 */
-    /* scrollbar-gutter 已限制为桌面端，移动端不会因此溢出 */
+    /* Full-width breakout from the parent container: 100vw fills the viewport + negative margin to center. */
+    /* scrollbar-gutter is desktop-only; mobile does not overflow because of it. */
     width: 100vw;
     max-width: none;
     margin: 0 calc(-50vw + 50%) 4rem;
@@ -683,13 +683,13 @@
    10. Scroll Animations
    ======================================== */
 @media (prefers-reduced-motion: no-preference) {
-    /* 只做位移、不做透明（D-0094）。
+    /* Translate only, no opacity (D-0094).
      *
-     * 原来叫 fade-up、`from { opacity: 0 }`，和 article.css 里的同名 keyframes 撞名
-     * （两张表现在都是全局表，article.css 后加载 → 全站 fade-up 实际用的是它那份 20px 版本）。
-     * 改名的同时把首屏透明去掉：LCP 元素是 hero 里那个 90×90 头像，起始 opacity: 0 的元素
-     * 不计入 LCP，要等 0.6s 动画结束才「出现」—— 首页 LCP 3.12s 的门禁（2.6s）卡在这里，
-     * 而 Render Delay 占了 2.5s，跟网速无关。
+     * Originally named fade-up in `from { opacity: 0 }`, colliding with the same-named keyframes in article.css
+     * (Both stylesheets are now global; article.css loads later → site-wide fade-up actually uses its 20px version).
+     * Along with the rename, remove above-the-fold opacity: the LCP element is the 90×90 avatar in hero, starting at opacity: 0
+     * Not counted toward LCP; only 'appears' after the 0.6s animation ends — this is where the homepage LCP 3.12s misses the 2.6s gate,
+     * while Render Delay accounts for 2.5s, unrelated to network speed.
      */
     @keyframes home-rise {
         from {
@@ -704,7 +704,7 @@
         animation: home-rise 0.6s var(--ease-out) both;
     }
 
-    /* Stagger children —— 同样只做位移，不透明（理由同上） */
+    /* Stagger children — also transform-only, no opacity animation (same reason as above) */
     .home-page .stagger-children > * {
         animation: home-rise 0.6s var(--ease-out) both;
 

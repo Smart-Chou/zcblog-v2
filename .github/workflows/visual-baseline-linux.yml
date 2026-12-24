@@ -1,26 +1,26 @@
 name: visual-baseline-linux
 
-# 手工触发的 Linux 视觉基线重出。
+# Manually triggered Linux visual baseline regeneration.
 #
-# 为什么需要它：Linux 基线（e2e/__screenshots__/*-linux/）只能在 CI 容器里产出 ——
-# 判定用的是 `maxDiffPixels: 0`，字体与 Chromium 构建号必须与产出时**完全**一致。
-# 本地是 macOS，产不出可用的 Linux 基线。
+# Why needed: Linux baselines (e2e/__screenshots__/*-linux/) can only be produced in CI container —
+# judgment uses `maxDiffPixels: 0`, font and Chromium build number must **exactly** match production time.
+# Local is macOS, cannot produce usable Linux baseline.
 #
-# 什么时候用：
-#   - 升级 @playwright/test（Chromium 构建号变了，截图不再逐像素可比）
-#   - 有意改动了页面布局，且已确认新渲染是对的
+# When to use:
+#   - Upgrade @playwright/test (Chromium build number changed, screenshots no longer pixel-comparable)
+#   - Intentional page layout changes, and new rendering confirmed correct
 #
-# 用法：Actions → visual-baseline-linux → Run workflow，填分支名。跑完会把这个分支的
-# 新基线 push 回同一个分支（用 bot 身份），随后人类 reviewer 看图确认。
+# Usage: Actions → visual-baseline-linux → Run workflow, fill branch name. When done, pushes this branch's
+# new baseline push back to same branch (using bot identity), then human reviewer reviews images to confirm.
 on:
     workflow_dispatch:
         inputs:
             branch:
-                description: "要重出基线的分支（必须是本仓已有分支）"
+                description: "Branch to regenerate baseline (must be existing branch in this repo)"
                 required: true
                 type: string
             confirm:
-                description: "确认要覆盖 Linux 基线（填 yes）"
+                description: "Confirm overwrite Linux baseline (fill yes)"
                 required: true
                 type: string
 
@@ -33,11 +33,11 @@ concurrency:
 
 jobs:
     regen:
-        name: 重出 Linux 基线（atoms 72 + pages 42 + states 36 + player 12）
+        name: Regenerate Linux baseline (atoms 72 + pages 42 + states 36 + player 12)
         if: inputs.confirm == 'yes'
         runs-on: ubuntu-latest
         container:
-            # tag 必须与 package.json 一致；浏览器另按 lockfile 现装（见下）
+            # tag must match package.json; browser installed separately per lockfile (see below)
             image: mcr.microsoft.com/playwright:v1.66.0-noble
             options: --user root
         steps:
@@ -46,39 +46,39 @@ jobs:
                   ref: ${{ inputs.branch }}
                   fetch-depth: 0
 
-            # 容器以 root 跑，checkout 出来的工作区属主不是 root → git 会报
-            # "dubious ownership" 并拒绝所有操作（exit 128）。
-            - name: 信任工作区目录
+            # Container runs as root, checked-out workspace owner not root → git will error.
+            # "dubious ownership" and refuses all operations (exit 128).
+            - name: Trust workspace directory
               run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-            - name: 确认镜像 tag 与 package.json 对齐
+            - name: Confirm image tag aligns with package.json
               shell: bash
               run: |
                   set -euo pipefail
                   want=$(node -p "require('./package.json').devDependencies['@playwright/test'].replace(/^[^0-9]*/,'')")
                   img=$(grep -oE 'playwright:v[0-9.]+' .github/workflows/ci.yml | head -1 | cut -d: -f2 | tr -d v)
-                  echo "package.json=$want  ci.yml 镜像=$img"
+                  echo "package.json=$want  ci.yml image=$img"
                   if [ "$want" != "$img" ]; then
-                      echo "::error::镜像 tag ($img) 与 @playwright/test ($want) 不一致，跨版本截图不可比"
+                      echo "::error::Image tag ($img) does not match @playwright/test ($want); screenshots from different versions are not comparable."
                       exit 1
                   fi
 
-            - name: 安装 pnpm
+            - name: Install pnpm
               uses: pnpm/action-setup@v6
 
-            - name: 安装依赖
+            - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            - name: 安装浏览器（跟随 lockfile）
+            - name: Install browsers (follow lockfile)
               run: pnpm exec playwright install --with-deps chromium
 
-            - name: 构建（固定 fixture 内容）
+            - name: Build (fixed fixture content)
               run: node scripts/visual/build-pages-baseline.mjs
 
-            - name: 构建 states 产物
+            - name: Build states artifacts
               run: node scripts/visual/build-state-baseline.mjs
 
-            - name: 重出基线
+            - name: Regenerate baseline
               shell: bash
               env:
                   PLAYWRIGHT_BASELINE_PLATFORM: linux
@@ -91,7 +91,7 @@ jobs:
                     e2e/pages-radio.visual.spec.ts \
                     --update-snapshots --reporter=list | tee "$RUNNER_TEMP/regen.log"
 
-            - name: 稳定性复查（同镜像再跑一遍，必须全绿）
+            - name: Stability recheck (run again in same image, must all pass)
               shell: bash
               env:
                   PLAYWRIGHT_BASELINE_PLATFORM: linux
@@ -104,44 +104,44 @@ jobs:
                     e2e/pages-radio.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/verify.log"
                   if ! grep -qE "^ +162 passed" "$RUNNER_TEMP/verify.log"; then
-                      echo "::error::复查未全绿 —— 基线在这个镜像里不可复现"
+                      echo "::error::The recheck did not fully pass; the baseline is not reproducible in this image."
                       tail -40 "$RUNNER_TEMP/verify.log"
                       exit 1
                   fi
 
-            - name: 统计变更
+            - name: Count changes
               shell: bash
               run: |
                   set -euo pipefail
                   changed=$(git status --porcelain -- 'e2e/__screenshots__/*-linux' | wc -l)
-                  echo "变更的 Linux 基线：$changed 张"
+                  echo "Changed Linux baselines: $changed"
                   git status --porcelain -- e2e/__screenshots__ | head -20
                   echo "changed=$changed" >> "$GITHUB_STEP_SUMMARY"
 
-            - name: 提交并推送
+            - name: Commit and push
               shell: bash
               env:
                   TARGET_BRANCH: ${{ inputs.branch }}
               run: |
                   set -euo pipefail
-                  # inputs.branch 是自由文本：只接受合法的分支名，挡掉注入与路径穿越
+                  # inputs.branch is free-form text: accept only valid branch names and reject injection/path traversal.
                   if ! printf '%s' "$TARGET_BRANCH" | grep -qE '^[A-Za-z0-9._/-]+$' \
                      || printf '%s' "$TARGET_BRANCH" | grep -qE '(^|/)\.\.(/|$)|^-'; then
-                      echo "::error::非法分支名：$TARGET_BRANCH"
+                      echo "::error::Invalid branch name: $TARGET_BRANCH"
                       exit 1
                   fi
                   git config user.name "visual-baseline-bot"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   git add e2e/__screenshots__
                   if git diff --cached --quiet; then
-                      echo "::notice::基线无变化，无需提交"
+                      echo "::notice::No baseline changes; no commit is needed."
                       exit 0
                   fi
-                  node -p "const v=require('./package.json').devDependencies['@playwright/test']; \`chore(visual): 重出 Linux 基线（@playwright/test \${v}）\`" > "$RUNNER_TEMP/msg.txt"
+                  node -p "const v=require('./package.json').devDependencies['@playwright/test']; \`chore(visual): regenerate Linux baselines (@playwright/test \${v})\`" > "$RUNNER_TEMP/msg.txt"
                   git commit -F "$RUNNER_TEMP/msg.txt"
                   git push origin "HEAD:refs/heads/$TARGET_BRANCH"
 
-            - name: 上传 diff（若有失败时的现场）
+            - name: Upload diff (if there is a failure scene)
               if: always()
               uses: actions/upload-artifact@v7
               with:

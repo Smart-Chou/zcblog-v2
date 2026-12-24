@@ -2,18 +2,18 @@
     "slug": "walinecomment",
     "kind": "ui",
     "name": "WalineComment",
-    "cn": "评论",
+    "cn": "Comments",
     "layer": "ui",
-    "spec": "src/components/UI/WalineComment.astro（以实现为准 · M2-10b）",
+    "spec": "src/components/UI/WalineComment.astro (per implementation · M2-10b)",
     "source": "src/components/UI/WalineComment.astro",
     "styleSource": "src/styles/article.css",
-    "purpose": "文章页底部的评论区外壳：默认只渲染一个「展开评论」按钮，读者点了才下载 Waline 客户端、注入样式、初始化实例。折叠态是 0 请求、0 评论 DOM——评论对多数读者是可选内容，不该进首屏预算。",
+    "purpose": "Comment shell at bottom of article page: by default only renders an \"Expand comments\" button; reader clicks to download Waline client, inject styles, init instance. Collapsed state is 0 requests, 0 comment DOM — comments are optional for most readers, shouldn't enter first-screen budget.",
     "notFor": [
-        "非文章页的讨论区（例如 /friends/ 的留言板另有页面级入口），本组件靠写死的 `#comment-wrapper` id 定位，一页只能有一个。",
-        "需要即时可见的评论数：折叠态没有请求，页面拿不到计数（计数由 `~/utils/waline-pageview` 单独上报）。",
-        "站内评论区以外的社交互动（点赞 / 收藏）→ 走 waline 的 reaction 配置，不在这里加按钮。",
-        "把评论当内容主干：折叠态意味着搜索引擎与读屏默认都看不到评论。",
-        "自建评论后端的替换：组件绑死 `@waline/client`，换后端要重写这一层。"
+        "Discussion area on non-article pages (e.g. /friends/ guestbook has separate page-level entry), this component locates via hard-coded `#comment-wrapper` id, only one per page.",
+        "Need immediate visible comment count: collapsed state has no request, page can't get count (count reported separately by `~/utils/waline-pageview`).",
+        "Social interactions outside on-site comments (likes / bookmarks) → handled by Waline reaction config; no buttons added here.",
+        "Treat comments as content backbone: collapsed state means search engines and screen readers cannot see comments by default.",
+        "Self-hosted comment backend replacement: component hard-bound to `@waline/client`; swapping backend requires rewriting this layer."
     ],
     "props": [
         {
@@ -21,107 +21,112 @@
             "type": "`string`",
             "default": "`\"zh\"`",
             "values": "`zh` / `en`",
-            "notes": "只影响按钮文案与 Waline 的语言包选择。`en` 时按钮是 Show Comments / Hide Comments，其余值一律落回中文包。"
+            "notes": "Only affects button copy and Waline language pack selection. When `en`, button shows Show Comments / Hide Comments; any other value falls back to Chinese pack."
         }
     ],
     "slots": [
         {
-            "name": "（无 slot）",
-            "required": "否",
-            "notes": "评论区的内容由 Waline 客户端在 `#waline` 里自行渲染。组件不接收外部标记——要塞别的东西请放在组件外面。"
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Comment content rendered by Waline client inside `#waline`. Component accepts no external markup—place extras outside the component."
         }
     ],
     "states": [
         {
             "state": "default",
-            "trigger": "`waline.enable` 为真",
-            "visual": "一个虚线描边的「展开评论」按钮（样式在 `article.css` 的 `#waline-toggle`），下方 `#waline` 是 `display: none` 的空容器",
-            "aria": "原生 `<button type=\"button\">`，没有 `aria-expanded` / `aria-controls`"
+            "trigger": "`waline.enable` is true",
+            "visual": "A dashed-outline \"Expand Comments\" button (styles in `article.css`'s `#waline-toggle`), below it `#waline` is an empty container of `display: none`",
+            "aria": "Native `<button type=\"button\">`, no `aria-expanded` / `aria-controls`"
         },
         {
             "state": "hover",
-            "trigger": "指针悬停在按钮上",
-            "visual": "组件没有写 hover 分支，只有 `article.css` 的静态描边；悬停无反馈",
-            "aria": "无变化"
+            "trigger": "Pointer hovers over button",
+            "visual": "Component has no hover branch, only static outline from `article.css`; no feedback on hover",
+            "aria": "No change"
         },
         {
             "state": "focus-visible",
-            "trigger": "Tab 到按钮",
-            "visual": "没有自定义焦点环，走浏览器默认 outline",
-            "aria": "无变化"
+            "trigger": "Tab to button",
+            "visual": "No custom focus ring, falls back to browser default outline",
+            "aria": "No change"
         },
         {
             "state": "selected",
-            "trigger": "点击按钮（第一次）",
-            "visual": "`#waline` 加 `.visible` 显示出来，按钮加 `.active`（字重加粗、描边 1.5 倍）并把文案换成「收起评论」；此时才 `import(\"@waline/client\")` 并注入两份 CSS",
-            "aria": "按钮文案变化，但没有 `aria-expanded` 通告展开状态"
+            "trigger": "Click button (first time)",
+            "visual": "`#waline` adds `.visible` to show, button gains `.active` (bold weight, 1.5× outline) and copy changes to \"Collapse Comments\"; only then `import(\"@waline/client\")` and injects two CSS files",
+            "aria": "Button copy changes but no `aria-expanded` announces expanded state"
         },
         {
             "state": "disabled",
-            "trigger": "`waline.enable` 为假",
-            "visual": "整块不渲染（连按钮都没有）",
+            "trigger": "`waline.enable` is false",
+            "visual": "Entire block not rendered (no button either)",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<div id=\"comment-wrapper\">` 包一个按钮和一个空容器。评论本身由 Waline 客户端在容器里渲染（第三方标记），语义质量取决于 Waline 版本。",
-        "keyboard": "按钮本身可 Tab、可 Enter / Space 触发。展开后焦点不会自动进入评论框——读者要自己再 Tab 一段。",
-        "aria": "按钮没有 `aria-expanded`、没有 `aria-controls=\"waline\"`，展开/收起对读屏是不可感知的（只有按钮文案变化算线索）。这是本组件最该补的一处。",
+        "semantics": "`<div id=\"comment-wrapper\">` wraps a button and an empty container. Comments rendered by Waline client inside container (third-party markup); semantic quality depends on Waline version.",
+        "keyboard": "Button is tabbable and activatable via Enter / Space. After expand, focus does not auto-move into comment area—reader must Tab again.",
+        "aria": "Button lacks `aria-expanded` and `aria-controls=\"waline\"`; expand/collapse invisible to screen readers (only button copy change serves as cue). This is the top accessibility gap to fix.",
         "contrast": [
             {
-                "pair": "展开按钮文字（声明 `color-accent` 在 tokens.json 缺失 → 实际继承正文色）/ 按钮底 `color-bg-surface`",
+                "pair": "Expand button text (declared `color-accent` missing in tokens.json → falls back to body color) / button bottom `color-bg-surface`",
                 "light": "9.39",
                 "dark": "9.69",
-                "threshold": "≥ 4.5（按钮文字）"
+                "threshold": "≥ 4.5 (button text)"
             },
             {
-                "pair": "展开按钮的虚线描边（`color-accent` 缺失 → 退回 `currentColor`）与按钮底",
+                "pair": "Expand button dashed outline (`color-accent` missing → falls back to `currentColor`) and button bottom",
                 "light": "9.39",
                 "dark": "9.69",
-                "threshold": "≥ 3（控件边界）"
+                "threshold": "≥3 (control boundary)"
             }
         ],
-        "focusRing": "没有自定义焦点环（G4 未接）：`#waline-toggle` 只有浏览器默认 outline。",
-        "target": "折叠态按钮 `min-width: 180px`、`padding: 0.5rem 1rem`（来自 article.css），命中区远超 44×44。展开后评论区的头像 / 表情按钮命中区由 Waline 决定，不在本组件控制范围。",
-        "reducedMotion": "组件没有动画。Waline 客户端自带的动画不受控制（第三方 CSS）。",
+        "focusRing": "No custom focus ring (G4 not hooked): `#waline-toggle` only browser default outline.",
+        "target": "Collapsed button `min-width: 180px`, `padding: 0.5rem 1rem` (from article.css), hit area well above 44×44. Expanded comment avatars / emoji buttons hit areas controlled by Waline, not this component.",
+        "reducedMotion": "Component has no animations. Waline client's own animations uncontrolled (third-party CSS).",
         "notes": [
-            "实测口径：声明值取自 `article.css` 的 `#waline-toggle` 规则，经 tokens.json 解析后按 WCAG 公式计算，2 位小数。**文档页不加载 article.css**，所以浏览器里看到的是浏览器默认按钮（灰底黑字），与这里算的生产值不同源——这是环境差异，不是组件行为。",
-            "按钮文字声明的是 `color-accent`，而 tokens.json 没有这个键（现键是 `color-accent-solid`）→ 该声明失效，文字退回继承色。描边 `1px var(color-accent)` 同理，`border-style: dashed` 保留但颜色是 `currentColor`。",
-            "初始化路径上有一个隐性契约：`waline.path` 来自 `#waline` 的 `dataset.walinePath`，而组件模板里并没有输出这个属性——它由文章页在挂载前补写。脱离文章页使用时 `path` 是 `undefined`，评论会落到默认路径。",
-            "写死的 id（`#comment-wrapper` / `#waline` / `#waline-toggle`）意味着**一页只能有一个实例**；两次挂载时第二次的脚本会操作第一个实例。"
+            "Measured scope: declared values from `article.css`'s `#waline-toggle` rules, parsed via tokens.json, calculated per WCAG formula to 2 decimals. **Doc page does not load article.css**, so browser shows default button (gray bg, black text) — different source from production values; this is env difference, not component behavior.",
+            "Button text declares `color-accent`, but tokens.json lacks this key (current key is `color-accent-solid`) → declaration void, text falls back to inherited color. Outline `1px var(color-accent)` same; `border-style: dashed` retained but color is `currentColor`.",
+            "Init path has implicit contract: `waline.path` comes from `#waline`'s `dataset.walinePath`, but component template does not output this attribute—article page injects it before mount. Outside article page `path` is `undefined`, comments fall to default path.",
+            "Hard-coded ids (`#comment-wrapper` / `#waline` / `#waline-toggle`) mean **only one instance per page**; second mount's script operates first instance."
         ]
     },
     "tokens": {
         "color": ["--color-bg-surface"],
         "metric": ["--text-xs"],
-        "none": "颜色只有 `color-bg-surface` 一个真 token；按钮文字 / 描边用的 `color-accent` 在 tokens.json 里不存在，`space` 这个裸间距键同样不存在（`#waline` 的左右内边距实际是 0）。字号用 `text-xs`，其余字号、`content-width`、`radius`、`radius-full`、`shadow-*`、`ease-out`、`duration-normal` 都来自旧命名空间或字面量。"
+        "none": "Only one true color token `color-bg-surface`; button text / outline use `color-accent` which does not exist in tokens.json; `space` bare spacing key also missing (`#waline` horizontal padding actually 0). Font size uses `text-xs`; all other sizes, `content-width`, `radius`, `radius-full`, `shadow-*`, `ease-out`, `duration-normal` come from legacy namespace or literals."
     },
     "sizes": {
-        "title": "尺寸（article.css 声明值）",
-        "columns": ["部位", "尺寸", "说明", "来源"],
+        "title": "Size (article.css declared value)",
+        "columns": ["Part", "size", "Description", "Source"],
         "rows": [
             [
-                "切换按钮",
+                "Toggle button",
                 "min-width 180px / padding 0.5rem 1rem",
-                "移动端不收缩，靠 `min-width` 撑住",
+                "Mobile does not shrink, relies on `min-width` to hold",
                 "article.css `#waline-toggle`"
             ],
-            ["按钮圆角", "5px", "与 `radius-sm`（6px）不是同一个值", "article.css"],
+            ["Button radius", "5px", "Not same value as `radius-sm` (6px)", "article.css"],
             [
-                "评论区",
+                "Comment area",
                 "min-height 38rem",
-                "`content-visibility: auto` 时用 `contain-intrinsic-size: auto 38rem` 占位",
+                "When `content-visibility: auto` uses `contain-intrinsic-size: auto 38rem` as placeholder",
                 "article.css `#waline`"
             ],
-            ["移动端按钮", "width 100% / height 36px", "≤ 450px 断点", "article.css 媒体查询"]
+            [
+                "Mobile button",
+                "width 100% / height 36px",
+                "≤ 450px breakpoint",
+                "article.css media query"
+            ]
         ]
     },
     "forbidden": [
-        "在同一页放两个 WalineComment：写死的 id 会让第二个实例的脚本操作第一个容器。",
-        "把评论当默认展开：那会让每个访客付一次 Waline 客户端 + 两份 CSS 的下载。",
-        "在组件外面另写一个 `#waline-toggle`：脚本用 id 取元素，取到的可能不是你写的那一个。",
-        "给按钮补 `aria-expanded` 之前先改文案逻辑——两者会打架（文案已表达状态）。",
-        "在文章页之外复用而不补 `data-waline-path`：评论会全部落到同一个默认路径。"
+        "Two WalineComment on same page: hard-coded ids cause second instance's script to target first container.",
+        "Default-expanded comments: forces every visitor to download Waline client + two CSS files once.",
+        "Add another `#waline-toggle` outside component: script selects by id, may grab wrong element.",
+        "Add `aria-expanded` to button only after fixing copy logic—the two conflict (copy already conveys state).",
+        "Reused outside post pages without `data-waline-path`: all comments fall to the same default path."
     ],
     "related": ["donate"]
 }

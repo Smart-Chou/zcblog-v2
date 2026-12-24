@@ -1,13 +1,13 @@
 /**
- * talks adapter 三态契约（M2-6b · P-06）
+ * talks adapter three-state contract (M2-6b · P-06)
  *
- * 三组 fixture 就是页面能看到的全部世界：
- *   normal —— 站点抓取产物的历史形状 + Blinko/memos API 原样 + 包裹形状
- *   empty  —— 还没抓过：undefined / null / [] / {} / { items: [] }
- *   error  —— 数据在但坏了：非数组、整批条目全废
+ * Three fixture sets are the entire world the page can see:
+ *  normal — historical shape of site fetch artifact + Blinko/memos API as-is + wrapper shape
+ *  empty — not fetched yet: undefined / null / [] / {} / { items: [] }
+ *  error -- data present but broken: non-array, entire batch invalid
  *
- * 判据里最重要的是「永不抛异常」：adapter 抛一次，构建就少一页（P-06 的验收是
- * 「删掉站点数据后空态仍 200」，等价于任何输入都必须能走到一个状态）。
+ * Most important criterion is "never throws": if adapter throws once, build loses a page (P-06 acceptance is
+ * "Delete site data and empty state still 200", equivalent to any input must reach a state.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -19,7 +19,7 @@ import {
     type TalksFeed,
 } from "./talks";
 
-/** 站点当前的真实形状（src/data/talks.json）：datetime + content + images + url。 */
+/** Site's current real shape (src/data/talks.json): datetime + content + images + url. */
 const siteData = [
     {
         datetime: "2026/6/21 19:58:48",
@@ -38,7 +38,7 @@ const siteData = [
     },
 ];
 
-/** Blinko / memos API 原样：createdAt(ISO) + attachments 对象数组，没有 url。 */
+/** Blinko / memos API as-is: createdAt(ISO) + attachments object array, no url. */
 const apiShape = {
     items: [
         {
@@ -55,8 +55,8 @@ const expectStatus = (feed: TalksFeed, status: TalksFeed["status"], code?: strin
     if (code) expect(feed.issue?.code).toBe(code);
 };
 
-describe("normalizeTalk · 单条归一化", () => {
-    it("站点形状：抽话题、剔话题、保留配图与外链，时间解析成 ISO", () => {
+describe("normalizeTalk · single item normalization", () => {
+    it("site shape: extracts topics, strips topic text, keeps images and external links, parses time to ISO", () => {
         const talk = normalizeTalk(siteData[0]);
         expect(talk).not.toBeNull();
         expect(talk?.text).toBe("早上6点跑去珠海玩");
@@ -67,7 +67,7 @@ describe("normalizeTalk · 单条归一化", () => {
         expect(talk?.time.endsWith("Z")).toBe(true);
     });
 
-    it("API 形状：createdAt + attachments[{url}]，无 url 时不产生空字段", () => {
+    it("API shape: createdAt + attachments[{url}], no empty url field when absent", () => {
         const talk = normalizeTalk((apiShape.items as unknown[])[0] as Record<string, unknown>);
         expect(talk?.id).toBe("note-1");
         expect(talk?.tags).toEqual(["想法"]);
@@ -75,7 +75,7 @@ describe("normalizeTalk · 单条归一化", () => {
         expect("url" in (talk ?? {})).toBe(false);
     });
 
-    it("脏字段：非 http 外链、data: 配图、空白正文 —— 该丢的丢，不该丢的留", () => {
+    it("dirty fields: non-http links, data: images, blank body — drop invalid, keep valid", () => {
         const talk = normalizeTalk({
             content: "正文 #a",
             url: "javascript:alert(1)",
@@ -86,14 +86,14 @@ describe("normalizeTalk · 单条归一化", () => {
         expect(talk?.text).toBe("正文");
     });
 
-    it("时间不可解析：条目保留、ts=null、原文时间不丢", () => {
+    it("unparseable time: keep entry, ts=null, preserve raw time string", () => {
         const talk = normalizeTalk({ content: "没有时间", datetime: "某个下午" });
         expect(talk).not.toBeNull();
         expect(talk?.ts).toBeNull();
         expect(talk?.time).toBe("某个下午");
     });
 
-    it("缺正文 / 非对象 / 数组 —— 一律 null（由调用方计 dropped）", () => {
+    it("missing body / non-object / array — always null (caller counts dropped)", () => {
         expect(normalizeTalk({ datetime: "2026-01-01" })).toBeNull();
         expect(normalizeTalk({ content: "   " })).toBeNull();
         expect(normalizeTalk("一条字符串")).toBeNull();
@@ -102,8 +102,8 @@ describe("normalizeTalk · 单条归一化", () => {
     });
 });
 
-describe("loadTalks · 三态", () => {
-    it("ok：时间倒序、去重、标签计数排序、newest = 最新一条", () => {
+describe("loadTalks · three states", () => {
+    it("ok: reverse chronological order, dedupe, tag count ordering, newest = latest entry", () => {
         const feed = loadTalks(siteData);
         expectStatus(feed, "ok");
         expect(feed.total).toBe(2);
@@ -111,14 +111,14 @@ describe("loadTalks · 三态", () => {
         expect(feed.items[0].text).toContain("珠海");
         expect(feed.items[1].text).toContain("深圳");
         expect(feed.newest).toBe(feed.items[0].time);
-        // 每个话题各出现 1 次 → 同 count 按名字排序，这里只判「聚合对、计数对」
+        // Each topic appears once → same count sorted by name, here only judging "aggregation pair, count pair".
         expect(feed.tags).toHaveLength(5);
         expect(feed.tags.every((tag) => tag.count === 1)).toBe(true);
         expect(feed.tags.map((tag) => tag.name)).toContain("四处逛逛");
         expect(feed.tags.map((tag) => tag.name)).toContain("天气/下雨");
     });
 
-    it("包裹形状：{ items } / { data } / { notes } 都认得", () => {
+    it("wrapper shapes: recognizes { items } / { data } / { notes }", () => {
         for (const key of ["items", "data", "notes", "talks"]) {
             const feed = loadTalks({ [key]: [{ content: `来自 ${key} #t` }] });
             expectStatus(feed, "ok");
@@ -126,7 +126,7 @@ describe("loadTalks · 三态", () => {
         }
     });
 
-    it("id 稳定 + 同 id 去重：同一份数据构建两次锚点不变", () => {
+    it("stable id + same-id dedupe: anchors unchanged across two builds of the same data", () => {
         const duplicate = [
             { id: "same", content: "第一条" },
             { id: "same", content: "重复" },
@@ -139,7 +139,7 @@ describe("loadTalks · 三态", () => {
         expect(first.dropped).toBe(1);
     });
 
-    it("空态：undefined / null / [] / {} / { items: [] }", () => {
+    it("empty state: undefined / null / [] / {} / { items: [] }", () => {
         for (const value of [undefined, null, [], {}, { items: [] }, { data: null }]) {
             expectStatus(loadTalks(value), "empty");
         }
@@ -147,14 +147,14 @@ describe("loadTalks · 三态", () => {
         expect(loadTalks([]).issue?.code).toBe("source-empty");
     });
 
-    it("错误态：非数组、包裹里不是数组、整批条目全废", () => {
+    it("error state: non-array, wrapper value not an array, entire batch invalid", () => {
         expectStatus(loadTalks("字符串"), "error", "source-not-array");
         expectStatus(loadTalks({ items: "nope" }), "error", "source-not-array");
         expectStatus(loadTalks([{ foo: 1 }, { bar: 2 }]), "error", "no-valid-entries");
         expect(loadTalks([{ foo: 1 }]).dropped).toBe(0);
     });
 
-    it("永不抛异常：任意脏输入都落到某个状态", () => {
+    it("never throws: any dirty input resolves to a status", () => {
         const dirty: unknown[] = [
             0,
             false,
@@ -171,12 +171,12 @@ describe("loadTalks · 三态", () => {
             expect(() => loadTalks(value)).not.toThrow();
             expect(["ok", "empty", "error"]).toContain(loadTalks(value).status);
         }
-        // 秒级时间戳要认成秒（×1000），不能落到 1970
+        // Second-level timestamps must be recognized as seconds (×1000), must not fall to 1970.
         const seconds = loadTalks([{ content: "秒级", createdAt: 1700000000 }]);
         expect(seconds.items[0].ts).toBe(1700000000000);
     });
 
-    it("不可解析时间的条目沉底但不丢，输入顺序稳定", () => {
+    it("entries with unparseable time sink to the bottom without loss and keep input order", () => {
         const feed = loadTalks([
             { content: "无时间 A" },
             { content: "有时间", datetime: "2026-03-01" },
@@ -187,10 +187,10 @@ describe("loadTalks · 三态", () => {
         expect(feed.newest).toBe(feed.items[0].time);
     });
 
-    it("槽位：PUBLIC_TALKS_STATE fixture 与静态空/错误态", () => {
+    it("slot: PUBLIC_TALKS_STATE fixture and static empty/error states", () => {
         expect(staticFeed("empty").status).toBe("empty");
         expect(staticFeed("error").status).toBe("error");
-        // 未设置环境变量时按站点槽位读：真实数据 → ok 或空态，且永远不抛
+        // When env var not set, read via site slot: real data → ok or empty, and never throws.
         const feed = loadSiteTalks(TALKS_SLOT);
         expect(["ok", "empty", "error"]).toContain(feed.status);
         expect(loadSiteTalks("").issue?.code).toBe("slot-disabled");

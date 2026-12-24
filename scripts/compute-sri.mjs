@@ -1,8 +1,8 @@
 /**
  * compute-sri.mjs
- * 为外部 CDN 依赖计算 SRI (Subresource Integrity) hash。
- * 用法: node scripts/compute-sri.mjs
- * 输出: 各 CDN 资源的 sha384 hash，可手动填入对应的脚本加载器。
+ * Compute SRI (Subresource Integrity) hashes for external CDN dependencies.
+ * Usage: node scripts/compute-sri.mjs
+ * Output: sha384 hash for each CDN resource, can be manually filled into corresponding script loader.
  */
 
 const RESOURCES = [

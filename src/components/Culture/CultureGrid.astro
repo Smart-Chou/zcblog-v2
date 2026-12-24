@@ -1,12 +1,12 @@
 ---
 /**
- * CultureGrid — 展示层（M2-9）文化入口列表
+ * CultureGrid — display layer (M2-9) culture entry list
  *
- * 契约：吃 `CultureEntry[]`，只负责「一条一行」的排版容器；不筛数据、不补空态。
- * 空态由页面决定（本组件在 0 条时根本不会被渲染）—— 在组件里塞空态文案就等于
- * 让「入口列表」知道了页面状态，之后每加一个来源都要改组件。
+ * Contract: consumes `CultureEntry[]`, only responsible for "one item per row" layout container; no data filtering, no empty-state fallback.
+ * Empty state decided by page (component not rendered at 0 items) — putting empty-state copy in component means
+ * "entry list" learns page state, then every new source requires component change.
  *
- * 样式在 `src/styles/pages/culture.css`（`.culture-grid*`），本组件不带 <style>。
+ * Styles in `src/styles/pages/culture.css` (`.culture-grid*`); this component carries no <style>.
  */
 import CultureCard from "~/components/Culture/CultureCard.astro";
 import type { CultureEntry } from "~/components/Culture/CultureCard.astro";

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// M5-8 · 干净消费者验收（对 npm pack 出来的 tarball，不碰 registry）
+// M5-8 · Clean consumer acceptance (testing npm pack tarball without touching registry)
 //
 //   node verify-consumer.mjs [--dist dist] [--root <consumer dir>]
 //
-// 判据：装的是 tarball 里的 2.1.2、发布元数据是 public、两页都真渲染出 Badge/Button、
-// scoped 样式与 tokens 变量都进了产物。RESULT PASS/FAIL 汇总行供报告直接 grep。
+// Criteria: Installed version is 2.1.2 from tarball, release metadata is public, both pages correctly render Badge/Button,
+// scoped styles and token variables are included in the artifact. RESULT PASS/FAIL summary line provided for direct grep in reports.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 
@@ -20,17 +20,17 @@ const oks = [];
 const ok = (msg) => oks.push(msg);
 const bad = (msg) => fails.push(msg);
 
-// ---- 1. 装进 node_modules 的那份就是 tarball 内容 ----
+// ---- 1. Content in node_modules is the tarball content ----
 const installed = path.join(root, "node_modules/@marxchou/dogeared-ui/package.json");
-if (!existsSync(installed)) bad("node_modules 里没有 @marxchou/dogeared-ui");
+if (!existsSync(installed)) bad("@marxchou/dogeared-ui not found in node_modules");
 else {
     const pkg = JSON.parse(readFileSync(installed, "utf8"));
     if (pkg.version === "2.1.2") ok(`installed version = ${pkg.version}`);
-    else bad(`installed version = ${pkg.version}（期望 2.1.2）`);
+    else bad(`installed version = ${pkg.version}(expected 2.1.2)`);
     if (pkg.private === false) ok("installed private = false");
     else bad(`installed private = ${JSON.stringify(pkg.private)}`);
     if (pkg.publishConfig?.access === "public") ok("installed publishConfig.access = public");
-    else bad("installed 缺 publishConfig.access=public");
+    else bad("installed missing publishConfig.access=public");
     for (const f of [
         "dist/Badge.astro",
         "dist/Button.astro",
@@ -40,12 +40,12 @@ else {
         "CHANGELOG.md",
     ]) {
         const p = path.join(root, "node_modules/@marxchou/dogeared-ui", f);
-        if (existsSync(p)) ok(`tarball 内含 ${f}`);
-        else bad(`tarball 缺 ${f}`);
+        if (existsSync(p)) ok(`tarball contains ${f}`);
+        else bad(`tarball missing ${f}`);
     }
 }
 
-// ---- 2. 页面真渲染出组件 ----
+// ---- 2. Page correctly renders components ----
 const cssFiles = existsSync(path.join(dist, "_astro"))
     ? readdirSync(path.join(dist, "_astro"))
           .filter((f) => f.endsWith(".css"))
@@ -58,42 +58,42 @@ const subHtml = readFileSync(path.join(dist, "subpath/index.html"), "utf8");
 
 const badgeVariants = ["default", "note", "tip", "danger", "success", "warning"];
 for (const v of badgeVariants) {
-    if (indexHtml.includes(`badge badge--${v}`)) ok(`index 渲染 badge--${v}`);
-    else bad(`index 缺 badge--${v}`);
+    if (indexHtml.includes(`badge badge--${v}`)) ok(`index renders badge--${v}`);
+    else bad(`index missing badge--${v}`);
 }
 for (const size of ["sm", "md", "lg"]) {
-    if (indexHtml.includes(`badge--${size}`)) ok(`index 渲染 badge--${size}`);
-    else bad(`index 缺 badge--${size}`);
+    if (indexHtml.includes(`badge--${size}`)) ok(`index renders badge--${size}`);
+    else bad(`index missing badge--${size}`);
 }
-if (indexHtml.includes("btn btn-primary")) ok("index 渲染 btn-primary");
-else bad("index 缺 btn-primary");
-if (indexHtml.includes("btn btn-secondary")) ok("index 渲染 btn-secondary");
-else bad("index 缺 btn-secondary");
+if (indexHtml.includes("btn btn-primary")) ok("index renders btn-primary");
+else bad("index missing btn-primary");
+if (indexHtml.includes("btn btn-secondary")) ok("index renders btn-secondary");
+else bad("index missing btn-secondary");
 if (
     /<a href="https:\/\/example\.com\/"[^>]*class="[^"]*btn-secondary[^"]*"[^>]*target="_blank"/.test(
         indexHtml,
     )
 )
-    ok("Button 透传 href/target");
-else bad("Button 没有把 href/target 透传到 <a>");
+    ok("Button forwards href/target");
+else bad("Button does not forward href/target to <a>");
 
 if (subHtml.includes("badge badge--tip") && subHtml.includes("btn btn-primary"))
-    ok("subpath 页用子路径导出渲染成功");
-else bad("subpath 页没有渲染出 Badge/Button（子路径导出坏了）");
+    ok("Subpath page renders via subpath export");
+else bad("Subpath page did not render Badge/Button (subpath export broken)");
 
-// ---- 3. scoped 样式与 token 变量都进了产物 ----
+// ---- 3. Scoped styles and token variables are included in the artifact ----
 for (const sel of [
     ".badge[data-astro-cid",
     ".badge--tip",
     ".btn-primary[data-astro-cid",
     ".btn-secondary",
 ]) {
-    if (css.includes(sel)) ok(`产物 CSS 含 ${sel}`);
-    else bad(`产物 CSS 缺 ${sel}`);
+    if (css.includes(sel)) ok(`Artifact CSS contains ${sel}`);
+    else bad(`Artifact CSS missing ${sel}`);
 }
 for (const v of ["--radius-full", "--color-accent"]) {
-    if (css.includes(v)) ok(`产物 CSS 含 tokens 变量 ${v}`);
-    else bad(`产物 CSS 缺 tokens 变量 ${v}（tokens 层没进构建）`);
+    if (css.includes(v)) ok(`Artifact CSS contains tokens variables ${v}`);
+    else bad(`Artifact CSS missing tokens variables ${v}(tokens layer not included in build)`);
 }
 
 console.log(`consumer root: ${root}`);

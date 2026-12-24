@@ -1,13 +1,13 @@
 /**
- * rehype-task-list-a11y —— 给 Markdown 任务列表的 checkbox 补可访问名（M2-13b）。
+ * rehype-task-list-a11y — add accessible name to Markdown task list checkboxes (M2-13b).
  *
- * GFM（remark-gfm）把 `- [ ] 文本` 渲染成：
- *   <li class="task-list-item"><input type="checkbox" disabled> 文本…</li>
- * 这个 input 既没有 <label> 也没有 aria-label，读屏只会念「复选框」而不说是哪一项，
- * axe `label` 规则判 critical（1 篇文章 × 8 个节点）。
+ * GFM (remark-gfm) renders `- [ ] text` as:
+ *  <li class="task-list-item"><input type="checkbox" disabled> text...</li>
+ * This input has neither <label> nor aria-label, screen reader only says "checkbox" without telling which item,
+ * axe `label` rule flags critical (1 article × 8 nodes).
  *
- * 这里只在 AST 上补一个 aria-label = 该列表项的文本（压空白 + 截断），
- * 不改结构、不改样式、不改 checked/disabled 状态，也不影响任何构建产物里的视觉。
+ * Here we only add an aria-label = list item text (collapse whitespace + truncate) on the AST,
+ * no structure change, no style change, no checked/disabled state change, and no visual impact in any build artifact.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,12 +20,12 @@ interface HastNode {
     children?: HastNode[];
 }
 
-/** 读屏念完整段长文本没有意义，取前 80 个字符足够识别「哪一项」。 */
+/** Reading full long text pointless, first 80 chars enough to identify "which item". */
 const MAX_LABEL_LENGTH = 80;
 /**
- * 列表项没有任何文本（例如只有图片）时的兜底名。
- * rehype 阶段拿不到 frontmatter.lang：先写 zh 兜底，再由内联脚本按
- * `<html lang>` 改为 zh/en；其余模板语言与 `contentLocaleOf()` 一样回退 zh。
+ * Fallback name when list item has no text (e.g. only image).
+ * rehype phase can't get frontmatter.lang: write zh fallback first, then inline script switches
+ * `<html lang>` to zh/en; other template languages same fallback to zh as `contentLocaleOf()`.
  */
 function readTaskListFallback(locale: "zh" | "en"): string {
     const file = join(process.cwd(), "src/data/i18n", `${locale}.json`);
@@ -42,7 +42,7 @@ function classNames(node: HastNode): string[] {
     return [];
 }
 
-/** 收集节点下的纯文本；块级边界补空格，避免「上一段下一段」粘成一个词。 */
+/** Collect plain text under node; add space at block boundaries to avoid "prev para next para" merging into one word. */
 function textOf(node: HastNode, out: string[] = []): string[] {
     if (node.type === "text") {
         if (node.value) out.push(node.value);
@@ -105,7 +105,7 @@ function walk(node: HastNode): boolean {
     return hasFallback;
 }
 
-/** Astro `markdown.processor` 的 rehype 插件（unified attacher）。 */
+/** Astro `markdown.processor` rehype plugin (unified attacher). */
 export function rehypeTaskListA11y() {
     return (tree: HastNode): void => {
         if (!walk(tree)) return;

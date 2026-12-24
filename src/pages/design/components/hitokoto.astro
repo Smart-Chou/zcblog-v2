@@ -1,13 +1,13 @@
 ---
 /**
- * /design/components/hitokoto/ — Hitokoto 文档页（M2-10b）
- * 数据：src/pages/design/_docs/data/components/hitokoto.json
+ * /design/components/hitokoto/ — Hitokoto doc page (M2-10b)
+ * Data: src/pages/design/_docs/data/components/hitokoto.json
  *
- * **这一页在构建期会真的请求一次 v1.hitokoto.cn**（组件 frontmatter 里的
- * `await fetch()`）。取不到时组件静默返回 null，示例区就是空的——这本身是文档要写的
- * 一条事实：一言不是稳定内容。
+ * **This page makes a real request to v1.hitokoto.cn at build time** (in component frontmatter's
+ * `await fetch()`). If it fails, the component silently returns null and the example area is empty — which is itself a fact the docs should state
+ * Fact: Hitokoto is not stable content.
  *
- * 页面打开满 60 秒会换一条（组件自带定时器 + 淡出淡入）。
+ * After 60 seconds on page, it rotates (component has built-in timer + fade out/in).
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -20,21 +20,24 @@ const doc = byComponentSlug("hitokoto");
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="stack"
-        caption="真实实例：构建期取到的文案（每次构建都可能不同）；等 60 秒会自己换一条"
+        caption="Real instance: copy fetched at build time (may differ each build); rotates automatically after 60 seconds."
     >
         <Hitokoto />
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="取不到时的形态：整块不渲染——没有占位、没有骨架、没有兜底文案"
+        caption="When unavailable: entire block not rendered—no placeholder, no skeleton, no fallback copy."
     >
         <p>
-            组件在 frontmatter 里就 <code>return</code> 了，所以「接口挂了」在页面上表现为 「这里什么都没有」，而不是一个空的引号框。这一块里你现在看到的只有这段说明。
+            Component is declared in frontmatter, <code>return</code> so "API down" renders as "nothing
+            here" on the page, not an empty quote box. This block currently shows only this note.
         </p>
         <p>
-            出处的颜色是写死的中间灰（见第 5 节的实测值）：注释里记着它曾靠
-            <code>opacity 0.55</code> 调灰、把对比压到 3.41，后来改成直接给色。
+            Source color is hard-coded mid-gray (see measured value in section 5): comment notes it
+            once relied on
+            <code>opacity 0.55</code> tuning gray, pushing contrast to 3.41, later changed to direct color
+            assignment.
         </p>
     </DemoFrame>
 </ComponentDoc>

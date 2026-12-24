@@ -3,7 +3,7 @@
 
 /* All @import rules must precede other statements */
 @import url(./reset.css) layer(reset);
-/* token 真源在 @marxchou/dogeared-tokens 包内（packages/tokens/variables.css） */
+/* Token source of truth in @marxchou/dogeared-tokens package (packages/tokens/variables.css) */
 @import url(../../packages/tokens/variables.css) layer(variables);
 @import url(./tokens.css) layer(variables);
 @import url(./base.css) layer(base);
@@ -20,9 +20,9 @@
 @import url(./align.css);
 @import url(./fonts.css);
 
-/* Expressive Code 行号：主题默认 #727980 在 #24292e 上只有 3.3:1（A8）
-   M2-13a：diff 插入行的高亮底（#254025）上 #8b949e 只有 3.71:1 —— 提亮到 #b0b4bb（5.49:1）
-   必须 !important：EC 在 .expressive-code 上声明了同名变量，:root 的普通声明会被就近作用域压掉 */
+/* Expressive Code line numbers: the theme default #727980 on #24292e is only 3.3:1 (A8)
+   M2-13a: diff inserted line highlight bg (#254025) with #8b949e is only 3.71:1 — brighten to #b0b4bb (5.49:1)
+   Must!important: EC declares a variable with the same name on.expressive-code, and the normal declaration on:root will be overridden by the nearest scope. */
 :root {
     --ec-lineNumbers-fg: #b0b4bb !important;
 }
@@ -55,8 +55,8 @@ button {
 }
 
 /* ---- Unlayered overrides for layered component link styles ----
-   未分层的全局 a{} 会压过 @layer components 里的样式；
-   这里把需要"静音文字色"的链接组件在未分层处恢复。 */
+   Unlayered global a{} will override styles inside @layer components;
+   Here we restore the link component that needs "muted text color" in the unlayered area. */
 .post-tags-link {
     color: var(--color-text-muted);
 }
@@ -67,19 +67,19 @@ button {
     }
 }
 
-/* ---- 文章正文图片：顶部对齐裁切 ----
-   Astro 图片组件会输出未分层的 [data-astro-image-pos="center"] { object-position: center }，
-   会覆盖 @layer typography 里的同属性声明（未分层永远胜过分层）。
-   长图折叠（超过 60vh 时）需要从顶部开始裁切，所以在未分层区显式声明。 */
+/* ---- Article body images: top-aligned cropping ----
+   The Astro image component outputs an unlayered [data-astro-image-pos="center"] { object-position: center },
+   Will override same-property declarations in @layer typography (unlayered always beats layered).
+   Long-image collapse (when over 60vh) must crop from the top, so declare it explicitly in the unlayered area. */
 .post-content img {
     object-position: top center;
 }
 
-/* ---- 文章页：赞赏按钮下方的作者区加大间距 ----
-   Author.astro 是作用域样式，跨组件的 .donate 无法用 ~ 命中；
-   默认 2rem、有赞赏按钮时 3.5rem（与 Donate 的 margin-bottom:0 配合，净间距 56px）。
-   注意：Astro 作用域样式编译为 .cls[data-astro-cid-x]（specificity 0,2,0），
-   所以这里用 div.donate ~ .author（0,2,1）确保胜出。 */
+/* ---- Post page: increase spacing in the author area below the Donate button ----
+   Author.astro is scoped; a.donate element in another component cannot be matched by ~;
+   Default 2rem; 3.5rem when a Donate button is present (with margin-bottom:0 on Donate, net spacing 56px).
+   Note: Astro scoped styles compile to.cls[data-astro-cid-x] (specificity 0,2,0),
+   so use div.donate ~.author (0,2,1) here to ensure it wins. */
 div.donate ~ .author {
     margin-top: 3.5rem;
 }
@@ -88,7 +88,7 @@ div.donate ~ .author {
    Print Styles
    ========================================= */
 @media print {
-    /* 隐藏所有非内容元素 */
+    /* Hide all non-content elements */
     header,
     nav,
     footer,
@@ -109,7 +109,7 @@ div.donate ~ .author {
         display: none !important;
     }
 
-    /* 全宽排版 */
+    /* Full-width layout */
     body,
     .page-container,
     .main-content,
@@ -121,7 +121,7 @@ div.donate ~ .author {
         margin: 0 !important;
     }
 
-    /* 黑白打印优化 */
+    /* Optimize black-and-white printing */
     body {
         background: white !important;
         color: black !important;
@@ -129,7 +129,7 @@ div.donate ~ .author {
         line-height: 1.6;
     }
 
-    /* 移除装饰 */
+    /* Remove decorative elements */
     *,
     *::before,
     *::after {
@@ -138,34 +138,34 @@ div.donate ~ .author {
         background-image: none !important;
     }
 
-    /* 链接显示完整 URL */
+    /* Show full URL for links */
     a[href]::after {
         content: " (" attr(href) ")";
         font-size: 0.8em;
         font-weight: normal;
     }
 
-    /* 内部链接和空链接不显示 URL */
+    /* Hide URL for internal links and empty links */
     a[href^="/"]::after,
     a[href^="#"]::after,
     a[href=""]::after {
         content: none;
     }
 
-    /* 图片不超出页面 */
+    /* Images do not overflow the page */
     img {
         max-width: 100% !important;
         page-break-inside: avoid;
     }
 
-    /* 代码块不分页 */
+    /* Code blocks do not break across pages */
     pre,
     blockquote,
     table {
         page-break-inside: avoid;
     }
 
-    /* 标题后不分页 */
+    /* No page break after headings */
     h1,
     h2,
     h3,
@@ -175,7 +175,7 @@ div.donate ~ .author {
         page-break-after: avoid;
     }
 
-    /* 确保分页不切断内容 */
+    /* Ensure page breaks do not split content */
     p,
     li {
         orphans: 3;

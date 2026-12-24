@@ -1,16 +1,16 @@
 /**
- * friend-link.mjs — 友链申请自动化（由 .github/workflows/friend-link.yml 调用）
+ * friend-link.mjs — Friend link application automation (called by .github/workflows/friend-link.yml)
  *
- *   validate : 检查申请（可达性 / 反链），回评结果
- *   merge    : 将审核通过的申请合并进 src/data/friends.json，回评并关闭 Issue
+ *  validate: Check application (reachability / backlink), post review result
+ *  merge: Merge approved applications into src/data/friends.json, post review and close Issue
  *
- * 环境变量（由 workflow 注入）:
+ * Environment variables (injected by workflow):
  *   GITHUB_TOKEN        ${{ github.token }}
- *   GITHUB_REPOSITORY   owner/repo（Actions 自动提供）
- *   ISSUE_NUMBER        申请 Issue 编号
- *   ISSUE_BODY          申请 Issue 正文（Issue 表单生成的 Markdown）
+ *  GITHUB_REPOSITORY owner/repo (automatically provided by Actions)
+ *  ISSUE_NUMBER Application Issue number
+ *  ISSUE_BODY Application Issue body (Markdown generated from the Issue form)
  *
- * 说明：本站域名从 src/config/site.ts 动态读取，主题快照可通用。
+ * Note: The site domain is dynamically read from src/config/site.ts, so theme snapshots are reusable.
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -24,7 +24,7 @@ const REPO = process.env.GITHUB_REPOSITORY || "";
 const ISSUE = process.env.ISSUE_NUMBER || "";
 const BODY = process.env.ISSUE_BODY || "";
 
-// ── 基础工具 ──
+// ── Basic Tools ──
 
 function fail(message) {
     console.error(`[friend-link] ${message}`);
@@ -49,7 +49,7 @@ async function ghApi(method, path, body) {
 
 const comment = (body) => ghApi("POST", `/repos/${REPO}/issues/${ISSUE}/comments`, { body });
 
-/** 解析 Issue 表单正文：按 "### 字段名" 分段 */
+/** Parse Issue form body: split by "### Field Name" */
 function parseIssueBody(body) {
     const fields = {};
     const sections = String(body || "").split(/^###\s+/m);
@@ -64,16 +64,16 @@ function parseIssueBody(body) {
 }
 
 const LABELS = {
-    name: "站点名称",
-    url: "站点链接",
-    description: "站点描述",
-    avatar: "头像链接",
-    confirm: "确认",
+    name: "Site name",
+    url: "Site URL",
+    description: "Site description",
+    avatar: "Avatar URL",
+    confirm: "Confirm",
 };
 
 function readSubmission() {
     const fields = parseIssueBody(BODY);
-    // GitHub 表单空字段会渲染为 "_No response_"，统一视作空值
+    // GitHub form empty fields render as "_No response_", treated uniformly as null values
     const firstLine = (v) => {
         const line = String(v || "")
             .split("\n")[0]
@@ -90,7 +90,7 @@ function readSubmission() {
     };
 }
 
-/** 从站点配置读取本站域名（反链检测用；读取失败则跳过检测） */
+/** Read the site domain from site configuration (for backlink detection; skip detection if reading fails) */
 function readOwnDomains() {
     try {
         const text = readFileSync(SITE_CONFIG, "utf8");
@@ -102,7 +102,7 @@ function readOwnDomains() {
         const url = text.match(/url:\s*"https?:\/\/([^"/]+)"/);
         if (url) return [url[1]];
     } catch {
-        /* 忽略，返回空数组 */
+        /* Ignore, return empty array */
     }
     return [];
 }
@@ -143,7 +143,7 @@ async function runValidate() {
 
     if (!sub.name || !validHttpUrl(sub.url)) {
         await comment(
-            "🤖 申请信息似乎不完整：请检查 **站点名称** 与 **站点链接**（链接需以 http(s):// 开头）。修改后机器人会重新检查。",
+            "🤖 The application appears incomplete. Check **Site name** and **Site URL** (the URL must start with http(s)://). The bot will re-check after you update the issue.",
         );
         return;
     }
@@ -168,32 +168,32 @@ async function runValidate() {
 
     const domains = readOwnDomains();
     const lowerHtml = probe.html.toLowerCase();
-    let backlink = null; // null = 无法判断
+    let backlink = null; // null = unable to determine
     if (probe.html && domains.length > 0) {
         backlink = domains.some((d) => lowerHtml.includes(d.toLowerCase()));
     }
 
     const reachableText = probe.reachable
-        ? `✅ 可访问（HTTP ${probe.status}）`
-        : `❌ 无法访问${probe.note ? `（${probe.note}）` : probe.status ? `（HTTP ${probe.status}）` : ""}`;
+        ? `✅ Reachable (HTTP ${probe.status})`
+        : `❌ Unreachable${probe.note ? ` (${probe.note})` : probe.status ? ` (HTTP ${probe.status})` : ""}`;
     const backlinkText =
         backlink === null
-            ? "➖ 跳过（未能读取页面或未配置本站域名）"
+            ? "➖ Skipped (page unreadable or site domain not configured)"
             : backlink
-              ? "✅ 首页找到本站链接"
-              : "⚠️ 首页未检测到（如链接位于友链页等子页面，站长将人工复核）";
+              ? "✅ Backlink found on the homepage"
+              : "⚠️ Not found on the homepage (the site owner will review manually if it is on a subpage)";
 
     console.log(`[friend-link] validate: reachable=${probe.reachable} backlink=${backlink}`);
     await comment(
         [
-            "🤖 已收到友链申请，自动检查结果：",
+            "🤖 Friend link application received. Automated check results:",
             "",
-            "| 检查项 | 结果 |",
+            "| Check | Result |",
             "| --- | --- |",
-            `| 站点可达 | ${reachableText} |`,
-            `| 反链检测 | ${backlinkText} |`,
+            `| Site reachability | ${reachableText} |`,
+            `| Backlink check | ${backlinkText} |`,
             "",
-            "站长将尽快人工审核。审核通过后会为本 Issue 打上 `approved` 标签，机器人将自动合并并重建站点。",
+            "The site owner will review this soon. After approval, adding the `approved` label lets the bot merge the entry and rebuild the site.",
         ].join("\n"),
     );
 }
@@ -203,7 +203,9 @@ async function runValidate() {
 async function runMerge() {
     const sub = readSubmission();
     if (!sub.name || !validHttpUrl(sub.url)) {
-        await comment("🤖 无法自动合并：站点名称或站点链接缺失/不合法，请站长手动处理。");
+        await comment(
+            "🤖 Cannot merge automatically: the site name or URL is missing or invalid. The site owner must handle this manually.",
+        );
         fail("invalid submission");
     }
 
@@ -212,7 +214,9 @@ async function runMerge() {
 
     const target = normalizeUrl(sub.url);
     if (list.some((item) => normalizeUrl(item.link) === target)) {
-        await comment("🤖 该链接已存在于友链列表中，无需重复添加。");
+        await comment(
+            "🤖 This link already exists in the friend links list; no duplicate is needed.",
+        );
         console.log("[friend-link] merge: duplicate, skipped");
         return;
     }
@@ -228,23 +232,23 @@ async function runMerge() {
     list.push(entry);
     writeFileSync(FRIENDS_FILE, `${JSON.stringify(list, null, 4)}\n`);
 
-    // 注意：这里只是把改动写进工作区，真正的合并由 workflow 后续步骤开 PR、站长手动合并。
-    // 因此措辞不能说「已添加」——PR 没合之前什么都不会上线。
-    // issue 由 PR 正文的 `Closes #N` 在合并时自动关闭。
+    // Note: This only writes changes to the working directory; the actual merge is done by subsequent workflow steps via PR, manually merged by the site owner.
+    // Therefore, wording cannot say "already added" — nothing goes live before the PR is merged.
+    // The issue is automatically closed upon merge by the `Closes #N` in the PR body.
     await comment(
         [
-            `✅ 已生成友链更新 **${entry.id}**，已提交为 PR，等待站长合并。`,
+            `✅ Friend link update **${entry.id}** was generated and submitted as a PR, pending owner merge.`,
             "",
-            "> 机器人由站长在 Issue 上打 `approved` 标签触发；如信息有误，请直接在此 Issue 下说明。",
+            "> The bot is triggered when the site owner adds the `approved` label. If anything is wrong, reply in this issue.",
         ].join("\n"),
     );
     console.log(`[friend-link] merge: staged ${entry.id}`);
 }
 
-// ── 入口 ──
+// ── Entry Points ──
 
 if (!TOKEN || !REPO || !ISSUE) {
-    fail("缺少 GITHUB_TOKEN / GITHUB_REPOSITORY / ISSUE_NUMBER 环境变量");
+    fail("Missing GITHUB_TOKEN / GITHUB_REPOSITORY / ISSUE_NUMBER environment variables");
 }
 
 try {
@@ -253,16 +257,16 @@ try {
     } else if (MODE === "merge") {
         await runMerge();
     } else {
-        fail(`未知模式: ${MODE}（应为 validate 或 merge）`);
+        fail(`Unknown mode: ${MODE} (expected validate or merge)`);
     }
 } catch (err) {
-    console.error(`[friend-link] ${MODE} 执行失败: ${err.message}`);
+    console.error(`[friend-link] ${MODE} failed: ${err.message}`);
     try {
         await comment(
-            `🤖 自动处理失败：\`${String(err.message).slice(0, 200)}\`，请站长手动检查。`,
+            `🤖 Automated processing failed: \`${String(err.message).slice(0, 200)}\`. The site owner must check manually.`,
         );
     } catch {
-        /* 回评也失败则忽略 */
+        /* If review also fails, ignore */
     }
     process.exit(1);
 }

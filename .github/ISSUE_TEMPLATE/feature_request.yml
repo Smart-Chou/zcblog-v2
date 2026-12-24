@@ -1,50 +1,50 @@
-name: 功能请求
-description: 提出一个新功能、改进或设计调整（先讨论方向，再写代码）
+name: Feature requests
+description: Propose a new feature, improvement, or design adjustment (discuss direction first, then write code).
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
     - type: textarea
       id: problem
       attributes:
-          label: 这个功能解决什么问题
-          description: 写现状的痛点、谁会遇到、多久遇到一次。**不要只写「我想要 X」** —— 需求背后的场景才是可讨论的部分。提之前先看 `AGENTS.md` 的 Must-follow rules：本仓禁 Tailwind / Svelte / 第二套设计系统。
+          label: What problem does this feature solve?
+          description: 'Describe current pain points, who encounters them, and how often. **Do not just say "I want X"** — the scenario behind the requirement is what can be discussed. Before submitting, review the Must-follow rules in `AGENTS.md`: this repo prohibits Tailwind / Svelte / a second design system.'
       validations:
           required: true
     - type: textarea
       id: scenario
       attributes:
-          label: 使用场景（哪条路由 / 哪个组件，什么条件触发）
+          label: Use case (which route / component, under what conditions it triggers)
     - type: textarea
       id: expected
       attributes:
-          label: 你期望的行为
-          description: 描述可验收的结果（布局、交互、输出），不要写成实现方案。
+          label: Expected behavior
+          description: Describe verifiable outcomes (layout, interaction, output); do not write implementation details.
       validations:
           required: true
     - type: textarea
       id: alternatives
       attributes:
-          label: 备选方案（考虑过但没选的方案，以及为什么不选）
+          label: Alternatives (considered but rejected options, and why they were rejected)
     - type: dropdown
       id: willing-to-pr
       attributes:
-          label: 是否愿意自己提 PR（愿意的话维护者会先给范围与验收标准）
+          label: Willing to submit a PR yourself? (If yes, maintainers will provide scope and acceptance criteria first.)
           options:
-              - 愿意，可以按项目要求改
-              - 愿意，但需要有人带（不熟 Astro / 不熟这个仓库）
-              - 不确定，先看讨论结果
-              - 不愿意，只提需求
+              - Yes, I can modify according to project requirements
+              - Yes, but I need guidance (unfamiliar with Astro / this repo)
+              - Unsure, waiting for discussion results
+              - No, only submitting requirements
       validations:
           required: true
     - type: checkboxes
       id: scope
       attributes:
-          label: 影响范围
-          description: 多选。选得越准，越容易判断要跑哪些门禁、要不要重出视觉基线
+          label: Impact scope
+          description: Multi-select. The more accurate the selection, the easier it is to determine which gates to run and whether to regenerate visual baselines.
           options:
-              - label: 样式 / token（可能触动 `gates:surfaces` 棘轮与 324 张视觉基线）
-              - label: 组件（`src/components/**`，需补文档与组件清单）
-              - label: 路由 / 页面（`src/pages/**`、`src/layouts/**`）
-              - label: 构建 / 门禁（`scripts/**`、`.github/workflows/**`）
-              - label: 内容契约（frontmatter / `src/content.config.ts`）
-              - label: 其他（在下方补充说明）
+              - label: Styles / tokens (may trigger `gates:surfaces` ratchet and 324 visual baselines)
+              - label: Components (`src/components/**`, requires documentation and component list updates)
+              - label: Routes / Pages (`src/pages/**`, `src/layouts/**`)
+              - label: Build / Gates (`scripts/**`, `.github/workflows/**`)
+              - label: Content contract (frontmatter / `src/content.config.ts`)
+              - label: Other (please specify below)

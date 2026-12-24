@@ -21,7 +21,7 @@ import { startStaticServer, type StaticServer } from "./_support/static-server";
  * `EntityStatus` is `ok | empty | error` (`src/types/entities.ts`) — the contract defines no
  * `loading` value and the three templates have no loading branch, so there is no loading state
  * here to screenshot. §7.2 also lists `loading` and `filtered-empty`: both need code that lives
- * on the unmerged `m8-wip-20261110` branch (decision-log D-0156「未决」). Regenerating against
+ * on the unmerged `m8-wip-20261110` branch (decision-log D-0156 "pending"). Regenerating against
  * `main` would record the `ok` layout under those names, which is why they are absent instead
  * of faked. When that branch lands: add the state to `STATES` below, extend `STATES` in
  * `scripts/visual/build-state-baseline.mjs`, and regenerate — the matrix is derived, not
@@ -87,8 +87,8 @@ test.beforeAll(async () => {
     );
     if (missing.length > 0) {
         throw new Error(
-            `.visual-states 缺少构建：${missing.join(", ")} —— 先跑 ` +
-                "`node scripts/visual/build-state-baseline.mjs`（pnpm visual:build:states）",
+            `.visual-states builds missing: ${missing.join(", ")} — run ` +
+                "`node scripts/visual/build-state-baseline.mjs` (pnpm visual:build:states)",
         );
     }
 

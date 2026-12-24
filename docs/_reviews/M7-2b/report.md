@@ -1,71 +1,71 @@
-# M7-2b · 桌面 Waline 皮肤 a11y 收口（9 serious）
+# M7-2b · Desktop Waline skin a11y close-out (9 serious)
 
-- 卡：`t_7391eef5`（blog2 板）· assignee `blog-fe` · 2026-11-09
-- 工作区：`/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
-- 结论：**完成** —— 把 M7-2a 只在 ≤640 生效的 Waline 皮肤 token 覆盖与死上传隐藏提升到全断点；1440 打开态 axe（作用域 `#comment-wrapper`，wcag2a/aa + 21a/aa + 22aa）light/dark **violations 0（含 serious/critical）**，390 打开态仍 0，M7-2a 的 12 条行为 0 回归。
-- 源文件：**2 个**（`src/styles/comments.css`、`e2e/pages-comments.spec.ts`），未触碰 `WalineComment.astro` / `article.css` / `MarkdownLayout` / `overlays.css` / `package.json` / Waline server/config。
+- Card: `t_7391eef5` (blog2 board) · assignee `blog-fe` · 2026-11-09
+- Workspace: `/Users/chowcong/Documents/WebSiteCode/zcblog-v2`
+- Conclusion: **Done** — promote M7-2a Waline skin token overrides and dead upload hiding from ≤640 only to all breakpoints; 1440 open axe (scope `#comment-wrapper`, wcag2a/aa + 21a/aa + 22aa) light/dark **violations 0 (incl. serious/critical)**, 390 open still 0, M7-2a 12 behaviors 0 regression.
+- Source files: **2** (`src/styles/comments.css`, `e2e/pages-comments.spec.ts`); `WalineComment.astro` / `article.css` / `MarkdownLayout` / `overlays.css` / `package.json` / Waline server/config untouched.
 
-## 1. 做了什么
+## 1. What was done
 
-M7-2a 的遗留是「同一段 DOM 在 ≤640 已换皮、≥641 还是 Waline 默认皮」。本卡把那段覆盖**原样上移**出媒体查询，一行值都没改：
+The carryover from M7-2a was "the same DOM segment reskinned at ≤640 but still on the Waline default skin at ≥641". This card moved that override block **up verbatim** out of the media query, changing not a single value:
 
-| 改动 | 前 | 后 |
+| Changes | Before | After |
 | --- | --- | --- |
-| `#comment-wrapper #waline [data-waline]` token 块（15 个颜色变量） | 在 `@media (max-width: 640px)` 内 | 全局（移动/桌面同一套） |
-| `#comment-wrapper #waline label[for="wl-image-upload"] { display: none }` | 同上 | 全局 |
-| 抽屉外壳 / sheet / 滚动 / 遮罩 / 开合逻辑 | — | 一行未改（仍在 `≤640`） |
+| `#comment-wrapper #waline [data-waline]` token block (15 color variables) | Inside `@media (max-width: 640px)` | Global (same set for mobile/desktop) |
+| `#comment-wrapper #waline label[for="wl-image-upload"] { display: none }` | Same as above | Global |
+| Drawer shell / sheet / scrolling / overlay / open-close logic | — | Not a line changed (still in `≤640`) |
 
-覆盖的只有**颜色变量**：`--waline-theme-color`、`--waline-active-color`、`--waline-color`、`--waline-bg-color{,-light,-hover}`、`--waline-border-color`、`--waline-disable-{bg-color,color}`、`--waline-info-{color,bg-color}`、`--waline-{light,dark}-grey`、`--waline-bq-color`、`--waline-badge-color`。值全部引用站内 token，`[data-theme="dark"]` 自动翻转。**没有**动字号、行高、间距、圆角、结构、交互、懒加载。
+Only **color variables** are overridden: `--waline-theme-color`, `--waline-active-color`, `--waline-color`, `--waline-bg-color{,-light,-hover}`, `--waline-border-color`, `--waline-disable-{bg-color,color}`, `--waline-info-{color,bg-color}`, `--waline-{light,dark}-grey`, `--waline-bq-color`, `--waline-badge-color`. All values reference site tokens; `[data-theme="dark"]` flips automatically. Font size, line height, spacing, radius, structure, interactions, and lazy loading were **not** touched.
 
-### 为什么这样就能同时收掉 9 个节点
+### Why this closes all 9 nodes at once
 
-| axe 规则 | 命中源 | 收口机制 |
+| axe rule | Hit source | Close-out mechanism |
 | --- | --- | --- |
-| `color-contrast` ×8 | Waline 默认 `#999` 灰（字数/Powered by/未选中排序）与 `#27ae60` 绿（提交键底/「按正序」） | `--waline-info-color` / `--waline-light-grey` / `--waline-dark-grey` → `--color-muted`；`--waline-theme-color` / `--waline-badge-color` → `--color-accent` |
-| `aria-prohibited-attr` ×1 | `label[for="wl-image-upload"][aria-label]`（无 role；上传本身是死入口，`imageUploader` 直接 reject） | 全断点 `display: none` —— 隐藏子树不进无障碍树，规则与死入口一起消失 |
+| `color-contrast` ×8 | Waline default `#999` gray (word count / Powered by / unselected sort) and `#27ae60` green (submit button background / "oldest first") | `--waline-info-color` / `--waline-light-grey` / `--waline-dark-grey` → `--color-muted`；`--waline-theme-color` / `--waline-badge-color` → `--color-accent` |
+| `aria-prohibited-attr` ×1 | `label[for="wl-image-upload"][aria-label]` (no role; the upload itself is a dead entry, `imageUploader` rejects directly) | All-breakpoint `display: none` — the hidden subtree stays out of the accessibility tree, so the rule disappears along with the dead entry |
 
-## 2. 验收命令与实测
+## 2. Acceptance commands and testing
 
 ```bash
-corepack pnpm run build:ci        # ✓ 477 pages · 26,003,638 B（collapse 后），1m34s
+corepack pnpm run build:ci        # ✓ 477 pages · 26,003,638 B (after collapse), 1m34s
 M72B_SHOTS=1 corepack pnpm exec playwright test e2e/pages-comments.spec.ts --reporter=line
-# → 12 passed / 1 skipped（M72A 暗色关闭态截图门控）+ 新增 1440 axe ×2；复跑 13 passed / 1 skipped
+# → 12 passed / 1 skipped (M72A dark closed-state screenshot gating) + new 1440 axe ×2; re-run 13 passed / 1 skipped
 ```
 
-| 项 | 结果 |
+| Item | Results |
 | --- | --- |
-| **1440 打开态 axe（light）** | **violations 0**（`serious/critical = 0`，实际全等级 0） |
-| **1440 打开态 axe（dark）** | **violations 0** |
-| 390 打开态 axe（light / dark） | 仍 **0**（M7-2a 结论不回归） |
-| M7-2a 12 条行为 | 全过：关闭态 0 请求、打开才加载、关闭后 0 新请求、抽屉几何 390×742.72、滚动锁、关闭恢复滚动位置、Esc/遮罩/关闭键、焦点回填 |
-| 1440 内联形态 | `#comment-wrapper` 内 `position: fixed` 元素 **0**；`html.comment-drawer-open` **false**；`#waline-drawer` 无 `role`；`#waline` 宽 **706.66** = `#comment-wrapper` 宽（ratio 1.00） |
-| 死上传 label | `display: none`（元素仍在 DOM，只是不进渲染与无障碍树） |
-| Waline 自身字号/间距 | 逐元素实测**未变**：editor 14px / submit 12px / 正文 16px / Powered by 10px（全部来自 Waline 皮，本卡未覆盖字体相关变量） |
-| 横向溢出 | 390 开/关 ≤ 1px（0） |
+| **1440 open axe (light)** | **violations 0** (`serious/critical = 0`, actual all levels 0) |
+| **1440 open axe (dark)** | **violations 0** |
+| 390 open axe (light / dark) | Still **0** (M7-2a conclusion no regression) |
+| M7-2a 12 behaviors | Pass: 0 requests when closed, load only on open, 0 new requests after closing, drawer geometry 390×742.72, scroll lock, restore scroll position on close, Esc/overlay/close button, focus restoration. |
+| 1440 inline form | `#comment-wrapper` inner `position: fixed` element **0**; `html.comment-drawer-open` **false**; `#waline-drawer` no `role`; `#waline` width **706.66** = `#comment-wrapper` width (ratio 1.00) |
+| Dead upload label | `display: none` (element remains in DOM, but excluded from render and accessibility tree) |
+| Waline font size/spacing | Element-by-element measurement: **unchanged** — editor 14px / submit 12px / body 16px / Powered by 10px (all from Waline skin; this card does not cover font variables) |
+| Horizontal overflow | 390 open/close ≤ 1px (0) |
 
-证据截图（生产构建 + 真实 Waline API，`docs/_reviews/M7-2b/screens/`）：
+Evidence screenshots (production build + real Waline API, `docs/_reviews/M7-2b/screens/`):
 
 - `m72b-1440-open-light.png`
 - `m72b-1440-open-dark.png`
 
-### 视觉变化（允许范围内）
+### Visual changes (within allowed range)
 
-桌面评论区从「Waline 默认绿 + 灰」变成站内语义色：提交键与选中排序为赤陶 accent（白字 on accent **5.11:1**），字数/版权/未选中项为 muted（muted on surface **6.34:1** light / **6.18:1** dark）；上传图标消失。布局、行高、宽度、间距均未变。light/dark 打开态截图逐一目视核对：无错位、无缺块、无挤压。
+Desktop comment area changed from Waline default green/gray to site semantic colors: submit button and selected sorting use terracotta accent (white text on accent **5.11:1**); word count/copyright/unselected items use muted (muted on surface **6.34:1** light / **6.18:1** dark); upload icon removed. Layout, line height, width, and spacing remain unchanged. Visually verified light/dark open state screenshots: no misalignment, no missing blocks, no compression.
 
-## 3. 迭代与构建记录（D-0150）
+## 3. Iteration and build logs (D-0150)
 
-1. 改 `comments.css`（上移覆盖块）；`astro dev` 上跑 axe 探针：1440 light/dark 均 **0 violations**，`fixed=0`、`#waline` 宽 706.66、字号未变 —— 一次改对，无需二次调值。
-2. 补写 1440 axe 用例（light/dark）+ `M72B_SHOTS` 截图门控。
-3. `build:ci` **一次**（477 页），随后跑 spec 两轮。
+1. Modified `comments.css` (moved overlay block); ran axe probe on `astro dev`: 1440 light/dark shows **0 violations**, `fixed=0` and `#waline` width 706.66, font size unchanged — correct on first attempt, no second adjustment needed.
+2. Added 1440 axe test cases (light/dark) + `M72B_SHOTS` screenshot gate.
+3. `build:ci` **once** (477 pages), followed by two rounds of spec verification.
 
-## 4. 已知问题 / 遗留
+## 4. Known issues / Legacy
 
-1. **「390 关闭：滚动位置恢复」首轮偶发一次 21px 偏差**（容差 2px），复跑与单条重跑均通过。属既有用例的时序敏感（长文懒加载图片在关闭瞬间改变文档高度，`scrollTo` 被 clamp），与本次改动无关（本次未改抽屉滚动记录/回填逻辑，亦未改 390 分支样式）。建议 operator 在下轮把这步改成「先 `waitForLoadState('networkidle')` 再记 `scrollY`」以消抖；本卡未擅自放宽容差。
-2. 桌面视觉确实变了（用户可感知）：这是卡面允许的「只改颜色/对比度」。
-3. 390 反应行仍偏挤（6 列表情在 350px 内容宽折两行）—— M7-2a 已记的 Waline 内部布局债，需另开卡。
-4. 全量 `pages.visual` / Linux 容器 / `gates:all` 未在本卡跑（卡面要求只跑本 spec，视觉基线由 operator 批次补；桌面 Waline 打开态不在页面视觉基线里 —— 基线只拍关闭态）。
+1. **One occasional 21px deviation in "390 close: scroll position restoration" during first round** (tolerance 2px); passed on re-runs and single-item re-runs. This is due to timing sensitivity in existing test cases (long-form lazy-loaded images changing document height at the moment of closing, causing `scrollTo` to be clamped) and is unrelated to this change (this change did not modify drawer scroll recording/restoration logic or 390 branch styles). Suggest operator changes this step to "`waitForLoadState('networkidle')` then `scrollY`" in the next round to debounce; this card did not relax the tolerance.
+2. Desktop visuals did change (user-perceivable): this is allowed under "color/contrast only" changes.
+3. 390 response row is still cramped (6-item list wraps to two lines at 350px content width) — recorded as Waline internal layout debt in M7-2a, requires a separate card.
+4. Full `pages.visual` / Linux container / `gates:all` were not run in this card (card scope limited to this spec; visual baseline is supplemented by operator batches; desktop Waline open state is not in the page visual baseline — baseline only captures closed state).
 
-## 5. 复现
+## 5. Reproduce
 
 ```bash
 corepack pnpm run build:ci

@@ -1,14 +1,14 @@
 ---
 /**
- * 相册卡片（Gallery 层；M2-8c 重做）
+ * Gallery card (Gallery layer; M2-8c rework)
  * ------------------------------------------------------------------
- * 为什么不再用 `Card` + overlay 槽：卡片文字原本压在照片上的暗色渐变里，
- * 播放层面（axe）**判不出对比度** —— 文字压在图片/渐变上永远是 `color-contrast`
- * 的 incomplete，这与「机器可判定的 a11y」这条门禁冲突。现在改成
- * 「封面在上、说明在下」：文字落在页面底色上，对比度可计算，也更好读。
+ * Why no longer `Card` + overlay slot: card text originally sat in dark gradient over photo,
+ * runtime (axe) **cannot determine contrast** — text over image/gradient is always `color-contrast`
+ * incomplete, conflicting with "machine-verifiable a11y" gate. Now changed to
+ * "cover on top, caption below": text sits on page background, contrast calculable, also more readable.
  *
- * 张数徽标仍压在照片右上角，但用**实心底 + 默认前景色**（半透明底同样判不出）。
- * `data-tags` 保留给 `GalleryFilter`：相册按地点筛，不是在按相册名筛自己。
+ * Count badge still pinned top-right of photo, but uses **solid background + default foreground** (semi-transparent background also indeterminate).
+ * `data-tags` reserved for `GalleryFilter`: gallery filters by location, not by gallery name itself.
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { getLocale, getLocalePath, t } from "~/utils/i18n";
@@ -64,8 +64,8 @@ const href = getLocalePath(loc, `/albums/${id}/`);
                 location && (
                     <span class="album-card__place">
                         <DynamicIcon name="tabler:map-pin-filled" width="12" height="12" />
-                        {/* 地点文字单独占一个盒子：ellipsis 只能落在自己的块上，直接给
-                            inline-flex 容器写 text-overflow 是不生效的（M8-3a） */}
+                        {/* Location text occupies its own box: set ellipsis directly on its own block only
+                            Equal-height grid (M8-3a): gallery wall uses grid-auto-rows:1fr + stretch, cards fill row height; */}
                         <span class="album-card__place-text">{location}</span>
                     </span>
                 )
@@ -79,8 +79,8 @@ const href = getLocalePath(loc, `/albums/${id}/`);
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
-        /* 等高格子（M8-3a）：相册墙是 grid-auto-rows:1fr + stretch，卡片撑满行高；
-           说明区 flex:1 把 meta 压到卡片底部，同一行的日期/地点永远在同一条基线上。 */
+        /* Equal-height cells (M8-3a): gallery wall uses grid-auto-rows:1fr + stretch; cards fill the row height;
+           Aspect lock: 1 / 2 / 3 columns all use 4:3, column count changes without altering ratio (changing ratio = card height jump) */
         block-size: 100%;
         text-decoration: none;
         color: inherit;
@@ -90,7 +90,7 @@ const href = getLocalePath(loc, `/albums/${id}/`);
     .album-card__cover {
         position: relative;
         display: block;
-        /* 比例锁：1 / 2 / 3 列都用 4:3，列数变化不改比例（改比例 = 卡片高度跳） */
+        /* Badge pinned on photo: solid background + default foreground, only then can axe determine contrast */
         aspect-ratio: 4 / 3;
         overflow: hidden;
         border-radius: var(--radius-lg);
@@ -115,7 +115,7 @@ const href = getLocalePath(loc, `/albums/${id}/`);
         font-size: var(--text-2xl);
     }
 
-    /* 徽标压在照片上：实心底 + 默认前景色，axe 才能判定对比度 */
+    /* Badge never overflows cover (even 320px single-column mobile won't squeeze "1234 photos" out of rounded corners) */
     .album-card__count {
         position: absolute;
         inset-block-start: var(--space-2);
@@ -128,7 +128,7 @@ const href = getLocalePath(loc, `/albums/${id}/`);
         font-family: var(--font-mono);
         font-size: var(--text-xs);
         letter-spacing: var(--tracking-wide);
-        /* 徽标永远不越出封面（1 列 320px 的手机也不会把「1234 张」挤出圆角） */
+        /* New DOM takes effect equally. */
         white-space: nowrap;
         max-inline-size: calc(100% - var(--space-4));
     }
@@ -141,7 +141,7 @@ const href = getLocalePath(loc, `/albums/${id}/`);
         min-inline-size: 0;
     }
 
-    /* 标题最多 2 行：长相册名（尤其英文）不再把卡片撑高、把同行的卡片推成锯齿 */
+    /* Max 2 lines for titles: long album names (especially English) no longer stretch cards or cause jagged rows */
     .album-card__name {
         display: -webkit-box;
         -webkit-box-orient: vertical;
@@ -167,7 +167,7 @@ const href = getLocalePath(loc, `/albums/${id}/`);
         color: var(--color-fg-muted);
     }
 
-    /* 元信息锁一行：日期不换行，地点先让位（省略号），两者都带不掉行高 */
+    /* Single-line metadata: date does not wrap, location yields first (ellipsis); neither affects line height */
     .album-card__meta {
         display: flex;
         flex-wrap: nowrap;

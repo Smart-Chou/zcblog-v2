@@ -1,40 +1,40 @@
 #!/bin/bash
 
-# Step 1: 获取文件名
-read -p "请输入文件名（不包括扩展名）: " filename
+# Step 1: Get filename
+read -p "Enter a filename (without extension): " filename
 
-# Step 2: 选择文件格式
-read -p "请选择文件格式（输入 'md' 或 'mdx'): " extension
+# Step 2: Choose file format
+read -p "Choose a file format ('md' or 'mdx'): " extension
 while [[ "$extension" != "md" && "$extension" != "mdx" ]]; do
-  echo "无效的格式，请重新输入。"
-  read -p "请选择文件格式（输入 'md' 或 'mdx'): " extension
+  echo "Invalid format; try again."
+  read -p "Choose a file format ('md' or 'mdx'): " extension
 done
 
-# Step 3: 选择文件创建的位置
-# ⚠️ 默认落点是内容仓，不是 src/content/article —— 后者被 .gitignore 忽略，
-# 是构建从内容仓 cp 进来的缓存，写在那里下次构建就被覆盖、也提交不了。
-echo "提示：真实内容在内容仓 zcblog-articles，这里只是构建缓存（已 gitignore）。"
-read -p "请输入文件创建的位置（默认目录 '../zcblog-articles'): " filepath
+# Step 3: Choose file creation location
+# ⚠️ Default destination is the content repository, not src/content/article — the latter is ignored by .gitignore;
+# it's a build-time cache copied from the content repo; writing there gets overwritten on next build and cannot be committed.
+echo "Note: the source content lives in the zcblog-articles repository; this directory is only a gitignored build cache."
+read -p "Enter the file destination (default: '../zcblog-articles'): " filepath
 if [ -z "$filepath" ]; then
   filepath="../zcblog-articles"
 fi
 
-# 创建目录（如果不存在）
+# Create directory (if it doesn't exist)
 mkdir -p "$filepath"
 
-# 完整文件路径
+# Full file path
 fullpath="$filepath/$filename.$extension"
 
-# Step 4: 是否写入默认formatter
-read -p "是否写入默认formatter (输入 'Yes' 或 'No'): " write_formatter
+# Step 4: Whether to write default formatter
+read -p "Write the default formatter? ('Yes' or 'No'): " write_formatter
 write_formatter=$(echo "$write_formatter" | tr '[:upper:]' '[:lower:]')
 while [[ "$write_formatter" != "yes" && "$write_formatter" != "no" && "$write_formatter" != "y" && "$write_formatter" != "n" ]]; do
-  echo "无效的输入，请重新输入。"
-  read -p "是否写入默认formatter (输入 'Yes' 或 'No'): " write_formatter
+  echo "Invalid input; try again."
+  read -p "Write the default formatter? ('Yes' or 'No'): " write_formatter
   write_formatter=$(echo "$write_formatter" | tr '[:upper:]' '[:lower:]')
 done
 
-# Step 5: 根据选择写入默认formatter
+# Step 5: Write default formatter per selection
 if [[ "$write_formatter" == "yes" || "$write_formatter" == "y" ]]; then
   cat <<EOL > "$fullpath"
 ---
@@ -53,4 +53,4 @@ else
   touch "$fullpath"
 fi
 
-echo "文件已创建: $fullpath"
+echo "Created file: $fullpath"

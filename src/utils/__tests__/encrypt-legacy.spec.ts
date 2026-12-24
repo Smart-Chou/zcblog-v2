@@ -1,14 +1,14 @@
 /**
- * encrypt.ts 的安全性质测试。
+ * Security property test for encrypt.ts.
  *
- * 每条都对应 2026-11-16 修掉的一个真实缺陷。这些断言在修复前是**反面**的，
- * 所以它们同时充当回归保护：谁把 IV 改回确定性派生，这里立刻红。
+ * Each corresponds to a real defect fixed on 2026-11-16. These assertions were **inverse** before the fix,
+ * so they also serve as regression protection: if anyone reverts IV to deterministic derivation, this turns red immediately.
  */
 import { describe, expect, it } from "vitest";
 import { webcrypto } from "node:crypto";
 import { encryptContent, encryptContentLegacy, ITERATIONS, LEGACY_ITERATIONS } from "../encrypt";
 
-/** 与 rehype-encrypted 内联脚本一致的布局：salt[16] + iv[12] + tag[16] + ct */
+/** Layout consistent with rehype-encrypted inline script: salt[16] + iv[12] + tag[16] + ct */
 function split(b64: string) {
     const raw = Buffer.from(b64, "base64");
     return {
@@ -19,7 +19,7 @@ function split(b64: string) {
     };
 }
 
-/** 用 WebCrypto 解密，模拟浏览器端（含 v1/v2 两种参数）。 */
+/** Decrypt with WebCrypto, simulating browser side (including v1/v2 two parameter sets). */
 async function decryptWith(
     b64: string,
     password: string,
@@ -49,69 +49,69 @@ async function decryptWith(
     return new TextDecoder().decode(plain);
 }
 
-describe("encrypt.ts 安全性质", () => {
-    it("① 同密码同文章两次加密，IV 必须不同（修复 nonce 重用）", () => {
+describe("encrypt.ts security properties", () => {
+    it("① Encrypting same password same article twice, IV must differ (fix nonce reuse)", () => {
         const a = split(encryptContent("<p>A</p>", "pw", "post-1"));
         const b = split(encryptContent("<p>B</p>", "pw", "post-1"));
         expect(a.iv.equals(b.iv)).toBe(false);
     });
 
-    it("① 同上，salt 也必须不同（防彩虹表预计算）", () => {
+    it("① Same, salt must also differ (prevent rainbow table precomputation)", () => {
         const a = split(encryptContent("<p>A</p>", "pw", "post-1"));
         const b = split(encryptContent("<p>B</p>", "pw", "post-1"));
         expect(a.salt.equals(b.salt)).toBe(false);
     });
 
-    it("① 完全相同的输入也产出不同密文（随机性来自 IV/salt，不是内容）", () => {
+    it("① Identical inputs also produce different ciphertexts (randomness from IV/salt, not content)", () => {
         const a = encryptContent("<p>same</p>", "pw", "post-1");
         const b = encryptContent("<p>same</p>", "pw", "post-1");
         expect(a).not.toBe(b);
     });
 
-    it("② v2 密文可被 WebCrypto 以 310k 迭代 + slug 作 AAD 解开", async () => {
+    it("② v2 ciphertext decryptable by WebCrypto with 310k iterations + slug as AAD", async () => {
         const html = "<p>受保护内容</p>";
         const enc = encryptContent(html, "pw", "my-post");
         expect(await decryptWith(enc, "pw", { iterations: ITERATIONS, aad: "my-post" })).toBe(html);
     });
 
-    it("③ AAD 绑定：换 slug 解密必须失败（防密文搬运）", async () => {
+    it("③ AAD binding: changing slug must fail decryption (prevent ciphertext relocation)", async () => {
         const enc = encryptContent("<p>属于 A 文章</p>", "pw", "article-a");
         await expect(
             decryptWith(enc, "pw", { iterations: ITERATIONS, aad: "article-b" }),
         ).rejects.toThrow();
     });
 
-    it("③ 不给 AAD 也解不开（证明 AAD 真的生效，而非可选装饰）", async () => {
+    it("③ Omitting AAD also fails decryption (proves AAD is enforced, not optional decoration)", async () => {
         const enc = encryptContent("<p>x</p>", "pw", "article-a");
         await expect(decryptWith(enc, "pw", { iterations: ITERATIONS })).rejects.toThrow();
     });
 
-    it("④ 迭代次数是 310k，不是旧的 100k", () => {
+    it("④ Iteration count is 310k, not legacy 100k", () => {
         expect(ITERATIONS).toBe(310_000);
         expect(LEGACY_ITERATIONS).toBe(100_000);
         expect(ITERATIONS).toBeGreaterThan(LEGACY_ITERATIONS);
     });
 
-    it("密码错误必须失败", async () => {
+    it("Wrong password must fail", async () => {
         const enc = encryptContent("<p>x</p>", "right", "s");
         await expect(
             decryptWith(enc, "wrong", { iterations: ITERATIONS, aad: "s" }),
         ).rejects.toThrow();
     });
 
-    it("v1 旧密文仍可按历史参数解开（向后兼容）", async () => {
+    it("v1 legacy ciphertext still decryptable with historical parameters (backward compatibility)", async () => {
         const html = "<p>旧内容</p>";
         const legacy = encryptContentLegacy(html, "pw", "old-post");
         expect(await decryptWith(legacy, "pw", { iterations: LEGACY_ITERATIONS })).toBe(html);
     });
 
-    it("v1 是确定性的（这正是不再使用它的原因）", () => {
+    it("v1 is deterministic (which is why it is no longer used)", () => {
         const a = encryptContentLegacy("<p>same</p>", "pw", "p");
         const b = encryptContentLegacy("<p>same</p>", "pw", "p");
         expect(a).toBe(b);
     });
 
-    it("自定义 aad 会覆盖默认的 slug", async () => {
+    it("Custom AAD overrides default slug", async () => {
         const enc = encryptContent("<p>y</p>", "pw", "slug-x", { aad: "override" });
         expect(await decryptWith(enc, "pw", { iterations: ITERATIONS, aad: "override" })).toBe(
             "<p>y</p>",

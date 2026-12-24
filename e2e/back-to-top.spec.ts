@@ -53,8 +53,8 @@ async function lastScrollTo(page: Page): Promise<ScrollToOptions | undefined> {
     });
 }
 
-test.describe("返回顶部默认态", () => {
-    test("保留位移与平滑滚动", async ({ page }) => {
+test.describe("Back to top default state", () => {
+    test("Preserve displacement and smooth scroll", async ({ page }) => {
         await recordScrollTo(page);
         await page.goto(ARTICLE, { waitUntil: "load" });
         const button = page.locator("#back-to-top");
@@ -78,10 +78,10 @@ test.describe("返回顶部默认态", () => {
     });
 });
 
-test.describe("返回顶部 reduced-motion", () => {
+test.describe("Back to top reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
-    test("无 transform、无过渡、点击瞬时回顶", async ({ page }) => {
+    test("No transform, no transition, click instantly returns to top", async ({ page }) => {
         await recordScrollTo(page);
         await page.goto(ARTICLE, { waitUntil: "load" });
         const button = page.locator("#back-to-top");
@@ -112,8 +112,8 @@ test.describe("返回顶部 reduced-motion", () => {
     });
 });
 
-test.describe("返回顶部语言标签", () => {
-    test("中文与英文路由分别取当前 locale", async ({ page }) => {
+test.describe("Back to top language label", () => {
+    test("Chinese and English routes each take current locale", async ({ page }) => {
         await page.goto("/blog/1/", { waitUntil: "load" });
         await expect(page.locator("#back-to-top")).toHaveAttribute("aria-label", "返回顶部");
 

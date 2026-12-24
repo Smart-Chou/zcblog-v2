@@ -1,14 +1,14 @@
 ---
 /**
- * C-2 相册列表（M2-8c，中文路由）
+ * C-2 gallery list (M2-8c, Chinese route)
  * ------------------------------------------------------------------
- * 页面只做三件事：取数（实体契约归一化）→ 相册墙 → 三态。
- * 相册顺序 = 数据文件顺序（按最近一次出行往前排的人工维护顺序），页面不排序：
- * e2e 断言「页面顺序 = 数据顺序」，两套顺序会让断言变成自说自话。
+ * Page does three things: fetch data (entity contract normalize) → gallery wall → three states.
+ * Gallery order = data file order (manual maintenance ordered by most recent trip backward); page does not sort:
+ * e2e asserts "page order = data order"; two sort orders would make the assertion self-referential.
  *
- * 缩略图 / 原图的分离不在这一页（这页只有封面缩略图）；详情页才是本卡的主场。
- * 空态 / 错误态都是页面状态：路由永远 200，导航与评论区不受影响。
- * 构建期可用 `PUBLIC_ALBUMS_STATE=empty|error` 预览另两态（验收/截图用，不改数据）。
+ * Thumbnail/original separation not on this page (only cover thumbnails here); detail page is this card's main arena.
+ * Empty/error states are page states: route always 200, navigation and comments unaffected.
+ * Build-time `PUBLIC_ALBUMS_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
@@ -40,7 +40,7 @@ const feed = normalizeCollection(albums, albumsMeta, albumSpec, {
 
 const photoTotal = albumPhotoTotal(feed.items);
 const places = [...new Set(feed.items.map((album) => album.place))];
-/** 筛选按**地点**：用与卡片 data-tags 同一个 label 函数算，两边永远同一串。 */
+/** Filter by **location**: uses the same label function as card data-tags; both sides always identical string. */
 const placeTags = places.map((place) => albumPlaceLabel(place, isEn ? "en" : "zh"));
 
 const copy = isEn
@@ -90,8 +90,8 @@ const copy = isEn
 const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
 
 /**
- * 最新一卷（列表页编辑位）：数据顺序第一本、且至少有 3 张照片的相册。
- * 拼图只取前 3 张，不读额外字段 —— 与相册墙的封面/张数同源，页面仍然「不补拍、不改写」。
+ * Latest volume (list page edit position): first in data order AND at least 3 photos.
+ * The collage only uses the first 3 images and reads no extra fields—it shares the same source as the album wall's cover and image count, and the page still "does not add shots or rewrite content".
  */
 const spotlight =
     feed.status === "ok" ? (feed.items.find((album) => album.photos.length >= 3) ?? null) : null;

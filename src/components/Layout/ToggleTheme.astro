@@ -43,7 +43,7 @@ const loc = getLocale(Astro.currentLocale || "zh");
         const setTheme = (theme, { persist = true } = {}) => {
             const root = document.documentElement;
 
-            // 启用主题过渡，滚动时不触发
+            // enable theme transition, no trigger on scroll.
             if (themeTransitionTimer) clearTimeout(themeTransitionTimer);
             root.classList.add("theme-transitions-enabled");
 
@@ -61,13 +61,13 @@ const loc = getLocale(Astro.currentLocale || "zh");
                         localStorage.setItem(STORAGE_KEY, theme);
                     }
                 } catch (e) {
-                    // localStorage 不可用时静默失败，主题切换仍生效
+                    // silent fail if localStorage unavailable, theme switch still works.
                 }
             }
 
             updateButton(theme);
 
-            // 过渡完成后移除标记（500ms = --duration-slower），避免滚动时触发过渡
+            // remove marker after transition (500ms = --duration-slower), avoid scroll-triggered transition.
             themeTransitionTimer = setTimeout(() => {
                 root.classList.remove("theme-transitions-enabled");
             }, 500);
@@ -83,18 +83,18 @@ const loc = getLocale(Astro.currentLocale || "zh");
             btn.setAttribute("aria-pressed", isDark.toString());
         };
 
-        // 从 DOM 读取当前主题（优先于 localStorage）
+        // read current theme from DOM (priority over localStorage).
         const getThemeFromDOM = () => {
             const root = document.documentElement;
             const domTheme = root.getAttribute("data-theme");
             if (domTheme === "dark" || domTheme === "light") {
                 return domTheme;
             }
-            // 回退到 class
+            // fallback to class.
             if (root.classList.contains("dark")) {
                 return "dark";
             }
-            return getCurrentTheme(); // 最终回退
+            return getCurrentTheme(); // final fallback.
         };
 
         const toggleTheme = () => {
@@ -107,11 +107,11 @@ const loc = getLocale(Astro.currentLocale || "zh");
             const btn = document.getElementById("theme-btn");
             if (!btn) return;
 
-            // 优先使用按钮已有的 data-theme 属性（由 BaseHead 设置）
+            // prefer button's existing data-theme attribute (set by BaseHead).
             let currentTheme = btn.getAttribute("data-theme");
 
             if (!currentTheme || (currentTheme !== "dark" && currentTheme !== "light")) {
-                // 回退到从 DOM 读取
+                // fallback to reading from DOM.
                 currentTheme = getThemeFromDOM();
             }
 
@@ -131,10 +131,10 @@ const loc = getLocale(Astro.currentLocale || "zh");
             }
         };
 
-        // 使用 window 属性跨页面持久化，防止 View Transitions 导致重复注册监听器
+        // use window property for cross-page persistence, prevent duplicate listener registration on View Transitions.
         if (!window.__themeInitialized) {
             window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-                if (getStoredTheme()) return; // 已显式选择：系统变化不干扰
+                if (getStoredTheme()) return; // explicitly chosen: system changes don't interfere.
                 setTheme(e.matches ? "dark" : "light", { persist: false });
             });
             window.__themeInitialized = true;
@@ -168,7 +168,7 @@ const loc = getLocale(Astro.currentLocale || "zh");
         min-height: 44px;
     }
 
-    /* 仅对鼠标点击隐藏焦点框，键盘导航时保留可见焦点（WCAG 2.1 AA 标准） */
+    /* hide focus ring only on mouse click, keep visible on keyboard navigation (WCAG 2.1 AA). */
     .toggle-theme:focus:not(:focus-visible) {
         outline: none;
     }

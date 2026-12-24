@@ -2,117 +2,127 @@
     "slug": "hitokoto",
     "kind": "ui",
     "name": "Hitokoto",
-    "cn": "一言",
+    "cn": "Hitokoto",
     "layer": "ui",
-    "spec": "src/components/UI/Hitokoto.astro（以实现为准 · M2-10b）",
+    "spec": "src/components/UI/Hitokoto.astro (per implementation · M2-10b)",
     "source": "src/components/UI/Hitokoto.astro",
-    "purpose": "首页作者区块下方的一句「一言」：构建期从 hitokoto.cn 取一条（文学/诗词/哲学三类），渲染成带引号与出处的引文；页面打开后每 60 秒换一条。它是页面的情绪留白，不是内容主体。",
+    "purpose": "A \"Hitokoto\" quote below the author block on the homepage: fetches one entry (Literature/Poetry/Philosophy) from hitokoto.cn during build time, rendered as a quoted citation with attribution; rotates every 60 seconds after page load. It serves as emotional whitespace, not primary content.",
     "notFor": [
-        "必须稳定呈现的内容：文本来自第三方 API，构建期取不到就整块不渲染。",
-        "需要引用出处的正式引用：出处是 API 给的自由文本，格式不保证（可能只有作者、可能只有书名）。",
-        "长段落：一句话的设计，超过两行会破坏首页节奏。",
-        "离线/内网构建：`await fetch()` 在 frontmatter 里，取不到时静默跳过，页面会少一块但不报错。",
-        "需要可复现的快照测试：每次构建的文案都可能不同。"
+        "Must be stable content: text comes from a third-party API; if unavailable during build, the entire block is not rendered.",
+        "Formal citation requiring attribution: attribution is free-form text from the API with no guaranteed format (may contain only author or only book title).",
+        "Long paragraphs: designed for a single sentence; exceeding two lines breaks the homepage rhythm.",
+        "Offline/Intranet builds: `await fetch()` is in frontmatter; if unavailable, it skips silently, leaving a gap in the page without throwing errors.",
+        "Need reproducible snapshot tests: copy may differ on every build."
     ],
     "props": [
         {
-            "name": "（无 props）",
+            "name": "(no props)",
             "type": "—",
             "default": "—",
             "values": "—",
-            "notes": "接口写死在组件里：`https://v1.hitokoto.cn/?c=d&c=i&c=k`（c=d 文学 / c=i 诗词 / c=k 哲学）。没有入参可以换分类、换语言、换条数。"
+            "notes": "API hard-coded in component: `https://v1.hitokoto.cn/?c=d&c=i&c=k` (c=d literature / c=i poetry / c=k philosophy). No inputs to change category, language, or count."
         }
     ],
     "slots": [
         {
-            "name": "（无 slot）",
-            "required": "否",
-            "notes": "文案完全来自接口，插槽会让「构建期取到的」和「页面传入的」两套内容并存。"
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Copy comes entirely from the API; slots would cause both \"build-time\" and \"page-provided\" content to coexist."
         }
     ],
     "states": [
         {
             "state": "default",
-            "trigger": "构建期取到文案",
-            "visual": "居中一段引文：`blockquote` 前后用 `::before` / `::after` 拼中文引号，下面一行出处「—— 作者《书名》」，字号 0.9em、颜色 `#6b6762`",
-            "aria": "`<blockquote>` + `<p>`；引号是 CSS 生成内容，不出现在可访问文本里"
+            "trigger": "Build-time copy fetched",
+            "visual": "Centered quote: `blockquote` wrapped with `::before` / `::after` for Chinese quotation marks, next line attribution \" — Author\"Title\"\", font-size 0.9em, color `#6b6762`",
+            "aria": "`<blockquote>` + `<p>`; quotes are CSS generated content, not in accessible text"
         },
         {
             "state": "hover",
             "trigger": "—",
-            "visual": "不适用：没有交互元素",
+            "visual": "Not applicable: no interactive elements",
             "aria": "—"
         },
         {
             "state": "focus-visible",
             "trigger": "—",
-            "visual": "不适用：不可聚焦",
+            "visual": "N/A: not focusable",
             "aria": "—"
         },
         {
             "state": "selected",
-            "trigger": "页面打开满 60 秒（以及之后每 60 秒）",
-            "visual": "文本先 `opacity: 0`，320ms 后换成新文案再淡回；`transition: opacity 0.3s`",
-            "aria": "没有 `aria-live`，换文案对读屏是静默的（既不会被打断，也不会被通知）"
+            "trigger": "Page open for 60 seconds (and every 60 seconds thereafter)",
+            "visual": "Text first `opacity: 0`, after 320ms swap to new copy and fade back in; `transition: opacity 0.3s`",
+            "aria": "No `aria-live`, copy swap is silent to screen readers (neither interrupts nor announces)"
         },
         {
             "state": "disabled",
-            "trigger": "构建期接口失败 / 返回空文案 / 组件被移出页面",
-            "visual": "整块不渲染（frontmatter 里 `if (!hitokoto) return;`），不会留一个空盒子",
+            "trigger": "Build-time API failure / empty copy / component removed from page",
+            "visual": "Entire block not rendered (frontmatter `if (!hitokoto) return;`), no empty box left",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<div class=\"hitokoto\">` + `<blockquote>` + `<p>`。语义正确：引文用 blockquote，出处紧跟其后。但 blockquote 没有 `cite` 属性，出处也没有 `footer` 包裹。",
-        "keyboard": "完全不可达：没有可聚焦元素，也没有快捷键。",
-        "aria": "没有任何 ARIA。引号靠 CSS `content` 生成——读屏软件默认不朗读伪元素内容，所以这条引文在辅助技术里是「没有引号的引文」（可接受，但不完整）。",
+        "semantics": "`<div class=\"hitokoto\">` + `<blockquote>` + `<p>`. Semantically correct: quote uses blockquote, attribution follows immediately. But blockquote lacks `cite` attribute, attribution not wrapped in `footer`.",
+        "keyboard": "Completely unreachable: no focusable elements, no shortcuts.",
+        "aria": "No ARIA. Quotation marks are generated by CSS `content` — screen readers do not read pseudo-element content by default, so this quote is a 'quote without quotation marks' in assistive technology (acceptable, but incomplete).",
         "contrast": [
             {
-                "pair": "引文正文（声明 `color-text` 缺失 → 继承正文色，且 `opacity: 0.85`）/ 画布",
+                "pair": "Quote body (declaration `color-text` missing → inherits body color, and `opacity: 0.85`) / canvas",
                 "light": "5.90",
                 "dark": "7.89",
-                "threshold": "≥ 4.5（正文）"
+                "threshold": "≥ 4.5 (body)"
             },
             {
-                "pair": "出处 `#6b6762` / 画布",
+                "pair": "Attribution `#6b6762` / canvas",
                 "light": "5.35",
                 "dark": "3.31",
-                "threshold": "≥ 4.5（正文）"
+                "threshold": "≥ 4.5 (body)"
             }
         ],
-        "focusRing": "不适用（没有可聚焦元素）。",
-        "target": "不适用（不是交互控件）。",
-        "reducedMotion": "**没有** reduced-motion 分支：每 60 秒的淡出/淡入与 `transition: opacity 0.3s` 对减少动效的读者同样生效。列为债。",
+        "focusRing": "N/A (no focusable elements).",
+        "target": "N/A (not an interactive control).",
+        "reducedMotion": "**No** reduced-motion branch: fade-out/fade-in every 60 seconds and `transition: opacity 0.3s` apply equally to readers who prefer reduced motion. Track as debt.",
         "notes": [
-            "实测口径：引文正文的 `color` 声明指向 `color-text`，该键在 tokens.json 里不存在 → 声明失效、颜色继承自文档正文，再乘 0.85 的不透明度合成到画布；出处是写死的 `#6b6762`。两者都按 WCAG 公式计算，2 位小数。",
-            "**出处的颜色是 `#6b6762`**：注释里写着「A8：opacity 0.55 把实际对比度压到 3.41:1；改为直接给色（5.3:1），不再靠透明度」——这是一次按对比度修过的债，但它仍然不跟主题：暗色画布上这个中间灰会掉到 3:1 附近。",
-            "**每 60 秒替换一次正文**：这是一个会自己变化的文本块。它没有 `aria-live`（不打断读屏，正确），但也意味着读屏用户错过就错过了；另外定时器在 SPA 换页时靠 `onPageReady` 清理，否则每换一页多一个 `setInterval`。",
-            "**构建期依赖第三方接口**：`await fetch()` 在组件 frontmatter 里，取不到时静默跳过。文档页也会真的去请求一次——如果在无网环境构建，这一块会是空的。",
-            "CSS 注释里保留了 2026-10-02 的间距修复：原本 `-8rem` 上边距与 Author 的 8rem 配对，Author 重构后改成 `2rem auto 0`，否则与作者区重叠 96px。"
+            "Measurement basis: the quote body's `color` declaration references `color-text`; that key does not exist in tokens.json → declaration does not resolve; color inherits from the document body and is composited onto the canvas at 0.85 opacity; the attribution is hard-coded `#6b6762`. Both are calculated with the WCAG formula to 2 decimal places.",
+            "**Attribution color is `#6b6762`**: comment says \"A8: opacity 0.55 pushes actual contrast to 3.41:1; change to direct color (5.3:1), no longer rely on opacity\" — a contrast-driven fix, but still not theme-aware: on dark canvas this mid-gray drops near 3:1.",
+            "**Body replaced every 60 seconds**: a self-changing text block. It has no `aria-live` (does not interrupt screen readers, correct), but screen-reader users miss updates; also timer cleaned up via `onPageReady` on SPA navigation, otherwise each navigation adds a `setInterval`.",
+            "**Build-time dependency on third-party API**: `await fetch()` in component frontmatter, silently skipped when unavailable. Doc pages also actually request once — if building offline, this block is empty.",
+            "CSS comment retains 2026-10-02 spacing fix: originally `-8rem` top margin paired with Author's 8rem; after Author refactor changed to `2rem auto 0`, otherwise overlaps author section by 96px."
         ]
     },
     "tokens": {
         "color": [],
         "metric": [],
-        "none": "颜色：0 个 token。引文色走 `color-text`（tokens.json 无此键，声明失效后继承），出处是字面量 `#6b6762`。度量：0 个 token——`640px`、`2rem`、`1.5rem`、`1rem`、`1.05em`、`1.8`、`0.03em`、`0.75em`、`0.9em` 全是字面量。"
+        "none": "Colors: 0 tokens. Quote color uses `color-text` (tokens.json lacks this key, declaration falls back to inherit), attribution is literal `#6b6762`. Metrics: 0 tokens — `640px`, `2rem`, `1.5rem`, `1rem`, `1.05em`, `1.8`, `0.03em`, `0.75em`, `0.9em` all literals."
     },
     "sizes": {
-        "title": "尺寸（组件内声明值）",
-        "columns": ["部位", "尺寸", "说明", "来源"],
+        "title": "Sizes (values declared in component)",
+        "columns": ["Part", "size", "Description", "Source"],
         "rows": [
-            ["整块宽度", "max-width 640px", "居中，上下 `2rem auto 0`", "`.hitokoto`"],
-            ["整块内边距", "1.5rem 1rem", "字面量，不走 `space-*`", "`.hitokoto`"],
-            ["引文字号", "1.05em", "随正文等比，行高 1.8", "`.hitokoto-text`"],
-            ["字距", "0.03em", "只为中文排版留白", "`.hitokoto-text`"],
-            ["出处", "0.9em / 上边距 0.75em", "颜色 `#6b6762`", "`.hitokoto-source`"]
+            [
+                "Full block width",
+                "max-width 640px",
+                "Centered, vertical `2rem auto 0`",
+                "`.hitokoto`"
+            ],
+            ["Overall padding", "1.5rem 1rem", "Literal, not via `space-*`", "`.hitokoto`"],
+            ["Quote font size", "1.05em", "Scales with body, line-height 1.8", "`.hitokoto-text`"],
+            [
+                "Letter spacing",
+                "0.03em",
+                "Only for Chinese typesetting whitespace",
+                "`.hitokoto-text`"
+            ],
+            ["Source", "0.9em / top margin 0.75em", "Color `#6b6762`", "`.hitokoto-source`"]
         ]
     },
     "forbidden": [
-        "把一言放进正文主干：它是构建期随机内容，不能承载信息。",
-        "给容器加 `aria-live=\"polite\"`：每 60 秒打断一次读屏。",
-        "把 60 秒定时器改到更短：每次都是一个新的外网请求，且会打断正在阅读的人。",
-        "在 frontmatter 里做重试或兜底文案：兜底文案等于在文档里编造一条「一言」。",
-        "把出处当可点击链接：组件不提供 `cite` 或跳转地址。"
+        "Put hitokoto in main content: it is build-time random content, cannot carry information.",
+        "Add `aria-live=\"polite\"` to container: interrupts screen readers every 60 seconds.",
+        "Shorten 60s timer: each tick is a new external request, and interrupts readers.",
+        "Retry or fallback copy in frontmatter: fallback copy equals fabricating a hitokoto in the doc.",
+        "Make attribution a clickable link: component provides no `cite` or navigation target."
     ],
     "related": []
 }

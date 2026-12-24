@@ -19,7 +19,7 @@ describe("getLocale", () => {
         expect(getLocale("en")).toBe("en");
     });
 
-    // M2-11a：注册表扩到 10 个语言，fr/ja/zh-TW 不再回落到 zh（M2-11b 再加 4 门）
+    // M2-11a: registry expanded to 10 languages, fr/ja/zh-TW no longer falls back to zh (M2-11b adds 4 more)
     it("returns the new registry locales as-is", () => {
         expect(getLocale("fr")).toBe("fr");
         expect(getLocale("ja")).toBe("ja");
@@ -112,7 +112,7 @@ describe("fallback chain", () => {
     });
 
     it("falls back to zh for keys the locale has not translated", () => {
-        // friends.* 不在本卡翻译范围（门禁按「关键键全译 + 覆盖率报数」判）
+        // friends.* not in scope for this card translation (gate judged by "all critical keys translated + coverage reported")
         expect(t("ja", "friends.title")).toBe(t("zh", "friends.title"));
         expect(tSource("ja", "friends.title")).toBe("zh");
     });

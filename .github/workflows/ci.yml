@@ -2,10 +2,14 @@ name: CI
 
 on:
     push:
-        branches: [main, theme]
+        branches: [main]
     pull_request:
-        branches: [main, theme]
-    # S4：允许手动跑一次完整门禁（不部署），用于验收留证
+        branches: [main]
+        # D-0297: draft PRs are skipped (job-level `if` below); `ready_for_review` re-runs the suite
+        # on the current head SHA once the PR becomes reviewable. Default types are kept explicitly
+        # because declaring `types` replaces the default set.
+        types: [opened, synchronize, reopened, ready_for_review]
+    # S4: Allow manual execution of a full gate suite (without deployment) for acceptance evidence.
     workflow_dispatch:
 
 permissions:
@@ -17,6 +21,7 @@ concurrency:
 
 jobs:
     test:
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
 
         steps:
@@ -47,26 +52,27 @@ jobs:
             - name: Run roles script tests
               run: pnpm run test:roles
 
-            # M1-5：DESIGN.md §5.6.13 P1–P10 + 12 个 atom 的落地检查（A1–A8）。
-            # M1-6：12 份 atom 文档（D1–D7；D8 需要 dist，在 gates job 里跑）。
-            # 纯 node + 仓库内文件，不需要构建、不需要浏览器；本地命令与 CI 完全相同。
+            # M1-5: DESIGN.md §5.6.13 P1–P10 + landing checks for 12 atoms (A1–A8).
+            # M1-6: 12 atom documents (D1–D7; D8 requires dist, runs in the gates job).
+            # Pure node + repository files; no build or browser needed; local commands are identical to CI.
             - name: Atom / token gates (§5.6.13)
               run: |
                   node scripts/gates/verify-atoms.mjs
                   node scripts/gates/verify-atom-docs.mjs
 
-            # M2-1：P9 的分母（组件清单）+ R-40 文档漂移。纯 node + 仓库内文件，不需要构建。
+            # M2-1: Denominator of P9 (component inventory) + R-40 document drift. Pure node + repository files; no build required.
             - name: Inventory / doc drift gates (R-40)
               run: |
                   node scripts/gates/verify-component-inventory.mjs
                   node scripts/gates/verify-doc-drift.mjs
 
-    # ---- 契约门禁：token / 表面棘轮 / 展示层实体（源码级，不读 dist、不碰内容仓）----
-    # 单独成 job 而不是塞进 test：这三条是数据/Tokens 契约，红要能一眼归因；
-    # 也不该被 lint 之类的格式漂移挡住（格式债在 test 里单独算）。
-    # 三条命令与本地 `pnpm gates:tokens|gates:surfaces|gates:entities` 完全同源。
+    # ---- Contract Gates: token / surface ratchet / presentation-layer entities (source-level, no dist read, no content repo touch) ----
+    # Separate into jobs rather than embedding in test: these three are data/Tokens contracts; red status must be immediately attributable;
+    # and should not be blocked by format drift like linting (format debt is calculated separately in tests).
+    # The three commands are completely homologous to local `pnpm gates:tokens|gates:surfaces|gates:entities`.
     contract:
         name: contract (tokens · surfaces · entities)
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 10
 
@@ -86,25 +92,25 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            # M1-2：token 契约（G-T1…G-S6，生成物逐字节比对）
+            # M1-2: Token contract (G-T1...G-S6, byte-by-byte comparison of artifacts)
             - name: Token contract gates (§3.12)
               run: node scripts/gates/check-tokens.mjs
 
-            # M2-1：P5 表面 token 棘轮（页面新增 = 0 / 组件只减不增）
+            # M2-1: P5 Surface token ratchet (page additions = 0 / components only decrease, never increase)
             - name: Surface token ratchet (P5)
               run: node scripts/gates/verify-surface-tokens.mjs
 
-            # M3-1：包边界（W0 + B1–B4）。判据与三条修复路径见 docs/package-boundary.md。
-            # 纯 node + 仓库内文件；packages/ 空壳今天必须 packages=3 violations=0。
+            # M3-1: Package boundaries (W0 + B1–B4). Criteria and three remediation paths see docs/package-boundary.md.
+            # Pure node + repository files; packages/ empty shells must today have packages=3 violations=0.
             - name: Package boundary gates (M3-1 · B1–B4)
               run: node scripts/gates/verify-package-boundary.mjs
 
             - name: Waline widget entry ban
               run: node scripts/gates/verify-waline-entry.mjs
 
-            # M2-7a：展示层实体契约（E1–E8）。依赖 src/types/entities.ts 的 ESM 转译，不读 dist；
-            # dropped > 0 即 FAIL（运行时宽容、CI 严格，同一份校验器）。
-            # --json 把 SUMMARY {...} 打在最后一行，grep 出来归档到 step summary。
+            # M2-7a: Presentation-layer entity contract (E1–E8). Depends on ESM transpilation of src/types/entities.ts; does not read dist;
+            # dropped > 0 means FAIL (runtime tolerant, CI strict, same validator).
+            # --json prints SUMMARY {...} on the last line, greps it out, and archives it to the step summary.
             - name: Entity contract gates (E1–E8)
               run: |
                   set -o pipefail
@@ -120,90 +126,91 @@ jobs:
                   retention-days: 7
                   if-no-files-found: ignore
 
-            # ---- 下面两条此前在 CI 里**完全不存在**（2026-11-15 补）----
+            # ---- The following two did **not exist** in CI before (added 2026-11-15) ----
             #
-            # 症状来源：`pnpm gates:all` 是 `&&` 链，本地跑到 verify-overlay.mjs
-            # 因 2 个 licenses 文件未分类 FAIL 就短路，后面的 verify-icon-sprite
-            # 从未执行；而 CI 的 gates job 是手写步骤列表，本来就没写这两条。
-            # 结果：S1–S8 那 9 项检查在**两条路径上都是空的**。
+            # Symptom source: `pnpm gates:all` is part of the `&&` chain; locally runs until verify-overlay.mjs
+            # Short-circuits due to FAIL from 2 unclassified licenses files, causing subsequent verify-icon-sprite
+            # to never execute; while the CI gates job is a hand-written step list, these two were simply missing.
+            # Result: The 9 checks S1–S8 are **empty on both paths**.
             #
-            # 危害：icon-markup.ts:52 遇到未登记图标直接 return ""，页面静默少一个
-            # 图标，构建 / 门禁 / e2e 全绿。tabler:category 就这样在 skills 页缺过
-            # 一整版。S8 正是为此写的。
+            # Harm: When icon-markup.ts:52 encounters an unregistered icon, it directly returns "", silently omitting one
+            # icon from the page, while build/gates/e2e all show green. tabler:category was thus missing
+            # Full-width layout. S8 was written for this purpose.
             #
-            # 2026-11-15 后续：docs/licenses/** 已归 X（D-0193），unclassified 归零，
-            # 这条不再长期红，所以是**硬门禁**（原先加的 continue-on-error 已撤）。
+            # 2026-11-15 Follow-up: docs/licenses/** has been moved to X (D-0193), unclassified count is zero,
+            # this item is no longer persistently red, making it a **hard gate** (previously added continue-on-error has been removed).
             - name: Overlay structure gates (T/O/X O0–O7)
               run: node scripts/gates/verify-overlay.mjs
 
-            # 图标 sprite / 清单 / 源码引用三方一致，且与 @iconify-json 一致。
+            # Icon sprite / manifest / source references are consistent across three parties, and consistent with @iconify-json.
             - name: Icon sprite + freshness gates (S1–S8 + icons:check)
               run: |
                   node scripts/gates/verify-icon-sprite.mjs
                   node scripts/generate-icons.js --check
 
-    # ---- 视觉门禁：/design/atoms 72 张 + 页面级 42 张像素基线（Linux）----
-    # 与 test/gates 平行跑。四条硬约束：
-    #  1. 镜像 tag 必须与 package.json 的 @playwright/test 版本一致（1.66.0），
-    #     镜像里的浏览器构建号跟版本绑定，跨版本截图不可比。
-    #  2. 基线 e2e/__screenshots__/design-atoms-linux/ 与 pages-linux/ 就是在**这个镜像**里
-    #     生成的（`--update-snapshots`），所以判定用 maxDiffPixels: 0，不放大阈值。
-    #  3. 不带 --update-snapshots、--retries=0：必须是第一次就过，连跑两遍才算稳定；
-    #     重试会把 flake 藏起来。
-    #  4. 页面级基线跑在固定内容上（scripts/visual/build-pages-baseline.mjs）：内容仓加一篇
-    #     文章不该让视觉门禁红。因此这里**不** checkout 私有文章仓，构建命令也换成该脚本。
+    # ---- Visual Gates: /design/atoms 72 images + page-level 42 pixel baselines (Linux) ----
+    # Runs parallel to test/gates. Four hard constraints:
+    #  1. Image tag must match package.json's @playwright/test version (1.66.0),
+    #     browser build numbers inside the image are bound to versions; cross-version screenshots are incomparable.
+    #  2. Baseline e2e/__screenshots__/design-atoms-linux/ and pages-linux/ were generated in this very **image**
+    #     (`--update-snapshots`), so the judgment uses maxDiffPixels: 0, without increasing thresholds.
+    #  3. Without --update-snapshots, --retries=0: Must pass on the first attempt; running twice counts as stable;
+    #     retries hide flakes.
+    #  4. Page-level baselines run on fixed content (scripts/visual/build-pages-baseline.mjs): Adding an article to the content repo
+    #     should not turn visual gates red. Therefore, we do **not** checkout the private article repo here, and replace the build command with that script.
     visual:
-        # 四套分账，不合并成一个数字：任一套整体跳过时，合并计数仍然是绿的。
+        # Four separate accounting buckets, not merged into one number: if any bucket is skipped entirely, the combined count remains green.
         name: visual (atoms 72 + pages 42 + states 36 + player 12 · + pages-radio / spa-ui e2e · linux)
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 35
         container:
             image: mcr.microsoft.com/playwright:v1.66.0-noble
             options: --ipc=host
         env:
-            # 显式钉平台：基线目录与阈值由 project 决定（见 playwright.config.ts）
+            # Explicitly pin platform: Baseline directory and thresholds are determined by project (see playwright.config.ts)
             PLAYWRIGHT_BASELINE_PLATFORM: linux
 
         steps:
             - name: Checkout repository
               uses: actions/checkout@v7
 
-            # playwright 的 noble 镜像从某个版本起不再带 corepack（v1.65.0 实测
-            # `corepack: not found`，exit 127）。容器里有 node，所以用 action-setup
-            # 装 pnpm 更稳，不依赖镜像内容。
+            # Playwright's noble image stopped including corepack from a certain version (v1.65.0 actually
+            # `corepack: not found`, exit 127). Since the container has node, use action-setup
+            # to install pnpm for stability, independent of image contents.
             - name: Install pnpm
               uses: pnpm/action-setup@v6
 
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            # 容器镜像只是提供系统依赖（字体、库），浏览器本身必须按 lockfile 里的
-            # playwright 版本现装。镜像 tag 写死 v1.66.0，而 dependabot 会把
-            # @playwright/test 升到更高版本：那时镜像里的 chromium_headless_shell-<build>
-            # 不存在，12 个 atom docs 用例会在 browserType.launch 就全挂
-            # （报 "Executable doesn't exist at /ms-playwright/chromium_headless_shell-<build>/..."）。
-            # a11y-pr.yml / a11y-nightly.yml 早就这么做，只有这里漏了。
+            # Container images only provide system dependencies (fonts, libs); the browser itself must be installed freshly according to the
+            # playwright version in the lockfile. Image tag is hardcoded to v1.66.0, but dependabot will bump
+            # @playwright/test to a higher version: at that point, chromium_headless_shell-<build> in the image
+            # will not exist, and 12 atom docs cases will fail entirely at browserType.launch
+            # (reporting "Executable doesn't exist at /ms-playwright/chromium_headless_shell-<build>/...").
+            # a11y-pr.yml / a11y-nightly.yml have long done this; only this place missed it.
             #
-            # 注意：浏览器跟着 lockfile 走，但**基线**不是 —— Linux 基线是在某一版
-            # Chromium 里截的图，跨版本不可逐像素比。升 playwright 时必须同步重出
-            # `e2e/__screenshots__/*-linux/`，用 visual-baseline-linux.yml 手动触发。
-            - name: Install Playwright browsers (版本跟随 lockfile，不依赖镜像 tag)
+            # Note: Browser follows the lockfile, but **baselines** do not – Linux baselines are screenshots taken in a specific
+            # Chromium version; cross-version pixel-by-pixel comparison is invalid. When upgrading playwright, you must simultaneously regenerate baselines.
+            # `e2e/__screenshots__/*-linux/`, manually triggered using visual-baseline-linux.yml.
+            - name: Install Playwright browsers (versions follow the lockfile; no dependency on image tags)
               run: pnpm exec playwright install --with-deps chromium
 
-            # 只构建，不跑 fetch:all：视觉门禁不该被第三方 API 抖动拖红
-            # （内容相关的断言在 gates job 里）。文章内容用 e2e/fixtures/pages-visual/
-            # 的固定副本，保证首页/归档/文章页在两次运行与两平台之间逐像素一致。
+            # Build only, do not run fetch:all: visual gates should not be marked red due to third-party API jitter
+            # (Content-related assertions are in the gates job). Article content uses e2e/fixtures/pages-visual/
+            # a fixed copy to ensure pixel-perfect consistency across two runs and two platforms for the homepage, archive, and article pages.
             - name: Build (fixed fixture content · astro preview output)
               run: node scripts/visual/build-pages-baseline.mjs
 
-            # M2-1 / R-41：12 份 atom 文档页 + /design/atoms 的 a11y 与结构门禁。
-            # 之前只在本地跑；M2-1 起进 CI，M5-7a 补上「用例数」硬断言：
-            # Playwright 对 skip 的用例仍然返回 0，只跑 3 条也会“绿”。所以不看退出码看条数：
-            # docs 12 slug × 3 组（structure / axe light+dark / 390px）= 36，atoms 12 → 合计 48。
-            # 实测：runner 上 docs 36 条约 12s，本 step 合计约 14s（旧 run 42246582062 证据）。
+            # M2-1 / R-41: 12 atom documentation pages + a11y and structural gates for /design/atoms.
+            # Previously ran only locally; starting from M2-1 it enters CI, and M5-7a adds a hard assertion on "test count":
+            # Playwright returns 0 for skipped tests, so running just 3 tests still results in a "green" status. Therefore, we check the count, not the exit code:
+            # docs: 12 slugs × 3 groups (structure / axe light+dark / 390px) = 36; atoms: 12 → Total: 48.
+            # Actual measurement: runner docs ~36 tests take about 12s; this step totals about 14s (evidence from old run 42246582062).
             - name: Docs a11y · atom docs + atoms (R-41)
-              # 容器任务的默认 shell 是 `sh -e`（dash），不认 `set -o pipefail`；
-              # 显式用 bash，否则这条 step 在启动第一行就 exit 2。
+              # The default shell for container tasks is `sh -e` (dash), which does not recognize `set -o pipefail`;
+              # Explicitly use bash, otherwise this step exits with code 2 on the first line of startup.
               shell: bash
               run: |
                   set -o pipefail
@@ -211,13 +218,13 @@ jobs:
                     e2e/design-atom-docs.a11y.spec.ts e2e/design-atoms.a11y.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/docs-a11y.log"
                   if ! grep -qE "^ +48 passed" "$RUNNER_TEMP/docs-a11y.log"; then
-                    echo "::error::docs a11y 用例数不是 48（docs 36 + atoms 12）——被 skip 也算绿，必须看条数"
+                    echo "::error::docs a11y count is not 48 (docs 36 + atoms 12); skipped tests also look green, so assert the count."
                     tail -30 "$RUNNER_TEMP/docs-a11y.log"
                     exit 1
                   fi
 
-            # H-13 接线卡 1/6：/design/** 组件文档页 82 例（组件页 + 文档站首页/教程），
-            # 与上面的 docs a11y 同源、复用同一 preview；同样不看退出码看条数。
+            # H-13 connects to card 1/6: 82 examples for /design/** component documentation pages (component pages + doc site home/tutorial),
+            # sharing the same source as the docs a11y above and reusing the same preview; similarly, check the count, not the exit code.
             - name: Component docs a11y · 82 (M2-10a/b)
               shell: bash
               run: |
@@ -225,12 +232,12 @@ jobs:
                   pnpm exec playwright test e2e/design-component-docs.a11y.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/component-docs-a11y.log"
                   if ! grep -qE "^ +82 passed" "$RUNNER_TEMP/component-docs-a11y.log"; then
-                    echo "::error::component docs a11y 用例数不是 82"
+                    echo "::error::component docs a11y count is not 82."
                     tail -30 "$RUNNER_TEMP/component-docs-a11y.log"
                     exit 1
                   fi
                   if grep -qE "^ +[1-9][0-9]* skipped" "$RUNNER_TEMP/component-docs-a11y.log"; then
-                    echo "::error::component docs a11y 不应有 skipped"
+                    echo "::error::component docs a11y must not have skipped tests."
                     tail -30 "$RUNNER_TEMP/component-docs-a11y.log"
                     exit 1
                   fi
@@ -241,8 +248,8 @@ jobs:
             - name: Visual regression · atoms 2/2 (stability)
               run: pnpm exec playwright test e2e/design-atoms.visual.spec.ts --reporter=list --retries=0
 
-            # M5-11 / V-0 建立 6 页；M6-6a 加 /404/ → 7 页 × 3 视口 × 2 主题 = 42。
-            # 同上看条数，不信退出码。
+            # M5-11 / V-0 establishes 6 pages; M6-6a adds /404/ → 7 pages × 3 viewports × 2 themes = 42.
+            # Check the count as above, do not trust the exit code.
             - name: Visual regression · pages 42 (pass 1/2)
               shell: bash
               run: |
@@ -250,7 +257,7 @@ jobs:
                   pnpm exec playwright test e2e/pages.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/pages-visual-1.log"
                   if ! grep -qE "^ +42 passed" "$RUNNER_TEMP/pages-visual-1.log"; then
-                    echo "::error::页面级视觉基线用例数不是 42（7 页 × 2 主题 × 3 视口）"
+                    echo "::error::page visual baseline count is not 42 (7 pages × 2 themes × 3 viewports)."
                     tail -40 "$RUNNER_TEMP/pages-visual-1.log"
                     exit 1
                   fi
@@ -262,16 +269,16 @@ jobs:
                   pnpm exec playwright test e2e/pages.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/pages-visual-2.log"
                   if ! grep -qE "^ +42 passed" "$RUNNER_TEMP/pages-visual-2.log"; then
-                    echo "::error::页面级视觉基线第二遍未全绿（不稳定）"
+                    echo "::error::page visual baseline second pass did not fully pass (unstable)."
                     tail -40 "$RUNNER_TEMP/pages-visual-2.log"
                     exit 1
                   fi
 
-            # §7.2 状态级基线：/projects/ /devices/ /skills/ 的 empty / error 两态，
-            # 3 页 × 2 态 × 2 主题 × 3 视口 = 36。状态 HTML 由
-            # scripts/visual/build-state-baseline.mjs 单独构建到 .visual-states/，
-            # spec 自己起静态服务（4401+），不读 dist/、不碰上面的 preview ——
-            # 所以 PW_SKIP_PREVIEW=1 连 preview 都不起，这一段不依赖前一个 step 的产物。
+            # §7.2 state-level baseline: empty/error states for /projects/, /devices/, and /skills/,
+            # 3 pages × 2 states × 2 themes × 3 viewports = 36. State HTML is built separately by
+            # scripts/visual/build-state-baseline.mjs into.visual-states/,
+            # the spec starts its own static server (port 4401+), does not read dist/ or touch the preview above —
+            # so PW_SKIP_PREVIEW=1 prevents even starting the preview; this segment does not depend on artifacts from the previous step.
             - name: Build state variants (3 pages × empty/error · §7.2)
               run: node scripts/visual/build-state-baseline.mjs
 
@@ -283,7 +290,7 @@ jobs:
                     e2e/pages-states.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/states-visual-1.log"
                   if ! grep -qE "^ +36 passed" "$RUNNER_TEMP/states-visual-1.log"; then
-                    echo "::error::状态级视觉基线用例数不是 36（3 页 × 2 态 × 2 主题 × 3 视口）"
+                    echo "::error::state visual baseline count is not 36 (3 pages × 2 states × 2 themes × 3 viewports)."
                     tail -40 "$RUNNER_TEMP/states-visual-1.log"
                     exit 1
                   fi
@@ -296,7 +303,7 @@ jobs:
                     e2e/pages-states.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/states-visual-2.log"
                   if ! grep -qE "^ +36 passed" "$RUNNER_TEMP/states-visual-2.log"; then
-                    echo "::error::状态级视觉基线第二遍未全绿（不稳定）"
+                    echo "::error::state visual baseline second pass did not fully pass (unstable)."
                     tail -40 "$RUNNER_TEMP/states-visual-2.log"
                     exit 1
                   fi
@@ -312,25 +319,25 @@ jobs:
                   retention-days: 7
                   if-no-files-found: ignore
 
-            # M8-4 / §5.7.1：站级播放器（SitePlayer）的确定性断言。
-            # 之前只在本地跑过（D-0172 登记的覆盖缺口），任何对 SitePlayer.astro /
-            # site-player.ts / BaseLayout.astro 的改动都不会让门禁变红。
+            # M8-4 / §5.7.1: Deterministic assertions for the site-level player (SitePlayer).
+            # Previously ran only locally (coverage gap recorded in D-0172); any changes to SitePlayer.astro /
+            # site-player.ts / BaseLayout.astro would not cause the gate to turn red.
             #
-            # 放在 visual job 而不是 test：本 spec 需要真实页面（`astro preview`，
-            # playwright.config 的 webServer），而 test job 不 build。visual job 的
-            # preview 由上面 step 的 fixture 构建产出，这里**不再起第二个** ——
-            # 复用同一个 4321 preview，零额外构建成本。
+            # Placed in the visual job rather than test: this spec requires real pages (`astro preview`,
+            # webServer in playwright.config), whereas the test job does not build. The visual job's
+            # preview is produced by the fixture built in the step above; here we **do not start a second one** —
+            # reusing the same port 4321 preview incurs zero additional build cost.
             #
-            # 19 passed / 1 skipped 是硬断言，不是退出码：`RADIO_LIVE` 默认关闭（真出声
-            # 要连外部广播流，CI 不确定），那条用例被 skip 时 Playwright 仍返回 0。
-            # 所以既断言 19 passed，也断言 skipped=1 —— 哪天 skip 被误删成实跑（或反过来
-            # 全绿但一条没跑），条数会立刻对不上。
+            # 19 passed / 1 skipped is a hard assertion, not an exit code: `RADIO_LIVE` is disabled by default (true audio output
+            # requires connecting to an external broadcast stream, which is uncertain in CI); when that test is skipped, Playwright still returns 0.
+            # Therefore, we assert both 19 passed and skipped=1 — if skip were mistakenly removed causing actual execution (or conversely
+            # all green but no tests actually ran), the count would immediately mismatch.
             #
-            # 注意：19 这个数字随 spec 增长（t_5b6b853d 加两条 locale 断言 11→13；
-            # site-player 卡新增 SPA 直达挂载 + 冷启动音量两条 → 13→15；
-            # site-player-live-region 新增「播报节点在无障碍树内」一条 → 15→16；
-            # site-player-lifecycle-a11y 新增 SPA 生命周期三条（F-101 不重挂 / F-102 计数归零 / 防过修）→ 16→19）。
-            # 加断言是好事，但必须同步改这里，否则门禁红在「条数不对」而不是真实回归上。
+            # Note: The number 19 grows with spec additions (t_5b6b853d added two locale assertions: 11→13;
+            # site-player card added SPA direct mount + cold-start volume two tests: 13→15;
+            # site-player-live-region added one test "broadcast node within accessibility tree": 15→16;
+            # site-player-lifecycle-a11y added three SPA lifecycle tests (F-101 no remount / F-102 count reset / prevent over-correction): 16→19).
+            # Adding assertions is good, but they must be updated here synchronously; otherwise, the gate turns red due to "incorrect count" rather than a real regression.
             - name: Player e2e · pages-radio 19 (pass 1/2)
               shell: bash
               run: |
@@ -338,12 +345,12 @@ jobs:
                   pnpm exec playwright test e2e/pages-radio.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/pages-radio-1.log"
                   if ! grep -qE "^ +19 passed" "$RUNNER_TEMP/pages-radio-1.log"; then
-                    echo "::error::pages-radio 用例数不是 19（RADIO_LIVE 默认关闭时必须是 19 passed / 1 skipped）"
+                    echo "::error::pages-radio count is not 19 (with RADIO_LIVE disabled by default, it must be 19 passed / 1 skipped)."
                     tail -40 "$RUNNER_TEMP/pages-radio-1.log"
                     exit 1
                   fi
                   if ! grep -qE "^ +1 skipped" "$RUNNER_TEMP/pages-radio-1.log"; then
-                    echo "::error::pages-radio 的 skipped 不是 1 —— 真出声那条不该在 CI 里实跑"
+                    echo "::error::pages-radio skipped count is not 1; the real-audio test must not run in CI."
                     tail -40 "$RUNNER_TEMP/pages-radio-1.log"
                     exit 1
                   fi
@@ -355,15 +362,15 @@ jobs:
                   pnpm exec playwright test e2e/pages-radio.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/pages-radio-2.log"
                   if ! grep -qE "^ +19 passed" "$RUNNER_TEMP/pages-radio-2.log"; then
-                    echo "::error::pages-radio 第二遍未全绿（不稳定）"
+                    echo "::error::pages-radio second pass did not fully pass (unstable)."
                     tail -40 "$RUNNER_TEMP/pages-radio-2.log"
                     exit 1
                   fi
 
-            # D-0246：7 个核心 spec 之前只在本地跑，任何回归都不会让门禁变红。
-            # 它们只依赖 dist/ + preview，fixture 构建已含 pagefind 索引，复用同一个
-            # 4321 preview，零额外构建成本。判据是 failed=0、passed 非零、skipped=16：
-            # Playwright 对 skip 仍返回 0，只跑几条也会「绿」，所以断言 passed 非零防空跑。
+            # D-0246: 7 core specs previously ran only locally; any regression would not cause the gate to turn red.
+            # They only depend on dist/ + preview; the fixture build already includes pagefind indexing, reusing the same
+            # port 4321 preview with zero additional build cost. Criteria: failed=0, passed non-zero, skipped=16:
+            # Playwright returns 0 for skips, so running just a few tests still appears "green"; thus, we assert passed is non-zero to prevent empty runs.
             - name: SPA/UI e2e · 7 specs
               shell: bash
               run: |
@@ -378,21 +385,21 @@ jobs:
                     e2e/pages-home.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/spa-ui-e2e.log"
                   if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/spa-ui-e2e.log"; then
-                    echo "::error::SPA/UI e2e failed 应为 0"
+                    echo "::error::SPA/UI e2e failed count must be 0."
                     tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
                     exit 1
                   fi
                   if ! grep -qE "^ +[1-9][0-9]* passed" "$RUNNER_TEMP/spa-ui-e2e.log" || ! grep -qE "^ +16 skipped" "$RUNNER_TEMP/spa-ui-e2e.log"; then
-                    echo "::error::SPA/UI e2e 应为 passed 非零、failed 为 0、skipped 为 16（证据截图与 ja 用例应保持 skip）"
+                    echo "::error::SPA/UI e2e must have passed > 0, failed = 0, and skipped = 16 (evidence screenshots and ja cases remain skipped)."
                     tail -60 "$RUNNER_TEMP/spa-ui-e2e.log"
                     exit 1
                   fi
 
-            # D-0246：annotations（18）与 quote-card（11）两个演示页 spec 只打手写
-            # 静态壳 /design/components/annotations/ 与 /design/components/quote-card/，
-            # 不套 BaseLayout、无 umami；复用同一个 fixture 构建与 4321 preview。
-            # 判据：21 passed（annotations 14 + quote-card 7）、8 skipped（截图证据
-            # 各 4 条，由 *_SHOTS 控制）、failed 为 0。看条数不看退出码。
+            # D-0246: annotations (18) and quote-card (11) demo page specs only use hand-written
+            # static shells /design/components/annotations/ and /design/components/quote-card/,
+            # without BaseLayout or umami; reusing the same fixture build and port 4321 preview.
+            # Criteria: 21 passed (annotations 14 + quote-card 7), 8 skipped (screenshot evidence
+            # 4 each, controlled by *_SHOTS), failed is 0. Check counts, not exit codes.
             - name: Design demo e2e · annotations + quote-card 29 (21 passed / 8 skipped)
               shell: bash
               run: |
@@ -401,28 +408,28 @@ jobs:
                     e2e/annotations.spec.ts e2e/quote-card.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/design-demo-e2e.log"
                   if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/design-demo-e2e.log"; then
-                    echo "::error::Design demo e2e failed 应为 0"
+                    echo "::error::Design demo e2e failed count must be 0."
                     tail -40 "$RUNNER_TEMP/design-demo-e2e.log"
                     exit 1
                   fi
                   if ! grep -qE "^ +21 passed" "$RUNNER_TEMP/design-demo-e2e.log"; then
-                    echo "::error::Design demo e2e 应为 passed 21（annotations 14 + quote-card 7）"
+                    echo "::error::Design demo e2e must report 21 passed (annotations 14 + quote-card 7)."
                     tail -40 "$RUNNER_TEMP/design-demo-e2e.log"
                     exit 1
                   fi
                   if ! grep -qE "^ +8 skipped" "$RUNNER_TEMP/design-demo-e2e.log"; then
-                    echo "::error::Design demo e2e 应为 skipped 8（证据截图须保持 skip）"
+                    echo "::error::Design demo e2e must report 8 skipped (evidence screenshots remain skipped)."
                     tail -40 "$RUNNER_TEMP/design-demo-e2e.log"
                     exit 1
                   fi
 
-            # §5.7.1 视觉基线：已 arm 访客的 idle / expanded / error 三态，元素级
-            # 3 形态 × 2 主题 × 2 视口（375/1440）= 12 张。**不重出 42 张页面级基线**：
-            # arm-on-play 让未播放访客零节点（dist 全站 0 个 site-player），所以页面级
-            # 基线的 42 张里没有播放器，也就不该因为播放器而重出。
+            # §5.7.1 visual baseline: idle/expanded/error states for armed visitors, element-level
+            # 3 states × 2 themes × 2 viewports (375/1440) = 12 images. **Do not regenerate the 42 page-level baselines**:
+            # arm-on-play ensures unplayed visitors have zero nodes (dist has 0 site-player instances across the whole site), so the page-level
+            # baselines' 42 images contain no player, and thus should not be regenerated due to the player.
             #
-            # 三态在运行时造出来（localStorage armed + 路由 abort 流），不需要额外构建，
-            # 复用上面那个 preview。同上看条数不看退出码。
+            # The three states are generated at runtime (localStorage armed + route abort flow), requiring no extra build,
+            # reusing the preview above. Check counts as above, do not trust exit codes.
             - name: Visual regression · player 12 (pass 1/2)
               shell: bash
               run: |
@@ -430,7 +437,7 @@ jobs:
                   pnpm exec playwright test e2e/pages-radio.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/player-visual-1.log"
                   if ! grep -qE "^ +12 passed" "$RUNNER_TEMP/player-visual-1.log"; then
-                    echo "::error::播放器元素基线用例数不是 12（3 形态 × 2 主题 × 2 视口）"
+                    echo "::error::player element baseline count is not 12 (3 states × 2 themes × 2 viewports)."
                     tail -40 "$RUNNER_TEMP/player-visual-1.log"
                     exit 1
                   fi
@@ -442,14 +449,14 @@ jobs:
                   pnpm exec playwright test e2e/pages-radio.visual.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/player-visual-2.log"
                   if ! grep -qE "^ +12 passed" "$RUNNER_TEMP/player-visual-2.log"; then
-                    echo "::error::播放器元素基线第二遍未全绿（不稳定）"
+                    echo "::error::player element baseline second pass did not fully pass (unstable)."
                     tail -40 "$RUNNER_TEMP/player-visual-2.log"
                     exit 1
                   fi
 
-            # H-13 接线卡 3/6：相册 4 个 e2e spec 共 37 条（lightbox-album 8、
-            # pages-albums-detail-grid 7、pages-albums-grid 9、pages-albums-lightbox 13），
-            # 默认构建下空态用例 1 skipped；复用同一 fixture 构建 + preview，看条数不看退出码。
+            # H-13 connects to card 3/6: Album has 4 e2e specs totaling 37 tests (lightbox-album 8,
+            # pages-albums-detail-grid 7, pages-albums-grid 9, pages-albums-lightbox 13),
+            # empty-state tests skipped under default build; reusing the same fixture build + preview, check counts not exit codes.
             - name: Albums e2e · 37 (36 passed / 1 skipped)
               shell: bash
               run: |
@@ -459,24 +466,24 @@ jobs:
                     e2e/pages-albums-grid.spec.ts e2e/pages-albums-lightbox.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/albums-e2e.log"
                   if ! grep -qE "^ +36 passed" "$RUNNER_TEMP/albums-e2e.log"; then
-                    echo "::error::相册 e2e 用例数不是 36 passed（4 个 spec 共 37 条，空态 1 skipped）"
+                    echo "::error::album e2e count is not 36 passed (4 specs, 37 tests total, 1 empty-state test skipped)."
                     tail -40 "$RUNNER_TEMP/albums-e2e.log"
                     exit 1
                   fi
                   if ! grep -qE "^ +1 skipped" "$RUNNER_TEMP/albums-e2e.log"; then
-                    echo "::error::相册 e2e 空态用例应为 1 skipped（默认 ALBUMS_BUILD=full）"
+                    echo "::error::album e2e empty-state test must be 1 skipped (default ALBUMS_BUILD=full)."
                     tail -40 "$RUNNER_TEMP/albums-e2e.log"
                     exit 1
                   fi
                   if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/albums-e2e.log"; then
-                    echo "::error::相册 e2e 存在 failed 用例"
+                    echo "::error::album e2e has failed tests."
                     tail -40 "$RUNNER_TEMP/albums-e2e.log"
                     exit 1
                   fi
 
-            # H-13 接线卡 5/6：友链视觉/申请 + shortcuts 3 个 e2e spec 共 37 条
-            # （pages-friends-visual 14、pages-friends-apply 12、shortcuts 11），fixture 构建即可全绿。
-            # 复用同一 fixture 构建 + preview，看条数不看退出码。
+            # H-13 connects to card 5/6: Friend links visual/application + shortcuts 3 e2e specs totaling 37 tests
+            # (pages-friends-visual 14, pages-friends-apply 12, shortcuts 11); fixture build alone yields all green.
+            # Reusing the same fixture build + preview, check counts not exit codes.
             - name: Friends e2e · visual/apply + shortcuts · 37 (37 passed)
               shell: bash
               run: |
@@ -486,19 +493,19 @@ jobs:
                     e2e/shortcuts.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-e2e.log"
                   if ! grep -qE "^ +37 passed" "$RUNNER_TEMP/friends-e2e.log"; then
-                    echo "::error::友链 + shortcuts e2e 用例数不是 37 passed"
+                    echo "::error::friend links + shortcuts e2e count is not 37 passed."
                     tail -40 "$RUNNER_TEMP/friends-e2e.log"
                     exit 1
                   fi
                   if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/friends-e2e.log"; then
-                    echo "::error::友链 + shortcuts e2e 存在 failed 用例"
+                    echo "::error::friend links + shortcuts e2e has failed tests."
                     tail -40 "$RUNNER_TEMP/friends-e2e.log"
                     exit 1
                   fi
 
-            # H-13 接线卡 6/6：友链 + 随笔/赞赏 2 个 e2e spec 共 59 条
-            # （pages-friends 20、pages-talks-donate 39），fixture 构建即可全绿。
-            # 复用同一 fixture 构建 + preview，看条数不看退出码。
+            # H-13 connects to card 6/6: Friend links + essays/tips 2 e2e specs totaling 59 tests
+            # (pages-friends 20, pages-talks-donate 39); fixture build alone yields all green.
+            # Reusing the same fixture build + preview, check counts not exit codes.
             - name: Friends/Talks e2e · friends + talks-donate 59 (59 passed)
               shell: bash
               run: |
@@ -506,30 +513,31 @@ jobs:
                   pnpm exec playwright test e2e/pages-friends.spec.ts e2e/pages-talks-donate.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-talks-e2e.log"
                   if ! grep -qE "^ +59 passed" "$RUNNER_TEMP/friends-talks-e2e.log"; then
-                    echo "::error::友链 + 随笔/赞赏 e2e 用例数不是 59 passed"
+                    echo "::error::friend links + talks/donate e2e count is not 59 passed."
                     tail -40 "$RUNNER_TEMP/friends-talks-e2e.log"
                     exit 1
                   fi
                   if grep -qE "^ +[1-9][0-9]* failed" "$RUNNER_TEMP/friends-talks-e2e.log"; then
-                    echo "::error::友链 + 随笔/赞赏 e2e 存在 failed 用例"
+                    echo "::error::friend links + talks/donate e2e has failed tests."
                     tail -40 "$RUNNER_TEMP/friends-talks-e2e.log"
                     exit 1
                   fi
 
-    # ---- S4 门禁：构建断言 + 内容检查 + 性能预算 ----
-    # 和 deploy.yml 的 Build 段保持同一套 env；这里**不部署**，只验门槛。
+    # ---- S4 Gate: Build Assertions + Content Checks + Performance Budget ----
+    # Keep the same env as the Build stage of deploy.yml; **do not deploy** here, only verify gates.
     gates:
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
 
         steps:
             - name: Checkout zcblog
               uses: actions/checkout@v7
 
-            # 外部 fork 的 PR 拿不到 secrets（GitHub 不对 fork 派发 repository secrets），
-            # 这步若照常跑会 Authentication failed，整条 CI 红——外部贡献者的 PR 就永远合不了。
-            # 因此无 PAT 时跳过：下面的 cp 步骤本来就有 `|| true` 兜底，内容目录会空着，
-            # 但 gates job 的判据是契约/门禁而非文章数量，空内容不构成假绿（A2b 空目录判 exit 2）。
-            # `secrets` 上下文不能直接用在 `if:` 里（官方硬限制），经 env 中转；step 级 if 可读 env。
+            # Forked external PRs cannot access secrets (GitHub does not dispatch repository secrets to forks).
+            # If this step runs normally, it will result in Authentication failed, turning the entire CI red—external contributor PRs will never be merged.
+            # Therefore, skip when no PAT is present: the subsequent cp step already has `|| true` as a fallback, leaving the content directory empty.
+            # The criteria for the gates job are contracts/gates rather than article count; an empty content directory does not produce a false green (A2b empty directory exits with code 2).
+            # `secrets` context cannot be used directly in `if:` (official hard limit); pass via env; step-level if statements can read env variables.
             - name: Checkout articles (private)
               if: ${{ env.ARTICLES_PAT != '' }}
               uses: actions/checkout@v7
@@ -547,28 +555,28 @@ jobs:
                   cp _articles/*.md src/content/article/ 2>/dev/null || true
                   cp _articles/*.mdx src/content/article/ 2>/dev/null || true
                   cp -r _articles/assets/* src/assets/ 2>/dev/null || true
-                  # 外部 fork 的 PR 拿不到 ARTICLES_PAT，上面三步会全部落空。落空时用仓内
-                  # fixture 兜底：否则内容为 0 → EXPECT_ARTICLES=0 → Verify build 的页数断言
-                  # 变成"0 等于 0"，是一处彻底的假绿（构建出 0 篇文章也能过）。
+                  # External fork PRs cannot access ARTICLES_PAT, so the three copy steps above produce nothing.
+                  # Fall back to the repository fixture: otherwise 0 content items makes EXPECT_ARTICLES=0 and the
+                  # page-count assertion in Verify build becomes "0 equals 0", a total false green.
                   if [ -z "$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null)" ]; then
-                    echo "⚠️ 无私有内容仓访问权（外部 PR），改用仓内 fixture 文章"
+                    echo "⚠️ No access to the private content repository (external PR); using fixture articles."
                     cp -r e2e/fixtures/pages-visual/content/article/*.md src/content/article/ 2>/dev/null || true
                   fi
-                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) 篇文章"
-                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) 张图片"
+                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
+                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"
 
-            - name: Normalize frontmatter (v1 布尔键 → v2 features)
+            - name: Normalize frontmatter (v1 boolean keys → v2 features)
               run: node scripts/normalize-frontmatter.mjs src/content/article
 
             - name: Set expected counts from content
               run: |
                   content=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
                   drafts=$(grep -l '^draft: *true' src/content/article/*.md 2>/dev/null | wc -l | tr -d ' ')
-                  echo "内容 ${content} 篇，draft ${drafts} 篇 → 期望产出 $((content - drafts)) 篇"
-                  # 内容为 0 时不许继续：EXPECT_ARTICLES=0 会让 Verify build 的页数断言退化成
-                  # 「0 等于 0」，构建出空站也算通过——这是假绿，必须硬失败。
+                  echo "Content: ${content} articles, drafts: ${drafts} → expected output: $((content - drafts)) articles."
+                  # Do not continue when content is 0: EXPECT_ARTICLES=0 would degrade the page-count assertion
+                  # to "0 equals 0", allowing an empty build to pass. That is a false green and must hard-fail.
                   if [ "$content" -eq 0 ]; then
-                    echo "::error::内容目录为空：既没拿到私有仓文章，fixture 兜底也失败。拒绝以 0 篇继续构建。"
+                    echo "::error::The content directory is empty: neither the private repository articles nor the fixture fallback succeeded; refusing to build with 0 articles."
                     exit 1
                   fi
                   echo "EXPECT_CONTENT=$content" >> "$GITHUB_ENV"
@@ -610,30 +618,30 @@ jobs:
             - name: Verify build (A1 / A11 / A13 + pagefind)
               run: node scripts/verify-build.mjs
 
-            # M1-6：文档页的构建产物检查（D8：7 个 section + 无空表）
+            # M1-6: Build artifact checks for documentation pages (D8: 7 sections + no empty tables)
             - name: Atom docs gate (dist)
               run: node scripts/gates/verify-atom-docs.mjs --dist
 
-            - name: Content checks (A2 遗留字段 / A3 相对图)
+            - name: Content checks (legacy A2 fields / A3 relative images)
               run: |
                   python3 scripts/gates/check-legacy-keys.py src/content/article
-                  # --expect 是「真实内容仓有 22 处相对图引用」这一事实的断言。外部 PR 拿不到
-                  # 私有仓、走 fixture 兜底时是 0 处，写死 22 会让每个外部 PR 必红。
-                  # 因此只在拿到真实内容（ARTICLES_PAT 存在）时才断言处数；否则仍跑检查
-                  # （命中就必须能解析），只是不断言总数。
+                  # --expect asserts the known fact that the real content repository has 22 relative image references.
+                  # External PRs cannot access the private repository and the fixture fallback has 0, so hard-coding
+                  # 22 would make every external PR fail. Assert the count only when real content is available
+                  # (ARTICLES_PAT is set); otherwise still run the check (matches must resolve) without asserting the total.
                   if [ -n "$ARTICLES_PAT" ]; then
                     python3 scripts/gates/check-relative-assets.py src/content/article --verify . --expect 22
                   else
-                    echo "⚠️ 外部 PR（无私有仓访问权）：跳过 A3 的处数断言，仍校验可解析性"
+                    echo "⚠️ External PR (no access to the private repository): skipping the A3 count assertion; resolvability is still checked."
                     python3 scripts/gates/check-relative-assets.py src/content/article --verify . || true
                   fi
               env:
                   ARTICLES_PAT: ${{ secrets.ARTICLES_PAT }}
 
-            # P6 / A6 性能预算（列表 / 文章 / 页面）。阈值只有一个来源：
-            # scripts/gates/perf-budget.py 的 BUDGET（棘轮只许往下）。
-            # 可归因的红灯 / 负向验证在独立 workflow `.github/workflows/perf.yml`；
-            # 这里复用刚建好的 dist 再跑一遍，零额外构建成本，当第二道保险。
+            # P6 / A6 performance budget (list / article / page). There is only one source for thresholds:
+            # the BUDGET of scripts/gates/perf-budget.py (ratchet only allows downward adjustments).
+            # Attributable red lights / negative verifications are in the independent workflow `.github/workflows/perf.yml`;
+            # Reuse the just-built dist here to run again, with zero additional build cost, acting as a second line of defense.
             - name: Performance budget (A6) · list/article/page
               env:
                   PERF_BUDGET_SCALE: ${{ vars.PERF_BUDGET_SCALE }}

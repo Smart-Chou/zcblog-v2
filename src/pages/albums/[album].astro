@@ -1,19 +1,19 @@
 ---
 /**
- * C-2 相册详情（M2-8c，中文路由）
+ * C-2 gallery detail (M2-8c, Chinese route)
  * ------------------------------------------------------------------
- * 结构：页头（相册名 / 张数 / 地点 / 拍摄日）+ 照片瀑布流 + 灯箱提示。
+ * Structure: header (gallery name / count / location / shoot date) + photo masonry + lightbox hint.
  *
- * 本卡的三条硬边界都在这里：
- * 1. **缩略图与原图分离**：`AlbumGrid` 里 `<img>` 读站点 `/cdn-cgi/image/width=…`
- *    缩略图，`<a href>` 读图床原图；两者地址不同源、不同串，e2e 直接对账数量与形状。
- * 2. **灯箱复用**：容器 id `#fancybox-gallery`，绑定的是 BaseLayout 常驻的
- *    `~/scripts/fancybox-album`（`~/utils/fancybox.ts`）。本页 0 行灯箱代码。
- * 3. **列数是断点契约**：albums.css 里 390 → 1、768 → 2、1440 → 3，不用 auto-fill
- *    碰巧凑数（e2e 读 computed columnCount 断言）。
+ * This card's three hard boundaries are all here:
+ * 1. **Thumbnail/original separation**: in `AlbumGrid`, `<img>` reads site `/cdn-cgi/image/width=…`
+ *  thumbnails, `<a href>` reads CDN originals; different origins, different strings; e2e reconciles count and shape directly.
+ * 2. **Lightbox reuse**: container id `#fancybox-gallery`, bound to BaseLayout's resident
+ *  `~/scripts/fancybox-album` (`~/utils/fancybox.ts`). This page has 0 lines of lightbox code.
+ * 3. **Column count is a breakpoint contract**: in albums.css 390→1, 768→2, 1440→3; no auto-fill
+ *  lucky guess (e2e asserts computed columnCount).
  *
- * 路由只由通过校验的条目生成（坏数据不会生出一个 200 的空壳页）；
- * 相册 id 沿用既有 URL（`shenzhen_feng-huang-shan`），不重写 slug。
+ * Routes generated only from validated entries (bad data yields no 200 empty-shell page);
+ * gallery id keeps existing URL (`shenzhen_feng-huang-shan`), no slug rewrite.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";

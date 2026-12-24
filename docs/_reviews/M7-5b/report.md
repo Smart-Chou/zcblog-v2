@@ -1,40 +1,40 @@
-# M7-5b · 加密文本解锁 modal 视觉 / a11y 收口
+# M7-5b · encrypted text unlock modal visual / a11y wrap-up
 
-- 卡：`t_ab6f9fea`（blog2 板）
-- 结论：**完成**；`encrypted-unlock.spec.ts` **10 passed / 0 failed**；type-check PASS，`gates:all` **8/8 PASS**，Perf **over=0**。
+- Card: `t_ab6f9fea` (blog2 board)
+- Conclusion: **done**; `encrypted-unlock.spec.ts` **10 passed / 0 failed**; type-check PASS, `gates:all` **8/8 PASS**, Perf **over=0**.
 
-## 实现
+## Implementation
 
 - `src/remark-plugin/rehype-encrypted.ts`
-  - 加密块渲染改为「门禁卡 + 原生 `<dialog>` + 解密落点 + 内联脚本」。
-  - 语义：`role=dialog`、`aria-modal=true`、`aria-labelledby` / `aria-describedby`；
-    关闭键用视觉隐藏文本「关闭」，避免 axe `label-content-name-mismatch`。
-  - 状态：错误态 `role=alert` + `aria-invalid` + 焦点留在输入框；成功后关闭 dialog、
-    门禁卡消失、焦点落到解密内容（`tabindex=-1`）。
-  - Tab 在 dialog 内循环；Esc / 关闭键 / 点遮罩三种关法，焦点回触发按钮。
-  - 不新增 AES、不改密钥格式；仍复用构建期 `encryptContent` 与既有 blob 格式。
+  - Encrypted block rendering changed to "gate card + native `<dialog>` + decryption landing + inline script".
+  - Semantics: `role=dialog`, `aria-modal=true`, `aria-labelledby` / `aria-describedby`;
+    Close button uses visually hidden text "Close" to avoid axe `label-content-name-mismatch`.
+  - State: error state `role=alert` + `aria-invalid` + focus stays in input; on success close dialog,
+    gate card disappears, focus lands on decrypted content (`tabindex=-1`).
+  - Tab cycles within dialog; Esc / close button / click overlay three ways to close, focus returns to trigger button.
+  - No new AES, no key format change; still reuse build-time `encryptContent` and existing blob format.
 - `src/styles/pages/encrypted.css`
-  - 桌面居中 panel；≤640 贴底全宽 sheet；打开态滚动锁；reduced-motion 下 0 动画。
+  - Desktop centered panel; ≤640 bottom full-width sheet; open state scroll lock; 0 animation under reduced-motion.
 - `e2e/encrypted-unlock.spec.ts`
-  - 用「生产同源标记 + CSS + 内联脚本」夹具挂进真实文章页，覆盖门禁态（0 请求）、
-    打开/关闭、焦点陷阱、错误态、成功态、桌面/390 视觉、axe light/dark、不泄密、
-    插件端到端。
+  - Use "production same-origin marker + CSS + inline script" fixture mounted into real article page, covering gate state (0 requests),
+    open/close, focus trap, error state, success state, desktop/390 visual, axe light/dark, no leakage,
+    plugin e2e.
 
-## 验收
+## Acceptance
 
 ```text
 encrypted-unlock.spec.ts   10 passed / 0 failed (21.6s)
 type-check                 exit 0
 gates:all                  8/8 PASS
-perf-budget                扫描 751 页，over=0
+perf-budget scan 751 pages, over=0
                            article JS p95 39.6 / CSS p95 41.9
 ```
 
-## 证据
+## Evidence
 
-- 截图：`docs/_reviews/M7-5b/screens/{unlock-desktop-light,unlock-desktop-dark,unlock-error-dark,unlock-mobile-390}.png`
-- 说明：worker run 194 超时（1814s）后 operator 接手 WIP（`c63bfe3`）并补完验收。
+- Screenshots: `docs/_reviews/M7-5b/screens/{unlock-desktop-light,unlock-desktop-dark,unlock-error-dark,unlock-mobile-390}.png`
+- Note: worker run 194 timed out (1814s) then operator took over WIP (`c63bfe3`) and completed acceptance.
 
-## 边界
+## Boundaries
 
-站点内容目前没有真实加密块；本卡用夹具验证生产同源输出，不引入演示用密文内容。
+Site content currently has no real encrypted blocks; this card uses fixture to verify production same-origin output, no demo ciphertext introduced.

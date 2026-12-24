@@ -2,162 +2,162 @@
     "slug": "pageheader",
     "kind": "ui",
     "name": "PageHeader",
-    "cn": "页面头",
+    "cn": "Page header",
     "layer": "ui",
-    "spec": "src/components/UI/PageHeader.astro（以实现为准 · M2-10a）",
+    "spec": "src/components/UI/PageHeader.astro (per implementation · M2-10a)",
     "source": "src/components/UI/PageHeader.astro",
-    "purpose": "列表页/栏目页的头部：一个图标（可选）、`<h1>` 标题、一行副标题，以及可选的构建时间。组件当前没有生产调用点，示例区是它唯一的渲染面（`Layout/SectionPage.astro:78` 只剩一行注释提到旧的 PageHeader）。",
+    "purpose": "List/section page header: optional icon, `<h1>` title, one subtitle line, optional build time. Component has no production call sites; example area is its only render surface (`Layout/SectionPage.astro:78` only has a comment referencing old PageHeader).",
     "notFor": [
-        "文章正文的标题 → 文章页有 `<h1>` + 元信息，不套页面头。",
-        "首屏 hero（大标语、打字机）→ 首页自己拼，`TypewriterText` 才是那里的组件。",
-        "面包屑 → `Breadcrumb`（molecule）。",
-        "标题不需要 `<h1>` 的区块 → 用 `<h2>` 自己写；本组件固定输出 `<h1>`，一页只能有一个."
+        "Article body title → article page has `<h1>` + meta, does not use page header.",
+        "Above-fold hero (large slogan, typewriter) → home page composes itself, `TypewriterText` is the component there.",
+        "Breadcrumb → `Breadcrumb` (molecule).",
+        "Sections not needing `<h1>` title → use `<h2>` directly; this component fixed outputs `<h1>`, only one per page."
     ],
     "props": [
         {
             "name": "title",
             "type": "`string`",
             "default": "—",
-            "values": "必填",
-            "notes": "渲染成 `<h1>`。一个页面只能出现一次（两处会得到两个 h1）。"
+            "values": "Required",
+            "notes": "Renders as `<h1>`. Only once per page (two would produce two h1)."
         },
         {
             "name": "subtitle",
             "type": "`string`",
             "default": "—",
-            "values": "必填",
-            "notes": "一行说明，渲染成 `<p>`。声明为必填但实现不判空：传空串会留一个空的 `<p>`。"
+            "values": "Required",
+            "notes": "One description line, renders as `<p>`. Declared required but implementation does not validate empty: empty string leaves empty `<p>`."
         },
         {
             "name": "buildTime",
             "type": "`string`",
             "default": "—",
             "values": "—",
-            "notes": "有才渲染的小灰字（构建时间）。它是给人看的字符串，不是 `<time>`。"
+            "notes": "Optional small gray text (build time) rendered when present. It is a human-readable string, not `<time>`."
         },
         {
             "name": "showIcon",
             "type": "`boolean`",
             "default": "`false`",
             "values": "true / false",
-            "notes": "打开一个 64×64 的图标框。框里的内容来自 `icon` slot。"
+            "notes": "Opens a 64x64 icon box. Box content from `icon` slot."
         }
     ],
     "slots": [
         {
             "name": "icon",
-            "required": "否（只有 `showIcon` 为 true 时才有位置）",
-            "notes": "一个装饰性图标。图标框 64×64、底色 `--color-accent-solid`、图标色 `--color-fg-on-accent`：浅色主题是白图标压赭底，深色主题是近黑图标压浅赭底，两种主题都看得见。"
+            "required": "No (only when `showIcon` is true)",
+            "notes": "A decorative icon. Icon box 64x64, background `--color-accent-solid`, icon color `--color-fg-on-accent`: light theme white icon on ochre, dark theme near-black icon on light ochre, both visible."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "标题取 `color-title`、副标题取 `color-text`、`buildTime` 取 `color-muted`——三个都是 `packages/tokens/variables.css` 的旧别名。文档页不加载该层 → 三者都继承 `--color-fg-default`。`buildTime` 是实色，`opacity: 1`。",
+            "visual": "Title takes `color-title`, subtitle takes `color-text`, `buildTime` takes `color-muted` — all three are legacy aliases of `packages/tokens/variables.css`. Doc page does not load that layer → all three inherit `--color-fg-default`. `buildTime` is solid color, `opacity: 1`.",
             "aria": "—"
         },
         {
             "state": "hover",
             "trigger": "—",
-            "visual": "不适用：没有交互",
+            "visual": "N/A: no interaction",
             "aria": "—"
         },
         {
             "state": "focus-visible",
             "trigger": "—",
-            "visual": "不适用：不可聚焦",
+            "visual": "N/A: not focusable",
             "aria": "—"
         },
         {
             "state": "disabled",
             "trigger": "—",
-            "visual": "不适用",
+            "visual": "N/A",
             "aria": "—"
         },
         {
             "state": "loading",
             "trigger": "—",
-            "visual": "不适用",
+            "visual": "N/A",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<div>` 里 `<h1>` + `<p>` +（可选）`<p>`。标题层级由组件决定，页面不能改。",
-        "keyboard": "不可聚焦，无键盘交互。",
-        "aria": "不注入 ARIA。图标框是纯装饰：`icon` slot 里的图标应当 `aria-hidden=\"true\"`，否则读屏会在标题前念一遍图标名。",
+        "semantics": "`<div>` contains `<h1>` + `<p>` + (optional) `<p>`. Heading level decided by component, page cannot change.",
+        "keyboard": "Not focusable, no keyboard interaction.",
+        "aria": "No ARIA injected. Icon box purely decorative: icon in `icon` slot should `aria-hidden=\"true\"`, otherwise screen reader announces icon name before title.",
         "contrast": [
             {
-                "pair": "标题（`color-title`）/ 画布底",
+                "pair": "Title (`color-title`) / canvas base",
                 "light": "17.01",
                 "dark": "17.38",
-                "threshold": "≥ 4.5（按 token 计算）"
+                "threshold": "≥ 4.5 (by token calculation)"
             },
             {
-                "pair": "副标题（`color-text`）/ 画布底",
+                "pair": "Subtitle (`color-text`) / canvas base",
                 "light": "13.91",
                 "dark": "14.57",
-                "threshold": "≥ 4.5（按 token 计算）"
+                "threshold": "≥ 4.5 (by token calculation)"
             },
             {
-                "pair": "构建时间（`color-muted`）/ 画布底",
+                "pair": "Build time (`color-muted`) / canvas base",
                 "light": "6.17",
                 "dark": "7.29",
-                "threshold": "≥ 4.5（按 token 计算）"
+                "threshold": "≥ 4.5 (by token calculation)"
             },
             {
-                "pair": "图标（`--color-fg-on-accent`）/ `--color-accent-solid`",
+                "pair": "Icon (`--color-fg-on-accent`) / `--color-accent-solid`",
                 "light": "6.75",
                 "dark": "5.15",
-                "threshold": "≥ 4.5（实测）"
+                "threshold": "≥ 4.5 (measured)"
             }
         ],
-        "focusRing": "不适用（不可聚焦）。",
-        "target": "不适用（无交互）。",
-        "reducedMotion": "不适用：没有动画。",
+        "focusRing": "N/A (not focusable).",
+        "target": "Not applicable (no interaction).",
+        "reducedMotion": "Not applicable: no animation.",
         "notes": [
-            "文档页只引语义层 `src/styles/tokens/tokens.css`，不加载 `packages/tokens/variables.css`；标题 / 副标题 / 构建时间消费的三个旧别名（`color-title` / `color-text` / `color-muted`）在这里解析为空，三者都继承 `--color-fg-default`。示例区实测 light 9.39:1、dark 9.69:1（压 `DemoFrame` 的 surface）——标题与副标题「看起来正常」是继承的结果。",
-            "生产页会加载 `variables.css`，三个旧别名分别解析为标题 17.01 / 17.38、副标题 13.91 / 14.57、构建时间 6.17 / 7.29（light / dark，压 `--color-bg-canvas`）。组件当前没有生产调用点，这两组是 token 计算值，没有页面可实测。",
-            "图标框：底色 `--color-accent-solid`、图标色 `--color-fg-on-accent`，light 6.75:1 / dark 5.15:1（文档页实测），两种主题都过 4.5。",
-            "`buildTime` 自 M2-13a 起是 `color-muted` 实色、`opacity: 1`；旧的「正文色 × `opacity: .6`」读数（3.12 / 4.51）已作废，不要再引用。",
-            "文档版式的 `.frame__stage p` 把副标题与构建时间渲染成 `--text-sm`，实现里的 `1rem` / `0.8rem` 在示例区不生效；`h1` 仍是 2rem。"
+            "Docs page only references semantic layer `src/styles/tokens/tokens.css`, does not load `packages/tokens/variables.css`; the three legacy aliases consumed by title / subtitle / build time (`color-title` / `color-text` / `color-muted`) resolve to empty here, all three inherit `--color-fg-default`. Example area measured light 9.39:1, dark 9.69:1 (against `DemoFrame` surface) — title and subtitle \"look normal\" due to inheritance.",
+            "Production pages load `variables.css`; the three legacy aliases respectively resolve to title 17.01 / 17.38, subtitle 13.91 / 14.57, build time 6.17 / 7.29 (light / dark, against `--color-bg-canvas`). The component currently has no production call sites; these two sets are computed token values, with no page available to measure.",
+            "Icon box: background color `--color-accent-solid`, icon color `--color-fg-on-accent`; light 6.75:1 / dark 5.15:1 (measured on the docs page); both themes pass 4.5:1.",
+            "From M2-13a onward, `buildTime` is solid `color-muted`, `opacity: 1`; old 'body text color × `opacity: .6`' readings (3.12 / 4.51) are obsolete—do not cite.",
+            "In the docs layout, `.frame__stage p` renders subtitle and build time as `--text-sm`; `1rem` / `0.8rem` in the implementation do not apply in the example section; `h1` is still 2rem."
         ]
     },
     "tokens": {
         "color": ["--color-accent-solid", "--color-fg-on-accent"],
         "metric": [],
-        "none": "颜色只消费 `--color-accent-solid` / `--color-fg-on-accent` 两个语义 token。标题 / 副标题 / 构建时间仍取旧别名 `color-title` / `color-text` / `color-muted`——它们在 `packages/tokens/variables.css`，不在 tokens.json，所以不列进白名单。尺寸全是字面量：图标框 64px、圆角 12px、图标 32px、标题 2rem、副标题 1rem、构建时间 0.8rem、`margin-bottom: 2rem`。"
+        "none": "Colors consume only the two semantic tokens `--color-accent-solid` / `--color-fg-on-accent`. Title / subtitle / build time still use legacy aliases `color-title` / `color-text` / `color-muted`—they are in `packages/tokens/variables.css`, not tokens.json, so they are excluded from the allowlist. Sizes are all literals: icon box 64px, radius 12px, icon 32px, title 2rem, subtitle 1rem, build time 0.8rem, `margin-bottom: 2rem`."
     },
     "sizes": {
-        "title": "尺寸（实现实测，均为字面量）",
-        "columns": ["元素", "值", "备注"],
+        "title": "Dimensions (measured implementation, all literals)",
+        "columns": ["Element", "Value", "Notes"],
         "rows": [
             [
-                "图标框",
-                "64×64 px · 圆角 12px",
-                "底色 `--color-accent-solid`，图标色 `--color-fg-on-accent`"
+                "Icon box",
+                "64×64 px · 12px radius",
+                "Background `--color-accent-solid`, icon color `--color-fg-on-accent`"
             ],
-            ["图标", "32×32 px", "写死（`:global(svg)`）"],
-            ["标题", "2rem / 700", "色取旧别名 `color-title`"],
+            ["Icon", "32×32 px", "Hard-coded (`:global(svg)`)"],
+            ["Title", "2rem / 700", "Color uses legacy alias `color-title`"],
             [
-                "副标题",
+                "Subtitle",
                 "1rem",
-                "色取旧别名 `color-text`；示例区被 `.frame__stage p` 覆盖成 `--text-sm`"
+                "Color uses legacy alias `color-text`; example area is overridden to `--text-sm` by `.frame__stage p`"
             ],
             [
-                "构建时间",
+                "Build time",
                 "0.8rem",
-                "色取旧别名 `color-muted`，`opacity: 1`；示例区同样被 `--text-sm` 覆盖"
+                "Color uses legacy alias `color-muted`, `opacity: 1`; example area is also overridden to `--text-sm`"
             ]
         ]
     },
     "forbidden": [
-        "一个页面用两次（两个 `<h1>`）。",
-        "在 `icon` slot 放需要被读屏念出的信息（它应当是装饰）。",
-        "用 CSS 覆盖标题字号（§6.1 N3）——要换大小先改组件。",
-        "把 `buildTime` 当机器可读时间（它是字符串，没有 `<time datetime>`）。",
-        "把图标框当透明排版：底色是实心 `--color-accent-solid`，任何压在框上的内容都会撞色。",
-        "引用 PageHero 的 16.29 / 15.89 当本组件的标题读数——那不是 PageHeader 的测量值。"
+        "Used twice per page (two `<h1>`).",
+        "Place information for screen readers in the `icon` slot (it should be decorative).",
+        "Override title font size via CSS (§6.1 N3) — modify the component first to change size.",
+        "Treat `buildTime` as machine-readable time (it is a string, no `<time datetime>`).",
+        "Treat the icon box as transparent typography: background is solid `--color-accent-solid`, so any content layered on the box will clash with the color.",
+        "Use PageHero's 16.29 / 15.89 as this component's title reading — those are not PageHeader measurements."
     ],
     "related": ["breadcrumb", "typewritertext"]
 }

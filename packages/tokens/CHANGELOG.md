@@ -4,10 +4,10 @@
 
 ### Patch Changes
 
-- 验证 GitHub OIDC Trusted Publishing 的发布链；无功能变更。
+- Verify GitHub OIDC Trusted Publishing publish chain; no functional changes.
 
 ## 2.1.1
 
 ### Patch Changes
 
-- docs: 回填已发布 scope 与安装说明（2.1.1，仅文档）
+- docs: backfill published scope and install instructions (2.1.1, docs only)

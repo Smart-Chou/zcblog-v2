@@ -3,13 +3,13 @@
    ========================================= */
 
 /* =========================================
-   Shell aliases — 语义 token 优先，旧名兜底（M6-1）
+   Shell aliases -- semantic tokens first, legacy names as fallback (M6-1)
    -----------------------------------------
-   tokens 包按页 import（`src/styles/tokens/tokens.css`），所以并非每条路由都能
-   解析 `--color-*` 的语义层。外壳（header / nav / footer / atoms）统一读 `--shell-*`：
-   语义层在 → 用 D-0148 冻结的 palette；语义层不在 → 落回 variables.css 的旧值，
-   不会出现「transparent 画布 / 不可见文字」。M6-1 边界不许改 `src/pages/**` 的
-   import 列表，所以这层 indirection 留在 base.css 里。
+   tokens package imported per page (`src/styles/tokens/tokens.css`), so not every route can
+   resolve `--color-*` semantic layer. Shell (header/nav/footer/atoms) uniformly reads `--shell-*`:
+   Semantic layer present -> use D-0148 frozen palette; semantic layer absent -> fall back to variables.css legacy values,
+   no "transparent canvas / invisible text". M6-1 boundary must not modify `src/pages/**`
+   import list, so this indirection stays inside base.css.
    ========================================= */
 :root {
     --shell-canvas: var(--color-bg-canvas, var(--color-bg));
@@ -38,13 +38,13 @@
     --shell-radius-pill: var(--radius-pill, 9999px);
     --shell-gutter: var(--space-6, 24px);
     --shell-header-h: var(--layout-header-height, var(--header-height));
-    /* 页头控件统一高度：搜索 / 菜单 / 语言 / 主题 / 头像同高。
-       32 来自 `--space-8`，与头像一致；改这一条即整排控件一起变。 */
+    /* Header controls unified height: search/menu/language/theme/avatar same height.
+       32 from `--space-8`, matches avatar; changing this one line updates entire row of controls. */
     --shell-control-h: var(--space-8, 32px);
 }
 
-/* M6-3：外壳 muted 文字在暗色半透明 header 上只有 4.24:1（#8c867a on #22252c），
-   axe 全站 dark smoke 会判 serious。只提外壳别名，不改 palette / 正文 token。 */
+/* M6-3: shell muted text on the dark translucent header is only 4.24:1 (#8c867a on #22252c),
+   axe site-wide dark smoke would flag it as serious. Only propose a shell alias; do not change palette / body text tokens. */
 html[data-theme="dark"] {
     --shell-fg-muted: var(--color-fg-subtle, #a39d91);
 }
@@ -77,8 +77,8 @@ html {
     touch-action: manipulation;
 }
 
-/* 仅桌面端预留滚动条空间，防止内容宽度抖动 */
-/* 移动端（触摸设备）滚动条为半透明覆盖层，预留空间反而产生右侧空白 */
+/* Desktop only: reserve scrollbar space to prevent content width jitter */
+/* Mobile (touch devices) scrollbar is semi-transparent overlay; reserving space creates unwanted right whitespace */
 @media (hover: hover) and (pointer: fine) {
     html {
         scrollbar-gutter: stable;
@@ -102,7 +102,7 @@ body {
     flex-direction: column;
 }
 
-/* 仅在主题切换时启用过渡，避免滚动时持续触发 */
+/* Enable transition only during theme switch, avoid continuous triggers on scroll */
 html.theme-transitions-enabled body {
     transition:
         color var(--duration-slower),
@@ -140,11 +140,11 @@ hr:before {
 .main {
     margin: 0 auto;
     width: 100%;
-    /* M6-1：页头与正文共用 1140 外框 + 24 内边距（设计稿 max-w-[1140px] px-gutter），
-       否则页头品牌会比正文左边缘右偏一个 gutter。 */
+    /* M6-1: Header and body share 1140 outer frame + 24 padding (design max-w-[1140px] px-gutter),
+       otherwise header brand sits one gutter right of body left edge. */
     max-width: var(--layout-content-wide, var(--content-width-max));
-    /* 页头改全宽吸顶条后，正文起点 = 页头高度 + 一个 24px 节拍；
-       旧值 calc(3.5vw + header) 在 1440 下是 ~114px，会在页头下留出一段死高。 */
+    /* After header becomes full-width sticky bar, body start = header height + one 24px beat;
+       Old calc(3.5vw + header) at 1440 ~114px, left dead space under header. */
     padding: calc(var(--shell-header-h) + var(--shell-gutter)) var(--shell-gutter) 0;
     flex: 1;
 }
@@ -154,8 +154,8 @@ hr:before {
     margin-inline: 0;
 }
 
-/* 区块节奏（M6-1）：页面里相邻的 section 默认走 48px 节拍。
-   本文件在 @layer base，页面自己的 margin 仍优先。 */
+/* Section rhythm (M6-1): Adjacent sections default to 48px beat.
+   This file at @layer base; page's own margin still takes priority. */
 .content > section + section,
 .content > .section + .section {
     margin-block-start: var(--space-12, 3rem);
@@ -176,10 +176,10 @@ hr:before {
 }
 
 /* ---- Mobile ----
-   M6-1：移动端横向内边距**保持旧值**（≤768 12px / ≤450 10px）。
-   设计稿是 20px，但 `e2e/pages.visual.spec.ts` 把 article@375 的横向溢出冻结在
-   16px（宽表格，属 M6-3 的页面卡）；加宽内边距会把它推到 21px，视觉门禁直接红。
-   修表格换行不在 M6-1 的 10 文件边界内，所以这里只收窄纵向节拍。 */
+   M6-1: Mobile horizontal padding **keeps legacy values** (<=768 12px / <=450 10px).
+   Design spec is 20px, but `e2e/pages.visual.spec.ts` freezes article@375 horizontal overflow at
+   16px (wide tables, M6-3 page card); widening padding pushes to 21px, visual gate fails.
+   Table line break fix is outside the M6-1 10-file boundary, so only vertical rhythm is tightened here. */
 @media screen and (max-width: 768px) {
     .main {
         padding: calc(var(--shell-header-h) + var(--space-4, 16px)) 12px 0;
@@ -214,10 +214,10 @@ hr:before {
     }
 }
 
-/* 换页入场动画（D-0084）——只做 opacity，不碰 transform：
-   main 上任何 transform 都会给 fixed 的 TOC / 返回顶部造出新的包含块，滚动时它们会跳。 */
-/* 起点不用 0：万一动画被浏览器节流/暂停（后台标签页、系统省电），
-   页面会停在起始帧上 —— 从 0 开始就等于「整页看不见」。0.55 起步，最差也只是略暗。 */
+/* Page transition animation (D-0084) — opacity only, no transform:
+   Any transform on main creates new containing blocks for fixed TOC / Back to Top, causing jumps during scroll. */
+/* Start value is not 0: if the animation is throttled/paused by the browser (background tabs, power saving),
+   the page would freeze on the first frame — starting from 0 means the whole page is invisible. Starting at 0.55 ensures it is only slightly dimmed at worst. */
 @keyframes page-enter {
     from {
         opacity: 0.55;
@@ -227,7 +227,7 @@ hr:before {
     }
 }
 
-/* 不写 fill-mode：动画没跑/没跑完时，元素的默认透明度 1 依然生效 */
+/* No fill-mode: when the animation hasn't run or finished, the element's default opacity 1 remains active. */
 main.page-enter {
     animation: page-enter 0.18s ease-out;
 }
@@ -239,11 +239,11 @@ main.page-enter {
 }
 
 /* =========================================
-   可访问性工具类
+   Accessibility utility classes
    ========================================= */
-/* 仅屏幕阅读器可见：用于给没有可见标题的页面补 h1（列表页靠卡片承载内容，
-   视觉上不需要再顶一行大标题，但每页应当有且只有一个 h1 —— swup 的 a11y 插件
-   会检查 `main h1`，缺失时会打 `No main heading found`）。 */
+/* Screen reader only: used to provide h1 for pages without visible titles (list pages rely on cards for content;
+   visually no large header is needed, but every page must have exactly one h1 — swup's a11y plugin
+   checks `main h1` and throws `No main heading found` if missing). */
 .sr-only {
     position: absolute;
     width: 1px;

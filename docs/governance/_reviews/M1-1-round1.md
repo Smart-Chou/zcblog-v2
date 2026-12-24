@@ -1,88 +1,88 @@
-# M1-1 设计契约评审 · 第 1 轮
+# M1-1 Design Contract Review · Round 1
 
-- 日期：2026-11-02 · 评审：`blog-pm` · 卡：`t_a825d6d2`
-- 被评审版本（钉住）：`DESIGN.md` 2444 行 / 162,349 B / md5 `ac3852db14d67cc6a5af9e9480de2808`（mtime 23:26:16）；`tokens.json` 339 行 / 16,343 B / sha256 `a2e00da9…938b4`
-- **结论：`REQUEST_CHANGES`**（2 blocking / 0 important / 6 minor）
-- 说明：`t_15455edf` 正在并行重写 §3.3–§3.12（v1.1 值表同步）。本记录的 §3.x 观察针对上述 md5；两个阻塞项都在该卡的「不动」范围（§1、§2），因此不会被它的重写顺带修掉。
+- Date: 2026-11-02 · Reviewer: `blog-pm` · Card: `t_a825d6d2`
+- Version under review (pinned): `DESIGN.md` 2444 lines / 162,349 B / md5 `ac3852db14d67cc6a5af9e9480de2808` (mtime 23:26:16); `tokens.json` 339 lines / 16,343 B / sha256 `a2e00da9…938b4`
+- **Conclusion: `REQUEST_CHANGES`** (2 blocking / 0 important / 6 minor)
+- Note: `t_15455edf` is concurrently rewriting §3.3–§3.12 (v1.1 value table sync). The §3.x observations in this record target the above md5; both blocking items fall within the "no-touch" scope of that card (§1, §2), so they will not be fixed by its rewrite.
 
-## 1. 卡片验收项逐条映射
+## 1. Card acceptance items mapping
 
-| # | 验收项 | 判据 | 证据（我独立跑的） | 结论 |
+| # | Acceptance item | Criterion | Evidence (independently run by me) | Conclusion |
 |---|---|---|---|---|
-| 1 | DESIGN.md 覆盖叙事/原则/token 表/层级/模板/禁止/流程 | §1、§2、§3.1–§3.14、§4、§5、§6、§8 全部存在且非空壳 | `## ` 一级节 15 个；§3 子节 14 个；§2 七条原则 7/7 带「判据」列；§6.1 十二条 12/12 带检查命令 + 现状基线；§6.2 例外 5 条（X1–X5）带 owner 与时点；§8.2 五步、§8.4 四件套、§8.5 回滚、§8.6 六类必记 | PASS |
-| 2 | 命名约定与深浅色覆盖明确 | §3.2 语法闭集 + §3.12 结构约束 + 深浅覆盖唯一写法 | §3.2 给出 target/role/emphasis 闭集与 4 条命名细则；§3.12 六条结构约束 + 四道门禁（G-T1…G-T4）；§3.2「深色覆盖四条规则」；`tokens.json` 实测 light/dark 键集差集 = ∅ | PASS（m-3 是闭集的两处缺字） |
-| 3 | tokens.json 含 8 类 token 且 palette/semantic 分层 | color / typography / space / radius / shadow / motion / breakpoint / zIndex 齐全，且 palette 与 semantic 两层都在 | 见 §2 证据表：palette 43 键 6 色相；semantic 52/52；primitive 80；`$comment.families` 与实测逐项相等 | PASS |
-| 4 | 12 atom 含 props/slots/states/a11y/token | 12 个小节 × 5 个字段，且 token 名必须能在 `tokens.json` 里解析 | §5.6 12/12 小节齐全，5 字段 12/12；57 个不同 token 名 **0 未解析**；0 字面颜色；`--palette-` 仅出现在禁令与检查命令里 | PASS |
-| 5 | 有 JSON 校验证据 | `python -m json.tool` 退出码 0 | 见 §2 第 1 行 | PASS |
+| 1 | DESIGN.md covers narrative/principles/token table/hierarchy/template/prohibitions/workflow | §1, §2, §3.1–§3.14, §4, §5, §6, §8 all exist and are non-empty | `## ` 15 top-level sections; §3 14 subsections; §2 seven principles 7/7 with "criteria" column; §6.1 twelve 12/12 with check commands + current baseline; §6.2 5 exceptions (X1–X5) with owner and timestamp; §8.2 five steps, §8.4 four-piece set, §8.5 rollback, §8.6 six must-record categories. | PASS |
+| 2 | Naming conventions and light/dark mode coverage are explicit | §3.2 closed syntax set + §3.12 structural constraints + unique light/dark coverage | §3.2 provides target/role/emphasis closed set and 4 naming rules; §3.12 six structural constraints + four gates (G-T1...G-T4); §3.2 "four dark mode coverage rules"; `tokens.json` measured light/dark key set difference = ∅ | PASS (m-3 has two missing characters in the closed set) |
+| 3 | tokens.json contains 8 token types and palette/semantic layering | color / typography / space / radius / shadow / motion / breakpoint / zIndex are all present, with both palette and semantic layers included | See §2 evidence table: palette has 43 keys and 6 hues; semantic 52/52; primitive 80; `$comment.families` matches measured values item by item | PASS |
+| 4 | 12 atoms include props/slots/states/a11y/token | 12 subsections × 5 fields, and token names must resolve in `tokens.json` | §5.6 12/12 subsections are complete, 5 fields in 12/12; 57 unique token names, **0 unresolved**; 0 literal colors; `--palette-` only appears in prohibitions and check commands | PASS |
+| 5 | JSON validation evidence available | `python -m json.tool` exit code 0 | See §2 line 1 | PASS |
 
-`DESIGN.md` §9.2 的 16 项细化验收（V1–V16）同轮逐条核过：V1 §1.3 拒绝 6 行全部有「替代做法」、§1.4 三条记忆点；V2 七条带判据；V3 三层词汇 + 正则式语法；V4 四个色族（3.3.1–3.3.4）；V5 52 键分 6 组（+ 3.4.7 证据）；V6 四条深浅规则；V7 25 行对比度表（旧 palette，见 m-2）；V8 八节齐全；V9 D1–D4；V10 §4.4 十一目录合计 90；V11 模板覆盖 V11 要求的九个必需格（用途/props/slots/states/a11y/token/禁止/依赖/基线）外加 层级/何时不用/尺寸 等附加格 + §5.2 示例；V12 八状态带触发/视觉/ARIA；V13 十二条带基线；V14 X1–X5；V15 §8 五步/四件/回滚/六类；V16 §7 七项上限带现状数字。**16/16 可勾**。
+`DESIGN.md` §9.2 16 detailed acceptance items (V1–V16) verified item by item this round: V1 §1.3 rejected 6 lines, all have "alternatives"; §1.4 three key points; V2 seven items with criteria; V3 three-layer vocabulary + regex syntax; V4 four color families (3.3.1–3.3.4); V5 52 keys in 6 groups (+ 3.4.7 evidence); V6 four light/dark rules; V7 25-line contrast table (old palette, see m-2); V8 eight sections complete; V9 D1–D4; V10 §4.4 eleven items totaling 90; V11 template covers nine required fields (usage/props/slots/states/a11y/token/prohibitions/dependency/baseline) plus additional fields like hierarchy/when not to use/size + §5.2 examples; V12 eight states with trigger/visual/ARIA; V13 twelve items with baseline; V14 X1–X5; V15 §8 five steps/four-piece set/rollback/six categories; V16 §7 seven upper limits with current numbers. **16/16 checkable**.
 
-## 2. 机器证据（不采信自述，全部本轮重跑）
+## 2. Machine evidence (not relying on self-reporting, all re-run this round)
 
-| 检查 | 命令/方法 | 结果 |
+| Check | Command/Method | Results |
 |---|---|---|
-| JSON 合法 | `python3 -m json.tool src/styles/tokens/tokens.json` | **exit 0**，输出 20,185 B 规范化 JSON |
-| 顶层结构 | 解析 | `version` / `designDoc` / `$comment` / `palette` / `semantic` / `primitive` / `responsive` 七键 |
-| palette 分层 | 解析 | 6 色相 43 键：paper 11 / ink 15 / accent 5 / success 3 / warning 3 / viz 6；**0 个非 hex 值** |
-| semantic 覆盖 | 解析 | light 52 / dark 52，**键集差集 ∅**（两个方向都空） |
-| semantic 取值合法性 | 对 §3.12 约束 4 逐值匹配 | 每主题 49 键为 `var(--palette-*)` 或 `color-mix(in oklab,…)`；3 键（`bg-surface-translucent` / `overlay-hover` / `bg-scrim`，× 2 主题 = 6 个值）是带 alpha 的字面量，`$comment.alphaLiterals` 已逐一说明；**0 处引用其它 `--color-*`** |
-| 8 类 token | 按前缀归类 primitive | color 52(+43 palette) / typography 24(+measure 1) / space 16 / radius 7 / shadow 5 / motion 7（4 duration + 3 ease）/ breakpoint 6 / zIndex 8；另有 layout 6 —— 与 `$comment.families` 逐项相等（合计 175 = 43+52+80） |
-| 表—码一致（G-T3） | 从 §3.4 抓行首键 vs semantic 键集 | 文档 52 / JSON 52，**两个方向差集都是 ∅** |
-| 空间/圆角/断点契约 | 值对照 | space 16 键全为 n×4px；radius 4/6/8/12/16/28/9999；bp 450/640/768/1024/1280/1440 六值；z 8 档 |
-| 12 atom 字段 | 逐小节数 Props/Slots/States/可访问性/消费的 token | 12 × 5 = 60 格，缺格 0 |
-| atom token 解析 | 本文 §5.6 出现过的全部 token 名 vs JSON | 57 个不同名，**未解析 0** |
-| 白名单自洽（P10） | 每组件「非禁止段」token − 白名单 | 0 越界（Tag 的 `accent-subtle`、Avatar 的 `fg-muted` 各一次，均为「禁止这样用」的句子，不是消费） |
-| 字面颜色 / utility / 实现代码 | 正则扫描 §5.6 | 0 hex/rgb/hsl；0 utility 类名；0 `<style>` 块、0 `.astro` 片段（`<style>` 5 处、`class=` 1 处全是散文引用） |
-| 对比度复算（独立实现） | 自写 oklab 解析 `color-mix` + WCAG 相对亮度，抽样 9 对 × 2 主题 | 与 §3.14.4 逐行一致，仅 `fg-muted/bg-surface` light **4.87 vs 文档 4.76**（m-1）；`fg-on-accent/accent-solid` 4.66 / 5.15 复现 |
-| 交付边界 | `git status`（zcblog-v2） | 本卡未产生任何改动；`src/components/`、`src/pages/` 无改动 |
+| JSON valid | `python3 -m json.tool src/styles/tokens/tokens.json` | **exit 0**, output 20,185 B normalized JSON |
+| Top-level structure | Parsing | `version` / `designDoc` / `$comment` / `palette` / `semantic` / `primitive` / `responsive` seven keys |
+| palette layering | Parsing | 6 hues 43 keys: paper 11 / ink 15 / accent 5 / success 3 / warning 3 / viz 6; **0 non-hex values** |
+| semantic coverage | Parsing | light 52 / dark 52, **key set symmetric difference ∅** (empty both ways) |
+| semantic value validity | Value-by-value match against §3.12 constraint 4 | 49 keys per theme are `var(--palette-*)` or `color-mix(in oklab,…)`; 3 keys (`bg-surface-translucent` / `overlay-hover` / `bg-scrim`, × 2 themes = 6 values) use literals with alpha; `$comment.alphaLiterals` documents each one; **0 references to other `--color-*`** |
+| 8 token categories | Group primitive by prefix | color 52 (+43 palette) / typography 24 (+measure 1) / space 16 / radius 7 / shadow 5 / motion 7 (4 duration + 3 ease) / breakpoint 6 / zIndex 8; plus layout 6 — item-by-item equal to `$comment.families` (total 175 = 43+52+80) |
+| Table–code consistency (G-T3) | Extract line-start keys from §3.4 vs semantic key set | Docs 52 / JSON 52, **both directional set differences are ∅** |
+| space/radius/breakpoint contract | Value mapping | space: 16 keys, all n×4px; radius 4/6/8/12/16/28/9999; bp 450/640/768/1024/1280/1440: six values; z: 8 levels |
+| 12 atom fields | Per-section count of Props/Slots/States/accessibility/consumed tokens | 12 × 5 = 60 cells, 0 missing |
+| atom token resolution | All token names appearing in this document §5.6 vs JSON | 57 distinct names, **0 unresolved** |
+| Allowlist self-consistency (P10) | Per-component tokens in 'non-prohibition sections' − allowlist | 0 out-of-bounds (`accent-subtle` in Tag, `fg-muted` in Avatar, once each; both are 'do not use like this' sentences, not consumption) |
+| Literal colors / utility / implementation code | Regex scan §5.6 | 0 hex/rgb/hsl; 0 utility class names; 0 `<style>` blocks, 0 `.astro` snippets (`<style>` 5 occurrences, `class=` 1 occurrence, all prose references) |
+| Contrast recalculation (independent implementation) | Hand-written oklab parser `color-mix` + WCAG relative luminance, sampled 9 pairs × 2 themes | Matches §3.14.4 line by line; only `fg-muted/bg-surface` light **4.87 vs doc 4.76** (m-1); `fg-on-accent/accent-solid` 4.66 / 5.15 reproduced |
+| Delivery boundary | `git status`（zcblog-v2） | This card produced no changes; `src/components/` and `src/pages/` unchanged |
 
-## 3. 阻塞项（2）
+## 3. Blockers (2)
 
-### B-1 · §1 视觉叙事与 §2 原则仍写 v1.0 数值，与 `tokens.json` 实值冲突（4 处）
+### B-1 · §1 visual narrative and §2 principles still state v1.0 values, conflicting with actual values in `tokens.json` (4 occurrences)
 
-§3.14 把 palette 换成 Stitch 基线后，§3.x 的值表靠「以 §3.14 / tokens.json 为准」兜着，但 **§1 / §2 这两节没有兜底条目，也不在 `t_15455edf` 的修改范围**（该卡明写「不动 §1/§2，改要 PO 签字」）。它们现在是错的：
+After §3.14 replaced palette with the Stitch baseline, the §3.x value table relies on 'defer to §3.14 / tokens.json' as fallback, but **§1 / §2 sections have no fallback entries and are outside `t_15455edf`'s edit scope** (that card explicitly states 'do not touch §1/§2; changes require PO sign-off'). They are currently incorrect:
 
-| 位置 | 现文 | `tokens.json` 实值 | 差 |
+| Location | Current text | `tokens.json` Actual Value | Diff |
 |---|---|---|---|
-| §1.4-1 | 暖纸底色 `#fbf8f4` | `bg-canvas` = `paper-50` = **`#fdf9f2`** | 色差可见；`#fbf8f4` 根本不在新 palette 里 |
-| §1.4-1 | 「深色是**暖炭** `#1c1917`」 | `bg-canvas` dark = `ink-950` = **`#121316`**，**hue 225°（冷）** | 叙事与取值相反：v1 的 `#1c1917` hue 24°（暖），新值是冷墨 |
-| §1.4-2 | 朱红 `#c2413b` | `accent-solid` = **`#c84b31`**（dark `#e05d43`） | 三个记忆点里两个 hex 已过期 |
-| §1.2 / §2 P3 | 正文行高 **1.75** | `--leading-relaxed` = **1.8**（五档 1/1.25/1.4/1.65/1.8，没有 1.75） | 判据不可执行：照 P3 写 1.75 = 字面量违规，照 token 写 1.8 = 违反 P3 |
+| §1.4-1 | Warm paper background color `#fbf8f4` | `bg-canvas` = `paper-50` = **`#fdf9f2`** | Color difference visible; `#fbf8f4` isn't even in the new palette |
+| §1.4-1 | "Dark is **warm charcoal** `#1c1917`" | `bg-canvas` dark = `ink-950` = **`#121316`**, **hue 225° (cool)** | Narrative contradicts the value: v1's `#1c1917` hue 24° (warm); the new value is cool ink |
+| §1.4-2 | Vermilion `#c2413b` | `accent-solid` = **`#c84b31`**（dark `#e05d43`） | Two of the three memory points have stale hex values |
+| §1.2 / §2 P3 | Body line height **1.75** | `--leading-relaxed` = **1.8** (five levels in 1/1.25/1.4/1.65/1.8, no 1.75) | Criterion not executable: writing 1.75 per P3 = literal violation; writing 1.8 per token = violation of P3 |
 
-为什么这算 blocking 而不是 minor：§0 写「本文出现的数字都是契约」，§1.4 又写「评审时最先看」。现在最先看的三条记忆点里两条 hex 过期、一条色温说反了，PO 签的视觉方向与实际产出不是同一个东西。**M1-3 的实现方按 §1 写视觉基线、M1-5 的 QA 按 §2 判 PASS，都会判错。**
+Why this is blocking, not minor: §0 says "all numbers in this doc are contract"; §1.4 also says "reviewed first". Of those three takeaways, two hex values are stale and one color-temperature statement is backwards; the visual direction PO signed off on and the actual output are not the same thing. **The M1-3 implementer writing the visual baseline per §1 and the M1-5 QA judging PASS per §2 will both be wrong.**
 
-**修法（需 PO 一句话确认，§8/§9：改 §1/§2 要 PO 签字）**：把 §1.4 三个 hex 与「暖炭/冷墨」的措辞、§1.2 与 §2 P3 的 1.75 改成与 §3.14/tokens.json 一致；若 PO 认为「深色必须是暖炭」才是品牌底线，则该改 palette 的 ink 色相而不是改叙事——**二选一必须在 M1-2 出 `tokens.css` 之前定**。
+**Fix (requires one-line PO confirmation, §8/§9: changing §1/§2 requires PO sign-off)**: change the three hex values and the "warm charcoal/cool ink" wording in §1.4, and the 1.75 in §1.2 and §2 P3, to align with §3.14/tokens.json; if PO considers "dark mode must be warm charcoal" the brand bottom line, then change the palette's ink hue instead of changing the narrative—**the choice must be made before M1-2 produces `tokens.css`**.
 
-### B-2 · §2 P7 的 `tokens.css ≤ 8KB` 与 §7 的 `≤ 12KB` 是同一契约的两个数
+### B-2 · §2 P7's `tokens.css ≤ 8KB` and §7's `≤ 12KB` are two numbers under the same contract
 
-| 位置 | 数字 |
+| Location | Numbers |
 |---|---|
 | §2 P7 | `tokens.css` **≤ 8KB（raw）** |
-| §7 预算表 | `tokens.css`（raw）**≤ 12KB**，现状 13,005B（旧 tokens.css 5,037 + variables.css 7,968） |
-| §9.2 V16 | 「其中 tokens.css **≤12KB** 有现状对照」 |
+| §7 budget table | `tokens.css` (raw) **≤ 12KB**, currently 13,005B (old tokens.css 5,037 + variables.css 7,968) |
+| §9.2 V16 | "Of these, tokens.css **≤12KB** has a comparison against the current state" |
 
-这不是纸面问题：M1-2 已生成 `src/styles/tokens/tokens.css` = **11,380 B**——**过 §7、不过 §2 P7**。三条独立证据（§7 表、V16 判据、实际生成物）都指向 12KB，P7 的 8KB 是唯一孤例（全文 grep `8KB` 仅此一处）。
+This is not a paper-only issue: M1-2 already generated `src/styles/tokens/tokens.css` = **11,380 B** — **passes §7, fails §2 P7**. Three independent pieces of evidence (§7 table, V16 criteria, generated artifact) all point to 12KB; the 8KB in P7 is the only outlier (full-text grep `8KB` finds only this occurrence).
 
-**修法**：把 §2 P7 的 8KB 改为 12KB，并在 §7 表脚注一句「P7 与本节同数」；若 PO 要保留 8KB 作为硬目标，则须同时改 §7 与 V16，并接受 M1-2 的 tokens.css 当前不达标（差距 3.4KB，需要砍 30% 的键）。
+**Fix**: Change the 8KB in §2 P7 to 12KB, and add a footnote line to the §7 table: "P7 uses the same figure as this section"; if PO wants to keep 8KB as a hard target, then also update §7 and V16 and accept that M1-2's tokens.css currently misses the target (3.4KB gap; need to cut 30% of keys).
 
-## 4. 次要项（6，不阻塞）
+## 4. Minor items (6, non-blocking)
 
-- **m-1** `§3.14.4` 的 `fg-muted / bg-surface` light 写 **4.76**，独立复算 **4.87**（dark 4.71 一致）。结论不变（都 PASS），数字要改。已由 `t_1680bfbb` 报给 `t_15455edf`。
-- **m-2** `§3.3–§3.12` 值表仍是 v1.0 现站值，`§3.4.7` 的 25 行是**旧 palette** 实测（表下有「以 §3.14.4 为准」的警示）。`t_15455edf` 正在重写；重写完成前，**任何取值只认 `tokens.json`**。
-- **m-3** `§3.2` 的闭集少了两个词：`--color-overlay-hover`（target `overlay`）与 `--color-bg-surface-translucent`（emphasis `translucent`），52 键里有 2 个按现文语法解析不出来。`t_15455edf` 已列 `overlay`，请把 `translucent` 一并收进去（或改名）。
-- **m-4** 3 个带 alpha 的 semantic 值是字面量（`bg-surface-translucent` / `overlay-hover` / `bg-scrim`），结构约束 4 允许、`$comment` 已解释（palette 不许存 alpha）。代价是**换 palette 不会传导**到这三个键；M2 要不要引入 alpha token 再定。
-- **m-5** `tokens.json.version` = `1.0.0`，内容已是 v1.1 delta。与 §8.1「同版本号」暂时自洽（文档标题也还是 v1.0），但语义错位；`t_15455edf` 升版时两处一起到 `1.1.0`。
-- **m-6** `§5.6.13` 的自检 P5/P7/P9/P10 引用 `verify-atoms.py`，该脚本还在 worker 的 scratch 里没进仓。M1-5 搬运时请顺带把 P1–P10 做成一条可跑命令（否则「文档即契约」要靠人肉）。
+- **m-1** `§3.14.4` lists `fg-muted / bg-surface` light as **4.76**; independent recalculation gives **4.87** (dark 4.71 matches). Conclusion unchanged (both PASS); update the number. Reported by `t_1680bfbb` to `t_15455edf`.
+- **m-2** `§3.3–§3.12` value table still reflects v1.0 current site values; `§3.4.7`'s 25 rows are **old palette** measurements (warning below the table: "§3.14.4 takes precedence"). `t_15455edf` is being rewritten; until the rewrite completes, **only `tokens.json` is authoritative for any value**.
+- **m-3** `§3.2`'s closed set is missing two terms: `--color-overlay-hover` (target `overlay`) and `--color-bg-surface-translucent` (emphasis `translucent`); 2 of the 52 keys fail to parse under the current spec grammar. `t_15455edf` already lists `overlay`; please include `translucent` as well (or rename it).
+- **m-4** 3 semantic values with alpha are literals (`bg-surface-translucent` / `overlay-hover` / `bg-scrim`); structural constraint 4 allows this, and `$comment` already explains it (palette must not store alpha). Trade-off: **changing palette does not propagate** to these three keys; whether M2 should introduce an alpha token is TBD.
+- **m-5** `tokens.json.version` = `1.0.0`; content is already v1.1 delta. It is temporarily self-consistent with §8.1's "same version number" (the doc title is also still v1.0), but semantically misaligned; when `t_15455edf` bumps version, update both places to `1.1.0` together.
+- **m-6** `§5.6.13` self-checks P5/P7/P9/P10 reference `verify-atoms.py`; the script is still in the worker's scratch and not committed. When moving M1-5 over, also make P1–P10 a runnable command (otherwise 'docs as contract' depends on manual effort).
 
-## 5. 交付边界核对（本卡没越界）
+## 5. Delivery boundary check (this card stayed in scope).
 
-- 未改 `zcblog-v2/` 任何文件（`git status` 的改动全部来自 M1-2/D-0100 等并行卡，与本卡无关）。
-- 未改 `DESIGN.md`（设计产出归 `blog-design`）、未改 `tokens.json`、未改 `src/components/`、`src/pages/`。
-- 本卡只产出本文件 + decision-log `D-0102` + 一张阻塞项修复卡。
+- Changed no files under `zcblog-v2/` (all changes to `git status` came from parallel cards such as M1-2/D-0100, unrelated to this card).
+- Did not change `DESIGN.md` (design artifacts belong to `blog-design`), `tokens.json`, `src/components/`, or `src/pages/`.
+- This card only produces this file + decision-log `D-0102` + one blocker fix card.
 
-## 6. 下一步
+## 6. Next step
 
-1. `blog-design` 修 B-1（需 PO 确认色温与 hex）与 B-2（§2 P7 8KB→12KB）→ 回到本卡第 2 轮。
-2. `t_15455edf` 完成后，§3.3–§3.12 与 `tokens.json` 只应剩一个真源；本轮的 m-1/m-2/m-3/m-5 应随之关闭。
-3. M1-1 通过后，M1-2 的 `build-tokens.mjs --check`（G-T1）与 G-T3 表—码一致才具备验收前提。
-4. `D-0101` 的 M2 页面卡（P-01–P-08 + O-01）在 M1 整体验收后由 `blog-pm` 拆，不在本轮。
+1. `blog-design` Fix B-1 (requires PO confirmation of color temperature and hex) and B-2 (§2 P7 8KB→12KB) → return to round 2 of this card.
+2. Once `t_15455edf` is complete, only one source of truth should remain across §3.3–§3.12 and `tokens.json`; this round's m-1/m-2/m-3/m-5 should be closed accordingly.
+3. After M1-1 passes, M1-2's `build-tokens.mjs --check` (G-T1) and G-T3 table-code match is the acceptance prerequisite.
+4. `D-0101`'s M2 page cards (P-01–P-08 + O-01) split by `blog-pm` after M1 overall acceptance, not in this round.

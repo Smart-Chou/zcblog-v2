@@ -2,36 +2,36 @@
 /**
  * DataState — DESIGN.md §5.6.15（molecule，M8-6-0）
  *
- * 数据派的两个终止态：`empty`（真实空集）与 `error`（取数失败）。两态互斥（G-14）。
- * **无 loading 变体**：6 页全部构建期取数，没有客户端加载态（O5）。
+ * Two data terminal states: `empty` (true empty set) and `error` (fetch failed). Mutually exclusive (G-14).
+ * **No loading variant**: all 6 pages fetch at build time, no client loading state (O5).
  *
- *   empty  圆形 icon 底（--space-12 / bg-muted / pill）+ h2 + 说明 + action
- *   error  Alert tone="warning"（标题 + 说明）+ 可选 mono 原因码行
+ *  empty circular icon base (--space-12 / bg-muted / pill) + h2 + description + action
+ *  error Alert tone="warning" (title + description) + optional mono reason code line
  *
- * 断点契约（@media 只允许 450 / 768 / 1024）：
- *   ≥768  纵向 padding --space-12，icon 直径 --space-12
- *   ≤450  padding --space-8，icon 直径 --space-10；副文案仍 --text-sm（不降 xs）
+ * Breakpoint contract (@media only 450 / 768 / 1024):
+ *  ≥768 vertical padding --space-12, icon diameter --space-12
+ *  ≤450 padding --space-8, icon diameter --space-10; sub-copy stays --text-sm (no downgrade to xs)
  *
- * a11y：静态空态不加 `role="status"`（加载即存在，不是 live region）；icon 一律装饰；
- * 原因码是文本不是颜色（N5）；标题层级 h2（承接页面 h1）。
- * 依赖白名单：Icon、Alert。JS 0 字节。
+ * a11y: static empty state adds no `role="status"` (exists at load, not a live region); icons always decorative;
+ * Reason code is text not color (N5); title level h2 (follows page h1).
+ * Dependency allowlist: Icon, Alert. 0 bytes JS.
  */
 import Alert from "../atom/Alert.astro";
 import Icon from "../atom/Icon.astro";
 import { getLocale, t } from "~/utils/i18n";
 
 export interface Props {
-    /** 必填：empty / error 互斥。 */
+    /** Required: empty / error mutually exclusive. */
     kind: "empty" | "error";
-    /** 标题（empty → h2；error → Alert 标题）。 */
+    /** Title (empty => h2; error => Alert title). */
     title: string;
-    /** 说明文案。 */
+    /** Description copy. */
     message: string;
-    /** `kind="empty"` 时必填：Icons 闭集图标名；`error` 忽略（固定用 Alert 的 warning 图标）。 */
+    /** When `kind="empty"` required: Icons closed-set icon name; when `error` ignored (fixed Alert warning icon). */
     icon?: string;
-    /** `kind="error"` 时渲染 mono 原因码行；缺省不渲染该行（不写 unknown 占位）。 */
+    /** When `kind="error"` renders mono reason code line; absent by default (no unknown placeholder). */
     code?: string;
-    /** 原因码行前缀（i18n 由页面注入）。 */
+    /** Reason code line prefix (i18n injected by page). */
     codeLabel?: string;
     class?: string;
 }
@@ -126,12 +126,12 @@ const codeSeparator = loc === "en" ? ": " : "：";
         line-height: var(--leading-relaxed);
     }
 
-    /* 不再写死 `color: var(--color-fg-muted)`：这段代码在 `<Alert tone="warning">`
-       内部，应继承容器的告警语义色（`--color-status-warning-fg`）。
-       写 fg-muted 会让暗色下对比度只有 **4.40**（要求 4.5）：
-       #8c867a on #2c1f1b —— 差 0.1 就被 a11y nightly 判 serious。
-       继承后：暗色 4.97 / 亮色 4.58，两套主题都达标。
-       （D-0196，均为 axe-core 实测值） */
+    /* No longer hard-code `color: var(--color-fg-muted)`: this code lives in `<Alert tone="warning">`
+       internally, it should inherit the container's alert semantic color (`--color-status-warning-fg`).
+       Using fg-muted yields only **4.40** contrast in dark mode (required 4.5):
+       #8c867a on #2c1f1b — 0.1 short, flagged serious by a11y nightly.
+       After inheritance: dark 4.97 / light 4.58, both themes pass.
+       (D-0196, all axe-core measured values) */
     .data-state__code {
         margin: var(--space-2) 0 0;
         font-family: var(--font-mono);

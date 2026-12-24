@@ -1,47 +1,47 @@
-# G1 门评审记录 · 第 5 轮（收尾）
+# G1 gate review record · Round 5 (closing)
 
-- 日期：2026-10-30
-- 评审角色：第五轮红队（新会话）
-- 判号标准：无 blocking 即 PASS；important/minor 只写备注
-- **结论：`PASS`**
+- Date: 2026-10-30
+- Review role: Round 5 red team (new session)
+- Verdict standard: PASS if no blocking; important/minor only writes remarks
+- **Conclusion: `PASS`**
 
-## 结论要点
+## Key conclusions
 
-前四轮 11 项里 7 项完全修好、4 项部分修好，没有一条会让 A4/A12/A13 的判据变成错的，也没有 P0 页面漏检。
+Of 11 items from first four rounds, 7 fully fixed, 4 partially fixed; none would make A4/A12/A13 criteria wrong, and no P0 pages missed.
 
-它独立复算并通过的：
+It independently recalculates and passes:
 
-| 项 | 复核结果 |
+| Item | Recheck result |
 |---|---|
-| 生产 sitemap 快照 = 线上集合 | 94 条，完全一致 |
-| 391 = 383 + 9 − 1（`/en/` 重复） | 算术自洽，且 manifest 391 行、去重后仍 391 |
-| manifest 可复现 | 重跑脚本与入库文件零差异；数据源只读 sitemap 快照 + 内容仓，**不碰 dist/** |
-| tag 口径 | 272 / 211 / 29 / 61 / DOCKER 31 / 自托管 37 全部命中；4 组大小写合并、6 个 draft 专属 tag 也对得上 |
-| 抽样 18 条 URL | 全部 200（含 6 个百分号编码中文 tag） |
-| `/blog/11/` | 404，印证分页只有 10 页 |
+| Production sitemap snapshot = online collection | 94 entries, fully consistent |
+| 391 = 383 + 9 − 1 (`/en/` duplicate) | Arithmetic self-consistent, and manifest 391 lines, still 391 after dedup |
+| manifest reproducible | Zero difference between rerun scripts and database files; data source is read-only sitemap snapshot + content repo, **no touching dist/** |
+| tag criteria | All hit: 272 / 211 / 29 / 61 / DOCKER 31 / self-hosted 37; 4 groups of case-insensitive merges and 6 draft-exclusive tags also match |
+| Sampled 18 URLs | All 200 (including 6 percent-encoded Chinese tags) |
+| `/blog/11/` | 404, confirming pagination has only 10 pages |
 
-## 遗留的 9 条备注（已在本轮后全部清理）
+## 9 leftover notes (all cleaned up after this round)
 
-| ID | 级别 | 问题 | 处理 |
+| ID | Level | Issue | Fix |
 |---|---|---|---|
-| I-01 | important | A13 的 feature 归属写错（expressive-code 实为 mermaid+mathjax；blog-feature-demo 是 6 类全开） | 已按真实 frontmatter 重写 |
-| I-02 | important | R-02 写 392，与 A4 的 391 不一致 | 已改 391 |
-| I-03 | important | 决策日志缺 391 条清单的记录 | 新增 D-0027，D-0024 标作废 |
-| I-04 | important | 章程仍写「2 个重复副本」 | 改为 0 字节空文件 |
-| I-05 | important | 探活单次 HEAD、20s、无重试，会成片假红 | 改 GET + 45s + 2 次重试 + 8 并发 |
-| I-06 | minor | §4 红队状态过期 | 改为「1–4 轮 REQUEST_CHANGES，第 5 轮 PASS」 |
-| I-07 | minor | `/404` 在 P0 里却不在清单 | 新增 A4c 单独判 404 状态码 |
-| I-08 | minor | inventory §7 表格列错位、门归属与冻结令冲突 | 重写为 4 列，门归属对齐 G4 |
-| I-09 | minor | 282/221 未标「含 draft」基数 | D-0006 / D-0026 已补 |
+| I-01 | important | A13's feature attribution was wrong (expressive-code is actually mermaid+mathjax; blog-feature-demo enables all 6 categories) | Rewritten based on actual frontmatter |
+| I-02 | important | R-02 says 392, inconsistent with A4's 391 | Changed to 391 |
+| I-03 | important | Decision log lacked a record of the 391-item list | Added D-0027; D-0024 marked void |
+| I-04 | important | Charter still says "2 duplicate copies" | Changed to 0-byte empty file |
+| I-05 | important | Health check used a single HEAD, 20s, no retries, causing widespread false reds | Changed to GET + 45s + 2 retries + 8 concurrent |
+| I-06 | minor | §4 red-team status stale | Changed to "rounds 1–4 REQUEST_CHANGES, round 5 PASS" |
+| I-07 | minor | `/404` is in P0 but not in the list | Added A4c to separately assert the 404 status code |
+| I-08 | minor | inventory §7 table columns misaligned; gate ownership conflicts with the freeze order | Rewritten as 4 columns, gate ownership aligned with G4 |
+| I-09 | minor | 282/221 missing the "including drafts" base count | D-0006 / D-0026 added |
 
-## 五轮总账（这套制度到底抓到了什么）
+## Five-round ledger (what this system actually caught)
 
-| 轮次 | 结论 | 最值钱的那一条 |
+| Round | Conclusion | The most valuable one |
 |---|---|---|
-| 1 | REQUEST_CHANGES | 契约会让 57 篇空封面直接炸构建，而 10 条验收标准没有一条能发现 |
-| 2 | REQUEST_CHANGES | 我修 I-01 时把三个默认值字段删了，等于全站静默关闭 TOC/赞赏/作者卡 |
-| 3 | REQUEST_CHANGES | A4 的「生产 96 条」其实是本地分支数字——我自己定义的基线漂移 |
-| 4 | REQUEST_CHANGES | `/blog/` 是跳转桩，被收录的 `/blog/1/` 不在清单里 |
-| 5 | **PASS** | 391 条清单可复现、来源可追、不再依赖被测产物 |
+| 1 | REQUEST_CHANGES | The contract would make 57 posts with empty covers fail the build outright, yet none of the 10 acceptance criteria could catch it |
+| 2 | REQUEST_CHANGES | When fixing I-01, I deleted three default value fields, effectively silently disabling TOC/Appreciation/Author card site-wide |
+| 3 | REQUEST_CHANGES | A4's "96 produced" is actually a local branch number—a self-defined baseline drift |
+| 4 | REQUEST_CHANGES | `/blog/` is a jump stub; the included `/blog/1/` is not in the list |
+| 5 | **PASS** | 391 list items are reproducible and traceable, no longer dependent on the artifact under test |
 
-**一句话总结**：每一轮被拒的原因都不是「写得不够漂亮」，而是**某个数字没有真的去测**。
+**Summary**: The reason for rejection in every round was not "not being pretty enough," but **failing to actually test a specific number**.

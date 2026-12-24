@@ -3,10 +3,10 @@ import { existsSync, statSync } from "fs";
 import os from "os";
 import path from "path";
 
-/** 缓存 git 提交日期查询结果，避免重复执行 shell 命令 */
+/** Cache git commit date query results to avoid repeated shell commands */
 const cache = new Map<string, Date | null>();
 
-/** 文章独立仓库本地路径：CI 通过 ARTICLE_REPO_PATH 设置；本地默认 ~/Documents/WebSiteCode/zcblog-articles（目录存在时才生效） */
+/** Article standalone repo local path: CI sets via ARTICLE_REPO_PATH; local default ~/Documents/WebSiteCode/zcblog-articles (only effective when directory exists) */
 const ARTICLE_REPO =
     process.env.ARTICLE_REPO_PATH ||
     path.join(os.homedir(), "Documents", "WebSiteCode", "zcblog-articles");
@@ -27,15 +27,15 @@ function gitLogDate(repoPath: string, fileName: string): string | null {
 }
 
 /**
- * 获取文件在 git 仓库中的最后提交日期
+ * Get file last commit date in git repo
  *
- * 策略（按优先级）：
- * 1. 文章文件   → 私有文章仓库 git log（本地 dev / CI 均适用）
- * 2. 其他文件   → 当前仓库 git log
- * 3. 都失败     → 文件系统 mtime
+ * Strategy (by priority):
+ * 1. Article files → private article repository git log (local applies to both dev / CI)
+ * 2. Other files → current repository git log
+ * 3. All fail → filesystem mtime
  *
- * @param relativePath 相对于项目根目录的文件路径，例如 "src/content/article/foo.md"
- * @returns 最后提交日期，获取失败时返回 null
+ * @param relativePath File path relative to the project root, e.g. "src/content/article/foo.md"
+ * @returns Last commit date; returns null on failure
  */
 export function getGitCommitDate(relativePath: string): Date | null {
     if (cache.has(relativePath)) {
@@ -78,7 +78,7 @@ export function getGitCommitDate(relativePath: string): Date | null {
     return null;
 }
 
-/** 清空缓存（主要用于测试） */
+/** Clear cache (mainly for testing) */
 export function clearGitDateCache(): void {
     cache.clear();
 }

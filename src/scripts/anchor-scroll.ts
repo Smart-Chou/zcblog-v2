@@ -1,14 +1,14 @@
 /**
- * 锚点跳转的统一偏移（D-0075）。
+ * Unified offset for anchor jumps (D-0075).
  *
- * 背景：v1 靠 `html { scroll-padding-top: 100px }` 让标题落在导航栏下方；
- * 换成 swup 后，站内 `#hash` 点击由 swup 的滚动插件接管，它按元素
- * offsetTop 直接滚，**不认 scroll-padding-top** —— 实测标题被顶到
- * `top: 0`，正好压在 72px 高的导航栏下面。
+ * Background: v1 used `html { scroll-padding-top: 100px }` to position titles below the navbar;
+ * After switching to swup, in-site `#hash` clicks are handled by the swup scroll plugin, which scrolls
+ * directly via element offsetTop and **ignores scroll-padding-top** — causing titles to be obscured
+ * `top: 0`, sitting right under the 72px-high nav bar.
  *
- * 做法：在捕获阶段接管同页锚点点击（先于 swup 的冒泡监听），
- * 自己算 offset 再滚，并用 replaceState 更新地址栏，保持单条历史记录。
- * 偏移量优先读 `scroll-padding-top`，保持与 CSS 单一来源。
+ * Approach: take over same-page anchor clicks in the capture phase (before swup's bubble listener),
+ * compute the offset yourself, scroll, and update the address bar with replaceState to keep a single history entry.
+ * Offset reads `scroll-padding-top` first, keeping a single source of truth with CSS.
  */
 
 function headerOffset(): number {
@@ -57,7 +57,7 @@ document.addEventListener(
     true,
 );
 
-// 从别处带着 hash 进来（或 SPA 换页后 URL 仍有 hash）时，按同一偏移对齐
+// When arriving from elsewhere with hash (or SPA page change but URL still has hash), align using the same offset.
 document.addEventListener("astro:page-load", () => {
     if (!location.hash) return;
     requestAnimationFrame(() => scrollToHash(location.hash, false));

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Orca Run + Task DAG from .claude/roles/team.json + .claude/roles/specs/*.md.
 
-Usage: .claude/roles/bin/setup.sh --goal "<目标描述>" [--team team.json]
+Usage: .claude/roles/bin/setup.sh --goal "<goal description>" [--team team.json]
 
 Creates a lightweight orchestration Run, then one Task per role in topological
 order (respecting `deps`), writing each role's spec (with {{GOAL}} filled in)
@@ -31,9 +31,9 @@ def orca_command():
     try:
         parts = shlex.split(raw)
     except ValueError as exc:
-        die(f"ORCA_CLI_COMMAND 解析失败: {raw!r}（{exc}）")
+        die(f"Failed to parse ORCA_CLI_COMMAND: {raw!r} ({exc})")
     if not parts:
-        die("ORCA_CLI_COMMAND 为空；请指向 orca-ide 可执行文件")
+        die("ORCA_CLI_COMMAND is empty; point it to the orca-ide executable")
     return parts
 
 
@@ -42,7 +42,7 @@ def run_orca(orca_cmd, *args):
     try:
         r = subprocess.run([*orca_cmd, *args], capture_output=True, text=True)
     except OSError as exc:
-        die(f"无法执行 Orca CLI {orca_cmd}: {exc}")
+        die(f"Failed to execute Orca CLI {orca_cmd}: {exc}")
     out = (r.stdout or "").strip()
     if not out:
         out = (r.stderr or "").strip()
@@ -90,30 +90,30 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--goal", required=True)
     ap.add_argument("--team", default="team.json")
-    ap.add_argument("--new", action="store_true", help="清空旧运行态后创建新 Run")
+    ap.add_argument("--new", action="store_true", help="Clear existing run state and create a new Run")
     args = ap.parse_args()
 
     team_path = ROOT / args.team
     if not team_path.exists():
-        die(f"找不到 {team_path}")
+        die(f"Cannot find {team_path}")
     roles = json.loads(team_path.read_text(encoding="utf-8"))["roles"]
 
     for name, role in roles.items():
         for dep in role.get("deps", []):
             if dep not in roles:
-                die(f"角色 {name} 的 deps 指向不存在的角色: {dep}")
+                die(f"Role {name} depends on a missing role: {dep}")
         spec = role.get("spec")
         if not spec:
-            die(f"角色 {name} 缺少 spec 字段")
+            die(f"Role {name} is missing the spec field")
         spec_src = ROOT / spec
         if not spec_src.exists():
-            die(f"角色 {name} 的 spec 不存在: {spec_src}")
+            die(f"Role {name} spec does not exist: {spec_src}")
 
     state = STATE
     if has_existing_state(state) and not args.new:
         die(
-            f"已有运行态 {state}（run_id 或 tasks/ 内容）；"
-            "确认要清空并重建请加 --new"
+            f"Existing run state found at {state} (run_id or tasks/); "
+            "pass --new to clear and rebuild it"
         )
     if args.new and state.exists():
         shutil.rmtree(state)
@@ -128,7 +128,7 @@ def main():
                    "--environment", ENV, "--json")
     run_id = extract_id(out)
     if not run_id:
-        die("无法从 run-create 输出解析 run id；原始输出见上，请手动取 id 后按 playbook 继续")
+        die("Could not parse run id from run-create output; use the raw output above and continue manually per the playbook")
     (state / "run_id").write_text(run_id, encoding="utf-8")
     print(f"run_id = {run_id}\n")
 
@@ -153,16 +153,16 @@ def main():
                            "--environment", ENV, "--json")
             tid = extract_id(out)
             if not tid:
-                die(f"角色 {name} 的 task id 解析失败；原始输出见上")
+                die(f"Failed to parse task id for role {name}; see raw output above")
             done[name] = tid
             (state / "tasks" / name).write_text(tid, encoding="utf-8")
             print(f"task {name} = {tid}")
             progressed = True
         if not progressed:
-            die("team.json 的 deps 存在环")
+            die("team.json contains a cycle in deps")
 
-    print("\n完成。各角色 task id 见 .claude/state/team-run/tasks/。")
-    print("下一步：按 playbook 对 ready 的 task 依次 .claude/roles/bin/start.sh <角色>。")
+    print("\nDone. Role task ids are in .claude/state/team-run/tasks/.")
+    print("Next: follow the playbook and start ready tasks with .claude/roles/bin/start.sh <role>.")
 
 
 if __name__ == "__main__":

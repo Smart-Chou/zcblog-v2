@@ -1,15 +1,15 @@
 /**
  * fetch-popular.mjs
- * 从 Umami 统计 API 抓取「近 30 个完整自然日、按路径聚合」的访问量，
- * 映射到当前已发布文章，生成首页「近期热门」榜单数据 src/data/popular.json。
+ * Fetch "last 30 full calendar days, aggregated by path" pageviews from Umami stats API,
+ * map to currently published articles, generate homepage "Recent Popular" ranking data src/data/popular.json.
  *
- * 环境变量（未配置时静默跳过并保留旧数据；建议使用 Umami 只读/view-only 账号）:
- *   UMAMI_API_URL      Umami 服务地址（如 https://umami.example.com）
- *   UMAMI_WEBSITE_ID   Umami 站点 ID
- *   UMAMI_USERNAME     只读账号用户名
- *   UMAMI_PASSWORD     只读账号密码
+ * Environment variables (silently skip and retain old data when unset; recommend Umami read-only/view-only account):
+ * UMAMI_API_URL Umami service address (e.g. https://umami.example.com)
+ *  UMAMI_WEBSITE_ID Umami website ID
+ *  UMAMI_USERNAME Read-only account username
+ *  UMAMI_PASSWORD Read-only account password
  *
- * 用法: node scripts/fetch-popular.mjs
+ * Usage: node scripts/fetch-popular.mjs
  */
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
@@ -18,13 +18,13 @@ import { failFetch, okFetch, skipFetch } from "./lib/fetch-status.mjs";
 
 const OUTPUT = "src/data/popular.json";
 const ARTICLE_DIR = "src/content/article";
-const WINDOW_DAYS = 30; // 完整自然日窗口（不含今天）
-const TOP_N = 8; // 写入条数；页面展示数量由 src/config/feature.ts 的 popular.limit 决定
+const WINDOW_DAYS = 30; // Full calendar day window (excludes today)
+const TOP_N = 8; // Number of entries written; display count controlled by src/config/feature.ts popular.limit
 const PAGE_LIMIT = 500;
 const REQUEST_TIMEOUT = 15000;
 const CN_OFFSET_MS = 8 * 3600 * 1000;
 
-/** 今天 00:00（Asia/Shanghai）对应的时刻 */
+/** Instant corresponding to today 00:00 (Asia/Shanghai) */
 function startOfTodayCN() {
     const now = new Date();
     const cn = new Date(now.getTime() + CN_OFFSET_MS);
@@ -43,28 +43,28 @@ async function main() {
     if (!base || !websiteId || !username || !password) {
         skipFetch(
             OUTPUT,
-            "未配置 UMAMI_API_URL / UMAMI_WEBSITE_ID / UMAMI_USERNAME / UMAMI_PASSWORD 环境变量",
+            "UMAMI_API_URL / UMAMI_WEBSITE_ID / UMAMI_USERNAME / UMAMI_PASSWORD are not configured",
         );
     }
 
     try {
-        // 1) 登录（只读账号；token 会过期，每次运行重新登录）
+        // 1) Login (read-only account; token expires, re-login each run)
         const loginRes = await fetch(`${base}/api/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ username, password }),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT),
         });
-        if (!loginRes.ok) throw new Error(`登录失败 HTTP ${loginRes.status}`);
+        if (!loginRes.ok) throw new Error(`login failed with HTTP ${loginRes.status}`);
         const { token } = await loginRes.json();
-        if (!token) throw new Error("登录响应缺少 token");
+        if (!token) throw new Error("login response is missing token");
 
-        // 2) 固定窗口：近 WINDOW_DAYS 个完整自然日（已结束窗口，避免分页期间数据漂移）
+        // 2) Fixed window: last WINDOW_DAYS full calendar days (closed window, avoids drift during pagination)
         const endAt = startOfTodayCN();
         const startAt = new Date(endAt.getTime() - WINDOW_DAYS * 86400000);
 
-        // 3) 分页拉取按 path 聚合的访问量
-        //    注意：expanded 接口的 pageviews 才是浏览数（普通 /metrics 的 y 是访客数）
+        // 3) Paginated fetch of pageviews aggregated by path
+        //    Note: expanded endpoint pageviews are views (regular /metrics y is visitors)
         const rows = [];
         for (let offset = 0; ; offset += PAGE_LIMIT) {
             const url = new URL(`${base}/api/websites/${websiteId}/metrics/expanded`);
@@ -78,7 +78,7 @@ async function main() {
                 headers: { Authorization: `Bearer ${token}` },
                 signal: AbortSignal.timeout(REQUEST_TIMEOUT),
             });
-            if (!res.ok) throw new Error(`metrics 请求失败 HTTP ${res.status}`);
+            if (!res.ok) throw new Error(`metrics request failed with HTTP ${res.status}`);
 
             const data = await res.json();
             const batch = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
@@ -86,20 +86,20 @@ async function main() {
             if (batch.length < PAGE_LIMIT) break;
         }
 
-        // 4) 映射到当前已发布文章（按真实 URL 路径匹配；中英文分开，URL 规则见 src/utils/article-url.ts）
+        // 4) Map to currently published articles (match by real URL path; CN/EN separate, URL rules see src/utils/article-url.ts)
         const files = await readdir(ARTICLE_DIR);
         const pathToItem = new Map(); // "/article/foo/" | "/en/article/foo/" → { slug, lang }
         for (const f of files) {
             if (!/\.(md|mdx)$/.test(f)) continue;
             const id = f.replace(/\.(md|mdx)$/, "");
-            // 语言以 frontmatter 的 lang 字段为准（缺省 zh）；文件名 -en 后缀仅用于裁剪 base slug
+            // Language determined by frontmatter lang field (default zh); filename -en suffix only used to trim base slug
             let isEn = false;
             try {
                 const text = await readFile(`${ARTICLE_DIR}/${f}`, "utf8");
                 const langMatch = text.slice(0, 2000).match(/^lang:\s*([A-Za-z-]+)/m);
                 isEn = langMatch ? langMatch[1] === "en" : false;
             } catch {
-                /* 读取失败按中文处理 */
+                /* Treat as Chinese on read failure */
             }
             const base = isEn ? id.replace(/-en$/, "") : id;
             pathToItem.set(`${isEn ? "/en" : ""}/article/${base}/`, {
@@ -117,7 +117,7 @@ async function main() {
             try {
                 pathKey = `${decodeURIComponent(match[1])}/`;
             } catch {
-                /* 解码失败时保留原始值 */
+                /* Retain raw value on decode failure */
             }
             const item = pathToItem.get(pathKey);
             if (!item) continue;
@@ -127,8 +127,8 @@ async function main() {
         }
 
         if (bySlug.size === 0) {
-            // 一条都没匹配到：多半是配置或接口变化（而非真的无流量），保留旧数据
-            throw new Error("窗口内没有匹配到任何已发布文章路径");
+            // Zero matches: likely config or API change (not truly zero traffic), retain old data
+            throw new Error("no published article paths matched within the window");
         }
 
         const items = [...bySlug.entries()]
@@ -144,12 +144,12 @@ async function main() {
         };
 
         await writeFile(OUTPUT, JSON.stringify(payload, null, 4) + "\n");
-        okFetch(OUTPUT, `${items.length} 条 · ${payload.windowEnd.slice(0, 10)}`);
+        okFetch(OUTPUT, `${items.length} entries · ${payload.windowEnd.slice(0, 10)}`);
         console.log(
-            `✅ 热门文章数据已更新：${items.length} 条（窗口 ${payload.windowStart.slice(0, 10)} ~ ${payload.windowEnd.slice(0, 10)}）`,
+            `✅ Popular article data updated: ${items.length} entries (window ${payload.windowStart.slice(0, 10)} ~ ${payload.windowEnd.slice(0, 10)})`,
         );
     } catch (err) {
-        failFetch(OUTPUT, `获取热门文章数据失败：${err.message}`);
+        failFetch(OUTPUT, `Popular article fetch failed: ${err.message}`);
     }
 }
 

@@ -1,43 +1,43 @@
-# M8-6-0 · s1 + s3 收口报告（文档三件套 + DESIGN.md 三节 + 分母 51）
+# M8-6-0 · s1 + s3 closeout report (three-doc set + three sections in DESIGN.md + denominator 51)
 
-> **状态**：完成（2026-11-11 第二轮 session，`blog-fe`）
-> **卡**：`t_0744aa27` · 裁决依据：operator 11:34 comment（同意编号顺延 / s1+s3 一次提交）+ `D-0161`（total = **51**）
-> **接续**：`report.md`（s0 组件骨架，commit `6c82f99`）
+> **Status**: Completed (2026-11-11 Round 2 session, `blog-fe`)
+> **Card**: `t_0744aa27` · Basis: operator 11:34 comment (sequential numbering / s1+s3 single commit) + `D-0161` (total = **51**)
+> **Follow-up**: `report.md` (s0 component skeleton, commit `6c82f99`)
 
 ---
 
-## 1. 本轮交付
+## 1. Current delivery
 
-| # | 文件 | 动作 | 说明 |
+| # | File | Action | Description |
 |---|---|---|---|
-| 1 | `docs/DESIGN.md` | 改 | 新增 §5.6.13 PageHero / §5.6.14 SectionHead / §5.6.15 DataState；原「本节自检」→ **§5.6.16**（含 `-B/-C` 与全文 10 处 `§5.6.13` 引用）；§5.3 状态矩阵 +3 行；§4.5 层表 +3 行；§5.6.16-A 表 12→15 行；§5.6.16-B 表 +3 个色对；P1/P2 行补口径说明 |
-| 2 | `src/pages/design/_docs/data/{pagehero,sectionhead,datastate}.json` | 新增 | 七项字段 + props/slots/states/a11y(contrast)/tokens/sizes/forbidden/related，范式同 `alert.json` |
-| 3 | `src/pages/design/atoms/{pagehero,sectionhead,datastate}.astro` | 新增 | `<AtomDoc>` + `<DemoFrame>`：PageHero 3 形态、SectionHead 4 组合、DataState empty/error × 有/无 action |
-| 4 | `src/pages/design/_docs/index.ts` | 改 | DOCS 12 → **15** 条（顺序置于 `skeleton` 之后，prev/next 不变） |
-| 5 | `scripts/gates/verify-component-inventory.mjs` | 改 | `FROZEN_COUNTS` → atom 11 / molecule 4 / ui 24 / layout 1 / page-organism 11 / **total 51**；I1 12→15、I2 10+2→11+4、导入数与文案同步 |
-| 6 | `scripts/gates/verify-atom-docs.mjs` | 改 | `SLUGS` +3、D1/D2/D3 计数 12→15 |
-| 7 | `scripts/gates/verify-component-docs.mjs` | 改 | `ATOM_PAGES` +3、注释 35→38 份 |
-| 8 | `docs/component-inventory.json` | 改（`--update`） | 新增 3 条 atom/molecule 记录 + usage 快照重写；`counts` 实测 = 冻结 = **51** |
-| 9 | `docs/DESIGN.vendor.json` | 改 | md5 `e72af4cfc443…` / bytes 194536 / lines 2850 / syncedAt 2026-11-11（G-S6 指针） |
+| 1 | `docs/DESIGN.md` | Mod | Added §5.6.13 PageHero / §5.6.14 SectionHead / §5.6.15 DataState; original "Self-check" → **§5.6.16** (includes `-B/-C` and 10 full-text `§5.6.13` references); §5.3 status matrix +3 rows; §4.5 layer table +3 rows; §5.6.16-A table 12→15 rows; §5.6.16-B table +3 color pairs; P1/P2 rows added specification notes |
+| 2 | `src/pages/design/_docs/data/{pagehero,sectionhead,datastate}.json` | New | 7 fields + props/slots/states/a11y(contrast)/tokens/sizes/forbidden/related, same paradigm as `alert.json` |
+| 3 | `src/pages/design/atoms/{pagehero,sectionhead,datastate}.astro` | New | `<AtomDoc>` + `<DemoFrame>`: PageHero 3 variants, SectionHead 4 combinations, DataState empty/error × with/without action |
+| 4 | `src/pages/design/_docs/index.ts` | Mod | DOCS 12 → **15** entries (placed after `skeleton`, prev/next unchanged) |
+| 5 | `scripts/gates/verify-component-inventory.mjs` | Mod | `FROZEN_COUNTS` → atom 11 / molecule 4 / ui 24 / layout 1 / page-organism 11 / **total 51**; I1 12→15, I2 10+2→11+4, import count and copy synced |
+| 6 | `scripts/gates/verify-atom-docs.mjs` | Mod | `SLUGS` +3, D1/D2/D3 count 12→15 |
+| 7 | `scripts/gates/verify-component-docs.mjs` | Mod | `ATOM_PAGES` +3, comments 35→38 |
+| 8 | `docs/component-inventory.json` | Mod (`--update`) | Added 3 atom/molecule records + usage snapshot rewrite; `counts` measured = frozen = **51** |
+| 9 | `docs/DESIGN.vendor.json` | Mod | md5 `e72af4cfc443…` / bytes 194536 / lines 2850 / syncedAt 2026-11-11 (G-S6 pointer) |
 
-## 2. 验收 → 命令 → 输出
+## 2. Acceptance → Command → Output
 
-| 门禁 | 命令 | 结果 |
+| Gate | Command | Results |
 |---|---|---|
-| 文档漂移 | `node scripts/gates/verify-doc-drift.mjs` | **PASS** `mismatch=0 文档=15 对比度行=61`（D1/D2/D3/D4 全 PASS，「只在正文」仍 4/4 未增长，决策号豁免 1 行） |
-| 组件分母 | `node scripts/gates/verify-component-inventory.mjs` | **PASS** I1 `docs=15/15` · I2 `atom=11 molecule=4 总=15` · I6 `total=51` · I7a/I7b PASS · `RESULT PASS total=51` |
-| DESIGN 自检 | `node scripts/gates/verify-atoms.mjs` | **PASS 18/18**（P1–P10 + A1–A8；扫描范围仍是 M1 的 12 个，见 §4） |
-| Token 门禁 | `node scripts/gates/check-tokens.mjs` | **PASS 10/10 · 0 FAIL**（G-S6 指针已更新） |
-| 类型 | `npx tsc --noEmit` | **0 error** |
-| 文档页构建 | `npx astro build` + `node scripts/gates/verify-atom-docs.mjs` | 见 §5 实测行 |
+| Doc drift | `node scripts/gates/verify-doc-drift.mjs` | **PASS** `mismatch=0 文档=15 对比度行=61` (D1/D2/D3/D4 all PASS, "body only" still 4/4 no growth, decision ID exempt 1 row) |
+| Component denominator | `node scripts/gates/verify-component-inventory.mjs` | **PASS** I1 `docs=15/15` · I2 `atom=11 molecule=4 总=15` · I6 `total=51` · I7a/I7b PASS · `RESULT PASS total=51` |
+| DESIGN self-check | `node scripts/gates/verify-atoms.mjs` | **PASS 18/18** (P1–P10 + A1–A8; scan scope remains the 12 in M1, see §4) |
+| Token gate | `node scripts/gates/check-tokens.mjs` | **PASS 10/10 · 0 FAIL** (G-S6 pointer updated) |
+| Type | `npx tsc --noEmit` | **0 error** |
+| Docs page build | `npx astro build` + `node scripts/gates/verify-atom-docs.mjs` | See the measured row in §5 |
 
-## 3. 与 operator 口径的差异（必须记录）
+## 3. Discrepancy with operator metrics (must be recorded)
 
-- operator 11:34 comment 的 `FROZEN_COUNTS total 50` 与分项相加（11+4+24+1+11）**不自洽**；按 `D-0161` 采用 **51**。实测 `I6` 绿色，证明 51 才是当前基线 + 3 的结果。
-- `docs/DESIGN.md` 是 `blog2.0/docs/DESIGN.md` 的逐字节快照；本轮只改仓库内快照（真源在仓库外、非 git 仓），`check-tokens` 只 WARN 真源 md5 不同。**真源需 operator 下次同步时 `cp` 过去**，否则下一个人重跑 resync 会把三节覆盖掉。
+- operator 11:34 comment `FROZEN_COUNTS total 50` sum of items (11+4+24+1+11) is **inconsistent**; per `D-0161`, use **51**. Measured `I6` is green, proving 51 is the current baseline + 3.
+- `docs/DESIGN.md` is a byte-for-byte snapshot of `blog2.0/docs/DESIGN.md`; this round only updates the repository snapshot (source of truth is outside the repo, not git repo), and `check-tokens` only WARN on source of truth md5 mismatch. **Source of truth must be `cp` during the next operator sync**, otherwise the next person running resync will overwrite the three sections.
 
-## 4. 已知覆盖缺口（不在本卡收口）
+## 4. Known coverage gap (not closed in this card)
 
-1. `verify-atoms.mjs` 的 `SPECS` 仍只枚举 M1 的 12 个：`§5.6.13–15` 不受 P1/P2/P5/P10 与 A1–A8 扫描。已在 §5.6.16-C 下加一条明文说明口径，扩到 15 需同步 `SPECS` + P10 白名单（新卡）。
-2. `verify-component-docs.mjs` 的 `ATOM_PAGES` 已扩到 15（总数 23+15=38），但 dist 侧依赖构建产物；本卡只跑到 `astro build` 全量构建。
-3. 视觉基线（1440/390 × light/dark 截图）留给 QA 批次，与 s0 结论一致。
+1. `verify-atoms.mjs`'s `SPECS` still only enumerates 12 of M1: `§5.6.13–15` is not covered by P1/P2/P5/P10 and A1–A8 scans. A plain text explanation of the metrics has been added under §5.6.16-C; expanding to 15 requires syncing `SPECS` + P10 whitelist (new card).
+2. `verify-component-docs.mjs`'s `ATOM_PAGES` has expanded to 15 (total 23+15=38), but dist depends on build artifacts; this card only runs full build for `astro build`.
+3. Visual baseline (1440/390 × light/dark screenshot) is left for QA batch, consistent with s0 conclusion.

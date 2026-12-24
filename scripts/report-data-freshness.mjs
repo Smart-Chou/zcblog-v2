@@ -1,29 +1,29 @@
 #!/usr/bin/env node
 /**
  * report-data-freshness.mjs
- * 构建期数据新鲜度报告 —— **只做可见性，永不阻断构建**。
+ * Build-time data freshness report — **visibility only, never blocks build**.
  *
- * 背景：`src/data/*.json` 由一堆 fetch 脚本在构建期从外部源拉取。这些脚本在
- * 缺环境变量、上游挂了、字段改名、限流、RSS 404 时都走同一条静默路径
- * （`process.exit(0)`），于是 CI 永远绿灯，线上却可能挂着几个月前的旧数据。
- * 这个脚本把「哪个文件多旧了、为什么这次没更新」摆到明面上。
+ * Background: `src/data/*.json` pulled at build time by a bunch of fetch scripts from external sources. Those scripts
+ * Missing env vars, upstream down, field renamed, rate-limited, RSS 404 — all take the same silent path
+ * (`process.exit(0)`), so CI stays green while production may serve months-old stale data.
+ * This script surfaces "which file is how stale and why it didn't update this run".
  *
- * 判定口径：
- *   - 时间基准**优先用 git 提交时间**（`git log -1 --format=%ct`）。用 mtime 会
- *     骗人：CI 每次 checkout 都会把所有文件的 mtime 刷成「刚刚」，这正是旧数据
- *     能长期藏住的原因。没有 git 记录（未入库的新文件）时才回退到 mtime。
- *   - 阈值：≤7 天 OK；8~30 天 WARN；>30 天 STALE。
- *   - 「本次构建」列来自 fetch 脚本的 `scripts/lib/fetch-status.mjs` 上报日志
- *     （`.cache/data-fetch-status.jsonl`），区分「跳过（缺配置）」「无新内容（上游返回
- *     0 条）」与「失败（上游问题）」。
- *     没有日志时（本机直接跑）退化为按环境变量推断缺哪个配置。
+ * Judgment Criteria:
+ *  - Time baseline **prefers git commit time** (`git log -1 --format=%ct`). Using mtime lies: CI checkout refreshes
+ * Deceptive: every CI checkout refreshes mtime of all files to "just now", which is exactly why
+ * old data can hide long-term. Fall back to mtime only when git record (new files not yet checked in) is absent.
+ *  - Thresholds: ≤7 days OK; 8–30 days WARN; >30 days STALE.
+ *  (`scripts/lib/fetch-status.mjs`), distinguishing "skipped (missing config)", "no new content (upstream returned
+ *  (`.cache/data-fetch-status.jsonl`), distinguish "skipped (missing config)" from "no new content (upstream returned
+ *  No logs (local run) degrades to inferring missing config from env vars.
+ *  no logs (local run) degrade to inferring missing config from env vars.
  *
- * 用法：
- *   node scripts/report-data-freshness.mjs            # 人看的表格 + CI step summary
- *   node scripts/report-data-freshness.mjs --json     # 机器可读（给将来的门禁用）
+ * Usage:
+ *  node scripts/report-data-freshness.mjs # Human-readable table + CI step summary
+ *  node scripts/report-data-freshness.mjs --json # Machine-readable (for future gate)
  *   node scripts/report-data-freshness.mjs --dir src/data --status-file .cache/x.jsonl
  *
- * 退出码恒为 0（连自身异常也是 0）：可见性工具，不做门禁。是否升级为阻断由 PO 决定。
+ * Exit code is always 0 (even on its own errors): visibility tool, not a gate. Whether to escalate to blocking is up to the PO.
  */
 
 import { execFile } from "node:child_process";
@@ -33,7 +33,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-// ── 分级阈值（天） ──
+// ── Tiered Thresholds (days) ──
 const OK_MAX_DAYS = 7;
 const WARN_MAX_DAYS = 30;
 
@@ -51,9 +51,9 @@ const STATUS_FILE = argOf(
 );
 
 /**
- * 已知产出方：哪个脚本写哪个文件、依赖哪些环境变量。
- * 用来在「没有抓取日志」时也能说出「因为没配 X 所以这次跳过」。
- * 脚本/变量名如有变动，运行时会做一次源码比对并把漂移打出来（不会静默失准）。
+ * Used to say "skipped because X not configured" even without fetch logs.
+ * If script/var names drift, runtime does a source diff and prints drift (no silent staleness).
+ * // If scripts/variable names change, a source code comparison is performed at runtime to report any discrepancies (no silent failures).
  */
 const PRODUCERS = [
     {
@@ -87,15 +87,15 @@ const PRODUCERS = [
         script: "scripts/fetch-site-stats.mjs",
         requires: ["UMAMI_API_URL", "UMAMI_WEBSITE_ID", "UMAMI_SHARE_SLUG"],
     },
-    { output: "friends.json", static: true, note: "友链列表（手工维护）" },
-    { output: "albums.json", static: true, note: "相册（手工/外部流水线生成）" },
-    { output: "donators.json", static: true, note: "捐赠名单（手工维护）" },
-    { output: "typewriter.json", static: true, note: "打字机文案（手工维护）" },
+    { output: "friends.json", static: true, note: "friend links (manual maintenance)" },
+    { output: "albums.json", static: true, note: "gallery (manual / external pipeline generated)" },
+    { output: "donators.json", static: true, note: "donor list (manual maintenance)" },
+    { output: "typewriter.json", static: true, note: "typewriter copy (manual maintenance)" },
 ];
 
 const PRODUCER_BY_OUTPUT = new Map(PRODUCERS.map((p) => [p.output, p]));
 
-// ── 小工具 ──
+// ── Utilities ──
 
 const DAY_MS = 86_400_000;
 
@@ -105,7 +105,7 @@ function pad(text, width) {
     return w >= width ? s : s + " ".repeat(width - w);
 }
 
-/** 终端显示宽度：CJK / emoji 占 2 列，否则按字符数算会错位 */
+/** Days → "168.3 days" / "5.2 hours" (<1 day uses hours, avoids screen full of 0.x days) */
 function displayWidth(text) {
     let width = 0;
     for (const ch of String(text)) {
@@ -130,12 +130,12 @@ function fmtStamp(ms) {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** 天数 → 「168.3 天」/「5.2 小时」（<1 天时用小时，避免满屏 0.x 天） */
+/** Days → "168.3 days" / "5.2 hours" (use hours when <1 day to avoid walls of 0.x days) */
 function fmtSpan(ms) {
     const days = ms / DAY_MS;
-    if (!Number.isFinite(days)) return "未知";
-    if (days < 1) return `${(days * 24).toFixed(1)} 小时`;
-    return `${days.toFixed(1)} 天`;
+    if (!Number.isFinite(days)) return "Unknown";
+    if (days < 1) return `${(days * 24).toFixed(1)} hours`;
+    return `${days.toFixed(1)} days`;
 }
 
 function gradeOf(ms) {
@@ -151,15 +151,15 @@ function truncate(text, max) {
     return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
 }
 
-/** markdown 表格里不能直接出现 `|` */
+/** `|` cannot appear directly in markdown tables */
 const mdCell = (text) =>
     String(text ?? "")
         .replace(/\|/g, "\\|")
         .replace(/\n/g, " ");
 
-// ── 扫描 ──
+// ── Scan ──
 
-/** 递归收集 .json；跳过 i18n/（那是词典，不是抓取数据） */
+/** Recursively collect.json; skip i18n/ (that's dictionary, not fetched data) */
 async function listJsonFiles(root) {
     const files = [];
     async function walk(dir) {
@@ -183,7 +183,7 @@ async function listJsonFiles(root) {
     return files;
 }
 
-/** 该文件最后一次被提交的时间（毫秒）；未入库/非 git 仓库返回 null */
+/** Last commit time of the file (ms); null if not tracked / not git repo returns */
 async function gitLastCommitMs(file) {
     try {
         const { stdout } = await run("git", ["log", "-1", "--format=%ct", "--", file], {
@@ -196,7 +196,7 @@ async function gitLastCommitMs(file) {
     }
 }
 
-/** 读上报日志，只留每个产物最后一次记录 */
+/** Bad lines ignored; logs must not affect report */
 async function readStatusRecords(file) {
     const latest = new Map();
     let raw;
@@ -211,7 +211,7 @@ async function readStatusRecords(file) {
         try {
             rec = JSON.parse(line);
         } catch {
-            continue; // 坏行忽略，日志不该影响报告
+            continue; // Ignore bad lines; logs must not affect the report
         }
         if (!rec?.output || !rec?.status) continue;
         const key = basename(rec.output);
@@ -222,7 +222,7 @@ async function readStatusRecords(file) {
     return latest;
 }
 
-/** 工作区里真正被改过的文件（用 git 判断：checkout 也会刷新 mtime，不能靠 mtime 猜） */
+/** Files actually modified in the workspace (use git to determine: checkout also refreshes mtime, so mtime cannot be relied on) */
 async function gitDirtyFiles(root) {
     try {
         const { stdout } = await run(
@@ -244,7 +244,7 @@ async function gitDirtyFiles(root) {
     }
 }
 
-/** 元数据自检：PRODUCERS 里写的脚本/变量名跟源码对不上时告警（防止清单悄悄过期） */
+/** ── Main flow ── */
 async function checkProducerDrift() {
     const warnings = [];
     for (const p of PRODUCERS) {
@@ -253,22 +253,24 @@ async function checkProducerDrift() {
         try {
             source = await readFile(p.script, "utf-8");
         } catch {
-            warnings.push(`${p.script} 不存在（清单里登记为 ${p.output} 的产出方）`);
+            warnings.push(
+                `${p.script} does not exist (listed in manifest as ${p.output} producer)`,
+            );
             continue;
         }
         if (!source.includes(p.output)) {
-            warnings.push(`${p.script} 源码里找不到输出名 ${p.output}`);
+            warnings.push(`${p.script} output name not found in source ${p.output}`);
         }
         for (const key of p.requires ?? []) {
             if (!source.includes(key)) {
-                warnings.push(`${p.script} 源码里找不到环境变量 ${key}`);
+                warnings.push(`${p.script} env var not found in source ${key}`);
             }
         }
     }
     return warnings;
 }
 
-// ── 主流程 ──
+// ── Main flow ──
 
 const now = Date.now();
 const rows = [];
@@ -284,10 +286,10 @@ for (const file of files) {
     const gitMs = await gitLastCommitMs(file);
     const mtimeMs = info.mtimeMs;
 
-    // 时间基准：git 优先；未入库才用 mtime
+    // Fetch status is independent dimension: git prioritized observed "all tiers OK but 3 fetches failing" —
     const touchedMs = gitMs ?? mtimeMs;
     const timeSource = gitMs ? "git" : "mtime";
-    // 工作区改过没提交：内容比提交时间新，提示一下（判定口径仍是提交时间）
+    // Uncommitted workspace changes: content newer than commit time, remind me (judgment criteria still based on commit time)
     const dirty = dirtyFiles.has(name);
 
     const producer = PRODUCER_BY_OUTPUT.get(name);
@@ -298,41 +300,41 @@ for (const file of files) {
 
     if (record) {
         const recAge = now - (Date.parse(record.ts) || now);
-        const stale = recAge > 12 * 3_600_000 ? " · 旧记录" : "";
+        const stale = recAge > 12 * 3_600_000 ? " · legacy record" : "";
         if (record.status === "ok") {
             buildKind = "ok";
             const detail = record.detail || record.reason;
-            buildStatus = `✅ 成功${detail ? `（${truncate(detail, 40)}）` : ""} · ${fmtSpan(recAge)}前${stale}`;
+            buildStatus = `✅ success${detail ? ` (${truncate(detail, 40)})` : ""} · ${fmtSpan(recAge)}Before${stale}`;
         } else if (record.status === "empty") {
             buildKind = "empty";
             buildReason = record.reason;
-            buildStatus = `⏭ 无新内容（${truncate(record.reason, 60)}）${stale}`;
+            buildStatus = `⏭ No new content (${truncate(record.reason, 60)})${stale}`;
         } else if (record.status === "skipped") {
             buildKind = "skipped";
             buildReason = record.reason;
-            buildStatus = `⏭ 跳过（${truncate(record.reason, 60)}）${stale}`;
+            buildStatus = `⏭ Skipped (${truncate(record.reason, 60)})${stale}`;
         } else {
             buildKind = "failed";
             buildReason = record.reason;
-            buildStatus = `❌ 失败（${truncate(record.reason, 60)}）${stale}`;
+            buildStatus = `❌ Failed (${truncate(record.reason, 60)})${stale}`;
         }
     } else if (producer?.static) {
         buildKind = "static";
-        buildStatus = `— 静态/手工维护${producer.note ? `：${producer.note}` : ""}`;
+        buildStatus = `— Static/manual maintenance${producer.note ? `: ${producer.note}` : ""}`;
     } else if (producer?.requires?.length) {
         const missing = producer.requires.filter((key) => !process.env[key]);
         if (missing.length > 0) {
             buildKind = "skipped";
-            buildReason = `未配置 ${missing.join("、")}`;
-            buildStatus = `⏭ 推测跳过（未配置 ${missing.join("、")}）`;
+            buildReason = `Not configured ${missing.join(", ")}`;
+            buildStatus = `⏭ Presumed skipped (not configured ${missing.join(", ")})`;
             missingEnvNotes.push({ file: name, missing });
         } else {
             buildKind = "unknown";
-            buildStatus = "? 无抓取记录（脚本未运行或未接入上报）";
+            buildStatus = "? No fetch record (script not run or not integrated with reporting)";
         }
     } else {
         buildKind = "unknown";
-        buildStatus = producer ? "? 无抓取记录" : "? 无抓取脚本登记";
+        buildStatus = producer ? "? No fetch record" : "? No fetch script registered";
     }
 
     rows.push({
@@ -357,35 +359,35 @@ for (const file of files) {
     });
 }
 
-// 最该看的排最前：STALE → WARN → OK，同级别按更旧优先
+// Highest priority shown first: STALE → WARN → OK, same level sorted by older first
 const GRADE_ORDER = { STALE: 0, WARN: 1, OK: 2 };
 rows.sort((a, b) => GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade] || b.ageDays - a.ageDays);
 
 const counts = { STALE: 0, WARN: 0, OK: 0 };
 for (const row of rows) counts[row.grade] += 1;
 const staticCount = rows.filter((r) => r.static).length;
-// 抓取状态是独立维度：D-0181 实测过「分级全 OK 但 3 个 fetch 正在失败」——
-// CI 每次提交都会刷新 git 时间，所以失败也能显示成"刚刚"。新鲜度不能代表抓取健康。
+// CI refreshes D-0181 on every commit, so failures can also show as "just now". Freshness ≠ fetch health.
+// CI refreshes git time on every commit, so failures can also show as "just now". Freshness does not indicate fetch health.
 const buildCounts = { ok: 0, skipped: 0, empty: 0, failed: 0, static: 0, unknown: 0 };
 for (const row of rows) buildCounts[row.buildKind] = (buildCounts[row.buildKind] || 0) + 1;
 const driftWarnings = await checkProducerDrift();
 
-// ── 终端输出 ──
+// ── Terminal output ──
 
 function renderText() {
     const lines = [];
     lines.push("");
-    lines.push(`📊 数据新鲜度报告 · ${fmtStamp(now)}`);
+    lines.push(`📊 Data Freshness Report · ${fmtStamp(now)}`);
     lines.push(
-        `   目录: ${DATA_DIR}（跳过 i18n/） · 文件: ${rows.length} 个 · ` +
-            `时间基准: git 提交时间（无记录时回退 mtime）`,
+        `   Directory: ${DATA_DIR}(skip i18n/) · Files: ${rows.length}  · ` +
+            `Time baseline: git commit time (fallback to mtime if no record)`,
     );
     lines.push(
-        `   阈值: ≤${OK_MAX_DAYS} 天 OK · ${OK_MAX_DAYS + 1}~${WARN_MAX_DAYS} 天 WARN · >${WARN_MAX_DAYS} 天 STALE`,
+        `   Threshold: ≤${OK_MAX_DAYS} days OK · ${OK_MAX_DAYS + 1}~${WARN_MAX_DAYS} days WARN · >${WARN_MAX_DAYS} days STALE`,
     );
     lines.push("");
     lines.push(
-        `   ${pad("分级", 5)}  ${pad("文件", 22)} ${pad("最后更新", 19)} ${pad("距今", 9)} ${pad("抓取方", 24)} 本次构建`,
+        `   ${pad("Tier", 5)}  ${pad("File", 22)} ${pad("Last update", 19)} ${pad("Age", 9)} ${pad("Source", 24)} This build`,
     );
     lines.push(
         `   ${"-".repeat(5)}  ${"-".repeat(22)} ${"-".repeat(19)} ${"-".repeat(9)} ${"-".repeat(24)} ${"-".repeat(40)}`,
@@ -398,55 +400,63 @@ function renderText() {
     }
     lines.push("");
     lines.push(
-        `   汇总: OK ${counts.OK} · WARN ${counts.WARN} · STALE ${counts.STALE}` +
-            `（其中静态/手工维护 ${staticCount} 个）`,
+        `   Summary: OK ${counts.OK} · WARN ${counts.WARN} · STALE ${counts.STALE}` +
+            `(including static/manual ${staticCount} )`,
     );
     lines.push(
-        `   抓取: ✅ 成功 ${buildCounts.ok} · ⏭ 跳过 ${buildCounts.skipped} · ⏭ 无新内容 ${buildCounts.empty} · ` +
-            `❌ 失败 ${buildCounts.failed} · — 静态 ${buildCounts.static}` +
-            (buildCounts.failed > 0 ? "  ← 失败需人工看" : ""),
+        `   Fetch: ✅ Success ${buildCounts.ok} · ⏭ Skipped ${buildCounts.skipped} · ⏭ No new content ${buildCounts.empty} · ` +
+            `❌ Failed ${buildCounts.failed} · — Static ${buildCounts.static}` +
+            (buildCounts.failed > 0 ? "  ← Failure needs manual review" : ""),
     );
 
     const stale = rows.filter((r) => r.grade === "STALE" && !r.static);
     if (stale.length > 0) {
         lines.push("");
-        lines.push(`   ⛔ 抓取数据陈旧 (>${WARN_MAX_DAYS} 天) —— 线上展示的就是这些旧数据:`);
+        lines.push(
+            `   ⛔ Fetch data stale (>${WARN_MAX_DAYS} days) — live site shows this old data:`,
+        );
         for (const r of stale)
-            lines.push(`      · ${r.file}: ${r.ageText}未更新（${fmtStamp(r.touchedMs)}）`);
+            lines.push(` · ${r.file}: ${r.ageText}Not updated (${fmtStamp(r.touchedMs)})`);
     }
     const skipped = rows.filter((r) => r.buildKind === "skipped");
     if (skipped.length > 0) {
         lines.push("");
-        lines.push("   ⏭ 本次构建跳过（缺配置，预期内）:");
+        lines.push("   ⏭ Skipped this build (missing config, expected):");
         for (const r of skipped)
-            lines.push(`      · ${r.file}: ${r.buildReason || "缺配置，跳过抓取"}`);
+            lines.push(`      · ${r.file}: ${r.buildReason || "missing config; fetch skipped"}`);
     }
     const empty = rows.filter((r) => r.buildKind === "empty");
     if (empty.length > 0) {
         lines.push("");
-        lines.push("   ⏭ 本次构建数据源无新内容（上游返回 0 条，保留旧数据）:");
+        lines.push(
+            "   ⏭ No new content from data source this build (upstream returned 0 items, retained old data):",
+        );
         for (const r of empty)
-            lines.push(`      · ${r.file}: ${r.buildReason || "上游暂无新内容"}`);
+            lines.push(`      · ${r.file}: ${r.buildReason || "no new upstream content"}`);
     }
     const failed = rows.filter((r) => r.buildKind === "failed");
     if (failed.length > 0) {
         lines.push("");
-        lines.push("   ❌ 本次构建抓取失败（配置齐全但上游/解析出问题，需要人看）:");
-        for (const r of failed) lines.push(`      · ${r.file}: ${r.buildReason || "抓取失败"}`);
+        lines.push(
+            "   ❌ Fetch failed this build (config complete but upstream/parsing issue, needs human review):",
+        );
+        for (const r of failed) lines.push(`      · ${r.file}: ${r.buildReason || "fetch failed"}`);
     }
     const dirty = rows.filter((r) => r.dirty);
     if (dirty.length > 0) {
         lines.push("");
-        lines.push("   ✎ 工作区有未提交改动（mtime 比提交时间新，判定仍按提交时间）:");
+        lines.push(
+            "   ✎ Workspace has uncommitted changes (mtime newer than commit time, judgment still uses commit time):",
+        );
         for (const r of dirty) lines.push(`      · ${r.file}`);
     }
     if (driftWarnings.length > 0) {
         lines.push("");
-        lines.push("   ⚠ PRODUCERS 清单与源码不一致（清单可能过期）:");
+        lines.push("   ⚠ PRODUCERS manifest out of sync with source (manifest may be stale):");
         for (const w of driftWarnings) lines.push(`      · ${w}`);
     }
     lines.push("");
-    lines.push("   （只读报告，不修改任何 json，也不会让构建失败）");
+    lines.push("   (Read-only report, does not modify any JSON, will not fail the build)");
     lines.push("");
     return lines.join("\n");
 }
@@ -455,15 +465,15 @@ function renderText() {
 
 function renderMarkdown() {
     const lines = [];
-    lines.push("## 📊 数据新鲜度报告");
+    lines.push("## 📊 Data Freshness Report");
     lines.push("");
     lines.push(
-        `> 时间基准：**git 提交时间**（未入库文件回退 mtime）。阈值：≤${OK_MAX_DAYS} 天 OK · ` +
-            `${OK_MAX_DAYS + 1}~${WARN_MAX_DAYS} 天 WARN · >${WARN_MAX_DAYS} 天 STALE。` +
-            `扫描 \`${DATA_DIR}\`（跳过 \`i18n/\`），共 **${rows.length}** 个文件。`,
+        `> Time baseline: **Git commit time** (falls back to mtime for untracked files). Threshold: ≤${OK_MAX_DAYS} days OK · ` +
+            `${OK_MAX_DAYS + 1}~${WARN_MAX_DAYS} days WARN · >${WARN_MAX_DAYS} days STALE.` +
+            `Scanned ${DATA_DIR} (skipping i18n/), total **${rows.length}** files.`,
     );
     lines.push("");
-    lines.push("| 分级 | 文件 | 最后更新 | 距今 | 抓取方 | 本次构建 |");
+    lines.push("| Tier | File | Last Updated | Age | Fetcher | This Build |");
     lines.push("| --- | --- | --- | --- | --- | --- |");
     for (const r of rows) {
         const grade = r.grade === "STALE" ? "⛔ STALE" : r.grade === "WARN" ? "⚠️ WARN" : "✅ OK";
@@ -474,60 +484,62 @@ function renderMarkdown() {
     }
     lines.push("");
     lines.push(
-        `**汇总**：OK **${counts.OK}** · WARN **${counts.WARN}** · STALE **${counts.STALE}**` +
-            ` （其中静态/手工维护 ${staticCount} 个）`,
+        `**Summary**: OK **${counts.OK}** · WARN **${counts.WARN}** · STALE **${counts.STALE}**` +
+            ` (including static/manual ${staticCount} )`,
     );
     lines.push(
-        `**抓取**：✅ 成功 **${buildCounts.ok}** · ⏭ 跳过 **${buildCounts.skipped}** · ⏭ 无新内容 **${buildCounts.empty}** · ` +
-            `❌ 失败 **${buildCounts.failed}** · — 静态 **${buildCounts.static}**` +
-            (buildCounts.failed > 0 ? " ← 失败需人工看" : ""),
+        `**Fetch**: ✅ Success **${buildCounts.ok}** · ⏭ Skipped **${buildCounts.skipped}** · ⏭ No new content **${buildCounts.empty}** · ` +
+            `❌ Failed **${buildCounts.failed}** · — Static **${buildCounts.static}**` +
+            (buildCounts.failed > 0 ? " ← Failure needs manual review" : ""),
     );
 
     const stale = rows.filter((r) => r.grade === "STALE" && !r.static);
     if (stale.length > 0) {
         lines.push("");
-        lines.push(`### ⛔ 抓取数据陈旧 (>${WARN_MAX_DAYS} 天)`);
+        lines.push(`### ⛔ Fetch data stale (>${WARN_MAX_DAYS} days)`);
         for (const r of stale) {
-            lines.push(`- \`${r.file}\`：${r.ageText}未更新（最后 ${fmtStamp(r.touchedMs)}）`);
+            lines.push(`- \`${r.file}\`: ${r.ageText}Not updated (last ${fmtStamp(r.touchedMs)})`);
         }
     }
     const failed = rows.filter((r) => r.buildKind === "failed");
     if (failed.length > 0) {
         lines.push("");
-        lines.push("### ❌ 本次构建抓取失败");
+        lines.push("### ❌ Fetch failed in this build");
         for (const r of failed)
-            lines.push(`- \`${r.file}\`：${mdCell(r.buildReason || "抓取失败")}`);
+            lines.push(`- \`${r.file}\`: ${mdCell(r.buildReason || "fetch failed")}`);
     }
     const empty = rows.filter((r) => r.buildKind === "empty");
     if (empty.length > 0) {
         lines.push("");
         lines.push(
-            "<details><summary>⏭ 本次构建数据源无新内容（上游返回 0 条，保留旧数据）</summary>",
+            "<details><summary>⏭ No new content from data source this build (upstream returned 0 items, retaining old data)</summary>",
         );
         lines.push("");
         for (const r of empty)
-            lines.push(`- \`${r.file}\`：${mdCell(r.buildReason || "上游暂无新内容")}`);
+            lines.push(`- \`${r.file}\`: ${mdCell(r.buildReason || "no new upstream content")}`);
         lines.push("");
         lines.push("</details>");
     }
     const skipped = rows.filter((r) => r.buildKind === "skipped");
     if (skipped.length > 0) {
         lines.push("");
-        lines.push("<details><summary>⏭ 本次构建跳过（缺配置，预期内）</summary>");
+        lines.push("<details><summary>⏭ Skipped this build (missing config, expected)</summary>");
         lines.push("");
         for (const r of skipped)
-            lines.push(`- \`${r.file}\`：${mdCell(r.buildReason || "缺配置，跳过抓取")}`);
+            lines.push(
+                `- \`${r.file}\`: ${mdCell(r.buildReason || "missing config; fetch skipped")}`,
+            );
         lines.push("");
         lines.push("</details>");
     }
     if (driftWarnings.length > 0) {
         lines.push("");
-        lines.push("### ⚠️ 清单与源码不一致");
+        lines.push("### ⚠️ Manifest inconsistent with source");
         for (const w of driftWarnings) lines.push(`- ${mdCell(w)}`);
     }
     lines.push("");
     lines.push(
-        "<sub>本报告只读、不阻断构建。数据源与配置见 `scripts/lib/fetch-status.mjs` 与 `scripts/verify-data.mjs`。</sub>",
+        "<sub>This report is read-only and does not block the build. Data sources and config see `scripts/lib/fetch-status.mjs` and `scripts/verify-data.mjs`.</sub>",
     );
     lines.push("");
     return lines.join("\n");
@@ -560,12 +572,14 @@ async function main() {
     if (summaryPath) {
         try {
             await appendFile(summaryPath, renderMarkdown(), "utf-8");
-            console.log(`   → 已追加到 GITHUB_STEP_SUMMARY: ${summaryPath}`);
+            console.log(`   → Appended to GITHUB_STEP_SUMMARY: ${summaryPath}`);
         } catch (err) {
-            console.warn(`   ⚠ 写 step summary 失败（不影响构建）: ${err.message}`);
+            console.warn(
+                `   ⚠ Failed to write step summary (does not affect build): ${err.message}`,
+            );
         }
     } else {
-        console.log("   → 未检测到 GITHUB_STEP_SUMMARY（本地运行），仅输出到终端");
+        console.log("   → GITHUB_STEP_SUMMARY not detected (local run), output to terminal only");
     }
     console.log("");
 }
@@ -573,8 +587,10 @@ async function main() {
 try {
     await main();
 } catch (err) {
-    // 可见性工具绝不能把构建带崩：出错就喊一声，退出码仍是 0
-    console.warn(`⚠ [freshness] 报告生成失败（不阻断构建）: ${err?.stack ?? err}`);
+    // Visibility tooling must never break the build: error out loudly, but exit code remains 0
+    console.warn(
+        `⚠ [freshness] Report generation failed (does not block build): ${err?.stack ?? err}`,
+    );
 }
 
 process.exit(0);

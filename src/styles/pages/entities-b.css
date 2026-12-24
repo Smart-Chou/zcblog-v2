@@ -1,22 +1,22 @@
 /* ============================================================
-   C-1 · 设备 / 游戏（M2-7b）
+   C-1 · Device / Game (M2-7b)
    ------------------------------------------------------------
-   本文件只加「卡片系统」；页头 / 区块 / 三态 / dropped 提示这些外壳
-   来自 `pages/entities.css`（两页同时 import 两份，不复制一份外壳：
-   复制就会在后续改动里各漂各的）。这样做有个前提——两页的根元素
-   必须带 `.entities`（`.entities--devices` / `.entities--games`）。
+   This file only adds the "card system"; shells like header / block / three-state / dropped prompts are excluded.
+   Derived from `pages/entities.css` (import two copies across two pages simultaneously without duplicating shells:
+   duplicating would cause them to drift apart during future changes). This assumes the root elements of both pages
+   must include `.entities` (`.entities--devices` / `.entities--games`).
 
-   版式（M8-6-1 起只剩设备；游戏页的 `.game-*` 已整体迁进 `pages/games.css`）：
-   - 设备 = 规格单（device-card）：序号 / 名称 / 分类·跨度 / 状态 → 规格短标签 → 一句话。
-     双栏网格，单条独处时跨满整行（不把 352px 的卡丢在 1200 宽的格子里）。
+   Layout (since M8-6-1, only devices remain; `.game-*` from the game page has been migrated into `pages/games.css`):
+   - Device = spec sheet (device-card): index / name / category·span / status → spec short tag → one-liner.
+     Two-column grid; single items span the full row (prevents placing a 352px card in a 1200px grid).
 
-   约束（与 entities.css 同一判据）：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 刻度、序号、评分格子都是装饰（aria-hidden），语义由文字承担。
+   Constraints (same criteria as entities.css):
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - Scales, indices, and rating grids are decorative (aria-hidden); semantics are carried by text.
    ============================================================ */
 
-/* ── 页内区块容器 ─────────────────────────────────────────── */
+/* ── Page Block Container ─────────────────────────────────────────── */
 
 .device-sections {
     display: flex;
@@ -25,7 +25,7 @@
     min-inline-size: 0;
 }
 
-/* ── 设备：网格 ───────────────────────────────────────────── */
+/* ── Device: Grid ────────────────────────────────────────────────── */
 
 .device-grid {
     display: grid;
@@ -41,17 +41,17 @@
     min-inline-size: 0;
 }
 
-/* 某个分类只有一台时，别在 1200 的网格里留一整列空白 */
+/* If a category has only one item, do not leave an empty column in the 1200px grid. */
 .device-grid__item:only-child {
     grid-column: 1 / -1;
 }
 
-/* 主力设备（C28）：占满整行，规格表才有空间铺开 */
+/* Primary Device (C28): Spans the full row to allow space for the spec sheet. */
 .device-grid__item--featured {
     grid-column: 1 / -1;
 }
 
-/* ── 设备：规格单 ─────────────────────────────────────────── */
+/* ── Device: Spec Sheet ───────────────────────────────────────────── */
 
 .device-card {
     display: flex;
@@ -81,7 +81,7 @@
     border-block-start-color: var(--color-accent-solid);
 }
 
-/* 「主力」是文字标记，不是只靠顶部那条线。 */
+/* "Primary" is a text marker, not just the top line. */
 .device-card__badge {
     margin: 0 0 var(--space-1);
     font-family: var(--font-mono);
@@ -105,7 +105,7 @@
     letter-spacing: var(--tracking-wide);
     color: var(--color-fg-muted);
     font-variant-numeric: tabular-nums;
-    /* 与标题首行字面基线对齐（12px mono 比 18px 衬线短一截） */
+    /* Align with the literal baseline of the title's first line (12px mono is shorter than 18px serif). */
     padding-block-start: var(--space-1);
 }
 
@@ -151,7 +151,7 @@
     padding: var(--space-1) var(--space-2);
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-pill);
-    /* sunken 底 + 12px 小字：用默认前景色（fg-muted 在这个底色上不到 4.5） */
+    /* Sunken bottom + 12px small text: use default foreground color (fg-muted contrast is < 4.5 on this background). */
     background-color: var(--color-bg-sunken);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
@@ -192,12 +192,12 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* bg-muted 上的 12px 小字：默认前景色 */
+    /* 12px small text on bg-muted: use default foreground color. */
     color: var(--color-fg-default);
     white-space: nowrap;
 }
 
-/* 键值规格表（specPairs 优先于 specs）：标签在上、值在下，窄屏自动折列。 */
+/* Key-value spec table (specPairs preferred over specs): label on top, value on bottom; auto-wrap on narrow screens. */
 .device-card__pairs {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -228,7 +228,7 @@
     overflow-wrap: anywhere;
 }
 
-/* 评分：刻度纯装饰，数字才是语义（4.5 / 5）。 */
+/* Rating: scale is purely decorative; the number carries the semantics (4.5 / 5). */
 .device-card__rating {
     display: flex;
     flex-wrap: wrap;
@@ -310,7 +310,7 @@
     outline-offset: 2px;
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
     .device-card {

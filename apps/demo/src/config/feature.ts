@@ -1,70 +1,70 @@
-// 功能开关配置（M3-6 示例 overlay：外部服务全部关闭，示例站零配置即可构建）
+// Feature flag configuration (M3-6 example overlay: all external services are turned off, the example site can be built with zero configuration)
 
 /**
- * 网站功能配置
+ * Website Feature Configuration
  */
 export interface FeaturesConfig {
-    lang: string; // 默认网站语言 en | zh-CN
-    PageSize: number; // 文章页面上的文章数
-    codeFoldingStartLines: number; // 代码折叠起始行数
-    ga: string | false; // 如果您想与Google Analytics进行集成，只需在此处输入您的GA-ID即可
-    redirect: boolean; // 是否开启链接重定向
-    redirectIncludeClass: string[]; // 链接重定向包含的类
-    redirectExcludeClass: string[]; // 链接重定向排除的类
+    lang: string; // Default website language en | zh-CN
+    PageSize: number; // Number of articles on the article page
+    codeFoldingStartLines: number; // Starting line number for code folding
+    ga: string | false; // If you want to integrate with Google Analytics, just enter your GA-ID here
+    redirect: boolean; // Whether to enable link redirection
+    redirectIncludeClass: string[]; // Classes included in link redirection
+    redirectExcludeClass: string[]; // Classes excluded from link redirection
 }
 
 /**
- * 页面视图配置
+ * Page View Configuration
  */
 export interface ViewConfig {
-    backtotop: boolean; // 返回顶部
-    author: boolean; // 显示作者
+    backtotop: boolean; // Back to Top
+    author: boolean; // Show Author
 }
 
 /**
- * 捐赠配置
+ * Donation Configuration
  */
 export interface DonateConfig {
-    enable: boolean; // 是否启用捐赠功能
-    tip: string; // 捐赠提示
-    wechatQRCode: string; // 微信二维码图片地址, 图片地址应该放在 public 目录下
-    alipayQRCode: string; // 支付宝二维码图片地址, 图片地址应该放在 public 目录下
-    paypalQRCode: string; // PayPal二维码图片地址, 图片地址应该放在 public 目录下
-    paypalUrl: string; // PayPal 捐赠地址
+    enable: boolean; // Whether to enable donation feature
+    tip: string; // Donation prompt
+    wechatQRCode: string; // WeChat QR code image URL, image URL should be placed in the public directory
+    alipayQRCode: string; // Alipay QR code image URL, image URL should be placed in the public directory
+    paypalQRCode: string; // PayPal QR code image URL, image URL should be placed in the public directory
+    paypalUrl: string; // PayPal donation address
 }
 
 /**
- * Waline评论功能配置
+ * Waline comment feature configuration
  */
 export interface WalineConfig {
-    enable: boolean; // 是否启用
-    serverUrl: string; // 评论服务器地址
-    lang: string; // 评论语言
-    pageSize: number; // 评论分页大小
-    reaction: string[]; // 是否开启表情
-    search: boolean; // 是否开启搜索
-    whiteList: string[]; // 白名单 总是开启
+    enable: boolean; // Enable
+    serverUrl: string; // Comment server address
+    lang: string; // Comment language
+    pageSize: number; // Comment page size
+    reaction: string[]; // Enable emoji
+    search: boolean; // Enable search
+    whiteList: string[]; // Whitelist always enabled
 }
 
 /**
- * 评论 provider 标识（与主题主仓同源）。
+ * Comment provider identifier (same source as theme main repo).
  *
- * 已实现 `none` / `waline` / `twikoo`；`giscus` 需放宽 `frame-src`，见主题仓
- * 挂起事项登记 H-12。示例站保持与主题一致的契约，否则消费者复制本文件后会
- * 缺类型（门禁 O7 就是拦这个）。
+ * Implemented `none` / `waline` / `twikoo`; `giscus` needs relaxation `frame-src`, see theme repo
+ * Deferred items registration H-12. Demo site must maintain the same contract as the theme, otherwise consumers will
+ * Missing type (gate O7 blocks this).
  */
 export type CommentProvider = "none" | "waline" | "twikoo";
 
 /**
- * 评论系统选路配置。
+ * Comment system routing configuration.
  */
 export interface CommentsConfig {
     provider: CommentProvider;
 }
 
 /**
- * Twikoo 配置（示例站不启用，仅保持契约完整 —— O7 门禁要求示例站导出
- * 主题实际 import 的所有符号）。
+ * Twikoo configuration (demo site does not enable, only maintains contract integrity - O7 gate requires demo site to export
+ * All symbols actually imported by the theme).
  */
 export interface TwikooConfig {
     enable: boolean;
@@ -73,46 +73,46 @@ export interface TwikooConfig {
 }
 
 /**
- * 搜索功能配置
+ * Search feature configuration
  */
 export interface SearchConfig {
-    enable: boolean; // pagefind 是否启用
+    enable: boolean; // pagefind enable
 }
 
 /**
- * Umami统计配置
+ * Umami statistics configuration
  */
 export interface UmamiConfig {
-    enable: boolean; // 是否启用
-    umamiBaseUrl: string; // Umami服务器地址
-    umamiId: string; // Umami网站ID
-    shareSlug: string; // 公开 Share 链接 slug（页脚计数与统计入口；留空则页脚不显示）
+    enable: boolean; // Enable
+    umamiBaseUrl: string; // Umami server address
+    umamiId: string; // Umami website ID
+    shareSlug: string; // Public Share link slug (footer count and statistics entry; leave empty to hide footer)
 }
 
 /**
- * 热门文章配置（数据由 scripts/fetch-popular.mjs 从 Umami 拉取，构建期同步）
+ * Popular articles configuration (data fetched from scripts/fetch-popular.mjs by Umami, synced during build)
  */
 export interface PopularConfig {
-    enable: boolean; // 是否启用（数据缺失或为空时区块自动隐藏）
-    limit: number; // 首页展示条数
+    enable: boolean; // Enable status (block automatically hides if data is missing or empty)
+    limit: number; // Number of articles to display on the homepage
 }
 
 /**
- * 公告栏配置
+ * Notice board configuration
  */
 export interface NoticeConfig {
     enable: boolean;
     title: string;
     content: string;
-    path?: string; // 只在匹配路径显示，为空则全局显示
-    key?: string; // localStorage 键名，用于关闭后不再显示
-    showOnce?: boolean; // true: localStorage 持久关闭, false: sessionStorage 仅本次
-    confirm?: boolean; // 是否需要确认按钮
-    confirmText?: string; // 确认按钮文案
+    path?: string; // Only display on matching paths, empty means global display
+    key?: string; // localStorage key name, used to prevent re-display after closing
+    showOnce?: boolean; // true: localStorage persistent close, false: sessionStorage for current session only
+    confirm?: boolean; // Require confirmation button
+    confirmText?: string; // Confirmation button text
 }
 
 /**
- * 水印配置
+ * Watermark configuration
  */
 export interface WatermarkConfig {
     enable: boolean;
@@ -126,15 +126,15 @@ export interface WatermarkConfig {
 }
 
 /**
- * 文章分享配置
+ * Article sharing configuration
  */
 export interface ShareConfig {
-    enable: boolean; // 是否启用文章分享
-    sites: string[]; // 显示的平台与顺序：wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
+    enable: boolean; // Enable article sharing
+    sites: string[]; // Platforms and order to display: wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
 }
 
 /**
- * 网站功能配置
+ * Website Feature Configuration
  */
 export const config: FeaturesConfig = {
     lang: "zh-CN",
@@ -147,7 +147,7 @@ export const config: FeaturesConfig = {
 };
 
 /**
- * 博客视图配置
+ * Blog view configuration
  */
 export const pageView: ViewConfig = {
     backtotop: true,
@@ -155,7 +155,7 @@ export const pageView: ViewConfig = {
 };
 
 /**
- * 文章页视图配置
+ * Article page view configuration
  */
 export const postView: ViewConfig = {
     backtotop: true,
@@ -163,7 +163,7 @@ export const postView: ViewConfig = {
 };
 
 /**
- * 捐赠配置
+ * Donation Configuration
  */
 export const donate: DonateConfig = {
     enable: false,
@@ -175,14 +175,14 @@ export const donate: DonateConfig = {
 };
 
 /**
- * 评论系统配置（示例 overlay）
+ * Comment system configuration (example overlay)
  *
- * 示例站默认 `provider: "none"` —— 与既有的「外部服务全部关闭」一致
- * （`donate.enable: false`、`ga: false`）。消费者改成 `"waline"` 并填 `serverUrl` 即可。
+ * Demo site default `provider: "none"` - consistent with existing "all external services disabled"
+ * (`donate.enable: false`, `ga: false`). Change consumer to `"waline"` and fill in `serverUrl`.
  */
 export const comments: CommentsConfig = {
-    // 示例站不接 env 覆盖：它必须是「零配置可构建」的样本，
-    // 而 `import.meta.env` 在 apps/demo 的 tsconfig 里没有 vite/client 类型。
+    // Demo site does not accept env overrides: it must be a "zero-config build" sample,
+    // and `import.meta.env` does not have vite/client type in apps/demo's tsconfig.
     provider: "none",
 };
 
@@ -197,7 +197,7 @@ export const waline: WalineConfig = {
 };
 
 /**
- * Twikoo（示例站固定关闭：demo 必须零配置可构建，不能要求部署者先架云函数）。
+ * Twikoo (demo site permanently disabled: demo must be zero-config buildable, cannot require deployer to set up cloud functions first).
  */
 export const twikoo: TwikooConfig = {
     enable: false,
@@ -206,14 +206,14 @@ export const twikoo: TwikooConfig = {
 };
 
 /**
- * 搜索功能配置
+ * Search feature configuration
  */
 export const search: SearchConfig = {
     enable: true,
 };
 
 /**
- * 统计配置
+ * Statistics configuration
  */
 export const umami: UmamiConfig = {
     enable: false,
@@ -223,7 +223,7 @@ export const umami: UmamiConfig = {
 };
 
 /**
- * 热门文章配置
+ * Popular articles configuration
  */
 export const popular: PopularConfig = {
     enable: false,
@@ -253,7 +253,7 @@ export const watermark: WatermarkConfig = {
 };
 
 /**
- * 文章分享配置
+ * Article sharing configuration
  */
 export const share: ShareConfig = {
     enable: true,

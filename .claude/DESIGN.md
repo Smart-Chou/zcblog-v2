@@ -112,7 +112,7 @@ components:
 
 # Design System: Marx's Blog
 
-> **同步约定**：本文件（含 frontmatter 令牌定义）与 `src/styles/variables.css` 保持同步——修改设计 token 后请回来更新此处数值。最近校准：2026-10-06。
+> **Sync Convention**: This file (including frontmatter token definitions) stays in sync with `src/styles/variables.css`—please return to update values here after modifying design tokens. Last calibrated: 2026-10-06.
 
 ## 1. Overview
 

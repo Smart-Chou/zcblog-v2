@@ -1,40 +1,40 @@
-# G1 门评审记录 · 第 4 轮
+# G1 gate review record · Round 4
 
-- 日期：2026-10-30
-- 评审角色：第四轮红队（新会话）
-- **结论：`REQUEST_CHANGES`**（9 项里 4 项真修好，5 项半修/未修）
+- Date: 2026-10-30
+- Review role: Round 4 red team (new session)
+- **Conclusion: `REQUEST_CHANGES`** (4 of 9 items truly fixed, 5 half-fixed/unfixed)
 
-## 这一轮它做了什么
+## What it did this round
 
-它没有只读文档——**把 A4 的 382 条 URL 逐条 HEAD 了一遍，382/382 = 200**，然后指出清单成员错在哪里。这是四轮里评审质量最高的一次。
+It didn't just read docs — **HEAD-checked all 382 A4 URLs one by one, 382/382 = 200**, then pointed out where the checklist members were wrong. Highest review quality of the four rounds.
 
-## 关键发现
+## Key findings
 
-**G4-01（blocking）：`/blog/` 是跳转桩，真正的第一页是 `/blog/1/`。**
-`/blog/` 只有 300 字节，内容是 `meta refresh → /blog/1/`；`/blog/1/` 是 16KB 正文页，canonical 指向自己，且被 `/blog/2/` 的 `rel="prev"` 链接。
-我的清单写「10 条分页 = `/blog/` + `/blog/2..10`」——**跳转桩被当成了一页，真正被搜索引擎收录的第一页不在清单里**。新站若不出 `/blog/1/`，A4 照样全绿，而生产上被收录的那页会 404。
+**G4-01 (blocking): `/blog/` is a redirect stub, the real first page is `/blog/1/`.**
+`/blog/` is only 300 bytes, content is `meta refresh → /blog/1/`; `/blog/1/` is a 16KB content page, canonical points to itself, and is linked by `/blog/2/`'s `rel="prev"`.
+My checklist wrote "10 pagination = `/blog/` + `/blog/2..10`" — **the redirect stub was counted as a page, the actual first page indexed by search engines isn't in the checklist**. If a new site doesn't emit `/blog/1/`, A4 still passes all green, while the indexed page in production 404s.
 
-**G4-02：A4 漏掉 P0 里的非文章端点。**
-`/atom.xml`、`/feed.json`、`/robots.txt`、`/sitemap-index.xml`、`/en/blog/`、`/en/tags/` 全部 200，但一条都不在 382 里。丢掉 atom 订阅源也照样过 A4。
+**G4-02: A4 misses non-article endpoints in P0.**
+`/atom.xml`, `/feed.json`, `/robots.txt`, `/sitemap-index.xml`, `/en/blog/`, `/en/tags/` all 200, but none in the 382. Dropping the atom feed still passes A4.
 
-**G4-03：282→272 的归因算术是错的。**
-我写「282 原始 − 4 组大小写合并 = 272」。实际：85 篇已发布归一化 272、86 篇含 draft 归一化 278、原始字符串 282。**把 86 篇的分子和 85 篇的分母写进一句话**，282−4=278≠272，差的 6 个是 draft 专属 tag。
+**G4-03: The attribution arithmetic for 282→272 is wrong.**
+I wrote "282 raw − 4 case-merge groups = 272". Actual: 85 published posts normalize to 272, 86 posts including drafts normalize to 278, raw strings 282. **Put the 86-post numerator and 85-post denominator in one sentence**, 282−4=278≠272, the missing 6 are draft-exclusive tags.
 
-## 本轮整改
+## This round of remediation
 
-- **A4 重构成 A4a/A4b 两段**：A4a 页面 383（含 `/blog/1..10` + 跳转桩）、A4b 端点 9，去重后 **391 条**；不再手写数字，改由 `scripts/build-url-manifest.py` 从「sitemap 快照 + 探活路由 + 内容仓推算」生成 → `docs/_data/url-manifest.txt`
-- **口径统一**（G4-03/06/07）：tag 272/211/29/61、DOCKER 31、孤儿字段只有 category 1（其余 4 个均 0）、`article/` 下是 0 字节空文件而非副本
-- **作废标记**：D-0010 指向 D-0015；D-0018 整表标「勿引用」；D-0021 标「已被 D-0024 作废」
-- **冻结令抬到 v3**，引用 schema v3；删掉 §5.4 的「待抓快照」（已完成）
-- **R-02 触发条件**改为「A4 清单 391 条里任一条非 200」，并在括号里点明 tag/分页不在 sitemap 内
-- **A13 抽样**按真实分布写死 3 篇（全站只有 3 篇带 feature，其中 4 类共用同一篇 demo）
-- **A12 加前置条件**：只能在未合入付费 demo 的 V1 构建上跑，否则是 274 而非 272
+- **A4 refactored into A4a/A4b two segments**: A4a pages 383 (incl. `/blog/1..10` + redirect stubs), A4b endpoints 9, deduped **391 entries**; no more handwritten numbers, instead `scripts/build-url-manifest.py` generates from "sitemap snapshot + probe routes + content repo projection" → `docs/_data/url-manifest.txt`
+- **Scope unification** (G4-03/06/07): tag 272/211/29/61, DOCKER 31, orphan fields only category 1 (other 4 are 0), `article/` are 0-byte empty files not copies
+- **Void markers**: D-0010 points to D-0015; D-0018 entire table marked "do not cite"; D-0021 marked "voided by D-0024"
+- **Freeze order raised to v3**, references schema v3; removed §5.4 "pending snapshot" (done)
+- **R-02 trigger condition** changed to "any of the 391 entries in A4 list returns non-200", with note in parentheses that tag/pagination not in sitemap
+- **A13 sampling** hardcoded 3 posts per real distribution (only 3 posts site-wide have feature; 4 categories share same demo post)
+- **A12 adds precondition**: must run on V1 build before paid demo merge; otherwise count is 274 not 272
 
-## 顺带发现（进 G5）
+## Incidentally found (entered G5)
 
-生产站 `/robots.txt` 单次响应 **8.5 秒**，导致串行探活 391 条直接超时。切流前的全量核对必须**并发**（8 并发左右），否则核对本身就要跑十几分钟。
+Production site `/robots.txt` single response **8.5 s**, causing serial probe of 391 entries to time out. Pre-cutover full verification **must be concurrent** (~8 workers), otherwise verification itself takes 10+ minutes.
 
-## 这一轮学到的
+## Lessons learned this round
 
-**「清单里有 382 条」和「这 382 条涵盖了该有的东西」是两件事。**
-清单成员是从我自己的假设里来的：我以为 `/blog/` 是第 1 页。真去 curl 才发现它是个 300 字节的跳转桩。**判据的覆盖面，取决于你有没有真的把每一条打开看看。**
+**"List has 382 entries" and "these 382 entries cover everything required" are two different things.**
+List members came from my own assumption: I thought `/blog/` was page 1. Actual curl revealed it's a 300-byte redirect stub. **Criterion coverage depends on whether you actually opened every single entry.**

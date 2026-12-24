@@ -1,36 +1,36 @@
 #!/usr/bin/env node
 /**
- * verify-waline-entry.mjs — @waline/client 入口与组件禁用门禁
+ * verify-waline-entry.mjs — @waline/client entry point and component prohibition gate
  *
- * `@waline/client@3.17.0` 的默认入口 `.`（dist/slim.js）与 `./full` 都导出列表 / 最新评论
- * 等组件；只拦 `./full` 会漏掉默认入口。本门禁把「站点只用评论与浏览量入口」写成静态判据：
+ * `@waline/client@3.17.0`'s default entry points `.` (dist/slim.js) and `./full` both export list / latest comments
+ * and other components; blocking only `./full` misses the default entry points. This gate encodes "sites only use comment and view-count entry points" as a static criterion:
  *
- *   入口白名单：模块说明符（剥掉 `?query` / `#hash` 后）只允许
- *     `@waline/client`、`@waline/client/pageview`、`@waline/client/waline.css`、
- *     `@waline/client/waline-meta.css`、`@waline/client/style`、`@waline/client/meta`；
- *     其余 `@waline/client/...` 子路径（含 `/full`、`/component`、`/comment`、`/dist/*`）一律 FAIL。
- *   禁用标识符：列表 / 最新评论组件名（大写与小写首字母各一种）在扫描文件中出现即 FAIL，
- *     同时覆盖 `Waline.X` 属性访问与 `waline["X"]` 下标访问。
- *   CDN 脚本：`.astro` / `.html` 里的 `<script ... src="...waline...js">` 即 FAIL。
+ *  Entry allowlist: only allow module specifiers (after stripping `?query` / `#hash`)
+ * `@waline/client`, `@waline/client/pageview`, `@waline/client/waline.css`,
+ * `@waline/client/waline-meta.css`, `@waline/client/style`, `@waline/client/meta`;
+ *  All other `@waline/client/...` subpaths (including `/full`, `/component`, `/comment`, `/dist/*`) FAIL.
+ *  Banned identifiers: list / latest comments component names (uppercase- and lowercase-initial variants) FAIL if present in scanned files,
+ *  Also covers `Waline.X` property access and `waline["X"]` subscript access.
+ *  CDN script: `<script ... src="...waline...js">` in `.astro` / `.html` counts as FAIL.
  *
- * 扫描面：`src/**`、`e2e/**`、`scripts/**`（排除本脚本自身）、`packages/**`、
- * `theme-template/**`、`apps/**` 与根 `astro.config.mjs`；只读
- * `.astro` / `.ts` / `.tsx` / `.js` / `.mjs` / `.cjs` / `.html`，跳过 node_modules / dist / 缓存目录。
- * 不扫 dist：当前构建产物的 `waline.*.js` 仍含上游组件代码（slim.js 自带），不属本门禁判据。
+ * Scan scope: `src/**`, `e2e/**`, `scripts/**` (excluding this script itself), `packages/**`,
+ * `theme-template/**`, `apps/**`, and root `astro.config.mjs`; read-only
+ * `.astro` / `.ts` / `.tsx` / `.js` / `.mjs` / `.cjs` / `.html`, skipping node_modules / dist / cache directories.
+ * Do not scan dist: the `waline.*.js` in the current build artifact still contains upstream component code (bundled with slim.js), so it is outside this gate's criteria.
  *
- * 用法
- *   node scripts/gates/verify-waline-entry.mjs              # 校验
- *   node scripts/gates/verify-waline-entry.mjs --root <dir> # 对临时副本跑（负向测试用）
+ * Usage
+ *  node scripts/gates/verify-waline-entry.mjs # validate
+ *  node scripts/gates/verify-waline-entry.mjs --root <dir> # run against a temporary copy (for negative testing)
  *
- * 退出码：0 = 全 PASS；1 = 有违反或参数 / root 不可用。
- * 汇总行固定为 `RESULT PASS  files=N violations=0`，供 CI / 卡验收直接 grep。
+ * Exit code: 0 = all PASS; 1 = violation or parameter / root unavailable.
+ * Summary line fixed as `RESULT PASS  files=N violations=0`, for CI / card acceptance grep.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/* ───────────────────────── 参数 ───────────────────────── */
+/* ───────────────────────── Parameters ───────────────────────── */
 
 const argv = process.argv.slice(2);
 const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -41,12 +41,12 @@ function parseArgs(args) {
         const token = args[i];
         if (token === "--root") {
             const value = args[i + 1];
-            if (!value || value.startsWith("--")) return { error: `--root 缺少 <dir>` };
+            if (!value || value.startsWith("--")) return { error: `--root missing <dir>` };
             root = value;
             i += 1;
             continue;
         }
-        return { error: `不支持参数：${token}（只接受 --root <dir>）` };
+        return { error: `unsupported argument:${token}(only accepts --root <dir>)` };
     }
     return { root };
 }
@@ -54,17 +54,17 @@ function parseArgs(args) {
 const parsed = parseArgs(argv);
 if (parsed.error) {
     console.error(`✗ ${parsed.error}`);
-    console.log("RESULT FAIL  files=0 violations=0（参数错误）");
+    console.log("RESULT FAIL files=0 violations=0 (arg error)");
     process.exit(1);
 }
 const repoRoot = path.resolve(parsed.root ?? scriptRoot);
 if (!existsSync(repoRoot) || !statSync(repoRoot).isDirectory()) {
-    console.error(`✗ root 不存在或不是目录：${repoRoot}`);
-    console.log("RESULT FAIL  files=0 violations=0（root 不可用，拒绝空转通过）");
+    console.error(`✗ root does not exist or is not a directory:${repoRoot}`);
+    console.log("RESULT FAIL files=0 violations=0 (root unavailable, refuse empty pass)");
     process.exit(1);
 }
 
-/* ───────────────────────── 常量 ───────────────────────── */
+/* ───────────────────────── Constants ───────────────────────── */
 
 const SELF_REL = "scripts/gates/verify-waline-entry.mjs";
 const SCAN_DIRS = ["src", "e2e", "scripts", "packages", "theme-template", "apps"];
@@ -82,7 +82,7 @@ const SKIP_DIRS = new Set([
     ".wrangler",
 ]);
 
-// 拆段拼接，避免脚本自身被扫中（同 scripts/check-personalization.mjs 的做法）
+// Split and concatenate segments so the scan does not match the script itself (same approach as scripts/check-personalization.mjs)
 const WALINE_SCOPE = "@waline/" + "client";
 const ALLOWED_SPECIFIERS = new Set([
     WALINE_SCOPE,
@@ -109,7 +109,7 @@ const SPECIFIER_PATTERNS = [
 const SCRIPT_TAG_RE = /<script\b([^>]*)>/gi;
 const SRC_ATTR_RE = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
 
-/* ───────────────────────── 工具 ───────────────────────── */
+/* ───────────────────────── Tools ───────────────────────── */
 
 const toPosix = (p) => p.split(path.sep).join("/");
 const rel = (p) => toPosix(path.relative(repoRoot, p));
@@ -121,8 +121,8 @@ function walk(dir, out) {
         let isDir = entry.isDirectory();
         let isFile = entry.isFile();
         if (entry.isSymbolicLink()) {
-            // 只跟文件软链（如 src/components/UI/Badge.astro → packages/ui/src/Badge.astro）；
-            // 不跟目录软链，避免绕回 node_modules 或形成环。
+            // Follow file symlinks only (e.g. src/components/UI/Badge.astro → packages/ui/src/Badge.astro);
+            // Do not follow directory symlinks to avoid looping back into node_modules or forming cycles.
             const target = statSync(full);
             isDir = target.isDirectory();
             isFile = target.isFile();
@@ -181,7 +181,7 @@ function checkSpecifiers(text, lineAt, violations, relPath) {
             violations.push({
                 file: relPath,
                 line: lineAt(match.index),
-                message: `禁止的 @waline/client 入口 "${raw}"（只允许 ${[...ALLOWED_SPECIFIERS].map((s) => `"${s}"`).join(" / ")}）`,
+                message: `Forbidden @waline/client entry "${raw}" (only allow ${[...ALLOWED_SPECIFIERS].map((s) => `"${s}"`).join(" / ")})`,
             });
         }
     }
@@ -199,7 +199,7 @@ function checkIdentifiers(text, lineAt, violations, relPath) {
         violations.push({
             file: relPath,
             line,
-            message: `禁止使用 Waline 组件标识符 "${match[0]}"`,
+            message: `Forbidden Waline component identifier "${match[0]}"`,
         });
     }
 }
@@ -217,12 +217,12 @@ function checkScriptTags(text, lineAt, violations, relPath) {
         violations.push({
             file: relPath,
             line: lineAt(match.index),
-            message: `禁止用 <script src> 引入 Waline 客户端："${src}"`,
+            message: `Forbidden to import Waline client via <script src>:"${src}"`,
         });
     }
 }
 
-/* ───────────────────────── 主流程 ───────────────────────── */
+/* ───────────────────────── Main Flow ───────────────────────── */
 
 const files = collectFiles();
 const violations = [];
@@ -240,9 +240,11 @@ violations.sort(
     (a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.message.localeCompare(b.message),
 );
 
-console.log("Waline 入口禁用门禁（@waline/client 白名单入口 · 禁止列表 / 最新评论组件）");
+console.log(
+    "Waline entry disable gate (@waline/client whitelisted entry · deny list / latest comments component)",
+);
 console.log(`root: ${repoRoot}`);
-console.log(`扫描文件: ${files.length}`);
+console.log(`Scanning files: ${files.length}`);
 console.log("");
 if (violations.length > 0) {
     for (const violation of violations) {

@@ -1,13 +1,13 @@
 /* ====================================
-   Markdown 扩展样式
-   - 剧透 spoiler
-   - 上标 sup / 下标 sub / 高亮 mark
-   - 响应式视频嵌入
-   - 图片画廊网格
-   - 提醒框 Admonitions 增强
+   Markdown extension styles
+   - spoiler
+   - superscript sup / subscript sub / highlight mark
+   - responsive video embeds
+   - image gallery grid
+   - Admonitions enhancements
    ==================================== */
 
-/* ---- 剧透 ---- */
+/* ---- Spoiler ---- */
 .spoiler {
     background: currentColor;
     border-radius: 3px;
@@ -22,7 +22,7 @@
     }
 }
 
-/* ---- 上标 / 下标 ---- */
+/* ---- Superscript / Subscript ---- */
 sup {
     font-size: 0.75em;
     vertical-align: super;
@@ -34,7 +34,7 @@ sub {
     line-height: 0;
 }
 
-/* ---- 高亮 ---- */
+/* ---- Highlight ---- */
 mark {
     background: #fef08a;
     color: #1a1a2e;
@@ -46,7 +46,7 @@ mark {
     color: #fef9c3;
 }
 
-/* ---- 响应式视频嵌入 ---- */
+/* ---- Responsive Video Embeds ---- */
 .video-wrapper {
     position: relative;
     width: 100%;
@@ -64,7 +64,7 @@ mark {
     border-radius: var(--radius-lg);
 }
 
-/* ---- 图片画廊网格 ---- */
+/* ---- Image Gallery Grid ---- */
 .image-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -92,8 +92,8 @@ mark {
     border-radius: var(--radius-md);
 }
 
-/* ---- 提醒框 Admonitions 增强 ---- */
-/* 确保 rehype-callouts 的默认样式在 zcblog 主题下看起来不错 */
+/* ---- Admonitions Enhancements ---- */
+/* Ensure default styles for rehype-callouts look good in the zcblog theme */
 .callout {
     border-left: 4px solid;
     padding: 1rem 1.25rem;
@@ -109,7 +109,7 @@ mark {
     margin-bottom: 0.5rem;
 }
 
-/* ---- GitHub 仓库卡片 ---- */
+/* ---- GitHub repository card ---- */
 a.card-github {
     display: block;
     background: var(--color-bg-surface);
@@ -281,7 +281,7 @@ a.card-github.fetch-error {
     transition: all 0.15s ease;
 }
 
-/* ---- Mermaid 图表 ---- */
+/* ---- Mermaid diagram ---- */
 pre.mermaid {
     margin: 1.5rem 0;
     overflow-x: auto;
@@ -295,7 +295,7 @@ pre.mermaid svg {
     height: auto;
 }
 
-/* ---- PlantUML 图表 ---- */
+/* ---- PlantUML diagram ---- */
 .plantuml-diagram {
     margin: 1.5rem 0;
     text-align: center;
@@ -313,7 +313,7 @@ pre.mermaid svg {
     height: auto;
 }
 
-/* ---- Chart.js 图表 ---- */
+/* ---- Chart.js diagram ---- */
 .chart-container {
     margin: 1.5rem 0;
     position: relative;

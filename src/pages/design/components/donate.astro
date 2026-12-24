@@ -1,13 +1,13 @@
 ---
 /**
- * /design/components/donate/ — Donate 文档页（M2-10b）
- * 数据：src/pages/design/_docs/data/components/donate.json
+ * /design/components/donate/ — Donate doc page (M2-10b)
+ * Data: src/pages/design/_docs/data/components/donate.json
  *
- * 示例区是真实实例：按钮 + 一个原生 `<dialog>`（关着）。点按钮会真的
- * `showModal()` 并显示两张收款码（构建期从 src/assets/qr/ 转 avif）。
+ * Example area is a real instance: button + a native `<dialog>` (closed). Click button to actually
+ * `showModal()` and show two payment codes (converted to avif at build from src/assets/qr/).
  *
- * 样式全在 src/styles/article.css，文档页不加载那份 CSS——所以这里看到的是
- * 「裸按钮」，这正是组件与页面样式分离的证据（见数据文件里的实测口径）。
+ * All styles in src/styles/article.css; doc page doesn't load that CSS — so here we see
+ * "bare button", which is exactly evidence of component/page style separation (see measured spec in data file).
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -20,21 +20,25 @@ const doc = byComponentSlug("donate");
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="stack"
-        caption="折叠态（默认）：一个按钮 + 一个关着的 dialog；按钮无样式是环境差异（article.css 未加载），不是组件缺样式"
+        caption="Collapsed state (default): a button + a closed dialog; button lacking styles is environment difference (article.css not loaded), not component missing styles"
     >
         <Donate />
     </DemoFrame>
 
     <DemoFrame
         layout="stack"
-        caption="点按钮后的弹窗：原生 dialog + 焦点陷阱 + Esc 关闭；内容区是感谢语、微信/支付宝收款码、全部赞赏者入口"
+        caption="Dialog after button click: native dialog + focus trap + Esc close; content area includes thank-you message, WeChat/Alipay payment codes, all appreciators entry"
     >
         <p>
-            弹窗里的两张码来自 <code>src/assets/qr/</code>，构建期转成 avif 并裁到 200 宽。
-            关闭按钮的可读名称写死英文 <code>Close</code>——中文页面里读屏会念英文（见第 5 节）。
+            The two codes in the modal come from <code>src/assets/qr/</code>, built-time converted
+            to AVIF and cropped to 200 pixels wide. Close button accessible name hard-coded in
+            English <code>Close</code>— screen readers read English on Chinese pages (see Section
+            5).
         </p>
         <p>
-            这里没有样式，是因为 <code>article.css</code> 只在文章页加载：同一个组件在文章页是 实心红按钮，在本页是浏览器默认按钮。这条差距本身就是文档要写下来的事实。
+            No styles here because <code>article.css</code> only loads on post pages: same component is
+            a solid red button on post pages, but browser default button here. This gap itself is a fact
+            the docs must record.
         </p>
     </DemoFrame>
 </ComponentDoc>

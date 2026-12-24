@@ -25,7 +25,7 @@ function encryptedTree(attributes: Record<string, string>, label?: string) {
     };
 }
 
-/** hProperties 里 data-* 会被 hastscript 转成驼峰（dataPassword），两种键都读。 */
+/** hProperties data-* converted to camelCase by hastscript (dataPassword), both keys read. */
 function dataProp(props: Record<string, unknown>, name: string): unknown {
     const camel = name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
     return props[name] ?? props[camel];
@@ -43,7 +43,7 @@ describe("remarkEncrypted", () => {
         else process.env.ENCRYPTION_PASSWORD = original;
     });
 
-    it("读取 node.attributes 的 password / hint", () => {
+    it("Read node.attributes password / hint", () => {
         const tree: any = encryptedTree({ password: "attr-pw", hint: "attr-hint" });
         plugin(tree);
 
@@ -53,7 +53,7 @@ describe("remarkEncrypted", () => {
         expect(dataProp(wrapper.data.hProperties, "data-hint")).toBe("attr-hint");
     });
 
-    it("属性密码优先于 ENCRYPTION_PASSWORD", () => {
+    it("Attribute password takes precedence over ENCRYPTION_PASSWORD", () => {
         process.env.ENCRYPTION_PASSWORD = "env-pw";
         const tree: any = encryptedTree({ password: "attr-pw" });
         plugin(tree);
@@ -61,7 +61,7 @@ describe("remarkEncrypted", () => {
         expect(dataProp(tree.children[0].data.hProperties, "data-password")).toBe("attr-pw");
     });
 
-    it("只有 label 时 hint 取 label、password 回退环境变量", () => {
+    it("Only label present: hint uses label, password falls back to env var", () => {
         process.env.ENCRYPTION_PASSWORD = "env-pw";
         const tree: any = encryptedTree({}, "我的生日");
         plugin(tree);
@@ -71,7 +71,7 @@ describe("remarkEncrypted", () => {
         expect(dataProp(props, "data-hint")).toBe("我的生日");
     });
 
-    it("label 不覆盖已有属性值", () => {
+    it("Label does not override existing attribute values", () => {
         const tree: any = encryptedTree(
             { password: "attr-pw", hint: "attr-hint" },
             '{password="label-pw" hint="label-hint"}',
@@ -83,7 +83,7 @@ describe("remarkEncrypted", () => {
         expect(dataProp(props, "data-hint")).toBe("attr-hint");
     });
 
-    it("旧式 label 属性串仍可用", () => {
+    it("Legacy label attribute string still works", () => {
         const tree: any = encryptedTree({}, '{password="label-pw" hint="label-hint"}');
         plugin(tree);
 
@@ -92,7 +92,7 @@ describe("remarkEncrypted", () => {
         expect(dataProp(props, "data-hint")).toBe("label-hint");
     });
 
-    it("无密码且无环境变量时抛错", () => {
+    it("Throws when no password and no env var", () => {
         const tree: any = encryptedTree({});
         expect(() => plugin(tree)).toThrow();
     });

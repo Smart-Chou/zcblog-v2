@@ -21,5 +21,5 @@ export function initWalinePageview(): void {
     }
 }
 
-// 不在这里自动跑：由 ~/scripts/pageview（BaseLayout 常驻模块）按需动态 import 并调用，
-// 否则 SPA 换页时模块不会重新执行，计数永远停在 0（D-0090）。
+// Not auto-run here: invoked via dynamic import from ~/scripts/pageview (BaseLayout resident module) on demand,
+// otherwise SPA navigation won't re-execute the module and count stays at 0 (D-0090).

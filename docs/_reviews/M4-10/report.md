@@ -1,72 +1,72 @@
-# M4-10 · 发布闸门 P1 按「发布清单」收敛
+# M4-10 · Release gate P1 converges on the release manifest
 
-- 任务：`t_49fc208e`（M4-10）
-- 基线：`ca82d7e`（M4-9 收口后 HEAD）
-- 结论：**P1 判定范围收窄到「发布清单」**。`packages/tokens` + `packages/og-image` 翻转 private 后 `preflight --mode=publish` **exit 0**，`packages/ui` 保持 `private:true` 只落 INFO（不再硬失败）；publish-plan 只含两包。`verify-guards` 15/15、`verify-workflow` 24/24、`gates:all` exit 0。
-- 边界：未 publish、未创建 dist-tag、未碰 registry、未改 `packages/**`、未改 `.changeset/config.json`、未 commit/push。
+- Task: `t_49fc208e` (M4-10)
+- Baseline: `ca82d7e` (HEAD after M4-9 closure)
+- Conclusion: **P1 acceptance scope narrowed to "release checklist"**. After flipping private for `packages/tokens` + `packages/og-image`, `preflight --mode=publish` **exit 0**; `packages/ui` keeps `private:true` INFO-only (no longer a hard failure); publish-plan contains only two packages. `verify-guards` 15/15, `verify-workflow` 24/24, and `gates:all` exit 0.
+- Boundaries: no publish, no dist-tag created, registry untouched, `packages/**` unchanged, `.changeset/config.json` unchanged, no commit/push.
 
 ---
 
-## 1. 根因（复述实测，不猜）
+## 1. Root cause (restated from actual testing, not guesswork)
 
-修复前 `scripts/release/preflight.mjs` 的 P1 是「`loadPackages()` 出来的三包逐个判 private」：
+Before the fix, `scripts/release/preflight.mjs`'s P1 was 'take the three packages from `loadPackages()` and judge each for private':
 
 ```js
 for (const p of packages) {
     if (p.private) {
-        if (isPublish) c.fail("P1", `${p.name} 仍是 private:true，禁止发布`, ...);
+        if (isPublish) c.fail("P1", `${p.name} Still private: true, release prohibited`, ...);
         else c.info("P1", ...);
-    } else c.pass("P1", `${p.name} private:false，可发布`);
+    } else c.pass("P1", `${p.name} Private: false, can publish`);
 }
 ```
 
-`loadPackages()` 的口径来自 `PACKAGE_DIRS`（三包 lockstep），于是「ui 按 D-0120 永不发布」和「publish 模式禁止任何 private 包」互相打架：tokens/og-image 首发会在 preflight 就停住。
+`loadPackages()`'s criteria come from `PACKAGE_DIRS` (three packages in lockstep), so 'ui never publishes per D-0120' and 'publish mode prohibits any private packages' conflict: tokens/og-image's first release would already stop at preflight.
 
-**关键点：这不是 changesets 的问题。** `@changesets/cli@3.0.3` 的 `getPublishPlan` 先 `filter(pkg => !pkg.packageJson.private)`，private 包根本不会进 publish-plan（本次正例实测复证，见 §4-02 的 `plan` 只有两包）。
+**Key point: this is not a changesets problem.** `@changesets/cli@3.0.3`'s `getPublishPlan` `filter(pkg => !pkg.packageJson.private)` first, so private packages never enter the publish-plan (reconfirmed by this run's positive-case test; see §4-02's `plan` with only two packages).
 
-## 2. 改动
+## 2. Changes
 
-### 2.1 `scripts/release/lib.mjs`：新增发布清单（唯一事实源）
+### 2.1 `scripts/release/lib.mjs`: Add release manifest (single source of truth)
 
-两个常量语义不同，**不合并**：
+Two constants have different semantics, **do not merge**:
 
-| 常量 | 值 | 语义 |
+| Constants | Value | Semantic |
 | --- | --- | --- |
-| `PACKAGE_DIRS`（未改） | tokens / ui / og-image | 三包 lockstep 版本、构建、pack 清单、LICENSE/NOTICE、P 系列检查的口径 |
-| `PUBLISH_DIRS`（新增） | `packages/tokens`、`packages/og-image` | 本阶段真要进 registry 的包；只有清单内的包才必须 `private:false` |
+| `PACKAGE_DIRS` (unchanged) | tokens / ui / og-image | Three-package lockstep version, build, pack manifest, LICENSE/NOTICE, P-series checks scope |
+| `PUBLISH_DIRS` (new) | `packages/tokens`、`packages/og-image` | Packages actually going to registry this phase; only manifest packages must `private:false` |
 
-同时导出 `isPublishTarget(dir)`，preflight 用它判范围（要改发布范围只改这一处）。
+Also export `isPublishTarget(dir)`; preflight uses it to determine scope (change release scope only here).
 
-### 2.2 `scripts/release/preflight.mjs`：P1 四组合判定
+### 2.2 `scripts/release/preflight.mjs`: P1 four-combination decision
 
-| 在发布清单内 | `private` | 结果 | 文案 |
+| In release manifest | `private` | Results | Message |
 | --- | --- | --- | --- |
-| 是 | `true` | **FAIL**（publish 模式）/ INFO（check 模式） | 保留原文案 `${name} 仍是 private:true，禁止发布` |
-| 是 | `false` | PASS | `${name} private:false，可发布` |
-| 否 | `true` | **INFO** | `${name} 不在发布清单内，按 D-0120 本阶段不发布，允许 private` |
-| 否 | `false` | **WARN** | `${name} 不在发布清单内却是 private:false（疑似误翻转，请复核）` |
+| Yes | `true` | **FAIL** (publish mode) / INFO (check mode) | Retain original message `${name} 仍是 private:true，禁止发布` |
+| Yes | `false` | PASS | `${name} private:false，可发布` |
+| No | `true` | **INFO** | `${name} 不在发布清单内，按 D-0120 本阶段不发布，允许 private` |
+| No | `false` | **WARN** | `${name} 不在发布清单内却是 private:false（疑似误翻转，请复核）` |
 
-另加一条自洽校验：`PUBLISH_DIRS` 里出现不在 `PACKAGE_DIRS` 的目录 → FAIL（防止两份清单漂移）。
-`RELEASE_SUMMARY` 新增两个字段便于 CI 归档：`publishSet`（发布清单）、`privatePackages`（当前 private 的包名）。P5 的空 plan 文案从「三包仍 private」改为「发布清单内的包仍 private」。
+Add self-consistency check: directories in `PUBLISH_DIRS` not in `PACKAGE_DIRS` → FAIL (prevent manifest drift).
+`RELEASE_SUMMARY` adds two fields for CI archiving: `publishSet` (release manifest), `privatePackages` (current private package names). P5 empty plan message changed from 'three packages remain private' to 'packages in release manifest remain private'.
 
-### 2.3 `scripts/release/verify-guards.mjs`：G4 断言按新语义重写
+### 2.3 `scripts/release/verify-guards.mjs`: G4 rewrite assertions according to new semantics
 
-- `G4a` 真仓现状（发布清单内两包仍 private）→ publish 模式必拒，正则从 `/private/` 收紧成 `/仍是 private:true，禁止发布/`（不再被 INFO 行误命中）。
-- `G4b` 空 plan 必拒（不变）。
-- `G4c` check 模式放行 exit 0（不变）。
-- **`G4d`（新增）** 临时 workspace 造发布态：`PUBLISH_DIRS` 内的包翻 `private:false`、`packages/ui` 留 `private:true`、放一条 pending changeset → P1 无 FAIL 且 ui 那行是 `[INFO]` 且含 `D-0120`。
-- **`G4e`（新增）** 同一 workspace `preflight --mode=publish` → `exit 0`，且 `RELEASE_SUMMARY.publishPlan` 的包名集合**恰好等于** `PUBLISH_DIRS`（ui 不得出现）。
-- **`G4f`（新增）** 清单外的包被翻成 `private:false` → 必出 `[WARN] ... 疑似误翻转`（防静默多发一个包）。
-- workspace 复用真仓库 `node_modules` 软链，`npx changeset` 不联网装包；副本里跑副本自己的 `preflight.mjs`，真仓只读。
+- `G4a` Current repository state (two packages still private in the release list) → publish mode must reject, regex tightened from `/private/` to `/仍是 private:true，禁止发布/` (no longer mis‑matched by INFO line).
+- `G4b` Empty plan must be rejected (unchanged).
+- `G4c` check mode allow exit 0 (unchanged).
+- **`G4d` (new)** temporary workspace to create release state: packages in `PUBLISH_DIRS` are flipped to `private:false`, `packages/ui` remain `private:true`, add a pending changeset → P1 no FAIL and UI line is `[INFO]` and contains `D-0120`.
+- **`G4e` (new)** Same workspace `preflight --mode=publish` → `exit 0`, and `RELEASE_SUMMARY.publishPlan` package name set **exactly equals** `PUBLISH_DIRS` (ui must not appear).
+- **`G4f` (new)** Off-manifest package flipped to `private:false` → must emit `[WARN] ... 疑似误翻转` (prevent silent extra package).
+- Workspace reuses real repo `node_modules` symlinks, `npx changeset` offline install; run copy's own `preflight.mjs` in copy, real repo read-only.
 
-### 2.4 `docs/release.md` / `scripts/release/verify-changeset-loop.mjs`（文档）
+### 2.4 `docs/release.md` / `scripts/release/verify-changeset-loop.mjs` (docs)
 
-- `docs/release.md`：状态段、发布前置条件、§4 步骤、已知阻断项表全部改成「发布清单内的包」口径；新增 §「发布清单（PUBLISH_DIRS）」对照表与四组合说明。
-- `verify-changeset-loop.mjs`：只加 2 行注释，记录一个**本卡之前就存在**的红灯（见 §6），无行为改动。
+- `docs/release.md`: Status section, release preconditions, §4 steps, known blockers table all changed to 'packages in release manifest' scope; add § 'Release Manifest (PUBLISH_DIRS)' cross-reference and four-combination explanation.
+- `verify-changeset-loop.mjs`: Only add 2 comment lines, recording a **pre-existing** red flag (see §6), no behavior change.
 
-### 2.5 完整 diff
+### 2.5 Full diff
 
-`docs/_reviews/M4-10/diff.patch`（391 行，`git diff -- scripts/release docs/release.md`）。核心两处：
+`docs/_reviews/M4-10/diff.patch` (391 lines, `git diff -- scripts/release docs/release.md`). Two core changes:
 
 ```diff
 --- a/scripts/release/lib.mjs
@@ -74,9 +74,9 @@ for (const p of packages) {
 @@ -19,6 +19,18 @@ export const REPO_ROOT = ...
  export const PACKAGE_DIRS = ["packages/tokens", "packages/ui", "packages/og-image"];
  
-+// 发布清单（**发布范围的唯一事实源**）。语义与 PACKAGE_DIRS 不同，不要合并：
-+//   - PACKAGE_DIRS 是「三包 lockstep / 构建 / pack 检查」的口径 —— 三个包都算；
-+//   - PUBLISH_DIRS 是「本次/本阶段真的要进 registry 的包」—— 只有在这里的包才必须 private:false。
++// Release manifest (**single source of truth for publish scope**). Semantics differ from PACKAGE_DIRS, do not merge:
++// - PACKAGE_DIRS is the scope for "three-package lockstep / build / pack checks" — all three packages count;
++// - PUBLISH_DIRS is "packages that actually go to the registry in this run/phase" — only packages here must have private:false.
 +export const PUBLISH_DIRS = ["packages/tokens", "packages/og-image"];
 +
 +export function isPublishTarget(dir) {
@@ -111,18 +111,18 @@ for (const p of packages) {
  }
 ```
 
-## 3. 复现脚本（本次新增，全部只读真仓）
+## 3. Reproduction script (new this time, all read-only real repo)
 
-| 脚本 | 作用 |
+| Scripts | Purpose |
 | --- | --- |
-| `docs/_reviews/M4-10/probe-publish-set.sh` | `/tmp` 副本翻 tokens/og-image 两个 private + ui 留 private + 放 pending changeset → 跑副本 preflight |
-| `docs/_reviews/M4-10/capture-evidence.sh` | 一次性跑完本报告 §4–§7 的全部命令，输出落 `logs/` |
+| `docs/_reviews/M4-10/probe-publish-set.sh` | `/tmp` copy flips tokens/og-image two private + ui stays private + add pending changeset → run copy preflight |
+| `docs/_reviews/M4-10/capture-evidence.sh` | Run all commands for this report §4–§7 in one go, output to `logs/` |
 
-`capture-evidence.sh` 生成的两份日志 `EXIT` 行即真实退出码。
+The two logs generated by `capture-evidence.sh`, `EXIT` lines each, are the actual exit codes.
 
-## 4. 真实命令输出
+## 4. Actual command output
 
-### 4.1 负向 A：真仓现状（三包仍 private）→ 清单内两包 FAIL、ui INFO、exit 1
+### 4.1 Negative A: Real repo status (three pkgs still private) → two pkgs in list FAIL, ui INFO, exit 1
 
 ```console
 $ node scripts/release/preflight.mjs --mode=publish --tag v2.1.0
@@ -135,9 +135,9 @@ RELEASE_SUMMARY {...,"ok":false,"counts":{"PASS":31,"FAIL":3,"WARN":0,"INFO":2,"
 01 exit=1
 ```
 
-`FAIL=3` = P1×2 + P5（空 plan，因真仓没有 pending changeset），与 M4-9 记录一致、均预期。
+`FAIL=3` = P1×2 + P5 (empty plan, because real repo has no pending changeset), consistent with M4-9 record, both expected.
 
-### 4.2 正向：发布态（两包翻转 + ui private + 有 changeset）→ exit 0，plan 只含两包
+### 4.2 Positive: Release state (two pkgs flipped + ui private + has changeset) → exit 0, plan contains only two pkgs
 
 ```console
 $ bash docs/_reviews/M4-10/probe-publish-set.sh
@@ -154,12 +154,12 @@ EXIT=0
 02 exit=0
 ```
 
-要点：**`ok:true` + exit 0**；plan 里只有 `dogeared-og-image` / `dogeared-tokens`，**`@marxchou/dogeared-ui` 不在 plan 内**；`privatePackages` 只剩 ui。这就是验收第 2 条（含 ui 不得出现在 plan）的实测。
+Key point: **`ok:true` + exit 0**; plan has only `dogeared-og-image` / `dogeared-tokens`, **`@marxchou/dogeared-ui` not in plan**; `privatePackages` only ui left. This is the actual test of acceptance criterion 2 (ui must not appear in plan).
 
-### 4.3 负向 B：清单外的 ui 被误翻成 private:false → WARN（不静默通过）
+### 4.3 Negative B: ui outside list mistakenly flipped to private:false → WARN (not silently pass)
 
 ```console
-$ node scripts/release/preflight.mjs --mode=publish        # /tmp 副本：三包全翻
+$ node scripts/release/preflight.mjs --mode=publish        # /tmp copy: all three pkgs flipped
 [PASS] P1         @marxchou/dogeared-tokens private:false，可发布
 [WARN] P1         @marxchou/dogeared-ui 不在发布清单内却是 private:false（疑似误翻转，请复核）
 [PASS] P1         @marxchou/dogeared-og-image private:false，可发布
@@ -167,9 +167,9 @@ RELEASE_SUMMARY {...,"ok":true,"counts":{"PASS":33,"FAIL":0,"WARN":1,"INFO":1,"S
 03 exit=0
 ```
 
-注意这条的 plan 会**多出 ui**（changesets 见非 private 就发）——WARN 是唯一提示，按卡要求不升级为 FAIL（见 §8 残留风险）。
+Note this plan will **add extra ui** (changesets publish on seeing non-private) — WARN is the only signal, per card requirement not upgraded to FAIL (see §8 residual risk).
 
-## 5. 闸门自测
+## 5. Gate self-test
 
 ```console
 $ node scripts/release/verify-guards.mjs
@@ -195,9 +195,9 @@ RELEASE_SUMMARY {"title":"release workflow 契约","ok":true,"counts":{"PASS":24
 05 exit=0
 ```
 
-`verify-workflow.mjs` 里没有任何 P1 计数/文案断言（`grep -n 'P1' scripts/release/verify-workflow.mjs` 无命中），故无需改动；实跑 24/24 仍绿。
+`verify-workflow.mjs` has no P1 count/copy assertions (`grep -n 'P1' scripts/release/verify-workflow.mjs` no hits), so no changes needed; 24/24 run still green.
 
-## 6. 站点门禁
+## 6. Site gate
 
 ```console
 $ corepack pnpm gates:all
@@ -205,11 +205,11 @@ RESULT PASS  classified=1095 unclassified=0 theme=714 overlay=299 exclude=82 pla
 06 exit=0
 ```
 
-（`classified` 从 M4-9 的 1084 涨到 1095，是本次新增的 `docs/_reviews/M4-10/**` 与 scripts 改动被分类器计入，无 unclassified。）
+(`classified` increased from 1084 to 1095 in M4-9, due to new `docs/_reviews/M4-10/**` and scripts changes counted by classifier, no unclassified.)
 
-## 7. 顺带发现（不在本卡范围，已文档化）
+## 7. Incidental finding (out of scope for this card, documented).
 
-`node scripts/release/verify-changeset-loop.mjs` 的 **L6（`changeset pack` 产出 3 个 tarball）是红的**，且与本次改动无关 —— 用 HEAD 的干净快照（`git archive HEAD`）复跑同样红：
+`node scripts/release/verify-changeset-loop.mjs` **L6 (`changeset pack` produces 3 tarballs) is red**, and unrelated to this change — rerun with clean HEAD snapshot (`git archive HEAD`) also red:
 
 ```console
 $ cd <HEAD-snapshot> && node scripts/release/verify-changeset-loop.mjs
@@ -218,24 +218,24 @@ RELEASE_SUMMARY {"title":"changeset 闭环（临时 monorepo）","ok":false,"cou
 BASELINE_LOOP_EXIT=1
 ```
 
-根因：M4-6 给包加了 `prepack: node scripts/build.mjs`，而该脚本的临时 monorepo 只拷 metadata 不拷 `node_modules` → 只有 tokens（build 无外部依赖）出了 tarball，ui/og-image 的 prepack 起不来。它不在 `gates:all`、也不在 release workflow 里（CI 装过依赖，pack 正常），不影响 preflight 与首发闸门。已在脚本注释与 `docs/release.md` §8「已知限制」记明，留给单独一张卡修。
+Root cause: M4-6 added `prepack: node scripts/build.mjs` to package, but script's temporary monorepo only copies metadata not `node_modules` → only tokens (build has no external deps) produced tarball, ui/og-image prepack fails to start. It's not in `gates:all` nor release workflow (CI installed deps, pack works), doesn't affect preflight or first-release gate. Noted in script comments and `docs/release.md` §8 'known limitations', left for separate card fix.
 
-## 8. 残留风险与建议
+## 8. Residual risks and recommendations
 
-1. **清单外误翻只 WARN、不阻断**：这是卡里指定的语义（WARN = 提示复核）。后果是若有人把 ui 的 private 误删，publish 模式仍会 exit 0，且 changesets 会把 ui 一起发。若 PM 认为该收紧，把 `c.warn` 改成 `isPublish ? c.fail : c.warn` 即可（一行，G4f 断言随之改）。
-2. **发布清单是常量不是文件**：改发布范围要动 `lib.mjs`（需过 PR 评审，也算优点）。若将来清单变动频繁，可迁到 `scripts/release/release-set.json`，preflight 与 verify-guards 都从它读，本卡已把读取点收敛到 `PUBLISH_DIRS` / `isPublishTarget` 两处。
-3. **P1 只覆盖 private**：publish 模式仍假设「发布清单 = 想发的全部」。若将来出现「清单内某包临时不想发」，应走 changeset 的 skip 或临时改清单，不要靠 private 绕过。
+1. **Off-list misclassification only WARN, no block**: this is the semantics specified in card (WARN = prompt review). Consequence: if someone accidentally deletes ui's private, publish mode still exits 0, and changesets will publish sh ui too. If PM wants to tighten, change `c.warn` to `isPublish ? c.fail : c.warn` (one line, G4f assertion follows).
+2. **Release allowlist is a constant, not a file**: changing release scope requires modifying `lib.mjs` (needs PR review, also a plus). If allowlist changes frequently in future, can migrate to `scripts/release/release-set.json`, both preflight and verify-guards read from it, this card has converged read points to `PUBLISH_DIRS` / `isPublishTarget`.
+3. **P1 only covers private**: publish mode still assumes "release manifest = all intended to publish. If later a package in allowlist temporarily shouldn't publish, should use changeset skip or temporarily modify allowlist, not bypass via private.
 
-## 9. 产物清单
+## 9. Artifact manifest
 
-| 文件 | 说明 |
+| File | Description |
 | --- | --- |
-| `scripts/release/lib.mjs` | 新增 `PUBLISH_DIRS` + `isPublishTarget()` |
-| `scripts/release/preflight.mjs` | P1 四组合判定 + 清单自洽校验 + SUMMARY 新字段 + P5 文案 |
-| `scripts/release/verify-guards.mjs` | G4a 收紧、G4d/G4e/G4f 新增 |
-| `scripts/release/verify-changeset-loop.mjs` | 仅注释（记录既有 L6 红灯） |
-| `docs/release.md` | 口径与已知限制更新 |
-| `docs/_reviews/M4-10/diff.patch` | 完整 diff（391 行） |
-| `docs/_reviews/M4-10/probe-publish-set.sh` | 正向探针 |
-| `docs/_reviews/M4-10/capture-evidence.sh` | 一条命令复跑全部验收 |
-| `docs/_reviews/M4-10/logs/01..06-*.log` | 上文的原始输出 |
+| `scripts/release/lib.mjs` | Added `PUBLISH_DIRS` + `isPublishTarget()` |
+| `scripts/release/preflight.mjs` | P1 Four-combination verdict + checklist self-consistency validation + new SUMMARY field + P5 copy |
+| `scripts/release/verify-guards.mjs` | G4a tightened, G4d/G4e/G4f added |
+| `scripts/release/verify-changeset-loop.mjs` | Comments only (document existing L6 red status) |
+| `docs/release.md` | Criteria and known limitations updated |
+| `docs/_reviews/M4-10/diff.patch` | Full diff (391 lines) |
+| `docs/_reviews/M4-10/probe-publish-set.sh` | Positive probe |
+| `docs/_reviews/M4-10/capture-evidence.sh` | One-command rerun of all acceptance checks |
+| `docs/_reviews/M4-10/logs/01..06-*.log` | Raw output above |

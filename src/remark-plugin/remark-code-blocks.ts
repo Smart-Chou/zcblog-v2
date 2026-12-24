@@ -1,13 +1,13 @@
 /**
- * remark-code-blocks — 单次 tree walk 处理所有特殊代码块 + 代码折叠
+ * remark-code-blocks — single tree walk handles all special code blocks + code folding
  *
- *   代码折叠:     所有常规代码块追加 collapse meta
+ *  Code folding: all regular code blocks get collapse meta appended
  *   ```mermaid   → <pre class="mermaid">
  *   ```chart:*   → <div class="chart-container">
  *   ```markmap   → <div class="markmap-container">
- *   ```plantuml  → 内联 SVG（构建时从 PlantUML 服务器获取，5s 超时降级）
+ *  ```plantuml → inline SVG (fetched from PlantUML server at build time, 5s timeout fallback)
  *   ```reveal    → <div class="reveal-wrapper">
- *   ```youtube / ```bilibili → 视频嵌入
+ *  ```youtube / ```bilibili → video embed
  */
 import { visit } from "unist-util-visit";
 import { deflateSync } from "node:zlib";
@@ -83,7 +83,7 @@ export function remarkCodeBlocks() {
         visit(tree, "code", (node: any) => {
             const lang = node.lang || "";
 
-            // ── 同步处理 ──
+            // ── Synchronous processing ──
 
             // Mermaid
             if (lang === "mermaid") {
@@ -156,7 +156,7 @@ export function remarkCodeBlocks() {
                 return;
             }
 
-            // PlantUML — 仅当 frontmatter.features 含 "plantuml" 时处理
+            // PlantUML — only processed when frontmatter.features contains "plantuml"
             if (lang === "plantuml") {
                 if (plantumlEnabled && node.value && node.value.trim()) {
                     plantumlNodes.push({ node, encoded: encodePlantUML(node.value) });
@@ -205,7 +205,7 @@ export function remarkCodeBlocks() {
             }
         });
 
-        // ── 异步处理：并行获取 PlantUML SVG ──
+        // ── Async processing: parallel fetch of PlantUML SVG ──
         if (plantumlNodes.length > 0) {
             const results = await Promise.all(
                 plantumlNodes.map(async ({ node, encoded }) => {
@@ -221,7 +221,7 @@ export function remarkCodeBlocks() {
             const failedCount = results.filter((r) => !r.success).length;
             if (failedCount > 0) {
                 console.warn(
-                    `[remarkCodeBlocks] ${failedCount}/${plantumlNodes.length} PlantUML 图表获取失败，已使用占位 SVG`,
+                    `[remarkCodeBlocks] ${failedCount}/${plantumlNodes.length} PlantUML diagram fetch failed, using placeholder SVG`,
                 );
             }
         }

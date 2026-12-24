@@ -3,20 +3,20 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-4b · 文章正文选区高亮 + 批注工具条
+ * M7-4b · Article body selection highlight + annotation toolbar
  *
- * 判据分四组：
- *   A. **选中态**：正文段落里选字 → 工具条出现在选区附近且不越出视口；导航 / 标题 /
- *      空选区 / 跨段选区一律不出工具条；正文之外的文字不处理；
- *   B. **高亮态**：点「高亮」→ 选区变成 `mark.annotation-mark`，文字一字不多不少，
- *      段落高度不变（零布局偏移）；点已高亮的文字 → 按钮变「取消高亮」→ 点完 mark 消失；
- *      刷新后仍在、刷新后删掉的不复现；
- *   C. **成本**：关闭态 0 个 annotation-layer 请求；第一次选中之后只多 1 个；
- *      `perf-budget.py` 的 article JS 增速由报告单独记（本 spec 只判「没有静态链新增」）；
- *   D. **共存与无障碍**：与金句卡工具条同屏不重叠；axe 打开态 / 高亮态 serious = 0
- *      （light/dark）；1440 / 390 两个视口。
+ * Criteria split into four groups:
+ *  A. **Selected state**: Select text in body paragraph → toolbar appears near selection without leaving viewport; navigation / heading /
+ *  empty selection / cross-paragraph selection never show toolbar; text outside body not processed;
+ *  B. **Highlight state**: Click 'Highlight' → selection becomes `mark.annotation-mark`, text unchanged,
+ *  paragraph height unchanged (zero layout shift); click highlighted text → button becomes 'Remove highlight' → mark disappears on click;
+ *  persists after refresh, deleted after refresh does not reappear;
+ *  C. **Cost**: Closed state 0 annotation-layer requests; only 1 extra after first selection;
+ * `perf-budget.py` article JS growth rate is recorded separately in the report (this spec only checks for "no new static chains");
+ * D. **Coexistence and Accessibility**: No overlap with the quote card toolbar; axe open/highlight state serious = 0
+ * (light/dark); 1440 / 390 viewports.
  *
- * 截图（docs/_reviews/annotations-article/screens）默认跳过，`ANNOTATIONS_ARTICLE_SHOTS=1` 才落盘。
+ * Screenshots (docs/_reviews/annotations-article/screens) are skipped by default; only `ANNOTATIONS_ARTICLE_SHOTS=1` is persisted.
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
@@ -43,7 +43,7 @@ async function resetStorage(page: Page): Promise<void> {
         try {
             localStorage.removeItem("zcblog:annotations:v1");
         } catch {
-            /* 无痕模式下没有 storage，用例会退化到内存 —— 仍然成立 */
+            /* No storage in incognito mode; test cases degrade to memory — still valid */
         }
     });
     await page.reload({ waitUntil: "load" });
@@ -67,8 +67,8 @@ async function settle(page: Page): Promise<void> {
 }
 
 /**
- * 在正文第 `blockIndex` 段里选中 `length` 个字符（从第一个非空白字符起）。
- * 返回被选中的原文，调用方用它断言「高亮前后文本一致」。
+ * Select `length` characters in the `blockIndex`th paragraph of the body (starting from the first non-whitespace character).
+ * Return the selected original text; the caller uses it to assert "text consistency before and after highlighting".
  */
 async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise<string> {
     await page.locator("#post-content .article-content").scrollIntoViewIfNeeded();
@@ -76,9 +76,9 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise
     const text = await page.evaluate(
         ([index, want]) => {
             const host = document.querySelector("#post-content .article-content");
-            if (!host) throw new Error("找不到正文容器");
+            if (!host) throw new Error("article body container not found");
             const block = host.querySelectorAll("p")[index as number];
-            if (!block) throw new Error(`第 ${index} 段不存在`);
+            if (!block) throw new Error(`block ${index} does not exist`);
             block.scrollIntoView({ block: "center" });
             const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
             let node: Text | null = null;
@@ -89,7 +89,7 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise
                     break;
                 }
             }
-            if (!node) throw new Error("段落里找不到够长的文本节点");
+            if (!node) throw new Error("no long enough text node in block");
             const start = node.data.search(/\S/u);
             const end = Math.min(start + (want as number), node.data.length);
             const range = document.createRange();
@@ -107,11 +107,11 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 24): Promise
     return text;
 }
 
-/** 选中任意元素里的文字（判「非正文不出工具条」）。 */
+/** Select text in any element ("toolbar should not appear outside body"). */
 async function selectIn(page: Page, selector: string): Promise<void> {
     await page.evaluate((sel) => {
         const host = document.querySelector(sel);
-        if (!host) throw new Error(`找不到 ${sel}`);
+        if (!host) throw new Error(`${sel} not found`);
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
         let node: Text | null = null;
         while (walker.nextNode()) {
@@ -121,7 +121,7 @@ async function selectIn(page: Page, selector: string): Promise<void> {
                 break;
             }
         }
-        if (!node) throw new Error(`${sel} 里没有文本`);
+        if (!node) throw new Error(`no text inside ${sel}`);
         const range = document.createRange();
         range.setStart(node, 0);
         range.setEnd(node, Math.min(4, node.data.length));
@@ -173,7 +173,7 @@ async function shot(page: Page, name: string): Promise<void> {
     await page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), fullPage: false });
 }
 
-test.describe("M7-4b · 文章选区高亮", () => {
+test.describe("M7-4b · Article selection highlight", () => {
     test.beforeEach(async ({ page }) => {
         page.on("pageerror", (error) => console.log("[pageerror]", error.message));
         page.on("console", (message) => {
@@ -182,11 +182,11 @@ test.describe("M7-4b · 文章选区高亮", () => {
         await resetStorage(page);
     });
 
-    test("关闭态：工具条隐藏、0 个批注请求", async ({ page }) => {
+    test("Closed state: toolbar hidden, 0 annotation requests", async ({ page }) => {
         const requests: string[] = [];
         page.on("request", (request) => {
             const url = request.url();
-            // 只看 JS：组件样式（annotations.css）属于首屏 CSS，不算行为模块
+            // JS only: component styles (annotations.css) belong to first-screen CSS and are not counted as behavior modules
             if (/annotation-layer[^/]*\.js/u.test(url)) requests.push(url);
         });
 
@@ -195,18 +195,23 @@ test.describe("M7-4b · 文章选区高亮", () => {
 
         await expect(page.locator(LAYER)).toHaveCount(1);
         await expect(page.locator(TOOLBAR)).toBeHidden();
-        expect(requests, `关闭态不该发批注相关请求：${requests.join(", ")}`).toHaveLength(0);
+        expect(
+            requests,
+            `Closed state should not send annotation-related requests:${requests.join(", ")}`,
+        ).toHaveLength(0);
         await expect(page.locator(MARK)).toHaveCount(0);
     });
 
-    test("选中正文段落 → 工具条；点高亮 → mark，文本与段落高度不变", async ({ page }) => {
+    test("Select body paragraph → toolbar; click highlight → mark, text and paragraph height remain unchanged", async ({
+        page,
+    }) => {
         const selected = await selectParagraph(page);
 
         const toolbar = page.locator(TOOLBAR);
         await expect(toolbar).toBeVisible();
         await expect(page.locator(ACTION)).toHaveAttribute("data-annotation-mode", "add");
 
-        // 工具条必须落在视口里
+        // Toolbar must be within the viewport
         const box = await toolbar.boundingBox();
         const viewport = page.viewportSize()!;
         expect(box).not.toBeNull();
@@ -238,18 +243,18 @@ test.describe("M7-4b · 文章选区高亮", () => {
                 height: block.getBoundingClientRect().height,
                 markText: mark?.textContent ?? "",
                 marks: block.querySelectorAll("mark.annotation-mark").length,
-                // 段落里的行内元素必须原样还在（只包 mark，不重排正文）
+                // Inline elements in the paragraph must remain intact (only wrap with mark, do not reformat body text)
                 inline: block.querySelectorAll("a, strong, em, code").length,
             };
         });
 
-        expect(after.text).toBe(before.text); // 文本一字不多不少
-        expect(after.height).toBeCloseTo(before.height, 0); // 零布局偏移
+        expect(after.text).toBe(before.text); // Text content must be exact
+        expect(after.height).toBeCloseTo(before.height, 0); // Zero layout shift
         expect(after.markText).toBe(selected);
         expect(after.marks).toBe(1);
         expect(after.inline).toBeGreaterThanOrEqual(0);
 
-        // 存储里是本文档的 docId + 段落序号 + UTF-16 偏移
+        // Storage contains docId + paragraph index + UTF-16 offset for this document
         const stored = await page.evaluate((key) => {
             const raw = localStorage.getItem(key);
             return raw ? JSON.parse(raw) : null;
@@ -262,7 +267,9 @@ test.describe("M7-4b · 文章选区高亮", () => {
         expect(stored.records[0].end - stored.records[0].start).toBe(selected.length);
     });
 
-    test("刷新后高亮仍在（偏移命中原位，不需要重新选中）", async ({ page }) => {
+    test("Highlight persists after refresh (offset hits the same position, no re-selection required)", async ({
+        page,
+    }) => {
         const selected = await addHighlight(page);
 
         await page.reload({ waitUntil: "load" });
@@ -274,16 +281,16 @@ test.describe("M7-4b · 文章选区高亮", () => {
         await expect(page.locator(TOOLBAR)).toBeHidden();
     });
 
-    test("再次选中高亮文字 → 按钮变「取消高亮」，点完 mark 消失且刷新不再出现", async ({
+    test('Select highlighted text again → button changes to "Cancel Highlight"; clicking it removes the mark and it does not reappear after refresh', async ({
         page,
     }) => {
         const selected = await addHighlight(page);
         await page.waitForTimeout(120);
 
-        // 程序化重选同一条 mark 的文本（真实交互里点一下高亮文字也会走这条路）
+        // Programmatically re-select text of the same mark (clicking highlighted text in real interaction follows this path)
         await page.evaluate(() => {
             const mark = document.querySelector("mark.annotation-mark");
-            if (!mark) throw new Error("没有高亮");
+            if (!mark) throw new Error("no highlight rendered");
             const range = document.createRange();
             range.selectNodeContents(mark);
             const selection = window.getSelection()!;
@@ -304,10 +311,12 @@ test.describe("M7-4b · 文章选区高亮", () => {
         expect(selected.length).toBeGreaterThan(0);
     });
 
-    test("点击已高亮的文字（不拖选）→ 工具条给出「取消高亮」", async ({ page }) => {
+    test("Click highlighted text (no drag) → toolbar offers 'Remove highlight'", async ({
+        page,
+    }) => {
         await addHighlight(page);
 
-        // 先清掉选区（模拟「只是点一下」），再点 mark
+        // Clear selection first (simulate 'just a click'), then click mark
         await page.evaluate(() => document.getSelection()?.removeAllRanges());
         await page.locator(MARK).first().click();
         await page.waitForTimeout(120);
@@ -316,17 +325,19 @@ test.describe("M7-4b · 文章选区高亮", () => {
         await expect(page.locator(ACTION)).toHaveAttribute("data-annotation-mode", "remove");
     });
 
-    test("导航 / 标题 / 空选区 / 跨段选区都不出工具条", async ({ page }) => {
+    test("Navigation / heading / empty selection / cross-paragraph selection never show toolbar", async ({
+        page,
+    }) => {
         await selectIn(page, "h1.post-title-text");
         await expect(page.locator(TOOLBAR)).toBeHidden();
 
         await selectIn(page, "#post-content .article-content h2");
         await expect(page.locator(TOOLBAR)).toBeHidden();
 
-        // 空选区（caret）
+        // Empty selection (caret)
         await page.evaluate(() => {
             const block = document.querySelector("#post-content .article-content p");
-            if (!block) throw new Error("没有正文段落");
+            if (!block) throw new Error("no body paragraphs");
             const range = document.createRange();
             range.setStart(block, 0);
             range.collapse(true);
@@ -338,7 +349,7 @@ test.describe("M7-4b · 文章选区高亮", () => {
         await page.waitForTimeout(200);
         await expect(page.locator(TOOLBAR)).toBeHidden();
 
-        // 跨段选区：数据层一条记录只落一段，这里不出工具条
+        // Cross-paragraph selection: data layer records one paragraph per entry, no toolbar here
         await page.evaluate(() => {
             const blocks = document.querySelectorAll("#post-content .article-content p");
             const first = blocks[0]!;
@@ -355,7 +366,7 @@ test.describe("M7-4b · 文章选区高亮", () => {
         await expect(page.locator(TOOLBAR)).toBeHidden();
     });
 
-    test("与金句卡工具条同屏出现时不重叠", async ({ page }) => {
+    test("Does not overlap when appearing on-screen with quote card toolbar", async ({ page }) => {
         await selectParagraph(page);
         await expect(page.locator(TOOLBAR)).toBeVisible();
         const quoteToolbar = page.locator("[data-quote-toolbar]");
@@ -370,19 +381,19 @@ test.describe("M7-4b · 文章选区高亮", () => {
             mine!.x + mine!.width > quote!.x &&
             mine!.y < quote!.y + quote!.height &&
             mine!.y + mine!.height > quote!.y;
-        expect(overlap, "两个工具条不该叠在一起").toBe(false);
+        expect(overlap, "Two toolbars should not stack").toBe(false);
     });
 
-    test("390 移动端：选中 → 工具条在视口内 → 高亮", async ({ page }) => {
+    test("390 mobile: select → toolbar in viewport → highlight", async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.reload({ waitUntil: "load" });
         const selected = await selectParagraph(page, 0, 16);
-        // 移动端 selectParagraph 会先把段落滚到视口中心；等这次程序化滚动稳定下来，
-        // 避免 toolbar 的 scroll 监听把它收掉后再点按钮。
+        // Mobile selectParagraph scrolls paragraph to viewport center; wait for programmatic scroll to stabilize,
+        // avoid toolbar scroll listener dismissing it before clicking button.
         await page.waitForTimeout(250);
         if (!(await page.locator(TOOLBAR).isVisible())) {
-            // 程序化滚动在完整 spec 的负载下偶尔晚于 toolbar 出现；重新落一次选区，
-            // 这次不再滚动，断言的就是移动端真实工具条位置。
+            // Programmatic scroll occasionally lags toolbar under full spec load; re-select range,
+            // this time without scrolling, assert real mobile toolbar position.
             await selectParagraph(page, 0, 16);
         }
         await expect(page.locator(TOOLBAR)).toBeVisible();
@@ -398,12 +409,12 @@ test.describe("M7-4b · 文章选区高亮", () => {
         await page.locator(ACTION).click();
         await expect(page.locator(MARK).first()).toHaveText(selected);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > 390);
-        expect(overflow, "390 下不该出现横向溢出").toBe(false);
+        expect(overflow, "No horizontal overflow at 390").toBe(false);
         await shot(page, "highlight-390-light");
     });
 
     for (const theme of THEMES) {
-        test(`axe：工具条态与高亮态 serious = 0（${theme}）`, async ({ page }) => {
+        test(`axe: toolbar state and highlight state serious = 0 (${theme})`, async ({ page }) => {
             await setTheme(page, theme);
             await selectParagraph(page);
             await expect(page.locator(TOOLBAR)).toBeVisible();

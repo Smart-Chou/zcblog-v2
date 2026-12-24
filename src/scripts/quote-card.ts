@@ -1,40 +1,40 @@
 /**
- * 金句卡 Canvas 渲染器（M7-3d-1）
+ * Quote Card Canvas Renderer (M7-3d-1)
  *
- * 目标：把一段「引文 + 文章标题 + 作者」在浏览器本地画成 1080×1440（3:4）的 PNG。
- * 不引第三方库、不加载任何新字体、不发任何网络请求 —— 画布上的每个像素都由这里的
- * 绘制指令算出来，颜色全部从 CSS token 里读（见 `readToken`），所以卡片随主题走。
+ * Goal: Render a "quote + article title + author" as a 1080×1440 (3:4) PNG locally in the browser.
+ * No third-party libraries, no new fonts, no network requests—every pixel on the canvas is calculated by
+ * drawing instructions here, and all colors are read from CSS tokens (see `readToken`), so the card follows the theme.
  *
- * 与 `/poster/<slug>.png`（构建期 Satori，1200×1600）的关系：那套是**文章级**海报，
- * 内容由 frontmatter 决定、构建时就固定；本文件是**运行期**渲染器，输入是用户在页面上
- * 拿到的任意一段文字。两者共用同一套版式语言（左侧赤陶竖条、右上装饰圆、强调色分隔条、
- * 顶部站点标识 + 右上小标、底部 hairline + 落款），但**互不依赖**：这里不 import
- * `packages/og-image`，也不会被文章页加载（只有 `/design/components/quote-card/` 引它）。
+ * Relationship with `/poster/<slug>.png` (build-time Satori, 1200×1600): that is an **article-level** poster,
+ * content determined by frontmatter and fixed at build time; this file is a **runtime** renderer, taking any text
+ * selected by the user on the page as input. Both share the same design language (terracotta vertical bar on the left, decorative circle on the top right, accent color separator,
+ * site identity at the top + small label on the top right, hairline at the bottom + signature), but they are **independent**: this file does not import
+ * `packages/og-image` and is not loaded by article pages (only `/design/components/quote-card/` imports it).
  *
- * 排版原则（本卡验收第 1 条「不裁字、不溢出」的落点）：
- *   1. 断行按「最小排版单元」做，中文逐字可断、拉丁按词断；
- *   2. 标点不顶行（行首禁则）、开引号/开括号不落行尾（行尾禁则），这两条只做
- *      「退一个字」这一档，退完仍不合规时接受现状而不是把字挤出画布；
- *   3. 引文块高度不够时**先缩字号**（60→36，步长 2），缩到下限仍不够才截断并置
- *      `truncated: true`；无论哪条路径，`overflow` 都只在真正越界时为 true，
- *      而 metrics 里的 `maxLineWidth` 一定 ≤ 版心宽 —— 测试直接判这两个数。
+ * Typography principles (the implementation of acceptance criterion 1: "no clipping, no overflow"):
+ *  1. Line breaks follow "minimum typographic units": Chinese breaks character by character, Latin by word;
+ *  2. Punctuation must not start a line (line-start prohibition), and opening quotes/parentheses must not end a line (line-end prohibition). These rules only implement
+ *  a "one-character retreat" policy; if still non-compliant after retreating, the current state is accepted rather than pushing text off the canvas;
+ *  3. If the quote block height is insufficient, **reduce font size first** (60→36, step 2). Only if the lower limit is reached is it truncated and placed
+ *  at `truncated: true`; regardless of the path, `overflow` is only true when actual overflow occurs,
+ *  while `maxLineWidth` in metrics must be ≤ text area width—test by directly comparing these two values.
  */
 
-/* ───────────────────────── 常量 ───────────────────────── */
+/* ───────────────────────── Constants ───────────────────────── */
 
-/** 卡片固有尺寸（CSS 像素 = 输出像素，1:1，不做 DPR 缩放）。 */
+/** Card fixed dimensions (CSS pixels = output pixels, 1:1, no DPR scaling). */
 export const QUOTE_CARD_WIDTH = 1080;
 export const QUOTE_CARD_HEIGHT = 1440;
 
-/** 版心：左侧 12px 竖条之后开始，右侧留白比左侧少一点（视觉重心略靠右）。 */
+/** Text area: starts after the 12px vertical bar on the left; right margin is slightly smaller than the left (visual center is slightly to the right). */
 const PAD = { top: 96, left: 108, right: 88, bottom: 84, bar: 12 } as const;
 const CONTENT_LEFT = PAD.left;
 const CONTENT_RIGHT = QUOTE_CARD_WIDTH - PAD.right;
 const CONTENT_WIDTH = CONTENT_RIGHT - CONTENT_LEFT;
 
-const RULE_TOP = 164; // 顶部 hairline
-const QUOTE_TOP = 338; // 引文块第一行 top（下限位置：空引文也不会顶到 hairline）
-/** 垂直居中的最大下移量：引文越短、这块越靠下，但不会撞到底部 hairline。 */
+const RULE_TOP = 164; // Top hairline
+const QUOTE_TOP = 338; // Quote block first-line top (lower bound: even an empty quote does not hit the hairline)
+/** Max downward shift for vertical centering: the shorter the quote, the lower this block sits, but it does not hit the bottom hairline. */
 const QUOTE_SHIFT_MAX = 104;
 const QUOTE_SIZE_MAX = 60;
 const QUOTE_SIZE_MIN = 36;
@@ -48,7 +48,7 @@ const TITLE_MARGIN_TOP = 40;
 const FOOTER_RULE_TOP = QUOTE_CARD_HEIGHT - PAD.bottom - 92;
 const FOOTER_TEXT_TOP = FOOTER_RULE_TOP + 34;
 
-/** 引文块下方要预留的高度：分隔条 + 标题块。 */
+/** Height to reserve below the quote block: divider + title block. */
 const BELOW_QUOTE =
     60 + 10 + TITLE_MARGIN_TOP + TITLE_SIZE * TITLE_LINE_HEIGHT * TITLE_MAX_LINES + 8;
 
@@ -57,23 +57,23 @@ const FONT_SANS =
 const FONT_SERIF =
     '"DM Serif Display", "Songti SC", "Songti TC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif';
 
-/** 行首禁则：这些字不能出现在一行开头。 */
+/** Line-start prohibitions: these characters must not appear at the start of a line. */
 const NO_LINE_START = "、。，．,.：:；;！!？?）)］]｝}」』〉》”’…—～%·";
-/** 行尾禁则：这些字不能落在行末。 */
+/** Line-end prohibition: these characters cannot appear at the end of a line. */
 const NO_LINE_END = "（(［[｛{「『〈《“‘";
 
-/* ───────────────────────── 类型 ───────────────────────── */
+/* ───────────────────────── Types ───────────────────────── */
 
 export interface QuoteCardInput {
-    /** 引文正文（要放在卡片正中的那段话）。 */
+    /** Quote body (the passage to be placed in the center of the card). */
     quote: string;
-    /** 引文出处：文章标题。 */
+    /** Quote source: article title. */
     title: string;
-    /** 作者署名。 */
+    /** Author byline. */
     author: string;
-    /** 右上角小标，默认「金句 · QUOTE」。 */
+    /** Small upper-right label, default "Memorable quote · QUOTE". */
     kicker?: string;
-    /** 顶部站点标识 / 底部右侧品牌，默认「marxchou.com」。 */
+    /** Top site mark / bottom-right brand, default "marxchou.com". */
     site?: string;
 }
 
@@ -85,27 +85,27 @@ export interface QuoteCardMetrics {
         fontSize: number;
         lineHeight: number;
         lines: string[];
-        /** 版心内每一行的实际宽度（px），测试据此判「不溢出」。 */
+        /** Actual width of each line within the content area (px); tests use this to assert "no overflow". */
         lineWidths: number[];
         maxLineWidth: number;
         top: number;
         bottom: number;
     };
     title: { fontSize: number; lines: string[]; maxLineWidth: number };
-    /** 引文有没有被截断（字号缩到下限仍放不下时才会 true）。 */
+    /** Whether the quote is truncated (true only when it still does not fit after font size is reduced to the minimum). */
     truncated: boolean;
-    /** 任何块越出卡片安全区时为 true —— 正常卡片恒为 false。 */
+    /** true when any block extends beyond the card safe area — normal cards are always false. */
     overflow: boolean;
 }
 
-/* ───────────────────────── 颜色 ───────────────────────── */
+/* ───────────────────────── Colors ───────────────────────── */
 
 /**
- * 读一个 CSS token 并规范成 canvas 认识的颜色。
+ * Read a CSS token and normalize it to a color recognized by canvas.
  *
- * `getComputedStyle().getPropertyValue("--x")` 返回的是**代入 var() 之后**的字符串
- * （可能是 `#fdf9f2`，也可能是 `color-mix(...)`），后者只有浏览器自己解析得了，
- * 所以再挂一个探针元素让它算成 `rgb()/rgba()`；token 不存在时退回 fallback。
+ * `getComputedStyle().getPropertyValue("--x")` returns the string **after var() substitution**
+ * (May be `#fdf9f2` or `color-mix(...)`; the latter can only be parsed by the browser itself),
+ * so attach a probe element to compute it as `rgb()/rgba()`; fallback to default if the token does not exist.
  */
 function readToken(el: Element, name: string, fallback: string): string {
     const raw = getComputedStyle(el).getPropertyValue(name).trim();
@@ -159,14 +159,14 @@ function readPalette(el: Element): Palette {
     };
 }
 
-/* ───────────────────────── 断行 ───────────────────────── */
+/* ───────────────────────── Break ───────────────────────── */
 
 const isWordChar = (ch: string): boolean => /[A-Za-z0-9'’\-_.@#$&*+/=]/.test(ch);
 
-/** 切成「不可再分的排版单元」：拉丁词整块、空白一块、其它（CJK/标点）一字一块。 */
+/** Split into "indivisible typographic units": Latin words as blocks, whitespace as blocks, and others (CJK/punctuation) as single characters. */
 function tokenize(text: string): string[] {
-    // 中文按「词」断行：Intl.Segmenter 能识别「文案」「博客」这类双字词，
-    // 避免逐字断行把词拆到两行（纯字符 fallback 见下）。
+    // Chinese line-breaks by word: Intl.Segmenter recognizes two-character words like "copy" and "blog".
+    // preventing words from being split across lines (see character fallback below).
     const SegmenterCtor = (
         Intl as unknown as {
             Segmenter?: new (
@@ -210,9 +210,9 @@ function tokenize(text: string): string[] {
 }
 
 /**
- * 按宽度断行，带中文行首/行尾禁则。
- * 返回的每一行都保证 `measureText(line) <= maxWidth`（除非单个字/词本身就超宽，
- * 那种情况按字符硬切，因此仍然不越界）。
+ * Line breaks by width, including Chinese line-start/line-end prohibitions.
+ * Each returned line is guaranteed to be `measureText(line) <= maxWidth` (unless a single character/word is excessively wide;
+ * in which case it is hard-cut by character to prevent overflow).
  */
 function wrapText(
     ctx: CanvasRenderingContext2D,
@@ -231,7 +231,7 @@ function wrapText(
     };
 
     for (const atom of atoms) {
-        if (atom === " " && cur.length === 0) continue; // 行首不留空格
+        if (atom === " " && cur.length === 0) continue; // No leading spaces
 
         const candidate = cur.join("") + atom;
         if (measure(candidate) <= maxWidth) {
@@ -239,19 +239,19 @@ function wrapText(
             continue;
         }
 
-        // 放不下：当前行非空 → 换行决策
+        // Insufficient space: if current line is not empty → line break decision
         if (cur.length > 0) {
             const lastAtom = cur[cur.length - 1] ?? "";
 
             if (NO_LINE_START.includes(atom) && cur.length >= 2) {
-                // 标点顶行：把当前行最后一个字带下去，让标点跟它作伴
+                // Punctuation at line start: move the last character of the current line down to keep punctuation with it
                 const pulled = cur.pop() as string;
                 commit();
                 cur = [pulled, atom];
                 continue;
             }
             if (NO_LINE_END.includes(lastAtom) && cur.length >= 2) {
-                // 开引号落行尾：把它带下去
+                // Opening quote at line end: move it down
                 cur.pop();
                 commit();
                 cur = [lastAtom, atom];
@@ -260,7 +260,7 @@ function wrapText(
             commit();
         }
 
-        // 空行 + 单个单元仍然超宽 → 按字符硬切
+        // Empty line + single cell still too wide → hard cut by character
         if (measure(atom) > maxWidth) {
             let chunk = "";
             for (const ch of Array.from(atom)) {
@@ -282,13 +282,13 @@ function wrapText(
     return { lines: result, widths: result.map(measure) };
 }
 
-/* ───────────────────────── 绘制 ───────────────────────── */
+/* ───────────────────────── Draw ───────────────────────── */
 
 function fontString(size: number, family: string, weight = 400): string {
     return `${weight} ${size}px ${family}`;
 }
 
-/** 装饰用：`globalAlpha` 包一层，省得为了半透明去解析颜色字符串。 */
+/** For decoration: `globalAlpha` wrap a layer, avoid parsing color strings for semi-transparency. */
 function withAlpha(
     ctx: CanvasRenderingContext2D,
     alpha: number,
@@ -301,10 +301,10 @@ function withAlpha(
 }
 
 /**
- * 画一张金句卡，返回这一版的实际度量（字号、行数、行宽、是否截断）。
+ * Draw a golden quote card, return actual metrics of this version (font size, line count, line width, whether truncated).
  *
- * 同步函数：字体必须在调用前就绪（`await document.fonts.ready`），否则量出来的宽度
- * 与实际渲染的字形对不上 —— 这是 canvas 排版唯一容易踩的坑。
+ * Synchronous function: font must be ready before call (`await document.fonts.ready`), otherwise measured width.
+ * Mismatch with actual rendered glyphs — this is the only common pitfall in canvas typography.
  */
 export function renderQuoteCard(
     canvas: HTMLCanvasElement,
@@ -316,20 +316,20 @@ export function renderQuoteCard(
     canvas.height = QUOTE_CARD_HEIGHT;
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("quote-card: 拿不到 2d 上下文");
+    if (!ctx) throw new Error("quote-card: cannot get a 2d context");
 
     const palette = readPalette(canvas);
     const quote = input.quote.trim();
     const title = input.title.trim();
     const author = input.author.trim();
-    const kicker = (input.kicker ?? "金句 · QUOTE").trim();
+    const kicker = (input.kicker ?? "QUOTE").trim();
     const site = (input.site ?? "marxchou.com").trim();
 
     ctx.save();
     ctx.scale(scale, scale);
     ctx.clearRect(0, 0, QUOTE_CARD_WIDTH, QUOTE_CARD_HEIGHT);
 
-    /* 底：纸色 + 右上装饰圆 + 左侧强调竖条 */
+    /* Base: paper color + top-right decorative circle + left accent bar */
     ctx.fillStyle = palette.paper;
     ctx.fillRect(0, 0, QUOTE_CARD_WIDTH, QUOTE_CARD_HEIGHT);
 
@@ -343,7 +343,7 @@ export function renderQuoteCard(
     ctx.fillStyle = palette.accent;
     ctx.fillRect(0, 0, PAD.bar, QUOTE_CARD_HEIGHT);
 
-    /* 顶栏：左站点标识 / 右小标 */
+    /* Top bar: left site identity / right subtitle */
     ctx.textBaseline = "top";
     ctx.textAlign = "left";
     ctx.font = fontString(26, FONT_SANS, 700);
@@ -357,16 +357,16 @@ export function renderQuoteCard(
     ctx.fillStyle = palette.muted;
     ctx.fillText(kicker.toUpperCase(), CONTENT_RIGHT, PAD.top + 6);
 
-    /* 顶栏 hairline */
+    /* Top bar hairline */
     ctx.letterSpacing = "0px";
     ctx.fillStyle = palette.subtle;
     ctx.fillRect(CONTENT_LEFT, RULE_TOP, CONTENT_WIDTH, 1);
 
-    /* 引文开引号（装饰，aria 上由 canvas 的 aria-label 承担语义） */
+    /* Opening quote mark (decorative; semantics via canvas aria-label) */
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
 
-    /* 引文：字号自适应的主体块 */
+    /* Quote: font-size-adaptive body block */
     const available = FOOTER_RULE_TOP - QUOTE_TOP - BELOW_QUOTE;
     let size = QUOTE_SIZE_MAX;
     let wrapped = { lines: [""], widths: [0] };
@@ -393,9 +393,9 @@ export function renderQuoteCard(
     }
 
     /**
-     * 垂直居中：版心（顶部 hairline → 底部 hairline）里「引号 + 引文 + 分隔条 + 出处」
-     * 这一整块居中，最多下移 `QUOTE_SHIFT_MAX` —— 字数少的引文不会在卡片下半截留一大块空。
-     * 只往下推、不往上提：顶部 hairline 与引号之间那点空气是版式的一部分。
+     * Vertical centering: content area (top hairline to bottom hairline) contains quote mark + quote + divider + source
+     * Entire block centered, shifted down at most `QUOTE_SHIFT_MAX` — short quotes won't leave large empty space in lower half of card
+     * Only push down, never pull up: the gap between top hairline and quote mark is part of the layout
      */
     const blockHeight = wrapped.lines.length * lineHeight + BELOW_QUOTE - 60;
     const quoteTop =
@@ -411,8 +411,8 @@ export function renderQuoteCard(
         c.fillText("“", CONTENT_LEFT - 6, quoteTop - 108);
     });
 
-    // 引号是 132px、正文是 size —— withAlpha 里改过 font，这里必须显式写回来，
-    // 否则正文会按引号的字号画出去（实测 150px 直接越过版心）。
+    // Quote mark is 132px, body is size — withAlpha changed font, must explicitly restore here
+    // Otherwise body renders at quote mark size (measured 150px, overflows content area)
     ctx.font = fontString(size, FONT_SERIF, 400);
     ctx.fillStyle = palette.ink;
     ctx.letterSpacing = "0px";
@@ -422,12 +422,12 @@ export function renderQuoteCard(
 
     const quoteBottom = quoteTop + wrapped.lines.length * lineHeight;
 
-    /* 强调色分隔条 */
+    /* Accent divider */
     const dividerTop = quoteBottom + 60;
     ctx.fillStyle = palette.accent;
     ctx.fillRect(CONTENT_LEFT, dividerTop, 108, 10);
 
-    /* 出处（文章标题）：最多两行，超出用省略号 */
+    /* Source (article title): max two lines, ellipsis overflow */
     ctx.font = fontString(TITLE_SIZE, FONT_SANS, 500);
     const titleWrapped = wrapText(ctx, `— 《${title}》`, CONTENT_WIDTH);
     let titleLines = titleWrapped.lines.slice(0, TITLE_MAX_LINES);
@@ -441,7 +441,7 @@ export function renderQuoteCard(
         ctx.fillText(line, CONTENT_LEFT, titleTop + index * TITLE_SIZE * TITLE_LINE_HEIGHT);
     });
 
-    /* 底栏：hairline + 左署名 / 右品牌 */
+    /* Bottom bar: hairline + left byline / right brand */
     ctx.fillStyle = palette.subtle;
     ctx.fillRect(CONTENT_LEFT, FOOTER_RULE_TOP, CONTENT_WIDTH, 1);
 
@@ -458,7 +458,7 @@ export function renderQuoteCard(
     ctx.fillText("1080 × 1440 · 3:4", CONTENT_RIGHT, FOOTER_TEXT_TOP + 6);
     ctx.letterSpacing = "0px";
 
-    /* 右下装饰点 —— 位置与海报一致（底部 hairline 上方） */
+    /* Bottom-right decorative dot — position matches poster (above bottom hairline) */
     withAlpha(ctx, 0.55, (c) => {
         c.fillStyle = palette.accent;
         c.beginPath();
@@ -505,30 +505,30 @@ export function renderQuoteCard(
     };
 }
 
-/** canvas → PNG Blob。`toBlob` 是异步回调，包成 Promise；空 blob 视为失败。 */
+/** canvas → PNG Blob. `toBlob` is async callback, wrapped in Promise; empty blob = failure */
 export function quoteCardBlob(canvas: HTMLCanvasElement): Promise<Blob> {
     return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
             if (blob && blob.type === "image/png" && blob.size > 0) resolve(blob);
-            else reject(new Error("quote-card: toBlob 没有产出 PNG"));
+            else reject(new Error("quote-card: toBlob produced no PNG"));
         }, "image/png");
     });
 }
 
-/* ───────────────────────── 演示页挂载 ───────────────────────── */
+/* ───────────────────────── Demo page mount ───────────────────────── */
 
 export const QUOTE_CARD_DOWNLOAD_NAME = "quote-card-1080x1440.png";
 
 interface MountOptions {
-    /** 固定 fixture：演示页把文案写在 data-* 上，脚本只读不改。 */
+    /** Fixed fixture: demo page stores copy in data-* attrs, script reads only */
     input?: QuoteCardInput;
 }
 
 /**
- * 给演示页接线：读 fixture → 画 canvas → 把 PNG 挂到下载链接 → 更新状态行。
+ * Wire demo page: read fixture → draw canvas → attach PNG to download link → update status line
  *
- * 只在有 `[data-quote-card-root]` 的页面上跑（目前只有 `/design/components/quote-card/`），
- * 其它页面 import 这段代码不会做任何事。
+ * Runs only on pages with `[data-quote-card-root]` (currently only `/design/components/quote-card/`)
+ * Other pages importing this code do nothing
  */
 export function mountQuoteCard(options: MountOptions = {}): void {
     const root = document.querySelector<HTMLElement>("[data-quote-card-root]");
@@ -563,19 +563,19 @@ export function mountQuoteCard(options: MountOptions = {}): void {
         root.dataset.quoteState = "busy";
         if (generateButton) generateButton.disabled = true;
         try {
-            // 字体没就绪时量出来的宽度是错的 —— 先等它，再量、再画。
+            // Font not ready → wrong measured widths — wait for font, then measure, then draw
             await document.fonts.ready;
 
             const metrics = renderQuoteCard(canvas, input);
             canvas.dataset.quoteMetrics = JSON.stringify(metrics);
             canvas.dataset.quoteOverflow = String(metrics.overflow);
             canvas.dataset.quoteTruncated = String(metrics.truncated);
-            // 单调递增的渲染序号：e2e 用它判断「这一次」真的画完了（主题切换后重画尤其需要）
+            // Monotonic render sequence number: e2e uses it to confirm "this render" completed (critical after theme switch)
             canvas.dataset.quoteRender = String(Number(canvas.dataset.quoteRender ?? "0") + 1);
             canvas.setAttribute(
                 "aria-label",
-                `金句卡：${input.quote} —— 出自《${input.title}》，${input.author}。` +
-                    `1080×1440，引文 ${metrics.quote.lines.length} 行。`,
+                `Quote card: ${input.quote} — from "${input.title}", ${input.author}. ` +
+                    `1080×1440, ${metrics.quote.lines.length} quote lines.`,
             );
 
             const blob = await quoteCardBlob(canvas);
@@ -591,12 +591,17 @@ export function mountQuoteCard(options: MountOptions = {}): void {
 
             root.dataset.quoteState = "ready";
             announce(
-                `已生成 ${metrics.width} × ${metrics.height}（3:4）· 引文 ${metrics.quote.lines.length} 行 / ` +
+                `Generated ${metrics.width} × ${metrics.height} (3:4) · ${metrics.quote.lines.length} quote lines / ` +
                     `${metrics.quote.fontSize}px · ${(blob.size / 1024).toFixed(0)} KB PNG`,
             );
         } catch (error) {
             root.dataset.quoteState = "error";
-            announce(error instanceof Error ? `生成失败：${error.message}` : "生成失败", "error");
+            announce(
+                error instanceof Error
+                    ? `Generation failed: ${error.message}`
+                    : "Generation failed",
+                "error",
+            );
             throw error;
         } finally {
             if (generateButton) generateButton.disabled = false;
@@ -611,6 +616,6 @@ export function mountQuoteCard(options: MountOptions = {}): void {
         }
     });
 
-    // 进页面就先画一张 —— 演示页的第一屏就是成品，按钮只是让你重画
+    // Draw once on page load — demo first screen is final result, button only triggers redraw
     void generate();
 }

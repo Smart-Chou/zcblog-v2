@@ -5,21 +5,21 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-1 项目 / 技能 验收（M2-7a）
+ * C-1 Project / Skills acceptance (M2-7a)
  *
- * 覆盖（`19-m2-plan.md` §M2-7 的页面级判据 + 本卡专项）：
- *  1. 路由 200：`/projects/`、`/en/projects/`、`/skills/`、`/en/skills/`
- *  2. 恰好 1 个 <h1>；标题层级不跳级（两页双语言）
- *  3. light/dark × 390/768/1440：无横向溢出
- *  4. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：页面主体 serious=0 critical=0 incomplete=0（双主题）
- *  5. 键盘：Tab 进得去；项目外链焦点环 ≥2px 且颜色 = --color-ring-focus
- *  6. 契约：
- *      · 项目 —— 卡片数 = `data-projects-total`；每张卡有标题/周期/技术栈；外链 target=_blank + rel noopener
- *      · 技能 —— 组数 = `data-skills-groups`、技能数 = `data-skills-total`；每行有文字分档 + 装饰刻度
- *  7. 导航：新增两个入口在桌面/移动断点都不溢出、点击 200
- *  8. 空数据：**隔离构建**（`PUBLIC_PROJECTS_STATE=empty` / `PUBLIC_SKILLS_STATE=empty`，
- *     `--outDir test-results/projects-skills-empty`）证明「空数据可构建」，不覆盖部署用的 `dist/`
- *  9. 4 张证据截图（两页 × light 1440 + projects dark 1440 + skills light 390）
+ * Coverage (`19-m2-plan.md` §M2-7 page-level criteria + this card specifics):
+ *  1. Route 200: `/projects/`, `/en/projects/`, `/skills/`, `/en/skills/`
+ *  2. Exactly 1 <h1>; no skipping heading levels (two pages, bilingual)
+ *  3. light/dark × 390/768/1440: no horizontal overflow
+ *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
+ *  5. Keyboard: Tab is accessible; project external link focus ring ≥2px and color = --color-ring-focus
+ * 6. Contract:
+ *  · Projects — card count = `data-projects-total`; each card includes title/period/tech stack; external links use target=_blank + rel noopener
+ *  · Skills — group count = `data-skills-groups`, skill count = `data-skills-total`; each row includes text levels + decorative scales
+ *  7. Navigation: two new entries do not overflow at desktop/mobile breakpoints; click test 200
+ *  8. Empty Data: **Isolated build** (`PUBLIC_PROJECTS_STATE=empty` / `PUBLIC_SKILLS_STATE=empty`,
+ *  `--outDir test-results/projects-skills-empty`) proves "empty data buildable", does not overwrite deployment `dist/`
+ *  9. 4 evidence screenshots (two pages × light 1440 + projects dark 1440 + skills light 390)
  */
 
 const ROOT = process.cwd();
@@ -46,7 +46,7 @@ const PAGES = [PROJECTS, SKILLS] as const;
 const EVIDENCE_DIR =
     process.env.PROJECTS_SKILLS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/projects-skills");
 
-/** 空态构建隔离目录与端口：不覆盖部署用 `dist/`，也避开 preview(4428) 与其它隔离服务。 */
+/** Empty-state build isolated directory and port: does not overwrite deployment `dist/`, also avoids preview(4428) and other isolated services. */
 const EMPTY_OUT_DIR = path.join(ROOT, "test-results/projects-skills-empty");
 const EMPTY_PORT = Number(process.env.PROJECTS_SKILLS_EMPTY_PORT ?? 4430);
 
@@ -62,13 +62,13 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题切换会触发 color / background-color 过渡（最长 --duration-slow 350ms）。
-    // 过渡没走完时 getComputedStyle 拿到的是插值中间色，axe 会按中间色算对比度 → 假红。
+    // Theme switching triggers color / background-color transitions (max --duration-slow 350ms).
+    // During transition, getComputedStyle returns interpolated intermediate colors; axe calculates contrast based on these, causing false positives.
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 test.describe("routes", () => {
     for (const page_ of PAGES) {
@@ -85,7 +85,7 @@ test.describe("routes", () => {
         }
     }
 
-    test("中英两页同源：状态与条数一致", async ({ page }) => {
+    test("Both zh/en pages same-origin: status and count consistent", async ({ page }) => {
         const read = async (url: string, attrs: string[]) => {
             await page.goto(url, { waitUntil: "load" });
             const out: Record<string, string | null> = {};
@@ -101,9 +101,9 @@ test.describe("routes", () => {
     });
 });
 
-/* ───────────────────────── 2. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 2. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ page }) => {
+test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async ({ page }) => {
     for (const page_ of PAGES) {
         for (const url of [page_.url, page_.en]) {
             await page.goto(url, { waitUntil: "load" });
@@ -118,8 +118,8 @@ test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ pa
                 };
             }, page_.shell);
 
-            expect(headings.total1, `${url}: 整页只能有 1 个 h1`).toBe(1);
-            expect(headings.inShell, `${url}: h1 必须落在页面主体内`).toBe(1);
+            expect(headings.total1, `${url}: Page must have exactly 1 h1`).toBe(1);
+            expect(headings.inShell, `${url}: h1 must reside in page main content`).toBe(1);
 
             let previous = 0;
             const skips: string[] = [];
@@ -127,16 +127,16 @@ test("恰好 1 个 h1，标题层级不跳级（两页双语言）", async ({ pa
                 if (previous !== 0 && level > previous + 1) skips.push(`${previous} → ${level}`);
                 previous = level;
             }
-            expect(skips, `${url}: 标题层级必须连续`).toEqual([]);
-            console.log(`[h1] ${url}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+            expect(skips, `${url}: Heading hierarchy must be continuous`).toEqual([]);
+            console.log(`[h1] ${url}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
         }
     }
 });
 
-/* ───────────────────────── 3. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 for (const page_ of PAGES) {
-    test(`overflow ${page_.key}（light/dark × 390/768/1440）`, async ({ page }) => {
+    test(`overflow ${page_.key} (light/dark × 390/768/1440)`, async ({ page }) => {
         for (const theme of THEMES) {
             for (const width of VIEWPORTS) {
                 await page.setViewportSize({ width, height: 900 });
@@ -173,7 +173,10 @@ for (const page_ of PAGES) {
                         offenders,
                     };
                 });
-                expect(result.offenders, `${page_.key}@${width} (${theme}): 越界元素`).toEqual([]);
+                expect(
+                    result.offenders,
+                    `${page_.key}@${width} (${theme}): out-of-bounds element`,
+                ).toEqual([]);
                 expect(
                     result.scrollWidth,
                     `${page_.key}@${width} (${theme}): scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -221,7 +224,7 @@ for (const page_ of PAGES) {
         test(`axe ${page_.key} ${theme}`, async ({ page }) => {
             await page.setViewportSize({ width: 1440, height: 900 });
             await openPage(page, page_.url, theme);
-            // 主题过渡必须落定，否则 axe 取到插值中间色（假红）
+            // Theme transition must settle, otherwise axe captures interpolated intermediate colors (false red)
             await page.addStyleTag({ content: ".entities * { transition: none !important; }" });
             const { violations, incomplete } = await runAxe(page, page_.shell);
             const serious = violations.filter(
@@ -242,13 +245,15 @@ for (const page_ of PAGES) {
     }
 }
 
-/* ───────────────────────── 5. 键盘焦点环 ───────────────────────── */
+/* ───────────────────────── 5. Keyboard Focus Ring ───────────────────────── */
 
-test("键盘：项目外链焦点环 ≥2px 且为 --color-ring-focus", async ({ page }) => {
+test("Keyboard: project external link focus ring ≥2px and is --color-ring-focus", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(PROJECTS.url, { waitUntil: "load" });
 
-    // 只有键盘模态才会命中 :focus-visible —— 程序化 .focus() 不算，必须真的按 Tab。
+    // Only keyboard modality triggers:focus-visible — programmatic.focus() does not count; must use actual Tab key.
     let reached = false;
     for (let i = 0; i < 80 && !reached; i += 1) {
         await page.keyboard.press("Tab");
@@ -259,7 +264,7 @@ test("键盘：项目外链焦点环 ≥2px 且为 --color-ring-focus", async ({
                 ) ?? false,
         );
     }
-    expect(reached, "Tab 80 次仍未到达项目外链").toBe(true);
+    expect(reached, "After 80 tabs still not reaching project external link").toBe(true);
 
     const ring = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
@@ -280,9 +285,11 @@ test("键盘：项目外链焦点环 ≥2px 且为 --color-ring-focus", async ({
     );
 });
 
-/* ───────────────────────── 6. 契约 ───────────────────────── */
+/* ───────────────────────── 6. Contract ───────────────────────── */
 
-test("契约：项目卡片数 = 数据条数，卡片含标题/周期/技术栈，外链安全属性齐全", async ({ page }) => {
+test("Contract: project card count = data count; cards include title/period/tech stack; external links have full security attributes", async ({
+    page,
+}) => {
     await page.goto(PROJECTS.url, { waitUntil: "load" });
     const total = Number(
         await page.locator(".entities--projects").getAttribute("data-projects-total"),
@@ -293,7 +300,7 @@ test("契约：项目卡片数 = 数据条数，卡片含标题/周期/技术栈
     const ids = await cards.evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute("data-project-id")),
     );
-    expect(new Set(ids).size, "项目 id 必须唯一").toBe(ids.length);
+    expect(new Set(ids).size, "Project id must be unique").toBe(ids.length);
 
     for (const id of ids) {
         const card = page.locator(`[data-project-id="${id}"]`);
@@ -312,11 +319,13 @@ test("契约：项目卡片数 = 数据条数，卡片含标题/周期/技术栈
         expect(rel).toContain("noreferrer");
         expect(await link.getAttribute("href")).toMatch(/^https?:\/\//);
     }
-    console.log(`[projects] ${total} 张卡 · ${count} 条外链 · id 唯一`);
+    console.log(`[projects] ${total} cards · ${count} external links · unique ids`);
 });
 
-/* C20：featured 项目单独做特写。数据里没有 featured 时整区不渲染，网格数量仍等于总数。 */
-test("C20 特写：featured 项目独立成区且有封面，其余项目仍在网格", async ({ page }) => {
+/* C20: featured project gets dedicated spotlight. When data has no featured, entire section not rendered, grid count still equals total. */
+test("C20 spotlight: featured item standalone section with cover, remaining items still in grid", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(PROJECTS.url, { waitUntil: "load" });
 
@@ -343,19 +352,21 @@ test("C20 特写：featured 项目独立成区且有封面，其余项目仍在�
     const kind = await cover.getAttribute("data-cover");
     expect(["image", "generated"]).toContain(kind);
     if (kind === "image") {
-        // 封面是版式装饰，标题就在旁边：alt 必须为空，避免读屏重复同一信息。
+        // Cover is layout decoration, title right beside: alt must be empty to avoid screen reader duplicating same info.
         await expect(cover.locator("img")).toHaveAttribute("alt", "");
     } else {
         await expect(cover.locator(".project-card__cover-panel")).toHaveCount(1);
     }
 
-    // 整页卡片数仍等于数据条数（特写不是复制一份）。
+    // Total page cards still equals data count (spotlight not a duplicate).
     await expect(page.locator(".project-card")).toHaveCount(total);
-    console.log(`[C20] ${total} 个项目：1 张特写（${kind}）+ ${total - 1} 张网格卡`);
+    console.log(`[C20] ${total} projects: 1 spotlight (${kind}) + ${total - 1} grid cards`);
 });
 
-/* C21：分类筛选只改 hidden。选项来自数据，所以断言也按数据算，不写死分类数。 */
-test("C21 筛选：选项来自数据，选中后只留对应分类，计数与 aria-pressed 同步", async ({ page }) => {
+/* C21: category filter only toggles hidden. Options from data, so assertions also computed from data, no hard-coded category count. */
+test("C21 filter: options from data, select → keep matching category, count and aria-pressed in sync", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(PROJECTS.url, { waitUntil: "load" });
 
@@ -365,8 +376,8 @@ test("C21 筛选：选项来自数据，选中后只留对应分类，计数与 
     const options = await buttons.evaluateAll((nodes) =>
         nodes.map((node) => (node as HTMLElement).dataset.filterValue ?? ""),
     );
-    expect(options[0], "第一个选项必须是「全部」").toBe("all");
-    expect(options.length, "除「全部」外至少还有一个分类").toBeGreaterThan(1);
+    expect(options[0], 'first option must be "All"').toBe("all");
+    expect(options.length, 'at least one category besides "All"').toBeGreaterThan(1);
 
     const counts = await page
         .locator("[data-filter-item]")
@@ -374,7 +385,7 @@ test("C21 筛选：选项来自数据，选中后只留对应分类，计数与 
             nodes.map((node) => (node as HTMLElement).dataset.filterTags ?? ""),
         );
 
-    // 逐个分类点一遍：可见条目恰好等于带该标签的条目数。
+    // Click each category once: visible items exactly equal items bearing that tag.
     for (const value of options.slice(1)) {
         await filter.locator(`[data-filter-value="${value}"]`).click();
         const expected = counts.filter((tags) => tags.split(",").includes(value)).length;
@@ -388,37 +399,39 @@ test("C21 筛选：选项来自数据，选中后只留对应分类，计数与 
             "aria-pressed",
             "false",
         );
-        // 选中的分类必须至少有一条；否则选项就不该出现。
-        expect(expected, `${value} 的选项不应是空分类`).toBeGreaterThan(0);
+        // Selected category must have at least one item; otherwise option shouldn't appear.
+        expect(expected, `${value} options must not be empty categories`).toBeGreaterThan(0);
     }
 
     await filter.locator('[data-filter-value="all"]').click();
     await expect(page.locator("[data-filter-item]:not([hidden])")).toHaveCount(counts.length);
     await expect(filter.locator("[data-filter-count]")).toHaveText(String(counts.length));
     console.log(
-        `[C21] ${options.length - 1} 个分类 · ${counts.length} 个项目 · 计数与 aria-pressed 同步`,
+        `[C21] ${options.length - 1} categories · ${counts.length} projects · counts in sync with aria-pressed`,
     );
 });
 
-/* C27：技能接线 icon/highlight，并按熟练度筛选。 */
-test("C27 技能：图标与「主线」标记渲染，按分档筛选后计数与区块同步", async ({ page }) => {
+/* C27: skills wiring icon/highlight, filter by proficiency. */
+test('C27 skills: icon and "mainline" marker render, filter by tier then count and section in sync', async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(SKILLS.url, { waitUntil: "load" });
 
     const shell = page.locator(SKILLS.shell);
     const total = Number(await shell.getAttribute("data-skills-total"));
 
-    // 图标是装饰，不能让读屏把工具名再读一遍。
+    // Icon is decorative, must not let screen reader read tool name again.
     const icons = page.locator(".skill__icon");
-    expect(await icons.count(), "数据里的 icon 应至少渲染一个").toBeGreaterThan(0);
+    expect(await icons.count(), "icon in data must render at least one").toBeGreaterThan(0);
     const hiddenIcons = await icons.evaluateAll((nodes) =>
         nodes.every((node) => node.getAttribute("aria-hidden") === "true"),
     );
-    expect(hiddenIcons, "技能图标必须 aria-hidden").toBe(true);
+    expect(hiddenIcons, "skill icons must be aria-hidden").toBe(true);
 
-    // 高亮项有可见文字标记，不是只换颜色。
+    // Highlighted items have visible text markers, not just color changes.
     const badges = page.locator(".skill__badge");
-    expect(await badges.count(), "数据里的 highlight 应至少渲染一个").toBeGreaterThan(0);
+    expect(await badges.count(), "highlight in data must render at least one").toBeGreaterThan(0);
     const badgeTexts = await badges.allTextContents();
     expect(badgeTexts.every((text) => text.trim().length > 0)).toBe(true);
 
@@ -436,13 +449,13 @@ test("C27 技能：图标与「主线」标记渲染，按分档筛选后计数�
         const expected = await page.locator(`[data-skill-level="${level}"]`).count();
         await expect(page.locator(".skill:not([hidden])")).toHaveCount(expected);
         await expect(filter.locator("[data-filter-count]")).toHaveText(String(expected));
-        // 可见区块的计数之和 == 可见条目数；空区块整块隐藏。
+        // Sum of visible block counts equals visible entry count; empty blocks hidden entirely.
         const sectionSum = await page
             .locator("[data-filter-section]:not([hidden]) [data-section-count]")
             .evaluateAll((nodes) =>
                 nodes.reduce((sum, node) => sum + Number((node.textContent ?? "0").trim()), 0),
             );
-        expect(sectionSum, `${level}: 区块计数之和`).toBe(expected);
+        expect(sectionSum, `${level}: sum of section counts`).toBe(expected);
         const emptyGroups = await page
             .locator("[data-filter-section]:not([hidden])")
             .evaluateAll(
@@ -452,17 +465,19 @@ test("C27 技能：图标与「主线」标记渲染，按分档筛选后计数�
                             node.querySelectorAll("[data-filter-item]:not([hidden])").length === 0,
                     ).length,
             );
-        expect(emptyGroups, `${level}: 不应留下空区块`).toBe(0);
+        expect(emptyGroups, `${level}: must not leave empty block`).toBe(0);
     }
 
     await filter.locator('[data-filter-value="all"]').click();
     await expect(page.locator(".skill:not([hidden])")).toHaveCount(total);
     console.log(
-        `[C27] ${total} 项技能 · ${badges ? await badges.count() : 0} 个主线标记 · 分档筛选同步`,
+        `[C27] ${total} skills · ${badges ? await badges.count() : 0} mainline markers · tier filters in sync`,
     );
 });
 
-test("契约：技能组数/条数 = 数据，每行有文字分档与装饰刻度", async ({ page }) => {
+test("Contract: skill group count/items = data, each row has text tier and decorative scale.", async ({
+    page,
+}) => {
     await page.goto(SKILLS.url, { waitUntil: "load" });
     const shell = page.locator(".entities--skills");
     const groups = Number(await shell.getAttribute("data-skills-groups"));
@@ -482,16 +497,18 @@ test("契约：技能组数/条数 = 数据，每行有文字分档与装饰刻�
     );
     expect(levels.length).toBe(total);
     for (const entry of levels) {
-        expect(entry.text.length, "分档必须有可见文字，不许只靠刻度").toBeGreaterThan(0);
+        expect(entry.text.length, "tiers must have visible text, not just ticks").toBeGreaterThan(
+            0,
+        );
         expect(["exploring", "working", "solid", "deep"]).toContain(entry.level);
-        expect(entry.meterHidden, "刻度是装饰，必须 aria-hidden").toBe("true");
+        expect(entry.meterHidden, "ticks are decorative, must be aria-hidden").toBe("true");
     }
-    console.log(`[skills] ${groups} 组 · ${total} 项 · 分档全部有文字`);
+    console.log(`[skills] ${groups} groups · ${total} items · every tier has text`);
 });
 
-/* ───────────────────────── 7. 导航 ───────────────────────── */
+/* ───────────────────────── 7. Navigation ───────────────────────── */
 
-test("导航：新增两个入口存在、不溢出、可点击", async ({ page }) => {
+test("Navigation: two new entries exist, no overflow, clickable", async ({ page }) => {
     for (const width of [390, 1440] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto("/", { waitUntil: "load" });
@@ -500,17 +517,17 @@ test("导航：新增两个入口存在、不溢出、可点击", async ({ page 
         await expect(nav).toBeVisible();
 
         for (const [label, href] of [
-            ["项目", "/projects/"],
-            ["技能", "/skills/"],
+            ["projects", "/projects/"],
+            ["skills", "/skills/"],
         ] as const) {
             const link = nav.locator(`a[href="${href}"]`);
-            await expect(link, `${width}px: 导航缺 ${label}`).toHaveCount(1);
+            await expect(link, `${width}px: nav missing ${label}`).toHaveCount(1);
             const box = await link.boundingBox();
-            expect(box, `${width}px: ${label} 无布局盒`).not.toBeNull();
+            expect(box, `${width}px: ${label} No layout box`).not.toBeNull();
             const overflow = await nav.evaluate(
                 (el) => el.getBoundingClientRect().right - document.documentElement.clientWidth,
             );
-            expect(overflow, `${width}px: 导航面板越界`).toBeLessThanOrEqual(1);
+            expect(overflow, `${width}px: Nav panel overflow`).toBeLessThanOrEqual(1);
         }
 
         const response = await page.goto("/projects/", { waitUntil: "load" });
@@ -518,9 +535,11 @@ test("导航：新增两个入口存在、不溢出、可点击", async ({ page 
     }
 });
 
-/* ───────────────────────── 8. 空数据（真实构建） ───────────────────────── */
+/* ───────────────────────── 8. Empty Data (Real Build) ───────────────────────── */
 
-test("空数据可构建：真实构建两页为空态，路由仍 200", async ({ page }) => {
+test("Empty data buildable: real build two pages as empty state, routes still 200", async ({
+    page,
+}) => {
     test.setTimeout(900_000);
     const astroBin = path.join(ROOT, "node_modules/.bin/astro");
 
@@ -538,22 +557,24 @@ test("空数据可构建：真实构建两页为空态，路由仍 200", async (
             [SKILLS.url, SKILLS.shell, "data-skills-status", "data-skills-empty"],
         ] as const) {
             const response = await page.goto(`${server.origin}${url}`, { waitUntil: "load" });
-            expect(response?.status(), `${url}: 空态也必须 200`).toBe(200);
+            expect(response?.status(), `${url}: empty state must also return 200`).toBe(200);
             await expect(page.locator(shell)).toHaveAttribute(statusAttr, "empty");
             await expect(page.locator(shell)).toHaveCount(1);
             await expect(page.locator(`[${emptyAttr}]`)).toBeVisible();
             await expect(page.locator(`${shell} .project-card`)).toHaveCount(0);
             await expect(page.locator(`${shell} .skill-group`)).toHaveCount(0);
         }
-        console.log("[empty] 真实构建：两页均为空态，0 卡片 / 0 分组，路由 200");
+        console.log(
+            "[empty] real build: both pages in the empty state, 0 cards / 0 groups, routes 200",
+        );
     } finally {
         await server.close();
     }
 });
 
-/* ───────────────────────── 9. 证据截图 ───────────────────────── */
+/* ───────────────────────── 9. Evidence Screenshots ───────────────────────── */
 
-test("证据截图：两页 × light/dark 1440 + skills light 390", async ({ page }) => {
+test("Evidence screenshots: two pages × light/dark 1440 + skills light 390", async ({ page }) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
     const shots = [
         {
@@ -571,5 +592,5 @@ test("证据截图：两页 × light/dark 1440 + skills light 390", async ({ pag
         await openPage(page, shot.url, shot.theme);
         await page.screenshot({ path: path.join(EVIDENCE_DIR, shot.name), fullPage: true });
     }
-    console.log(`[evidence] ${shots.length} 张截图 → ${EVIDENCE_DIR}`);
+    console.log(`[evidence] ${shots.length} screenshots → ${EVIDENCE_DIR}`);
 });

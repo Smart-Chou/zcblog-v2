@@ -3,18 +3,18 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + 结构门禁 for the 12 atom docs pages — M1-6.
+ * a11y + structure gate for the 12 atom docs pages — M1-6.
  *
- * 与 design-atoms.a11y.spec.ts 同一套判据（axe WCAG 2.x A/AA + 0 serious/critical +
- * 对比度不可判定也算红），但作用对象是 `/design/atoms/<slug>/`：
- *   1. 7 个必填 section 都在（purpose/props/slots/states/a11y/tokens/example）
- *   2. 没有空表（<tr> < 2 视为空）
- *   3. 示例区至少有一个画框（真实组件实例）
- *   4. 文档页 0 运行时 JS（没有 <script>）
- *   5. light + dark 两个主题各跑一次 axe
- *   6. 390px 宽度下页面没有横向溢出（宽表自己滚动）
+ * Same criteria as design-atoms.a11y.spec.ts (axe WCAG 2.x A/AA + 0 serious/critical +
+ * Contrast undeterminable also counts as red), but the target is `/design/atoms/<slug>/`:
+ *  1. All 7 required sections are present (purpose/props/slots/states/a11y/tokens/example)
+ *  2. No empty tables (<tr> < 2 considered empty)
+ *  3. The example area has at least one bounding box (real component instance)
+ *  4. Doc page 0 runtime JS (no <script>)
+ *  5. Run axe once each for light + dark themes
+ *  6. No horizontal overflow at 390px width (wide tables scroll themselves)
  *
- * 报告落 test-results/axe-atom-docs/<slug>-<theme>.json，便于复核。
+ * Report lands in test-results/axe-atom-docs/<slug>-<theme>.json for review.
  */
 
 const DOCS = [
@@ -117,8 +117,8 @@ test.describe("atom docs · structure", () => {
                         exampleFrames: example
                             ? example.querySelectorAll("figure.frame, .frame").length
                             : 0,
-                        // 站点级集成（astro-vtbot / page-lifecycle）会给每个页面注入一个
-                        // 外链 module script；文档页自身不得有内联脚本或 island。
+                        // Site-level integration (astro-vtbot / page-lifecycle) injects an external module script into every page; doc pages must not have inline scripts or islands.
+                        // External module script; documentation pages themselves must not include an inline script or island.
                         inlineScripts: document.querySelectorAll("script:not([src])").length,
                         islands: document.querySelectorAll("astro-island").length,
                         headings: sectionIds.map(
@@ -131,14 +131,14 @@ test.describe("atom docs · structure", () => {
 
             expect(
                 structure.tableCount,
-                "至少 4 张表（props/slots/states/contrast）",
+                "At least 4 tables (props/slots/states/contrast)",
             ).toBeGreaterThanOrEqual(4);
-            expect(structure.emptyTables, "空表数量").toBe(0);
-            expect(structure.exampleFrames, "示例画框数量").toBeGreaterThan(0);
-            expect(structure.inlineScripts, "文档页没有内联脚本").toBe(0);
-            expect(structure.islands, "文档页没有 hydration island").toBe(0);
+            expect(structure.emptyTables, "Empty table count").toBe(0);
+            expect(structure.exampleFrames, "Example frame count").toBeGreaterThan(0);
+            expect(structure.inlineScripts, "Doc page has no inline scripts").toBe(0);
+            expect(structure.islands, "Doc page has no hydration islands").toBe(0);
             for (const heading of structure.headings) {
-                expect(heading, "每个 section 都有 h2").not.toBe("");
+                expect(heading, "Every section has an h2").not.toBe("");
             }
         });
     }
@@ -192,7 +192,7 @@ test.describe("atom docs · 390px", () => {
     test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 
     for (const slug of DOCS) {
-        test(`${slug} · 无横向溢出`, async ({ page }) => {
+        test(`${slug} · No horizontal overflow`, async ({ page }) => {
             await openDoc(page, slug, "light");
             const overflow = await page.evaluate(() => ({
                 scrollWidth: document.documentElement.scrollWidth,

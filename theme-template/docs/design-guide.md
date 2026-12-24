@@ -112,9 +112,9 @@ components:
 
 # Design System: Dogeared
 
-> 本文档是 Dogeared 主题的完整设计系统规范——所有视觉决策的权威说明。
+> This document is the complete design system spec for the Dogeared theme — the authoritative reference for all visual decisions.
 >
-> **同步约定**：本文件（含 frontmatter 令牌定义）与 `src/styles/variables.css` 保持同步——修改设计 token 后请回来更新此处数值。
+> **Sync convention**: This file (including frontmatter token definitions) stays in sync with `src/styles/variables.css` — after modifying design tokens, return here to update the values.
 
 ## 1. Overview
 

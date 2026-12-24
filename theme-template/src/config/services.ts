@@ -1,31 +1,31 @@
-// 服务页面配置（模板占位值——替换为你的服务与联系方式）
+// Services page configuration (template placeholder values — replace with your services and contact info)
 
 /**
- * 定价模式
+ * Pricing model
  */
 export type PricingMode = "fixed" | "negotiable";
 
 /**
- * 交付方式
+ * Delivery method
  */
 export type DeliveryMode = "consult" | "hands-on";
 
 /**
- * 服务项配置
+ * Service item configuration
  */
 export interface ServiceItem {
     id: string;
     title: string;
-    icon: string; // iconify 图标名
+    icon: string; // Iconify icon name
     description: string;
     deliveryMode: DeliveryMode;
     deliveryLabel: string;
     pricing: PricingMode;
-    priceLabel: string; // fixed 时显示价格（如 "¥500 起"），negotiable 时显示（如 "私聊议价"）
+    priceLabel: string; // Shown as the price when fixed (e.g., "¥500+"); when negotiable, shown as a label (e.g., "Contact for quote")
 }
 
 /**
- * 中文服务数据
+ * Chinese service data
  */
 export const servicesZh: ServiceItem[] = [
     {
@@ -52,7 +52,7 @@ export const servicesZh: ServiceItem[] = [
 ];
 
 /**
- * 联系方式配置
+ * Contact information configuration
  */
 export interface ContactInfo {
     wechat: string;
@@ -62,7 +62,7 @@ export interface ContactInfo {
 }
 
 /**
- * 中文联系方式
+ * Chinese contact information
  */
 export const contactZh: ContactInfo = {
     wechat: "your-wechat",
@@ -72,7 +72,7 @@ export const contactZh: ContactInfo = {
 };
 
 /**
- * 英文联系方式
+ * English contact information
  */
 export const contactEn: ContactInfo = {
     wechat: "your-wechat",
@@ -82,7 +82,7 @@ export const contactEn: ContactInfo = {
 };
 
 /**
- * 英文服务数据
+ * English service data
  */
 export const servicesEn: ServiceItem[] = [
     {

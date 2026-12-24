@@ -1,22 +1,22 @@
-# M5-2 · 外部消费者验收（2026-11-06）
+# M5-2 · External consumer acceptance (2026-11-06)
 
-## 结论
+## Conclusion
 
-**PASS**。从公开仓库干净 clone，使用一个独立的 consumer overlay 装配、安装、构建并部署成功；
-没有发现阻塞问题。唯一产品缺口是根 README 仍在讲旧站点，已在本卡修正。
+**PASS**. Clean clone from public repo, using a standalone consumer overlay to assemble, install, build, and deploy successfully;
+No blocking issues found. Only product gap: root README still describes old site, fixed in this card.
 
-## 环境
+## Environment
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 来源 | `https://github.com/Smart-Chou/zcblog-v2.git` |
-| clone 方式 | `git clone --depth 1` |
+| Source | `https://github.com/Smart-Chou/zcblog-v2.git` |
+| Clone method | `git clone --depth 1` |
 | HEAD | `1db5693` |
-| 工作目录 | `~/.hermes/cache/scratch/m5-2-clean-*/repo` |
-| overlay | 复制 `apps/demo` 到仓库外，改成 `M5-2 Consumer` / 独立域名 |
-| 预览 | <https://m5-2-consumer.zcblog-v2.pages.dev>（CF Pages 分支 `m5-2-consumer`） |
+| Working Directory | `~/.hermes/cache/scratch/m5-2-clean-*/repo` |
+| overlay | Copy `apps/demo` outside repo, change to `M5-2 Consumer` / independent domain |
+| Preview | <https://m5-2-consumer.zcblog-v2.pages.dev> (CF Pages branch `m5-2-consumer`) |
 
-## 实际命令与结果
+## Actual commands and results
 
 ```text
 node scripts/create-site.mjs --overlay ../consumer-site --out .../out --build --install
@@ -28,46 +28,46 @@ node scripts/gates/verify-deploy-artifacts.mjs .../out/dist \
 → RESULT PASS target=cloudflare site=... stubs=3/3 fails=0
 ```
 
-线上抽查：
+Online spot check:
 
-| URL | HTTP | 结果 |
+| URL | HTTP | Results |
 |---|---:|---|
 | `/` | 200 | `<title>… - M5-2 Consumer</title>` |
-| `/en/` | 200 | 英文标题正常 |
-| `/projects/` | 200 | overlay 项目数据生效 |
-| `/blog/1/` | 200 | 列表正常 |
-| `/article/hello-world/` | 200 | baseline 示例文章正常 |
-| `/design/` | 200 | 文档站正常 |
+| `/en/` | 200 | English title OK |
+| `/projects/` | 200 | Overlay project data takes effect |
+| `/blog/1/` | 200 | List OK |
+| `/article/hello-world/` | 200 | Baseline example article OK |
+| `/design/` | 200 | Docs site OK |
 
 - canonical：`https://m5-2-consumer.zcblog-v2.pages.dev/`
-- 带 hash 的 CSS：`cache-control: public, max-age=31536000, immutable`
-- 产物身份串 `MIFSH|mcc.im|MarxChou`：**0**
-- 部署：`0450acb4.zcblog-v2.pages.dev` → alias `m5-2-consumer.zcblog-v2.pages.dev`
+- With hash CSS: `cache-control: public, max-age=31536000, immutable`
+- Artifact identity string `MIFSH|mcc.im|MarxChou`: **0**
+- Deploy: `0450acb4.zcblog-v2.pages.dev` → alias `m5-2-consumer.zcblog-v2.pages.dev`
 
-## 发现
+## Findings
 
-1. **公开仓不含作者文章内容**：干净 clone 的 `src/content/article` 不存在，构建使用
-   `theme-template` 的 `hello-world` / `getting-started` 示例；没有把作者文章带给消费者。
-2. **根 README 仍是旧站点叙事**：开头是 `Marx's Blog`，CSS 还写 Tailwind，消费者看不到
-   Dogeared 的接入方式。本卡已把产品入口、`create-site` 命令和文档索引放到 README 顶部。
-3. **`create-site --install` 在干净 clone 可用**：pnpm 正常解析，没有依赖本地未提交文件。
-4. **overlay 身份必须自己改**：复制 `apps/demo` 后仍会带 `Dogeared Demo` 文案；这是示例
-   overlay 的预期行为，README 已明确要求消费者复制并替换配置。
+1. **Public repo lacks author article content**: Clean clone of `src/content/article` does not exist, build uses
+   `theme-template`'s `hello-world` / `getting-started` examples; did not bring author articles to consumers.
+2. **Root README still old site narrative**: Starts with `Marx's Blog`, CSS still writes Tailwind, consumers cannot see
+   Dogeared's integration method. This card has placed product entry, `create-site` command, and docs index at top of README.
+3. **`create-site --install` works in clean clone**: pnpm resolves normally, no dependency on local uncommitted files.
+4. **Overlay identity must be changed manually**: After copying `apps/demo`, still carries `Dogeared Demo` copy; this is example
+   Overlay's expected behavior, README explicitly requires consumers to copy and replace config.
 
-## 边界
+## Boundaries
 
-- 未切换生产站，`marxchou.com` 与 `Smart-Chou/zcblog` 均未动。
-- 未修改 `demo` alias；本卡使用独立分支 `m5-2-consumer`。
-- 未发布 npm；这是主题源码/装配器的消费者验收，不是 registry 验收。
+- Production site not switched, both `marxchou.com` and `Smart-Chou/zcblog` unchanged.
+- Did not modify `demo` alias; this card uses separate branch `m5-2-consumer`.
+- npm not published; this is theme source/assembler consumer acceptance, not registry acceptance.
 
-## 复现
+## Reproduce
 
 ```bash
 git clone --depth 1 https://github.com/Smart-Chou/zcblog-v2.git /tmp/dogeared-consumer
 cd /tmp/dogeared-consumer
 pnpm install --frozen-lockfile
 cp -R apps/demo ../consumer-site
-# 改 ../consumer-site/src/config/site.ts 的 title/url/author
+# Change ../consumer-site/src/config/site.ts's title/url/author
 SITE_URL="https://your-preview.example.com" \
   node scripts/create-site.mjs --overlay ../consumer-site --out ../consumer-out --build --install
 node scripts/gates/verify-deploy-artifacts.mjs ../consumer-out/dist \

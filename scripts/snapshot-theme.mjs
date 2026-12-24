@@ -5,7 +5,7 @@
  * Three steps:
  *  2) Apply theme-template/ overlay (placeholder config, sample data, demo content, theme README, common workflows)
  *  3) Text replacement (brand strings, i18n site copy) → de-personalization gate (theme mode, any leak fails)
- * ---------- parameters ----------
+ *   3) Text replacement (brand strings, i18n site copy) → Remove personalization access control (theme mode, any leak results in failure)
  *
  *  Usage:
  *   node scripts/snapshot-theme.mjs --out ../dogeared [--force]
@@ -31,7 +31,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const TEMPLATE_DIR = "theme-template";
 
-// ---------- exclusion rules (posix paths relative to repo root) ----------
 const args = process.argv.slice(2);
 const argValue = (name) => {
     const i = args.indexOf(`--${name}`);
@@ -40,7 +39,7 @@ const argValue = (name) => {
 const OUT = path.resolve(process.cwd(), argValue("out") ?? path.join(ROOT, "..", "dogeared"));
 const FORCE = args.includes("--force");
 
-// Provided by theme-template
+// ---------- Exclusion rules (POSIX paths relative to repository root) ----------
 const EXCLUDED_DIR_NAMES = new Set([
     ".git",
     "node_modules",

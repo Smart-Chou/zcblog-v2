@@ -1,20 +1,20 @@
 import { test, expect } from "@playwright/test";
 
-// ── Talk 轮播 ──
+// ── Talk Carousel ──
 
-test("Talk 组件在首页渲染并包含条目", async ({ page }) => {
+test("Talk component renders on homepage and contains entries", async ({ page }) => {
     await page.goto("/");
     const talkList = page.locator(".talk-list");
     await expect(talkList).toBeVisible();
-    // Talk 至少有一条内容
+    // Talk has at least one item
     const items = talkList.locator(".item");
     await expect(items.first()).toBeVisible();
-    // 条目中包含链接和日期
+    // Entries contain links and dates
     await expect(items.first().locator("a")).toBeVisible();
     await expect(items.first().locator(".datetime")).toBeVisible();
 });
 
-test("Talk 轮播在间隔后切换内容", async ({ page }) => {
+test("Talk carousel switches content after interval", async ({ page }) => {
     await page.goto("/");
     const talkList = page.locator(".talk-list");
     await expect(talkList).toBeVisible();
@@ -22,17 +22,17 @@ test("Talk 轮播在间隔后切换内容", async ({ page }) => {
     const firstLink = talkList.locator("a");
     const initialHref = await firstLink.getAttribute("href");
 
-    // Talk 轮播每 6 秒切换一次，等待一轮
+    // Talk carousel switches every 6 seconds, wait one cycle
     await page.waitForTimeout(7000);
 
     const newHref = await firstLink.getAttribute("href");
-    // 至少有多个条目才会切换（数据不足时可能不变）
+    // Switches only with multiple entries (may not change if insufficient data)
     if (initialHref !== newHref) {
         expect(newHref).not.toBe(initialHref);
     }
 });
 
-test("首页随笔使用 adapter 后的日期与去标签正文", async ({ page }) => {
+test("Homepage essays use adapter dates and tag-stripped body", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const first = page.locator(".talk-list .item").first();
     const dt = first.locator(".datetime");
@@ -45,21 +45,21 @@ test("首页随笔使用 adapter 后的日期与去标签正文", async ({ page 
     expect(linkText).not.toContain("#四处逛逛");
 });
 
-// ── i18n 内容验证 ──
+// ── i18n Content Validation ──
 
-test("英文首页 section 标题为英文", async ({ page }) => {
+test("English homepage section titles in English", async ({ page }) => {
     await page.goto("/en/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
-    // section-header 中的标题
+    // Titles in section-header
     const labels = page.locator(".section-label");
     const texts = await labels.allTextContents();
 
-    // 至少有一个英文标题（非中文）
+    // At least one English title (non-Chinese)
     const hasEnglishTitle = texts.some((t) => /[A-Za-z]/.test(t));
     expect(hasEnglishTitle).toBe(true);
 
-    // "View all" 链接文本应为英文
+    // "View all" link text should be English
     const viewAllLinks = page.locator(".section-link");
     const linkCount = await viewAllLinks.count();
     let foundViewAll = false;
@@ -73,18 +73,18 @@ test("英文首页 section 标题为英文", async ({ page }) => {
     expect(foundViewAll).toBe(true);
 });
 
-test("中文首页 section 标题为中文", async ({ page }) => {
+test("Chinese homepage section title is Chinese", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 
     const labels = page.locator(".section-label");
     const texts = await labels.allTextContents();
 
-    // 应有中文标题
+    // Should have Chinese title
     const hasChineseTitle = texts.some((t) => /[一-鿿]/.test(t));
     expect(hasChineseTitle).toBe(true);
 
-    // "查看全部" 链接文本
+    // "View all" link text
     const viewAllLinks = page.locator(".section-link");
     const linkCount = await viewAllLinks.count();
     let foundViewAll = false;
@@ -98,25 +98,25 @@ test("中文首页 section 标题为中文", async ({ page }) => {
     expect(foundViewAll).toBe(true);
 });
 
-// ── 键盘 Tab 导航 ──
+// ── Keyboard Tab Navigation ──
 
-test("首页关键可交互元素可通过 Tab 键聚焦", async ({ page }) => {
+test("Homepage key interactive elements focusable via Tab key", async ({ page }) => {
     await page.goto("/");
 
-    // Logo 链接
+    // Logo link
     await page.keyboard.press("Tab");
     let focused = page.locator(":focus");
-    // 首页第一个可聚焦元素（可能是 skip link、logo 或搜索按钮）
+    // First focusable element on homepage (may be skip link, logo, or search button)
     await expect(focused).toBeAttached();
 
-    // 继续 Tab 到搜索按钮
+    // Continue Tab to search button
     let foundSearch = false;
     for (let i = 0; i < 20; i++) {
         await page.keyboard.press("Tab");
         focused = page.locator(":focus");
         const tag = await focused.evaluate((el) => el.tagName.toLowerCase());
         const aria = await focused.evaluate((el) => el.getAttribute("aria-label"));
-        // 搜索按钮
+        // Search button
         if (
             (tag === "button" && aria?.includes("搜索")) ||
             (await focused.getAttribute("data-open-modal")) !== null
@@ -128,14 +128,16 @@ test("首页关键可交互元素可通过 Tab 键聚焦", async ({ page }) => {
     expect(foundSearch).toBe(true);
 });
 
-test("键盘聚焦搜索占位后升级，焦点转到真身按钮", async ({ page }) => {
+test("Keyboard focus on search placeholder upgrades; focus moves to real button", async ({
+    page,
+}) => {
     await page.goto("/");
 
     const fallback = page.locator("pagefind-modal-trigger .search-trigger-fallback");
     await expect(fallback).toBeVisible();
     await fallback.focus();
 
-    // pagefind 升级会清空占位；焦点必须落到真身按钮，而不是 body
+    // pagefind upgrade clears placeholder; focus must land on real button, not body
     await expect
         .poll(
             () =>
@@ -153,7 +155,7 @@ test("键盘聚焦搜索占位后升级，焦点转到真身按钮", async ({ pa
         .toBe(true);
 });
 
-test("键盘 Tab 可到达主题切换和语言切换", async ({ page }) => {
+test("Keyboard Tab can reach theme toggle and language switcher", async ({ page }) => {
     await page.goto("/");
 
     let foundTheme = false;
@@ -179,13 +181,13 @@ test("键盘 Tab 可到达主题切换和语言切换", async ({ page }) => {
         }
     }
 
-    // 至少能找到其中一个
+    // At least one can be found
     expect(foundTheme || foundLang).toBe(true);
 });
 
-// ── Talk 暂停 / 恢复（本卡新增） ──
+// ── Talk pause / resume (new on this card) ──
 
-test("Talk 暂停按钮存在、可访问且可聚焦", async ({ page }) => {
+test("Talk pause button exists, accessible, and focusable", async ({ page }) => {
     await page.goto("/");
 
     const btn = page.locator("#talk-pause");
@@ -196,7 +198,7 @@ test("Talk 暂停按钮存在、可访问且可聚焦", async ({ page }) => {
     await expect(btn).toBeFocused();
 });
 
-test("点击暂停后 Talk 不再切换，再次点击恢复", async ({ page }) => {
+test("Click pause stops Talk switching; click again resumes", async ({ page }) => {
     await page.goto("/");
 
     const link = page.locator(".talk-list a");
@@ -218,7 +220,7 @@ test("点击暂停后 Talk 不再切换，再次点击恢复", async ({ page }) 
         .not.toBe(initialHref);
 });
 
-test("hover Talk 卡片软暂停，移开后恢复", async ({ page }) => {
+test("Hover Talk card soft-pauses; resumes on leave", async ({ page }) => {
     await page.goto("/");
 
     const link = page.locator(".talk-list a");
@@ -236,12 +238,12 @@ test("hover Talk 卡片软暂停，移开后恢复", async ({ page }) => {
         .not.toBe(initialHref);
 });
 
-test("淡出窗口内暂停不会把轮播留在空白态", async ({ page }) => {
+test("Blur pause does not leave carousel in blank state", async ({ page }) => {
     await page.clock.install();
     await page.goto("/");
-    // 第 1 个 tick 先把 inline opacity 置 0，250ms 后才换内容并复原。
-    // clock.install() 不会暂停时间，必须检出淡出开始后立刻 pauseAt 冻结，
-    // 否则 250ms 超时会照常落地，插入不进淡出窗口。
+    // First tick sets inline opacity to 0, then 250ms later swaps content and restores
+    // clock.install() does not pause time; must check out fade-out start then immediately pauseAt to freeze
+    // Otherwise 250ms timeout lands normally, cannot insert into fade-out window
     await page.waitForFunction(
         () => document.querySelector<HTMLElement>(".talk-list")?.style.opacity === "0",
         undefined,
@@ -250,13 +252,13 @@ test("淡出窗口内暂停不会把轮播留在空白态", async ({ page }) => 
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(now + 50);
     await expect(page.locator(".talk-list")).toHaveCSS("opacity", "0");
-    await page.locator("#talk-pause").click(); // 此刻暂停，在途淡出必须仍能落地
+    await page.locator("#talk-pause").click(); // Pause now; in-flight fade-out must still be able to land
     await page.clock.runFor(300);
     await expect(page.locator(".talk-list")).toHaveCSS("opacity", "1");
     await expect(page.locator(".talk-list")).toBeVisible();
 });
 
-test("英文首页 Talk 暂停按钮使用英文标签", async ({ page }) => {
+test("English homepage Talk pause button uses English labels", async ({ page }) => {
     await page.goto("/en/");
 
     const label = (await page.locator("#talk-pause").getAttribute("aria-label")) ?? "";
@@ -264,11 +266,11 @@ test("英文首页 Talk 暂停按钮使用英文标签", async ({ page }) => {
     expect(label).not.toMatch(/[\u3400-\u9fff]/);
 });
 
-// ── 主题 / 语言切换按钮 aria 本地化（本卡新增） ──
+// ── Theme / Language switcher aria localization (new in this card) ──
 
 const ARIA_CJK = /[\u3400-\u9fff]/;
 
-test("英文首页主题与语言切换按钮 aria 使用英文", async ({ page }) => {
+test("English homepage theme and language switcher aria use English", async ({ page }) => {
     await page.goto("/en/");
 
     const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
@@ -280,7 +282,7 @@ test("英文首页主题与语言切换按钮 aria 使用英文", async ({ page 
     expect(langLabel).not.toMatch(ARIA_CJK);
 });
 
-test("中文首页主题与语言切换按钮 aria 仍为中文", async ({ page }) => {
+test("Chinese homepage theme and language switcher aria remain Chinese", async ({ page }) => {
     await page.goto("/");
 
     const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
@@ -290,15 +292,15 @@ test("中文首页主题与语言切换按钮 aria 仍为中文", async ({ page 
     expect(langLabel).toMatch(/[一-鿿]/);
 });
 
-test("模板语言 /ja/ 主题与语言切换按钮 aria 已本地化", async ({ page }) => {
+test("Template language /ja/ theme and language switcher aria localized", async ({ page }) => {
     const res = await page.request.get("/ja/");
-    test.skip(!res.ok(), "ja 未构建（需 I18N_LOCALES=all）");
+    test.skip(!res.ok(), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/");
 
     const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
     const langLabel =
         (await page.locator(".language-switcher-button").getAttribute("aria-label")) ?? "";
-    // 假名可证明走的是日文直译，而不是中文回退（日文汉字与中文同属 CJK 区）
+    // Kana proves it uses Japanese literal translation rather than Chinese fallback (Japanese Kanji and Chinese both belong to CJK block)
     expect(themeLabel).toMatch(/[\u3040-\u30ff]/);
     expect(langLabel).toMatch(/[\u3040-\u30ff]/);
 });

@@ -1,34 +1,34 @@
 /**
- * 音乐实体数据（M2-8b）
+ * Music entity data (M2-8b)
  * -----------------------------------------------------------------
- * 手写 typed 数据，schema 见 `src/types/entities.ts`（musicSpec）。
+ * Handwritten typed data; schema at `src/types/entities.ts` (musicSpec).
  *
- * 数据诚实性：四条作品不是编出来的歌单，全部来自站点已有的豆瓣音乐快照
- * （`src/data/douban.json` 里 `type: "music"` 的 4 条），专辑名 / 表演者 / 发行年 /
- * 豆瓣评分都对照豆瓣条目页核对过（2026-05 快照，`note` 里注明人数）：
- *   绝代风华 2018 · 30385142 · 9.1（2065 人）
- *   素颜     2010 · 5064190  · 8.4（14195 人）
- *   寻雾启示 2010 · 4913704  · 8.5（9131 人）
- *   自定义   2009 · 3711014  · 8.8（18439 人）
- * 封面是快照里已经下载到 `public/images/douban/` 的同一张图，不额外抓图。
+ * Data integrity: the four works are not fabricated playlists; all come from the site's existing Douban music snapshots
+ * (`src/data/douban.json`'s `type: "music"` 4 entries). Album name / performer / release year /
+ * Douban ratings all cross-checked against Douban entry pages (2026-05 snapshot, `note` notes headcount):
+ *  Timeless 2018 · 30385142 · 9.1 (2065 people)
+ *  Bare Face 2010 · 5064190 · 8.4 (14195 people)
+ *  Mist Quest 2010 · 4913704 · 8.5 (9131 people)
+ *  Custom 2009 · 3711014 · 8.8 (18439 people)
+ * Covers are the same images already downloaded to `public/images/douban/` in the snapshot; no extra scraping.
  *
- * 关于 `audio`：**四条都没有**。M2 的边界是不接 Meting / 网易云 API、不自托管音频，
- * 所以这段关系只有外链（去豆瓣条目看）。缺 `audio` 直接决定页面上不会出现 `<audio>`、
- * 不产生任何音频请求 —— 播放器只在有人真的点了「试听」、且条目带源时才按需加载。
- * 将来要加试听源，只在该条加 `audio: "https://…"`（必须是 http(s) 绝对地址，门禁会拦相对路径）。
- * 还有一条前置：站点 CSP 是 `default-src 'self'`，没有 `media-src`，**跨域音频会被浏览器拦掉**
- * （实测直接进 error 态）。所以要真接试听源，得先让平台侧给 CSP 放行 media 来源（M3 决定）；
- * 在那之前这一页的播放器只有壳，这也正是这四条不写 `audio` 的原因。
+ * Regarding `audio`: **none of the four have it**. M2's boundary is no Meting / NetEase Cloud API, no self-hosted audio,
+ * so this relation only has external links (go to Douban entry). Missing `audio` directly means no `<audio>` on page,
+ * no audio requests — player loads on-demand only when someone actually clicks "Preview" and the entry has a source.
+ * To add preview sources later, only add `audio: "https://…"` on that entry (must be absolute http(s) URL; gate blocks relative paths).
+ * One more prerequisite: site CSP is `default-src 'self'`, no `media-src`, **cross-origin audio will be blocked by browser**
+ * (tested: goes straight to error state). To actually enable preview sources, platform must allow media sources in CSP (M3 decides);
+ * until then this page's player is just a shell — that's why these four don't write `audio`.
  *
- * 新加作品 = 追加一个对象，按发行年降序摆放（页面按本文件顺序渲染，不自己排序）。
- * `id` 是稳定键，不要随标题改。
+ * New work = append an object, ordered by release year descending (page renders in file order, no self-sorting).
+ * `id` is a stable key; do not change with title.
  */
 import type { EntityMeta, MusicTrack } from "~/types/entities";
 
 export const musicMeta: EntityMeta = {
     updated: "2026-11-04",
     owner: "MarxChou",
-    // 手抄自豆瓣音乐快照（douban.json）+ 豆瓣条目页核对，非第三方 API 导入。
+    // Hand-copied from Douban music snapshot (douban.json) + Douban entry verification; not imported from third-party API.
     source: "manual · douban music snapshot (douban.json) + music.douban.com subject pages",
 };
 

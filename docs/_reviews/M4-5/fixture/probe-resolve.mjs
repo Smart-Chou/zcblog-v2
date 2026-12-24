@@ -28,7 +28,7 @@ const og = await import("@marxchou/dogeared-og-image");
 console.log("og-image exports:", Object.keys(og).join(", "));
 
 const GET = og.createOgImageRoute({
-    posts: [{ slug: "bare", title: "Bare Node 渲染", tags: [], pubDate: new Date() }],
+    posts: [{ slug: "bare", title: "Bare Node rendering", tags: [], pubDate: new Date() }],
     site: { title: "Bare", author: "Nobody", url: "https://example.com" },
     theme: { background: "#111111", foreground: "#ffffff", accent: "#d4a040" },
 });

@@ -1,14 +1,14 @@
 /* ============================================
-   Pagefind Component UI — 搜索 spotlight（M7-1a）
-   桌面 ≥641：680px 命令面板；移动 ≤640：同一弹层的全屏窄版
+   Pagefind Component UI — Search spotlight (M7-1a)
+   Desktop ≥641: 680px command panel; Mobile ≤640: same overlay full-screen narrow variant
    ------------------------------------------------------------
-   约定：
-   · 只用全局可用的语义 token（packages/tokens/variables.css +
-     src/styles/tokens.css）—— search-global.css 被 global.css 全局引入，
-     而 styles/tokens/tokens.css 只按页 import，这里不能依赖它。
-   · Pagefind 自带 CSS 用 `:is(*,#\#):is(*,#\#):is(*,#\#)` 把特异性抬到
-     (3,0,0)，所以覆盖它内部类名的规则必须用同款前缀，否则静默失效。
-   · 行为零改动：脚本、组件结构、CJK 分词都不动，本文件只负责外观。
+   Conventions:
+   · Uses only globally available semantic tokens (packages/tokens/variables.css +
+     src/styles/tokens.css) — search-global.css imported globally by global.css,
+     But styles/tokens/tokens.css is imported per-page only; it cannot be relied on here.
+   · Pagefind's bundled CSS uses `:is(*,#\#):is(*,#\#):is(*,#\#)` to raise specificity to
+     (3,0,0), so rules overriding its internal class names must use the same prefix, or they silently fail.
+   · Zero behavioral changes: scripts, component structure, and CJK tokenization are untouched; this file handles appearance only.
    ============================================ */
 
 :root {
@@ -23,14 +23,14 @@
     --search-text: var(--color-body);
     --search-text-strong: var(--color-heading);
     --search-text-muted: var(--color-muted);
-    /* A8：原 #94a3b8 在 #f3eee7 上只有 2.42:1 —— 落到 text-dimmed（4.5:1+） */
+    /* A8: original #94a3b8 on #f3eee7 is only 2.42:1 — moved to text-dimmed (4.5:1+) */
     --search-text-subtle: var(--color-text-dimmed);
     --search-bg-stripe: var(--color-surface-secondary);
     --search-footer-bg: var(--color-surface-secondary);
     --search-modal-radius: 12px;
     --search-highlight-bg: var(--color-selection);
-    /* 高亮字：纯 accent(#c2413b) 在 blush 底(#fde8e5) 上只有 4.34:1（14px 正文不达标）。
-       复用既有的 code-accent 深赤陶：浅色 6.48:1、暗色 8.08:1（脚本实测，见 report）。 */
+    /* Highlight text: pure accent (#c2413b) on blush base (#fde8e5) is only 4.34:1 (fails for 14px body text).
+       Reuses existing code-accent deep terracotta: light 6.48:1, dark 8.08:1 (measured by script, see report). */
     --search-highlight-color: var(--color-code-accent);
     --search-backdrop: rgba(45, 40, 34, 0.38);
 }
@@ -42,12 +42,12 @@
 }
 
 /* ============================================
-   Pagefind 自定义属性（每个 pagefind-* 元素单独覆盖）
+   Pagefind custom properties (overridden per pagefind-* element)
    ============================================ */
 pagefind-modal-trigger {
-    /* 尺寸/圆角维持原值：页头触发器由 Header.astro 的 scoped 规则接管
-       （`[data-astro-cid-…] pagefind-modal-trigger{--pf-border-radius:var(--shell-radius-md)}`，
-       特异性高于这里），本卡只换配色，不动它在页头里的几何 */
+    /* Size/radius kept at original values: the header trigger is handled by Header.astro's scoped rules
+ (`[data-astro-cid-…] pagefind-modal-trigger{--pf-border-radius:var(--shell-radius-md)}`, 
+       (higher specificity than here); this card only changes colors, not its geometry in the header */
     --pf-border-radius: 40px;
     --pf-input-height: 38px;
     --pf-background: var(--search-modal-bg);
@@ -87,7 +87,7 @@ pagefind-modal {
 }
 
 /* ============================================
-   弹层外壳
+   Overlay shell
    ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
     border: 1px solid var(--search-border);
@@ -103,7 +103,7 @@ pagefind-modal {
 }
 
 /* ============================================
-   Header：图标块 + 输入 + 索引状态 + 关闭键
+   Header: icon block + input + index status + close button
    ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-header,
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header {
@@ -135,7 +135,7 @@ pagefind-modal-header pagefind-input {
     min-width: 0;
 }
 
-/* 图标块（替掉 pagefind 画在输入框里的裸放大镜） */
+/* Icon block (replaces the bare magnifier pagefind draws inside the input) */
 .search-head-icon {
     display: inline-flex;
     align-items: center;
@@ -161,7 +161,7 @@ pagefind-modal-header pagefind-input {
     mask-repeat: no-repeat;
 }
 
-/* 索引状态芯片：只说真实的事（Pagefind 本地索引），不编造条数/耗时 */
+/* Index status chip: states only what is true (Pagefind local index); no fabricated counts or timings */
 .search-head-status {
     display: inline-flex;
     align-items: center;
@@ -188,8 +188,8 @@ pagefind-modal-header pagefind-input {
     position: relative;
 }
 
-/* 放大镜已由 .search-head-icon 承担，隐藏 pagefind 的 ::before，
-   并把输入框左侧留给图标块（padding 归零，靠 flex gap 定位） */
+/* The magnifier is handled by.search-head-icon; hide pagefind's::before,
+   and reserve the left side of the input for the icon block (padding zeroed, positioned via flex gap) */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper::before {
     display: none;
 }
@@ -214,7 +214,7 @@ pagefind-modal-header pagefind-input {
     outline: none;
 }
 
-/* 焦点可见：输入区底部一条赤陶细线（不靠边框，保持命令面板的裸输入观感） */
+/* Focus visible: a thin terracotta line at the bottom of the input area (no border, preserving the bare-input feel of a command palette) */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-wrapper::after {
     content: "";
     position: absolute;
@@ -252,7 +252,7 @@ pagefind-modal-header pagefind-input {
     color: var(--search-text-strong);
 }
 
-/* 关闭键：桌面也露出来（pagefind 默认只在 ≤640 显示） */
+/* Close button: visible on desktop too (pagefind defaults to ≤640 only) */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close {
     display: flex;
     width: 32px;
@@ -275,7 +275,7 @@ pagefind-modal-header pagefind-input {
 }
 
 /* ============================================
-   Body：摘要 + 结果
+   Body: summary + results
    ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-body,
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-body {
@@ -298,7 +298,7 @@ pagefind-modal-header pagefind-input {
 }
 
 /* ============================================
-   结果模板（src/utils/search-template.js 生成的 DOM）
+   Result template (DOM generated by src/utils/search-template.js)
    ============================================ */
 .custom-result-item {
     list-style: none;
@@ -311,7 +311,7 @@ pagefind-modal-header pagefind-input {
     cursor: pointer;
 }
 
-/* 首条 = 最佳匹配：暖底 + 左侧赤陶细条（设计稿的 highlighted result） */
+/* First item = best match: warm background + left terracotta bar (the highlighted result from the design) */
 .custom-result-item:first-child {
     background: var(--search-modal-bg-sunken);
     box-shadow: inset 3px 0 0 var(--search-primary);
@@ -323,7 +323,7 @@ pagefind-modal-header pagefind-input {
     border-color: var(--search-border);
 }
 
-/* ---- 标题行（文件图标 + 标题链接）---- */
+/* ---- Title row (file icon + title link) ---- */
 .custom-header {
     display: flex;
     align-items: center;
@@ -359,7 +359,7 @@ pagefind-modal-header pagefind-input {
     transform: scale(1.04);
 }
 
-/* 图标向下连接线（连通到 tree-body 主干） */
+/* Icon downward connector (connected to tree-body trunk) */
 .custom-icon::after {
     content: "";
     position: absolute;
@@ -373,7 +373,7 @@ pagefind-modal-header pagefind-input {
     transition: background 0.2s ease;
 }
 
-/* 无 tree-body 时隐藏图标连接线 */
+/* Hide icon connector when tree-body is absent */
 .custom-result-item:not(:has(.custom-tree-body)) .custom-icon::after {
     display: none;
 }
@@ -418,7 +418,7 @@ pagefind-modal-header pagefind-input {
     border-radius: 4px;
 }
 
-/* ---- 摘要 + 子结果树容器（wrapper 保证竖线连续）---- */
+/* ---- Summary + sub-results tree container (wrapper ensures continuous vertical line)---- */
 .custom-tree-body {
     position: relative;
     margin-left: 13px;
@@ -435,7 +435,7 @@ pagefind-modal-header pagefind-input {
     border-radius: 1px;
 }
 
-/* ---- 主摘要 ---- */
+/* ---- Main Summary ---- */
 .custom-excerpt {
     margin: 6px 0 0 13px;
     font-size: var(--text-sm);
@@ -444,7 +444,7 @@ pagefind-modal-header pagefind-input {
     line-height: 1.65;
 }
 
-/* ---- 高亮 ---- */
+/* ---- Highlight ---- */
 .custom-excerpt mark {
     color: var(--search-highlight-color);
     background: var(--search-highlight-bg);
@@ -453,7 +453,7 @@ pagefind-modal-header pagefind-input {
     padding: 0 3px;
 }
 
-/* ---- 子结果树 ---- */
+/* ---- Sub-results Tree ---- */
 .custom-tree {
     position: relative;
 }
@@ -479,7 +479,7 @@ pagefind-modal-header pagefind-input {
     background: var(--color-hover);
 }
 
-/* 树枝：从主干向右延伸的横线 */
+/* Branches: horizontal lines extending right from the trunk */
 .custom-branch {
     position: absolute;
     left: 0;
@@ -545,7 +545,7 @@ pagefind-modal-header pagefind-input {
 }
 
 /* ============================================
-   Footer：键盘提示（键帽）+ 品牌
+   Footer: keyboard hints (keycaps) + brand
    ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-footer,
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-footer {
@@ -600,16 +600,16 @@ pagefind-modal-header pagefind-input {
 }
 
 .footer-brand strong {
-    /* A8：原先压深的蓝在暖底上仍只有 4.1:1 —— 品牌字改走 heading 色 */
+    /* A8: The previously deep blue only has 4.1:1 contrast on the warm background — brand text changed to heading color */
     color: var(--search-text-strong);
     font-weight: 700;
 }
 
 /* ============================================
-   ≤640：同一弹层的窄版（全屏 sheet）
+   ≤640: Narrow version of the same sheet (full-screen sheet)
    ============================================ */
 @media (max-width: 640px) {
-    /* 触发器收成圆形图标（既有行为，保持不变） */
+    /* Trigger becomes a circular icon (existing behavior, unchanged) */
     pagefind-modal-trigger .pf-trigger-text,
     pagefind-modal-trigger .pf-trigger-shortcut {
         display: none !important;
@@ -631,7 +631,7 @@ pagefind-modal-header pagefind-input {
         justify-content: center !important;
     }
 
-    /* 弹层：贴边全屏，头部只留「图标 + 输入 + 关闭」 */
+    /* Sheet: edge-to-edge full-screen, header contains only "icon + input + close" */
     :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
         border: none;
         border-radius: 0;
@@ -662,7 +662,7 @@ pagefind-modal-header pagefind-input {
         padding: 10px;
     }
 
-    /* 窄版摘要收成两行，减少滚动 */
+    /* Narrow summary becomes two lines to reduce scrolling */
     .custom-excerpt {
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -670,8 +670,8 @@ pagefind-modal-header pagefind-input {
         overflow: hidden;
     }
 
-    /* 窄版子结果只留命中标题（目录式），不重复正文片段 ——
-       一屏能看到的范围从 1 条变成 2-3 条，仍可逐条点进去 */
+    /* Narrow sub-results only show matched titles (directory style), no repeated body snippets —
+       Visible range per screen increases from 1 to 2-3 items, still clickable individually */
     .custom-sub-excerpt {
         display: none;
     }
@@ -690,9 +690,9 @@ pagefind-modal-header pagefind-input {
 }
 
 /* ============================================
-   首屏占位（D-0066 / D-0071）—— 未升级前的静态触发器
+   First-screen placeholder (D-0066 / D-0071) — static trigger before upgrade
    ============================================ */
-/* 模态框在组件升级前会把 light DOM 内联渲染出来，整块藏掉 */
+/* Before component upgrade, the modal renders light DOM inline and hides the entire block */
 pagefind-modal:not(:defined),
 pagefind-modal-footer:not(:defined) {
     display: none;
@@ -702,13 +702,13 @@ pagefind-modal-trigger:not(:defined) {
     display: inline-flex;
 }
 
-/* 占位复用 pagefind 自己的类名，样式由它自带 CSS 提供，这里只负责升级后撤掉 */
+/* Placeholder reuses pagefind's own class names; styles are provided by its built-in CSS, handled here only for removal after upgrade */
 pagefind-modal-trigger:defined .search-trigger-fallback {
     display: none;
 }
 
-/* 占位按钮进入 Tab 序（WCAG 2.1.1）：补焦点环，颜色统一走 --color-ring-focus。
-   前缀沿用 pagefind 同款 :is() 链，压过它自带的 .pf-trigger-btn:focus-visible。 */
+/* Placeholder button enters tab order (WCAG 2.1.1): add focus ring, unify color with --color-ring-focus.
+   Prefix uses the same:is() chain as pagefind to override its built-in.pf-trigger-btn:focus-visible. */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .search-trigger-fallback:focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;

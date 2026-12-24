@@ -1,10 +1,10 @@
 ---
 /**
- * C-2 文化聚合（英文路由，M2-9）
+ * C-2 culture aggregation (English route, M2-9)
  *
- * 与中文页同源：同一份数据、同一套组件、同一套条件渲染；语言由 `Astro.currentLocale`
- * 从 `/en/` 推出。这里**不复制一份 markup**：复制会让两页在后续改动里各自漂移
- * （与 projects / devices / timeline / music 同一判据）。
+ * Same origin as Chinese page: same data, same component set, same conditional rendering; language by `Astro.currentLocale`
+ * inferred from `/en/`. Here we **do not copy a separate markup**: copying causes both pages to drift on subsequent changes
+ * (same criterion as projects / devices / timeline / music).
  */
 import CulturePage from "~/pages/culture/index.astro";
 ---

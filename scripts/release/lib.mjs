@@ -1,5 +1,5 @@
-// 共享工具：给 scripts/release/*.mjs 用，纯 Node stdlib（不引第三方依赖）。
-// 边界：只读仓库里的 package.json / 文件清单，绝不改包内容。
+// Shared tools: for scripts/release/*.mjs, using pure Node stdlib (no third-party dependencies).
+// Boundary: read-only access to package.json file list in repository; never modify package content.
 import {
     chmodSync,
     existsSync,
@@ -16,24 +16,24 @@ import { fileURLToPath } from "node:url";
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-// 三包 lockstep 的唯一事实源：config 里 fixed 组必须与这份清单一致（preflight 会交叉验证）。
+// Single source of truth for three-package lockstep: the fixed group in config must match this list (preflight will cross-verify).
 export const PACKAGE_DIRS = ["packages/tokens", "packages/ui", "packages/og-image"];
 
-// 发布清单（**发布范围的唯一事实源**）。语义与 PACKAGE_DIRS 不同，不要合并：
-//   - PACKAGE_DIRS 是「三包 lockstep / 构建 / pack 检查」的口径 —— 三个包都算；
-//   - PUBLISH_DIRS 是「本次/本阶段真的要进 registry 的包」—— 只有在这里的包才必须 private:false。
-// 背景：M4-8 决策 D-0120 —— M4 首发只发 tokens + og-image，packages/ui 保持 private:true
-//（继续参与 fixed 组的版本推进，但永不 publish；changesets 自己会把 private 包过滤出 publish-plan）。
-// M5-8（D-0139）：PO 授权发布 ui，清单扩成三包；首发范围仍只有 Badge/Button。
-// 要新增/移除发布包时只改这一处：preflight P1 与 verify-guards 的用例都从这里取范围。
+// Publish manifest (**single source of truth for publish scope**). Semantic and PACKAGE_DIRS differ; do not merge them:
+//   - PACKAGE_DIRS defines the scope for "three-package lockstep / build / pack check" — includes all three packages;
+//   - PUBLISH_DIRS defines "packages actually entering the registry this time/stage" — only packages listed here must be private:false.
+// Background: M4-8 decision D-0120 — M4 initial release only includes tokens + og-image, packages/ui remains private:true
+//(Continues participating in fixed group version progression but never publishes; changesets automatically filters private packages out of the publish-plan).
+// M5-8 (D-0139): PO authorized ui release, manifest expanded to three packages; initial release scope remains Badge/Button only.
+// Modify only this location when adding/removing publish packages: preflight P1 and verify-guards test cases both derive scope from here.
 export const PUBLISH_DIRS = ["packages/tokens", "packages/ui", "packages/og-image"];
 
 export function isPublishTarget(dir) {
     return PUBLISH_DIRS.includes(dir);
 }
 
-// release workflow 真正执行发布的那条命令。scripts/release/verify-workflow.mjs 会断言
-// release.yml 里出现这同一个字面量——保证「本地 dry-run 验过的命令」和「CI 里跑的命令」是同一条。
+// The actual command executed by the release workflow. scripts/release/verify-workflow.mjs will assert
+// the same literal appears in release.yml — ensuring the "command verified via local dry-run" and the "command run in CI" are identical.
 export const PUBLISH_COMMAND = "changeset publish --from-pack-dir";
 
 export const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$/;
@@ -78,7 +78,7 @@ export function runSync(cmd, args, { cwd = REPO_ROOT, env = {}, allowFail = fals
     }
     if (res.code !== 0 && !allowFail) {
         const e = new Error(
-            `命令失败 (exit ${res.code}): ${cmd} ${args.join(" ")}\n${res.combined.slice(-2000)}`,
+            `Command failed (exit ${res.code}): ${cmd} ${args.join(" ")}\n${res.combined.slice(-2000)}`,
         );
         e.result = res;
         throw e;
@@ -86,7 +86,7 @@ export function runSync(cmd, args, { cwd = REPO_ROOT, env = {}, allowFail = fals
     return res;
 }
 
-// ---- 结果收集 ----
+// ---- Result Collection ----
 export function makeCollector() {
     const results = [];
     const push = (level, id, msg, detail) => {
@@ -140,24 +140,24 @@ export function parseTag(tag) {
     return m ? m[1] : null;
 }
 
-// ---- 版本 lockstep / tag 一致性（verify-versions 与 preflight 共用同一套判据）----
+// ---- Version lockstep / tag consistency (verify-versions and preflight share the same criteria) ----
 export function checkVersions(c, { packages = loadPackages(), tag = null } = {}) {
     const versions = [...new Set(packages.map((p) => p.version))];
 
-    if (versions.length === 1) c.pass("V1", `三包 lockstep 同版本 ${versions[0]}`);
+    if (versions.length === 1) c.pass("V1", `Three packages lockstep same version ${versions[0]}`);
     else
         c.fail(
             "V1",
-            "三包版本不一致（lockstep 破了）",
+            "Three package versions inconsistent (lockstep broken)",
             packages.map((p) => `${p.name}@${p.version}`).join("\n"),
         );
 
     for (const p of packages) {
-        if (SEMVER.test(p.version)) c.pass(`V2:${p.name}`, `${p.version} 是合法 semver`);
-        else c.fail(`V2:${p.name}`, `${p.version} 不是合法 semver`);
+        if (SEMVER.test(p.version)) c.pass(`V2:${p.name}`, `${p.version} Is valid semver`);
+        else c.fail(`V2:${p.name}`, `${p.version} Is not valid semver`);
         if (/^@marxchou\/dogeared-/.test(p.name))
-            c.pass(`V3:${p.dir}`, `名称 ${p.name} 在预期 scope`);
-        else c.fail(`V3:${p.dir}`, `名称 ${p.name} 不在 @marxchou/dogeared-* scope 内`);
+            c.pass(`V3:${p.dir}`, `Name ${p.name} In expected scope`);
+        else c.fail(`V3:${p.dir}`, `Name ${p.name} Not in @marxchou/dogeared-* scope`);
     }
 
     try {
@@ -165,41 +165,58 @@ export function checkVersions(c, { packages = loadPackages(), tag = null } = {})
         const groups = Array.isArray(cfg.fixed) ? cfg.fixed : [];
         const names = packages.map((p) => p.name);
         const hit = groups.find((g) => names.every((n) => g.includes(n)));
-        if (hit) c.pass("V4", ".changeset/config.json fixed 组覆盖三包", hit.join(", "));
-        else c.fail("V4", "fixed 组未覆盖三包（版本会各自漂移）", JSON.stringify(groups));
+        if (hit)
+            c.pass(
+                "V4",
+                ".changeset/config.json fixed group covers three packages",
+                hit.join(", "),
+            );
+        else
+            c.fail(
+                "V4",
+                "Fixed group does not cover three packages (versions will drift independently)",
+                JSON.stringify(groups),
+            );
         if (cfg.privatePackages?.version !== true)
-            c.warn("V4b", "privatePackages.version 非 true：private 包不会参与 version/lockstep");
+            c.warn(
+                "V4b",
+                "privatePackages.version not true: private packages do not participate in version/lockstep",
+            );
     } catch (e) {
-        c.fail("V4", `.changeset/config.json 读取失败：${e.message}`);
+        c.fail("V4", `.changeset/config.json read failed:${e.message}`);
     }
 
     const rootPkg = readJson(path.join(REPO_ROOT, "package.json"));
     if (rootPkg.version === versions[0])
-        c.pass("V5", `根 package.json（站点）版本同为 ${rootPkg.version}`);
+        c.pass("V5", `Root package.json (site) version also ${rootPkg.version}`);
     else
         c.warn(
             "V5",
-            `站点版本 ${rootPkg.version} ≠ 三包版本 ${versions[0]}：v* tag 语义是「三包发布」，站点版本独立演进`,
+            `Site version ${rootPkg.version} ≠ three-package version ${versions[0]}: v* tag semantics are "three-package release", site version evolves independently`,
         );
 
     if (!tag) {
-        c.skip("V6", "未提供 tag，跳过 tag=version 一致性检查");
+        c.skip("V6", "No tag provided, skip tag=version consistency check");
     } else {
         const fromTag = parseTag(tag);
-        if (!fromTag) c.fail("V6", `tag「${tag}」不符合 v<semver> 形式`);
+        if (!fromTag) c.fail("V6", `tag"${tag}" does not match v<semver> format`);
         else if (fromTag !== versions[0])
-            c.fail("V6", `tag ${tag} 与三包版本 ${versions[0]} 不一致`, `期望 v${versions[0]}`);
-        else c.pass("V6", `tag ${tag} 与三包版本一致`);
+            c.fail(
+                "V6",
+                `tag ${tag} With three-package version ${versions[0]} mismatch`,
+                `Expected v${versions[0]}`,
+            );
+        else c.pass("V6", `tag ${tag} Consistent with three-package version`);
     }
 
     return { versions, rootPkg };
 }
 
-// ---- npm pack 清单（不写 registry，只让 npm 报 manifest）----
+// ---- npm pack manifest (does not write to registry, only allows npm to report manifest) ----
 export function pnpmEnv() {
     const probe = spawnSync("pnpm", ["-v"], { encoding: "utf8" });
     if (probe.status === 0) return { env: {}, cleanup: () => {} };
-    // 本机没装 pnpm 时用 corepack 垫一层 shim（只写临时目录，不动系统）
+    // If pnpm is not installed locally, use corepack as a shim (writes only to temporary directory, no system changes).
     const dir = path.join(tmpdir(), "dogeared-release-bin");
     mkdirSync(dir, { recursive: true });
     const shim = path.join(dir, "pnpm");
@@ -216,7 +233,7 @@ export function npmPackDryRun(pkgDir) {
         cwd: path.join(REPO_ROOT, pkgDir),
         allowFail: true,
     });
-    // npm 11 在 --json 时会混入 warn（Unknown project config），从第一个 [ 开始截取
+    // npm 11 will emit warnings (Unknown project config) during --json; truncate from the first [.
     const start = r.out.indexOf("[");
     if (start === -1) return { ok: false, error: r.combined.slice(0, 1200), result: r };
     try {
@@ -226,7 +243,7 @@ export function npmPackDryRun(pkgDir) {
     } catch (e) {
         return {
             ok: false,
-            error: `JSON 解析失败：${e.message}`,
+            error: `JSON parse failed:${e.message}`,
             raw: r.out.slice(0, 1200),
             result: r,
         };

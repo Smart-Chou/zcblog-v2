@@ -1,8 +1,8 @@
 /**
- * 示例站项目实体（overlay O）
+ * Demo site project entities (overlay O).
  *
- * 真实站点把自己的项目数据放在这里；主题的 `src/data/entities/projects.ts`
- * 是作者数据，覆盖它即可去掉作者身份，不需要改主题代码。
+ * Real sites keep their project data here. The theme file `src/data/entities/projects.ts`
+ * contains author data; overriding this file removes that identity without changing theme code.
  */
 import type { EntityMeta, Project } from "~/types/entities";
 

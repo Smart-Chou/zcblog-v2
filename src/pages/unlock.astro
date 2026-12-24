@@ -46,9 +46,9 @@ const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.orig
     import { safeNextPath } from "~/utils/safe-next";
 
     /*
-     * 只处理「兑换激活码」这一件事，所以就地写在页面里，不额外拉一个 chunk。
-     * 兑换成功后网关种下会话 Cookie，文章页再取密钥解密（见 rehype-encrypted
-     * 的收费分支）。
+     * Only handles "redeem activation code" this one thing, so written inline in page, no extra chunk.
+     * On redeem success gateway sets session cookie, article page then fetches key to decrypt (see rehype-encrypted
+     * paid branch).
      */
     const API_BASE = import.meta.env.DEV
         ? `${location.protocol}//${location.hostname}:8788/api/pay`
@@ -89,7 +89,7 @@ const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.orig
             }
             say("解锁成功，正在跳转…");
             const params = new URLSearchParams(location.search);
-            /* 与 SSR 同一个判定：站内路径照跳，其余回落首页 */
+            /* Same decision as SSR: internal paths redirect, rest fall back to home */
             location.href = safeNextPath(params.get("next"), location.origin) || "/";
         } catch {
             say("网络错误，请稍后重试", "error");

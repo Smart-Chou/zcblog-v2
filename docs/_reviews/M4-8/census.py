@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""M4-8 引用普查：@marxchou/dogeared-ui 的真实消费者统计。
+"""M4-8 reference census: actual consumer statistics for @marxchou/dogeared-ui.
 
-只读：遍历文件做文本匹配，不写仓库（除同目录 evidence.json）。
-分类口径见 CLASSIFY；site_runtime 是「真实站点运行期引用」唯一判据。
+Read-only: traverse files for text matching, no repo writes (except evidence.json in the same directory).
+Classification criteria in CLASSIFY; site_runtime is the sole criterion for "actual site runtime reference".
 """
 import json
 import os
@@ -19,7 +19,7 @@ TEXT_EXT = {".json", ".md", ".astro", ".ts", ".tsx", ".js", ".jsx", ".mjs",
             ".cjs", ".css", ".yml", ".yaml", ".txt", ".patch"}
 
 NAME = "@marxchou/dogeared-ui"
-LEGACY = "zcblog-ui"          # 计划 §5 M4-6 里的旧包名口径
+LEGACY = "zcblog-ui"          # Planned old package name criteria in §5 M4-6
 PRIM_RE = re.compile(r"components/UI/(Badge|Button)\.astro|packages/ui/src/(Badge|Button)\.astro")
 
 
@@ -47,7 +47,7 @@ def walk(root, exclude_dirs=()):
 
 
 def scan(root, patterns, exact_dir=None):
-    """返回 [(rel, line_no, line)]，按 pattern 组匹配。"""
+    """Returns [(rel, line_no, line)] via pattern group matching."""
     hits = []
     for path in walk(root):
         rel = os.path.relpath(path, root)
@@ -83,7 +83,7 @@ def main():
     for rel, ln, line in name_hits:
         by_cat.setdefault(classify(rel), []).append({"file": rel, "line": ln, "text": line})
 
-    # 仓库外：同一台机器上其他 checkout 是否按包名引用（真实第二站点判据）
+    # Outside repo: whether other checkouts on the same machine reference by package name (actual second site criterion)
     sibling_root = os.path.dirname(REPO)
     external = []
     for entry in sorted(os.listdir(sibling_root)):
@@ -97,7 +97,7 @@ def main():
             external.append({"repo": entry, "hits": len(ext_hits),
                              "sample": [f"{r}:{n}" for r, n, _ in ext_hits[:5]]})
 
-    # registry 只读探测：包是否已存在（存在才可能有外部消费者）
+    # Registry read-only probe: whether the package exists (only existing packages can have external consumers)
     def npm_view(pkg):
         try:
             p = subprocess.run(["npm", "view", pkg, "version"],

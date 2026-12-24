@@ -1,7 +1,7 @@
 ---
 /**
- * /design/atoms/link/ — Link 文档页（M1-6）
- * 数据：src/pages/design/_docs/data/link.json · 契约：DESIGN.md §5.6.2
+ * /design/atoms/link/ — Link doc page (M1-6)
+ * Data: src/pages/design/_docs/data/link.json · Contract: DESIGN.md §5.6.2
  */
 import AtomDoc from "../_docs/AtomDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -13,28 +13,31 @@ const doc = bySlug("link");
 ---
 
 <AtomDoc doc={doc}>
-    <DemoFrame layout="row" caption="inline：正文内常驻下划线（第二通道，不只靠颜色）">
+    <DemoFrame
+        layout="row"
+        caption="inline: persistent underline in body copy (second channel, not color-only)"
+    >
         <p>
-            正文里的一段话，带一个 <Link href="/design/atoms/">inline 链接</Link>，
-            它必须始终带下划线。
+            A paragraph in the body with an <Link href="/design/atoms/">inline link</Link>, It must
+            always have an underline.
         </p>
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="nav：导航项 ≥ 44 高；current 用 aria-current=page">
+    <DemoFrame layout="row" caption="nav: nav items ≥ 44 height; current uses aria-current=page">
         <Link href="/design/atoms/" variant="nav">Docs</Link>
         <Link href="/design/atoms/" variant="nav" current>Design</Link>
     </DemoFrame>
 
     <DemoFrame
         layout="row"
-        caption="standalone：字 + icon-end，hover 时图标位移（reduced-motion 取消）"
+        caption="standalone: text + icon-end, icon shifts on hover (disabled with reduced-motion)"
     >
         <Link href="/design/atoms/" variant="standalone">
-            读规格
+            Read spec
             <Icon slot="icon-end" name="tabler:arrow-up-right" size="sm" />
         </Link>
         <Link href="https://example.com/" variant="standalone">
-            外链（自动 target=_blank + rel=noopener noreferrer）
+            External links (auto target=_blank + rel=noopener noreferrer)
             <Icon slot="icon-end" name="tabler:external-link" size="sm" />
         </Link>
     </DemoFrame>

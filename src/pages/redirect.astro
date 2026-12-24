@@ -1,22 +1,22 @@
 ---
 /**
- * P-RD · 跳转守卫（M6-5b · Stitch v2 · redirect_guard_modal 桌面 / redirect_guard 移动）
+ * P-RD · Navigation guard (M6-5b · Stitch v2 · redirect_guard_modal desktop / redirect_guard mobile)
  *
- * 选型（selection.md §4.25）：**只换壳，不动协议**。
- *   · ≥641：redirect_guard_modal —— 顶部 Security Guard 工具条 + 盾牌标题行 +
- *           目标解析卡（URL / 复制 / 协议 / 域名 / rel）+ 声明清单 + 操作行 + 路由页脚
- *   · ≤640：redirect_guard —— 同一 DOM 收成窄卡：标题居中、事实清单单列、按钮满宽纵向
+ * Selection (selection.md §4.25): **swap shell only, protocol unchanged**.
+ *  · ≥641: redirect_guard_modal — top Security Guard toolbar + shield title row +
+ *  target parse card (URL / copy / protocol / domain / rel) + declaration list + action row + route footer
+ *  · ≤640: redirect_guard — same DOM folded into narrow card: centered title, single-column fact list, full-width buttons stacked vertically
  *
- * 三条硬边界（卡面）：
- *   1. 协议原封不动 —— `?url=` 的 base64url 解码、白名单 / 黑名单、5 秒倒计时、
- *      解析失败降级，全部沿用原实现（只重排 DOM 与视觉，不改判定逻辑）。
- *   2. 不新增外链拦截入口 —— 页内**不渲染**指向目标站的 <a>：目标只作为文本展示，
- *      唯一的离开动作仍是 `#jump-button`（location.replace），与原来一致。
- *   3. 零 JS 可读 —— 标题 / 声明 / 「留在本站」链接都在 SSR 里；CTA 只在 JS 接管后
- *      取消 hidden（否则是一个永远点不动的按钮）。
+ * Three hard boundaries (card face):
+ *  1. Protocol untouched — `?url=`'s base64url decode, allowlist / denylist, 5s countdown, parse failure fallback, all reused from original implementation (only DOM rearrangement and visuals, no logic changes).
+ *  On parse failure, fall back entirely to the original implementation (only reorder DOM and visuals; do not change decision logic).
+ *  2. Do not add an external-link interception entry point — **do not render** <a> pointing to the target site on the page: the target is displayed only as text,
+ *  The only exit action remains `#jump-button` (location.replace), as before.
+ *   3. Readable with zero JS — title / notice / "Stay on this site" link are all in SSR; the CTA only un-hides after JS takes over
+ *  Remove hidden (otherwise it is a button that can never be clicked).
  *
- * 「24h 免二次提示」复选框（两张设计稿都有）**不做**：它需要 localStorage 信任名单，
- * 属于改安全策略，超出本卡授权 → 已在 report.md 记为待决项。
+ * "24h no re-prompt" checkbox (in both design mockups) **do not implement**: it requires a localStorage trust list,
+ * That changes security policy, beyond this card's scope → logged as a pending item in report.md.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
@@ -24,7 +24,7 @@ import { site } from "~/config";
 import { t, getLocale, type Locale } from "~/utils/i18n";
 import "~/styles/tokens/tokens.css";
 import "~/styles/redirect.css";
-// M2-5：overlay 基座（跳转守卫在这个基座里是「页级矩形」：只带 [data-overlay] 标记）
+// M2-5: overlay base (navigation guard in this base is a "page-level rectangle": only carries the [data-overlay] marker)
 import "~/styles/pages/overlays.css";
 
 const loc: Locale = getLocale(Astro.currentLocale || "zh");
@@ -43,7 +43,7 @@ const scriptTexts = JSON.stringify({
     fetchFailed: t(loc, "redirect.fetchFailed"),
     sorry: t(loc, "redirect.sorry"),
     continueButton: t(loc, "redirect.continueButton"),
-    // 本卡新增的界面串（i18n 数据文件不在 3 文件边界内，文案就近放在页面里）
+    // UI strings added in this card (i18n data files are outside the 3-file boundary; copy is colocated in the page)
     copied: "已复制",
     copyFailed: "复制失败，请手动选中地址复制",
     countdownChip: "{{count}}s",
@@ -248,8 +248,8 @@ const scriptTexts = JSON.stringify({
 
     <script is:inline define:vars={{ domainsJson, scriptTexts }}>
         (() => {
-            // ── 协议（M6-5b 未改动）──────────────────────────────────────────
-            // 网址白名单 / 黑名单、base64url 解码、5 秒倒计时、解析失败降级，逐条沿用原实现。
+            // ── contract (M6-5b unchanged)──────────────────────────────────────────
+            // URL allowlist/denylist, base64url decode, 5-second countdown, parse-failure fallback; each item retains the original implementation.
             let jumpLink;
             let interval = null;
             let countdownDone = false;
@@ -274,7 +274,7 @@ const scriptTexts = JSON.stringify({
                 return host === pattern;
             };
 
-            // ── 元素 ─────────────────────────────────────────────────────
+            // ── Elements ─────────────────────────────────────────────────────
             const root =
                 document.querySelector('[data-overlay="redirect"]') ||
                 document.querySelector(".redirect");
@@ -294,7 +294,7 @@ const scriptTexts = JSON.stringify({
 
             if (!root || !cta) return;
 
-            /** 守卫退出打开态：停表 + 归零 [data-overlay]（overlays.spec 判据）+ 露出兜底面板 */
+            /** Guard exit open state: stop timer + reset [data-overlay] (overlays.spec criteria) + reveal fallback panel */
             const standDown = (state, errorTitle, errorLede) => {
                 if (interval) {
                     clearInterval(interval);
@@ -308,7 +308,7 @@ const scriptTexts = JSON.stringify({
                 root.setAttribute("data-state", state);
                 if (titleDom) titleDom.textContent = errorTitle;
                 if (ledeDom) ledeDom.textContent = errorLede;
-                // 焦点回填：关闭 / 失败之后焦点落到该状态的「返回首页」，键盘用户不必重新摸索
+                // Focus restore: after close / failure focus lands on that state's "Back to Home", keyboard users don't have to hunt again
                 const homeLink = document.getElementById(
                     state === "dismissed" ? "rg-fallback-home-dismissed" : "rg-fallback-home",
                 );
@@ -320,7 +320,7 @@ const scriptTexts = JSON.stringify({
                 root.setAttribute("data-state", state);
             };
 
-            // ── 自动跳转（保留 5 秒倒计时；仅在白名单命中时启动）───────────────
+            // ── Auto redirect (retain 5s countdown; start only on allowlist hit)───────────────
             const autoJump = () => {
                 let count = 5;
                 if (countDom) {
@@ -343,7 +343,7 @@ const scriptTexts = JSON.stringify({
                 interval = setInterval(tick, 1000);
             };
 
-            // ── 解析目标地址（原协议）──────────────────────────────────────
+            // ── Parse target URL (original protocol)──────────────────────────────────────
             const getJumpUrl = () => {
                 try {
                     const urlParams = new URLSearchParams(window.location.search);
@@ -358,7 +358,7 @@ const scriptTexts = JSON.stringify({
                     jumpLink = atob(paddedEncodedUrl);
                     if (jumpLink.startsWith("//")) jumpLink = "https:" + jumpLink;
 
-                    // 先验证 URL 合法性，再设置文本内容（用 textContent 防 XSS）
+                    // Validate URL legality first, then set text content (use textContent to prevent XSS)
                     const parsed = new URL(jumpLink);
                     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
                         throw new Error("协议不在白名单");
@@ -384,7 +384,7 @@ const scriptTexts = JSON.stringify({
                         routeDom.textContent = `ROUTE: /redirect/?url=${encodedUrl.slice(0, 24)}${encodedUrl.length > 24 ? "…" : ""}`;
                     }
 
-                    // 黑名单优先（原判定顺序：先黑后白）
+                    // Blacklist priority (original judgment order: black first, then white)
                     for (let i = 0; i < blacklist.length; i++) {
                         if (matchesHost(urlHostname, blacklist[i])) {
                             if (statusDom) statusDom.textContent = texts.blacklistedSite;
@@ -396,7 +396,7 @@ const scriptTexts = JSON.stringify({
                         }
                     }
 
-                    // 白名单：显示信任态并启动倒计时
+                    // Whitelist: display trusted state and start countdown
                     for (let i = 0; i < whitelist.length; i++) {
                         if (matchesHost(urlHostname, whitelist[i])) {
                             if (statusDom) statusDom.textContent = texts.trustedSite;
@@ -406,7 +406,7 @@ const scriptTexts = JSON.stringify({
                         }
                     }
 
-                    // 既不在白名单也不在黑名单：原行为是「可点但不自动跳」
+                    // Neither in whitelist nor blacklist: original behavior is 'clickable but not auto-jump'
                     setVerdict(texts.verdictUnknown, "warn");
                 } catch (error) {
                     console.error("Error during URL parsing:", error);
@@ -416,8 +416,8 @@ const scriptTexts = JSON.stringify({
                 }
             };
 
-            // ── 交互 ─────────────────────────────────────────────────────
-            // JS 接管之后才放出 CTA：无 JS 时它是死的，点上没有反应比不出现更糟。
+            // ── Interaction ─────────────────────────────────────────────────────
+            // CTA released only after JS takeover: without JS it's dead, clicking with no response is worse than not appearing.
             cta.hidden = false;
 
             cta.addEventListener("click", () => {
@@ -432,7 +432,7 @@ const scriptTexts = JSON.stringify({
                 window.location.replace(jumpLink);
             });
 
-            // 取消（关闭 / Esc）：停表 → 退出打开态 → 焦点落到「返回首页」
+            // Cancel (close / Esc): stop timer → exit open state → focus lands on "Back to Home"
             const cancel = () => {
                 if (!root.hasAttribute("data-overlay")) return;
                 if (statusDom) statusDom.textContent = texts.dismissedStatus;
@@ -446,7 +446,7 @@ const scriptTexts = JSON.stringify({
                 }
             });
 
-            // 复制目标地址（只读文本，不新增链接入口）
+            // Copy target address (read-only text, no new link entry)
             if (copyBtn) {
                 copyBtn.addEventListener("click", async () => {
                     if (!jumpLink) {
@@ -464,7 +464,7 @@ const scriptTexts = JSON.stringify({
                 });
             }
 
-            // 原有反调试行为，原样保留（不属于本卡授权范围）
+            // Existing anti-debug behavior, keep as-is (not in scope of this card)
             document.addEventListener("contextmenu", (event) => event.preventDefault());
             document.addEventListener("keydown", (event) => {
                 if (event.key === "F12") event.preventDefault();

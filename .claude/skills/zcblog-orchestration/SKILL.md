@@ -3,160 +3,160 @@ name: zcblog-orchestration
 description: Multi-agent card orchestration for zcblog-v2 - split work into card-sized tasks, dispatch to Orca bots (team defined in .claude/roles/), enforce independent review and gate acceptance, integrate results, and keep state across context compaction. Use when a task spans more than one file or route, when parallel workers are wanted, or when resuming after a long or compacted session.
 ---
 
-# zcblog-v2 多代理拆卡与验收
+# zcblog-v2 Multi-Agent Card Splitting and Acceptance
 
-本页只回答四件事：**怎么拆、派给谁、怎么验、压缩后怎么接上**。硬性规则仍以 `AGENTS.md`、`rules/`、`docs/DESIGN.md` 为准；本页不复制判据。
+This page answers four things only: **how to split, who to dispatch to, how to accept, and how to reconnect after compression**. Hard rules still follow `AGENTS.md`, `rules/`, `docs/DESIGN.md`; this page does not copy criteria.
 
-执行 worker 一律是 **Orca bot**，团队定义真源在 `.claude/roles/`（`team.json` + `specs/*.md` + `souls/*.md` + `playbook.md` + `gates.md` + `bin/`，tracked，`site.manifest.json` 归 X）。本机运行态在 `.claude/state/`（gitignored）。派发走 `.claude/roles/bin/setup.py` / `.claude/roles/bin/start.py`；本页只讲 zcblog 专属的拆卡 / 验收口径。
+Execution workers are always **Orca bot**; the team defines the source of truth in `.claude/roles/` (`team.json` + `specs/*.md` + `souls/*.md` + `playbook.md` + `gates.md` + `bin/`, tracked, `site.manifest.json` maps to X). The local runtime state is in `.claude/state/` (gitignored). Dispatch goes via `.claude/roles/bin/setup.py` / `.claude/roles/bin/start.py`; this page covers zcblog-specific card splitting/acceptance guidelines only.
 
-## 0. 什么时候用 / 不用
+## 0. When to use / not use
 
-用：
+Use:
 
-- 一次改动会碰多个文件、多个路由，或需要并行推进。
-- 已经有明确验收命令，只差执行。
-- 会话很长、刚被压缩，需要把现场状态接回来。
+- A change touches multiple files, multiple routes, or requires parallel progress.
+- There is a clear acceptance command ready; only execution remains.
+- The session is long or just compressed, requiring reconnection of the current state.
 
-不用：
+Do not use:
 
-- 一句话能改完的小修（直接做，别为一张卡建团队）。
-- 规格还没定：先走 `zcblog-new-feature` 把卡定清楚，再派活。
-- 需要视觉基线判定的改动：worker 只能报告差异，基线必须在 Linux 上重出并由主管确认（重出前先经 owner needs-you 同意）。
+- Minor fixes that can be done in one sentence (do it directly; do not create a team for a single card).
+- Specs are not yet defined: first go through `zcblog-new-feature` to clarify the card, then dispatch work.
+- Changes requiring visual baseline judgment: workers can only report differences; baselines must be regenerated on Linux and confirmed by the Manager (get owner needs-you approval before regeneration).
 
-## 1. 角色
+## 1. Roles
 
-团队全景与「owner 对接 / needs-you 卡片」约定见 `references/team-roster.md`；角色细节（可编辑范围 / 产出 / 完成证据）见 `.claude/roles/specs/<role>.md`，此处不复制。
+Team overview and "Owner Handover / Needs-You Card" agreement see `references/team-roster.md`; role details (editable scope / deliverables / completion evidence) see `.claude/roles/specs/<role>.md`, not copied here.
 
-| 角色 | 载体 | 职责 |
+| Roles | Carrier | Responsibility |
 |---|---|---|
-| 主线程 | owner 直接对话的会话 | owner 入口：接自然语言请求、转给主管 bot、直接答查询 / 小改动；不承担日常 bot 协调 |
-| 主管 | Orca bot「Manager」（claude，`bot:Manager`） | 接任务、定优先级、派 bot、收 `worker_done`、审结论、需要 owner 同意时发 needs-you 卡片、合入、跑最终门禁、写 `CURRENT.md` 与决策记录 |
-| planner（规划） | Orca bot（claude） | 查决策、读契约、拆卡、写卡规格、排调度（卡规格唯一作者，D-0261） |
-| builder（实现） | Orca bot（codex，worktree new-child） | 实现一张卡，按验收命令自测，交 commit |
-| content-ops（内容） | Orca bot（claude） | 内容仓改文章、frontmatter 契约、normalize、新鲜度 |
-| reviewer（评审） | Orca bot（codex，builder worktree 只读） | 干净上下文只读审 diff，对照规格与硬规则给结论 |
-| gate-runner（验证） | Orca bot（codex，builder worktree 只读） | 跑指定门禁 / 测试，回「命令 → exit code → 关键输出」 |
+| Main Thread | Session where the owner interacts directly | Owner entry: receives natural language requests, forwards to Manager bot, directly answers queries/minor changes; does not handle daily bot coordination. |
+| Manager | Orca bot「Manager」（claude，`bot:Manager`） | Receives tasks, sets priorities, dispatches bots, collects `worker_done`, reviews conclusions, sends needs-you cards when owner approval is needed, merges, runs final gate, writes `CURRENT.md` and decision logs. |
+| planner (Planning) | Orca bot（claude） | Checks decisions, reads contracts, splits cards, writes card specs, schedules (sole author of card specs, D-0261). |
+| builder (Implementation) | Orca bot（codex，worktree new-child） | Implements one card, self-tests per acceptance commands, submits commit. |
+| content-ops (Content) | Orca bot（claude） | Modifies articles, frontmatter contracts, normalizes, updates freshness in content repo. |
+| reviewer (Review) | Orca bot (codex, builder worktree read-only) | Reads clean context diffs, provides conclusions against specs and hard rules. |
+| gate-runner (Verification) | Orca bot (codex, builder worktree read-only) | Runs specified gates/tests, returns 'command → exit code → key output'. |
 
-派发命令与 DAG 建法见 `.claude/roles/playbook.md`；此处只记 zcblog 专属规则。
+Dispatch commands and DAG construction methods see `.claude/roles/playbook.md`; only zcblog-specific rules recorded here.
 
-流水线/协调 bot 关闭 Look around；巡检 bot 与 automation 的域边界见 [`references/team-roster.md`](references/team-roster.md)，不跨域检查。
+Pipeline/coordination bots disable Look around; domain boundaries for patrol bots and automation see [`references/team-roster.md`](references/team-roster.md), no cross-domain checks.
 
-## 2. 拆卡
+## 2. Card Splitting
 
-一张卡 = **一个路由或一个组件族 + 一条 e2e spec**；源文件 ≤4 个、净新增 ≤300 行、只碰一个子系统（D-0149）。超了就拆：
+One card = **one route or one component family + one e2e spec**; source files ≤4, net additions ≤300 lines, touching only one subsystem (D-0149). If exceeded, split further:
 
-1. **地基卡先做**：`tokens.json` / `base.css` / `components.css` / shell / 共享工具。
-2. **叶卡再并行**：每张卡的文件集合互不相交。
-3. **一次只派能独立验收的卡**：验收命令跑不起来的卡，先补测试或夹具。
+1. **Build foundation cards first**: `tokens.json` / `base.css` / `components.css` / shell / shared tools.
+2. **Leaf cards in parallel**: File sets for each card must be disjoint.
+3. **Dispatch only independently verifiable cards at a time**: Cards whose acceptance commands cannot run must have tests or fixtures added first.
 
-拆完先查重：在 `docs/governance/decision-log.md` 搜关键词。拍过的事照旧执行，要推翻就写新 D-xxxx。
+After splitting, check for duplicates: search keywords in `docs/governance/decision-log.md`. Execute previously approved items as-is; if overturning, write new D-xxxx.
 
-## 3. 写规格
+## 3. Writing Specs
 
-卡规格**只由 planner 写**（D-0261）；主管只给目标、优先级与约束，planner 不可用时先派 planner，不自己代写。用 [`references/card-spec.md`](references/card-spec.md)。至少要写清：
+Card specs are written **only by the planner** (D-0261); Managers provide only goals, priorities, and constraints. If the planner is unavailable, dispatch a planner first; do not write on their behalf. Use [`references/card-spec.md`](references/card-spec.md). Must clearly specify:
 
-- 目标一句话、为什么现在做。
-- **允许改的文件 / 目录**（白名单）与**不碰**（黑名单）。
-- 依据：D-xxxx / `DESIGN` §x / `rules/x.md`。
-- 验收命令**原样照抄**，不要写「跑一下相关测试」。
-- 完成定义与交付格式。
-- 禁止项：push、切 main、改基线、改 `site.manifest.json`、改 tokens、扩范围。
+- One-sentence goal and why now.
+- **Allowed files/directories** (whitelist) and **off-limits** (blacklist).
+- Basis: D-xxxx / `DESIGN` §x / `rules/x.md`.
+- Acceptance commands must be **copied verbatim**; do not write 'run relevant tests'.
+- Definition of Done and delivery format.
+- Prohibitions: push, switch main, modify baselines, modify `site.manifest.json`, modify tokens, expand scope.
 
-规格里有歧义就停下问，不要让 worker 猜。
+If there is ambiguity in the spec, stop and ask; do not let workers guess.
 
-## 4. 派活（全部 Orca bot）
+## 4. Dispatching Work (All Orca bots)
 
-1. 让 planner 把任务拆成卡、写好 `.claude/state/cards/<slug>.md` 与调度方案。
-2. 建 DAG：`.claude/roles/bin/setup.py --goal "..."`（读 `team.json` 建 run + 5 个 task，拓扑序按 deps，`{{GOAL}}` 自动渲染进 spec）。
-3. 派发 ready worker：`.claude/roles/bin/start.py <角色>`（builder / content-ops；reviewer / gate-runner 带 `--card <slug>` 解析为 builder 的 `branch:card/<slug>`）。
-   - **内容任务短路**：只改文章 / frontmatter 时不用建全 DAG，直接 `"$ORCA_CLI_COMMAND" orchestration send --to bot:content-ops --type handoff --chat new --subject "<主题>" --body-file <文件>`。
-4. 一个 worker 一张卡；互不相交的独立卡可并行 start，然后**结束回合**，等 Orca 唤醒你。
-5. 收 `worker_done` 后核对白名单、交 reviewer、复跑门禁，再合入。
+1. Have the planner split tasks into cards, writing `.claude/state/cards/<slug>.md` and scheduling plans.
+2. Build DAG: `.claude/roles/bin/setup.py --goal "..."` (read `team.json` to build run + 5 tasks, topological order based on deps, `{{GOAL}}` auto-renders into spec).
+3. Dispatch ready workers: `.claude/roles/bin/start.py <role>` (builder / content-ops; reviewer / gate-runner with `--card <slug>` parsed as builder's `branch:card/<slug>`).
+   - **Content task shortcut**: When modifying only articles/frontmatter, no full DAG is needed; directly `"$ORCA_CLI_COMMAND" orchestration send --to bot:content-ops --type handoff --chat new --subject "<subject>" --body-file <file>`.
+4. One worker per card; disjoint independent cards can start in parallel, then **end turn**, waiting for Orca to wake you.
+5. After collecting `worker_done`, verify whitelist, submit to reviewer, re-run gates, then merge.
 
-- 合入用 `git cherry-pick <sha>`（同仓对象库）或 `git show <sha> | git apply`。
-- 换 `--agent` 后端不改变验收口径。
-- 主管不要把 worker 的完整日志读回来；让它按 `references/handoff.md` 只回摘要。
-- reviewer / gate-runner 在 builder 的 worktree 上只读运行（`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`），不发新 worktree；派活消息里给路径。
-- 派发与回复：worker 的 ask / handoff / worker_done 回到派活会话（主管）；其它 bot 需要主管用 `--to bot:Manager --type question|handoff`。
+- Merging uses `git cherry-pick <sha>` (same repo object store) or `git show <sha> | git apply`.
+- Switching `--agent` backends does not change acceptance criteria.
+- Managers should not read back the worker's full logs; let it return summaries only per `references/handoff.md`.
+- reviewer / gate-runner runs read-only on the builder's worktree (`/home/marxchou/orca/workspaces/zcblog-v2/<slug>`), does not create new worktrees; provide paths in dispatch messages.
+- Dispatch and Reply: worker's ask/handoff/worker_done return to the dispatch session (Manager); other bots require the Manager to use `--to bot:Manager --type question|handoff`.
 
-### owner 同意（needs-you 卡片）
+### Owner approval (needs-you card)
 
-**只有主管（Manager）可以发 needs-you 卡片。** 其它 bot 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
+**Only the Manager can issue needs-you cards.** Other bots must not set item to `needs-you`; when owner decision or authorization is required, use `orca orchestration send --to bot:Manager --type question|handoff` to hand off to the Manager, keeping own item at `in-progress` or `waiting` (`--note` states waiting for Manager reply).
 
-需要 owner 决定或授权的动作，**先发 needs-you 卡片并结束回合等回答，同意后才做**，不先斩后奏。最少范围：合入 main、合并 `dev` → `main` 的 PR、`git push`（含推 `origin/dev`）、dispatch 部署、改视觉基线、改 `tokens*` / `site.manifest.json` / `.github/workflows/**`、写新决策 D-xxxx、规格歧义 / 范围变更、其它不可逆或对外动作。
+For actions requiring owner decision or authorization, **issue a needs-you card first and end the turn awaiting a response**; do not act first and report later. Minimum scope: merge to main, merge PRs from `dev` → `main`, `git push` (including pushing `origin/dev`), dispatch deploy, modify visual baseline, modify `tokens*` / `site.manifest.json` / `.github/workflows/**`, write new decisions D-xxxx, spec ambiguity / scope changes, other irreversible or external-facing actions.
 
 ```bash
-"$ORCA_CLI_COMMAND" bot item add --title '<主管要做什么，一句话>' --done-means '<什么算完成>'
-"$ORCA_CLI_COMMAND" bot item set <n> --status needs-you --comment-file <上下文文件> \
-  --ask '<一句话问题，≤140 字符，以 ? 结尾>' --option '同意' --option '拒绝' --recommended 1
+"$ORCA_CLI_COMMAND" bot item add --title '<what the Manager must do, one sentence>' --done-means '<definition of done>'
+"$ORCA_CLI_COMMAND" bot item set <n> --status needs-you --comment-file <context-file> \
+  --ask '<one-sentence question, <=140 characters, ending with ?>' --option 'Approve' --option 'Reject' --recommended 1
 ```
 
-卡片标题 / `--ask` 写清「主管要做什么」，`--comment-file` 放背景与证据（验收命令 → exit code、commit SHA）；已有 item 复用不要新建。Orca Bot Inbox 插件会弹桌面通知并显示按钮；owner 点选后答案作为 item mail 回到主管，item 回到 in-progress。普通回报与按规则可答的 worker 提问不弹窗。
+Card title / `--ask` clearly state "what the Manager needs to do"; `--comment-file` contains background and evidence (acceptance command → exit code, commit SHA); reuse existing items rather than creating new ones. The Orca Bot Inbox plugin triggers desktop notifications with buttons; after the owner selects an answer, the response returns as item mail to the Manager, and the item moves back to in-progress. Standard reports and worker questions answerable per rules do not trigger popups.
 
-**reviewer 停审**：reviewer 遇到白名单内但敏感的改动（`.github/**`、发布链、容器/部署入口、新增外发请求/遥测/上传、新增依赖、二进制/blob、凭据字面量、`tokens*` / `site.manifest.json` / 视觉基线）会停审并回 `STOPPED — 敏感改动待 owner 授权`（清单与动作见 `.claude/roles/specs/reviewer.md`）。你核对命中项，按本节决定是否发 needs-you 卡片；owner 同意后才回 reviewer 继续评审。白名单外文件仍是越界，直接 `CHANGES_REQUESTED`。
+**Reviewer pause**: When a reviewer encounters sensitive changes within the whitelist (`.github/**`, release chain, container/deployment entry points, new outbound requests/telemetry/uploads, new dependencies, binaries/blobs, credential literals, `tokens*` / `site.manifest.json` / visual baseline), they pause review and return `STOPPED — sensitive change awaiting owner authorization` (checklist and actions see `.claude/roles/specs/reviewer.md`). You verify hit items and decide whether to issue a needs-you card per this section; only resume review for the reviewer after owner approval. Files outside the whitelist remain out-of-scope and are directly `CHANGES_REQUESTED`.
 
-## 5. 验收（顺序不能省）
+## 5. Acceptance (sequence cannot be skipped)
 
-1. **reviewer**：干净上下文审 diff。它只看规格、diff 和规则，不看 builder 的自述；核对 gate-runner 的结果与门禁不判的例外。命中敏感改动停审清单时停审交你（见 §4 owner 同意）。
-2. **gate-runner**：按卡片规格跑命令，回 exit code、关键输出、与 builder 自测的差异项。
-3. **主管复跑**：合入后在集成树上重跑 `pnpm gates:all`、`pnpm lint`、`pnpm type-check`，以及卡片指定的定向 e2e。**worker 说 PASS 不算数，只认这里 exit 0。**
+1. **reviewer**: Clean context diff review. It only checks specs, diffs, and rules, ignoring the builder's self-description; verifies gate-runner results and exceptions where gates do not judge. Stops review if sensitive changes hit the stop-review list, handing off to you (see §4 owner approval).
+2. **gate-runner**: Run commands per card spec, returning exit codes, key outputs, and differences from builder self-tests.
+3. **Manager re-run**: After merge, re-run `pnpm gates:all`, `pnpm lint`, `pnpm type-check` on the integration tree, plus targeted e2e specified by the card. **Worker PASS does not count; only exit 0 here is accepted.**
 
-**Gate 回复未到不合入**：reviewer / gate-runner 的结论没回来不 cherry-pick；确需主管代跑时在 `CURRENT.md` 记明代跑原因与结果，并在集成树全量复跑对应门禁（D-0261）。
+**No merge if Gate reply not received**: Do not cherry-pick if reviewer/gate-runner conclusions haven't returned; if Manager must run on behalf, record reason and result in `CURRENT.md`, and fully re-run corresponding gates on the integration tree (D-0261).
 
-门禁选择速查只维护一份：`.claude/roles/gates.md`（按改动类型选命令；逐条判据见 `rules/ci-gates.md` 与 `rules/project-rules.md` §7）。
+Gate selection quick reference maintains one source of truth: `.claude/roles/gates.md` (select commands by change type; criteria per `rules/ci-gates.md` and `rules/project-rules.md` §7).
 
-## 6. 合入
+## 6. Merge
 
-1. 确认 worker 的 commit 只包含规格白名单内的文件。
-2. **owner 同意后才合入 / push**：先发 needs-you 卡片等 owner 回答，同意才继续。
-3. `git cherry-pick <sha>` 到主工作区的 `dev` 分支；冲突时回 worker 或主管手工解，不 force。`dev` 推 `origin/dev` 后开 `dev` → `main` PR；`main` 只接受 PR 合入（D-0275）。`reviewed sha` = reviewer 与 gate-runner 复核通过时 `origin/dev` 的 head SHA（也就是该 `dev` → `main` PR 当时的 PR head）；合入用 `gh pr merge <n> --merge --match-head-commit <reviewed sha>`（merge commit，不用 squash）。
-4. 在集成树（`dev`）上复跑验收；通过后才更新 `CURRENT.md` 的 phase。PR 合入 `main` 后用 `git fetch origin && git merge --ff-only origin/main && git push origin dev` 对齐 `dev`（merge commit，不用 squash）。若开 PR 后又向 `origin/dev` 推了新提交（PR head 变动），旧审查结论作废，必须对新 head 重跑 reviewer + gate-runner 后才能合入，不沿用旧 `reviewed sha`。
-5. 视觉基线：worker 只能报告哪几张变了；是否 intentional 由主管逐张确认（重出前先经 owner needs-you 同意），重出只在 Linux（`pnpm visual:build:pages` / `visual:build:states`），之后同镜像复验。
-6. 需要记的新决策追加到 `docs/governance/decision-log.md`（只增不改，数字来自命令输出）。
-7. 合入后清理 worktree：`.claude/roles/bin/sweep-worktrees.sh` 先看 dry-run；确认后 `--apply --delete-branches`。判定用 `git cherry` 的 patch-equivalence，dirty 或未合入的保留；`--delete-branches` 只删除 `card/*` 本地分支，非 `card/*` 分支只列候选并始终保留；工作区清理 bot 会按 D-0260 / D-0271 做同样的事。
+1. Confirm worker commits contain only files within the spec whitelist.
+2. **Merge/push only after owner approval**: Issue needs-you card first, wait for owner response, then proceed upon approval.
+3. `git cherry-pick <sha>` to main workspace's `dev` branch; resolve conflicts manually with worker or Manager on conflict, no force. Push `origin/dev` after `dev`, open `dev` → `main` PR; `main` accepts only PR merges (D-0275). `reviewed sha` = head SHA of `origin/dev` when reviewer and gate-runner pass (i.e., PR head at that time for `dev` → `main` PR); merge uses `gh pr merge <n> --merge --match-head-commit <reviewed sha>` (merge commit, no squash).
+4. Re-run acceptance on integration tree (`dev`); update phase of `CURRENT.md` only after passing. After PR merges into `main`, align `dev` using `git fetch origin && git merge --ff-only origin/main && git push origin dev` (merge commit, no squash). If new commits pushed to `origin/dev` after opening PR (PR head changed), old review conclusions are void; must re-run reviewer + gate-runner on new head before merging, do not reuse old `reviewed sha`.
+5. Visual baseline: Worker only reports which images changed; intentionality confirmed by Manager image-by-image (re-generate only after owner needs-you approval), re-generation only on Linux (`pnpm visual:build:pages` / `visual:build:states`), then re-verify on same image.
+6. New decisions to be recorded appended to `docs/governance/decision-log.md` (append-only, numbers from command output).
+7. Clean worktree after merge: `.claude/roles/bin/sweep-worktrees.sh` check dry-run first; confirm then `--apply --delete-branches`. Judgment uses patch-equivalence from `git cherry`; keep dirty or unmerged; `--delete-branches` deletes only `card/*` local branches, lists candidates but always keeps non-`card/*` branches; workspace cleanup bot performs same actions per D-0260 / D-0271.
 
-## 7. 压缩续命
+## 7. Compression for survival
 
-- `.claude/state/CURRENT.md` 是**现场状态的唯一入口**；会话开始、压缩后、每个 phase 切换都先读它。
-- 模板见 [`references/state.md`](references/state.md)。只写会过期的现场：当前卡、已改/待改文件、跑过的命令与结果、失败原文、未决问题、下一步。
-- 不要把完整日志、整段 diff、重复探索写进去；保持 ≤40 行。
-- 关键结论写 `docs/governance/decision-log.md`；`CURRENT.md` 只做「现在进行到哪」。
-- 长任务优先把探索/跑测试交给 bot，主管只接摘要，避免上下文被工具输出撑爆。
-- 压缩时保留什么由 `AGENTS.md` 的 `# Compact instructions` 与 `.claude/hooks/pre-compact.sh` 共同约束；不要依赖记忆。
+- `.claude/state/CURRENT.md` is the **sole entry point for live state**; read it at session start, after compression, and before each phase switch.
+- Template see [`references/state.md`](references/state.md). Only write expiring live state: current cards, modified/pending files, run commands and results, failure text, pending issues, next steps.
+- Do not include full logs, entire diffs, or repetitive exploration; keep ≤40 lines.
+- Write key conclusions in `docs/governance/decision-log.md`; `CURRENT.md` only indicates "where we are now".
+- For long tasks, prioritize handing exploration/test-running to bots; Manager only receives summaries to avoid context explosion from tool outputs.
+- What to retain during compression constrained jointly by `# Compact instructions` and `.claude/hooks/pre-compact.sh` of `AGENTS.md`; do not rely on memory.
 
-## 8. 失败处理
+## 8. Failure handling
 
-先查 `rules/pitfalls.md`，再当新问题排。
+Check `rules/pitfalls.md` first, then treat as a new issue if unresolved.
 
-- `unclassified=N`：在 `site.manifest.json` 补规则并追加 `changeLog`（带 D-xxxx），不许加 `|| true`。
-- 视觉 diff：先判断是否 intentional；不确定就重跑同平台；禁止「更新基线让它变绿」。
-- 缓存假红：`pnpm dev:clean` / 清 `node_modules/.vite` 后重试，仍红才算真红。
-- worker 越界：不合入；回退并重发卡片，把越界文件写进规格黑名单。
-- worker 卡住超过约定时间：终止，主管接手或换 backend；不要无限等待。
+- `unclassified=N`: Add rules and append `changeLog` (with D-xxxx) in `site.manifest.json`; do not add `|| true`.
+- Visual diff: Determine intentionality first; if uncertain, re-run on same platform; forbidden to 'update baseline to make it green'.
+- Cache false positives: retry after `pnpm dev:clean` / clearing `node_modules/.vite`; only count as true red if still failing.
+- Worker out-of-scope: Do not merge; revert and re-issue card, adding out-of-scope files to spec blacklist.
+- Worker stuck beyond agreed time: Terminate, Manager takes over or switches backend; do not wait infinitely.
 
-## 9. 团队维护
+## 9. Team maintenance
 
-- 同一类问题第二次出现，就把它固化成一张卡片模板放到 `references/`，并在本页加一行。
-- `SKILL.md` 保持 <500 行；细节放 `references/` 或 `.claude/roles/`，按需读。
-- 增删角色改 `.claude/roles/team.json` + `specs/<role>.md`，再同步 `references/team-roster.md` 角色表；改 bot `SOUL.md` 只改 `.claude/roles/souls/<bot>.md`，然后 `python3 .claude/roles/bin/soul-sync.py --apply`（`--check` 查漂移）。
-- 本页与 `AGENTS.md` 冲突时以 `AGENTS.md` 为准；发现漂移先改本页。
+- If the same class of problem appears a second time, solidify it into a card template placed in `references/`, and add a line to this page.
+- Keep `SKILL.md` <500 lines; details in `references/` or `.claude/roles/`, read on demand.
+- Add/remove roles modify `.claude/roles/team.json` + `specs/<role>.md`, then sync `references/team-roster.md` role table; modify bot `SOUL.md` only change `.claude/roles/souls/<bot>.md`, then `python3 .claude/roles/bin/soul-sync.py --apply` (`--check` check drift).
+- When this page conflicts with `AGENTS.md`, `AGENTS.md` prevails; fix drift by modifying this page first.
 
-## 10. 运维 / 清理 open 建议
+## 10. Operations / Cleanup open suggestions
 
-**固定模板**（细节见 [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md)）：
+**Fixed templates** (details see [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md)):
 
-1. 先跑 `.claude/roles/bin/reconcile-tasks.py --json`，只读拿 `open_suggestions`。
-2. 只关 `stale_evidence` 非空的条目：先 `node .claude/roles/bin/dismiss-stale-suggestions.mjs`（默认 dry-run），确认后 `--apply`；没有过期证据的不要关，列出来给 owner。
-3. `--id <id>` 只用于 owner 明确指定的例外项；`active_evidence` 非空视为仍有效，不关。
+1. Run `.claude/roles/bin/reconcile-tasks.py --json` first, read only to get `open_suggestions`.
+2. Only close entries where `stale_evidence` is non-empty: First `node .claude/roles/bin/dismiss-stale-suggestions.mjs` (default dry-run), confirm then `--apply`; do not close without expiring evidence, list them for owner.
+3. `--id <id>` used only for explicitly specified exceptions by owner; if `active_evidence` non-empty, considered still valid, do not close.
 
-**止损规则**：运维 / 管理请求先找既有入口（`.claude/roles/bin/` → `references/` → Orca CLI / RuntimeClient），最多试两条候选路线；连续 2 轮工具调用没有状态变更就停止，汇报已核实事实、候选方案与卡点。Orca 侧没有「无进展 / 轮次上限」开关；此类对话关闭 `ultracode`、`effort` 用 `medium` / `low`（`ultracode` 留给代码开发卡），并先写死判定再动手。不修改 `/opt/stably-orca`，不做 GUI 坐标点击。
+**Stop-loss rules**: Ops/management requests first find existing entry points (`.claude/roles/bin/` → `references/` → Orca CLI / RuntimeClient), try max two candidate routes; stop if 2 consecutive tool calls show no state change, report verified facts, candidate plans, and blockers. Orca side has no 'no progress / round limit' switch; close such conversations with `ultracode`, `effort` use `medium` / `low` (`ultracode` reserved for code dev blocks), hard-code judgment first before acting. Do not modify `/opt/stably-orca`, do not perform GUI coordinate clicks.
 
-## 参考
+## References
 
-- [`references/team-roster.md`](references/team-roster.md) — 团队花名册：角色全景、对接约定、升级线、持久化载体
-- [`references/card-spec.md`](references/card-spec.md) — 卡片规格模板
-- [`references/handoff.md`](references/handoff.md) — worker 交付格式
-- [`references/state.md`](references/state.md) — `CURRENT.md` 模板与更新时机
-- [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md) — open 建议清理模板、`stale_evidence` 口径、止损规则
-- [`references/comment-cleanup.md`](references/comment-cleanup.md) — 注释与内部说明的扫描范围、分级、保留项与转卡方式
-- `.claude/roles/team.json` + `.claude/roles/specs/*.md` + `.claude/roles/playbook.md` + `.claude/roles/gates.md` — 团队定义真源（tracked）
+- [`references/team-roster.md`](references/team-roster.md) — Team roster: Role panorama, contact agreements, escalation lines, persistent carriers
+- [`references/card-spec.md`](references/card-spec.md) — Card spec template
+- [`references/handoff.md`](references/handoff.md) — Worker delivery format
+- [`references/state.md`](references/state.md) — `CURRENT.md` template and update timing
+- [`references/suggestions-cleanup.md`](references/suggestions-cleanup.md) — open suggests cleaning up templates, `stale_evidence` consensus, and stop-loss rules
+- [`references/comment-cleanup.md`](references/comment-cleanup.md) — Comment and internal note scan scope, grading, retention items, and card conversion methods
+- `.claude/roles/team.json` + `.claude/roles/specs/*.md` + `.claude/roles/playbook.md` + `.claude/roles/gates.md` — Team-defined source of truth (tracked)

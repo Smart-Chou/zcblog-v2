@@ -1,10 +1,10 @@
 ---
 /**
- * 图标 sprite 预加载
+ * Icon sprite preload
  *
- * 图标从「每页内联 SVG」改成外部 sprite 后，首屏多了一个请求（22KB / 6.3KB gz，
- * 之后 immutable 缓存命中）。把它在 <head> 里 preload，避免顶部导航图标在
- * HTML 之后才逐个绘制出来（图标闪烁）。
+ * Icons moved from "inline SVG per page" to external sprite, first screen adds one request (22KB / 6.3KB gz,
+ * then immutable cache hit). Preload it in <head> to prevent top nav icons from
+ * rendering one by one after HTML (icon flicker).
  */
 import { spriteDocUrl } from "~/components/Icons/icon-markup";
 ---

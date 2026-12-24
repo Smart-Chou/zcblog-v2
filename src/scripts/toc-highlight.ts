@@ -1,19 +1,19 @@
 /**
- * 目录高亮（N-7 / M5-14）
+ * TOC highlight (N-7 / M5-14)
  *
- * 由 `Toc.astro` 的内联 bootstrap 按需 `import()`：
- *   - 目录在首屏外且从未进入视口 → **永不加载**，0 请求；
- *   - 目录进入视口（或 UA 不支持 IntersectionObserver）→ 加载本模块。
+ * `Toc.astro`'s inline bootstrap loads `import()` on demand:
+ *  - TOC below fold and never entered viewport → **never loads**, 0 requests;
+ *  - TOC enters viewport (or UA lacks IntersectionObserver) → load this module.
  *
- * 为什么值得搬：原来 `import tocbot from "tocbot"` 是静态 import，tocbot
- * 未压缩 44KB / 打包后 4.6KB gz，**永远**计入文章页 JS 图，而它在这里只干
- * 两件事：① 滚动时给当前标题加 `is-active-link`；② 点目录链接时改写
- * `history.pushState`（见下）。目录结构本身是构建期渲染的（`<ol class="toc-list">`
- * 已带 `is-collapsible`），tocbot 默认还会 `innerHTML = ""` 把它清掉重建一遍。
+ * Why worth moving: originally `import tocbot from "tocbot"` was static import, tocbot
+ * uncompressed 44KB / bundled 4.6KB gz, **always** counted in article page JS graph, while here it only does
+ * two things: ① add `is-active-link` to current heading on scroll; ② rewrite on TOC link click
+ * `history.pushState` (see below). TOC structure itself is build-time rendered (`<ol class="toc-list">`
+ * already has `is-collapsible`), tocbot default still `innerHTML = ""` clears and rebuilds it.
  *
- * 行为与搬移前**完全等价**：tocbot.init 的参数一个没改、没加。
- * （一度想用 `skipRendering: true` 保住构建期 DOM，但实测它会让 tocbot 直接
- * `return this`，高亮全丢 —— 见下方 init 处注释。）
+ * Behavior **fully equivalent** to pre-move: tocbot.init params unchanged, none added.
+ * (Once considered using `skipRendering: true` to preserve build-time DOM, but measured it makes tocbot directly
+ * `return this`, highlight all lost — see comment at init below.)
  */
 
 import { onPageReady } from "~/utils/page-lifecycle";
@@ -21,7 +21,7 @@ import tocbot from "tocbot";
 
 let tocAbortController: AbortController | null = null;
 
-/** 是否已经初始化过（swup 换页会重置模块作用域，用 window 上的标记兜住） */
+/** Whether already initialized (swup page change resets module scope, use window flag to guard) */
 type HighlightState = { ready: boolean };
 const w = window as unknown as { __tocHighlight?: HighlightState };
 
@@ -34,16 +34,16 @@ export function initTocHighlight(): void {
             const tocContent = tocRoot?.querySelector<HTMLElement>(".toc-content");
             if (!tocRoot || !tocContent) return;
 
-            // ⚠️ 这里**不能**用 `skipRendering: true`。虽然本站目录是构建期渲染的，
-            // 但 tocbot 源码里 skipRendering 的语义是「跳过渲染**并直接 return**」：
+            // ⚠️ **Cannot** use `skipRendering: true` here. Although this site's TOC is build-time rendered,
+            // but tocbot source skipRendering semantics is 'skip rendering **and return immediately**':
             //   } else { // No need to attach listeners if skipRendering is true
             //     return this
             //   }
-            // （tocbot.js:692-697）——高亮/滚动监听一并被跳过，目录变成死的。
-            // 实测：设为 true 后 `is-active-link` 恒为 0，滚到任何位置都不更新。
+            // (tocbot.js:692-697) — highlight/scroll listeners also skipped, TOC becomes dead.
+            // Measured: set true → `is-active-link` stays 0, scroll anywhere no update.
             //
-            // 所以保持默认（false，它会清空并按 #post-content 重建一次目录）。
-            // 本卡的收益来自「tocbot 不再进入静态 JS 图」，不依赖 skipRendering。
+            // So keep default (false, it clears and rebuilds TOC per #post-content).
+            // This card's gain comes from 'tocbot no longer in static JS graph', not dependent on skipRendering.
 
             tocbot.init({
                 tocSelector: ".toc-content",
@@ -58,8 +58,8 @@ export function initTocHighlight(): void {
                 ignoreSelector: ".toc-ignore",
             });
 
-            // tocbot 点击 TOC 链接时用 pushState 更新 hash，会产生历史记录
-            // 拦截后改用 replaceState，确保点击多个目录项也只保留一条历史
+            // tocbot uses pushState to update hash on TOC link click, creates history entry
+            // Intercept and switch to replaceState so clicking multiple TOC items keeps only one history entry
             const _push = history.pushState.bind(history);
             history.pushState = function (state, title, url) {
                 if (typeof url === "string" && url.startsWith("#")) {
@@ -68,26 +68,26 @@ export function initTocHighlight(): void {
                 return _push(state, title, url);
             };
 
-            // 页面切换时恢复原始 pushState，避免与其他库冲突
+            // Restore the original pushState on page transitions to avoid conflicts with other libraries
             document.addEventListener("astro:after-swap", function restore() {
                 history.pushState = _push;
                 document.removeEventListener("astro:after-swap", restore);
             });
 
-            // ---- 激活路径管理：只高亮当前激活标题及其祖先 ----
-            // M6-3 起目录改用 CSS sticky（不再由脚本算 fixed/absolute 贴底）：
-            // 布局归样式表，脚本只管状态，SPA 换页也不再需要清 inline style。
+            // ---- Active path management: highlight only the current active heading and its ancestors ----
+            // M6-3 TOC now uses CSS sticky (no longer script-calculated fixed/absolute bottom-stick):
+            // Layout moves to stylesheet, script only manages state; SPA navigation no longer needs to clear inline styles.
             function updateActivePath() {
                 const activeLink = tocRoot?.querySelector(".is-active-link") as HTMLElement | null;
 
-                // 清除所有旧路径
+                // Clear all old paths.
                 tocRoot?.querySelectorAll(".is-active-path").forEach((el) => {
                     el.classList.remove("is-active-path");
                 });
 
                 if (!activeLink) return;
 
-                // 从激活链接向上遍历，标记所有祖先 .toc-list-item
+                // Walk up from the active link, mark all ancestor.toc-list-item elements.
                 let el: HTMLElement | null = activeLink;
                 while (el && el !== tocRoot) {
                     if (el.classList.contains("toc-list-item")) {
@@ -97,9 +97,9 @@ export function initTocHighlight(): void {
                 }
             }
 
-            // 首次加载：强制 tocbot 检测当前滚动位置的激活标题
+            // First load: force tocbot to detect the active heading at current scroll position.
             tocbot.refresh();
-            // 等 tocbot 刷新完 DOM 后再更新路径
+            // Update path after tocbot finishes refreshing the DOM.
             requestAnimationFrame(() => {
                 updateActivePath();
             });
@@ -109,7 +109,7 @@ export function initTocHighlight(): void {
             }
             tocAbortController = new AbortController();
 
-            // ---- Hover 时阻止页面滚动，只滚目录 ----
+            // ---- Prevent page scroll on hover, scroll only the TOC ----
             tocContent.addEventListener(
                 "wheel",
                 (e) => {
@@ -119,7 +119,7 @@ export function initTocHighlight(): void {
                     const atBottom = scrollTop + clientHeight >= scrollHeight - 1;
 
                     if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
-                        // 已经到边界，让页面接管滚动
+                        // Already at boundary, let page take over scrolling.
                         return;
                     }
                     e.preventDefault();

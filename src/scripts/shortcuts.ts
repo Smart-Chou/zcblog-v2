@@ -1,12 +1,12 @@
 /**
- * M7-5a：快捷键速查 dialog 的交互层。
+ * M7-5a: interaction layer for the keyboard shortcut quick-reference dialog.
  *
- * 只在首次按 `?` / `Ctrl-Cmd + /` 时被 `import()`（见 ShortcutHelp.astro 的常驻监听），
- * 关闭态既不下载本 chunk、也不下载 overlay 基座。
+ * It is `import()` only on the first press of `?` / `Ctrl-Cmd + /` (see ShortcutHelp.astro's persistent listener),
+ * In the closed state, it downloads neither this chunk nor the overlay base.
  *
- * 生命周期复用 M2-5 的 overlay 基座（passive 模式）：标记 `[data-overlay="shortcuts"]`、
- * `aria-modal`、关闭广播 `ovl:close`、焦点回填都由基座处理；dialog 原生提供
- * Esc / Tab 循环 / `::backdrop`，本模块只管开合、滚动锁与首次聚焦。
+ * M2-5, close broadcast `[data-overlay="shortcuts"]`, focus restore all handled by base; dialog native provides
+ * `aria-modal`, close broadcast `ovl:close`, and focus restoration are all handled by the base; dialog natively provides
+ * Esc / Tab cycling / `::backdrop`; this module only handles open/close, scroll lock, and initial focus.
  */
 
 import { open as openOverlay, close as closeOverlay } from "./overlay";
@@ -14,7 +14,7 @@ import { open as openOverlay, close as closeOverlay } from "./overlay";
 const DIALOG_ID = "shortcut-help";
 const FALLBACK_OPENER_ID = "nav-menu-btn";
 
-/** 与 overlay.ts / comment-drawer.ts 同一张可聚焦选择器表 */
+/** Same focusable selector table as overlay.ts / comment-drawer.ts */
 const FOCUSABLE =
     'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -26,7 +26,7 @@ function getDialog(): HTMLDialogElement | null {
     return el instanceof HTMLDialogElement ? el : null;
 }
 
-/** 焦点归还目标：打开前的活动元素；页面刚落地时活动元素是 body，退回导航菜单按钮（与旧速查入口一致） */
+/** Focus return target: the active element before opening; on initial page load the active element is body, falling back to the nav menu button (consistent with legacy quick-access entry) */
 function resolveOpener(): HTMLElement | null {
     const active = document.activeElement;
     if (active instanceof HTMLElement && active !== document.body && active.id !== DIALOG_ID)
@@ -42,8 +42,8 @@ function wire(dialog: HTMLDialogElement): void {
         button.addEventListener("click", () => dialog.close());
     });
 
-    // 焦点陷阱：dialog 只有关闭键一个可聚焦元素时，Chromium 的 Tab 会跑出顶层面板
-    //（overlays.spec 的「Tab 循环」判据要求始终在遮罩内），这里自己收口。
+    // Focus trap: when the dialog has only a close button as a focusable element, Chromium's Tab escapes to the top-level panel
+    //(overlays.spec's "Tab loop" criterion requires staying inside the overlay), so we close the loop ourselves.
     dialog.addEventListener("keydown", (event) => {
         if (event.key !== "Tab") return;
         const list = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
@@ -67,12 +67,12 @@ function wire(dialog: HTMLDialogElement): void {
         }
     });
 
-    // 遮罩点击：::backdrop 上的点击会重定向到 dialog 本身（面板是它的子节点，不算）
+    // Overlay click: clicks on::backdrop redirect to the dialog itself (the panel is its child, so it doesn't count)
     dialog.addEventListener("click", (event) => {
         if (event.target === dialog) dialog.close();
     });
 
-    // 原生 Esc（cancel → close）和上面三种显式关闭都收敛到这里：摘标记 + 归还焦点 + 解滚动锁
+    // Native Esc (cancel → close) and the three explicit closes above all converge here: remove marker + return focus + release scroll lock
     dialog.addEventListener("close", () => {
         closeOverlay(dialog);
         if (savedOverflow !== null) {
@@ -99,7 +99,7 @@ export function openShortcutHelp(event?: KeyboardEvent): void {
     const opener = resolveOpener();
     savedOverflow = document.documentElement.style.overflow;
     dialog.showModal();
-    // passive：基座只打标记 / 记归还元素，遮罩、滚动、焦点由 dialog 与本模块负责
+    // passive: the base only sets the marker / records the return element; overlay, scroll, and focus are handled by the dialog and this module
     openOverlay(dialog, "shortcuts", { passive: true, returnTo: opener });
     document.documentElement.style.overflow = "hidden";
     focusFirst(dialog);

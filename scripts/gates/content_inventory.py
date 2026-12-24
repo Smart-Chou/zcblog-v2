@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""内容实况盘点：扫 Markdown 存量内容，输出结构化事实（G1 输入）。
+"""Content inventory: scan Markdown existing content, output structured facts (G1 input).
 
-用法: python3 content_inventory.py <content-dir> [--json out.json]
-不依赖第三方库（环境无 PyYAML），只解析常见 frontmatter 子集。
+Usage: python3 content_inventory.py <content-dir> [--json out.json]
+No third-party deps (env lacks PyYAML), only parse common frontmatter subset.
 """
 import json
 import os
@@ -37,9 +37,9 @@ def parse_scalar(v):
 
 
 def strip_code(md):
-    """去掉围栏代码块与行内代码。代码示例里的 ![](url)、<img src="$url"> 不是真实引用，
-    否则 A3 会报假阳性（实测 piclist / typoraImg 两篇的表格里有 5 处行内代码占位符，
-    另有 2 处 <img src="https://img.yourdomain.com/..."> 在 ```html 块里）。"""
+    """Strip fenced code blocks and inline code. ![](url), <img src="$url"> in code examples are not real references,
+    Otherwise A3 reports false positives (verified: 5 inline code placeholders in tables across piclist / typoraImg,
+    plus 2 instances of <img src="https://img.yourdomain.com/..."> inside ```html blocks)."""
     md = re.sub(r"```[\s\S]*?```", "", md)
     md = re.sub(r"~~~[\s\S]*?~~~", "", md)
     md = re.sub(r"`[^`\n]*`", "", md)
@@ -75,7 +75,7 @@ def parse_frontmatter(text):
         k, v = m.group(1), m.group(2)
         if v.strip() == "":
             cur, cur_indent = k, indent
-            data[k] = None  # 可能是 list 或 nested map，稍后定型
+            data[k] = None  # Likely a list or nested map; to be finalized later
         elif indent > 0 and cur is not None and isinstance(data.get(cur), dict):
             data[cur][k] = parse_scalar(v)
         elif indent > 0 and cur is not None and data.get(cur) is None:
@@ -135,20 +135,20 @@ def main():
         text = open(p, encoding="utf-8", errors="replace").read()
         fm, body = parse_frontmatter(text)
         if fm is None:
-            warnings.append(f"无 frontmatter: {rel}")
+            warnings.append(f"Missing frontmatter: {rel}")
             fm = {}
         for k in fm:
             key_usage[k] += 1
         tags = fm.get("tags")
         if isinstance(tags, str):
             tags = [tags]
-            warnings.append(f"tags 为字符串而非列表: {rel}")
+            warnings.append(f"tags is a string instead of a list: {rel}")
         tags = tags or []
         for t in tags:
             if t:
                 tag_all[str(t).strip()] += 1
-        # 封面 / 正文图 / 正文统计只对「真实文章」（有 pubDate）计数，
-        # 否则素材文件与副本会污染口径（曾把 60 篇无封面算成 63 篇）。
+        # Cover / body images / body stats count only "real articles" (with pubDate),
+        # otherwise asset files and copies pollute the metrics (previously counted 60 no-cover articles as 63).
         pub = str(fm.get("pubDate") or fm.get("published") or "")
         m = re.match(r"(\d{4})-(\d{2})", pub)
         if m:
@@ -163,15 +163,15 @@ def main():
             url = img
         if m:
             if not url:
-                img_forms["(无封面)"] += 1
+                img_forms["(no cover)"] += 1
             elif str(url).startswith(("http://", "https://")):
-                img_forms["远程 URL"] += 1
+                img_forms["Remote URL"] += 1
             elif str(url).startswith("/"):
-                img_forms["根路径 /"] += 1
+                img_forms["root path /"] += 1
             elif "../" in str(url):
-                img_forms["相对 ../../assets"] += 1
+                img_forms["relative ../../assets"] += 1
             else:
-                img_forms["其它相对路径"] += 1
+                img_forms["other relative paths"] += 1
 
         for field in ("title", "description", "tags", "image", "upDate", "draft", "lang", "paid", "sticky", "toc"):
             if fm.get(field) in (None, "", [], {}):
@@ -181,14 +181,14 @@ def main():
         if m:
             for r in refs:
                 if r.startswith(("http://", "https://")):
-                    body_img_forms["远程 URL"] += 1
+                    body_img_forms["Remote URL"] += 1
                     remote_hosts[re.sub(r"^https?://([^/]+).*", r"\1", r)] += 1
                 elif r.startswith("../../assets") or r.startswith("assets/"):
-                    body_img_forms["相对 assets"] += 1
+                    body_img_forms["relative assets"] += 1
                 elif r.startswith("/"):
-                    body_img_forms["根路径 /"] += 1
+                    body_img_forms["root path /"] += 1
                 else:
-                    body_img_forms["其它相对"] += 1
+                    body_img_forms["other relative"] += 1
 
         cjk = len(CJK.findall(body))
         latin = len(re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-]*", body))
@@ -207,7 +207,7 @@ def main():
             "draft": fm.get("draft") is True,
             "paid": fm.get("paid") is not None,
             "sticky": as_int(fm.get("sticky")),
-            "lang": fm.get("lang") or "zh(默认)",
+            "lang": fm.get("lang") or "zh(default)",
         })
 
     titles = Counter(str(r["title"]) for r in rows if r["title"])

@@ -1,19 +1,19 @@
 /**
- * C-2 相册数据（M2-8c）
+ * C-2 album data (M2-8c)
  * ------------------------------------------------------------------
- * 照片清单来自站点既有的图床清单 `src/data/albums.json`（由图床 API 导出生成），
- * 本文件把它折成展示层实体：`photos` 只存**图床相对路径**（不带扩展名、不带宽度），
- * 缩略图 / 原图两种地址在页面里由 `getPicImageUrl(path, width)` 现算 —— 数据里
- * 不存任何尺寸，避免「缩略图地址被当成原图存下来」这类假分离。
+ * Photo list comes from existing site image-bed manifest `src/data/albums.json` (generated from image-bed API export),
+ * This file reduces it to a presentation-layer entity: `photos` stores only the **image-host relative path** (no extension, no width),
+ * The thumbnail / original URLs are computed on the page by `getPicImageUrl(path, width)` — in the data
+ * Store no dimensions; avoid false separation such as 'thumbnail URL stored as if it were the original image'.
  *
- * 派生的东西一律不算字段：
- * - 封面 = `photos[0]`（既有清单的 cover 与 photos[0] 逐条核对一致，不再重复存）；
- * - 张数 = `photos.length`；拍摄日 = 文件名里的时间戳（`CRnall_20260124_161504998`）；
- * - 英文名是通名翻译（凤凰山 → Fenghuang Mountain），中文名照写。
+ * Derived values do not count as fields:
+ * - cover = `photos[0]` (cover and photos[0] in the existing list were checked entry by entry and are consistent; do not store again);
+ * - Count = `photos.length`; shoot date = timestamp in filename (`CRnall_20260124_161504998`);
+ * - English name is common-name translation (Fenghuang Mountain), Chinese name written as-is.
  *
- * 顺序 = 清单顺序（相册内先后是导出清单本来的先后：主体照片在前，后补的 `MVIMG_` /
- * `…_edit` 垫在末尾）。页面不排序，e2e 断言「页面顺序 = 数据顺序」。
- * 新增照片 = 往对应 `photos` 里追加路径（外加图床那边真的存在这张图），不需要动模板。
+ * Order = manifest order (album sequence is the export manifest's original order: main photos first, supplementary `MVIMG_` /
+ * `…_edit` padded at the end). Page does not sort; e2e asserts "page order = data order".
+ * Add photo = append path to corresponding `photos` (plus the image actually exists on the image-bed), no template changes needed.
  */
 import type { Album, EntityMeta } from "~/types/entities";
 

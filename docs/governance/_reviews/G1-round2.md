@@ -1,50 +1,50 @@
-# G1 门评审记录 · 第 2 轮
+# G1 Gate Review Records · Round 2
 
-- 日期：2026-10-29
-- 评审角色：新一轮红队（与第 1 轮不同会话，与产出方也不同）
-- 输入：G1 全部产出物 + 第 1 轮整改台账，要求逐条验证 17 项是否真的修好
-- **结论：`REQUEST_CHANGES`**
+- Date: 2026-10-29
+- Review Role: New Red Team (different session and different producers than Round 1)
+- Input: All G1 artifacts + Round 1 rectification ledger; required item-by-item verification of 17 fixes
+- **Conclusion: `REQUEST_CHANGES`**
 
-## 第 1 轮 17 项的修复情况
+## Fix status of Round 1's 17 items
 
-| 项 | 判定 | 说明 |
+| Item | Result | Description |
 |---|---|---|
-| B-01 | **未修好** | `description.min(20)` 拒掉 7 篇（4–13 字）；A11 写死「86/86」写的时候就是红的 |
-| B-02 | 半修 | 文档口径对齐了，但 27 用的是原始字符串，代码按 `normalizeTag` 分桶后是 **29** |
-| B-03 | 半修 | 路径修对了，但 A3 正则漏 HTML `<img>` 与「非 ../../assets」形态 |
-| B-04 | 半修 | 数字 85 对了，但 `ls dist/article/*.html` 在目录格式产物下恒为 0 |
-| B-05 | 半修 | A11 补上了，但通过线不可能成立；`z.object` 默认 strip 未知键，A2 键清单又不含被删字段 |
-| I-01 | **修出新问题** | 修法被扩用到 toc/donate/author，三字段旧默认 true 且模板用真值判断 → 删掉等于 86 篇文章页失去目录/赞赏/作者卡 |
-| I-02～I-08 | 修好 | kind 改必填、OG 移出 V1、C-06 改人工、84 篇口径、NFR 带数字、风险册重写、import 修正 |
-| I-09 | 半修 | 基线定义对了，但 A4 的对照集够不到 P0（见 NEW-02） |
-| M-01～M-03 | 修好 | 数字勘误、series/paid 移除、性能基线入 G2 |
+| B-01 | **Not fixed** | `description.min(20)` rejected 7 articles (4–13 words); A11 hard-coded "86/86" which was flagged during writing |
+| B-02 | Partially fixed | Doc counting is aligned, but 27 uses the raw string; after the code buckets by `normalizeTag` it's **29** |
+| B-03 | Partially fixed | The path fix is correct, but the A3 regex misses the HTML `<img>` and the "non-../../assets" form |
+| B-04 | Partially fixed | The number 85 is correct, but `ls dist/article/*.html` is always 0 under the TOC-format artifact |
+| B-05 | Partially fixed | A11 was added, but the pass line can never hold; `z.object` strips unknown keys by default, and the A2 key list doesn't include the deleted fields |
+| I-01 | **Fixes introduced new problems** | The fix was extended to toc/donate/author; the three fields previously defaulted to true and templates check truthiness → removing them means 86 article pages lose TOC/tip/author card |
+| I-02～I-08 | Fixed | kind now required, OG moved out of V1, C-06 switched to manual, 84-article counting, NFRs carry numbers, risk register rewritten, import fixed |
+| I-09 | Partially fixed | The baseline definition is correct, but A4's comparison set can't reach P0 (see NEW-02) |
+| M-01～M-03 | Fixed | Number errata, series/paid removed, performance baseline moved into G2 |
 
-## 第 2 轮新发现
+## Round 2 new findings
 
-| ID | 级别 | 问题 |
+| ID | Level | Issue |
 |---|---|---|
-| NEW-01 | blocking | 删 toc/donate/author → 86 篇文章页静默回退（与 I-01 同类，且这次真的会发生） |
-| NEW-02 | blocking | A4 用生产 sitemap 当对照集，96/414 页，272 个 tag 页 + 10 个分页页全在盲区 |
-| A12 | important | 三条断言没一条能按写法通过（`ls` 数条目、`grep -c` 数行、27 个进 sitemap 与现站行为冲突） |
-| DATA-01 | important | `type/palette/rendering/references` 不在任何文章里，只在一个素材文件里 |
-| DATA-02 | important | 检入的 `summary.json` 仍是旧数（无封面 63） |
-| A3 | important | 漏 HTML `<img>` 与「其它相对」形态 |
-| A14 | minor | `guide ≤70%` 是单边阈值，可被随意改标满足 |
-| R-07/R-14 | minor | 触发器在 86 篇项目里永不成立；分母用了含付费 demo 的旧数 |
-| M5 | minor | 411 页 vs dist 414 个 html，且 62.97s 无留档 |
+| NEW-01 | blocking | Deleting toc/donate/author → 86 article pages silently fall back (same class as I-01, and this time it will actually happen) |
+| NEW-02 | blocking | A4 uses the production sitemap as the comparison set, 96/414 pages; 272 tag pages + 10 pagination pages are all in the blind spot |
+| A12 | important | None of the three assertions can pass as written (`ls` counts entries, `grep -c` counts lines, and 27 in the sitemap conflicts with current site behavior) |
+| DATA-01 | important | `type/palette/rendering/references` isn't in any article, only in one asset file |
+| DATA-02 | important | The checked-in `summary.json` still shows the old count (63 without cover) |
+| A3 | important | Misses the HTML `<img>` and the "other relative" form |
+| A14 | minor | `guide ≤70%` is a one-sided threshold, satisfiable by arbitrary relabeling |
+| R-07/R-14 | minor | The trigger never fires in the 86-article project; the denominator uses an old count that includes the paid demo |
+| M5 | minor | 411 pages vs 414 html files in dist, and 62.97s has no kept record |
 
-## 本轮整改（全部已落盘）
+## This round's remediation (all landed on disk)
 
-- **schema v3**：恢复 `toc/donate/author`（默认 true）、`description.min(1)`、`.strict()`；D-0020 / D-0023
-- **tag 口径**：统一按 `normalizeTag`，272 个页面、≥3 篇 29 个；V1 保持现站「全部 noindex + 不进 sitemap」；D-0019
-- **A4**：对照集改为 生产 sitemap（96）∪ 构建全量页面（≈414）；D-0021
-- **A1/A2/A3/A11/A12/A14** 全部换成能真跑的命令；新增 `scripts/check-relative-assets.py`
-- **图片口径**：22 处相对引用（16 封面 + 6 正文），正文远程 59 张全在 s3；**C-05 关闭**（那 3 处是代码块示例）；D-0022
-- **原始数据重生成**：`summary.json` 现在与文档一致（无封面 60、正文 65 张、22 处相对）
-- **构建基线留档**：`docs/_data/build-baseline-20261030.txt`（含 411 vs 414 的口径说明）
+- **schema v3**: restore `toc/donate/author` (default true), `description.min(1)`, `.strict()`; D-0020 / D-0023
+- **tag counting**: unified by `normalizeTag`, 272 pages, 29 with ≥3 articles; V1 keeps the current site's "all noindex + excluded from sitemap"; D-0019
+- **A4**: comparison set changed to production sitemap (96) ∪ all built pages (≈414); D-0021
+- **A1/A2/A3/A11/A12/A14** all replaced with commands that actually run; `scripts/check-relative-assets.py` added
+- **Image scope**: 22 relative refs (16 covers + 6 body), body remote 59 all on s3; **C-05 disabled** (those 3 are code-block examples); D-0022
+- **Raw data regeneration**: `summary.json` now matches documentation (no cover 60, body 65, 22 relative)
+- **Build baseline archiving**: `docs/_data/build-baseline-20261030.txt` (includes spec clarification for 411 vs 414)
 
-## 这一轮学到的
+## Lessons learned this round
 
-1. **「使用率为 0」不能作为删除默认值字段的理由**——没人写，恰恰说明默认值在起作用。
-2. **统计脚本要剔除代码块**，否则教程里的示例会被当成真实数据，进而驱动错误的迁移动作。
-3. **修一个 blocking 很容易顺手造一个新 blocking**：I-01 的教训被我套用到了语义不同的字段上（`!== false` vs `&&`）。
+1. **"Zero usage" is not a valid reason to delete default fields**—the fact that no one writes them proves the defaults are working.
+2. **Statistics scripts must exclude code blocks**, otherwise tutorial examples will be treated as real data, driving incorrect migration actions.
+3. **Fixing one blocking often creates another**: I applied the lesson from I-01 to fields with different semantics (`!== false` vs `&&`).

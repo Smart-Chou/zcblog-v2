@@ -1,41 +1,41 @@
 /**
- * donate adapter —— 赞赏页数据的唯一入口（M2-6b · P-07）
+ * donate adapter — the sole entry point for donation page data (M2-6b · P-07)
  *
- * 职责边界（D-0101-1「产品内置页 + 数据适配器」）：
- * - 只做形状归一化与状态判定，**不抛异常**：脏数据退化成 status，页面永远 200。
- * - 两类输入、同一份契约：
- *     · 账本（账本槽位 `src/data/<donatePage.dataFile>`，默认 `donators.json`）
- *       —— 站点自己的赞赏记录，形状 `{ donators: [...] }` 或裸数组
- *     · 收款方式（注入点 `donatePage.accounts`，见 src/config/ui.ts）
- *       —— 账号 / 二维码描述；**没有注入就没有收款方式**，页面不会渲染空 <img>
- * - 收款二维码只传「文件名」（如 `wechat-pay.png`），由页面用 astro:assets 解析成
- *   ImageMetadata。adapter 不 import 图片，因此可以在 vitest（node）里直接跑。
+ * Responsibility boundaries (D-0101-1 "built-in page + data adapter"):
+ * - Only performs shape normalization and status determination, **does not throw exceptions**: dirty data degrades to status, page always returns 200.
+ * - Two input types, same contract:
+ *  · Ledger (ledger slot `src/data/<donatePage.dataFile>`, default `donators.json`)
+ *  — site's own donation records, shape is `{ donators: [...] }` or raw array
+ *  · Payment methods (injection point `donatePage.accounts`, see src/config/ui.ts)
+ *  — account / QR code description; **no injection means no payment methods**, page will not render an empty <img>
+ * - Payment QR codes only pass the "filename" (e.g., `wechat-pay.png`), which the page parses into
+ *  ImageMetadata using astro:assets. The adapter does not import images, so it can run directly in vitest (node).
  *
- * 为什么「有没有二维码」由 adapter 判而不是模板判：模板判断只能靠 `qr && <img>`，
- * 一旦上游给了空串/单空格就会漏出一张破图；这里统一把不可用字段变成缺省。
+ * Why the adapter, not the template, determines "has QR code": templates rely on `qr && <img>`,
+ * and an empty string or single space from upstream would leak a broken image; here, unusable fields are unified into defaults.
  */
 
-/** 一种收款方式（归一化后的最小契约；页面只消费这些字段）。 */
+/** A single payment method (the minimal normalized contract; page only consumes these fields). */
 export interface DonateAccount {
-    /** 稳定键：i18n 文案回退与去重都用它（`wechat` / `alipay` / `paypal`…）。 */
+    /** Stable key: used for i18n text fallback and deduplication (`wechat` / `alipay` / `paypal`...). */
     id: string;
-    /** `qr` = 扫码（渲染图像）；`link` = 跳转（渲染外链）。 */
+    /** `qr` = scan (renders image); `link` = redirect (renders external link). */
     kind: "qr" | "link";
-    /** 展示名；缺省时页面按 id 查 i18n，再退 id 本身。 */
+    /** Display name; if missing, page looks up i18n by id, then falls back to id itself. */
     label?: string;
-    /** Iconify 图标名（闭集，由页面白名单保证可渲染）。 */
+    /** Iconify icon name (closed set, rendering guaranteed by page whitelist). */
     icon?: string;
-    /** 二维码文件名（`src/assets/qr/` 下）；页面解析失败 = 该方式不渲染。 */
+    /** QR code filename (under `src/assets/qr/`); if page parsing fails, the method is not rendered. */
     qr?: string;
-    /** link 型的跳转目标（绝对 http(s)）；qr 型也可带，用于「无图时给链接」。 */
+    /** Target for link-type redirects (absolute http(s)); qr-type can also include one for "no image" fallback. */
     href?: string;
-    /** 账号文本（如邮箱）；缺省不渲染这一行，不留空标签。 */
+    /** Account text (e.g., email); if missing, this line is not rendered, no empty tags left. */
     account?: string;
-    /** 一句说明（到账方式、时效等）；缺省不渲染。 */
+    /** A brief description (arrival method, latency, etc.); if missing, not rendered. */
     note?: string;
 }
 
-/** 收款方式的注入形状（配置里写的就是它，全部字段可选）。 */
+/** Injection shape for payment methods (what is written in config, all fields optional). */
 export interface DonateAccountConfig {
     id?: string;
     label?: string;
@@ -47,15 +47,15 @@ export interface DonateAccountConfig {
     note?: string;
 }
 
-/** 一条赞赏记录。 */
+/** A single donation record. */
 export interface Donator {
     name: string;
-    /** 金额（元）；0 表示「心意已收、未记账」，页面不渲染金额。 */
+    /** Amount (CNY); 0 means "gift received, not recorded", page does not render amount. */
     amount: number;
-    /** YYYY-MM-DD；不可解析为空串（页面不渲染时间，而不是显示 Invalid Date）。 */
+    /** YYYY-MM-DD; cannot parse to empty string (page skips time instead of showing Invalid Date). */
     date: string;
     message?: string;
-    /** 头像：绝对 http(s) 或站点内绝对路径；非法值丢弃（页面回退首字）。 */
+    /** Avatar: absolute http(s) or absolute site path; invalid values are discarded (page falls back to first character). */
     avatar?: string;
 }
 
@@ -71,23 +71,23 @@ export type DonateIssueCode =
 
 export interface DonateFeed {
     status: DonateStatus;
-    /** 站点是否开启赞赏（`donate.enable`）；false 时页面走「暂未开放」，不渲染收款方式。 */
+    /** Whether site donations are enabled (`donate.enable`); if false, page shows "not yet open" and skips payment methods. */
     enabled: boolean;
     accounts: DonateAccount[];
     donators: Donator[];
-    /** 记录条数（= donators.length）。 */
+    /** Record count (= donators.length). */
     total: number;
-    /** 金额合计（元，两位小数以内）。 */
+    /** Total amount (CNY, up to two decimal places). */
     amountTotal: number;
-    /** 币种符号（页面显示用；账本默认人民币）。 */
+    /** Currency symbol (for display; ledger defaults to CNY). */
     currency: string;
     issue?: { code: DonateIssueCode; detail?: string };
 }
 
-/** 站点数据槽位文件名（`src/data/` 下）。构建期只登记这一个槽位。 */
+/** Site data slot filename (under `src/data/`). Only this slot is registered during build. */
 export const DONATE_SLOT = "donators.json";
 
-/** 构建期只登记账本这一个槽位：glob 是静态的，不能按运行时字符串扩张。 */
+/** Only the ledger slot is registered during build: glob is static and cannot expand via runtime strings. */
 const SITE_SLOTS = import.meta.glob<{ default: unknown }>("../donators.json", { eager: true });
 
 const SLOT_PREFIX = "../";
@@ -100,7 +100,7 @@ function readText(value: unknown): string | undefined {
     return trimmed === "" ? undefined : trimmed;
 }
 
-/** 只接受 http(s)；协议相对补 https，其余协议（javascript:/data:）一律拒绝。 */
+/** Only accepts http(s); protocol-relative becomes https, all other protocols (javascript:/data:) are rejected. */
 function toHttpUrl(value: string): string | undefined {
     const candidate = value.startsWith("//") ? `https:${value}` : value;
     try {
@@ -119,7 +119,7 @@ function toAvatar(value: string | undefined): string | undefined {
     return toHttpUrl(value);
 }
 
-/** 金额：数字或数字字符串；负数/NaN/空一律 null（宁可丢一条，不可显示 -¥3）。 */
+/** Amount: number or numeric string; negative/NaN/empty becomes null (better to drop a record than show -¥3). */
 function toAmount(value: unknown): number | null {
     if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
     if (typeof value !== "string") return null;
@@ -129,7 +129,7 @@ function toAmount(value: unknown): number | null {
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-/** 日期归一成 YYYY-MM-DD；解析不出来就当没有日期（不显示 Invalid Date）。 */
+/** Normalize dates to YYYY-MM-DD; if parsing fails, treat as no date (do not show Invalid Date). */
 function toDate(value: unknown): string {
     if (value instanceof Date) {
         const ts = value.getTime();
@@ -148,10 +148,10 @@ function toDate(value: unknown): string {
 }
 
 /**
- * 单条收款方式归一化：
- * - 有二维码 → kind=qr（解码扫码；`href` 可同时存在，作为无图时的退路）
- * - 只有 http(s) 链接 → kind=link
- * - 两者都没有 → null（页面因此不会出现空卡片、空 <img>）
+ * Normalize single payment method:
+ * - Has QR code -> kind=qr (decode scan; `href` may coexist as fallback when no image)
+ * - Only http(s) link -> kind=link
+ * - Neither present -> null (page therefore shows no empty card, no empty <img>)
  */
 export function normalizeAccount(raw: unknown, index = 0): DonateAccount | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -184,7 +184,7 @@ export function normalizeAccount(raw: unknown, index = 0): DonateAccount | null 
     };
 }
 
-/** 单条赞赏记录归一化：缺名字或金额非法 → null（由调用方计入 dropped）。 */
+/** Normalize single appreciation record: missing name or invalid amount -> null (caller counts as dropped). */
 export function normalizeDonator(raw: unknown): Donator | null {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const record = raw as Record<string, unknown>;
@@ -227,7 +227,7 @@ function readList(raw: unknown): ListRead {
     return { list: null, code: "source-not-array" };
 }
 
-/** 收款方式列表归一化：接受数组或 `{ accounts }` 包裹；供页面/测试直接调用。 */
+/** Normalize payment method list: accepts array or `{ accounts }` wrapper; callable directly by page/tests. */
 export function normalizeAccounts(raw: unknown): DonateAccount[] {
     if (!raw) return [];
     const list = Array.isArray(raw)
@@ -249,11 +249,11 @@ export function normalizeAccounts(raw: unknown): DonateAccount[] {
 }
 
 export interface LoadDonateOptions {
-    /** 收款方式注入（`donatePage.accounts`）；缺省 = 一种都不渲染。 */
+    /** Inject payment methods (`donatePage.accounts`); default = render none. */
     accounts?: unknown;
-    /** 站点是否开启赞赏；false = 页面走「暂未开放」（status 仍按数据判定）。 */
+    /** Whether site enables appreciation; false = page shows "not yet open" (status still determined by data). */
     enabled?: boolean;
-    /** 低于该条数按空态处理（默认 1；0 允许「只有收款方式、没有记录」）。 */
+    /** Below this count treat as empty state (default 1; 0 allows "only payment methods, no records"). */
     minItems?: number;
 }
 
@@ -281,12 +281,12 @@ function buildFeed(
 }
 
 /**
- * 纯函数入口：吃账本 + 收款方式注入，吐出三态。永不抛异常。
+ * Pure function entry: consumes ledger + payment method injection, emits three states. Never throws.
  *
- * 状态只描述「账本」，收款方式独立渲染：
- * - 账本坏 → status=error（页面在名单区给警示块），收款方式照常显示；
- * - 账本空/缺失 → status=empty（页面给空态），收款方式照常显示；
- * - 只有账本没有收款方式 → status=ok，accounts=[]（页面不渲染任何 <img>）。
+ * Status describes ledger only; payment methods render independently:
+ * - Ledger broken -> status=error (page shows warning block in list), payment methods display normally;
+ * - Ledger empty/missing -> status=empty (page shows empty state), payment methods display normally;
+ * - Only ledger, no payment methods -> status=ok, accounts=[] (page renders no <img>).
  */
 export function loadDonate(raw: unknown, options: LoadDonateOptions = {}): DonateFeed {
     const enabled = options.enabled ?? true;
@@ -350,7 +350,7 @@ export function loadDonate(raw: unknown, options: LoadDonateOptions = {}): Donat
         });
     }
 
-    // 时间倒序（无日期的沉底，保持输入顺序）
+    // Reverse chronological (undated sink to bottom, preserve input order).
     const sorted = donators
         .map((donator, index) => ({ donator, index }))
         .sort((a, b) => {
@@ -365,10 +365,10 @@ export function loadDonate(raw: unknown, options: LoadDonateOptions = {}): Donat
 }
 
 /**
- * 构建期 fixture：
- * - `empty`        —— 没有账本也没有收款方式
- * - `error`        —— 账本坏了（警示块）
- * - `no-accounts`  —— 有账本、没有注入收款方式：验收「不渲染空 <img>」
+ * Build-time fixtures:
+ * - `empty` -- no ledger, no payment methods
+ * - `error` -- ledger broken (warning block)
+ * - `no-accounts` -- has ledger, no injected payment methods: verify "no empty <img> rendered"
  */
 export function staticFeed(state: "empty" | "error" | "no-accounts"): DonateFeed {
     if (state === "error") {
@@ -399,8 +399,8 @@ export function staticFeed(state: "empty" | "error" | "no-accounts"): DonateFeed
 }
 
 /**
- * 构建期状态开关（验收/预览用）：`PUBLIC_DONATE_STATE=empty|error|no-accounts`。
- * 只影响页面状态，不改数据文件，所以三种态都能在真实构建里被断言。
+ * Build-time state switch (for acceptance/preview): `PUBLIC_DONATE_STATE=empty|error|no-accounts`.
+ * Only affects page state, not data files, so all three states can be asserted in real builds.
  */
 function previewState(): "empty" | "error" | "no-accounts" | null {
     const env = (import.meta as ImportMeta & { env?: Record<string, unknown> }).env;
@@ -409,10 +409,10 @@ function previewState(): "empty" | "error" | "no-accounts" | null {
 }
 
 /**
- * 按站点配置的槽位取数：
- * - `file` 为空串 → 槽位未启用（空态），构建照常通过；
- * - 槽位文件缺失（glob 未命中）→ 空态，构建照常通过；
- * - 文件存在但内容坏 → 错误态（收款方式照常渲染）。
+ * Read from site-configured slots:
+ * - `file` is empty string -> slot not enabled (empty state), build passes;
+ * - Slot file missing (glob no match) -> empty state, build passes;
+ * - File exists but content broken -> error state (payment methods still render).
  */
 export function loadSiteDonate(
     file: string | undefined = DONATE_SLOT,

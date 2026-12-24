@@ -2,9 +2,9 @@
 /**
  * /design/atoms — DESIGN.md §5.6 / 16-m1-brief §3.4
  *
- * 设计实验页：12 个核心组件（10 atom + 2 molecule）的全部 variant × size × 可见状态。
- * 只服务预览与评审：noindex，不进主导航。
- * 组件本身 0 JS；本页只有一段主题切换脚本（fixture 控件，不属于组件库）。
+ * Design experiment page: all variant × size × visible states for 12 core components (10 atom + 2 molecule).
+ * Preview and review only: noindex, not in main nav.
+ * Components have 0 JS; this page only has a theme-toggle script (fixture control, not part of component library).
  */
 import "../../styles/tokens/tokens.css";
 import Button from "~/components/UI/atom/Button.astro";
@@ -458,9 +458,10 @@ const breadcrumb5 = [
             </section>
 
             <section class="specimen specimen--docs" data-docs-index>
-                <h2 class="specimen__title">Docs · 15 份组件文档</h2>
+                <h2 class="specimen__title">Documentation: 15 component docs.</h2>
                 <p class="page-note">
-                    Props / Slots / States / a11y / token 白名单与可交互示例，每个组件一页。
+                    Props, Slots, States, a11y, and token whitelists with interactive examples; one
+                    page per component.
                 </p>
                 <ul class="docs-index">
                     {

@@ -1,47 +1,47 @@
-# CURRENT.md 模板与更新时机
+# CURRENT.md Template and Update Timing
 
-> 复制到 `.claude/state/CURRENT.md`（已 gitignore，只存本机现场状态）。
-> 它解决「会话一压缩就忘」：压缩后先读这一页，再决定下一步。
+> Copy to `.claude/state/CURRENT.md` (gitignored; stores only local session state).
+> Solves the issue of forgetting everything after session compression: read this page first after compression, then decide the next step.
 
 ```markdown
 # CURRENT
 
-- 更新：YYYY-MM-DD HH:MM
+- Updated: YYYY-MM-DD HH:MM
 - phase：planning / dispatched / reviewing / integrating / done
-- 当前卡：<slug>
-- 目标：<一句话>
-- 规格：.claude/state/cards/<slug>.md
-- 分支 / commit：card/<slug> @ <sha>
-- 已改文件：
+- Current card: <slug>
+- Goal: <one sentence>
+- Spec: .claude/state/cards/<slug>.md
+- Branch / commit: card/<slug> @ <sha>
+- Changed files:
   - `path/a`
-- 待改文件：
+- Pending files:
   - `path/b`
-- 跑过的命令：
+- Commands run:
   - `pnpm gates:all` → PASS（classified=… unclassified=0）
-  - `pnpm exec playwright test e2e/x.spec.ts` → FAIL，原文：`…`
-- 未决问题：
+  - `pnpm exec playwright test e2e/x.spec.ts` → FAIL, raw: `…`
+- Open issues:
   - …
-- 下一步（具体到一个动作）：
+- Next step (single concrete action):
   - …
-- 待写入 decision-log 的结论：
+- Conclusion for decision-log:
   - …
 ```
 
-## 更新时机
+## Update Timing
 
-| 时机 | 必须更新 |
+| Timing | Must Update |
 |---|---|
-| 规格定稿、派活前 | phase=dispatched，写卡 slug、规格路径、白名单 |
-| worker 交付、审查前 | 写 commit、改动文件、handoff 路径 |
-| 审查 / 门禁有失败 | 写失败命令、exit code、原始报错 |
-| 合入完成 | phase=integrating / done，写复跑结果 |
-| 会话即将压缩或结束 | 写「下一步」与未决问题，保证下个会话能直接接上 |
-| 换卡前 | 清掉上一张卡的现场，只留仍然有效的结论 |
+| Before spec finalization and task dispatch | phase=dispatched: write card slug, spec path, and whitelist |
+| Before worker delivery and review | Write commit, changed files, and handoff path |
+| Review / Gate failure | Write failure command, exit code, and original error message |
+| Merge completion | phase=integrating / done: write re-run results |
+| Session about to compress or end | Write 'next steps' and pending issues to ensure the next session can pick up directly |
+| Before switching cards | Clear previous card's session state, keeping only still-valid conclusions |
 
-## 写法
+## Writing Style
 
-- 只写会过期的现场状态；长期规则进 `rules/`，关键决策进 `decision-log.md`。
-- ≤40 行；不贴完整日志、不贴整段 diff。
-- 命令结果只保留 exit code + 第一条错误 / 汇总行。
-- 路径写仓内相对路径；仓外归档路径标注「仅本机」。
-- 下个会话读完后，第一件事是核对 `git status` 与 `git log --oneline -5`，确认文件与 commit 还在。
+- Only write session states that expire; long-term rules go to `rules/`, key decisions go to `decision-log.md`.
+- ≤40 lines; do not paste full logs or entire diffs.
+- Command results keep only exit code + first error / summary line.
+- Paths use repo-relative paths; external archive paths marked as 'local only'.
+- After reading in the next session, the first thing is to verify `git status` and `git log --oneline -5`, confirming files and commits are present.

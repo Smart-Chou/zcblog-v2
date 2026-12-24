@@ -1,7 +1,7 @@
 ---
 /**
- * /design/atoms/pagehero/ — PageHero 文档页（M8-6-0）
- * 数据：src/pages/design/_docs/data/pagehero.json · 契约：DESIGN.md §5.6.13
+ * /design/atoms/pagehero/ — PageHero doc page (M8-6-0)
+ * Data: src/pages/design/_docs/data/pagehero.json · Contract: DESIGN.md §5.6.13
  */
 import AtomDoc from "../_docs/AtomDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -12,21 +12,21 @@ const doc = bySlug("pagehero");
 
 const fullMeta = [
     { icon: "calendar", label: "2024 — 2026" },
-    { icon: "photo", label: "12 篇" },
-    { icon: "tag", label: "4 个系列" },
-    { icon: "clock", label: "最近更新 3 天前", quiet: true },
+    { icon: "photo", label: "12 posts" },
+    { icon: "tag", label: "4 series" },
+    { icon: "clock", label: "Updated 3 days ago", quiet: true },
 ];
 ---
 
 <AtomDoc doc={doc}>
     <DemoFrame
         layout="stack"
-        caption="全量形态：kicker（mono 大写 + accent 短尺）+ h1 + lede + meta×4 + 底边"
+        caption="Full form: kicker (mono uppercase + accent short rule) + h1 + lede + meta×4 + bottom border"
     >
         <PageHero
-            kicker="系列"
-            title="从零搭一套设计系统"
-            lede="16 篇文章讲清 token、组件与门禁：先定契约，再写样式，最后让脚本替人盯住漂移。"
+            kicker="Series"
+            title="Build a Design System from Scratch"
+            lede="16 articles explain tokens, components, and gates: define contract first, then styles, then scripts guard drift."
             meta={fullMeta}
             slug="series"
         />
@@ -34,14 +34,22 @@ const fullMeta = [
 
     <DemoFrame
         layout="stack"
-        caption="最小形态：只有标题（kicker / lede / meta 空则不渲染，divider={false} 无底边）"
+        caption="Minimal form: title only (kicker/lede/meta omitted if empty, divider={false} removes bottom border)"
     >
-        <PageHero title="关于" slug="about" divider={false} />
+        <PageHero title="About" slug="about" divider={false} />
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="附加行：默认 slot 里放一行动作/标签，由页面决定内容">
-        <PageHero kicker="友链" title="朋友们" lede="长期写、长期更新的站都在这里。" slug="friends">
-            <p>共 7 个站点 · 按最近更新排序</p>
+    <DemoFrame
+        layout="stack"
+        caption="Extra row: default slot holds one action/tag line, content decided by page"
+    >
+        <PageHero
+            kicker="Blogroll"
+            title="Friends"
+            lede="Long-form, long-lived sites live here."
+            slug="friends"
+        >
+            <p>7 sites total · sorted by recent update</p>
         </PageHero>
     </DemoFrame>
 </AtomDoc>

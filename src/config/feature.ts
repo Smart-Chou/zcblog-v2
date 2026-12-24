@@ -1,134 +1,134 @@
 /**
- * 网站功能配置
+ * Website Feature Configuration
  */
 export interface FeaturesConfig {
-    lang: string; // 默认网站语言 en | zh-CN
-    PageSize: number; // 文章页面上的文章数
-    codeFoldingStartLines: number; // 代码折叠起始行数
-    ga: string | false; // 如果您想与Google Analytics进行集成，只需在此处输入您的GA-ID即可
-    redirect: boolean; // 是否开启链接重定向
-    redirectIncludeClass: string[]; // 链接重定向包含的类
-    redirectExcludeClass: string[]; // 链接重定向排除的类
+    lang: string; // Default website language en | zh-CN
+    PageSize: number; // Number of articles on the article page
+    codeFoldingStartLines: number; // Starting line number for code folding
+    ga: string | false; // If you want to integrate with Google Analytics, just enter your GA-ID here
+    redirect: boolean; // Whether to enable link redirection
+    redirectIncludeClass: string[]; // Classes included in link redirection
+    redirectExcludeClass: string[]; // Classes excluded from link redirection
 }
 
 /**
- * 页面视图配置
+ * Page View Configuration
  */
 export interface ViewConfig {
-    backtotop: boolean; // 返回顶部
-    author: boolean; // 显示作者
+    backtotop: boolean; // Back to Top
+    author: boolean; // Show Author
 }
 
 /**
- * 捐赠配置
+ * Donation Configuration
  */
 export interface DonateConfig {
-    enable: boolean; // 是否启用捐赠功能
-    tip: string; // 捐赠提示
-    wechatQRCode: string; // 微信二维码图片地址, 图片地址应该放在 public 目录下
-    alipayQRCode: string; // 支付宝二维码图片地址, 图片地址应该放在 public 目录下
-    paypalQRCode: string; // PayPal二维码图片地址, 图片地址应该放在 public 目录下
-    paypalUrl: string; // PayPal 捐赠地址
+    enable: boolean; // Whether to enable donation feature
+    tip: string; // Donation prompt
+    wechatQRCode: string; // WeChat QR code image URL, image URL should be placed in the public directory
+    alipayQRCode: string; // Alipay QR code image URL, image URL should be placed in the public directory
+    paypalQRCode: string; // PayPal QR code image URL, image URL should be placed in the public directory
+    paypalUrl: string; // PayPal donation address
 }
 
 /**
- * Waline评论功能配置
+ * Waline comment feature configuration
  */
 export interface WalineConfig {
-    enable: boolean; // 是否启用
-    serverUrl: string; // 评论服务器地址
-    lang: string; // 评论语言
-    pageSize: number; // 评论分页大小
-    reaction: string[]; // 是否开启表情
-    search: boolean; // 是否开启搜索
-    whiteList: string[]; // 白名单 总是开启
+    enable: boolean; // Enable
+    serverUrl: string; // Comment server address
+    lang: string; // Comment language
+    pageSize: number; // Comment page size
+    reaction: string[]; // Enable emoji
+    search: boolean; // Enable search
+    whiteList: string[]; // Whitelist always enabled
 }
 
 /**
- * 评论 provider 标识。
+ * Comment provider identifier.
  *
- * 为什么单独一个类型、而不是把 provider 塞进 `WalineConfig`：三个 provider 的配置
- * 形状完全不同（Waline/Twikoo 要 serverUrl、Giscus 要 repo+category），塞进去会让
- * 「provider=giscus 时 serverUrl 该填什么」变成无解的必填项。provider 是**选路**，
- * 具体配置留在各自的块里。
+ * Why a separate type instead of stuffing provider into `WalineConfig`: the three providers' config
+ * shapes are completely different (Waline/Twikoo needs serverUrl, Giscus needs repo+category); stuffing them in would make
+ * `provider=giscus` makes `serverUrl` an unsolvable required field. provider is **routing**,
+ * Specific config stays in their own blocks.
  *
- * `giscus` 见挂起事项登记 H-12：它要求从 `'self'` 松开 `frame-src`，是本轮唯一
- * 真正削弱隔离面的改动，需 PO 单独批准，故仍未实现。
+ * `giscus` see deferred items log H-12: it requires releasing `frame-src` from `'self'`, the only change this round that
+ * truly weakens the isolation boundary, needs separate PO approval, hence still not implemented.
  */
 export type CommentProvider = "none" | "waline" | "twikoo";
 
 /**
- * Twikoo 配置。
+ * Twikoo config.
  *
- * **CSP 代价**：与 Waline 不同，Twikoo 有两种接入方式，代价差很多——
- *   · 官方 CDN `<script src="https://cdn.jsdelivr.net/npm/twikoo/...">`：要放宽
- *     `script-src`，等于允许运行任意第三方 JS；
- *   · npm 包 + `import("twikoo")`（本项目采用）：脚本由 Vite 打包进 `'self'`，
- *     **不需要放宽 `script-src`**，只在 `connect-src` 加一个云函数域名。
+ * **CSP cost**: unlike Waline, Twikoo has two integration modes with vastly different costs —
+ *  · Official CDN `<script src="https://cdn.jsdelivr.net/npm/twikoo/...">`: requires relaxing
+ *  `script-src`, equivalent to allowing arbitrary third-party JS to run;
+ *  · npm package + `import("twikoo")` (used in this project): script bundled by Vite into `'self'`,
+ *  **no need to relax `script-src`**, only add a cloud function domain to `connect-src`.
  *
- * 所以 H-12「是否允许第三方 CDN 脚本」这个决策**不阻塞 Twikoo**，只阻塞 Giscus。
+ * Therefore the H-12 decision "whether to allow third-party CDN scripts" **does not block Twikoo**, only blocks Giscus.
  *
- * 体积：`twikoo.min.js` 359 KB / gzip **121 KB**。必须走动态 `import()` 懒加载——
- * `scripts/gates/perf-budget.py` 只把**静态** import 计入首屏预算（见该文件
- * `_static_imports()` 注释），懒加载 chunk 不计入 article 的 40 KB 预算。
+ * Size: `twikoo.min.js` 359 KB / gzip **121 KB**. Must use dynamic `import()` lazy-load —
+ * `scripts/gates/perf-budget.py` counts only **static** imports toward the above-the-fold budget (see that file
+ * `_static_imports()` comment), lazy-loaded chunks do not count toward article's 40 KB budget.
  */
 export interface TwikooConfig {
     enable: boolean;
-    /** 云函数地址（腾讯云函数 / Vercel / Netlify 部署后的 HTTPS 端点） */
+    /** Cloud function address (Tencent Cloud Function / Vercel / Netlify deployed HTTPS endpoint) */
     envId: string;
     lang: string;
 }
 
 /**
- * 评论系统选路配置。
+ * Comment system routing configuration.
  *
- * 与 `WalineConfig` 分开的原因见上方 `CommentProvider` 注释。
+ * Reason for separation from `WalineConfig` see comment `CommentProvider` above.
  */
 export interface CommentsConfig {
     provider: CommentProvider;
 }
 
 /**
- * 搜索功能配置
+ * Search feature configuration
  */
 export interface SearchConfig {
-    enable: boolean; // pagefind 是否启用
+    enable: boolean; // pagefind enable
 }
 
 /**
- * Umami统计配置
+ * Umami statistics configuration
  */
 export interface UmamiConfig {
-    enable: boolean; // 是否启用
-    umamiBaseUrl: string; // Umami服务器地址
-    umamiId: string; // Umami网站ID
-    shareSlug: string; // 公开 Share 链接 slug（页脚计数与统计入口；留空则页脚不显示）
+    enable: boolean; // Enable
+    umamiBaseUrl: string; // Umami server address
+    umamiId: string; // Umami website ID
+    shareSlug: string; // Public Share link slug (footer count and statistics entry; leave empty to hide footer)
 }
 
 /**
- * 热门文章配置（数据由 scripts/fetch-popular.mjs 从 Umami 拉取，构建期同步）
+ * Popular articles configuration (data fetched from scripts/fetch-popular.mjs by Umami, synced during build)
  */
 export interface PopularConfig {
-    enable: boolean; // 是否启用（数据缺失或为空时区块自动隐藏）
-    limit: number; // 首页展示条数
+    enable: boolean; // Enable status (block automatically hides if data is missing or empty)
+    limit: number; // Number of articles to display on the homepage
 }
 
 /**
- * 公告栏配置
+ * Notice board configuration
  */
 export interface NoticeConfig {
     enable: boolean;
     title: string;
     content: string;
-    path?: string; // 只在匹配路径显示，为空则全局显示
-    key?: string; // localStorage 键名，用于关闭后不再显示
-    showOnce?: boolean; // true: localStorage 持久关闭, false: sessionStorage 仅本次
-    confirm?: boolean; // 是否需要确认按钮
-    confirmText?: string; // 确认按钮文案
+    path?: string; // Only display on matching paths, empty means global display
+    key?: string; // localStorage key name, used to prevent re-display after closing
+    showOnce?: boolean; // true: localStorage persistent close, false: sessionStorage for current session only
+    confirm?: boolean; // Require confirmation button
+    confirmText?: string; // Confirmation button text
 }
 
 /**
- * 水印配置
+ * Watermark configuration
  */
 export interface WatermarkConfig {
     enable: boolean;
@@ -142,15 +142,15 @@ export interface WatermarkConfig {
 }
 
 /**
- * 文章分享配置
+ * Article sharing configuration
  */
 export interface ShareConfig {
-    enable: boolean; // 是否启用文章分享
-    sites: string[]; // 显示的平台与顺序：wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
+    enable: boolean; // Enable article sharing
+    sites: string[]; // Platforms and order to display: wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
 }
 
 /**
- * 网站功能配置
+ * Website Feature Configuration
  */
 export const config: FeaturesConfig = {
     lang: "zh-CN",
@@ -163,7 +163,7 @@ export const config: FeaturesConfig = {
 };
 
 /**
- * 博客视图配置
+ * Blog view configuration
  */
 export const pageView: ViewConfig = {
     backtotop: true,
@@ -171,7 +171,7 @@ export const pageView: ViewConfig = {
 };
 
 /**
- * 文章页视图配置
+ * Article page view configuration
  */
 export const postView: ViewConfig = {
     backtotop: true,
@@ -179,7 +179,7 @@ export const postView: ViewConfig = {
 };
 
 /**
- * 捐赠配置
+ * Donation Configuration
  */
 export const donate: DonateConfig = {
     enable: true,
@@ -191,17 +191,17 @@ export const donate: DonateConfig = {
 };
 
 /**
- * 评论系统配置
+ * Comment system config
  *
- * `provider` 是唯一选路依据。`waline.enable` 保留但**由 provider 派生**：
- * 存量代码（`MarkdownLayout` / `FriendsContent` / `TalksContent` / `DonateContent`
- * 四处）都在读 `waline.enable`，直接改成读 provider 会给每处都加一次解引用。
- * 派生之后「provider=none 却忘关 waline.enable」这种自相矛盾的配置在结构上不可能存在。
+ * `provider` is the sole routing basis. `waline.enable` retained but **derived from provider**:
+ * Existing code (`MarkdownLayout` / `FriendsContent` / `TalksContent` / `DonateContent`
+ * in four places) all read `waline.enable`; changing them to read provider would add a dereference at each site.
+ * After derivation, contradictory configs like "provider=none but forgot to turn off waline.enable" cannot exist structurally.
  */
 export const comments: CommentsConfig = {
-    // 构建期覆盖，沿用 `PUBLIC_DONATE_STATE` / `PUBLIC_TALKS_STATE` 的既有约定：
-    // 验收脚本要产出「provider=none 的产物」才能验证零请求，否则只能测「开着的」
-    // 一侧。不设时默认 waline，生产行为不变。
+    // Build-time override, following existing conventions of `PUBLIC_DONATE_STATE` / `PUBLIC_TALKS_STATE`:
+    // Acceptance script must produce "provider=none artifact" to verify zero requests, otherwise only the "enabled" side can be tested.
+    // Defaults to waline when unset; production behavior unchanged.
     provider: (import.meta.env.PUBLIC_COMMENTS_PROVIDER as CommentProvider) || "waline",
 };
 
@@ -216,13 +216,13 @@ export const waline: WalineConfig = {
 };
 
 /**
- * Twikoo 配置。
+ * Twikoo config.
  *
- * `enable` 与 `waline.enable` 同一套派生纪律：由 `comments.provider` 派生，
- * 不存在「provider=twikoo 却忘关 waline」这种自相矛盾的配置。
+ * `enable` and `waline.enable` share the same derivation discipline: derived from `comments.provider`,
+ * no contradictory config like "provider=twikoo but forgot to turn off waline" can exist.
  *
- * `envId` 留空 = 未部署云函数。此时组件不渲染，`connect-src` 也不会加入空串
- * （见 `ContentSecurityPolicy.astro` 的 `.filter(Boolean)`）。
+ * `envId` empty = cloud function not deployed. Component does not render, `connect-src` does not receive empty string
+ * (see `ContentSecurityPolicy.astro`'s `.filter(Boolean)`).
  */
 export const twikoo: TwikooConfig = {
     enable: comments.provider === "twikoo",
@@ -231,14 +231,14 @@ export const twikoo: TwikooConfig = {
 };
 
 /**
- * 搜索功能配置
+ * Search feature configuration
  */
 export const search: SearchConfig = {
     enable: true,
 };
 
 /**
- * 统计配置
+ * Statistics configuration
  */
 export const umami: UmamiConfig = {
     enable: true,
@@ -248,7 +248,7 @@ export const umami: UmamiConfig = {
 };
 
 /**
- * 热门文章配置
+ * Popular articles configuration
  */
 export const popular: PopularConfig = {
     enable: true,
@@ -278,7 +278,7 @@ export const watermark: WatermarkConfig = {
 };
 
 /**
- * 文章分享配置
+ * Article sharing configuration
  */
 export const share: ShareConfig = {
     enable: true,

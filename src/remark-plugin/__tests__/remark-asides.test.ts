@@ -2,12 +2,12 @@ import { describe, it, expect } from "vitest";
 import { remarkAsides } from "../remark-asides.ts";
 
 describe("remarkAsides", () => {
-    // remarkAsides 返回 () => transformer，需要双重调用
+    // remarkAsides returns () => transformer, requires double invocation
     const plugin = remarkAsides({})();
 
     /**
-     * 构建可被 unist-util-visit 正确遍历的树。
-     * visit 依赖 children 数组来递归遍历节点。
+     * Build tree traversable by unist-util-visit.
+     * visit relies on children array to recurse nodes.
      */
     function treeWithChild(name: string, textContent = "内容", label?: string) {
         const child: any = {

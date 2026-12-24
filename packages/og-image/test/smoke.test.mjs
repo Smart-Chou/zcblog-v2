@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * 包内 smoke 测试（M4-6 · F6）：把 M4-3 消费者侧的 13 条 direct-call 断言固化进包。
+ * In-package smoke test: keep the consumer-side direct-call assertions inside the package.
  *
  *   pnpm --filter ./packages/og-image test
  *
- * 被测对象是**发布物**（`dist/` 的构建产物），不是 `src/`——这样测试和消费者看到的是同一份代码。
- * 出图断言需要真实字体文件：按 `DOGEARED_OG_FONT_DIR` → 仓库 `.astro/fonts` 的顺序找，
- * 找不到就整组 SKIP（CI 干净检出没有字体缓存，不能让发布链因此变红），并在输出里写明原因。
+ * Subject is the **release artifact** (`dist/` build output), not `src/` — so tests and consumers see identical code.
+ * Image assertions need real font files: search order `DOGEARED_OG_FONT_DIR` → repo `.astro/fonts`,
+ * if missing, SKIP entire suite (clean CI checkout has no font cache; must not redden release pipeline), and log reason in output.
  *
- * 固定输入 + 固定字体 → PNG 与 M4-3 消费者验证逐字节相同（sha256 写死在 GOLDEN 里）。
+ * Fixed input + fixed font produce a PNG byte-identical to consumer verification (sha256 hard-coded in GOLDEN).
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -25,7 +25,7 @@ const distEntry = path.join(pkgRoot, "dist", "index.js");
 const pkg = await import(distEntry);
 const pkgJson = JSON.parse(readFileSync(path.join(pkgRoot, "package.json"), "utf8"));
 
-/* ───────────────────────── 固定输入（与 M4-3 消费者 fixture 完全一致）───────────────────────── */
+/* ───────────────────────── Fixed Input (Identical to M4-3 Consumer Fixture) ───────────────────────── */
 
 const POST = {
     slug: "hello-dogeared",
@@ -43,22 +43,22 @@ const SITE = {
 const THEME = { background: "#0d1117", foreground: "#f0f0f0", accent: "#d4a040" };
 
 /**
- * 固定输入的 PNG：字节数 + sha256。改版式/字体/依赖版本都会让它变。
+ * Fixed-input PNG: byte count + sha256. Layout/font/dependency version changes alter it.
  *
  * - 2026-11-06 M4-3/M4-6（satori 0.26.0）：49,283 B / `8e6c490e…`
  * - 2026-11-06 M4-9（satori 0.63.2）： 49,574 B / `6b9d8762…`
- * - 2026-12-04 依赖更新（satori 0.64.3）：49,706 B / `73c4a74b…`
+ * - 2026-12-04 dependency update (satori 0.64.3): 49,706 B / `73c4a74b…`
  *
- * 换版本时不要只改数字：必须先用 `DOGEARED_OG_FONT_DIR=<仓库 .astro/fonts> node --test`
- * 在新旧两版 satori 下各出一张，比对带宽/位置（M4-9 报告 §4 的做法），确认是
- * 字形 advance 的亚像素漂移而不是版式塌陷（页脚、装饰圆、分隔线、换行位置）。
+ * When switching versions, don't just change the number: first use `DOGEARED_OG_FONT_DIR=<repo .astro/fonts> node --test`
+ * to render one image under each satori version, compare advance widths and positions, and confirm it is
+ * glyph advance sub-pixel drift, not layout collapse (footer, decorative circles, separators, line-break positions).
  *
- * 0.63.2 → 0.64.3 的取证（2026-12-04，本机 linux）：本 fixture 逐像素比对
- * 804 px / 756,000（0.106%）不同，bbox 只在站点名 "Dogeared Fixture" + 强调圆点
- * 上（x 970–1111、y 554–573），最大通道差 27；真实海报 86 张全部重绘（约 2.5%–2.7%
- * 像素、文字整体下移 ~1px），poster 的像素结构断言（页脚留白、右留白、tags 行、
- * flexGrow 空档）在 0.64.3 下仍然全绿 —— 判定为字形 advance / 行盒取整漂移，
- * 版式未塌陷，经确认接受新渲染。
+ * 0.63.2 → 0.64.3 forensics (2026-12-04, local linux): this fixture pixel-diff
+ * 804 px / 756,000 (0.106%) different, bbox only on site name "Dogeared Fixture" + accent dots
+ * (x 970–1111, y 554–573), max channel delta 27; all 86 real posters re-rendered (~2.5%–2.7% pixels,
+ * text overall shifted down ~1px), poster pixel-structure assertions (footer whitespace, right whitespace, tags row,
+ * flexGrow gap) all green under 0.64.3 — classified as glyph advance / line-box rounding drift,
+ * layout intact, accepted new rendering.
  */
 const GOLDEN = {
     bytes: 49706,
@@ -66,7 +66,7 @@ const GOLDEN = {
 };
 
 /**
- * 字体来源：显式 env → 仓库 `.astro/fonts`（构建缓存，未提交）。返回 null = 跳过出图断言。
+ * Font source: explicit env → repo `.astro/fonts` (build cache, not committed). Return null = skip image assertions.
  */
 function resolveFonts() {
     const candidates = [
@@ -84,7 +84,7 @@ function resolveFonts() {
 const fonts = resolveFonts();
 const needsFonts = fonts
     ? false
-    : "没有本地字体（DOGEARED_OG_FONT_DIR 或仓库 .astro/fonts）——出图断言跳过";
+    : "No local fonts found (DOGEARED_OG_FONT_DIR or repo .astro/fonts); image assertions will be skipped";
 
 const route = pkg.createOgImageRoute({
     posts: [POST],
@@ -94,36 +94,40 @@ const route = pkg.createOgImageRoute({
     fontCacheDir: path.join(os.tmpdir(), "dogeared-og-image-test-fonts"),
 });
 
-/* ───────────────────────── 1. 发布物形状 ───────────────────────── */
+/* ───────────────────────── 1. Release Artifact Shape ───────────────────────── */
 
-test("exports: 包自引用解析到 dist，不是 src", () => {
+test("exports: package self-reference resolves to dist, not src", () => {
     const resolved = import.meta.resolve(pkgJson.name);
     assert.ok(
         resolved.endsWith("/dist/index.js"),
-        `exports["."] 应指向 dist/index.js，实际 ${resolved}`,
+        `exports["."] must point to dist/index.js, got ${resolved}`,
     );
 });
 
-test("exports: 只暴露运行期函数 createOgImageRoute", () => {
+test("exports: only the runtime function createOgImageRoute is exposed", () => {
     assert.equal(typeof pkg.createOgImageRoute, "function");
     assert.deepEqual(Object.keys(pkg), ["createOgImageRoute"]);
 });
 
-test("exports: main / types 指向 dist 且文件存在", () => {
+test("exports: main / types point to existing dist files", () => {
     assert.equal(pkgJson.main, "./dist/index.js");
     assert.equal(pkgJson.types, "./dist/index.d.ts");
     assert.ok(existsSync(path.join(pkgRoot, pkgJson.main)));
     assert.ok(existsSync(path.join(pkgRoot, pkgJson.types)));
-    assert.equal("module" in pkgJson, false, "module 字段已删除（对现代解析器只是误导）");
+    assert.equal(
+        "module" in pkgJson,
+        false,
+        "module field is removed because it misleads modern resolvers",
+    );
 });
 
-test("factory: 返回 callable 的 APIRoute", () => {
+test("factory: returns a callable APIRoute", () => {
     assert.equal(typeof route, "function");
 });
 
-/* ───────────────────────── 2. 缺必填项 → 立即抛错（不需要字体）───────────────────────── */
+/* ───────────────────────── 2. Missing Required Fields → Throw Immediately (No Font Needed) ───────────────────────── */
 
-test("factory: 缺必填项抛错并列出缺失键", () => {
+test("factory: missing required fields throw and list the missing keys", () => {
     assert.throws(
         () => pkg.createOgImageRoute({ posts: [], site: { title: "t" }, theme: {} }),
         (error) => {
@@ -134,19 +138,19 @@ test("factory: 缺必填项抛错并列出缺失键", () => {
     );
 });
 
-/* ───────────────────────── 3. 未知 slug → 404（在加载字体之前返回）───────────────────────── */
+/* ───────────────────────── 3. Unknown slug → 404 (returned before loading font)───────────────────────── */
 
-test("route: 未知 slug 返回 404 纯文本，不抛错", async () => {
+test("route: unknown slug returns plain-text 404 without throwing", async () => {
     const res = await route({ params: { og: "nope" } });
     assert.equal(res.status, 404);
     assert.match(res.headers.get("content-type") ?? "", /text\/plain/);
-    assert.match(await res.text(), /未知文章 slug/);
+    assert.match(await res.text(), /unknown post slug/);
 });
 
-/* ───────────────────────── 4. 出图（需要字体）───────────────────────── */
+/* ───────────────────────── 4. Image output (requires font)───────────────────────── */
 
 test(
-    "route: 1200x630 PNG，与固定输入 golden 逐字节相同（M4-9 重定标）",
+    "route: 1200x630 PNG is byte-identical to the fixed-input golden",
     { skip: needsFonts },
     async () => {
         const res = await route({ params: { og: POST.slug } });
@@ -155,39 +159,39 @@ test(
         assert.match(res.headers.get("cache-control") ?? "", /immutable/);
 
         const body = Buffer.from(await res.arrayBuffer());
-        // PNG 签名 + IHDR 尺寸（不引第三方图像库）
+        // PNG signature + IHDR dimensions (no third-party image library)
         assert.deepEqual(
             [...body.subarray(0, 8)],
             [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-            "PNG 签名",
+            "PNG signature",
         );
-        assert.equal(body.subarray(12, 16).toString("latin1"), "IHDR", "首个 chunk 必须是 IHDR");
-        assert.equal(body.readUInt32BE(16), 1200, "宽");
-        assert.equal(body.readUInt32BE(20), 630, "高");
-        assert.equal(body.length, GOLDEN.bytes, `字节数与 golden 不一致（${body.length}）`);
+        assert.equal(body.subarray(12, 16).toString("latin1"), "IHDR", "first chunk must be IHDR");
+        assert.equal(body.readUInt32BE(16), 1200, "width");
+        assert.equal(body.readUInt32BE(20), 630, "height");
+        assert.equal(body.length, GOLDEN.bytes, `byte count differs from golden (${body.length})`);
         assert.equal(
             createHash("sha256").update(body).digest("hex"),
             GOLDEN.sha256,
-            "PNG 与固定输入 golden 不再逐字节相同（版式/字体/依赖版本有漂移）",
+            "PNG is no longer byte-identical to the fixed-input golden (layout, font, or dependency drift)",
         );
     },
 );
 
-test("route: rest 参数为数组时同样解析", { skip: needsFonts }, async () => {
+test("route: array-shaped rest params resolve the same way", { skip: needsFonts }, async () => {
     const res = await route({ params: { og: [POST.slug] } });
     assert.equal(res.status, 200);
 });
 
-/* ───────────────────────── 5. 依赖方向（包内不读站点）───────────────────────── */
+/* ───────────────────────── 5. Dependency direction (package does not read site)───────────────────────── */
 
-test("package: 运行期只依赖 satori/sharp，astro 是 optional peer", () => {
+test("package: runtime depends only on satori/sharp, with astro as an optional peer", () => {
     assert.deepEqual(Object.keys(pkgJson.dependencies), ["satori", "sharp"]);
     assert.deepEqual(Object.keys(pkgJson.peerDependencies), ["astro"]);
     assert.equal(pkgJson.peerDependenciesMeta?.astro?.optional, true);
 });
 
-test("package: engines 覆盖当前 Node（不再 EBADENGINE）", () => {
+test("package: engines covers the current Node version without EBADENGINE", () => {
     assert.equal(pkgJson.engines.node, ">=22");
     const major = Number(process.versions.node.split(".")[0]);
-    assert.ok(major >= 22, `当前 Node ${process.versions.node}`);
+    assert.ok(major >= 22, `current Node ${process.versions.node}`);
 });

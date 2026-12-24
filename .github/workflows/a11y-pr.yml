@@ -1,25 +1,27 @@
 name: A11y PR smoke
 
-# 全站 axe 审计（586 页）放在 a11y-nightly.yml；这里只跑固定代表路由，
-# 目标是 2–3 分钟内拦住共享 Header/Footer、文章分享浮层、分页、法务链接等回归。
+# Full-site axe audit (586 pages) is placed in a11y-nightly.yml; here only fixed representative routes are run,
+# aiming to catch regressions like shared Header/Footer, article sharing overlays, pagination, legal links, etc., within 2–3 minutes.
 #
-# 为什么不在 PR 跑全量：
-#   - export-audit.spec.ts 单 worker 全量约 15 分钟，会把 CI 从 8 分钟拉到 20+ 分钟；
-#   - 大多数 PR 改不到所有页面族，全量属于 nightly 的职责；
-#   - PR 仍用 AUDIT_BASELINE=0（严格零容忍），不靠 axe-known.json 兜底。
+# Why not run full audit in PR:
+#   - export-audit.spec.ts single-worker full audit takes about 15 minutes, pulling CI time from 8 minutes to 20+ minutes;
+#   - Most PRs do not touch all page families; full audit is the responsibility of nightly runs;
+#   - PRs still use AUDIT_BASELINE=0 (strict zero tolerance), relying on axe-known.json as a fallback.
 #
-# 页面分母仍由 e2e/export-audit.spec.ts 从 dist/ 读取；这里只是用 AUDIT_ROUTES 选中子集。
+# The page denominator is still read from dist/ by e2e/export-audit.spec.ts; this step merely selects a subset using AUDIT_ROUTES.
 #
-# ⚠️ 不要把下面的 trigger 从 pull_request 改成 pull_request_target：
-#   Build 步骤会拿到 secrets.ENCRYPTION_PASSWORD；改成 pull_request_target 后，
-#   workflow 会带着 base 仓的 secrets 去 checkout PR 代码，把密码暴露给 fork PR 作者。
-#   保持 pull_request，fork / Dependabot PR 才拿不到任何 secrets。
+# ⚠️ Do not change the trigger below from pull_request to pull_request_target:
+#   The Build step receives secrets.ENCRYPTION_PASSWORD; after changing to pull_request_target,
+#   the workflow will checkout PR code with base repo secrets, exposing passwords to fork PR authors.
+#   Keep pull_request so that fork / Dependabot PRs receive no secrets.
 
 on:
     pull_request:
-        branches: [main, theme]
+        branches: [main]
+        # D-0297: draft PRs skip the job below; `ready_for_review` runs it on the current head SHA.
+        types: [opened, synchronize, reopened, ready_for_review]
     push:
-        branches: [main, theme]
+        branches: [main]
     workflow_dispatch:
 
 concurrency:
@@ -32,6 +34,7 @@ permissions:
 jobs:
     a11y-smoke:
         name: a11y smoke (12 routes · strict)
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
         runs-on: ubuntu-latest
         timeout-minutes: 20
 
@@ -39,8 +42,8 @@ jobs:
             - name: Checkout zcblog
               uses: actions/checkout@v7
 
-            # 外部 fork 的 PR 拿不到 secrets，无 PAT 时跳过（否则 Authentication failed 让 CI 全红）。
-            # 内容落空由下面 Copy 步骤的 fixture 兜底。secrets 不能直接进 if，经 env 中转。
+            # PRs from external forks cannot access secrets; skip if no PAT (otherwise Authentication failed turns CI entirely red).
+            # Content fallback is handled by the fixture in the Copy step below. Secrets cannot go directly into if statements; they pass through env.
             - name: Checkout articles (private)
               if: ${{ env.ARTICLES_PAT != '' }}
               uses: actions/checkout@v7
@@ -60,16 +63,17 @@ jobs:
                     cp _articles/*.mdx src/content/article/ 2>/dev/null || true
                     cp -r _articles/assets/* src/assets/ 2>/dev/null || true
                   fi
-                  # 外部 PR 无私有仓访问权时用仓内 fixture 兜底，否则 0 篇文章会让断言退化成假绿。
+                  # Fall back to the repository fixture when an external PR cannot access the private repository;
+                  # otherwise 0 articles makes the assertion trivially pass.
                   if [ -z "$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null)" ]; then
-                    echo "⚠️ 无私有内容仓访问权（外部 PR），改用仓内 fixture 文章"
+                    echo "⚠️ No access to the private content repository (external PR); using fixture articles."
                     cp -r e2e/fixtures/pages-visual/content/article/*.md src/content/article/ 2>/dev/null || true
                   fi
 
-                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) 篇文章"
-                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) 张图片"
+                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
+                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"
 
-            - name: Normalize frontmatter (v1 布尔键 → v2 features)
+            - name: Normalize frontmatter (v1 boolean keys → v2 features)
               run: node scripts/normalize-frontmatter.mjs src/content/article
 
             - name: Install system dependencies
@@ -90,7 +94,7 @@ jobs:
             - name: Install Chromium
               run: pnpm exec playwright install --with-deps chromium
 
-            # 默认 zh/en 构建即可（约 2 分钟）；8 个 locale 骨架由 nightly 全量覆盖。
+            # Default zh/en build suffices (~2 mins); skeleton for 8 locales is fully overwritten by nightly.
             - name: Build
               env:
                   ENCRYPTION_PASSWORD: ${{ secrets.ENCRYPTION_PASSWORD }}
@@ -99,7 +103,7 @@ jobs:
             - name: Select smoke routes
               id: routes
               run: |
-                  # 取第一篇已构建文章，避免把内容仓里某个 slug 写死在 workflow。
+                  # Select the first built article instead of hard-coding a content-repository slug in the workflow.
                   ARTICLE_ROUTE="$(find dist/article -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -1 | sed 's|^dist||; s|$|/|')"
                   ROUTES="/ /en/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html"
                   if [ -n "$ARTICLE_ROUTE" ]; then

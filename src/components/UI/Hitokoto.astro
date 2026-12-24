@@ -33,8 +33,8 @@ if (!hitokoto) return;
     .hitokoto {
         text-align: center;
         max-width: 640px;
-        /* 原为 -8rem（与 Author 旧 8rem 顶部间距配对）；Author 间距重构后会造成
-           与作者区重叠 96px，2026-10-02 改为 0，与全站 32px 节奏一致 */
+        /* Originally -8rem (paired with Author old 8rem top spacing); Author spacing refactor caused
+           96px overlap with author area, 2026-10-02 changed to 0, consistent with site-wide 32px rhythm. */
         margin: 2rem auto 0;
         padding: 1.5rem 1rem;
     }
@@ -61,14 +61,14 @@ if (!hitokoto) return;
     .hitokoto-source {
         margin-top: 0.75em;
         font-size: 0.9em;
-        /* A8：opacity 0.55 把实际对比度压到 3.41:1；改为直接给色（5.3:1），不再靠透明度 */
+        /* A8: opacity 0.55 pushed actual contrast to 3.41:1; changed to direct color (5.3:1), no longer relying on opacity. */
         color: #6b6762;
         opacity: 1;
         transition: opacity 0.3s ease;
     }
 
-    /* M2-13a：原色是浅底专用的暖灰，暗色底（画布 / 文档站面板）只有 3.0–3.1:1。
-       暗色改用 muted 暖灰，实测 6.7–6.9:1；浅色保持原值 5.3:1。 */
+    /* M2-13a: Original color is light-surface warm gray; on dark surface (canvas / doc site panel) only 3.0–3.1:1.
+       Dark mode uses muted warm gray, tested at 6.7–6.9:1; light mode retains original value 5.3:1. */
     :global([data-theme="dark"]) .hitokoto-source {
         color: var(--color-muted);
     }
@@ -113,9 +113,9 @@ if (!hitokoto) return;
             });
     }
 
-    // 元素在 <main> 里，换页会被整体替换；定时器和旧节点都必须跟着换，
-    // 否则 ① 新页面的一言不发请求（它只会在 60s 后打给已被移除的旧节点）
-    // ② 每次换页都多一个 setInterval，越攒越多。
+    // Element inside <main>; on navigation it is replaced wholesale; timers and old nodes must follow.
+    // Otherwise ‡ a silent request from the new page (it only hits the removed old node after 60s).
+    // • Each page change adds another setInterval, accumulating over time.
     let timer: ReturnType<typeof setInterval> | null = null;
 
     onPageReady(() => {

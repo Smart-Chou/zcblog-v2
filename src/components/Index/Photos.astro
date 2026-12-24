@@ -1,18 +1,18 @@
 ---
 /**
- * Photos — 首页「近期光影」
+ * Photos — Homepage "Recent Shots"
  *
- * M2-2（D-0110）：4 列方图（<768 两列），取最近 4 张带日期的照片。
- * 图片保留 width/height，避免 CLS；样式在 src/styles/pages/home.css。
+ * M2-2 (D-0110): 4-col square grid (<768 two cols), pick latest 4 dated photos
+ * Images keep width/height to prevent CLS; styles in src/styles/pages/home.css
  *
- * M2-2b（视觉收尾）：
- *  - 相机直出的相册图底部带白色 EXIF 水印条（内容 4:3 ≈ 1442px + 221px 白条，
- *    合计 1663px @1920 宽），`object-fit: cover` 进方图后前 3 张露出白条、
- *    竖构图那张被裁掉，底边对不齐。统一策略 = 4 张一律裁掉该条
- *    （见 home.css `.photo-frame` / `.photo-image` 的 4:3 取景框）。
- *  - 说明文字不再整段塞 alt（`地点照片 2026-02-08 16:07:00`），只留
- *    「地点 + 日期」；日期是独立不收缩的元素，不会被省略号拦腰截断。
- *  - alt 仍保留完整原始描述（含时分秒），供读屏与灯箱使用。
+ * M2-2b (visual cleanup):
+ *  - Camera JPG album images have white EXIF watermark bar at bottom (content 4:3 ≈ 1442px + 221px white bar,
+ *  total 1663px @1920 width), `object-fit: cover` after square crop first 3 show white bar,
+ *  portrait one gets cropped, bottom edges misaligned. Unified strategy = crop bar on all 4
+ *  (see home.css `.photo-frame` / `.photo-image` 4:3 framing).
+ *  - Caption no longer stuffed entirely into alt (`Location photo 2026-02-08 16:07:00`), keep only
+ *  "Location + Date"; date is independent non-shrinking element, won't be cut by ellipsis
+ *  - alt still retains full original description (incl. time), for screen readers and lightbox
  */
 import albums from "~/data/albums.json";
 import { getPicImageUrl } from "~/utils";
@@ -27,7 +27,7 @@ interface Props {
 
 const { title, locale } = Astro.props;
 
-/** `凤凰山照片 2026-01-24 16:15:04` → 地点「凤凰山」+ 日期 + 拍摄时刻（时刻只用于排序） */
+/** `Fenghuang Mountain photo 2026-01-24 16:15:04` → location + date + capture time (time used only for sorting) */
 const ALT_PATTERN = /(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}:\d{2}))?/;
 
 function parsePhotoText(text: string) {

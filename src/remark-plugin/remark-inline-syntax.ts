@@ -1,9 +1,9 @@
 /**
- * remark-inline-syntax — 合并 CJK 排版、剧透、上下标与高亮的单次 tree walk
+ * remark-inline-syntax — Single tree walk merging CJK spacing, spoilers, super/subscripts, and highlights
  *
- *   pangu 空格 / deruntify（原 remark-pangu）
- *   ||text|| → <span class="spoiler">  （原 :spoiler[text]）
- *   ^text^ → <sup>, ~text~ → <sub>, ==text== → <mark>  （原 remark-super-sub-mark）
+ *  pangu spacing / deruntify (formerly remark-pangu)
+ *  ||text|| → <span class="spoiler"> (formerly:spoiler[text])
+ *  ^text^ → <sup>, ~text~ → <sub>, ==text== → <mark> (formerly remark-super-sub-mark)
  */
 import pangu from "pangu";
 import { visit } from "unist-util-visit";

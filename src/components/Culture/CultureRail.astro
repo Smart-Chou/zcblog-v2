@@ -1,24 +1,24 @@
 ---
 /**
- * CultureRail — 展示层（M8-6-2）文化生活的一段横滑轨
+ * CultureRail — display layer (M8-6-2) horizontal swipe rail for cultural life
  *
- * 桌面 = 「追更轨」（一条横向轨道，超出视口可滚）；≤768 = 四段 snap 段之一
- * （`scroll-snap-type: x mandatory`，每卡 `scroll-snap-align: start`）。
- * 两种形态是同一份 DOM，纯 CSS 断点切换 —— 0 JS（R4：列表页不加 script）。
+ * Desktop = "Update Rail" (a horizontal track, scrollable if overflow); ≤768 = one of four snap sections
+ * (`scroll-snap-type: x mandatory`, each card `scroll-snap-align: start`).
+ * Both forms share the same DOM, pure CSS breakpoint switching — 0 JS (R4: list page adds no script).
  *
- * 契约：吃 `CultureMedia[]` + 段标题；空数组时**根本不渲染**（页面负责不挂空轨）。
- * 标题可访问性：`SectionHead` 的 h2 为 `<section aria-labelledby>` 的锚点。
- * 样式在 `src/styles/pages/culture.css`（`.culture-rail*`），本组件不带 <style>。
+ * Contract: consumes `CultureMedia[]` + section title; empty array **does not render at all** (page responsible for not mounting empty rail).
+ * Title accessibility: `SectionHead`'s h2 is anchor for `<section aria-labelledby>`.
+ * Styles in `src/styles/pages/culture.css` (`.culture-rail*`); this component carries no <style>.
  */
 import SectionHead from "~/components/UI/atom/SectionHead.astro";
 import CultureItemCard from "~/components/Culture/CultureItemCard.astro";
 import type { CultureMedia } from "~/components/Culture/CultureItemCard.astro";
 
 interface Props {
-    /** 段 id（anime / bookshelf / cinema / music）；DOM 上 `data-culture-rail`。 */
+    /** Section id (anime / bookshelf / cinema / music); on DOM `data-culture-rail`. */
     id: string;
     title: string;
-    /** 右侧口径说明（「Bangumi 收藏 · 按我的评分」）。 */
+    /** Right-side scope note ("Bangumi Collection · Sorted by My Rating"). */
     meta?: string;
     items: CultureMedia[];
 }

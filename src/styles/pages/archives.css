@@ -1,21 +1,21 @@
 /* ============================================================
-   P-03 · 归档（M6-4 / marx_s_blog_archives_tags_1 + archives_tags_2）
+   P-03 · Archive (M6-4 / marx_s_blog_archives_tags_1 + archives_tags_2)
    ------------------------------------------------------------
-   版式：页头 → 4 张 KPI 卡 → 52 周热力图卡 → 8/4 双栏（时间轴 + 右栏）。
-   视觉语言沿用 M6-1/M6-2：白卡 + 1px --color-border-subtle + --shadow-1；
-   区块头 = 赤陶竖条 + 无衬线小标题 + 右侧等宽小链接；元信息一律等宽 12px。
+   Layout: header → 4 KPI cards → 52-week heatmap card → 8/4 two-column layout (timeline + right column).
+   Visual language carries over M6-1/M6-2: white card + 1px --color-border-subtle + --shadow-1;
+   Section header = terracotta vertical bar + small sans-serif heading + small right-aligned monospace link; metadata is always monospace at 12px.
 
-   约束：
-   - 只消费 token（tokens 包语义层）；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 全部规则收在 `.archives` 作用域内。
-   - 热力图结构与高度占位仍归 src/styles/heatmap.css（D-0093 的 min-height 144/130）：
-     本文件只把它的色阶在本页换成赤陶系（覆盖自定义属性，不改选择器、不改格子数）。
-   - 断点：1024（8/4 → 单栏 + 显示移动胶囊）、768、450。
+   Constraints:
+   - Only consume tokens (semantic layer of the tokens package); 0 hex / rgb() / hsl() in this file.
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules stay within the `.archives` scope.
+   - Heatmap structure and height placeholder are still owned by src/styles/heatmap.css (min-height 144/130 on D-0093):
+     This file only swaps its color scale to a terracotta palette on this page (overrides custom properties; does not change selectors or cell count).
+   - Breakpoints: 1024 (8/4 → single-column + show mobile pill), 768, 450.
    ============================================================ */
 
-/* `.main` 已经是 1140 外框 + 24 内边距（M6-1 base.css），归档不再二次限宽，
-   否则栅格会比页头品牌块左右各偏 30px。 */
+/* `.main` is already 1140 outer frame + 24 padding (M6-1 base.css), archive no longer double-constrains width,
+   otherwise grid would be offset 30px left/right vs header brand block. */
 
 .archives {
     display: flex;
@@ -24,12 +24,12 @@
     padding-block: var(--space-2) var(--space-16);
 }
 
-/* 列向 flex 的子项默认 min-width:auto，热力图的 max-content 会把整页撑宽 */
+/* Column flex children default min-width:auto, heatmap max-content would stretch entire page wide */
 .archives > * {
     min-inline-size: 0;
 }
 
-/* ── 页头 ─────────────────────────────────────────────────── */
+/* ── Header ─────────────────────────────────────────────────── */
 
 .archives-hero {
     display: flex;
@@ -117,7 +117,7 @@
     }
 }
 
-/* ── 视图胶囊（仅移动）──────────────────────────────────── */
+/* ── View capsule (mobile only) ──────────────────────────────────── */
 
 .archives-switch {
     display: none;
@@ -152,7 +152,7 @@
     color: var(--color-fg-on-accent);
 }
 
-/* ── KPI 行 ───────────────────────────────────────────────── */
+/* ── KPI row ───────────────────────────────────────────────── */
 
 .archives-kpis {
     display: grid;
@@ -224,7 +224,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 热力图卡 ─────────────────────────────────────────────── */
+/* ── Heatmap card ─────────────────────────────────────────────── */
 
 .archives-heatmap {
     display: flex;
@@ -264,7 +264,7 @@
     color: var(--color-fg-heading);
 }
 
-/* 时间轴标题：赤陶竖条（M6-2 的 section-label 语言） */
+/* Timeline title: red-clay vertical bar (M6-2 section-label language) */
 .archives-section-title--rule::before {
     content: "";
     flex: none;
@@ -282,7 +282,7 @@
     font-weight: var(--font-weight-medium);
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* 底色是 --color-bg-sunken：muted（paper-600）在它上面只有 4.41:1，要用 default */
+    /* Background is --color-bg-sunken: muted (paper-600) on top only 4.41:1, must use default */
     color: var(--color-fg-default);
     background-color: var(--color-bg-sunken);
     border: 1px solid var(--color-border-subtle);
@@ -298,7 +298,7 @@
     color: var(--color-fg-muted);
 }
 
-/* 年份快捷跳转（锚点，0 JS） */
+/* Year quick jump (anchors, 0 JS) */
 .archives-years-nav {
     display: flex;
     flex-wrap: wrap;
@@ -350,15 +350,15 @@
     overflow-x: auto;
 }
 
-/* 热力图是固定格子尺寸：容器按内容宽居中，图例才会贴着网格右缘。 */
+/* Heatmap uses fixed cell size: container centers by content width so legend hugs grid right edge. */
 .archives-heatmap__body .heatmap-container {
     inline-size: max-content;
     max-inline-size: 100%;
     margin-inline: auto;
 }
 
-/* 赤陶色阶：只覆盖 heatmap.css 的自定义属性（浅色 = 纸白到 accent-500，
-   暗色由 semantic token 自动跟随主题），不改结构、不改格子数。 */
+/* Red-clay color scale: only overrides heatmap.css custom properties (light = paper-white to accent-500,
+   dark follows semantic token auto theme), no structure change, no cell count change. */
 .archives .heatmap-container {
     --heatmap-empty: var(--color-bg-muted);
     --heatmap-level-1: color-mix(in oklab, var(--color-accent-solid) 20%, var(--color-bg-surface));
@@ -385,7 +385,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 区块头 ───────────────────────────────────────────────── */
+/* ── Section header ───────────────────────────────────────────────── */
 
 .archives-section-header {
     display: flex;
@@ -401,7 +401,7 @@
     white-space: nowrap;
 }
 
-/* ── 8/4 主栅格 ───────────────────────────────────────────── */
+/* ── 8/4 main grid ───────────────────────────────────────────── */
 
 .archives-columns {
     display: grid;
@@ -421,7 +421,7 @@
     gap: var(--space-4);
 }
 
-/* ── 年份折叠组 ───────────────────────────────────────────── */
+/* ── Year accordion group ───────────────────────────────────────────── */
 
 .archives-years {
     display: flex;
@@ -448,7 +448,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    /* 触控面积 ≥44px（验收硬指标） */
+    /* Touch target ≥44px (acceptance hard metric) */
     min-block-size: var(--space-11);
     padding: var(--space-3) var(--space-5);
     cursor: pointer;
@@ -529,7 +529,7 @@
     border-block-start: 1px solid var(--color-border-subtle);
 }
 
-/* ── 月份分组 ─────────────────────────────────────────────── */
+/* ── Month grouping ─────────────────────────────────────────────── */
 
 .archives-month {
     display: flex;
@@ -566,7 +566,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 文章行（Archive.astro）：日期 + 标题 +（字数 · 时长）───── */
+/* ── Article row (Archive.astro): date + title + (word count · duration)───── */
 
 .archives .archive-meta {
     display: flex;
@@ -616,7 +616,7 @@
     }
 }
 
-/* ── 右栏面板 ─────────────────────────────────────────────── */
+/* ── Right sidebar panel ─────────────────────────────────────────────── */
 
 .archives-panel {
     display: flex;
@@ -674,7 +674,7 @@
     color: var(--color-fg-muted);
 }
 
-/* 这张卡自己就是 sunken 底：muted 在 paper-100 上只有 4.41:1 */
+/* This card itself is sunken base: muted on paper-100 only 4.41:1 */
 .archives-panel--sunken .archives-panel__note {
     color: var(--color-fg-default);
 }
@@ -683,7 +683,7 @@
     margin-block-start: var(--space-1);
 }
 
-/* 标签分层 */
+/* Tag layering */
 .archives-tiers {
     display: flex;
     flex-direction: column;
@@ -742,7 +742,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 标签云 */
+/* Tag cloud */
 .archives-cloud {
     display: flex;
     flex-wrap: wrap;
@@ -793,7 +793,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* 导出 */
+/* Export */
 .archives-export {
     display: flex;
     flex-direction: column;
@@ -832,7 +832,7 @@
     flex: none;
 }
 
-/* 引言 */
+/* Preamble */
 .archives-quote {
     display: flex;
     flex-direction: column;
@@ -867,8 +867,8 @@
     color: var(--color-fg-muted);
 }
 
-/* ── 焦点环（global.css 的 :focus-visible 用的是旧 --color-accent，
-   本页收口到 --color-ring-focus；e2e 会逐个 Tab 校验 2px 环） ── */
+/* ── Focus ring (global.css:focus-visible uses old --color-accent,
+   this page converges to --color-ring-focus; e2e will Tab through each verifying 2px ring) ── */
 
 .archives a[href]:focus-visible,
 .archives button:focus-visible,
@@ -878,9 +878,9 @@
     outline-offset: 2px;
 }
 
-/* ── 断点 ─────────────────────────────────────────────────── */
+/* ── Breakpoints ─────────────────────────────────────────────────── */
 
-/* 8/4 → 单栏；移动胶囊上场（与 M6-1 外壳断点 1024 严丝合缝） */
+/* 8/4 → single column; mobile capsule enters (seamless with M6-1 shell breakpoint 1024) */
 @media (max-width: 1024px) {
     .archives-columns {
         grid-template-columns: minmax(0, 1fr);
@@ -934,7 +934,7 @@
 
 @media (max-width: 450px) {
     .archives-kpis {
-        /* 2×2：4 张卡各自通栏会把首屏推得太长（移动稿也是并排的小卡） */
+        /* 2×2: 4 cards each full-width would push first screen too long (mobile comp also side-by-side small cards) */
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--space-2);
     }
@@ -952,7 +952,7 @@
         gap: var(--space-2);
     }
 
-    /* 375 宽：格子 9px + 26 周（heatmap.ts 的移动窗口）要留在卡内 */
+    /* 375 wide: 9px cells + 26 weeks (heatmap.ts mobile viewport) must stay inside card */
     .archives-heatmap__body {
         padding-inline: var(--space-2);
     }
@@ -981,8 +981,8 @@
     }
 }
 
-/* 暗色下 `.badge-section` 的 accent-400 落在 accent-subtle 上只有 4.25:1；
-   本页把徽章文字提到 accent-300（5.37:1），不动 M6-1 的共享 atom。 */
+/* Dark mode `.badge-section` accent-400 on accent-subtle only 4.25:1;
+   This page bumps badge text to accent-300 (5.37:1), leaves M6-1 shared atom untouched. */
 html[data-theme="dark"] .archives .badge-section {
     color: var(--color-accent-solid-hover);
 }

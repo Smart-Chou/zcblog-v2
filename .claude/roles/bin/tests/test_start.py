@@ -83,7 +83,7 @@ class StartTest(unittest.TestCase):
         self.write_team({"builder": {"agent": "codex", "worktree": "new-child"}})
         result = self.run_start("ghost")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("没有角色", result.stderr)
+        self.assertIn("is not defined in team.json", result.stderr)
         self.assertIn("builder", result.stderr)
         self.assertEqual(self.calls(), [])
 

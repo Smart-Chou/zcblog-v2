@@ -13,12 +13,12 @@ interface Props {
     rel?: string;
     class?: string;
     /**
-     * 表面语言（M6-1，可选）。默认不传 = 与 M6-1 之前逐字节一致的输出。
-     * - `media`（默认）：卡片自带表面（圆角 + 阴影），用于独立摆放的媒体卡。
-     * - `plain`：不画自己的表面，交给外层卡片/列表行。
+     * Surface language (M6-1, optional). Default omitted = byte-for-byte identical output to before M6-1.
+     * - `media` (default): card brings its own surface (radius + shadow), for standalone media cards.
+     * - `plain`: no own surface, delegated to outer card / list row.
      */
     variant?: "media" | "plain";
-    /** 齐平网格（M6-1，可选）：去圆角/阴影，图片铺满格子（相册 3 列 flush 用）。 */
+    /** Flush grid (M6-1, optional): remove radius/shadow, image fills cell (gallery 3-col flush use). */
     flush?: boolean;
     "data-tags"?: string;
 }
@@ -101,7 +101,7 @@ const {
         }
     }
 
-    /* variant="plain"：表面交给外层 */
+    /* variant="plain": surface delegated to outer */
     .media-card--plain {
         background: transparent;
         box-shadow: none;
@@ -114,7 +114,7 @@ const {
         }
     }
 
-    /* flush：网格齐平，圆角/阴影全部撤掉 */
+    /* flush: grid flush, all radius/shadow removed */
     .media-card--flush {
         border-radius: 0;
         box-shadow: none;

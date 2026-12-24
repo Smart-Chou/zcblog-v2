@@ -1,66 +1,66 @@
 /**
- * 网站基本信息配置
+ * Website basic information configuration
  */
 export interface SiteConfig {
-    title: string; // 网站标题
-    subtitle: string; // 网站副标题
-    description: string; // 网站描述
-    keywords: string; // 网站关键字
-    favicon: string; // 网站图标URL
-    logo: string; // 网站logo
-    coverImage: string; // 网站封面
-    coverImageAlt: string; // 网站封面Alt
-    url: string; // 网站链接
-    domains: string[]; // 网站域名列表，用于重定向白名单和 Umami 客户端域名过滤
-    startYear: string; // 网站开始年份
-    beian: string; // 中国政策 / 萌 ICP
-    beianURL: string; // ICP备案链接
-    shortName?: string; // PWA 短名（可选，默认回退 title）
-    pwaDescription?: string; // PWA 描述（可选，默认回退 description）
+    title: string; // Website title
+    subtitle: string; // Website subtitle
+    description: string; // Website description
+    keywords: string; // Website keywords
+    favicon: string; // Website favicon URL
+    logo: string; // Website logo
+    coverImage: string; // Website cover image
+    coverImageAlt: string; // Website cover image alt text
+    url: string; // Website URL
+    domains: string[]; // Site domain list, used for redirect allowlist and Umami client domain filtering
+    startYear: string; // Website start year
+    beian: string; // China ICP filing (Chinese site policy)
+    beianURL: string; // ICP filing link
+    shortName?: string; // PWA short name (optional, defaults to title)
+    pwaDescription?: string; // PWA description (optional, defaults to description)
 }
 
 /**
- * 图床服务配置
+ * Image hosting service configuration
  */
 export interface ImageServiceConfig {
-    baseUrl: string; // 图床基础URL
-    randomPath: string; // 随机图片路径
-    picPath: string; // 指定图片路径
-    /** 可选：Cloudflare Image Transformations 边缘缩略图（需站点域名所在 zone 已开启该功能） */
+    baseUrl: string; // Image hosting base URL
+    randomPath: string; // Random image path
+    picPath: string; // Specific image path
+    /** Optional: Cloudflare Image Transformations edge thumbnailing (requires the zone where the site domain is located to have this feature enabled) */
     transform?: {
-        enable: boolean; // 是否启用（关闭或 zone 未开启时保持原图）
-        quality?: number; // 输出质量（1-100，默认 78）
+        enable: boolean; // Enable status (original image is kept when disabled or zone not enabled)
+        quality?: number; // Output quality (1-100, default 78)
     };
 }
 
 /**
- * 作者信息配置
+ * Author information configuration
  */
 export interface AuthorConfig {
-    type: string; // 个人资料中使用的名字
-    url: string; // 作者个性独立页面,如果有的话
-    motto: string; // 个人资料中使用的口头禅
-    avatar: string; // 个人资料中使用的头像
+    type: string; // Name used in profile
+    url: string; // Author's personalized independent page, if any
+    motto: string; // Motto used in personal profile
+    avatar: string; // Avatar used in personal profile
 }
 
 /**
- * Meta Twitter配置
+ * Meta Twitter configuration
  */
 export interface TwitterConfig {
-    type: string; // twitter 账号
-    link: string; // twitter 名称
+    type: string; // Twitter account
+    link: string; // Twitter name
 }
 
 /**
- * 页面配置
+ * Page configuration
  */
 export interface PageConfig {
-    title: string; // 页面标题
-    description: string; // 页面描述
+    title: string; // Page title
+    description: string; // Page description
 }
 
 /**
- * 网站基本信息
+ * Basic website information
  */
 export const site: SiteConfig = {
     title: "Marx's Blog",
@@ -83,7 +83,7 @@ export const site: SiteConfig = {
 };
 
 /**
- * 图床服务
+ * Image hosting service
  */
 export const imageService: ImageServiceConfig = {
     baseUrl: "https://pic-api.marxchou.com",
@@ -96,7 +96,7 @@ export const imageService: ImageServiceConfig = {
 };
 
 /**
- * Meta Twitter配置
+ * Meta Twitter configuration
  */
 export const twitter: TwitterConfig = {
     type: "@marxchou",
@@ -104,7 +104,7 @@ export const twitter: TwitterConfig = {
 };
 
 /**
- * 作者信息
+ * Author information
  */
 export const author: AuthorConfig = {
     type: "MarxChou",
@@ -114,7 +114,7 @@ export const author: AuthorConfig = {
 };
 
 /**
- * 404页面配置
+ * 404 page configuration
  */
 export const notFoundPage: PageConfig = {
     title: "404 - Page Not Found",
@@ -122,7 +122,7 @@ export const notFoundPage: PageConfig = {
 };
 
 /**
- * 标签页面配置
+ * Tag page configuration
  */
 export const tagsPage: PageConfig = {
     title: "Tags",
@@ -130,7 +130,7 @@ export const tagsPage: PageConfig = {
 };
 
 /**
- * 归档页面配置
+ * Archive page configuration
  */
 export const archivesPage: PageConfig = {
     title: "Archives",
@@ -138,7 +138,7 @@ export const archivesPage: PageConfig = {
 };
 
 /**
- * 重定向页面配置
+ * Redirect page configuration
  */
 export const redirectPage: PageConfig = {
     title: "Redirect",

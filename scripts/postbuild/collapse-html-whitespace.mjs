@@ -177,11 +177,11 @@ export function collapseHtml(html) {
     while (i < html.length) {
         const lt = html.indexOf("<", i);
 
-        // All-whitespace: collapse to single space (preserve inline word spacing), drop at doc start/end
+        // ── Text nodes between tags ──────────────────────────────────────────────
         const text = lt === -1 ? html.slice(i) : html.slice(i, lt);
         if (text) {
             if (/^[ \t\r\n\f]+$/.test(text)) {
-                // Mixed text nodes: not a single byte touched
+                // All-whitespace: collapse to single space (preserve inline word spacing), drop at doc start/end
                 if (lastWasTag && lt !== -1) {
                     parts.push(" ");
                     stats.wsCount += 1;
@@ -190,7 +190,7 @@ export function collapseHtml(html) {
                     stats.wsBytes += text.length;
                 }
             } else {
-                parts.push(text); // ── Comments ───────────────────────────────────────────────────────────
+                parts.push(text); // Don't touch a single byte inside mixed text nodes
             }
         }
         if (lt === -1) break;

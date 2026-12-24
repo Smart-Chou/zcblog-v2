@@ -1,13 +1,13 @@
 /**
- * friends adapter 三态契约（M2-6a · P-05）
+ * Friends adapter three-state contract (M2-6a · P-05)
  *
- * 三组 fixture 就是页面能看到的全部世界：
- *   normal —— 站点 JSON 的历史形状（id/link/avatar/style）+ 通用形状 + 去重
- *   empty  —— 站点没交朋友：undefined / null / [] / {} / { items: [] }
- *   error  —— 数据在但坏了：非数组、整批条目全废
+ * Three fixture sets are the entire world the page can see:
+ *  normal -- site JSON historical shape (id/link/avatar/style) + generic shape + dedupe
+ *  empty -- site provides no friends: undefined / null / [] / {} / { items: [] }
+ *  error -- data present but broken: non-array, entire batch invalid
  *
- * 判据里最重要的是「永不抛异常」：adapter 抛一次，构建就少一页（P-05 的验收是
- * 「删掉站点配置后空态仍 200」，等价于任何输入都必须能走到一个状态）。
+ * Most important criterion is "never throws": if adapter throws once, build loses a page (P-05 acceptance is
+ * "removing site config still yields 200 empty state", equivalent to any input must reach a state).
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -45,25 +45,26 @@ const genericData = {
     ],
 };
 
-/** 页面渲染只依赖这三件事：状态、条目、总数。断言里统一复用。 */
+/** Page rendering depends only on these three things: status, items, total. Assertions reuse uniformly. */
 function invariant(feed: FriendsFeed, label: string) {
-    expect(Number.isInteger(feed.total), `${label}: total 必须是整数`).toBe(true);
+    expect(Number.isInteger(feed.total), `${label}: total must be an integer`).toBe(true);
     expect(feed.total, `${label}: total = items.length`).toBe(feed.items.length);
-    expect(feed.dropped, `${label}: dropped 非负`).toBeGreaterThanOrEqual(0);
-    expect(["ok", "empty", "error"], `${label}: status 闭集`).toContain(feed.status);
+    expect(feed.dropped, `${label}: dropped is non-negative`).toBeGreaterThanOrEqual(0);
+    expect(["ok", "empty", "error"], `${label}: status is a closed set`).toContain(feed.status);
     if (feed.status === "ok")
-        expect(feed.items.length, `${label}: ok 必须有条目`).toBeGreaterThan(0);
-    if (feed.status === "empty") expect(feed.items, `${label}: empty 必须无条目`).toEqual([]);
+        expect(feed.items.length, `${label}: ok must have items`).toBeGreaterThan(0);
+    if (feed.status === "empty")
+        expect(feed.items, `${label}: empty must have no items`).toEqual([]);
     if (feed.status === "error") {
-        expect(feed.items, `${label}: error 必须无条目`).toEqual([]);
-        expect(feed.issue?.code, `${label}: error 必须带 code`).toBeTruthy();
+        expect(feed.items, `${label}: error must have no items`).toEqual([]);
+        expect(feed.issue?.code, `${label}: error must carry a code`).toBeTruthy();
     }
-    // 页面会把 feed 直接塞进 data-* 属性与 JSON 日志：必须是可序列化的纯数据
-    expect(JSON.parse(JSON.stringify(feed)), `${label}: feed 必须可序列化`).toEqual(feed);
+    // Page injects feed directly into data-* attributes and JSON log: must be serializable pure data.
+    expect(JSON.parse(JSON.stringify(feed)), `${label}: feed must be serializable`).toEqual(feed);
 }
 
-describe("friends adapter · 正常态", () => {
-    it("历史站点形状（id/link）归一化成 name/url，style 不再进入渲染层", () => {
+describe("friends adapter · normal state", () => {
+    it("legacy site shape (id/link) normalizes to name/url; style no longer reaches the render layer", () => {
         const feed = loadFriends(legacySiteData);
         invariant(feed, "legacy");
         expect(feed.status).toBe("ok");
@@ -73,11 +74,11 @@ describe("friends adapter · 正常态", () => {
             url: "https://code.felinae98.cn/",
             avatar: "https://avatars.githubusercontent.com/u/23295345",
         });
-        // 关键回归：旧的内联配色不许透传到页面（会绕过主题与对比度）
+        // Key regression: old inline colors must not leak to page (would bypass theme and contrast).
         expect(JSON.stringify(feed)).not.toContain("background-color");
     });
 
-    it("通用形状（name/url/description）+ { items } 包裹 + 协议相对 URL 补 https", () => {
+    it("generic shape (name/url/description) + { items } wrapper + protocol-relative URL gets https", () => {
         const feed = loadFriends(genericData);
         invariant(feed, "generic");
         expect(feed.status).toBe("ok");
@@ -88,7 +89,7 @@ describe("friends adapter · 正常态", () => {
         expect(feed.items[1].avatar).toBe("/avatar/zzj.png");
     });
 
-    it("去重按 host+path：结尾斜杠与大小写不产生重复卡片", () => {
+    it("dedupe by host+path: trailing slash and case do not produce duplicate cards", () => {
         const feed = loadFriends([
             { name: "A", url: "https://Example.com/blog/" },
             { name: "B", url: "https://example.com/blog" },
@@ -101,7 +102,7 @@ describe("friends adapter · 正常态", () => {
         expect(feed.items.map((item) => item.name)).toEqual(["A", "C"]);
     });
 
-    it("坏条目被丢弃但整体仍是 ok（一条坏友链不许拖垮整页）", () => {
+    it("invalid entries are dropped while overall status stays ok", () => {
         const feed = loadFriends([
             { name: "好站点", url: "https://good.example/" },
             { name: "缺链接" },
@@ -119,7 +120,7 @@ describe("friends adapter · 正常态", () => {
     });
 });
 
-describe("friends adapter · 空态", () => {
+describe("friends adapter · empty state", () => {
     const emptyInputs = [
         ["undefined（槽位文件缺失）", undefined],
         ["null", null],
@@ -130,7 +131,7 @@ describe("friends adapter · 空态", () => {
     ] as const;
 
     for (const [label, input] of emptyInputs) {
-        it(`${label} → empty，且不抛异常`, () => {
+        it(`${label} → empty without throwing`, () => {
             const feed = loadFriends(input);
             invariant(feed, label);
             expect(feed.status).toBe("empty");
@@ -138,7 +139,7 @@ describe("friends adapter · 空态", () => {
         });
     }
 
-    it("minItems 门槛没到也按空态处理", () => {
+    it("falls back to empty when below the minItems threshold", () => {
         const feed = loadFriends([{ name: "唯一友人", url: "https://solo.example/" }], {
             minItems: 3,
         });
@@ -147,7 +148,7 @@ describe("friends adapter · 空态", () => {
     });
 });
 
-describe("friends adapter · 错误态", () => {
+describe("friends adapter · error state", () => {
     const errorInputs = [
         ["字符串", "not-json"],
         ["数字", 42],
@@ -158,7 +159,7 @@ describe("friends adapter · 错误态", () => {
     ] as const;
 
     for (const [label, input] of errorInputs) {
-        it(`${label} → error（不是空态，也不是构建失败）`, () => {
+        it(`${label} → error (neither empty state nor build failure)`, () => {
             expect(() => loadFriends(input)).not.toThrow();
             const feed = loadFriends(input);
             invariant(feed, label);
@@ -167,40 +168,40 @@ describe("friends adapter · 错误态", () => {
         });
     }
 
-    it("错误态条目数为 0，页面仍能渲染申请入口", () => {
+    it("error state has 0 items and the page still renders the application entry", () => {
         const feed = loadFriends({ items: "oops" });
         expect(feed.items).toEqual([]);
         expect(feed.total).toBe(0);
     });
 });
 
-describe("friends adapter · 槽位与构建期 fixture", () => {
-    it("槽位未启用（空串）→ 空态，不读任何文件", () => {
+describe("friends adapter · slot and build-time fixture", () => {
+    it("slot disabled (empty string) → empty state, reads no files", () => {
         const feed = loadSiteFriends("");
         expect(feed.status).toBe("empty");
         expect(feed.issue?.code).toBe("slot-disabled");
     });
 
-    it("槽位文件名不在登记的 glob 里 → 空态（等同文件缺失）", () => {
+    it("slot filename outside the registered glob → empty state (same as missing file)", () => {
         const feed = loadSiteFriends("does-not-exist.json");
         expect(feed.status).toBe("empty");
         expect(feed.issue?.code).toBe("source-missing");
     });
 
-    it("默认槽位能读到站点数据（文件存在时应为 ok 或空，永不为 error）", () => {
+    it("default slot reads site data (ok or empty when present, never error)", () => {
         const feed = loadSiteFriends();
         expect(FRIENDS_SLOT).toBe("friends.json");
         expect(["ok", "empty"]).toContain(feed.status);
         invariant(feed, "site-slot");
     });
 
-    it("staticFeed 产出可渲染的空态/错误态", () => {
+    it("staticFeed produces renderable empty/error states", () => {
         expect(staticFeed("empty").status).toBe("empty");
         expect(staticFeed("error").status).toBe("error");
         expect(staticFeed("error").items).toEqual([]);
     });
 
-    it("缺名字/缺 URL 的单条返回 null", () => {
+    it("returns null for items missing a name or URL", () => {
         expect(normalizeFriend(null)).toBeNull();
         expect(normalizeFriend("https://a.example/")).toBeNull();
         expect(normalizeFriend({ url: "https://a.example/" })).toBeNull();

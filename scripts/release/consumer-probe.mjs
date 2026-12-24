@@ -1,27 +1,27 @@
 #!/usr/bin/env node
-// M5-6 · 消费者升级演练探针（单格）
+// M5-6 · Consumer upgrade drill probe (single cell)
 //
-// 在一个临时目录里从零搭一个最小 Astro 消费者，按发布文档的顺序走完整生命周期：
-//   1. install  : 安装 2.1.1（`npm install` 显式版本）
-//   2. build    : `npm run build`，断言 tokens CSS 变量 + OG PNG
-//   3. upgrade  : `npm install` 升到 2.1.2（同一等价的最小版本升级动作）
-//   4. build    : 再断言
-//   5. next     : 安装本地打包的「下一 minor」(默认 2.2.0) 预演包，走动升级路径
-//   6. build    : 再断言
-//   7. rollback : 从预演版本回到 registry 2.1.2（pin 回滚）
-//   8. build    : 再断言
-//   9. lockroll : 用备份的 package.json / package-lock.json 还原后 `npm ci`（锁文件回滚）
-//  10. build    : 再断言
+// Scaffold a minimal Astro consumer from scratch in a temporary directory, then run the full lifecycle in the order given in the release docs:
+//   2. build: `npm install`, assert tokens CSS vars + OG PNG
+//   3. upgrade: `npm run build` upgrade to 2.1.2 (same minimal version bump action)
+//   3. upgrade: upgrade `npm install` to 2.1.2 (the same equivalent minimal-version upgrade action)
+//   4. build: assert again
+//   6. build: assert again
+//   7. rollback: from preview version back to registry 2.1.2 (pin rollback)
+//   7. rollback: revert from the preview version to registry 2.1.2 (pin rollback)
+//   8. build: re-assert
+//   9. lockroll: restore `npm ci` using backed-up package.json / package-lock.json (lockfile rollback)
+//  10. build: re-assert
 //
-// 只读 registry，不写任何发布状态。输出一份 JSON（stdout + --out 文件），
-// 由 verify-consumer-matrix.mjs 汇总成文档用的矩阵表。
+// Read-only registry, no publishing status written. Outputs JSON (stdout + --out file),
+// which verify-consumer-matrix.mjs aggregates into a matrix table for documentation.
 //
-// 用法：
+// Usage:
 //   node scripts/release/consumer-probe.mjs --cell=node22-darwin \
 //     --next-tokens=/tmp/fx/tokens-2.2.0.tgz --next-og=/tmp/fx/og-image-2.2.0.tgz \
 //     --out=/tmp/matrix/node22-darwin.json
 //
-// 退出码：0 = 全阶段 PASS；1 = 有阶段失败；2 = 参数/环境错误。
+// Exit codes: 0 = all stages PASS; 1 = stage failure; 2 = parameter/environment error.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -29,9 +29,9 @@ import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 
-const BASE_VERSION = "2.1.1"; // 上一 patch：升级起点（已在 registry 上）
-const CURRENT_VERSION = "2.1.2"; // 当前 latest：升级终点（已在 registry 上）
-const ASTRO_RANGE = "^7.3.6"; // og-image 的 peer 约束
+const BASE_VERSION = "2.1.1"; // Previous patch: upgrade starting point (already in registry)
+const CURRENT_VERSION = "2.1.2"; // Current latest: upgrade end point (already in registry)
+const ASTRO_RANGE = "^7.3.6"; // og-image peer constraints
 
 const args = Object.fromEntries(
     process.argv
@@ -46,7 +46,7 @@ const args = Object.fromEntries(
 const cell = args.cell || `node${process.versions.node.split(".")[0]}-${process.platform}`;
 const outPath = args.out || path.join(os.tmpdir(), `consumer-probe-${cell}.json`);
 const workDir = args.dir || path.join(os.tmpdir(), `dogeared-consumer-${cell}`);
-const nextTokens = args["next-tokens"]; // 本地 2.2.0 预演 tarball（可选）
+const nextTokens = args["next-tokens"]; // Local 2.2.0 tarball preview (optional)
 const nextOg = args["next-og"];
 const keep = args.keep === "true";
 
@@ -58,7 +58,7 @@ const env = {
     npm_config_fund: "false",
     npm_config_progress: "false",
     npm_config_update_notifier: "false",
-    // 保证每次都真实走 registry/本地 tarball，不读用户级缓存以外的私有 registry 配置
+    // Ensure registry/local tarball is always used; do not read private registry configs outside of user-level cache.
     npm_config_registry: process.env.npm_config_registry || "https://registry.npmjs.org/",
 };
 
@@ -255,7 +255,7 @@ function readJson(p) {
 rmSync(workDir, { recursive: true, force: true });
 mkdirSync(workDir, { recursive: true });
 if (!existsSync(nodeBinDir)) {
-    console.error(`找不到 node bin 目录：${nodeBinDir}`);
+    console.error(`Cannot find node bin directory:${nodeBinDir}`);
     process.exit(2);
 }
 
@@ -295,7 +295,7 @@ record("build-2.1.2", "build", "npm run build", res, { verify: verifyArtifacts()
 
 let lockSnapshot = null;
 if (nextTokens && nextOg) {
-    // 锁文件快照：回滚时还原 package.json + package-lock.json 再 npm ci
+    // Lockfile snapshot: restore package.json + package-lock.json before npm ci during rollback.
     lockSnapshot = {
         pkg: readFileSync(path.join(workDir, "package.json"), "utf8"),
         lock: readFileSync(path.join(workDir, "package-lock.json"), "utf8"),
@@ -308,7 +308,7 @@ if (nextTokens && nextOg) {
         "npm install <tokens-2.2.0.tgz> <og-image-2.2.0.tgz>",
         res,
         {
-            note: "本地打包的下一 minor 预演包；registry 上不存在该版本",
+            note: "Locally packed next minor pre-release package; version does not exist on registry",
         },
     );
 
@@ -328,7 +328,12 @@ if (nextTokens && nextOg) {
     writeFileSync(path.join(workDir, "package.json"), lockSnapshot.pkg);
     writeFileSync(path.join(workDir, "package-lock.json"), lockSnapshot.lock);
     res = sh("npm", ["ci"]);
-    record("rollback-lockfile-ci", "install", "npm ci（还原升级前的 package.json + lock）", res);
+    record(
+        "rollback-lockfile-ci",
+        "install",
+        "npm ci (restores pre-upgrade package.json + lock",
+        res,
+    );
 
     res = sh("npm", ["run", "build"]);
     record("build-rollback-lock", "build", "npm run build", res, { verify: verifyArtifacts() });

@@ -32,9 +32,9 @@ def orca_command():
     try:
         parts = shlex.split(raw)
     except ValueError as exc:
-        die(f"ORCA_CLI_COMMAND 解析失败: {raw!r}（{exc}）")
+        die(f"Failed to parse ORCA_CLI_COMMAND: {raw!r} ({exc})")
     if not parts:
-        die("ORCA_CLI_COMMAND 为空；请指向 orca-ide 可执行文件")
+        die("ORCA_CLI_COMMAND is empty; point it to the orca-ide executable")
     return parts
 
 
@@ -48,33 +48,33 @@ def main():
     roles = json.loads((ROOT / args.team).read_text(encoding="utf-8"))["roles"]
     role = roles.get(args.role)
     if not role:
-        die(f"team.json 里没有角色 {args.role}；可选: {', '.join(roles)}")
+        die(f"Role {args.role} is not defined in team.json; available: {', '.join(roles)}")
 
     tid_file = STATE / "tasks" / args.role
     if not tid_file.exists():
-        die('先运行 .claude/roles/bin/setup.sh --goal "..." 建 DAG；内容任务短路用 '
+        die('Run .claude/roles/bin/setup.sh --goal "..." first to build the DAG; for content tasks use '
             'orchestration send --to bot:content-ops --type handoff --chat new')
 
     tid = tid_file.read_text(encoding="utf-8").strip()
     run_id_file = STATE / "run_id"
     if not run_id_file.exists():
-        die('找不到 .claude/state/team-run/run_id；先运行 .claude/roles/bin/setup.sh --goal "..."')
+        die('Cannot find .claude/state/team-run/run_id; run .claude/roles/bin/setup.sh --goal "..." first')
     run_id = run_id_file.read_text(encoding="utf-8").strip()
     if not run_id:
-        die(".claude/state/team-run/run_id 为空；先重新运行 .claude/roles/bin/setup.sh")
+        die(".claude/state/team-run/run_id is empty; re-run .claude/roles/bin/setup.sh first")
 
     worktree = role.get("worktree", "current")
     if worktree not in ALLOWED_WORKTREES:
         die(
-            f"角色 {args.role} 的 worktree 值非法: {worktree}；"
-            f"允许值: {', '.join(ALLOWED_WORKTREES)}"
+            f"Invalid worktree value for role {args.role}: {worktree}; "
+            f"allowed values: {', '.join(ALLOWED_WORKTREES)}"
         )
     if worktree == "builder-worktree":
         if not args.card:
-            die(f'角色 {args.role} 在 builder worktree 上运行；需要 --card <slug>（解析为 branch:card/<slug>）')
+            die(f'Role {args.role} runs on the builder worktree; pass --card <slug> (resolved to branch:card/<slug>)')
         worktree = f"branch:card/{args.card}"
     elif args.card:
-        die(f"角色 {args.role} 的 worktree={worktree}，只有 builder-worktree 角色接受 --card")
+        die(f"Role {args.role} has worktree={worktree}; only builder-worktree roles accept --card")
 
     orca_cmd = orca_command()
     cmd = [*orca_cmd, "orchestration", "worker-start",
@@ -87,7 +87,7 @@ def main():
     model = role.get("model")
     effort = role.get("effort")
     if effort and not model:
-        die(f"角色 {args.role} 设了 effort 但没设 model；--effort 需要 --model")
+        die(f"Role {args.role} sets effort without model; --effort requires --model")
     if model:
         cmd += ["--model", model]
     if effort:
@@ -97,7 +97,7 @@ def main():
     try:
         sys.exit(subprocess.run(cmd).returncode)
     except OSError as exc:
-        die(f"无法执行 Orca CLI {orca_cmd}: {exc}")
+        die(f"Failed to execute Orca CLI {orca_cmd}: {exc}")
 
 
 if __name__ == "__main__":

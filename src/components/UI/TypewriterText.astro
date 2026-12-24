@@ -16,11 +16,11 @@ const {
 } = Astro.props;
 const textData = Array.isArray(text) ? JSON.stringify(text) : text;
 const isEmpty = Array.isArray(text) && text.length === 0;
-// 首句直接由构建期渲染，别留给 JS（D-0087）：
-// 原来 span 是空的、全靠 JS 从零打字，首屏那一行在整个打字过程中都是空的，
-// 浏览器找不到「最大的内容元素」，LCP 就落到了 64px 的 logo 上 —— 实测 LCP 2.8~3.1s，
-// 且耗时全在 logo 的加载排队上（Load Delay 0~535ms、Load Time 0~1936ms）。
-// 现在首句随 HTML 一起到，用户第一眼就有内容，JS 只负责后续的循环（停留→删除→下一句）。
+// First sentence rendered at build time, don't leave to JS (D-0087):
+// Originally span empty, JS typed from zero; first-screen line empty throughout typing,
+// browser couldn't find "largest contentful element", LCP fell to 64px logo — measured LCP 2.8–3.1s,
+// all time spent in logo load queue (Load Delay 0–535ms, Load Time 0–1936ms).
+// Now first sentence arrives with HTML; user sees content on first paint, JS only handles subsequent loop (pause→delete→next).
 const firstText = Array.isArray(text) ? (text[0] ?? "") : text;
 ---
 
@@ -66,8 +66,8 @@ const firstText = Array.isArray(text) ? (text[0] ?? "") : text;
             if (this.texts.length > 1 && !this.isTypewriterEnabled()) {
                 this.showRandomText();
             } else if (initialText) {
-                // 首句已经在 HTML 里了：先停 pauseTime，再走「删除 → 打下一句」的循环，
-                // 不要从零重打（会闪一下空白，也把已经画好的首屏内容抹掉）。
+                // First sentence already in HTML: pause pauseTime first, then run "delete → type next" loop,
+                // don't restart from zero (flashes blank, also erases already-painted first-screen content).
                 this.currentTextIndex = 0;
                 this.currentIndex = this.segmentText(initialText).length;
                 if (this.texts.length > 1) {
@@ -150,8 +150,8 @@ const firstText = Array.isArray(text) ? (text[0] ?? "") : text;
             const el = element as HTMLElement & {
                 __typewriterInstance?: TypewriterEffect;
             };
-            // 已经接管过的元素直接跳过：initTypewriterElements 会跑两次
-            // （立即一次 + 220ms 兜底一次），重复接管会把已经画出来的首句清掉重打。
+            // Already-taken-over elements skipped directly: initTypewriterElements runs twice
+            // (once immediate + 220ms fallback once); duplicate takeover would clear and retype already-visible first sentence.
             if (el.__typewriterInstance) return;
             const initialText = (el.textContent || "").trim();
             el.__typewriterInstance = new TypewriterEffect(el, initialText);

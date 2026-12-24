@@ -1,48 +1,48 @@
 /**
- * 展示层实体契约（M2-7a；M2-7b 只追加 devices / games）
+ * Presentation-layer entity contract (M2-7a; M2-7b only adds devices / games)
  * ------------------------------------------------------------------
- * 为什么单独一层类型：展示页（项目 / 技能 / 设备 / 游戏 / 时间线 …）不走
- * content collection（`src/content.config.ts` 是文章契约，不许混），数据是手写
- * typed 文件（`src/data/entities/*.ts`）。于是「schema 在哪」必须有个明确答案：
- * 就在本文件——**类型 + 校验 + 归一化**三件事同源，页面与门禁都从这里取。
+ * Why a separate type layer: presentation pages (projects / skills / devices / games / timeline...) do not go through
+ * content collections (`src/content.config.ts` is the article contract; mixing is not allowed); data is hand-written
+ * typed files (`src/data/entities/*.ts`). So "where is the schema" must have a definitive answer:
+ * It is this file — **type + validation + normalization** all share one source; pages and gates both read from here.
  *
- * 三态语义（沿用 M2-6a/M2-6b 的 adapter 约定）：
- *   ok    数据可用
- *   empty 文件在但没有条目（含站点显式关闭）→ 页面给空态，路由照常 200
- *   error 数据形状不合法（或全部条目被丢弃）→ 页面给错误态 + 原因代码
- * 归一化**永不抛异常**：坏条目被丢弃并计入 `dropped`，页面不会因为一条脏数据整页 500。
- * 门禁（`scripts/gates/verify-entities.mjs`）则相反——`dropped > 0` 即 FAIL。
- * 这条分界是本契约的核心：运行时宽容、CI 严格。
+ * Three-state semantics (following the M2-6a/M2-6b adapter convention):
+ * ok Data available
+ * empty File exists but has no entries (including site explicitly disabled) → Page shows empty state, route returns 200
+ * error Invalid data shape (or all entries discarded) → Page shows error state + reason code
+ * normalize **never throws exceptions**: bad entries are discarded and counted in `dropped`; a single dirty entry will not cause a 500 error for the entire page.
+ * gate (`scripts/gates/verify-entities.mjs`) is the opposite—`dropped > 0` means FAIL.
+ * This boundary is the core of this contract: runtime tolerance, CI strictness.
  *
- * 本文件不 import 任何模块：数据文件只 `import type` 它，门禁把两者转译成
- * ESM 后在 node 里直接跑，所以这里放的必须是纯函数。
+ * This file imports nothing: data files only `import type` them, and the gate transpiles both into
+ * ESM in node runs directly, so functions here must be pure.
  */
 
 /**
- * 契约版本；schema 破坏性变更时 +1，门禁会打印出来。
- * v2（M8-1a）只做加法：Project / Device / Skill 17 个可选字段 + `EntityLink.kind?`，
- * 全部 present-only —— 缺省 = v1 行为，旧数据原样通过（`dropped = 0` 是硬断言）。
- * 两处减法：不加 `Device.yearPurchased`（`since` 现算年份）、`links` 不换形状。
+ * Contract version; increment +1 on breaking schema changes; the gate will log this.
+ * v2 (M8-1a) is additive only: 17 optional fields for Project / Device / Skill + `EntityLink.kind?`,
+ * all present-only—missing fields default to v1 behavior, old data passes as-is (`dropped = 0` is a hard assertion).
+ * Two subtractions: no `Device.yearPurchased` (`since` now calculates years), and `links` does not change shape.
  */
 export const ENTITY_CONTRACT_VERSION = 2;
 
-/** 数据新鲜度阈值（天）。超过只 warning，不 fail（14 §7 硬性规则 3）。 */
+/** Data freshness threshold (days). Exceeding this triggers a warning, not a fail (14 §7 hard rule 3). */
 export const ENTITY_FRESHNESS_DAYS = 180;
 
 /**
- * 实体数据的语言（`LocalizedText` 只有 zh / en 两份字段）。
+ * Language of entity data (`LocalizedText` only contains zh / en fields).
  *
- * ⚠️ M2-11a：这里从 `"zh" | "en"` 放宽到**任意 UI 语言串**。原因：实体页的
- * `locale` 参数来自 `getLocale()`，注册表接入 zh-TW / ja / ko / fr 之后就是 6
- * 个值；M2-11b 收口 10 门（+ de / es / pt-BR / ru）后同理。而 `pick()` 与各
- * `*Label()` 的实现本来就是「非 en 一律按 zh」，
- * 放宽类型不改变任何渲染结果（zh/en 逐字节一致，新语言按既定口径吃中文兜底）。
- * 数据侧仍然只有 zh/en 双语字段 —— `LocalizedText` 与校验口径未动。
+ * ⚠️ M2-11a: Relaxed from `"zh" | "en"` to **any UI language string**. Reason: entity page
+ * `locale` parameters come from `getLocale()`; after registry adds zh-TW / ja / ko / fr, it becomes 6
+ * values; M2-11b expands to 10 (+ de / es / pt-BR / ru) similarly. Meanwhile, `pick()` and each
+ * `*Label()` implementation already follow "non-en defaults to zh".
+ * Relaxing types does not change rendering (zh/en is byte-for-byte consistent; new languages fallback to Chinese).
+ * Data side still only has zh/en bilingual fields—`LocalizedText` and validation logic remain unchanged.
  */
 export type EntityLocale =
     "zh" | "en" | "zh-TW" | "ja" | "ko" | "fr" | "de" | "es" | "pt-BR" | "ru";
 
-/** 站点双语字段：两个语种都必填，缺一个门禁就红（避免 en 页面掉回中文）。 */
+/** Site bilingual fields: both languages are required; missing one triggers a gate failure (prevents en pages from falling back to Chinese). */
 export interface LocalizedText {
     zh: string;
     en: string;
@@ -66,99 +66,99 @@ export interface EntityIssue {
     detail?: string;
 }
 
-/** 归一化产物：页面只读这个，不直接读数据文件。 */
+/** normalize artifact: the page reads this exclusively, not the raw data file. */
 export interface EntityCollection<T> {
     kind: EntityKind;
     status: EntityStatus;
     items: T[];
-    /** 通过校验的条目数（= items.length，给页面 data-* 与门禁用）。 */
+    /** Number of entries passing validation (= items.length, used for page data-* and gate). */
     total: number;
-    /** 被丢弃的坏条目数；> 0 时门禁 FAIL。 */
+    /** Number of discarded bad entries; gate FAILs if > 0. */
     dropped: number;
-    /** 丢弃原因（最多 8 条，给门禁打印用，不进页面）。 */
+    /** Discard reasons (max 8, for gate logging, not for the page). */
     problems: string[];
-    /** 数据「最后更新」，取 meta.updated；缺失时退回各条目里最新的 updated。 */
+    /** Data "last updated": uses meta.updated; if missing, falls back to the latest updated field in all entries. */
     updated: string | null;
-    /** 距今天数；无法解析为 null。 */
+    /** Days since update; null if unparseable. */
     ageDays: number | null;
-    /** ageDays > ENTITY_FRESHNESS_DAYS（warning 口径，不阻断构建）。 */
+    /** ageDays > ENTITY_FRESHNESS_DAYS (warning only, does not block build). */
     stale: boolean;
     issue?: EntityIssue;
 }
 
-/* ───────────────────────── 项目 ───────────────────────── */
+/* ───────────────────────── Project ───────────────────────── */
 
 export type ProjectStatus = "active" | "maintained" | "archived";
 
-/** 链接语义标签（v2，可选）：只做视觉分组，缺省 = 普通外链。闭集故意小。 */
+/** Link semantic tag (v2, optional): visual grouping only; defaults to plain external link. Closed set is intentionally small. */
 export type EntityLinkKind = "github" | "demo" | "docs" | "other";
 
 export interface EntityLink {
-    /** 链接文案；技术名/站点名不翻译，给什么显示什么。 */
+    /** Link text; technical/site names are not translated; displays exactly as provided. */
     label: string;
-    /** 只接受 http(s) 绝对地址；门禁会校验。 */
+    /** Accepts http(s) absolute URLs only; validated by the gate. */
     href: string;
-    /** v2 语义标签；缺省 = 普通外链。 */
+    /** v2 semantic tag; defaults to plain external link. */
     kind?: EntityLinkKind;
 }
 
-/** 项目 KPI（v2）：`value` 是已经成文的数字串，不在这里做单位换算。 */
+/** Project KPI (v2): `value` is a pre-formatted numeric string; no unit conversion here. */
 export interface ProjectMetric {
     label: LocalizedText;
-    /** 展示值，≤12 字符（`99.9` / `1.2k` / `40h`）。 */
+    /** Display value, ≤12 characters (`99.9` / `1.2k` / `40h`). */
     value: string;
     unit?: string;
 }
 
 export interface Project {
-    /** 稳定键（slug 形状，小写连字符）；页面用它做锚点，不要随标题改。 */
+    /** Stable key (slug format, lowercase hyphenated); used as page anchor, do not change with title. */
     id: string;
     title: LocalizedText;
     summary: LocalizedText;
     status: ProjectStatus;
-    /** 起始年月 `YYYY-MM`。 */
+    /** Start year/month `YYYY-MM`. */
     started: string;
-    /** 结束年月 `YYYY-MM`；`null` = 仍在做。 */
+    /** End year/month `YYYY-MM`; `null` = ongoing. */
     ended?: string | null;
     role?: LocalizedText;
-    /** 技术栈（不翻译）。 */
+    /** Tech stack (not translated). */
     stack: string[];
     highlights?: LocalizedText[];
     links?: EntityLink[];
-    /** v2 内容分类：**开放集合**，只卡 kebab slug 形状（≤24）；缺省 = 不渲染分类 chip。 */
+    /** v2 content classification: **open collection**, only card kebab slug shape (≤24px); default = not render category chip. */
     category?: string;
-    /** v2：首页/列表置顶；缺省 = false。 */
+    /** v2: home/list top; default = false. */
     featured?: boolean;
-    /** v2：封面（站内 `/images/…` 或 https 绝对地址）；缺省 = v1 无封面版式。 */
+    /** v2: Cover (internal `/images/…` or https absolute URL); defaults to v1 no-cover layout. */
     coverImage?: string;
-    /** v2：KPI 块（≤6 条）；缺省 = 页面回落「状态 / 栈数 / 起始年」派生值。 */
+    /** v2: KPI block (≤6 items); defaults to page fallback derived from "status / stack / start year". */
     metrics?: ProjectMetric[];
-    /** 条目最后更新 `YYYY-MM-DD`，新鲜度按它算。 */
+    /** Entry last updated `YYYY-MM-DD`; freshness is based on it. */
     updated: string;
 }
 
-/* ───────────────────────── 技能 ───────────────────────── */
+/* ───────────────────────── Skills ───────────────────────── */
 
-/** 四档闭集；不从 0 起算，避免「会一点」被当成技能。 */
+/** Four-tier closed set; does not start at 0 to avoid treating "knows a little" as a skill. */
 export type SkillLevel = "exploring" | "working" | "solid" | "deep";
 
 export interface Skill {
     name: string;
     level: SkillLevel;
-    /** 起始年份（`YYYY`），可空。 */
+    /** Start year (`YYYY`), optional. */
     since?: string;
     note?: LocalizedText;
-    /** v2 展示用百分比 0–100：**只是展示辅助，不替代 `level` 四档**。 */
+    /** v2 displays percentage 0–100: **display aid only, does not replace `level` four tiers**. */
     percent?: number;
-    /** v2：年资 0–60；缺省时页面按 `since` 现算，不落字段。 */
+    /** v2: tenure 0–60; when absent, page computes from `since` on the fly, not stored. */
     years?: number;
-    /** v2：图标 sprite id（`collection:name`，如 `mingcute:code-line`）；命中检查在门禁。 */
+    /** v2: icon sprite id (`collection:name`, e.g. `mingcute:code-line`); hit check runs in gate. */
     icon?: string;
-    /** v2：高亮（技能页置顶/加粗）；缺省 = false。 */
+    /** v2: highlight (pinned/bold on skill page); default = false. */
     highlight?: boolean;
-    /** v2：关联项目（元素必须是真实 `Project.id`）；悬空 id 由门禁 E10 判 FAIL。 */
+    /** v2: related projects (elements must be real `Project.id`); dangling ids cause gate E10 FAIL. */
     relatedProjects?: string[];
-    /** v2：关联文章 slug；文章在私有内容仓，门禁只能 WARN，不能 FAIL。 */
+    /** v2: related article slug; article lives in private content repo, gate can only WARN, not FAIL. */
     relatedArticles?: string[];
 }
 
@@ -170,196 +170,196 @@ export interface SkillGroup {
     updated: string;
 }
 
-/* ───────────────────────── 设备 ───────────────────────── */
+/* ───────────────────────── Devices ───────────────────────── */
 
-/** 六类闭集；分组展示的顺序见 `DEVICE_CATEGORY_ORDER`。 */
+/** Six-category closed set; display order per `DEVICE_CATEGORY_ORDER`. */
 export type DeviceCategory = "computer" | "display" | "audio" | "peripheral" | "network" | "other";
 
-/** 三态里没有「坏了」——设备只有在用 / 备用 / 退役。 */
+/** Three states — no "broken"; device is only in-use / spare / retired. */
 export type DeviceStatus = "in-use" | "backup" | "retired";
 
-/** 设备规格对（v2）：`label` 是键（不翻译，如 `CPU`），`value` 是值。 */
+/** Device spec pairs (v2): `label` is key (untranslated, e.g. `CPU`), `value` is value. */
 export interface DeviceSpecPair {
     label: string;
     value: string;
 }
 
 export interface Device {
-    /** 稳定键（slug 形状，小写连字符）。 */
+    /** Stable key (slug shape, lowercase hyphen). */
     id: string;
-    /** 型号或主机名；技术名不翻译（`Intel NUC9` 在两种语言里都这么写）。 */
+    /** Model or hostname; technical name untranslated (`Intel NUC9` written same in both languages). */
     name: string;
     category: DeviceCategory;
     status: DeviceStatus;
-    /** 规格短标签（不翻译）：CPU / GPU / 内存 / 系统。至少一项。 */
+    /** Spec short label (untranslated): CPU / GPU / Memory / OS. At least one. */
     specs: string[];
-    /** 这台机器留着干什么、为什么换 —— 页面上唯一的人话。 */
+    /** Why this machine is kept / why replaced — only human sentence on page. */
     note: LocalizedText;
-    /** 上手年月 `YYYY-MM`。 */
+    /** Acquired year-month `YYYY-MM`. */
     since?: string;
-    /** 退役年月 `YYYY-MM`；`null` / 缺省 = 仍在役。退役（retired）必须填。 */
+    /** Retired year-month `YYYY-MM`; `null` / absent = still in service. Retired must be filled. */
     until?: string | null;
     links?: EntityLink[];
-    /** v2：精确型号（≤48 字符）；缺省时页面显示 `name`。 */
+    /** v2: exact model (≤48 chars); default shows `name` when absent. */
     model?: string;
-    /** v2：设备图（站内 `/images/…` 或 https 绝对地址）；缺省 = 无图版式。 */
+    /** v2: device image (internal `/images/…` or https absolute URL); default = no-image layout. */
     image?: string;
-    /** v2：个人评分 1–5、0.5 步进；缺省 = 不显示评分（不是 0 分）。 */
+    /** v2: personal rating 1–5, 0.5 step; default = no rating shown (not 0). */
     rating?: number;
-    /** v2 推广/返利链接，**只收 https**；有它就必须有 `affiliateDisclosure`（合规）。 */
+    /** v2: affiliate/referral link, **https only**; if present, `affiliateDisclosure` required (compliance). */
     affiliateLink?: string;
-    /** v2：推广披露文案（双语，必填可见）；没有推广关系就别写这个字段。 */
+    /** v2: affiliate disclosure copy (bilingual, required visible); omit field if no affiliate relationship. */
     affiliateDisclosure?: LocalizedText;
-    /** v2：键值型规格（≤8 条）；缺省 = 继续渲染 `specs[]`。 */
+    /** v2: key-value specs (≤8 entries); default = continue rendering `specs[]`. */
     specPairs?: DeviceSpecPair[];
-    /** v2：置顶；缺省 = false。 */
+    /** v2: pinned; default = false. */
     featured?: boolean;
-    /** 条目最后更新 `YYYY-MM-DD`。 */
+    /** Entry last updated `YYYY-MM-DD`. */
     updated: string;
 }
 
-/* ───────────────────────── 游戏 ───────────────────────── */
+/* ───────────────────────── Games ───────────────────────── */
 
 export type GamePlatform = "pc" | "switch" | "playstation" | "xbox" | "mobile" | "vr";
 
-/** 四态；「弃坑」不单列，用 shelved + note 说清楚更诚实。 */
+/** Four states; "dropped" not separate — use shelved + note for honesty. */
 export type GameStatus = "playing" | "finished" | "shelved" | "backlog";
 
 export interface Game {
     id: string;
-    /** 双语标题：中文名与原名都可能在页面上出现，双语必填避免 en 页掉回中文。 */
+    /** Bilingual title: Chinese and original names may both appear on page; bilingual required to prevent EN page falling back to Chinese. */
     title: LocalizedText;
-    /** 玩过的平台，至少一项。 */
+    /** Platforms played, at least one. */
     platforms: GamePlatform[];
     status: GameStatus;
-    /** 开始/通关年份 `YYYY`；只到年，游戏没有「精确到日」的必要。 */
+    /** Start/completion year `YYYY`; year only, games don't need day precision. */
     year?: string;
-    /** 累计小时（1–9999 的整数）；没统计就不写，不写 0。 */
+    /** Total hours (integer 1–9999); omit if not tracked, don't write 0. */
     hours?: number;
-    /** 1–5 的整数评分；不打分就不写（不是 0 分）。 */
+    /** Integer rating 1–5; omit if not rated (not 0). */
     rating?: number;
-    /** 一句评价（为什么通关 / 为什么搁置）。 */
+    /** One-sentence review (why completed / why shelved). */
     note: LocalizedText;
     updated: string;
 }
 
-/* ───────────────────────── 时间线 ───────────────────────── */
+/* ───────────────────────── Timeline ───────────────────────── */
 
 /**
- * 四类闭合标签；只做「这是哪一类事」的视觉徽标，不参与分组（分组按年份）。
- * 少一档比多一档稳：没有「其他」兜底桶，写不进去的就不该上时间线。
+ * Four closed tags; only visual badges for "what kind of event", not used for grouping (grouped by year).
+ * Fewer tiers more stable: no "other" fallback bucket; events that don't fit shouldn't be on timeline.
  */
 export type TimelineKind = "build" | "site" | "infra" | "life";
 
 export interface TimelineEvent {
-    /** 稳定键（slug 形状，小写连字符）；页面锚点与排序兜底都靠它。 */
+    /** Stable key (slug shape, lowercase hyphen); page anchors and sort fallback both rely on it. */
     id: string;
     /**
-     * 事件日期：`YYYY-MM-DD`（知道哪一天）或 `YYYY-MM`（只知道哪个月）。
-     * 两种精度都合法，是因为编年史里「某年某月立项」和「某日 00:04 切流」本来就不同粒度；
-     * 不知道日期就写月份，不拿 1 号凑数（时间线最容易被编造的地方就是这里）。
+     * Event date: `YYYY-MM-DD` (known day) or `YYYY-MM` (known month only).
+     * Both precisions valid because chronicles have "project started in year-month" and "cutover at 00:04 on day" at different granularities;
+     * If date unknown, write month; don't fake 1st (timeline's easiest fabrication spot).
      */
     date: string;
     title: LocalizedText;
-    /** 一句话交代发生了什么；不写情绪，写事实。 */
+    /** One sentence stating what happened; no emotion, facts only. */
     detail: LocalizedText;
     kind: TimelineKind;
-    /** 技术名 / 版本 / 编号（不翻译），如 `Astro`、`D-0098`。 */
+    /** Technical name / version / number (untranslated), e.g. `Astro`, `D-0098`. */
     tags?: string[];
     links?: EntityLink[];
-    /** 条目最后核对日 `YYYY-MM-DD`。 */
+    /** Entry last verified `YYYY-MM-DD`. */
     updated: string;
 }
 
-/* ───────────────────────── 音乐 ───────────────────────── */
+/* ───────────────────────── Music ───────────────────────── */
 
-/** 作品形态：专辑 / 单曲。EP、现场、合辑等先不收 —— 少一档比多一档稳。 */
+/** Work type: album / single. EP, live, compilation etc. not included yet — fewer tiers more stable. */
 export type MusicFormat = "album" | "single";
 
 /**
- * 歌单条目（作品级，不是逐首歌）——
- * 一张专辑或一支单曲能被稳定追踪（发行年、豆瓣条目），逐首歌的时长/编曲信息抓不到就只能编。
- * 播放是**可选能力**：`audio` 写了才有试听源；没写就只有外链，页面也绝不会去加载音频。
+ * Playlist entry (work-level, not per-track) —
+ * An album or single can be stably tracked (release year, Douban entry); per-track duration/arrangement data unavailable would be fabricated.
+ * Playback is **optional capability**: `audio` written enables preview source; absent = only external link, page never loads audio.
  */
 export interface MusicTrack {
-    /** 稳定键（slug 形状，小写连字符）；锚点与 e2e 断言都用它。 */
+    /** Stable key (slug shape, lowercase hyphen); used for anchors and e2e assertions. */
     id: string;
-    /** 作品名（中文名照写，不翻译 —— 歌名翻过去就不是它了）。 */
+    /** Work title (Chinese name as-is, untranslated — translated title isn't the same work). */
     title: string;
-    /** 表演者（不翻译）；多人用 ` / ` 分隔。 */
+    /** Performer(s) (untranslated); multiple separated by ` / `. */
     artist: string;
     format: MusicFormat;
-    /** 发行年 `YYYY`；只知道年份就只写年份。 */
+    /** Release year `YYYY`; write year only if only year known. */
     year: string;
-    /** 站点内封面路径（`/images/...`，构建期已存在的静态图）；缺省不渲染封面。 */
+    /** Site-internal cover path (`/images/...`, static image existing at build); default = no cover rendered. */
     cover?: string;
-    /** 一句「为什么它在这张歌单里」。 */
+    /** One sentence "why it's on this playlist". */
     note: LocalizedText;
     /**
-     * 可选试听源：**只接受 http(s) 绝对地址**。
-     * 本站不自托管音频（M2 边界），所以缺省 = 这段关系只有外链；
-     * 有没有这个字段直接决定页面上会不会出现 `<audio>` —— 关闭态 0 请求靠它。
+     * Optional preview source: **https absolute URL only**.
+     * Site does not self-host audio (M2 boundary), so default = this relation has only external link;
+     * Presence of this field directly decides whether `<audio>` appears on page — zero requests in closed state rely on it.
      */
     audio?: string;
     links?: EntityLink[];
-    /** 条目最后核对日 `YYYY-MM-DD`。 */
+    /** Entry last verified `YYYY-MM-DD`. */
     updated: string;
 }
 
-/* ───────────────────────── 相册 ───────────────────────── */
+/* ───────────────────────── Album ───────────────────────── */
 
 /**
- * 地点键（闭集）：只收数据里真实出现过的城市，多一档就要有对应图片。
- * 展示名走 `ALBUM_PLACE_LABEL`，中文名照写、英文用通行拼写。
+ * Location keys (closed set): only cities that actually appear in the data; each additional entry must have a corresponding image.
+ * Display name follows `ALBUM_PLACE_LABEL`; Chinese names written as-is, English uses standard spelling.
  */
 export type AlbumPlace = "shenzhen" | "guangzhou" | "huizhou" | "wuhan" | "qingyuan";
 
 /**
- * 相册条目 —— 一本相册 = 一次出行（或一次扫街）。
+ * Album entry — one album = one trip (or one street walk).
  *
- * 照片只存**图床相对路径**（不带扩展名、不带宽度）：缩略图与原图在页面里由
- * `getPicImageUrl(path, width)` 现算。数据里存下一个宽度，就等于把「缩略图地址」
- * 当原图存了下来 —— 那是假分离，不是真分离。
+ * Photos store only **image-host relative paths** (no extension, no width): thumbnails and originals are computed on the page by
+ * `getPicImageUrl(path, width)`. Storing any width in the data equals hard-coding the "thumbnail address"
+ * when the original is already stored — that's fake separation, not real separation.
  */
 export interface Album {
     /**
-     * 稳定键：沿用既有 URL 里的相册 id（`shenzhen_feng-huang-shan`），
-     * 因此本实体的 id 允许下划线 —— 改 slug 规则等于改线上 URL。
+     * Stable key: reuse existing album id from URLs (`shenzhen_feng-huang-shan`),
+     * so this entity's id may contain underscores — changing the slug rule equals changing the live URL.
      */
     id: string;
-    /** 相册名：中文照写，英文用通名翻译（凤凰山 → Fenghuang Mountain）。 */
+    /** Album name: Chinese written as-is, English uses common translation (Fenghuang Mountain → Fenghuang Mountain). */
     name: LocalizedText;
     place: AlbumPlace;
     /**
-     * 图床路径清单（顺序 = 清单顺序 = 页面顺序）。封面 = `photos[0]`，
-     * 张数 = `photos.length`，拍摄日 = 文件名时间戳，三者都不另存字段。
+     * Image-host path list (order = list order = page order). Cover = `photos[0]`,
+     * count = `photos.length`, shoot date = filename timestamp; none of the three stored as separate fields.
      */
     photos: string[];
-    /** 条目最后核对日 `YYYY-MM-DD`。 */
+    /** Entry last verified `YYYY-MM-DD`. */
     updated: string;
 }
 
-/* ───────────────────────── 集合元信息 ───────────────────────── */
+/* ───────────────────────── Collection Meta ───────────────────────── */
 
 /**
- * 每个数据文件导出且只导出一份 meta。
- * `owner` 是 14 §7 规则 4 的「归属到人」；`source` 说明数据怎么来（手写 / 导入 / 导入后手改）。
+ * Each data file exports exactly one meta.
+ * `owner` is Rule 4 of 14 §7 "assigned to person"; `source` explains data provenance (hand-written / imported / imported then manually edited).
  */
 export interface EntityMeta {
-    /** `YYYY-MM-DD`；新鲜度门禁的锚点。 */
+    /** `YYYY-MM-DD`; freshness gate anchor. */
     updated: string;
     /**
-     * **必填**（M2-7b 会签要求）：数据坏了要有一个能被 @ 的人。
-     * 可选会让「两份数据写了、新数据漏了」永远只靠自觉，E2 现在直接判。
+     * **Required** (M2-7b co-sign requirement): broken data must have someone who can be @-mentioned.
+     * Optional would let "two copies written, new data missed" rely forever on conscience; E2 now judges directly.
      */
     owner: string;
     source?: string;
 }
 
-/** meta 的必填字段；门禁 E8 逐字段删除自检与 `validateMeta` 必须同步。 */
+/** Meta required fields; gate E8 per-field deletion self-check must stay in sync with `validateMeta`. */
 export const META_REQUIRED_FIELDS = ["updated", "owner"] as const;
 
-/* ───────────────────────── 校验器 ───────────────────────── */
+/* ───────────────────────── Validators ───────────────────────── */
 
 const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -367,24 +367,24 @@ const YEAR = /^\d{4}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HTTP = /^https?:\/\/[^\s]+$/;
 const HTTPS = /^https:\/\/[^\s]+$/;
-/** 站点内静态图路径：构建期已在 public/ 下，带扩展名；用来挡住 `/assets/x.mp3` 式的糊写。 */
+/** Site-internal static image path: present under public/ at build time, with extension; blocks `/assets/x.mp3`-style sloppy writes. */
 const SITE_IMAGE = /^\/[a-z0-9][a-z0-9/_.-]*\.(?:webp|avif|png|jpe?g|svg)$/i;
-/** 图标 sprite id（`collection:name` 形状）；是否命中闭集由门禁查，契约零依赖。 */
+/** Icon sprite id (`collection:name` shape); closed-set membership checked by gate, contract zero-dependency. */
 const ICON_ID = /^[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*$/;
 
-/** v2 展示上限；与 docs/28 §2.1 同源，改这里就要改文档（门禁报告逐字引用这些数）。 */
+/** v2 display cap; same source as docs/28 §2.1, changing here requires doc update (gate report quotes these numbers verbatim). */
 const CATEGORY_MAX = 24;
 const METRIC_MAX = 6;
 const METRIC_VALUE_MAX = 12;
 const MODEL_MAX = 48;
 const SPEC_PAIR_MAX = 8;
 /**
- * 图床照片路径：以 `/` 开头、**不带扩展名**、不许出现 `..`（图床地址就是无扩展名的 key）。
- * 大写字母是真实存在的（相机导出的 `CRnall_` / `IMG_` / `MVIMG_`），不能按小写卡。
+ * Image-host photo path: starts with `/`, **no extension**, `..` not allowed (image-host address is extensionless key).
+ * Uppercase letters are real (camera-exported `CRnall_` / `IMG_` / `MVIMG_`), cannot be forced lowercase.
  */
 const PIC_PATH =
     /^\/(?!.*\.\.)(?!.*\.(?:jpe?g|png|webp|avif|heic|gif)$)[A-Za-z0-9][A-Za-z0-9/_.-]*$/;
-/** 相册 id：沿用既有 URL，允许下划线（slug 形状 + `_`）。 */
+/** Album id: reuse existing URL, underscores allowed (slug shape + `_`). */
 const ALBUM_ID = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 
 const PROJECT_STATUSES: readonly ProjectStatus[] = ["active", "maintained", "archived"];
@@ -484,8 +484,8 @@ export function isIsoMonth(value: unknown): value is string {
 }
 
 export function isIsoDay(value: unknown): value is string {
-    // 只验格式不够：`2026-02-31` 能过正则，而 Date.parse 会静默归一成 2026-03-03，
-    // 于是「显示的日期」和「算新鲜度用的日期」差几天且永不报错。round-trip 一次钉死。
+    // Format-only validation insufficient: `2026-02-31` passes regex, but Date.parse silently normalizes to 2026-03-03,
+    // so "displayed date" and "freshness-calculation date" drift by days and never error. One round-trip locks it down.
     if (typeof value !== "string" || !ISO_DAY.test(value)) return false;
     const time = Date.parse(`${value}T00:00:00Z`);
     return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
@@ -495,83 +495,86 @@ export function isHttpUrl(value: unknown): value is string {
     return typeof value === "string" && HTTP.test(value);
 }
 
-/** 站内静态图（`/images/…`）或 **https** 绝对地址；挡 `data:`、相对路径与 http 明文。 */
+/** Site-internal static image (`/images/…`) or **https** absolute URL; blocks `data:`, relative paths, and plain http. */
 export function isImageRef(value: unknown): value is string {
     return typeof value === "string" && (SITE_IMAGE.test(value) || HTTPS.test(value));
 }
 
-/** 有限数值 + 闭区间；显式判掉 `NaN` / `Infinity`。 */
+/** Finite values + closed interval; explicitly rejects `NaN` / `Infinity`. */
 const isNumberIn = (value: unknown, min: number, max: number): value is number =>
     typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 
-/** 非空字符串且 ≤max 字符（v2 的 `model` / `category` 长度上限共用）。 */
+/** Non-empty string and ≤max chars (v2 `model` / `category` length caps shared). */
 const isBoundedString = (value: unknown, max: number): value is string =>
     isNonEmptyString(value) && value.length <= max;
 
-/** 小写连字符 slug 且 ≤max 字符（`category` 这种开放集合只卡形状，不卡枚举）。 */
+/** Lowercase hyphen slug and ≤max chars (`category` such open sets only check shape, not enum). */
 const isKebabSlug = (value: unknown, max: number): value is string =>
     isBoundedString(value, max) && SLUG.test(value);
 
-/** 1–5、0.5 步进；`*2` 判整避开浮点 `% 0.5` 的噪声（`4.3 * 2 = 8.6` 立刻判红）。 */
+/** 1–5, 0.5 step; `*2` integer check avoids floating-point `% 0.5` noise (`4.3 * 2 = 8.6` fails immediately). */
 const isRating = (value: unknown): value is number =>
     isNumberIn(value, 1, 5) && (value * 2) % 1 === 0;
 
-/** 只收 https 绝对地址（返利链接；图片走 `isImageRef`）。 */
+/** Only https absolute URLs (affiliate links; images go through `isImageRef`). */
 const isHttpsUrl = (value: unknown): value is string =>
     typeof value === "string" && HTTPS.test(value);
 
-/** 字符串数组且元素是 slug（v2 的 `relatedProjects` / `relatedArticles` 共用）。 */
+/** String array with slug elements (shared by v2 `relatedProjects` / `relatedArticles`). */
 const isSlugArray = (value: unknown): value is string[] =>
     Array.isArray(value) && value.every((item) => isNonEmptyString(item) && SLUG.test(item));
 
-/** 链接语义标签闭集（v2）；只有这几个值能进 `EntityLink.kind`。 */
+/** Link semantic label closed set (v2); only these values may enter `EntityLink.kind`. */
 const LINK_KINDS: readonly EntityLinkKind[] = ["github", "demo", "docs", "other"];
 
-/** `EntityLink` 的形状：label + http(s) href + 可选 kind（四处 `links` 校验共用一份）。 */
+/** `EntityLink` shape: label + http(s) href + optional kind (four `links` validations share one copy). */
 export function isEntityLink(value: unknown): value is EntityLink {
     if (!isRecord(value)) return false;
     if (!isNonEmptyString(value.label) || !isHttpUrl(value.href)) return false;
     return value.kind === undefined || LINK_KINDS.includes(value.kind as EntityLinkKind);
 }
 
-/** 单条项目的结构问题；返回空数组 = 合法。 */
+/** Structural issue of a single item; returning empty array = valid. */
 export function validateProject(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `projects[${String(value.id ?? "?")}].${field}`;
 
     if (!isNonEmptyString(value.id) || !SLUG.test(value.id))
-        problems.push(`${at("id")} 必须是小写连字符 slug`);
-    if (!isLocalizedText(value.title)) problems.push(`${at("title")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("id")} must be a lowercase hyphenated slug`);
+    if (!isLocalizedText(value.title))
+        problems.push(`${at("title")} requires zh and en non-empty strings`);
     if (!isLocalizedText(value.summary))
-        problems.push(`${at("summary")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("summary")} requires zh and en non-empty strings`);
     if (!PROJECT_STATUSES.includes(value.status as ProjectStatus))
-        problems.push(`${at("status")} 必须是 ${PROJECT_STATUSES.join(" / ")}`);
-    if (!isIsoMonth(value.started)) problems.push(`${at("started")} 必须是 YYYY-MM`);
+        problems.push(`${at("status")} must be ${PROJECT_STATUSES.join(" / ")}`);
+    if (!isIsoMonth(value.started)) problems.push(`${at("started")} must be YYYY-MM`);
     if (value.ended !== undefined && value.ended !== null && !isIsoMonth(value.ended))
-        problems.push(`${at("ended")} 必须是 YYYY-MM 或 null`);
+        problems.push(`${at("ended")} must be YYYY-MM or null`);
     if (value.role !== undefined && !isLocalizedText(value.role))
-        problems.push(`${at("role")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("role")} requires zh and en non-empty strings`);
     if (
         !Array.isArray(value.stack) ||
         value.stack.length === 0 ||
         !value.stack.every(isNonEmptyString)
     )
-        problems.push(`${at("stack")} 必须是非空字符串数组（至少一项）`);
+        problems.push(`${at("stack")} must be a non-empty string array (at least one item)`);
     if (
         value.highlights !== undefined &&
         (!Array.isArray(value.highlights) || !value.highlights.every(isLocalizedText))
     )
-        problems.push(`${at("highlights")} 必须是双语条目数组`);
-    // ── v2 可选字段：present-only（缺省一律通过，有值才校验形状/范围） ──
+        problems.push(`${at("highlights")} must be a bilingual entry array`);
+    // ── v2 optional fields: present-only (absent passes, present triggers shape/range validation) ──
     if (value.category !== undefined && !isKebabSlug(value.category, CATEGORY_MAX))
-        problems.push(`${at("category")} 必须是小写连字符 slug（≤${CATEGORY_MAX} 字符）`);
+        problems.push(
+            `${at("category")} must be a lowercase hyphenated slug (≤${CATEGORY_MAX} characters)`,
+        );
     if (value.featured !== undefined && typeof value.featured !== "boolean")
-        problems.push(`${at("featured")} 必须是 boolean（缺省 = false）`);
+        problems.push(`${at("featured")} Must be a boolean (default false).`);
     if (value.coverImage !== undefined && !isImageRef(value.coverImage))
         problems.push(
-            `${at("coverImage")} 必须是站内图片路径（以 / 开头、带扩展名）或 https 绝对地址`,
+            `${at("coverImage")} Must be a station internal image path starting with '/' and containing an extension, or an https:// absolute URL.`,
         );
     if (value.metrics !== undefined) {
         const ok =
@@ -587,112 +590,135 @@ export function validateProject(value: unknown): string[] {
             );
         if (!ok)
             problems.push(
-                `${at("metrics")} 必须是 ≤${METRIC_MAX} 条 { label(zh+en), value(≤${METRIC_VALUE_MAX} 字符), unit? }`,
+                `${at("metrics")} Value must be ≤ (upper bound not specified).${METRIC_MAX} Entries require a label (Chinese+English) and a value ≤ (bound unspecified).${METRIC_VALUE_MAX} Character and unit required (unit unspecified).`,
             );
     }
     if (value.links !== undefined) {
         const ok = Array.isArray(value.links) && value.links.every(isEntityLink);
-        if (!ok) problems.push(`${at("links")} 每项需要 label 与非空 http(s) href`);
+        if (!ok)
+            problems.push(`${at("links")} Each item needs a label and a non‑empty http(s) href.`);
     }
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     return problems;
 }
 
-/** 单组技能的结构问题；返回空数组 = 合法。 */
+/** Single skill-group structural issues; empty array return = valid. */
 export function validateSkillGroup(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `skills[${String(value.id ?? "?")}].${field}`;
 
     if (!isNonEmptyString(value.id) || !SLUG.test(value.id))
-        problems.push(`${at("id")} 必须是小写连字符 slug`);
-    if (!isLocalizedText(value.title)) problems.push(`${at("title")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("id")} must be a lowercase hyphenated slug`);
+    if (!isLocalizedText(value.title))
+        problems.push(`${at("title")} requires zh and en non-empty strings`);
     if (value.summary !== undefined && !isLocalizedText(value.summary))
-        problems.push(`${at("summary")} 需要 zh + en 两个非空字符串`);
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+        problems.push(`${at("summary")} requires zh and en non-empty strings`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     if (!Array.isArray(value.items) || value.items.length === 0) {
-        problems.push(`${at("items")} 必须是非空数组`);
+        problems.push(`${at("items")} Field must be a non‑empty array.`);
         return problems;
     }
     value.items.forEach((item, index) => {
         const where = `${at("items")}[${index}]`;
         if (!isRecord(item)) {
-            problems.push(`${where} 不是对象`);
+            problems.push(`${where} Not an object`);
             return;
         }
-        if (!isNonEmptyString(item.name)) problems.push(`${where}.name 必须是非空字符串`);
+        if (!isNonEmptyString(item.name)) problems.push(`${where}name must be a non‑empty string.`);
         if (!SKILL_LEVELS.includes(item.level as SkillLevel))
-            problems.push(`${where}.level 必须是 ${SKILL_LEVELS.join(" / ")}`);
+            problems.push(`${where}level must be a valid enum value. ${SKILL_LEVELS.join(" / ")}`);
         if (item.since !== undefined && !(typeof item.since === "string" && YEAR.test(item.since)))
-            problems.push(`${where}.since 必须是 YYYY`);
+            problems.push(`${where}since must be a four‑digit year (YYYY).`);
         if (item.note !== undefined && !isLocalizedText(item.note))
-            problems.push(`${where}.note 需要 zh + en 两个非空字符串`);
-        // ── v2 可选字段：present-only（缺省一律通过，有值才校验） ──
+            problems.push(`${where}note must contain two non‑empty strings (Chinese and English).`);
+        // ── v2 optional fields: present-only (absent always passes, present triggers validation) ──
         if (item.percent !== undefined && !isNumberIn(item.percent, 0, 100))
-            problems.push(`${where}.percent 必须是 0–100 的数值（展示辅助，不替代 level）`);
+            problems.push(
+                `${where}percent must be a numeric value between 0 and 100 (helper shown, not substitute for level).`,
+            );
         if (item.years !== undefined && !isNumberIn(item.years, 0, 60))
-            problems.push(`${where}.years 必须是 0–60 的数值`);
+            problems.push(`${where}years must be a number between 0 and 60.`);
         if (item.icon !== undefined && !(typeof item.icon === "string" && ICON_ID.test(item.icon)))
-            problems.push(`${where}.icon 必须是 sprite id 形状（如 mingcute:code-line）`);
+            problems.push(`${where}icon must be a sprite ID shaped like 'mingcute:code-line'.`);
         if (item.highlight !== undefined && typeof item.highlight !== "boolean")
-            problems.push(`${where}.highlight 必须是 boolean（缺省 = false）`);
+            problems.push(`${where}highlight must be a boolean (default false).`);
         if (item.relatedProjects !== undefined && !isSlugArray(item.relatedProjects))
-            problems.push(`${where}.relatedProjects 必须是项目 id 数组（小写连字符 slug）`);
+            problems.push(
+                `${where}relatedProjects must be an array of project IDs (lowercase hyphenated slugs).`,
+            );
         if (item.relatedArticles !== undefined && !isSlugArray(item.relatedArticles))
-            problems.push(`${where}.relatedArticles 必须是文章 slug 数组（小写连字符）`);
+            problems.push(
+                `${where}relatedArticles must be an array of article slugs (lowercase hyphenated).`,
+            );
     });
 
     return problems;
 }
 
-/** 单台设备的结构问题；返回空数组 = 合法。 */
+/** Single device structural issues; empty array return = valid. */
 export function validateDevice(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `devices[${String(value.id ?? "?")}].${field}`;
 
     if (!isNonEmptyString(value.id) || !SLUG.test(value.id))
-        problems.push(`${at("id")} 必须是小写连字符 slug`);
-    if (!isNonEmptyString(value.name)) problems.push(`${at("name")} 必须是非空字符串`);
+        problems.push(`${at("id")} must be a lowercase hyphenated slug`);
+    if (!isNonEmptyString(value.name)) problems.push(`${at("name")} Must be a non‑empty string.`);
     if (!DEVICE_CATEGORIES.includes(value.category as DeviceCategory))
-        problems.push(`${at("category")} 必须是 ${DEVICE_CATEGORIES.join(" / ")}`);
+        problems.push(`${at("category")} must be ${DEVICE_CATEGORIES.join(" / ")}`);
     if (!DEVICE_STATUSES.includes(value.status as DeviceStatus))
-        problems.push(`${at("status")} 必须是 ${DEVICE_STATUSES.join(" / ")}`);
+        problems.push(`${at("status")} must be ${DEVICE_STATUSES.join(" / ")}`);
     if (
         !Array.isArray(value.specs) ||
         value.specs.length === 0 ||
         !value.specs.every(isNonEmptyString)
     )
-        problems.push(`${at("specs")} 必须是非空字符串数组（至少一项）`);
-    if (!isLocalizedText(value.note)) problems.push(`${at("note")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("specs")} must be a non-empty string array (at least one item)`);
+    if (!isLocalizedText(value.note))
+        problems.push(`${at("note")} requires zh and en non-empty strings`);
     if (value.since !== undefined && !isIsoMonth(value.since))
-        problems.push(`${at("since")} 必须是 YYYY-MM`);
+        problems.push(`${at("since")} must be YYYY-MM`);
     if (value.until !== undefined && value.until !== null && !isIsoMonth(value.until))
-        problems.push(`${at("until")} 必须是 YYYY-MM 或 null`);
-    // 已退役却没有退役时间：页面上会显示「已退役 · 2024.05 — 至今」，自相矛盾。
+        problems.push(`${at("until")} must be YYYY-MM or null`);
+    // Retired but missing retirement date: page displays "Retired · 2024.05 — Present", which is contradictory.
     if (value.status === "retired" && !isIsoMonth(value.until))
-        problems.push(`${at("until")} 状态为 retired 时必须填退役年月`);
+        problems.push(
+            `${at("until")} When status is retired, must include retirement date (year‑month).`,
+        );
     if (isIsoMonth(value.since) && isIsoMonth(value.until) && value.until < value.since)
-        problems.push(`${at("until")} 不能早于 since（${value.until} < ${value.since}）`);
-    // ── v2 可选字段：present-only（缺省一律通过，有值才校验形状/范围） ──
+        problems.push(`${at("until")} Not earlier than since (${value.until} < ${value.since})`);
+    // ── v2 optional fields: present-only (absent passes, present triggers shape/range validation) ──
     if (value.model !== undefined && !isBoundedString(value.model, MODEL_MAX))
-        problems.push(`${at("model")} 必须是非空字符串且 ≤${MODEL_MAX} 字符`);
+        problems.push(
+            `${at("model")} Must be a non‑empty string and ≤ (some bound).${MODEL_MAX} character`,
+        );
     if (value.image !== undefined && !isImageRef(value.image))
-        problems.push(`${at("image")} 必须是站内图片路径（以 / 开头、带扩展名）或 https 绝对地址`);
-    // 0.5 步进见 `isRating`：`4.3 * 2 = 8.6` 不是整数 → 判红。
+        problems.push(
+            `${at("image")} Must be a station internal image path starting with '/' and containing an extension, or an https:// absolute URL.`,
+        );
+    // 0.5 step see `isRating`: `4.3 * 2 = 8.6` is not an integer → fail validation.
     if (value.rating !== undefined && !isRating(value.rating))
-        problems.push(`${at("rating")} 必须是 1–5 且以 0.5 步进的数值（不打分就别写这个字段）`);
+        problems.push(
+            `${at("rating")} Must be a number between 1 and 5 inclusive, stepping by 0.5 (do not populate if ungraded).`,
+        );
     if (value.affiliateLink !== undefined && !isHttpsUrl(value.affiliateLink))
-        problems.push(`${at("affiliateLink")} 必须是 https 绝对地址（返利链接不走明文 http）`);
+        problems.push(
+            `${at("affiliateLink")} Must be an https:// absolute URL (affiliate links must not use plain HTTP).`,
+        );
     if (value.affiliateDisclosure !== undefined && !isLocalizedText(value.affiliateDisclosure))
-        problems.push(`${at("affiliateDisclosure")} 需要 zh + en 两个非空字符串`);
-    // 合规硬约束：有推广链接就必须有披露文案（页面必须可见），缺一即判红。
+        problems.push(`${at("affiliateDisclosure")} requires zh and en non-empty strings`);
+    // Compliance hard constraint: promotional links must have disclosure copy (must be visible on page); missing either results in failure.
     if (value.affiliateLink !== undefined && value.affiliateDisclosure === undefined)
-        problems.push(`${at("affiliateDisclosure")} 有 affiliateLink 时必须同时给出披露文案`);
+        problems.push(
+            `${at("affiliateDisclosure")} If an affiliateLink exists, must also provide disclosure copy.`,
+        );
     if (value.specPairs !== undefined) {
         const ok =
             Array.isArray(value.specPairs) &&
@@ -703,40 +729,45 @@ export function validateDevice(value: unknown): string[] {
             );
         if (!ok)
             problems.push(
-                `${at("specPairs")} 必须是 ≤${SPEC_PAIR_MAX} 条 { label, value } 的非空字符串对`,
+                `${at("specPairs")} Value must be ≤ (upper bound not specified).${SPEC_PAIR_MAX} Provide non‑empty label/value pairs.`,
             );
     }
     if (value.featured !== undefined && typeof value.featured !== "boolean")
-        problems.push(`${at("featured")} 必须是 boolean（缺省 = false）`);
+        problems.push(`${at("featured")} Must be a boolean (default false).`);
     if (value.links !== undefined) {
         const ok = Array.isArray(value.links) && value.links.every(isEntityLink);
-        if (!ok) problems.push(`${at("links")} 每项需要 label 与非空 http(s) href`);
+        if (!ok)
+            problems.push(`${at("links")} Each item needs a label and a non‑empty http(s) href.`);
     }
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     return problems;
 }
 
-/** 单条游戏记录的结构问题；返回空数组 = 合法。 */
+/** Structure issue for single game record; returning an empty array is valid. */
 export function validateGame(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `games[${String(value.id ?? "?")}].${field}`;
 
     if (!isNonEmptyString(value.id) || !SLUG.test(value.id))
-        problems.push(`${at("id")} 必须是小写连字符 slug`);
-    if (!isLocalizedText(value.title)) problems.push(`${at("title")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("id")} must be a lowercase hyphenated slug`);
+    if (!isLocalizedText(value.title))
+        problems.push(`${at("title")} requires zh and en non-empty strings`);
     if (
         !Array.isArray(value.platforms) ||
         value.platforms.length === 0 ||
         !value.platforms.every((platform) => GAME_PLATFORMS.includes(platform as GamePlatform))
     )
-        problems.push(`${at("platforms")} 必须是 ${GAME_PLATFORMS.join(" / ")} 的非空子集`);
+        problems.push(
+            `${at("platforms")} must be ${GAME_PLATFORMS.join(" / ")} Provide a non‑empty subset of the above label/value pairs.`,
+        );
     if (!GAME_STATUSES.includes(value.status as GameStatus))
-        problems.push(`${at("status")} 必须是 ${GAME_STATUSES.join(" / ")}`);
+        problems.push(`${at("status")} must be ${GAME_STATUSES.join(" / ")}`);
     if (value.year !== undefined && !(typeof value.year === "string" && YEAR.test(value.year)))
-        problems.push(`${at("year")} 必须是 YYYY`);
+        problems.push(`${at("year")} Year must be in YYYY format.`);
     if (
         value.hours !== undefined &&
         !(
@@ -746,7 +777,9 @@ export function validateGame(value: unknown): string[] {
             value.hours <= 9999
         )
     )
-        problems.push(`${at("hours")} 必须是 1–9999 的整数（没统计就别写这个字段）`);
+        problems.push(
+            `${at("hours")} must be an integer between 1 and 9999 (omit if not counted).`,
+        );
     if (
         value.rating !== undefined &&
         !(
@@ -756,193 +789,213 @@ export function validateGame(value: unknown): string[] {
             value.rating <= 5
         )
     )
-        problems.push(`${at("rating")} 必须是 1–5 的整数（不打分就别写这个字段，别写 0）`);
-    if (!isLocalizedText(value.note)) problems.push(`${at("note")} 需要 zh + en 两个非空字符串`);
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+        problems.push(`${at("rating")} integer must be between 1 and 5 inclusive (exclude 0).`);
+    if (!isLocalizedText(value.note))
+        problems.push(`${at("note")} requires zh and en non-empty strings`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     return problems;
 }
 
-/** `YYYY-MM` 或 `YYYY-MM-DD`；两种精度都合法（见 TimelineEvent.date）。 */
+/** `YYYY-MM` or `YYYY-MM-DD`; both precisions are valid (see TimelineEvent.date). */
 export function isTimelineDate(value: unknown): value is string {
     return isIsoMonth(value) || isIsoDay(value);
 }
 
-/** 单条时间线事件的结构问题；返回空数组 = 合法。 */
+/** Structure issue for single timeline event; returning an empty array is valid. */
 export function validateTimelineEvent(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `timeline[${String(value.id ?? "?")}].${field}`;
 
     if (!isNonEmptyString(value.id) || !SLUG.test(value.id))
-        problems.push(`${at("id")} 必须是小写连字符 slug`);
+        problems.push(`${at("id")} must be a lowercase hyphenated slug`);
     if (!isTimelineDate(value.date))
-        problems.push(`${at("date")} 必须是 YYYY-MM 或 YYYY-MM-DD（不知道哪一天就只写月份）`);
-    if (!isLocalizedText(value.title)) problems.push(`${at("title")} 需要 zh + en 两个非空字符串`);
+        problems.push(
+            `${at("date")} Must be YYYY-MM or YYYY-MM-DD (use month only if day unknown)`,
+        );
+    if (!isLocalizedText(value.title))
+        problems.push(`${at("title")} requires zh and en non-empty strings`);
     if (!isLocalizedText(value.detail))
-        problems.push(`${at("detail")} 需要 zh + en 两个非空字符串`);
+        problems.push(`${at("detail")} requires zh and en non-empty strings`);
     if (!TIMELINE_KINDS.includes(value.kind as TimelineKind))
-        problems.push(`${at("kind")} 必须是 ${TIMELINE_KINDS.join(" / ")}`);
+        problems.push(`${at("kind")} must be ${TIMELINE_KINDS.join(" / ")}`);
     if (
         value.tags !== undefined &&
         (!Array.isArray(value.tags) ||
             value.tags.length === 0 ||
             !value.tags.every(isNonEmptyString))
     )
-        problems.push(`${at("tags")} 必须是非空字符串数组（至少一项）`);
+        problems.push(`${at("tags")} must be a non-empty string array (at least one item)`);
     if (value.links !== undefined) {
         const ok = Array.isArray(value.links) && value.links.every(isEntityLink);
-        if (!ok) problems.push(`${at("links")} 每项需要 label 与非空 http(s) href`);
+        if (!ok)
+            problems.push(`${at("links")} Each item needs a label and a non‑empty http(s) href.`);
     }
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     return problems;
 }
 
-/** 单条歌单作品的结构问题；返回空数组 = 合法。 */
+/** Structure issue for single playlist work; returning an empty array is valid. */
 export function validateMusicTrack(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `music[${String(value.id ?? "?")}].${field}`;
 
     if (!isNonEmptyString(value.id) || !SLUG.test(value.id))
-        problems.push(`${at("id")} 必须是小写连字符 slug`);
-    if (!isNonEmptyString(value.title)) problems.push(`${at("title")} 必须是非空字符串`);
-    if (!isNonEmptyString(value.artist)) problems.push(`${at("artist")} 必须是非空字符串`);
+        problems.push(`${at("id")} must be a lowercase hyphenated slug`);
+    if (!isNonEmptyString(value.title)) problems.push(`${at("title")} Must be a non‑empty string.`);
+    if (!isNonEmptyString(value.artist))
+        problems.push(`${at("artist")} Must be a non‑empty string.`);
     if (!MUSIC_FORMATS.includes(value.format as MusicFormat))
-        problems.push(`${at("format")} 必须是 ${MUSIC_FORMATS.join(" / ")}`);
+        problems.push(`${at("format")} must be ${MUSIC_FORMATS.join(" / ")}`);
     if (!(typeof value.year === "string" && YEAR.test(value.year)))
-        problems.push(`${at("year")} 必须是 YYYY（只知道年份就只写年份）`);
+        problems.push(`${at("year")} Must be YYYY (use year only if only year known)`);
     if (value.cover !== undefined && !SITE_IMAGE.test(String(value.cover)))
         problems.push(
-            `${at("cover")} 必须是站点内图片路径（以 / 开头、带扩展名），相对路径或外链一律不收`,
+            `${at("cover")} Must be a site-internal image path (starts with /, includes extension); relative paths or external links not accepted`,
         );
-    if (!isLocalizedText(value.note)) problems.push(`${at("note")} 需要 zh + en 两个非空字符串`);
-    // 试听源只收 http(s)：相对路径会让 `<audio src>` 打到本站静态目录，
-    // 等于偷偷变成「自托管音频」，与 M2 边界冲突。
+    if (!isLocalizedText(value.note))
+        problems.push(`${at("note")} requires zh and en non-empty strings`);
+    // Audio sources only accept http(s): relative paths cause `<audio src>` to hit the site's static directory,
+    // effectively becoming "self-hosted audio," conflicting with M2 boundaries.
     if (value.audio !== undefined && !isHttpUrl(value.audio))
-        problems.push(`${at("audio")} 必须是 http(s) 绝对地址（本站不自托管音频；没有源就别写）`);
+        problems.push(
+            `${at("audio")} Must be an absolute http(s) URL (site does not self-host audio; omit if no source)`,
+        );
     if (value.links !== undefined) {
         const ok = Array.isArray(value.links) && value.links.every(isEntityLink);
-        if (!ok) problems.push(`${at("links")} 每项需要 label 与非空 http(s) href`);
+        if (!ok)
+            problems.push(`${at("links")} Each item needs a label and a non‑empty http(s) href.`);
     }
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     return problems;
 }
 
-/** 相册条目的结构问题；返回空数组 = 合法。 */
+/** Structure issue for album entries; returning an empty array is valid. */
 export function validateAlbum(value: unknown): string[] {
-    if (!isRecord(value)) return ["不是对象"];
+    if (!isRecord(value)) return ["Not an object"];
 
     const problems: string[] = [];
     const at = (field: string) => `albums[${String(value.id ?? "?")}].${field}`;
 
-    // id 允许下划线：既有 URL 就是这个形状（`shenzhen_feng-huang-shan`），不改线上地址。
+    // id allows underscores: URLs already follow this format (`shenzhen_feng-huang-shan`), so do not change live addresses.
     if (!isNonEmptyString(value.id) || !ALBUM_ID.test(value.id))
-        problems.push(`${at("id")} 必须是小写 slug（允许下划线，沿用既有 URL）`);
-    if (!isLocalizedText(value.name)) problems.push(`${at("name")} 需要 zh + en 两个非空字符串`);
+        problems.push(
+            `${at("id")} Must be a lowercase slug (underscores allowed, preserves existing URLs)`,
+        );
+    if (!isLocalizedText(value.name))
+        problems.push(`${at("name")} requires zh and en non-empty strings`);
     if (!ALBUM_PLACES.includes(value.place as AlbumPlace))
-        problems.push(`${at("place")} 必须是 ${ALBUM_PLACES.join(" / ")}`);
+        problems.push(`${at("place")} must be ${ALBUM_PLACES.join(" / ")}`);
     if (!Array.isArray(value.photos) || value.photos.length === 0) {
-        problems.push(`${at("photos")} 必须是非空数组（空相册就别建条目）`);
+        problems.push(
+            `${at("photos")} Must be a non-empty array (do not create entry for empty gallery)`,
+        );
     } else {
         if (!value.photos.every((photo) => PIC_PATH.test(String(photo))))
             problems.push(
-                `${at("photos")} 每项必须是以 / 开头的图床路径（不带扩展名、不带宽度、无 ..）`,
+                `${at("photos")} Each item must be an image-hosting path starting with / (no extension, no width, no..)`,
             );
         if (new Set(value.photos).size !== value.photos.length)
-            problems.push(`${at("photos")} 有重复照片`);
+            problems.push(`${at("photos")} Duplicate photos present`);
     }
-    if (!isIsoDay(value.updated)) problems.push(`${at("updated")} 必须是 YYYY-MM-DD`);
+    if (!isIsoDay(value.updated))
+        problems.push(`${at("updated")} Date must be in YYYY-MM-DD format.`);
 
     return problems;
 }
 
 export function validateMeta(value: unknown): string[] {
-    if (!isRecord(value)) return ["meta 不是对象"];
+    if (!isRecord(value)) return ["meta is not an object"];
     const problems: string[] = [];
-    if (!isIsoDay(value.updated)) problems.push("meta.updated 必须是 YYYY-MM-DD");
-    // 归属到人（14 §7 规则 4）：M2-7b 起必填，不许靠「写了就好」。
-    if (!isNonEmptyString(value.owner)) problems.push("meta.owner 必填（14 §7 规则 4：归属到人）");
+    if (!isIsoDay(value.updated)) problems.push("meta.updated must be YYYY-MM-DD");
+    // Attribution to person (14 §7 rule 4): M2-7b is mandatory; cannot rely on "just writing it down".
+    if (!isNonEmptyString(value.owner))
+        problems.push("meta.owner required (Rule 14 §7 4: assign to a person)");
     if (value.source !== undefined && !isNonEmptyString(value.source))
-        problems.push("meta.source 必须是非空字符串");
+        problems.push("meta.source must be a non-empty string");
     return problems;
 }
 
-/* ───────────────────────── 实体规格 ───────────────────────── */
+/* ───────────────────────── Entity Spec ───────────────────────── */
 
 /**
- * 可选字段声明（v2，门禁 E2b / E9 用），与 `requiredFields` 对称：契约只声明边界与坏值，
- * 门禁据此组装 fixture —— 必填「删掉必须红」，可选「缺省必须绿 + 有值必须校验」。 */
+ * Optional field declaration (v2, for gate E2b / E9), symmetric with `requiredFields`: contract only declares boundaries and bad values,
+ * gate assembles fixtures based on this — mandatory "must fail if deleted", optional "must pass if missing + must validate if present". */
 export interface OptionalField {
-    /** 字段名（报告用）。 */
+    /** Field name (for reporting). */
     name: string;
-    /** 样例里的定位路径；缺省 = name（技能字段在 `items[0].` 下）。 */
+    /** Location path in example; default = name (skill field is under `items[0].`). */
     path?: string;
-    /** 值级边界：回填后必须被判红（枚举越界 / 正则 / 数值越界）。 */
+    /** Value-level boundary: must fail after backfilling (enum out of range / regex / numeric overflow). */
     invalid?: readonly unknown[];
-    /** 条件必填 / 至少共存一：E9 据此生成跨字段矛盾样例。 */
+    /** Conditional mandatory / at least one must coexist: E9 generates cross-field contradiction examples based on this. */
     requires?: readonly string[];
     alternatives?: readonly string[];
 }
 
 export interface EntitySpec<T> {
     kind: EntityKind;
-    /** 结构校验；空数组 = 通过。 */
+    /** Structure validation; empty array = pass. */
     validate(value: unknown): string[];
-    /** 条目级的最后更新日期（门禁按它逐条判新鲜度）。 */
+    /** Entry-level last updated date (gate checks freshness per entry based on this). */
     updatedOf(value: T): string | null;
-    /** 定位一个条目（门禁打印与去重用）。 */
+    /** Locate an entry (used by gate for printing and deduplication). */
     keyOf(value: T): string;
     /**
-     * 必填字段（门禁 E8 用）：**必须是 validate 真正拦的那几个**。
-     * 门禁会逐字段删掉再校验，删掉能过 = 这份清单和校验器脱节。
+     * Mandatory fields (for gate E8): **must be the ones actually blocked by validate**.
+     * Gate deletes fields one by one before validating; if it passes after deletion, this list is out of sync with the validator.
      */
     requiredFields: readonly string[];
-    /** v2 可选字段（E2b 缺省必绿 / E9 值级与跨字段必红）；没有可选字段的实体给 `[]`。 */
+    /** v2 optional fields (E2b: default must pass / E9: value-level and cross-field must fail); entities without optional fields use `[]`. */
     optionalFields: readonly OptionalField[];
     /**
-     * 一条最小合法样例（门禁 E8 的负向基准，不进页面）。
-     * E8 不硬编码样例：加实体的人只在这里写一次，负向覆盖自动长出来。
+     * Minimal valid example (negative baseline for gate E8, not rendered on page).
+     * E8 does not hard-code examples: entity contributors write here once, and negative coverage is automatically generated.
      */
     sample(): Record<string, unknown>;
     /**
-     * 值级坏样例（枚举越界 / 日期格式 / 嵌套字段缺失 / 交叉字段矛盾）。
-     * 「必填字段被删」由门禁自动生成，不用在这里重复。
+     * Value-level bad examples (enum out of range / date format / missing nested fields / cross-field contradictions).
+     * "Mandatory field deleted" is automatically generated by the gate; no need to repeat here.
      */
     negatives(): ReadonlyArray<readonly [string, Record<string, unknown>]>;
 }
 
-/* ───────────────────────── 样例（门禁用） ───────────────────────── */
+/* ───────────────────────── Examples (for gate) ───────────────────────── */
 
 const projectMetricList = (count: number, value = "42"): Record<string, unknown>[] =>
     Array.from({ length: count }, (_, index) => ({
-        label: { zh: `指标 ${index}`, en: `Metric ${index}` },
+        label: { zh: `Metrics ${index}`, en: `Metric ${index}` },
         value,
     }));
 
 const projectSample = (): Record<string, unknown> => ({
     id: "demo",
-    title: { zh: "示例", en: "Demo" },
-    summary: { zh: "说明", en: "Summary" },
+    title: { zh: "example", en: "Demo" },
+    summary: { zh: "Description", en: "Summary" },
     status: "active",
     started: "2026-01",
     ended: null,
     stack: ["Astro"],
-    // v2 可选字段也进样例：E8 会逐个删掉非必填字段要求仍然合法，正反两向自动覆盖。
+    // v2 optional fields also in examples: E8 deletes non-required fields one by one, still valid; both directions auto-covered.
     category: "site-infra",
     featured: true,
     coverImage: "/images/projects/demo.webp",
-    metrics: [{ label: { zh: "页面", en: "Pages" }, value: "42", unit: "页" }],
+    metrics: [{ label: { zh: "Page", en: "Pages" }, value: "42", unit: "Page" }],
     updated: "2026-01-01",
 });
 
 const skillGroupSample = (): Record<string, unknown> => ({
     id: "demo",
-    title: { zh: "示例", en: "Demo" },
+    title: { zh: "example", en: "Demo" },
     items: [
         {
             name: "Astro",
@@ -964,13 +1017,13 @@ const skillItem = (overrides: Record<string, unknown>): Record<string, unknown> 
     ...overrides,
 });
 
-/** 技能的坏样例底座：只覆盖条目里要坏的那一个字段。 */
+/** Bad-example base for skills: only covers the one field that should be bad in the entry. */
 const skillNeg = (overrides: Record<string, unknown>): Record<string, unknown> => ({
     ...skillGroupSample(),
     items: [skillItem(overrides)],
 });
 
-/** 设备的坏样例底座。 */
+/** Bad-example base for devices. */
 const deviceNeg = (overrides: Record<string, unknown>): Record<string, unknown> => ({
     ...deviceSample(),
     ...overrides,
@@ -979,9 +1032,9 @@ const deviceNeg = (overrides: Record<string, unknown>): Record<string, unknown> 
 const nineSpecPairs = (): Record<string, unknown>[] =>
     Array.from({ length: SPEC_PAIR_MAX + 1 }, () => ({ label: "CPU", value: "Demo" }));
 
-/** 推广披露文案（负向样例里的「合法一半」：链接错、披露对，才能证明是链接被判红）。 */
+/** Promotion disclosure copy ("legal half" in negative examples: link wrong, disclosure correct, to prove link is flagged). */
 const DISCLOSURE: LocalizedText = {
-    zh: "含推广链接，购买后我可能获得佣金",
+    zh: "Contains affiliate link; I may earn a commission after purchase",
     en: "Affiliate link — I may earn a commission",
 };
 
@@ -991,10 +1044,10 @@ const deviceSample = (): Record<string, unknown> => ({
     category: "computer",
     status: "in-use",
     specs: ["Demo CPU", "16GB"],
-    note: { zh: "示例设备", en: "Demo device" },
+    note: { zh: "Example device", en: "Demo device" },
     since: "2024-01",
-    // 条件必填对**成对**进样例：单缺 disclosure 会被 `requires` 判红，
-    // 所以 E8 的「删非必填字段仍须合法」按 optionalFields.requires 豁免这两个字段（E2b/E9 正反两面验）。
+    // Conditional required fields in **pairs** into examples: missing disclosure alone flagged by `requires`,
+    // so E8 "delete non-required fields still valid" exempts these two fields via optionalFields.requires (E2b/E9 both sides verified).
     affiliateLink: "https://example.com/demo-box?tag=demo",
     affiliateDisclosure: DISCLOSURE,
     model: "Demo Box 1",
@@ -1007,13 +1060,13 @@ const deviceSample = (): Record<string, unknown> => ({
 
 const gameSample = (): Record<string, unknown> => ({
     id: "demo-game",
-    title: { zh: "示例游戏", en: "Demo Game" },
+    title: { zh: "Example game", en: "Demo Game" },
     platforms: ["pc"],
     status: "finished",
     year: "2025",
     hours: 30,
     rating: 4,
-    note: { zh: "示例评价", en: "Demo note" },
+    note: { zh: "Example review", en: "Demo note" },
     updated: "2026-01-01",
 });
 
@@ -1031,33 +1084,36 @@ export const projectSpec: EntitySpec<Project> = {
     ],
     sample: projectSample,
     negatives: () => [
-        ["en 为空串", { ...projectSample(), title: { zh: "示例", en: "" } }],
-        ["status 越界", { ...projectSample(), status: "doing" }],
-        ["started 不是 YYYY-MM", { ...projectSample(), started: "2026/01" }],
-        ["ended 不是 YYYY-MM", { ...projectSample(), ended: "2026" }],
-        ["stack 空数组", { ...projectSample(), stack: [] }],
+        ["en is empty string", { ...projectSample(), title: { zh: "example", en: "" } }],
+        ["status out of range", { ...projectSample(), status: "doing" }],
+        ["started is not YYYY-MM", { ...projectSample(), started: "2026/01" }],
+        ["ended is not YYYY-MM", { ...projectSample(), ended: "2026" }],
+        ["stack is empty array", { ...projectSample(), stack: [] }],
         [
-            "links 非 http",
+            "links not http",
             { ...projectSample(), links: [{ label: "x", href: "javascript:alert(1)" }] },
         ],
-        ["id 不是 slug", { ...projectSample(), id: "Demo Project" }],
-        // ── v2 可选字段：present-only 的值级坏样例（缺省方向由 E8 的「删字段仍合法」覆盖） ──
-        ["category 不是 slug", { ...projectSample(), category: "Site Infra" }],
-        ["category 超 24 字符", { ...projectSample(), category: "a".repeat(25) }],
-        ["featured 非 boolean", { ...projectSample(), featured: "yes" }],
-        ["coverImage 相对路径", { ...projectSample(), coverImage: "images/a.webp" }],
-        ["coverImage 是 data:", { ...projectSample(), coverImage: "data:image/png;base64,AA" }],
-        ["metrics 超 6 条", { ...projectSample(), metrics: projectMetricList(7) }],
+        ["id is not a slug", { ...projectSample(), id: "Demo Project" }],
+        // ── v2 optional fields: present-only value-level bad examples (default direction covered by E8 "delete field still valid") ──
+        ["category is not a slug", { ...projectSample(), category: "Site Infra" }],
+        ["category exceeds 24 characters", { ...projectSample(), category: "a".repeat(25) }],
+        ["featured is not boolean", { ...projectSample(), featured: "yes" }],
+        ["coverImage is a relative path", { ...projectSample(), coverImage: "images/a.webp" }],
         [
-            "metric value 超 12 字符",
+            "coverImage is a data: URI",
+            { ...projectSample(), coverImage: "data:image/png;base64,AA" },
+        ],
+        ["metrics exceeds 6 items", { ...projectSample(), metrics: projectMetricList(7) }],
+        [
+            "metric value exceeds 12 characters",
             { ...projectSample(), metrics: projectMetricList(1, "1".repeat(13)) },
         ],
         [
-            "metrics label 缺 en",
-            { ...projectSample(), metrics: [{ label: { zh: "页" }, value: "1" }] },
+            "metrics label missing en",
+            { ...projectSample(), metrics: [{ label: { zh: "Page" }, value: "1" }] },
         ],
-        // 正则能过、日历不存在：Date.parse 会静默归一成 03-03，必须判出
-        ["updated 不是真实日历日", { ...projectSample(), updated: "2026-02-31" }],
+        // Regex passes, calendar date invalid: Date.parse silently normalizes to 03-03, must be caught
+        ["updated not a real calendar date", { ...projectSample(), updated: "2026-02-31" }],
     ],
 };
 
@@ -1077,20 +1133,23 @@ export const skillGroupSpec: EntitySpec<SkillGroup> = {
     ],
     sample: skillGroupSample,
     negatives: () => [
-        ["items 空数组", { ...skillGroupSample(), items: [] }],
-        ["level 越界", { ...skillGroupSample(), items: [{ name: "Astro", level: "master" }] }],
-        ["条目缺 name", { ...skillGroupSample(), items: [{ level: "solid" }] }],
+        ["items empty array", { ...skillGroupSample(), items: [] }],
         [
-            "条目的 since 不是 YYYY",
+            "level out of bounds",
+            { ...skillGroupSample(), items: [{ name: "Astro", level: "master" }] },
+        ],
+        ["entry missing name", { ...skillGroupSample(), items: [{ level: "solid" }] }],
+        [
+            "entry since not YYYY",
             { ...skillGroupSample(), items: [{ name: "Astro", level: "solid", since: "26" }] },
         ],
-        // ── v2 可选字段：present-only 的值级坏样例 ──
-        ["percent 越界（101）", skillNeg({ percent: 101 })],
-        ["years 越界（61）", skillNeg({ years: 61 })],
-        ["icon 不是 sprite id", skillNeg({ icon: "code" })],
-        ["highlight 非 boolean", skillNeg({ highlight: 1 })],
-        ["relatedProjects 非 slug", skillNeg({ relatedProjects: ["Demo"] })],
-        ["relatedArticles 空串", skillNeg({ relatedArticles: [" "] })],
+        // ── v2 optional fields: present-only value-level bad examples ──
+        ["percent out of bounds (101)", skillNeg({ percent: 101 })],
+        ["years out of bounds (61)", skillNeg({ years: 61 })],
+        ["icon not a sprite id", skillNeg({ icon: "code" })],
+        ["highlight not boolean", skillNeg({ highlight: 1 })],
+        ["relatedProjects not a slug", skillNeg({ relatedProjects: ["Demo"] })],
+        ["relatedArticles empty string", skillNeg({ relatedArticles: [" "] })],
     ],
 };
 
@@ -1104,45 +1163,48 @@ export const deviceSpec: EntitySpec<Device> = {
         { name: "model", invalid: ["M".repeat(49), "  "] },
         { name: "image", invalid: ["images/a.webp", "data:image/png;base64,AA"] },
         { name: "rating", invalid: [6, 4.3, 0] },
-        // 合规对：有 affiliateLink 必须有披露；specPairs 与 specs 不能同时缺
+        // Compliant pair: affiliateLink requires disclosure; specPairs and specs cannot both be missing
         { name: "affiliateLink", invalid: ["http://a.co/buy"], requires: ["affiliateDisclosure"] },
-        { name: "affiliateDisclosure", invalid: [{ zh: "披露" }] },
+        { name: "affiliateDisclosure", invalid: [{ zh: "disclosure" }] },
         { name: "specPairs", invalid: [nineSpecPairs()], alternatives: ["specs"] },
         { name: "featured", invalid: ["yes"] },
     ],
     sample: deviceSample,
     negatives: () => [
-        ["category 越界", { ...deviceSample(), category: "tablet" }],
-        ["status 越界", { ...deviceSample(), status: "dead" }],
-        ["name 空串", { ...deviceSample(), name: "   " }],
-        ["specs 空数组", { ...deviceSample(), specs: [] }],
-        ["note 缺 en", { ...deviceSample(), note: { zh: "示例" } }],
-        ["retired 但缺 until", { ...deviceSample(), status: "retired" }],
-        ["until 早于 since", { ...deviceSample(), since: "2024-06", until: "2024-01" }],
-        ["since 不是 YYYY-MM", { ...deviceSample(), since: "2024" }],
-        // ── v2 可选字段：present-only 的值级坏样例（含跨字段矛盾） ──
-        ["model 超 48 字符", deviceNeg({ model: "M".repeat(49) })],
-        ["image 相对路径", deviceNeg({ image: "images/a.webp" })],
-        ["rating 非 0.5 步进", deviceNeg({ rating: 4.3 })],
-        ["rating 越界（6）", deviceNeg({ rating: 6 })],
-        // 合规：有返利链接却没有披露文案，必须判红（样例里成对，故显式抹掉 disclosure）
+        ["category out of bounds", { ...deviceSample(), category: "tablet" }],
+        ["status out of range", { ...deviceSample(), status: "dead" }],
+        ["name empty string", { ...deviceSample(), name: "   " }],
+        ["specs empty array", { ...deviceSample(), specs: [] }],
+        ["note missing en", { ...deviceSample(), note: { zh: "example" } }],
+        ["retired but missing until", { ...deviceSample(), status: "retired" }],
+        ["until before since", { ...deviceSample(), since: "2024-06", until: "2024-01" }],
+        ["since not YYYY-MM", { ...deviceSample(), since: "2024" }],
+        // ── v2 optional fields: present-only value-level bad examples (including cross-field contradictions) ──
+        ["model exceeds 48 characters", deviceNeg({ model: "M".repeat(49) })],
+        ["image relative path", deviceNeg({ image: "images/a.webp" })],
+        ["rating not 0.5 step", deviceNeg({ rating: 4.3 })],
+        ["rating out of bounds (6)", deviceNeg({ rating: 6 })],
+        // Compliant: has rebate link but no disclosure copy, must flag (pair in example, so disclosure explicitly removed)
         [
-            "affiliateLink 无披露",
+            "affiliateLink missing disclosure",
             deviceNeg({ affiliateLink: "https://a.co/buy", affiliateDisclosure: undefined }),
         ],
         [
-            "affiliateLink 非 https",
+            "affiliateLink not https",
             deviceNeg({ affiliateLink: "http://a.co/buy", affiliateDisclosure: DISCLOSURE }),
         ],
-        ["affiliateDisclosure 缺 en", deviceNeg({ affiliateDisclosure: { zh: "披露" } })],
-        ["specPairs 超 8 条", deviceNeg({ specPairs: nineSpecPairs() })],
-        ["featured 非 boolean", deviceNeg({ featured: 1 })],
         [
-            "links kind 越界",
+            "affiliateDisclosure missing en",
+            deviceNeg({ affiliateDisclosure: { zh: "disclosure" } }),
+        ],
+        ["specPairs exceeds 8 entries", deviceNeg({ specPairs: nineSpecPairs() })],
+        ["featured is not boolean", deviceNeg({ featured: 1 })],
+        [
+            "links kind out of bounds",
             deviceNeg({ links: [{ label: "x", href: "https://a.co", kind: "repo" }] }),
         ],
-        ["links 非 http", { ...deviceSample(), links: [{ label: "x", href: "/relative" }] }],
-        ["updated 不是真实日历日", { ...deviceSample(), updated: "2026-02-31" }],
+        ["links not http", { ...deviceSample(), links: [{ label: "x", href: "/relative" }] }],
+        ["updated not a real calendar date", { ...deviceSample(), updated: "2026-02-31" }],
     ],
 };
 
@@ -1155,24 +1217,24 @@ export const gameSpec: EntitySpec<Game> = {
     optionalFields: [],
     sample: gameSample,
     negatives: () => [
-        ["platforms 空数组", { ...gameSample(), platforms: [] }],
-        ["platform 越界", { ...gameSample(), platforms: ["pc", "dreamcast"] }],
-        ["status 越界", { ...gameSample(), status: "dropped" }],
+        ["platforms empty array", { ...gameSample(), platforms: [] }],
+        ["Platform boundary exceeded.", { ...gameSample(), platforms: ["pc", "dreamcast"] }],
+        ["status out of range", { ...gameSample(), status: "dropped" }],
         ["hours = 0", { ...gameSample(), hours: 0 }],
-        ["hours 非整数", { ...gameSample(), hours: 12.5 }],
-        ["rating 越界（6）", { ...gameSample(), rating: 6 }],
+        ["Hours not an integer.", { ...gameSample(), hours: 12.5 }],
+        ["rating out of bounds (6)", { ...gameSample(), rating: 6 }],
         ["rating = 0", { ...gameSample(), rating: 0 }],
-        ["year 不是 YYYY", { ...gameSample(), year: "2025-03" }],
-        ["title en 为空串", { ...gameSample(), title: { zh: "示例", en: "" } }],
-        ["updated 不是真实日历日", { ...gameSample(), updated: "2026-02-31" }],
+        ["Year is not YYYY.", { ...gameSample(), year: "2025-03" }],
+        ["English title is empty string.", { ...gameSample(), title: { zh: "example", en: "" } }],
+        ["updated not a real calendar date", { ...gameSample(), updated: "2026-02-31" }],
     ],
 };
 
 const timelineSample = (): Record<string, unknown> => ({
     id: "demo-event",
     date: "2026-01-01",
-    title: { zh: "示例事件", en: "Demo event" },
-    detail: { zh: "示例说明", en: "Demo detail" },
+    title: { zh: "Example event.", en: "Demo event" },
+    detail: { zh: "Example explanation.", en: "Demo detail" },
     kind: "build",
     tags: ["Astro"],
     updated: "2026-01-01",
@@ -1187,17 +1249,17 @@ export const timelineSpec: EntitySpec<TimelineEvent> = {
     optionalFields: [],
     sample: timelineSample,
     negatives: () => [
-        ["date 既不是月也不是日（斜杠）", { ...timelineSample(), date: "2026/01" }],
-        // 正则能过、日历不存在：按月校验 `2026-02-31` 不匹配，按日校验 round-trip 失败
-        ["date 不是真实日历日", { ...timelineSample(), date: "2026-02-31" }],
-        ["kind 越界", { ...timelineSample(), kind: "release" }],
-        ["title 缺 en", { ...timelineSample(), title: { zh: "示例事件" } }],
-        ["detail 空串", { ...timelineSample(), detail: { zh: "", en: "" } }],
-        ["tags 空数组", { ...timelineSample(), tags: [] }],
-        ["tags 含空串", { ...timelineSample(), tags: ["Astro", " "] }],
-        ["links 非 http", { ...timelineSample(), links: [{ label: "x", href: "/relative" }] }],
-        ["id 不是 slug", { ...timelineSample(), id: "Demo Event" }],
-        ["updated 不是真实日历日", { ...timelineSample(), updated: "2026-02-31" }],
+        ["Date is neither month nor day (MM/DD).", { ...timelineSample(), date: "2026/01" }],
+        // Regex passes, calendar date invalid: month validation `2026-02-31` mismatch, day validation round-trip fails
+        ["Date is not a real calendar day.", { ...timelineSample(), date: "2026-02-31" }],
+        ["Kind boundary exceeded.", { ...timelineSample(), kind: "release" }],
+        ["Title missing English.", { ...timelineSample(), title: { zh: "Example event." } }],
+        ["detail empty string", { ...timelineSample(), detail: { zh: "", en: "" } }],
+        ["tags empty array", { ...timelineSample(), tags: [] }],
+        ["tags contains empty string", { ...timelineSample(), tags: ["Astro", " "] }],
+        ["links not http", { ...timelineSample(), links: [{ label: "x", href: "/relative" }] }],
+        ["id is not a slug", { ...timelineSample(), id: "Demo Event" }],
+        ["updated not a real calendar date", { ...timelineSample(), updated: "2026-02-31" }],
     ],
 };
 
@@ -1208,7 +1270,7 @@ const musicSample = (): Record<string, unknown> => ({
     format: "album",
     year: "2026",
     cover: "/images/demo/demo.webp",
-    note: { zh: "示例说明", en: "Demo note" },
+    note: { zh: "Example explanation.", en: "Demo note" },
     audio: "https://example.com/demo.mp3",
     links: [{ label: "Douban", href: "https://music.douban.com/subject/1/" }],
     updated: "2026-01-01",
@@ -1223,25 +1285,28 @@ export const musicSpec: EntitySpec<MusicTrack> = {
     optionalFields: [],
     sample: musicSample,
     negatives: () => [
-        ["format 越界（ep）", { ...musicSample(), format: "ep" }],
-        ["year 写成 YYYY-MM", { ...musicSample(), year: "2026-01" }],
-        ["title 空串", { ...musicSample(), title: "   " }],
-        ["artist 缺字段", { ...musicSample(), artist: undefined }],
-        ["note 缺 en", { ...musicSample(), note: { zh: "示例说明" } }],
-        ["id 不是 slug", { ...musicSample(), id: "Demo Track" }],
-        // 相对路径 = 偷偷自托管音频；本站边界是不托管，必须判红
-        ["audio 是站内相对路径", { ...musicSample(), audio: "/assets/demo.mp3" }],
-        ["audio 是 javascript: 伪协议", { ...musicSample(), audio: "javascript:alert(1)" }],
-        ["cover 是相对路径", { ...musicSample(), cover: "images/demo/demo.webp" }],
-        ["cover 没有扩展名", { ...musicSample(), cover: "/images/demo/demo" }],
-        ["links 非 http", { ...musicSample(), links: [{ label: "x", href: "/relative" }] }],
-        ["updated 不是真实日历日", { ...musicSample(), updated: "2026-02-31" }],
+        ["format out of range (ep)", { ...musicSample(), format: "ep" }],
+        ["year written as YYYY-MM", { ...musicSample(), year: "2026-01" }],
+        ["title empty string", { ...musicSample(), title: "   " }],
+        ["artist missing field", { ...musicSample(), artist: undefined }],
+        ["note missing en", { ...musicSample(), note: { zh: "Example explanation." } }],
+        ["id is not a slug", { ...musicSample(), id: "Demo Track" }],
+        // Relative path = covert self-hosted audio; site boundary is no hosting, must flag
+        ["audio is site-relative path", { ...musicSample(), audio: "/assets/demo.mp3" }],
+        [
+            "audio is javascript: pseudo-protocol",
+            { ...musicSample(), audio: "javascript:alert(1)" },
+        ],
+        ["cover is relative path", { ...musicSample(), cover: "images/demo/demo.webp" }],
+        ["cover has no extension", { ...musicSample(), cover: "/images/demo/demo" }],
+        ["links not http", { ...musicSample(), links: [{ label: "x", href: "/relative" }] }],
+        ["updated not a real calendar date", { ...musicSample(), updated: "2026-02-31" }],
     ],
 };
 
 const albumSample = (): Record<string, unknown> => ({
     id: "demo_album",
-    name: { zh: "示例相册", en: "Demo album" },
+    name: { zh: "example album", en: "Demo album" },
     place: "shenzhen",
     photos: [
         "/travel/demo/IMG_20260101_120000-abcdef12",
@@ -1259,44 +1324,53 @@ export const albumSpec: EntitySpec<Album> = {
     optionalFields: [],
     sample: albumSample,
     negatives: () => [
-        ["place 越界（beijing）", { ...albumSample(), place: "beijing" }],
-        ["photos 空数组", { ...albumSample(), photos: [] }],
+        ["place out of range (beijing)", { ...albumSample(), place: "beijing" }],
+        ["photos empty array", { ...albumSample(), photos: [] }],
         [
-            "photos 不是数组",
+            "photos not an array",
             { ...albumSample(), photos: "/travel/demo/IMG_20260101_120000-abcdef12" },
         ],
-        // 相对路径 = 图床前缀拼错的典型形状
+        // Relative path = typical shape of mistyped image-host prefix
         [
-            "photos 是相对路径",
+            "photos is relative path",
             { ...albumSample(), photos: ["travel/demo/IMG_20260101_120000-abcdef12"] },
         ],
-        // 带扩展名 = 把某个尺寸的成品图当成图床 key 存下来了
-        ["photos 带扩展名", { ...albumSample(), photos: ["/travel/demo/IMG_20260101_120000.jpg"] }],
-        ["photos 含 ..", { ...albumSample(), photos: ["/travel/../secret/IMG_20260101_120000"] }],
-        ["photos 重复", { ...albumSample(), photos: ["/travel/demo/a-1", "/travel/demo/a-1"] }],
-        ["name 缺 en", { ...albumSample(), name: { zh: "示例相册" } }],
-        ["name 空串", { ...albumSample(), name: { zh: "  ", en: "Demo" } }],
-        ["id 含大写", { ...albumSample(), id: "Demo_Album" }],
-        ["id 含空格", { ...albumSample(), id: "demo album" }],
-        ["updated 不是真实日历日", { ...albumSample(), updated: "2026-02-31" }],
+        // With extension = stored a rendered image of a specific size as image-host key
+        [
+            "photos with extension",
+            { ...albumSample(), photos: ["/travel/demo/IMG_20260101_120000.jpg"] },
+        ],
+        [
+            "photos contains..",
+            { ...albumSample(), photos: ["/travel/../secret/IMG_20260101_120000"] },
+        ],
+        [
+            "photos duplicate",
+            { ...albumSample(), photos: ["/travel/demo/a-1", "/travel/demo/a-1"] },
+        ],
+        ["name missing en", { ...albumSample(), name: { zh: "example album" } }],
+        ["name empty string", { ...albumSample(), name: { zh: "  ", en: "Demo" } }],
+        ["id contains uppercase", { ...albumSample(), id: "Demo_Album" }],
+        ["id contains space", { ...albumSample(), id: "demo album" }],
+        ["updated not a real calendar date", { ...albumSample(), updated: "2026-02-31" }],
     ],
 };
 
-/* ───────────────────────── 归一化 ───────────────────────── */
+/* ───────────────────────── Normalization ───────────────────────── */
 
 export interface NormalizeOptions {
     /**
-     * 构建期强制状态（`PUBLIC_*_STATE`）。
-     * 只用于验收/截图：`empty` / `error`。其它值忽略。
+     * Build-time enforced state (`PUBLIC_*_STATE`).
+     * Only for acceptance/screenshots: `empty` / `error`. Other values ignored.
      */
     force?: string | null;
-    /** 计时基准（`YYYY-MM-DD`）；缺省今天。测试用它钉住新鲜度。 */
+    /** Time baseline (`YYYY-MM-DD`); defaults to today. Tests use it to pin freshness. */
     now?: string;
 }
 
 const MAX_PROBLEMS = 8;
 
-/** `YYYY-MM-DD` → 毫秒；不合法返回 null（不用 Date.parse，它会接受 `2026-1-1`）。 */
+/** `YYYY-MM-DD` → milliseconds; invalid returns null (no Date.parse, it would accept `2026-1-1`). */
 function parseDay(value: string | null | undefined): number | null {
     if (typeof value !== "string" || !ISO_DAY.test(value)) return null;
     const time = Date.parse(`${value}T00:00:00Z`);
@@ -1306,12 +1380,12 @@ function parseDay(value: string | null | undefined): number | null {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 把原始数据归一化成页面可直接渲染的三态产物。
+ * Normalize raw data into three-state artifacts ready for page rendering.
  *
- * - `raw` 不是数组 → `error / source-invalid`
- * - 数组为空 → `empty / source-empty`
- * - 有条目但全部被丢弃 → `error / source-invalid`
- * - 部分被丢弃 → `ok`，但带 `issue: entry-dropped`（门禁会 FAIL）
+ * - `raw` not an array → `error / source-invalid`
+ * - Array empty → `empty / source-empty`
+ * - Has entries but all dropped → `error / source-invalid`
+ * - Some dropped → `ok`, but with `issue: entry-dropped` (gate will FAIL)
  */
 export function normalizeCollection<T>(
     raw: unknown,
@@ -1347,7 +1421,7 @@ export function normalizeCollection<T>(
         return {
             ...base,
             status: "error",
-            issue: { code: "source-invalid", detail: "导出值不是数组" },
+            issue: { code: "source-invalid", detail: "exported value not an array" },
         };
     }
 
@@ -1366,8 +1440,8 @@ export function normalizeCollection<T>(
 
     const dropped = raw.length - items.length;
 
-    // 新鲜度：meta.updated 优先；没有就取条目里**最新**的 updated（页面只报数据文件整体的
-    // 最后维护时间）。条目各自过期的口径在门禁 E7：逐条列 WARN，不在这里合并。
+    // Freshness: meta.updated preferred; otherwise take **latest** updated from entries (page only reports overall data-file
+    // last maintenance time). Per-entry expiry criteria in gate E7: list WARN per entry, not merged here.
     const metaUpdated = meta && isIsoDay(meta.updated) ? meta.updated : null;
     const itemUpdated =
         items
@@ -1402,7 +1476,7 @@ export function normalizeCollection<T>(
                   status: "error",
                   issue: {
                       code: "source-invalid",
-                      detail: `${dropped} 条全部不合格：${problems[0] ?? "未知原因"}`,
+                      detail: `${dropped} all items invalid:${problems[0] ?? "unknown cause"}`,
                   },
               };
     }
@@ -1413,7 +1487,7 @@ export function normalizeCollection<T>(
             status: "ok",
             issue: {
                 code: "entry-dropped",
-                detail: `${dropped} 条被丢弃：${problems[0] ?? "未知原因"}`,
+                detail: `${dropped} items dropped:${problems[0] ?? "unknown cause"}`,
             },
         };
     }
@@ -1421,9 +1495,9 @@ export function normalizeCollection<T>(
     return { ...collection, status: "ok" };
 }
 
-/* ───────────────────────── 展示辅助 ───────────────────────── */
+/* ───────────────────────── Display Helpers ───────────────────────── */
 
-/** 按 locale 取双语字段；缺值退回另一语种，再缺退回空串（不抛）。 */
+/** Get bilingual fields by locale; missing falls back to other language, then empty string (no throw). */
 export function pick(text: LocalizedText | undefined | null, locale: EntityLocale): string {
     if (!text) return "";
     const primary = locale === "en" ? text.en : text.zh;
@@ -1432,21 +1506,21 @@ export function pick(text: LocalizedText | undefined | null, locale: EntityLocal
     return typeof fallback === "string" ? fallback : "";
 }
 
-/** `2025-10` + `null` → `2025.10 — 至今` / `2025.10 — Now`。 */
+/** `2025-10` + `null` → `2025.10 — Now`. */
 export function formatPeriod(project: Project, locale: EntityLocale): string {
     const from = project.started.replace("-", ".");
-    if (!project.ended) return locale === "en" ? `${from} — now` : `${from} — 至今`;
+    if (!project.ended) return locale === "en" ? `${from} — now` : `${from} — present`;
     return `${from} — ${project.ended.replace("-", ".")}`;
 }
 
 const SKILL_LEVEL_LABEL: Record<SkillLevel, LocalizedText> = {
-    exploring: { zh: "探索中", en: "Exploring" },
-    working: { zh: "常用", en: "Working" },
-    solid: { zh: "熟练", en: "Solid" },
-    deep: { zh: "深耕", en: "Deep" },
+    exploring: { zh: "exploring", en: "Exploring" },
+    working: { zh: "common", en: "Working" },
+    solid: { zh: "proficient", en: "Solid" },
+    deep: { zh: "Deep Dive", en: "Deep" },
 };
 
-/** 四档 → 1–4 段刻度（纯视觉，aria-hidden；语义由文字标签承担）。 */
+/** Four tiers → 1–4 step scale (visual only, aria-hidden; semantics carried by text labels). */
 export const SKILL_LEVEL_RANK: Record<SkillLevel, number> = {
     exploring: 1,
     working: 2,
@@ -1459,16 +1533,16 @@ export function skillLevelLabel(level: SkillLevel, locale: EntityLocale): string
 }
 
 const PROJECT_STATUS_LABEL: Record<ProjectStatus, LocalizedText> = {
-    active: { zh: "进行中", en: "Active" },
-    maintained: { zh: "维护中", en: "Maintained" },
-    archived: { zh: "已归档", en: "Archived" },
+    active: { zh: "In progress", en: "Active" },
+    maintained: { zh: "maintaining", en: "Maintained" },
+    archived: { zh: "archived", en: "Archived" },
 };
 
 export function projectStatusLabel(status: ProjectStatus, locale: EntityLocale): string {
     return pick(PROJECT_STATUS_LABEL[status] ?? PROJECT_STATUS_LABEL.active, locale);
 }
 
-/** 数据新鲜度的可读口径：`2026-11-02 · 2 天前`。 */
+/** Readable definition of data freshness: `2026-11-02 · 2 days ago`. */
 export function formatUpdated(
     updated: string | null,
     ageDays: number | null,
@@ -1477,12 +1551,12 @@ export function formatUpdated(
     if (!updated) return "";
     if (ageDays === null) return updated;
     if (locale === "en") return `${updated} · ${ageDays} days ago`;
-    return `${updated} · ${ageDays} 天前`;
+    return `${updated} · ${ageDays} days ago`;
 }
 
-/* ───────────────────────── 设备 / 游戏 展示辅助 ───────────────────────── */
+/* ───────────────────────── Device / Game Display Helpers ───────────────────────── */
 
-/** `2024-05` + 空 → `2024.05 — 至今`；只有一端时只显示那一端（不编造另一半）。 */
+/** `2024-05` + empty → `2024.05 — now`; show only the side that exists when only one is present (do not fabricate the other half). */
 export function formatSpan(
     start: string | null | undefined,
     end: string | null | undefined,
@@ -1496,15 +1570,15 @@ export function formatSpan(
 }
 
 const DEVICE_CATEGORY_LABEL: Record<DeviceCategory, LocalizedText> = {
-    computer: { zh: "计算机", en: "Computers" },
-    display: { zh: "显示", en: "Displays" },
-    audio: { zh: "音频", en: "Audio" },
-    peripheral: { zh: "外设", en: "Peripherals" },
-    network: { zh: "网络", en: "Network" },
-    other: { zh: "其他", en: "Other" },
+    computer: { zh: "computer", en: "Computers" },
+    display: { zh: "Show", en: "Displays" },
+    audio: { zh: "audio", en: "Audio" },
+    peripheral: { zh: "peripheral", en: "Peripherals" },
+    network: { zh: "Network", en: "Network" },
+    other: { zh: "other", en: "Other" },
 };
 
-/** 页面分组顺序（固定，不随数据顺序变）：先计算机，网络其次。 */
+/** Page grouping order (fixed, does not change with data order): computers first, then network. */
 export const DEVICE_CATEGORY_ORDER: readonly DeviceCategory[] = [
     "computer",
     "display",
@@ -1519,12 +1593,12 @@ export function deviceCategoryLabel(category: DeviceCategory, locale: EntityLoca
 }
 
 const DEVICE_STATUS_LABEL: Record<DeviceStatus, LocalizedText> = {
-    "in-use": { zh: "在用", en: "In use" },
-    backup: { zh: "备用", en: "Backup" },
-    retired: { zh: "已退役", en: "Retired" },
+    "in-use": { zh: "In use", en: "In use" },
+    backup: { zh: "backup", en: "Backup" },
+    retired: { zh: "retired", en: "Retired" },
 };
 
-/** 排序权重：在用的排前面，退役的垫底。 */
+/** Sort weight: in-use items first, retired items last. */
 export const DEVICE_STATUS_RANK: Record<DeviceStatus, number> = {
     "in-use": 0,
     backup: 1,
@@ -1536,13 +1610,13 @@ export function deviceStatusLabel(status: DeviceStatus, locale: EntityLocale): s
 }
 
 const GAME_STATUS_LABEL: Record<GameStatus, LocalizedText> = {
-    playing: { zh: "在玩", en: "Playing" },
-    finished: { zh: "已通关", en: "Finished" },
-    shelved: { zh: "搁置", en: "Shelved" },
-    backlog: { zh: "待玩", en: "Backlog" },
+    playing: { zh: "playing", en: "Playing" },
+    finished: { zh: "completed", en: "Finished" },
+    shelved: { zh: "On hold", en: "Shelved" },
+    backlog: { zh: "backlog", en: "Backlog" },
 };
 
-/** 页面分组顺序：在玩 → 已通关 → 待玩 → 搁置。 */
+/** Page grouping order: Playing → Completed → Backlog → On Hold. */
 export const GAME_STATUS_ORDER: readonly GameStatus[] = [
     "playing",
     "finished",
@@ -1559,7 +1633,7 @@ const GAME_PLATFORM_LABEL: Record<GamePlatform, LocalizedText> = {
     switch: { zh: "Switch", en: "Switch" },
     playstation: { zh: "PlayStation", en: "PlayStation" },
     xbox: { zh: "Xbox", en: "Xbox" },
-    mobile: { zh: "手机", en: "Mobile" },
+    mobile: { zh: "phone", en: "Mobile" },
     vr: { zh: "VR", en: "VR" },
 };
 
@@ -1567,47 +1641,47 @@ export function gamePlatformLabel(platform: GamePlatform, locale: EntityLocale):
     return pick(GAME_PLATFORM_LABEL[platform] ?? GAME_PLATFORM_LABEL.pc, locale);
 }
 
-/* ───────────────────────── 时间线 展示辅助 ───────────────────────── */
+/* ───────────────────────── Timeline Display Helpers ───────────────────────── */
 
 const TIMELINE_KIND_LABEL: Record<TimelineKind, LocalizedText> = {
-    build: { zh: "工程", en: "Build" },
-    site: { zh: "站点", en: "Site" },
-    infra: { zh: "基建", en: "Infra" },
-    life: { zh: "生活", en: "Life" },
+    build: { zh: "engineering", en: "Build" },
+    site: { zh: "site", en: "Site" },
+    infra: { zh: "infrastructure", en: "Infra" },
+    life: { zh: "life", en: "Life" },
 };
 
 export function timelineKindLabel(kind: TimelineKind, locale: EntityLocale): string {
     return pick(TIMELINE_KIND_LABEL[kind] ?? TIMELINE_KIND_LABEL.build, locale);
 }
 
-/** `YYYY-MM-DD` = 到日；`YYYY-MM` = 只到月。 */
+/** `YYYY-MM-DD` = day precision; `YYYY-MM` = month precision only. */
 export function timelinePrecision(date: string): "day" | "month" {
     return date.length === 7 ? "month" : "day";
 }
 
 /**
- * 排序键：`YYYY-MM` 补成 `YYYY-MM-00`。
- * 补 0 而不是补 1 号 —— 同一个月里「只知道月份」的事件排在具体日子之前，
- * 排序不会把「某月的某件事」排到假的 `-01` 上（补 1 号会谎报精度，也会和真实的 1 号撞车）。
+ * Sort key: `YYYY-MM` padded to `YYYY-MM-00`.
+ * Pad with 0 instead of 1st — events that only have a month sort before specific days within the same month,
+ * sorting will not place "an event in a certain month" onto a fake `-01` (padding with 1st would misreport precision and collide with a real 1st).
  */
 export function timelineSortKey(date: string): string {
     return timelinePrecision(date) === "month" ? `${date}-00` : date;
 }
 
 export interface TimelineGroup {
-    /** 年份（`YYYY`），分组键。 */
+    /** Year (`YYYY`), grouping key. */
     year: string;
-    /** 组内条目：日期降序。 */
+    /** Group entries: date descending. */
     items: TimelineEvent[];
 }
 
 /**
- * 按年分组、组内日期降序。
+ * Group by year, entries sorted by date descending.
  *
- * - 年份组之间：新 → 旧（读者第一眼看到最近发生的事）。
- * - 组内：`timelineSortKey` 降序；**同一天**的条目按 id 升序兜底 ——
- *   排序必须唯一确定，否则相同日期的两条会在两次构建里换位，e2e 与截图都不可复现。
- * - 不修改入参；坏日期（校验不会放过）在这里也不会抛异常，只按字符串比较。
+ * - Between year groups: newest → oldest (reader sees most recent events first).
+ * - Within group: `timelineSortKey` descending; **same day** entries tie-break by id ascending —
+ *  sort must be uniquely deterministic, otherwise two entries on the same day would swap between builds, breaking e2e and screenshot reproducibility.
+ * - Do not mutate inputs; invalid dates (validation rejects them) do not throw here either, only string comparison.
  */
 export function groupTimeline(events: readonly TimelineEvent[]): TimelineGroup[] {
     const buckets = new Map<string, TimelineEvent[]>();
@@ -1629,23 +1703,23 @@ export function groupTimeline(events: readonly TimelineEvent[]): TimelineGroup[]
         }));
 }
 
-/** 左轨日期：`11.02`（到日）/ `11`（只到月；精度差异由组件补读屏文字说明）。 */
+/** Left rail date: `11.02` (day precision) / `11` (month precision; precision difference announced via screen-reader text). */
 export function timelineRailLabel(date: string): string {
     const parts = date.split("-");
     if (parts.length === 3) return `${parts[1]}.${parts[2]}`;
     return parts[1] ?? date;
 }
 
-/** `<time datetime>` 与读屏用：`2026.11.02` / `2026.11`。 */
+/** `<time datetime>` and screen-reader: `2026.11.02` / `2026.11`. */
 export function timelineDateLabel(date: string): string {
     return date.split("-").join(".");
 }
 
-/* ───────────────────────── 音乐 展示辅助 ───────────────────────── */
+/* ───────────────────────── Music Display Helpers ───────────────────────── */
 
 const MUSIC_FORMAT_LABEL: Record<MusicFormat, LocalizedText> = {
-    album: { zh: "专辑", en: "Album" },
-    single: { zh: "单曲", en: "Single" },
+    album: { zh: "album", en: "Album" },
+    single: { zh: "single", en: "Single" },
 };
 
 export function musicFormatLabel(format: MusicFormat, locale: EntityLocale): string {
@@ -1653,8 +1727,8 @@ export function musicFormatLabel(format: MusicFormat, locale: EntityLocale): str
 }
 
 /**
- * 作品年代跨度：`2009–2018`；只有一年就是那一年；没有条目返回空串。
- * 页面不自己 sort / 不去重 —— 这里算的只是页面头上一枚 chip，排序口径另说。
+ * Work year span: `2009–2018`; single year returns that year; no entries returns empty string.
+ * Page does not sort / deduplicate itself — this only computes the chip shown at the top of the page; sort definition is separate.
  */
 export function musicYearSpan(tracks: readonly MusicTrack[]): string {
     const years = tracks
@@ -1667,7 +1741,7 @@ export function musicYearSpan(tracks: readonly MusicTrack[]): string {
     return first === last ? first : `${first}–${last}`;
 }
 
-/** 主艺人数量：`许嵩 / VAE` 与 `许嵩 / 何曼婷` 记作同一位（取 `/` 前那段）。 */
+/** Primary artist count: `Artist A / VAE` and `Artist A / Artist B` count as the same artist (take the segment before `/`). */
 export function musicArtistCount(tracks: readonly MusicTrack[]): number {
     return new Set(
         tracks
@@ -1681,14 +1755,14 @@ export function musicArtistCount(tracks: readonly MusicTrack[]): number {
     ).size;
 }
 
-/* ───────────────────────── 相册 展示辅助 ───────────────────────── */
+/* ───────────────────────── Gallery Display Helpers ───────────────────────── */
 
 const ALBUM_PLACE_LABEL: Record<AlbumPlace, LocalizedText> = {
-    shenzhen: { zh: "深圳", en: "Shenzhen" },
-    guangzhou: { zh: "广州", en: "Guangzhou" },
-    huizhou: { zh: "惠州", en: "Huizhou" },
-    wuhan: { zh: "武汉", en: "Wuhan" },
-    qingyuan: { zh: "清远", en: "Qingyuan" },
+    shenzhen: { zh: "Shenzhen", en: "Shenzhen" },
+    guangzhou: { zh: "Guangzhou", en: "Guangzhou" },
+    huizhou: { zh: "Huizhou", en: "Huizhou" },
+    wuhan: { zh: "Wuhan", en: "Wuhan" },
+    qingyuan: { zh: "Qingyuan", en: "Qingyuan" },
 };
 
 export function albumPlaceLabel(place: AlbumPlace, locale: EntityLocale): string {
@@ -1696,9 +1770,9 @@ export function albumPlaceLabel(place: AlbumPlace, locale: EntityLocale): string
 }
 
 /**
- * 从图床路径的文件名里取拍摄日 `YYYY-MM-DD`（相机导出名 `CRnall_20260124_161504998`
- * / `IMG_20260321_131257` / `MVIMG_20260418_153204` 都带同一段 `_YYYYMMDD_`）。
- * 取不到返回 null —— 页面据此不写日期，而不是编一个。
+ * Extract capture date `YYYY-MM-DD` from image-hosting path filename (camera export name `CRnall_20260124_161504998`
+ * / `IMG_20260321_131257` / `MVIMG_20260418_153204` all carry the same `_YYYYMMDD_` segment).
+ * Return null if not extractable — page omits date rather than fabricating one.
  */
 export function albumPhotoTakenOn(photo: string): string | null {
     const match = /_(\d{4})(\d{2})(\d{2})_/.exec(photo);
@@ -1707,7 +1781,7 @@ export function albumPhotoTakenOn(photo: string): string | null {
     return isIsoDay(date) ? date : null;
 }
 
-/** 一本相册的拍摄日范围：单日返回那一天，跨日返回 `起 – 止`。 */
+/** Album capture date range: a single day returns that day; a multi-day range returns `start – end`. */
 export function albumSpan(album: Album): string {
     const days = album.photos
         .map(albumPhotoTakenOn)
@@ -1719,14 +1793,14 @@ export function albumSpan(album: Album): string {
     return first === last ? first : `${first} – ${last}`;
 }
 
-/** 所有相册合计张数（页面 data-* 与 e2e 对账用）。 */
+/** Total photo count across all albums (used for page data-* and e2e reconciliation). */
 export function albumPhotoTotal(albums: readonly Album[]): number {
     return albums.reduce((sum, album) => sum + album.photos.length, 0);
 }
 
 /**
- * 照片的 alt / 灯箱说明：`凤凰山 · 2026-01-24`。
- * 由相册名 + 文件名时间戳拼出来，不另存一句人写的说明 —— 数据里没有的东西不编。
+ * Photo alt / lightbox caption: `Fenghuang Mountain · 2026-01-24`.
+ * Composed from album name + filename timestamp; no separate human-written description stored — nothing fabricated that isn't in the data.
  */
 export function albumPhotoAlt(album: Album, photo: string, locale: EntityLocale): string {
     const day = albumPhotoTakenOn(photo);

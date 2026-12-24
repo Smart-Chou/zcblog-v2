@@ -3,24 +3,24 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-3b 相册详情网格（相册第二刀）
+ * M8-3b gallery detail grid (gallery second cut)
  * ------------------------------------------------------------------
- * 契约（`docs/governance/28-m8-card-split.md` §5.3 M8-3b）：
- *  1. 列数与索引页**同一口径**：< 768 → 1 列 · 768 → 2 列 · ≥ 1280 → 3 列。
- *     断点两侧都断（767/768、1279/1280），证明列数是 CSS 断点决定的，不是碰巧。
- *  2. 比例锁：每个瓦片 `aspect-ratio` 恒定 4/3（三档视口、双主题），
- *     同一行瓦片等宽等高、行内顶部对齐 —— 网格不该有瀑布流的错落。
- *  3. **0 布局偏移**（本卡核心）：先把所有图片请求卡住不响应，量一遍布局；
- *     放行后再量一遍 —— 瓦片的位置/尺寸必须逐像素一致。数据里没有宽高，
- *     所以这条只有在「盒子的高度不依赖图片」时才可能绿。
- *  4. 375 / 768 / 1280 × light / dark：0 横向溢出（整页 scrollWidth + 越界元素两路）。
- *  5. 灯箱不受影响（M8-3c 接手前不得回退）：点照片 → Fancybox 打开且主视图是**原图**；
- *     Esc 关闭后焦点回到被点的那一张。
- *  6. 缩略图 / 原图分离不回退：`a[href]` = `img[src]` = photos.length，缩略图仍是 width=640。
- *  7. 证据截图 → `docs/_reviews/albums-detail/screens/`（3 视口 × 2 主题 + 灯箱打开态）。
+ * Contract (`docs/governance/28-m8-card-split.md` §5.3 M8-3b):
+ *  1. Column count **same caliber as index**: < 768 → 1 col · 768 → 2 col · ≥ 1280 → 3 col.
+ *  Breakpoints on both sides (767/768, 1279/1280), proving column count is CSS breakpoint driven, not coincidence.
+ *  2. Aspect lock: each tile `aspect-ratio` constant 4/3 (three viewports, two themes),
+ *  tiles in same row equal width/height, row-top aligned — grid must not have masonry stagger.
+ *  3. **Zero layout shift** (core of this card): hold all image requests, measure layout; release, measure again — tile positions/sizes must match pixel-perfect. No width/height in data,
+ *  so this only passes when "box height does not depend on image".
+ *  4. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (full-page scrollWidth + out-of-bounds elements, two ways).
+ *  4. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (two checks: full-page scrollWidth + out-of-bounds elements).
+ *  5. Lightbox unaffected (must not regress before M8-3c takes over): click photo → Fancybox opens and main view is **original image**;
+ *  After closing with Esc, focus returns to the clicked photo.
+ *  6. No regression in thumbnail / original separation: `a[href]` = `img[src]` = photos.length, thumbnails still use width=640.
+ * Images all routed to 1×1 PNG: image host and site /`docs/_reviews/albums-detail/screens/` are external domains,
  *
- * 图片一律 route 成 1×1 PNG：图床与站点 /cdn-cgi/image 都是外网域名，
- * 本卡要证明的是版式与布局稳定性，不是图床今天是否在线。
+ * All images route to a 1×1 PNG: the image host and site /cdn-cgi/image are both external domains,
+ * This card proves typography and layout stability, not whether the image host is online today.
  */
 
 const ROOT = process.cwd();
@@ -35,7 +35,7 @@ const VIEWPORTS = [375, 768, 1280] as const;
 const COLUMNS: Record<number, number> = { 375: 1, 768: 2, 1280: 3 };
 type Theme = (typeof THEMES)[number];
 
-/** 比例锁的数值口径：4/3 = 1.3333，允许亚像素误差。 */
+/** Theme transition max 4/3: measuring before settled captures interpolation mid-state */
 const RATIO_MIN = 1.28;
 const RATIO_MAX = 1.38;
 
@@ -74,12 +74,12 @@ async function openDetail(page: Page, theme: Theme, width: number, url = DETAIL)
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题过渡最长 --duration-slow：没落定就量，量到的是插值中间态
+    // Theme transition max --duration-slow: measuring before it settles captures a mid-interpolation state.
     await page.waitForTimeout(420);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/** 网格几何：列数、瓦片比例、行对齐。 */
+/** Grid geometry: column count, tile aspect ratio, row alignment. */
 async function gridReport(page: Page) {
     return page.evaluate(
         ({ gridSel, itemSel, imageSel }) => {
@@ -120,7 +120,7 @@ async function gridReport(page: Page) {
     );
 }
 
-/** 页面级横向溢出：整页 scrollWidth + 越界元素（祖先已有裁剪的不算）。 */
+/** Page-level horizontal overflow: total page scrollWidth + overflowing elements (excluding those already clipped by ancestors). */
 async function overflowReport(page: Page) {
     return page.evaluate(() => {
         const doc = document.documentElement;
@@ -153,8 +153,8 @@ async function overflowReport(page: Page) {
 }
 
 /**
- * 文档坐标下的布局快照（offset* 与滚动位置无关，才是「页面推没推」的证据）。
- * 取瓦片与页脚的总高度：图片到货后若撑高任何一块，这里立刻不等。
+ * Layout snapshot in document coordinates (offset* independent of scroll position, providing evidence of page shifts).
+ * Total height of tiles and footer: if any tile expands after images load, this must remain unchanged.
  */
 async function layoutSnapshot(page: Page) {
     return page.evaluate((itemSel) => {
@@ -171,42 +171,48 @@ async function layoutSnapshot(page: Page) {
     }, ITEM);
 }
 
-/* ───────────────────────── 1. 列数契约（双主题 × 三视口） ───────────────────────── */
+/* ───────────────────────── 1. Column Count Contract (Dual Theme × 3 Viewports) ───────────────────────── */
 
 for (const theme of THEMES) {
-    test(`列数契约 ${theme}：375 → 1、768 → 2、1280 → 3，0 横向溢出`, async ({ page }) => {
+    test(`Column Count Contract ${theme}: 375 → 1, 768 → 2, 1280 → 3, 0 horizontal overflow`, async ({
+        page,
+    }) => {
         for (const width of VIEWPORTS) {
             await openDetail(page, theme, width);
             const grid = await gridReport(page);
             const over = await overflowReport(page);
 
-            expect(grid.display, `${width}px (${theme}): 照片网格必须是 grid`).toBe("grid");
-            expect(grid.tracks, `${width}px (${theme}): 列数（${grid.columns}）`).toBe(
+            expect(grid.display, `${width}px (${theme}): Photo grid must be grid`).toBe("grid");
+            expect(grid.tracks, `${width}px (${theme}): Column count (${grid.columns})`).toBe(
                 COLUMNS[width],
             );
-            expect(grid.tiles.length, `${width}px (${theme}): 瓦片数不该为 0`).toBeGreaterThan(0);
-            expect(grid.tiles.length, "瓦片数必须等于 data-album-photo-count").toBe(
+            expect(
+                grid.tiles.length,
+                `${width}px (${theme}): Tile count must not be 0`,
+            ).toBeGreaterThan(0);
+            expect(grid.tiles.length, "Tile count must equal data-album-photo-count").toBe(
                 grid.declaredPhotos,
             );
 
             const ratios = grid.tiles.map((tile) => tile.ratio);
             expect(
                 Math.min(...ratios),
-                `${width}px (${theme}): 比例锁失效（最小）`,
+                `${width}px (${theme}): Aspect ratio lock failed (minimum)`,
             ).toBeGreaterThan(RATIO_MIN);
-            expect(Math.max(...ratios), `${width}px (${theme}): 比例锁失效（最大）`).toBeLessThan(
-                RATIO_MAX,
-            );
+            expect(
+                Math.max(...ratios),
+                `${width}px (${theme}): Aspect ratio lock failed (maximum)`,
+            ).toBeLessThan(RATIO_MAX);
             expect(
                 grid.tiles.every((tile) => tile.objectFit === "cover"),
-                `${width}px (${theme}): 图片必须 object-fit: cover（否则瓦片里留底色）`,
+                `${width}px (${theme}): Images must have object-fit: cover (otherwise tile shows background color)`,
             ).toBe(true);
             expect(
                 grid.tiles.every((tile) => tile.imageCovers),
-                `${width}px (${theme}): 图片必须撑满瓦片`,
+                `${width}px (${theme}): Images must fill tile`,
             ).toBe(true);
 
-            // 行对齐：每行瓦片顶部 y 相同、宽度相同（瀑布流的错落在网格里是缺陷）
+            // Row alignment: identical top y and width for tiles in each row (masonry-style misalignment is a defect in a grid).
             const rows = new Map<number, number[]>();
             for (const tile of grid.tiles) {
                 const key = Math.round(tile.y);
@@ -215,29 +221,29 @@ for (const theme of THEMES) {
             for (const [top, widths] of rows) {
                 expect(
                     Math.max(...widths) - Math.min(...widths),
-                    `${width}px (${theme}): 行 y=${top} 内瓦片不等宽 ${widths.map((w) => Math.round(w))}`,
+                    `${width}px (${theme}): Row y=${top} tiles in row not equal width ${widths.map((w) => Math.round(w))}`,
                 ).toBeLessThanOrEqual(1);
             }
 
-            expect(over.offenders, `${width}px (${theme}): 越界元素`).toEqual([]);
+            expect(over.offenders, `${width}px (${theme}): out-of-bounds element`).toEqual([]);
             expect(
                 over.scrollWidth,
                 `${width}px (${theme}): scrollWidth ${over.scrollWidth} > clientWidth ${over.clientWidth}`,
             ).toBeLessThanOrEqual(over.clientWidth + 1);
 
             console.log(
-                `[grid] ${theme} ${width}px → ${grid.tracks} 列 · gap ${grid.gap} · ` +
-                    `${grid.tiles.length} 瓦片 · 瓦片 ${Math.round(grid.tiles[0].w)}×${Math.round(grid.tiles[0].h)} · ` +
-                    `比例 ${Math.min(...ratios).toFixed(2)}–${Math.max(...ratios).toFixed(2)} · ` +
-                    `行 ${rows.size} · scroll ${over.scrollWidth}/${over.clientWidth}`,
+                `[grid] ${theme} ${width}px → ${grid.tracks} columns · gap ${grid.gap} · ` +
+                    `${grid.tiles.length} tiles · tile ${Math.round(grid.tiles[0].w)}×${Math.round(grid.tiles[0].h)} · ` +
+                    `ratio ${Math.min(...ratios).toFixed(2)}–${Math.max(...ratios).toFixed(2)} · ` +
+                    `rows ${rows.size} · scroll ${over.scrollWidth}/${over.clientWidth}`,
             );
         }
     });
 }
 
-/* ───────────────────────── 2. 断点两侧（列数不是碰巧） ───────────────────────── */
+/* ───────────────────────── 2. Breakpoint Transitions (Column counts are intentional) ───────────────────────── */
 
-test("断点两侧：767 → 1、768 → 2、1279 → 2、1280 → 3", async ({ page }) => {
+test("Breakpoint transitions: 767 → 1, 768 → 2, 1279 → 2, 1280 → 3", async ({ page }) => {
     const cases: [number, number][] = [
         [375, 1],
         [767, 1],
@@ -250,14 +256,16 @@ test("断点两侧：767 → 1、768 → 2、1279 → 2、1280 → 3", async ({ 
     for (const [width, expected] of cases) {
         await openDetail(page, "light", width);
         const grid = await gridReport(page);
-        expect(grid.tracks, `${width}px: 列数（${grid.columns}）`).toBe(expected);
-        console.log(`[breakpoint] ${width}px → ${grid.tracks} 列（${grid.columns}）`);
+        expect(grid.tracks, `${width}px: Column count (${grid.columns})`).toBe(expected);
+        console.log(`[breakpoint] ${width}px → ${grid.tracks} columns (${grid.columns})`);
     }
 });
 
-/* ───────────────────────── 3. 0 布局偏移（核心） ───────────────────────── */
+/* ───────────────────────── 3. Zero Layout Shift (Core) ───────────────────────── */
 
-test("0 布局偏移：图片卡住时与到货后，瓦片位置尺寸逐像素一致", async ({ page }) => {
+test("Zero layout shift: tile position and size must be pixel-perfect between image loading and loaded states.", async ({
+    page,
+}) => {
     for (const width of VIEWPORTS) {
         await page.setViewportSize({ width, height: 900 });
 
@@ -279,19 +287,19 @@ test("0 布局偏移：图片卡住时与到货后，瓦片位置尺寸逐像素
             );
         });
 
-        // 图片一张都没到：这时铺出来的就是「没有图片高度信息」时的布局
+        // No images loaded: layout must match the state without image height information.
         const before = await layoutSnapshot(page);
         const beforeLoaded = await page.evaluate(
             () => [...document.images].filter((img) => img.complete && img.naturalWidth > 0).length,
         );
-        expect(before.tiles.length, "瓦片不该为 0").toBeGreaterThan(0);
+        expect(before.tiles.length, "Tiles must not be 0").toBeGreaterThan(0);
         const beforeHeight = (await page.locator(ITEM).first().boundingBox())!.height;
         expect(
             beforeHeight,
-            `${width}px: 图片未到货时瓦片高度不该为 0（必须由比例锁撑开）`,
+            `${width}px: Tile height must not be 0 before images arrive (must be held open by aspect ratio lock)`,
         ).toBeGreaterThan(40);
 
-        // 放行：图片陆续到货
+        // Pass: images load sequentially.
         release();
         await page.waitForFunction(
             () =>
@@ -301,7 +309,7 @@ test("0 布局偏移：图片卡住时与到货后，瓦片位置尺寸逐像素
             undefined,
             { timeout: 15_000 },
         );
-        // 滚到底再回顶：把 loading="lazy" 的那批也逼出来（懒加载在视口内才请求）
+        // Scroll to bottom then back to top: force loading of lazy-loaded images (lazy loading only requests when in viewport).
         await page.evaluate(async () => {
             const step = window.innerHeight / 2;
             for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
@@ -322,22 +330,26 @@ test("0 布局偏移：图片卡住时与到货后，瓦片位置尺寸逐像素
             () => [...document.images].filter((img) => img.complete && img.naturalWidth > 0).length,
         );
 
-        expect(afterLoaded, "放行后所有图片都应加载完成").toBeGreaterThan(beforeLoaded);
-        expect(after.tiles.length, "图片到货不该改变瓦片数量").toBe(before.tiles.length);
+        expect(afterLoaded, "After release all images should finish loading").toBeGreaterThan(
+            beforeLoaded,
+        );
+        expect(after.tiles.length, "Image arrival must not change tile count").toBe(
+            before.tiles.length,
+        );
         expect(
             after.height,
-            `${width}px: 图片到货后页面总高变了（${before.height} → ${after.height}）`,
+            `${width}px: Total page height changed after images arrived (${before.height} → ${after.height})`,
         ).toBe(before.height);
         for (let i = 0; i < before.tiles.length; i += 1) {
             expect(
                 after.tiles[i],
-                `${width}px: 第 ${i + 1} 张瓦片位置/尺寸在图片到货后变了（布局偏移）`,
+                `${width}px: Tile # ${i + 1} tile position/size changed after images arrived (layout shift)`,
             ).toEqual(before.tiles[i]);
         }
 
         console.log(
-            `[cls] ${width}px: 图片 ${beforeLoaded}/${before.tiles.length} → ${afterLoaded}/${after.tiles.length} · ` +
-                `页高 ${before.height} → ${after.height} · ${before.tiles.length} 瓦片偏移 0`,
+            `[cls] ${width}px: images ${beforeLoaded}/${before.tiles.length} → ${afterLoaded}/${after.tiles.length} · ` +
+                `page height ${before.height} → ${after.height} · ${before.tiles.length} tiles shift 0`,
         );
 
         await page.unroute("https://marxchou.com/cdn-cgi/image/**");
@@ -345,14 +357,16 @@ test("0 布局偏移：图片卡住时与到货后，瓦片位置尺寸逐像素
     }
 });
 
-/* ───────────────────────── 4. 灯箱不回退 ───────────────────────── */
+/* ───────────────────────── 4. Lightbox Regression ───────────────────────── */
 
-test("灯箱仍能打开：主视图是原图，Esc 关闭后焦点回到被点的那一张", async ({ page }) => {
+test("Lightbox remains functional: main view shows original image; Esc closes lightbox and returns focus to the clicked tile.", async ({
+    page,
+}) => {
     await openDetail(page, "light", 1280);
 
     const first = page.locator(ITEM).first();
     const original = await first.getAttribute("href");
-    expect(original, "照片必须有原图地址").not.toBeNull();
+    expect(original, "Photos must have original image URL").not.toBeNull();
 
     await first.focus();
     await expect(first).toBeFocused();
@@ -364,26 +378,29 @@ test("灯箱仍能打开：主视图是原图，Esc 关闭后焦点回到被点�
     const mainSrcs = await page
         .locator(".fancybox__container .f-panzoom__content")
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
-    expect(mainSrcs.length, "灯箱主视图必须有图片").toBeGreaterThan(0);
+    expect(mainSrcs.length, "Lightbox main view must have image").toBeGreaterThan(0);
     expect(
         mainSrcs.every((src) => ORIGINAL.test(src)),
-        "灯箱主视图必须全部是图床原图（不是缩略图）",
+        "Lightbox main view must all be CDN originals (not thumbnails)",
     ).toBe(true);
     expect(
         mainSrcs.some((src) => src === original),
-        "灯箱主视图必须就是被点的那张原图",
+        "Lightbox main view must be the exact original that was clicked",
     ).toBe(true);
 
     await page.keyboard.press("Escape");
     await expect(container).toHaveCount(0, { timeout: 10_000 });
-    await expect(first, "关闭灯箱后焦点必须回到触发照片").toBeFocused();
+    await expect(
+        first,
+        "Focus must return to triggering photo after closing lightbox",
+    ).toBeFocused();
 
-    console.log(`[lightbox] 主视图 ${mainSrcs.length} 条原图 · Esc 关闭 → 焦点归还`);
+    console.log(`[lightbox] main view ${mainSrcs.length} originals · Esc closes → focus restored`);
 });
 
-/* ───────────────────────── 5. 缩略图 / 原图分离不回退 ───────────────────────── */
+/* ───────────────────────── 5. Thumbnail / Original Image Separation Regression ───────────────────────── */
 
-test("缩略图与原图分离不回退：数量对账 + width=640 缩略图", async ({ page }) => {
+test("Thumbnail/Original separation: verify count + width=640 thumbnails.", async ({ page }) => {
     await openDetail(page, "light", 1280);
 
     const grid = page.locator(GRID);
@@ -395,19 +412,21 @@ test("缩略图与原图分离不回退：数量对账 + width=640 缩略图", a
         })),
     );
 
-    expect(photos.length, "a[href] 数量必须等于 photos.length").toBe(declared);
-    expect(await page.locator(IMAGE).count(), "img[src] 数量必须等于 photos.length").toBe(declared);
+    expect(photos.length, "a[href] count must equal photos.length").toBe(declared);
+    expect(await page.locator(IMAGE).count(), "img[src] count must equal photos.length").toBe(
+        declared,
+    );
     for (const photo of photos) {
-        expect(photo.href, "原图必须是图床地址").toMatch(ORIGINAL);
-        expect(photo.href, "原图不该带宽度参数").not.toMatch(THUMB);
-        expect(THUMB.exec(photo.src)?.[1], "缩略图宽度必须是 640").toBe("640");
+        expect(photo.href, "Originals must be CDN URLs").toMatch(ORIGINAL);
+        expect(photo.href, "Originals must not have width parameter").not.toMatch(THUMB);
+        expect(THUMB.exec(photo.src)?.[1], "Thumbnail width must be 640").toBe("640");
     }
-    console.log(`[split] ${declared} 张：原图走图床 · 缩略图 width=640`);
+    console.log(`[split] ${declared} images: originals from image host · thumbnails width=640`);
 });
 
-/* ───────────────────────── 6. 证据截图 ───────────────────────── */
+/* ───────────────────────── 6. Evidence Screenshots ───────────────────────── */
 
-test("证据截图：375 / 768 / 1280 × light / dark + 灯箱打开态 → docs/_reviews/albums-detail/screens/", async ({
+test("Evidence screenshots: 375 / 768 / 1280 × light / dark + lightbox open state → docs/_reviews/albums-detail/screens/", async ({
     page,
 }) => {
     mkdirSync(SCREENS, { recursive: true });
@@ -432,5 +451,5 @@ test("证据截图：375 / 768 / 1280 × light / dark + 灯箱打开态 → docs
     });
     shots += 1;
 
-    console.log(`[evidence] ${shots} 张截图 → ${SCREENS}`);
+    console.log(`[evidence] ${shots} screenshots → ${SCREENS}`);
 });

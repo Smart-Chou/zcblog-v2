@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// M5-6 · 消费者兼容矩阵汇总器
+// M5-6 · Consumer Compatibility Matrix Aggregator
 //
-// 职责：
-//   1. 用 prepare-next-minor-fixture.mjs 打「下一 minor」本地预演包（默认 2.2.0）
-//   2. 在本机能找到的 Node 22 / 24 上跑 consumer-probe.mjs（每个 Node 一条时间线）
-//   3. 合并外部采集的 cell JSON（`--include=`，例如 Linux 上 docker 里跑出来的），
-//      校验每格的关键断言，输出 JSON + Markdown 表格（直接给 docs/npm-consumer.md 用）
+// Responsibilities:
+//   1. Use prepare-next-minor-fixture.mjs to run a local dry-run of the "next minor" package (default 2.2.0)
+//   2. Run consumer-probe.mjs on locally available Node 22 / 24 (one timeline per Node)
+//   3. Merge externally collected cell JSON (`--include=`, e.g., produced by docker on Linux),
+//      validate key assertions per cell, output JSON + Markdown table (for direct use by docs/npm-consumer.md)
 //
-// 本机没有的 Node 大版本不会假装跑过：脚本只跑找得到的，缺的格在输出里标 missing，
-// 由 `--include=` 补进来。
+// Missing Node major versions on the local machine are not faked: the script runs only what it finds, marks missing cells in output,
+// to be filled in by `--include=`.
 //
-// 用法：
+// Usage:
 //   node scripts/release/verify-consumer-matrix.mjs \
 //     --out=docs/_reviews/consumer-matrix/matrix.json \
 //     --include=/tmp/consumer-matrix/node22-linux.json \
@@ -119,7 +119,7 @@ for (const major of args["skip-local"] === "true" ? [] : majorWanted) {
     }
     const nodeBin = findLocalNode(major);
     if (!nodeBin) {
-        console.log(`[SKIP] node${major}: 本机没有该大版本的可执行文件`);
+        console.log(`[SKIP] node${major}: local machine lacks executable for that major version`);
         cells.push({
             cell: `node${major}-${process.platform}`,
             node: null,
@@ -152,7 +152,7 @@ for (const major of args["skip-local"] === "true" ? [] : majorWanted) {
 
 for (const file of includes) {
     if (!existsSync(file)) {
-        console.error(`[FAIL] include 不存在：${file}`);
+        console.error(`[FAIL] include missing:${file}`);
         process.exitCode = 1;
         continue;
     }
@@ -185,24 +185,25 @@ const problems = [];
 const rendered = [];
 for (const cell of cells) {
     if (cell.missing) {
-        problems.push(`${cell.cell}: 缺该 Node 大版本，未跑`);
+        problems.push(`${cell.cell}: missing Node major version, skipped`);
         continue;
     }
     if (!cell.ok) problems.push(`${cell.cell}: probe ok=false`);
     for (const [name, assert] of Object.entries(STAGE_ASSERT)) {
         const stage = (cell.stages || []).find((s) => s.name === name);
         if (!stage) {
-            problems.push(`${cell.cell}: 缺阶段 ${name}`);
+            problems.push(`${cell.cell}: missing stage ${name}`);
             continue;
         }
-        if (!stage.ok) problems.push(`${cell.cell}: 阶段 ${name} 失败`);
-        else if (!assert(stage)) problems.push(`${cell.cell}: 阶段 ${name} 断言不满足`);
+        if (!stage.ok) problems.push(`${cell.cell}: stage ${name} Failure`);
+        else if (!assert(stage))
+            problems.push(`${cell.cell}: stage ${name} Assertion not satisfied`);
     }
     rendered.push(cell);
 }
 
 const table = [
-    "| Cell | Node | npm | OS | 首装 `2.1.1` (s) | 升级 `2.1.2` (s) | minor 预演 (s) | pin 回滚 (s) | lockfile 回滚 (s) | peer 警告 | 其它 npm 警告 | 结果 |",
+    "| Cell | Node | npm | OS | First install `2.1.1` (s) | Upgrade `2.1.2` (s) | Minor dry-run (s) | Pin rollback (s) | Lockfile rollback (s) | Peer warning | Other npm warnings | Result |",
     "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
 ];
 for (const c of rendered) {
@@ -223,7 +224,7 @@ const summary = {
         base: "2.1.1",
         current: "2.1.2",
         nextMinorRehearsal: NEXT_VERSION,
-        note: `registry 上不存在 ${NEXT_VERSION}：该列用本地打包的同源 tarball 预演`,
+        note: `Not in registry ${NEXT_VERSION}: that column uses locally packaged same-source tarball for dry-run`,
     },
     fixture,
     ok: problems.length === 0,

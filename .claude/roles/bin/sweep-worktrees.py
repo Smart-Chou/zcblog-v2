@@ -66,9 +66,9 @@ def orca_command():
     try:
         parts = shlex.split(raw)
     except ValueError as exc:
-        raise ValueError(f"ORCA_CLI_COMMAND 解析失败: {raw!r}（{exc}）") from exc
+        raise ValueError(f"Failed to parse ORCA_CLI_COMMAND: {raw!r} ({exc})") from exc
     if not parts:
-        raise ValueError("ORCA_CLI_COMMAND 为空；请指向 orca-ide 可执行文件")
+        raise ValueError("ORCA_CLI_COMMAND is empty; point it to the orca-ide executable")
     return parts
 
 
@@ -275,7 +275,7 @@ def main():
     env = os.environ.get("ORCA_ENV", "local")
     if env != "local":
         print(
-            f"!! ORCA_ENV={env}：本脚本只清理本机 worktree（ORCA_ENV=local）；拒绝执行",
+            f"!! ORCA_ENV={env}: this script only cleans local worktrees (ORCA_ENV=local); refusing to run",
             file=sys.stderr,
         )
         return 2
@@ -287,7 +287,7 @@ def main():
 
     root = Path(args.repo).resolve() if args.repo else repo_root()
     if run(["git", "-C", str(root), "rev-parse", "--verify", f"refs/heads/{args.base}"]).returncode != 0:
-        print(f"!! 基线分支不存在: {args.base}", file=sys.stderr)
+        print(f"!! Base branch does not exist: {args.base}", file=sys.stderr)
         return 2
 
     entries = orca_worktrees(orca_cmd, env)
@@ -296,7 +296,7 @@ def main():
         None,
     )
     if main_entry is None:
-        print(f"!! 在 Orca worktree 列表里找不到主工作区: {root}", file=sys.stderr)
+        print(f"!! Cannot find the main worktree in Orca's worktree list: {root}", file=sys.stderr)
         return 2
 
     repo_id = main_entry.get("repoId")
@@ -360,7 +360,7 @@ def main():
         )
         if not args.apply and removable:
             print(
-                "dry-run；确认后加 --apply（--delete-branches 只删除 card/* 分支，非 card/* 分支始终保留）"
+                "dry-run; pass --apply after confirmation (--delete-branches deletes only card/* branches; non-card/* branches are always kept)"
             )
 
     return 1 if failed else 0

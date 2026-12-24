@@ -1,264 +1,264 @@
-# 升级指南（主题 `dogeared` 2.1.0）
+# Upgrade guide (theme `dogeared` 2.1.0)
 
-> 本文是**站点维护者**的升级手册：怎么从 `v2.0.0` / 上一个 tag 升到 `v2.1.0`，升级时哪些文件会被覆盖、哪些绝对不动，以及怎么用一条命令证明自己没搞坏。
+> This article is the **site maintainer** upgrade manual: how to upgrade from `v2.0.0` / previous tag to `v2.1.0`, which files get overwritten during upgrade, which absolutely stay untouched, and how to prove you didn't break anything with a single command.
 >
-> **版本说明（2026-11-06）**：npm 包 `@marxchou/dogeared-tokens` / `-og-image` 当前 `latest` 是
-> `2.1.2`（M5-4 用 GitHub OIDC 发布，带 provenance；`2.1.1` 是 README-only patch，不改运行时）；
-> 主题代码/升级基线仍是 `v2.1.0` tag，所以本文命令保留
-> `v2.1.0`。只消费 npm 包、不 fork 主题的读者看 [`npm-consumer.md`](./npm-consumer.md)
-> ——包级升级与回滚（含 Node 22/24 × macOS/Linux 矩阵）在那篇的 §5–§7。
+> **Version note (2026-11-06)**: npm package `@marxchou/dogeared-tokens` / `-og-image` current `latest` is
+> `2.1.2` (M5-4 publishes via GitHub OIDC with provenance; `2.1.1` is README-only patch, no runtime change);
+> Theme code/upgrade baseline remains `v2.1.0` tag, so commands here preserved
+> `v2.1.0`. Only consumes npm package, no theme fork — readers see [`npm-consumer.md`](./npm-consumer.md)
+> — Package-level upgrade & rollback (incl. Node 22/24 × macOS/Linux matrix) in that post's §5–§7.
 >
-> 依据：`docs/governance/21-m3-plan.md` §3.5（版本规则）、§4（overlay 契约）、§6.2–§6.4（出口判据与演练）。
-> 相关文档：`docs/overlay-contract.md`（T/O/X 契约正文）、`docs/package-boundary.md`（三包边界）、`docs/deploy-matrix.md`（三目标部署）。
+> Basis: `docs/governance/21-m3-plan.md` §3.5 (version rules), §4 (overlay contract), §6.2–§6.4 (exit criteria & drills).
+> Related docs: `docs/overlay-contract.md` (T/O/X contract body), `docs/package-boundary.md` (three-package boundaries), `docs/deploy-matrix.md` (three-target deploy).
 
 ---
 
-## 0. 30 秒版
+## 0. 30-second version
 
 ```bash
-git tag upgrade/rollback-$(date +%Y%m%d%H%M)            # ① 回滚点
-node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run   # ② 预览：overlay_changed 必须 0
-node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --apply     # ③ 应用（只写 T 侧）
-pnpm install --frozen-lockfile && pnpm build:ci                     # ④ 装依赖 + 构建
-node scripts/gates/check-tokens.mjs && python3 scripts/gates/perf-budget.py dist   # ⑤ 门禁
-git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images   # ⑥ 必须是 0 行
+git tag upgrade/rollback-$(date +%Y%m%d%H%M)            # ① Rollback point
+node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run   # ② Preview: overlay_changed must be 0
+node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --apply     # ③ Apply (write T side only)
+pnpm install --frozen-lockfile && pnpm build:ci                     # ④ Install deps + build
+node scripts/gates/check-tokens.mjs && python3 scripts/gates/perf-budget.py dist   # ⑤ Gate
+git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images   # ⑥ Must be 0 lines
 ```
 
-任何一步红了就 `git reset --hard upgrade/rollback-<时间戳>` 退回（`node_modules` 不用回滚，重装即可）。
+Any step red → `git reset --hard upgrade/rollback-<时间戳>` return (`node_modules` no rollback needed, just reinstall).
 
-**判据**：`overlay_changed=0`、构建 exit 0、`check-tokens` 10/10、`perf-budget` 0 页超预算、O 侧 `git diff` 0 行、墙钟 ≤ 30 分钟。
+**Criteria**: `overlay_changed=0`, build exit 0, `check-tokens` 10/10, `perf-budget` 0 pages over-budget, O side `git diff` 0 lines, wall-clock ≤ 30 min.
 
 ---
 
-## 1. 版本与工具
+## 1. Versions & tools
 
-| 项 | 值（2.1.0 实测） |
+| Item | Values (2.1.0 measured) |
 |---|---|
-| 主题包 | `@marxchou/zcblog`（`private: true`，不发布 npm） |
-| 包管理器 | `pnpm@12.10.1`（`packageManager` 字段锁定，`.npmrc` 只放 `minimum-release-age=0`） |
-| Node | 22.x（本次实测 `v22.22.0`） |
+| Theme package | `@marxchou/zcblog` (`private: true`, not published to npm) |
+| Package manager | `pnpm@12.10.1` (`packageManager` field locked, `.npmrc` only holds `minimum-release-age=0`) |
+| Node | 22.x (this run measured `v22.22.0`) |
 | Astro | `^7.3.6` |
-| 升级工具 | `scripts/theme-sync.mjs`（M3-5） |
-| 装配工具 | `scripts/create-site.mjs`（M3-6） |
-| 出口门禁 | `scripts/gates/verify-theme-readiness.mjs`（M3-8） |
+| Upgrade tool | `scripts/theme-sync.mjs`（M3-5） |
+| Assembly tool | `scripts/create-site.mjs`（M3-6） |
+| Exit gate | `scripts/gates/verify-theme-readiness.mjs`（M3-8） |
 
-**版本规则**（§3.5，不可协商）：
+**Version rules** (§3.5, non-negotiable):
 
-1. `packages/tokens`、`packages/ui`、`packages/og-image` 与根 `package.json` **lockstep**：同一 minor 一起 bump。`node scripts/gates/verify-package-boundary.mjs` 的 W0 会直接判红。
-2. 站内引用一律 `workspace:*`，禁止写 `^2.1.0` 这类自引用版本范围。
-3. 包内 breaking = 主题 **minor** bump + 本文件与 `CHANGELOG.md` 顶部「Breaking」段；minor 内不得 breaking。
-4. 升级一律以 **tag** 为基线（`site.manifest.json` 的 `theme.ref`），不用分支名。
+1. `packages/tokens`, `packages/ui`, `packages/og-image` and root `package.json` **lockstep**: same minor bump together. `node scripts/gates/verify-package-boundary.mjs` W0 fails directly.
+2. Internal refs always `workspace:*`; forbidden to write `^2.1.0`-style self-referential version ranges.
+3. Package breaking = theme **minor** bump + this file & `CHANGELOG.md` top "Breaking" section; no breaking within minor.
+4. Upgrades always baseline on **tag** (`site.manifest.json`'s `theme.ref`), not branch names.
 
 ---
 
-## 2. 谁动谁不动（T / O / X）
+## 2. Who moves / who doesn't (T / O / X)
 
-分类真值**只有一份**：根目录 `site.manifest.json`。`verify-overlay.mjs`（门禁）、`theme-sync.mjs`（升级）、`create-site.mjs`（装配）读的是同一份编译产物 —— 这是 R-47「清单漂移」的唯一防线。
+Category truth has **exactly one source**: root `site.manifest.json`. `verify-overlay.mjs` (gate), `theme-sync.mjs` (upgrade), `create-site.mjs` (assembly) read the same compiled artifact — this is the sole defense against R-47 "manifest drift".
 
-| 类 | 含义 | 升级行为 | 典型路径 |
+| Category | Meaning | Upgrade behavior | Typical paths |
 |---|---|---|---|
-| **T · theme** | 主题代码，整体替换 | `theme-sync --apply` 覆盖 | `src/{components,layouts,pages,styles,utils,scripts,integrations}/**`、`packages/**`、`scripts/gates/**`、`astro.config.mjs`、`package.json`、`pnpm-lock.yaml`、`.github/workflows/*.yml`、`docs/{DESIGN,upgrade,…}.*` |
-| **O · overlay** | 站点身份/内容/数据/资产 | **永不触碰** | `src/config/{site,feature,ui,services}.ts`、`src/content/**`、`src/data/**`（除 `i18n/`）、`src/assets/**`、`public/assets/note/**`、`public/images/**`、`vercel.json`、`public/_headers`、`site.manifest.json`、`apps/demo/**`、`CHANGELOG.md` |
-| **X · 排除** | 构建/缓存/评审档案 | 不动 | `dist/`、`node_modules/`、`.astro/`、`docs/_reviews/**`、`.claude/**` |
+| **T · theme** | Theme code, full replace | `theme-sync --apply` overlay | `src/{components,layouts,pages,styles,utils,scripts,integrations}/**`、`packages/**`、`scripts/gates/**`、`astro.config.mjs`、`package.json`、`pnpm-lock.yaml`、`.github/workflows/*.yml`、`docs/{DESIGN,upgrade,…}.*` |
+| **O · overlay** | Site identity/content/data/assets | **Never touch** | `src/config/{site,feature,ui,services}.ts`, `src/content/**`, `src/data/**` (except `i18n/`), `src/assets/**`, `public/assets/note/**`, `public/images/**`, `vercel.json`, `public/_headers`, `site.manifest.json`, `apps/demo/**`, `CHANGELOG.md` |
+| **X · Excluded** | Build/cache/review artifacts | Unchanged | `dist/`、`node_modules/`、`.astro/`、`docs/_reviews/**`、`.claude/**` |
 
-自检两条：
+Two self-checks:
 
 ```bash
 node scripts/gates/verify-overlay.mjs --report   # classified=N unclassified=0 ambiguous=0
-node scripts/gates/verify-overlay.mjs --report | grep '^RESULT'   # 一行汇总
+node scripts/gates/verify-overlay.mjs --report | grep '^RESULT'   # One-line summary
 ```
 
-`unclassified>0` 意味着清单漏了规则（新增文件没归类），必须先补 `site.manifest.json`，**不许**用参数绕过。`scripts/theme-sync.mjs` 遇到未分类同样 exit 1。
+`unclassified>0` means manifest missed a rule (new file unclassified), must fix `site.manifest.json` first, **no** flag bypass. `scripts/theme-sync.mjs` hits unclassified → exit 1.
 
 ---
 
-## 3. 升级前检查
+## 3. Pre-upgrade checks
 
 ```bash
-git status --porcelain            # 必须干净（theme-sync --apply 拒绝覆盖有未提交改动的 T 文件）
-git tag -l                        # 确认目标 tag 存在
-node scripts/theme-sync.mjs --list theme | wc -l   # T 文件分母（2.1.0 = 684）
+git status --porcelain            # Must be clean (theme-sync --apply refuses to overwrite T files with uncommitted changes)
+git tag -l                        # Confirm target tag exists
+node scripts/theme-sync.mjs --list theme | wc -l   # T file denominator (2.1.0 = 684)
 ```
 
-`--apply` 的前置硬条件：它要写的每个 T 路径在本地**无未提交改动**；有则直接拒绝（不是警告，是 exit 1）。
+`--apply` hard precondition: every T path it writes must have **no uncommitted changes** locally; if any, reject immediately (not a warning, exit 1).
 
 ---
 
-## 4. 升级流程（一次 minor，≤30 分钟）
+## 4. Upgrade process (one minor, ≤30 minutes)
 
-### 4.1 打回滚点
+### 4.1 Create rollback point
 
 ```bash
 git tag upgrade/rollback-$(date +%Y%m%d%H%M) && git rev-parse --short upgrade/rollback-$(date +%Y%m%d%H%M)
 ```
 
-tag 比 commit sha 好记，也比 `git stash` 可靠：`reset --hard` 能连 `pnpm-lock.yaml` 一起还原。
+Tag is more memorable than commit sha, and more reliable than `git stash`: `reset --hard` can restore `pnpm-lock.yaml` together.
 
-### 4.2 预览 diff（不写盘）
+### 4.2 Preview diff (no disk write)
 
 ```bash
 node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run
 ```
 
-输出里看四个数：
+Watch four numbers in output:
 
-| 数 | 期望 | 不为期望时说明什么 |
+| Count | Expected | What it means when not as expected |
 |---|---|---|
-| `theme_changed` | `>0` | `0` = 两个 ref 之间没有主题变更（选错 ref 了） |
-| `overlay_changed` | **`0`** | `>0` = 这次「升级」把站点数据也改了 → 拒绝继续（见 §7.3） |
-| `unclassified_changed` | **`0`** | `>0` = 清单漏规则（R-47），先补 `site.manifest.json` |
-| `exclude_changed` | 任意 | X 侧变更只报告不拦截 |
+| `theme_changed` | `>0` | `0` = no theme changes between two refs (wrong ref selected) |
+| `overlay_changed` | **`0`** | `>0` = this 'upgrade' also modifies site data → refuse to continue (see §7.3) |
+| `unclassified_changed` | **`0`** | `>0` = manifest missing rules (R-47), add `site.manifest.json` first |
+| `exclude_changed` | Any | X-side changes only reported, not blocked |
 
-### 4.3 应用
+### 4.3 Apply
 
-计时口径**固定**（P3 判据就是它）：先清依赖，再计时整段。
+Timing scope **fixed** (P3 criterion is it): clean deps first, then time entire segment.
 
 ```bash
 rm -rf node_modules
 time node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --apply
 ```
 
-工具只做一件事：把区间内 **T 侧**变更从 `to` 的树写进工作区（含新增/删除/重命名）。O 侧一个字节都不写，也**不**改 `site.manifest.json`（清单属 O，升级后由人改）。
+Tool does one thing: write **T-side** changes in range from `to` tree into workspace (including add/delete/rename). Not a single byte to O-side, and does **not** modify `site.manifest.json` (manifest belongs to O, updated manually after upgrade).
 
-### 4.4 装依赖 + 构建 + 门禁
+### 4.4 Install deps + build + gate
 
 ```bash
 time pnpm install --frozen-lockfile
 time pnpm build:ci
-node scripts/gates/check-tokens.mjs                    # 必须 10/10
-python3 scripts/gates/perf-budget.py dist              # 必须 over=0
-node scripts/gates/verify-overlay.mjs                  # 必须 unclassified=0
+node scripts/gates/check-tokens.mjs                    # Must 10/10
+python3 scripts/gates/perf-budget.py dist              # must over=0
+node scripts/gates/verify-overlay.mjs                  # must unclassified=0
 ```
 
-`build:ci`（`astro build` + HTML 折叠）不带 7 个抓取脚本，是「可复现构建」的口径；`pnpm build` 会先跑抓取（`|| true` 兜底），不适合当门禁。
+`build:ci` (`astro build` + HTML folding) without 7 fetch scripts is the criterion for 'reproducible build'; `pnpm build` will run fetch first (`|| true` fallback), not suitable as a gate.
 
-### 4.5 断言 overlay 没被动 + 更新清单
+### 4.5 assertion overlay not passive + update list
 
 ```bash
-git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images   # 期望 0 行
-git diff --stat                                                                                   # 只应出现 T 文件
+git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images   # Expect 0 lines
+git diff --stat                                                                                   # only T files should appear
 ```
 
-升级完成后手工改 `site.manifest.json`（**属 O，工具不代写**）：
+After upgrade, manually edit `site.manifest.json` (**belongs to O, tool does not write**):
 
 ```json
 "theme": { "version": "2.1.0", "ref": "v2.1.0" }
 ```
 
-再跑一次 `node scripts/gates/verify-theme-readiness.mjs P10`：它要求「站点主题文件与 `theme.ref` 逐字节相同」。
+Run `node scripts/gates/verify-theme-readiness.mjs P10` again: it requires "site theme files byte-identical to `theme.ref`".
 
-### 4.6 回滚
+### 4.6 Rollback
 
 ```bash
 git reset --hard upgrade/rollback-<时间戳>
-git status --porcelain     # 必须 0 行
+git status --porcelain     # Must be 0 lines
 pnpm install --frozen-lockfile
 ```
 
-`dist/`、`node_modules/` 是 X 类，不在 git 里，重置后重新构建即可。**不要**用 `git clean -fd src` 收尾 —— `src/content/article/` 与 `src/assets/` 的部分目录在 `.gitignore` 里，`clean` 会把 87 篇文章（本地 overlay）当垃圾删掉。
+`dist/`, `node_modules/` are X class, not in git; rebuild after reset. **Don't** use `git clean -fd src` to wrap up — `src/content/article/` & `src/assets/` partial dirs live in `.gitignore`, `clean` would delete 87 posts (local overlay) as garbage.
 
 ---
 
-## 5. 出口门禁 `verify-theme-readiness`
+## 5. Exit gate `verify-theme-readiness`
 
 ```bash
-node scripts/gates/verify-theme-readiness.mjs --all        # 或 pnpm gates:readiness
-node scripts/gates/verify-theme-readiness.mjs P1 P7        # 只跑指定项
-node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x --keep   # 换临时目录 / 保留取证
+node scripts/gates/verify-theme-readiness.mjs --all        # Or pnpm gates:readiness
+node scripts/gates/verify-theme-readiness.mjs P1 P7        # Run only specified items
+node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x --keep   # Swap temp dir / preserve forensics
 ```
 
-| 项 | 判据（PASS 条件） | 本次实测（2026-11-05） |
+| Item | Criteria (PASS conditions) | This run (2026-11-05) |
 |---|---|---|
-| **P1 可安装** | 新 out 目录装配 `apps/demo` + **真实** `pnpm install --frozen-lockfile` + `astro build`，墙钟 ≤ 30:00，`dist` HTML ≥ 8 | PASS · 118 HTML · node_modules 真实安装 |
-| **P2 可配置** | 改 overlay 副本的 `site.ts` 标题/域名后重新装配构建：`git status --porcelain -- src/components packages` 空行，且新标题出现在 `dist/index.html` | PASS · 主题侧 0 行 · 新标题命中 11 次 |
-| **P3 可升级** | ① dry-run 打印 `theme_changed>0 overlay_changed=0 unclassified_changed=0`；② 干净 clone 上 `install + --apply + build:ci + check-tokens + perf-budget + verify-overlay` 全 exit 0，墙钟 ≤ 30:00，O 侧 `git diff` 0 行，演练文案进产物；③ `git reset --hard` 后工作区 0 行 | PASS · `theme_changed=3 overlay_changed=0` · O 侧 0 行 · 回滚 0 行 |
-| **P7 质量** | clean clone（`git clone --depth 1 file://<repo>`，0 篇文章）`install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` 全 exit 0 | PASS · 0 文章 · 110 HTML · 4 条门禁全绿 |
-| **P10 客户零** | `theme.ref`（发布 tag）存在；`git diff <ref>..HEAD` 的 T 侧 0 个变更；装配产物的每个 T 文件与该 tag 的 blob **逐字节相同**（例外：`package.json` 由装配按设计改 name/description；baseline 层 `theme-template/{src,public}` 覆盖的同名 T 文件比该层自己的 blob；符号链接不比内容） | PASS · compared=453 mismatch=0 |
+| **P1 installable** | Fresh out dir assembly `apps/demo` + **real** `pnpm install --frozen-lockfile` + `astro build`, wall-clock ≤ 30:00, `dist` HTML ≥ 8 | PASS · 118 HTML · node_modules real install |
+| **P2 configurable** | Re-assemble build after changing overlay copy's `site.ts` title/domain: `git status --porcelain -- src/components packages` blank lines, new title appears in `dist/index.html` | PASS · theme side 0 lines · new title hits 11 times |
+| **P3 upgradable** | ① dry-run prints `theme_changed>0 overlay_changed=0 unclassified_changed=0`; ② clean clone `install + --apply + build:ci + check-tokens + perf-budget + verify-overlay` all exit 0, wall-clock ≤ 30:00, O side `git diff` 0 lines, drill copy into artifact; ③ `git reset --hard` workspace 0 lines | PASS · `theme_changed=3 overlay_changed=0` · O side 0 lines · rollback 0 lines |
+| **P7 quality** | clean clone (`git clone --depth 1 file://<repo>`, 0 posts) `install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` all exit 0 | PASS · 0 posts · 110 HTML · 4 gates all green |
+| **P10 Client Zero** | `theme.ref` (release tag) exists; `git diff <ref>..HEAD` T side 0 changes; every T file in assembly artifact **byte-identical** to that tag's blob (exception: `package.json` rewritten by assembly by design name/description; baseline-layer `theme-template/{src,public}` covered same-name T files compared to that layer's own blob; symlinks not content-compared) | PASS · compared=453 mismatch=0 |
 
-> 墙钟不写进判据：本机多次运行每项落在 **25s–2m13s**（最长一次是 P1 的装配+install+build），判据始终是 **≤30:00**。精确数字以 `docs/_reviews/M3-exit/report.md` 里那次运行的原始输出为准 —— 单次秒数不是基线（R-51）。
+> Wall clock not part of the verdict: multiple local runs per item land in **25s–2m13s** (longest was P1 assembly+install+build), verdict always **≤30:00**. Exact numbers from `docs/_reviews/M3-exit/report.md` raw output — single-run seconds aren't the baseline (R-51).
 
-**计时口径**（P1/P3 都是 30 分钟判据，R-51）：一律「无 `node_modules` 的窄环境 → 装依赖 → 构建」，不在热缓存目录里计时。本机 `pnpm` store 已预热，所以 install 只要数秒；换机器请按同一口径重测，不要拿别人的秒数当基线。
+**Timing Metric** (P1/P3 both use a 30-minute criterion, R-51): Always "no `node_modules` narrow environment → install dependencies → build"; do not include time spent in the hot cache directory. Local `pnpm` store is pre-warmed, so install takes only seconds; retest using the same metric on other machines, do not use others' durations as a baseline.
 
-门禁**不进** `ci.yml`：五项合计是分钟级且要 clone 两次，属出口/发布前判据，不是 PR 级检查（PR 门禁见 `pnpm gates:all`）。
+Gate **does not enter** `ci.yml`: The sum of five items is in minutes and requires two clones, making it an exit/release criterion, not a PR-level check (see `pnpm gates:all` for PR gate).
 
 ---
 
-## 6. minor 升级演练（§6.4 复现）
+## 6. minor upgrade drill (reproduce via §6.4)
 
-M3-8 用一次**真实 apply** 验证了这条链路。演练的每一步都可复跑：
+M3-8 verified this pipeline with a **real apply**. Every step of the drill is repeatable:
 
 ```bash
-# 0 · 回滚点（= 当前发布点）
+# 0 · Rollback point (= current release point)
 git tag drill/pre-upgrade && git rev-parse --short drill/pre-upgrade
 
-# 1 · 造一个合成 minor：1 个 token 值 + 1 句组件文案，全部落在 T 侧
+# 1 · Create a synthetic minor: 1 token value + 1 component copy, all on the T side
 git switch -c drill/v2.1.0
-#   packages/tokens/tokens.json   改一个 token 值
-node packages/tokens/scripts/build-tokens.mjs          # tokens.css 必须跟着重生（G-T1 逐字节）
-#   src/components/Index/HeroMasthead.astro  文案里加 minor-drill 标记
-git commit -am "drill: v2.1.0（1 token + 1 文案，全 T 侧）"
+#   packages/tokens/tokens.json change a token value
+node packages/tokens/scripts/build-tokens.mjs          # tokens.css must be reborn (G-T1 byte-for-byte)
+#   src/components/Index/HeroMasthead.astro add minor-drill marker in copy
+git commit -am "drill: v2.1.0 (1 token + 1 copy, all T-side)"
 
-# 2 · 预览
+# 2 · Preview
 node scripts/theme-sync.mjs --from drill/pre-upgrade --to drill/v2.1.0 --dry-run
 
-# 3 · 应用（P3 计时口径：无 node_modules 的干净树）
+# 3 · Apply (P3 timing metric: clean tree without node_modules)
 rm -rf node_modules && time node scripts/theme-sync.mjs --from drill/pre-upgrade --to drill/v2.1.0 --apply
 
-# 4 · 构建 + 门禁
+# 4 · Build + gate
 time pnpm install --frozen-lockfile && time pnpm build:ci
 node scripts/gates/check-tokens.mjs && python3 scripts/gates/perf-budget.py dist
 
-# 5 · 断言 overlay 未动
+# 5 · Assert overlay unchanged
 git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images
 
-# 6 · 文案生效
+# 6 · Copy takes effect
 grep -c "minor-drill" dist/index.html
 
-# 7 · 回滚
+# 7 · Rollback
 git reset --hard drill/pre-upgrade && git status --porcelain
 ```
 
-实测结果（2026-11-05，本机 Node 22.22.0 / pnpm 12.10.1）：
+Actual results (2026-11-05, local Node 22.22.0 / pnpm 12.10.1):
 
-| 步 | 结果（本机 2026-11-05） |
+| Step | Results (local 2026-11-05) |
 |---|---|
 | dry-run | `theme_changed=3 overlay_changed=0 unclassified_changed=0`（`tokens.json` + `tokens.css` + `HeroMasthead.astro`） |
-| install | `pnpm install --frozen-lockfile` **2.2s**（store 已预热） |
-| apply | `applied written=3 removed=0`，墙钟 **1.3s** |
-| 构建 | clean clone（0 文章）`dist` **110** HTML，`build:ci` **25.3s**（astro 18.7s） |
-| 门禁 | `check-tokens` 10/10 · `perf-budget` `over=0` · `verify-overlay` `unclassified=0` |
-| overlay 断言 | `git diff --stat` O 侧 **0 行**；全量 diff 只有 3 个 T 文件（4 插入 / 4 删除） |
-| 文案 | `dist/index.html` 命中 `minor-drill` 1 次 |
-| 整段墙钟 | **≈30s**（install + apply + build + 门禁）≪ 30:00 |
-| 回滚 | `reset --hard drill/pre-upgrade` 后 `git status --porcelain` 0 行、`git diff` 0 行 |
+| install | `pnpm install --frozen-lockfile` **2.2s** (store pre-warmed) |
+| apply | `applied written=3 removed=0`, wall clock **1.3s** |
+| Build | clean clone (0 articles) `dist` **110** HTML, `build:ci` **25.3s** (astro 18.7s) |
+| Gate | `check-tokens` 10/10 · `perf-budget` `over=0` · `verify-overlay` `unclassified=0` |
+| overlay assertion | `git diff --stat` O side **0 lines**; full diff only 3 T files (4 insertions / 4 deletions) |
+| Message | `dist/index.html` matched `minor-drill` 1 time |
+| Total wall-clock time | **≈30s** (install + apply + build + gate) ≪ 30:00 |
+| Rollback | After `reset --hard drill/pre-upgrade`: `git status --porcelain` 0 lines, `git diff` 0 lines |
 
-> 同一段判据在出口门禁里复跑（`verify-theme-readiness P3`）三次分别 69.8s / 37.6s / 33.5s（`build:ci` 65.2s → 27.7s）。
-> 同一台机器、同一条命令、不同次的差异来自磁盘与负载（R-51）：本机 4 次运行每项落在 25s–2m13s。判据是 **≤30:00**，不因一次快就收窄预算，也不因一次慢就放宽。
+> The same criterion re-run in the exit gate (`verify-theme-readiness P3`) three times: 69.8s / 37.6s / 33.5s (`build:ci` 65.2s → 27.7s).
+> Variations between runs on the same machine with the same command stem from disk and load (R-51): 4 local runs fall between 25s–2m13s. The criterion is **≤30:00**; we do not narrow the budget due to a single fast run, nor expand it due to a single slow run.
 
-> 演练在**独立 clone** 里做（`git clone --branch drill/pre-upgrade file://<repo>`），不拿主工作区当靶子：主工作区有 89 篇文章（4 篇 draft，渲染 85 页）落在 `.gitignore` 里，任何 `reset/clean` 都可能误伤。clone 里 0 篇文章 → 构建 110 页；主工作区同命令是 **748 页**（476 页 + 272 份 `/tag/*` 桩，桩由 M3-7 引入），页数差异来自内容与桩，不是升级。
+> The drill is performed in an **independent clone** (`git clone --branch drill/pre-upgrade file://<repo>`), not on the main workspace: the main workspace has 89 articles (4 drafts, rendering 85 pages) in `.gitignore`, and any `reset/clean` might cause collateral damage. Clone with 0 articles → builds 110 pages; main workspace with the same command is **748 pages** (476 pages + 272 `/tag/*` stubs, stubs introduced by M3-7). The page count difference stems from content and stubs, not the upgrade.
 
-**drill refs 要留着**：`verify-theme-readiness P3` 靠 `drill/pre-upgrade` + `drill/v2.1.0` 复跑同一段判据。清掉它们等于清掉出口证据（`git tag -d drill/pre-upgrade && git branch -D drill/v2.1.0`）。
+**Keep drill refs**: `verify-theme-readiness P3` relies on `drill/pre-upgrade` + `drill/v2.1.0` to re-run the same criterion. Deleting them is equivalent to deleting exit evidence (`git tag -d drill/pre-upgrade && git branch -D drill/v2.1.0`).
 
 ---
 
-## 7. 已知限制（都带验证命令，不猜）
+## 7. Known limitations (all include verification commands, no guessing)
 
-### 7.1 只支持根路径部署，不支持子路径
+### 7.1 supports root path deployment only; sub-paths are not supported
 
 ```bash
-grep -rc "import.meta.env.BASE_URL" src astro.config.mjs | grep -v ":0"   # 无输出 = 0 处
-grep -rn 'href="/' src --include=*.astro | wc -l                          # 46 处（2026-11-05 复测）
+grep -rc "import.meta.env.BASE_URL" src astro.config.mjs | grep -v ":0"   # No output = 0 locations
+grep -rn 'href="/' src --include=*.astro | wc -l                          # 46 locations (retested 2026-11-05)
 ```
 
-`user.github.io/repo/` 这类子路径部署今天必然 404。要支持得把 46 处 `href="/…"` + 4 处 CSS `url("/…")` 全部改走 `BASE_URL`，属 M4（PO 决策 D-D ①「M3 只支持根路径 + 文档化」）。
+`user.github.io/repo/` Sub-path deployments will inevitably 404 today. To support this, 46 instances of `href="/…"` + 4 CSS `url("/…")` must be migrated to `BASE_URL`, which is M4 (PO decision D-D ①: "M3 only supports root path + documentation").
 
-### 7.2 GitHub Pages 没有 301、没有自定义 header
+### 7.2 GitHub Pages lacks 301 redirects and custom headers
 
-`/tag/:tag → /tags/:tag/` 在 GH Pages 只能用 meta-refresh 桩（SEO 语义弱于 301）；`public/_headers` 只对 Cloudflare Pages 生效。三目标差异与断言见 `docs/deploy-matrix.md` 与 `node scripts/gates/verify-deploy-artifacts.mjs dist --target <t>`。
+`/tag/:tag → /tags/:tag/` on GH Pages must use meta-refresh (sh stub (SEO has weaker semantics than 301); `public/_headers` only applies to Cloudflare Pages. See `docs/deploy-matrix.md` and `node scripts/gates/verify-deploy-artifacts.mjs dist --target <t>` for differences in objectives and assertions.
 
-### 7.3 `CHANGELOG.md` 与 `site.manifest.json` 属 O，跨版本区间的「发布元数据」会被判成 overlay 变更
+### 7.3 `CHANGELOG.md` and `site.manifest.json` are O; "release metadata" across version ranges will be flagged as overlay changes
 
-`site.manifest.json` 把 `CHANGELOG.md` 归 **O**（§4.1「站点侧发布记录」），`verify-overlay.mjs` O3 要求 T/O 无死规则，所以它同时是「预留路径」。后果实测：
+`site.manifest.json` categorizes `CHANGELOG.md` as **O** (§4.1 "site-side release records"), and `verify-overlay.mjs` O3 requires T/O to have no dead rules, so it also serves as a "reserved path." Actual consequences:
 
 ```bash
 node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run
@@ -267,45 +267,45 @@ node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --dry-run
 #   O  M  site.manifest.json
 ```
 
-这两条不是「升级改坏了站点」，而是**发布动作本身**动了 O 侧（新增 changelog、给新 T 文件补清单规则）。工具按契约拒绝，这是对的：`theme-sync` 不做例外。实操结论：
+These are not "upgrades breaking the site," but rather the **release action itself** modifying the O side (adding changelogs, adding manifest rules for new T files). The tool correctly rejects this per contract: `theme-sync` makes no exceptions. Practical conclusions:
 
-- 校验「升级机制」时用 **纯 T 区间**（§6 的 `drill/pre-upgrade → drill/v2.1.0`），`overlay_changed` 必为 0；
-- 跨大版本升级时，把 `CHANGELOG.md` / `site.manifest.json` 的变更**单独 commit**（`chore(release):`），不要混在 `theme-sync --apply` 的那一次里；
-- 是否要把 `CHANGELOG.md` 改判 T（发布记录随主题走，§3.5 的措辞其实支持），留待 decision-log —— M3 不改契约。
+- When validating the "upgrade mechanism," use a **pure T range** (`drill/pre-upgrade → drill/v2.1.0` of §6); `overlay_changed` must be 0;
+- When upgrading across major versions, **commit** `CHANGELOG.md` / `site.manifest.json` changes separately (`chore(release):`); do not mix them into the same `theme-sync --apply` commit;
+- Whether to reclassify `CHANGELOG.md` as T (release records follow the theme; the wording of §3.5 actually supports this) is deferred to the decision log — M3 will not change the contract.
 
-### 7.4 clean clone 里没有文章和部分图片
+### 7.4 Clean clones lack posts and some images
 
-`.gitignore` 里有 `src/content/article/`、`src/assets/{note,coverimage,…}/`。clean clone → 0 篇文章，`build:ci` 仍然 exit 0（110 页，列表页走空态；P7 就是这条判据）。文章由内容仓 checkout 进来，不进这个仓库。
+`.gitignore` contains `src/content/article/` and `src/assets/{note,coverimage,…}/`. A clean clone results in 0 posts, but `build:ci` still exits 0 (110 pages, list pages show empty state; P7 is the criterion). Posts are checked out from the content repo and are not part of this repo.
 
-### 7.5 OG 图字体走网络
+### 7.5 OG image fonts are loaded via network
 
-`packages/og-image` 的 route factory 接受 `fonts` 覆盖；不传时按主题配置下载字体。离线/受限 CI 必须显式给 `fonts`（本地路径或自托管 URL），否则出图阶段失败（失败会明确报错，不静默降级）。
+The route factory in `packages/og-image` accepts `fonts` overrides; if not provided, fonts are downloaded per theme configuration. Offline/restricted CI must explicitly provide `fonts` (local path or self-hosted URL), otherwise image generation will fail (failures will error explicitly, not silently fallback).
 
 ---
 
-## 8. 排错
+## 8. Troubleshooting
 
-| 症状 | 原因 | 处理 |
+| Symptom | Reason | Fix |
 |---|---|---|
-| `pnpm: command not found` | PATH 没带 nvm/homebrew bin | `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`；`verify-theme-readiness` 会自动扫 nvm 兜底并在找不到时明确报错 |
-| `git ref 不存在：v2.1.0` | 目标 tag 没打 | `git tag v2.1.0 <release commit>`；`git tag -l` 看现有 tag |
-| `overlay_changed>0` | 区间里有 O 侧变更（改配置/内容/数据，或发布元数据，见 §7.3） | 把 O 侧改动拆成独立 commit，升级只跑 T 侧 |
-| `unclassified_changed>0` | 新增文件没归类（R-47） | 补 `site.manifest.json` 的 `rules`/`overrides`，再跑 `verify-overlay` |
-| `拒绝应用：以下 T 路径有未提交改动` | 工作区脏 | `git stash` 或先 commit；工具不会覆盖未提交的 T 文件 |
-| `theme.version ≠ 根 package.json version` | 版本没 lockstep | 四个 `package.json`（根 + 三包）+ `site.manifest.json` 一起改 |
-| P1/P3 超过 30 分钟 | 网络/字体下载/冷 store | 先 `pnpm install` 预热 store 再按固定口径重测；把实测数字记进本节，不要放宽预算 |
-| P10 报「主题文件在 <tag> 之后又被改动」 | 发布后又改了 T 文件 | 要么回滚那些 T 改动，要么升 minor 重新 tag —— 这正是 P10 要防的「私有 fork 化」 |
+| `pnpm: command not found` | PATH does not include nvm/homebrew bin | `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`; `verify-theme-readiness` will automatically scan nvm as a fallback and error explicitly if not found |
+| `git ref 不存在：v2.1.0` | Target tag not created | `git tag v2.1.0 <release commit>`; `git tag -l` checks existing tags |
+| `overlay_changed>0` | O-side changes in the range (config/content/data changes, or release metadata, see §7.3) | Split O-side changes into independent commits; run upgrade on T-side only |
+| `unclassified_changed>0` | New files not categorized (R-47) | Add `rules`/`overrides` to `site.manifest.json`, then run `verify-overlay` |
+| `拒绝应用：以下 T 路径有未提交改动` | Dirty workspace | Commit `git stash` or first commit; tools will not overwrite uncommitted T files |
+| `theme.version ≠ 根 package.json version` | Versions not in lockstep | Four `package.json` (root + three packages) + `site.manifest.json` changed together |
+| P1/P3 Exceeds 30 minutes | Network / font download / cold store | Warm up store with `pnpm install` first, then re-test at fixed scale; record actual numbers in this section, do not relax budget |
+| P10 reports 'theme files modified after <tag>' | Modified T files after release | Either roll back those T changes or bump minor and re-tag — this is exactly the 'private fork drift' P10 prevents |
 
 ---
 
-## 9. 相关命令速查
+## 9. Related command quick reference
 
 ```bash
-pnpm gates:all                    # PR 级门禁束（14 条）
-pnpm gates:readiness              # 主题出口五项（P1/P2/P3/P7/P10）
+pnpm gates:all                    # PR-level gate bundle (14 rules)
+pnpm gates:readiness              # Theme exports five items (P1/P2/P3/P7/P10)
 node scripts/theme-sync.mjs --list theme|overlay|exclude
 node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build [--install]
 node scripts/gates/verify-overlay.mjs --report
 node scripts/gates/verify-package-boundary.mjs
-bash scripts/deploy-matrix.sh     # 三目标构建矩阵（GH Pages / Cloudflare / Vercel）
+bash scripts/deploy-matrix.sh     # Three-target build matrix (GH Pages / Cloudflare / Vercel)
 ```

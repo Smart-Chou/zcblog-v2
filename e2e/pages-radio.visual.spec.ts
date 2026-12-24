@@ -148,7 +148,8 @@ async function settle(page: Page): Promise<void> {
         previous = snapshot;
         await page.waitForTimeout(60);
     }
-    if (stable < 3) throw new Error("播放器几何在 7s 内没有稳定（ResizeObserver 抖动？）");
+    if (stable < 3)
+        throw new Error("player geometry did not stabilize within 7s (ResizeObserver jitter?)");
 }
 
 /**
@@ -216,15 +217,15 @@ async function assertInvariants(page: Page, shape: Shape, label: string): Promis
     // §5.3.4 — the icon must not claim playback the audio element is not doing. `idle` and
     // `error` are always paused; `expanded` here is expanded-but-not-started, also paused.
     expect(result.state, `${label}: data-state`).toBe(shape === "expanded" ? "expanded" : shape);
-    expect(result.paused, `${label}: <audio>.paused 与 data-state 一致`).toBe(true);
-    expect(result.playing, `${label}: data-playing 未播时必须是 false`).toBe("false");
+    expect(result.paused, `${label}: <audio>.paused consistent with data-state`).toBe(true);
+    expect(result.playing, `${label}: data-playing must be false when not playing`).toBe("false");
 
-    expect(result.overflow, `${label}: 横向溢出 ≤1px`).toBeLessThanOrEqual(1);
+    expect(result.overflow, `${label}: horizontal overflow ≤1px`).toBeLessThanOrEqual(1);
 
     if (!result.clearance) {
         // Only the article route carries `#back-to-top`; if the page under test loses it the
         // assertion would silently pass, so make its absence explicit instead.
-        test.fail(true, `${label}: 页面上没有 #back-to-top，V1 无法判定`);
+        test.fail(true, `${label}: no #back-to-top on the page, cannot decide in V1`);
         return;
     }
 
@@ -232,12 +233,12 @@ async function assertInvariants(page: Page, shape: Shape, label: string): Promis
         // Recorded defect: it must still be broken, or the entry is stale and must be deleted.
         expect(
             result.clearance.intersect,
-            `${label}: 已登记的 V1 违规已消失 —— 请从 KNOWN_V1_OVERLAP 删除 "${shape}@${page.viewportSize()!.width}"`,
+            `${label}: logged V1 violations gone — remove from KNOWN_V1_OVERLAP "${shape}@${page.viewportSize()!.width}"`,
         ).toBe(true);
         return;
     }
-    expect(result.clearance.intersect, `${label}: V1 与 #back-to-top 相交`).toBe(false);
-    expect(result.clearance.separated, `${label}: V1 间距不足 12px`).toBe(true);
+    expect(result.clearance.intersect, `${label}: V1 overlaps #back-to-top`).toBe(false);
+    expect(result.clearance.separated, `${label}: V1 spacing < 12px`).toBe(true);
 }
 
 /** Open the article, arm the player, and drive it into `shape`. */

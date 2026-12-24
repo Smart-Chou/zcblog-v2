@@ -1,20 +1,20 @@
 /* ============================================================
-   P-RD · 跳转守卫（M6-5b · Stitch v2 · redirect_guard_modal + redirect_guard）
+   P-RD · Navigation guard (M6-5b · Stitch v2 · redirect_guard_modal + redirect_guard)
    ------------------------------------------------------------
-   一套 DOM，两个断点（selection.md §4.25）：
-     ≥641  redirect_guard_modal：工具条 + 盾牌标题行 + 目标解析卡 + 声明清单 + 操作行 + 路由页脚
-     ≤640  redirect_guard      ：同结构收窄 —— 标题居中、事实单列、按钮满宽纵向
+   One DOM, two breakpoints (selection.md §4.25):
+     ≥641 redirect_guard_modal: toolbar + shield title row + target parse card + declaration list + action row + route footer
+     ≤640 redirect_guard: same structure narrowed — title centered, facts single column, buttons full-width vertical
 
-   约束：
-   - 只消费 token（tokens 包语义层）；本文件 0 hex / rgb() 字面量（color-mix 走 token）。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 全部规则收在 `.rg` 作用域内（旧版这里有过全局 `a {}` / `main {}`，已移除，
-     避免污染同页的外壳 Header / Footer）。
-   - 无遮罩、无位图、无内部滚动：守卫是「页级对话框」，页面自身滚动。
+   Constraints:
+   - Consume tokens only (tokens package is the semantic layer); this file has 0 hex / rgb() literals (color-mix uses tokens).
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules scoped to `.rg` (legacy had global `a {}` / `main {}`, removed to avoid polluting same-page shell Header / Footer).
+     avoiding pollution of the shell Header / Footer on the same page).
+   - No backdrop, no bitmap, no internal scrolling: the guard is a "page-level dialog"; the page itself scrolls.
    ============================================================ */
 
-/* `.main` 已是 1140 外框 + 24 内边距（M6-1 base.css）；守卫卡自己限宽，
-   不再二次收窄 content，否则窄屏下卡片会被左右各挤掉一截。 */
+/* `.main` already has a 1140 outer frame + 24 padding (M6-1 base.css); the guard card caps its own width,
+   Do not narrow content a second time, otherwise the card gets squeezed on both sides on narrow screens. */
 .main:has(> .content > .rg) {
     width: 100%;
 }
@@ -33,7 +33,7 @@
     display: none !important;
 }
 
-/* ── 卡壳 ─────────────────────────────────────────────────── */
+/* ── Shell ─────────────────────────────────────────────────── */
 
 .rg__shell {
     inline-size: 100%;
@@ -46,7 +46,7 @@
     text-align: start;
 }
 
-/* 顶部工具条：等宽小字 + 呼吸点 + Esc 键帽 + 关闭键 */
+/* Top toolbar: small monospace text + breathing dot + Esc keycap + close key */
 .rg__bar {
     display: flex;
     align-items: center;
@@ -76,10 +76,10 @@
     color: var(--color-fg-muted);
 }
 
-/* 状态点：静态实底。
-   早先是无限循环的呼吸动画，但 M2-5 的 overlays.spec 会对 `[data-overlay]` 子树里
-   所有动画调用 Animation.finish() —— 无限迭代的动画 finish() 抛 InvalidStateError，
-   直接把那条门禁打红。守卫页的「活着」信号不值得这个代价，改静态点。 */
+/* Status dot: static solid fill.
+   Earlier it was an infinite-loop breathing animation, but M2-5's overlays.spec will, inside the `[data-overlay]` subtree,
+   All animations call Animation.finish() — infinite-iteration animations throw InvalidStateError on finish()
+   Just make that gate red. The guard page's "alive" signal isn't worth this cost; make it static instead. */
 .rg__dot {
     inline-size: var(--space-2);
     block-size: var(--space-2);
@@ -139,7 +139,7 @@
     outline-offset: 2px;
 }
 
-/* ── 主体 ─────────────────────────────────────────────────── */
+/* ── Body ─────────────────────────────────────────────────── */
 
 .rg__body {
     display: grid;
@@ -210,7 +210,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── 目标解析卡 ───────────────────────────────────────────── */
+/* ── Target Resolution Card ───────────────────────────────────────────── */
 
 .rg__inspect {
     display: grid;
@@ -241,8 +241,8 @@
 }
 
 .rg__label-en {
-    /* 12px 等宽小字：light 的 --color-fg-muted 只有 4.4:1、dark 4.24:1（axe serious），
-       这里用 fg-default 满对比，仅靠括号与字距和主标签区分。 */
+    /* 12px small monospace text: --color-fg-muted is only 4.4:1 in light, 4.24:1 in dark (axe serious),
+       Use fg-default here at full contrast, distinguished from the main label only by parentheses and letter spacing. */
     color: var(--color-fg-default);
 }
 
@@ -307,7 +307,7 @@
     color: var(--color-status-success-fg);
 }
 
-/* 三条事实：协议 / 域名 / rel —— 全部来自真实解析结果，不编造证书结论 */
+/* Three facts: protocol / domain / rel — all from actual parse results; no fabricated certificate conclusions */
 .rg__facts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -351,7 +351,7 @@
     color: var(--color-status-warning-fg);
 }
 
-/* ── 声明清单 ─────────────────────────────────────────────── */
+/* ── Declaration list ──────────────────────────────────────────────── */
 
 .rg__notes {
     display: grid;
@@ -411,7 +411,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── 状态行（aria-live）──────────────────────────────────── */
+/* ── Status line (aria-live) ──────────────────────────────────── */
 
 .rg__status {
     margin: 0;
@@ -443,7 +443,7 @@
     color: var(--color-status-success-fg);
 }
 
-/* ── 操作行 ───────────────────────────────────────────────── */
+/* ── Action line ───────────────────────────────────────────────── */
 
 .rg__actions {
     display: flex;
@@ -489,7 +489,7 @@
     color: var(--color-fg-heading);
 }
 
-/* 主 CTA：实底赤陶 + 倒计时芯片（#jump-button 的 id 沿用旧实现与 overlays.css 契约） */
+/* Primary CTA: solid terracotta + countdown chip (reuses #jump-button id from legacy implementation and overlays.css contract) */
 .rg__cta {
     display: inline-flex;
     align-items: center;
@@ -524,14 +524,14 @@
     color: var(--color-fg-on-accent);
 }
 
-/* 黑名单：按钮 disabled —— 结构与初版一致，只是换了表面 */
+/* Blocklist: button disabled — structure matches v1, only surface changed */
 .rg__cta[disabled] {
     background-color: var(--color-bg-muted);
     color: var(--color-fg-default);
     cursor: not-allowed;
 }
 
-/* ── 兜底面板（解析失败 / 用户取消）────────────────────────── */
+/* ── Fallback panel (parse failure / user cancel)────────────────────────── */
 
 .rg__fallback {
     display: none;
@@ -547,19 +547,19 @@
     display: grid;
 }
 
-/* 取消态的焦点落到它自己的「返回首页」（错误态另有一个同 id 之外的链接） */
+/* Cancel state focus lands on its own "Back to Home" (error state has a separate link with different id) */
 .rg[data-state="dismissed"] .rg__fallback--error,
 .rg[data-state="error"] .rg__fallback--dismissed {
     display: none;
 }
 
-/* 退出打开态后，工具条上的 Esc / 关闭键已无可关闭的对象 —— 不留死控件 */
+/* After exiting open state, toolbar Esc / close key has no closable target — no dead controls left */
 .rg[data-state="error"] .rg__bar-keys,
 .rg[data-state="dismissed"] .rg__bar-keys {
     display: none;
 }
 
-/* 退到兜底态时，解析卡 / 声明 / 状态行 / 操作行都不再有意义 */
+/* When falling back to fallback state, parse card / declaration / status row / action row no longer meaningful */
 .rg[data-state="error"] .rg__inspect,
 .rg[data-state="error"] .rg__notes,
 .rg[data-state="error"] .rg__status,
@@ -602,7 +602,7 @@
     gap: var(--space-2);
 }
 
-/* ── 路由页脚 ─────────────────────────────────────────────── */
+/* ── Route footer ─────────────────────────────────────────────── */
 
 .rg__foot {
     display: flex;
@@ -631,7 +631,7 @@
     white-space: nowrap;
 }
 
-/* ── 无 JS 提示 ───────────────────────────────────────────── */
+/* ── No-JS notice ───────────────────────────────────────────── */
 
 .rg__noscript {
     max-inline-size: 44rem;
@@ -645,9 +645,9 @@
     color: var(--color-fg-default);
 }
 
-/* ── 断点 ─────────────────────────────────────────────────── */
+/* ── Breakpoints ─────────────────────────────────────────────────── */
 
-/* ≤1024：卡壳贴满 1140 内容区但不溢出；事实仍三列 */
+/* ≤1024: cards fill 1140 content area without overflow; still three columns in practice */
 @media (width <= 1024px) {
     .rg {
         padding-block: var(--space-6) var(--space-12);
@@ -658,7 +658,7 @@
     }
 }
 
-/* ≤640：redirect_guard 移动形态 —— 标题居中、单列事实、按钮满宽纵向 */
+/* ≤640: redirect_guard mobile form — title centered, single-column facts, buttons full-width vertical */
 @media (width <= 640px) {
     .rg {
         padding-block: var(--space-4) var(--space-10);
@@ -728,7 +728,7 @@
     }
 }
 
-/* ── 动效开关（守卫本身无动画，只有呼吸点）───────────────── */
+/* ── Motion toggle (guard itself has no animation, only breathing dots)───────────────── */
 
 @media (prefers-reduced-motion: reduce) {
     .rg,

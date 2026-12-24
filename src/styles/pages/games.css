@@ -1,23 +1,23 @@
 /* ============================================================
-   C-1 · 游戏页（M8-6-1：桌面 `gaming_hub_2` / 移动 `gaming_hub_1`）
+   C-1 · game page (M8-6-1: desktop `gaming_hub_2` / mobile `gaming_hub_1`)
    ------------------------------------------------------------
-   本文件只服务 `/games/`：分组容器、卡片网格、卡片（无图 banner）、串流拓扑。
-   `.device-*` 留在 `entities-b.css`；两页共用外壳（`.entities` 根、`.entities-section`、
-   `.entities-notice`、`.main:has()` 定宽）在 `entities.css` —— 这里不复制它们。
+   This file only serves `/games/`: grouped containers, card grids, cards (no-image banner), streaming topology.
+   `.device-*` stays in `entities-b.css`; two pages share the outer shell (`.entities` root, `.entities-section`,
+   `.entities-notice`, `.main:has()` fixed-width) in `entities.css` — not copying them here.
 
-   版式（对照设计稿，去掉没有数据的部分）：
-   - 卡片 = 16:9 色块 banner（序号 + 平台·年份）→ 标题 + 评分 → 一句话评价 → 状态 + 时长。
-     `Game` 没有 `cover` 字段 → 不引第三方封面，也不用空 `<img>` 占位。
-   - 卡片没有分母（只有 `hours`，没有 total）→ 不出进度条，只出时长文本。
-   - 串流拓扑 = 桌面专属；节点来自设备清单，≤767 整块隐藏。
+   Layout (per design, omit parts without data):
+   - Card = 16:9 color banner (index + platform·year) → title + rating → one-line review → status + duration.
+     `Game` has no `cover` field → no third-party cover, no empty `<img>` placeholder.
+   - Card has no denominator (only `hours`, no total) → no progress bar, only duration text.
+   - Streaming topology = desktop-only; nodes from device list, ≤767 entire block hidden.
 
-   约束（与 entities.css / entities-b.css 同一判据）：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px、aspect-ratio 与断点。
-   - 刻度、序号、状态点都是装饰（aria-hidden），语义由文字承担。
+   Constraints (same criteria as entities.css / entities-b.css):
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizes use --space-* / --text-* / --radius-*; px only 1px / 2px, aspect-ratio and breakpoints.
+   - Ticks, indices, status dots are decorative (aria-hidden), semantics carried by text.
    ============================================================ */
 
-/* ── 分组容器 ─────────────────────────────────────────────── */
+/* ── Group Container ─────────────────────────────────────────────── */
 
 .game-sections {
     display: flex;
@@ -30,10 +30,10 @@
     min-inline-size: 0;
 }
 
-/* ── 卡片网格 ─────────────────────────────────────────────── */
+/* ── Card Grid ─────────────────────────────────────────────── */
 
-/* auto-fill：1440 三列、768 两列、375/390 单列（min 20rem = 320px）。
-   状态分组里常常只有一两条，多列不会把卡撑成一条看不到边的横线。 */
+/* auto-fill: 1440 three-col, 768 two-col, 375/390 single-col (min 20rem = 320px).
+   Status groups often have only one or two items, multi-col won't stretch cards into invisible horizontal lines. */
 .game-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
@@ -56,11 +56,11 @@
     block-size: 100%;
 }
 
-/* ── 卡片：无图 banner ───────────────────────────────────── */
+/* ── Card: No-Image Banner ───────────────────────────────────── */
 
 /*
- * 16:9 是固定比例（设计稿同款位置），但没有图 —— 所以 banner 只承载
- * 「第几条 + 平台·年份」两行排版，靠底色与留白撑住，不做假封面。
+ * 16:9 fixed ratio (same position as design), but no image — so banner only carries
+ * "which item + platform·year" two-line layout, held by bg color and whitespace, no fake cover.
  */
 .game-card__banner {
     display: flex;
@@ -90,8 +90,8 @@
     align-items: baseline;
     gap: var(--space-1) var(--space-2);
     margin: 0;
-    /* 12px 小字压在 --color-bg-sunken 上：--color-fg-muted 实测不到 4.5，
-       用默认前景色，层级交给字号与字距（与 .device-card__spec 同一判据）。 */
+    /* 12px small text on --color-bg-sunken: --color-fg-muted measured below 4.5,
+       use default foreground color, hierarchy by font-size and letter-spacing (same criteria as.device-card__spec). */
     color: var(--color-fg-default);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
@@ -103,7 +103,7 @@
     color: var(--color-border-strong);
 }
 
-/* ── 卡片：正文 ───────────────────────────────────────────── */
+/* ── Card: Body ───────────────────────────────────────────── */
 
 .game-card__head {
     display: flex;
@@ -202,7 +202,7 @@
     background-color: var(--color-fg-disabled);
 }
 
-/* ── 串流拓扑（桌面专属） ─────────────────────────────────── */
+/* ── Streaming Topology (Desktop Only) ─────────────────────────────────── */
 
 .game-topology {
     display: flex;
@@ -281,7 +281,7 @@
     line-height: var(--leading-snug);
 }
 
-/* 可点区 ≥44×44（G-22）：文字链接用 padding 补足命中区，不只是把字放大。 */
+/* Tap target ≥44×44 (G-22): text links use padding to meet hit area, not just enlarge text. */
 .game-topology__link {
     display: inline-flex;
     align-items: center;
@@ -308,9 +308,9 @@
     outline-offset: 2px;
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* ── Responsive ───────────────────────────────────────────────── */
 
-/* 拓扑是炫技位，不是内容：≤767 整块不渲染（selection.md §4.10）。 */
+/* Topology is showpiece, not content: ≤767 entire block not rendered (selection.md §4.10). */
 @media (max-width: 767px) {
     .game-topology {
         display: none;

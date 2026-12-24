@@ -1,93 +1,93 @@
-# S2 · Cloudflare 缓存 HTML —— 操作手册
+# S2 · Cloudflare cache HTML — operation manual
 
-- 目标：让 `marxchou.com` 的 HTML 在 CF 边缘命中，把 CrUX p75 **TTFB 1.5s** 压到 ≤0.8s
-- 现状（实测）：`cf-cache-status: DYNAMIC` → **HTML 完全没缓存**，每个请求都回源 GitHub Pages
-- 风险等级：**生产变更**（会改变线上站的缓存行为）｜回滚 ≤30 秒
+- Goal: make `marxchou.com` HTML hit at CF edge, push CrUX p75 **TTFB 1.5s** down to ≤0.8s
+- Current (measured): `cf-cache-status: DYNAMIC` → **HTML not cached at all**, every request falls back to GitHub Pages
+- Risk Level: **Production Change** (affects live site cache behavior) | Rollback ≤30s
 
 ---
 
-## 0. 现状：**HTML 是你自己关掉的**（2026-10-30 实测，zone `3b5c39c5…`）
+## 0. Current Status: **HTML was manually disabled** (tested 2026-10-30, zone `3b5c39c5…`)
 
-`cache_level = aggressive`、`edge_cache_ttl = 7200`、`browser_cache_ttl = 14400`、`ssl = strict`。Cache Rules 里已有 **6 条**（2026-10-01 那批）：
+`cache_level = aggressive`, `edge_cache_ttl = 7200`, `browser_cache_ttl = 14400`, `ssl = strict`. There are already **6 rules** in Cache Rules (from the 2026-10-01 batch):
 
-| # | 描述 | 动作 | TTL |
+| # | Notes | Action | TTL |
 |---|---|---|---|
 | 1 | Legacy unhashed images (note/rss) | cache | 30d |
-| 2 | Hashed static assets (`/_astro/`、`/assets/` 除 note/rss) | cache | 1y |
+| 2 | Hashed static assets (`/_astro/`, `/assets/` except note/rss) | cache | 1y |
 | 3 | Pagefind index (`/pagefind/`) | cache | 7d |
 | **4** | **HTML & feeds: bypass cache** | **`cache: false`** | — |
 | 5 | R2 images (`s3.marxchou.com`) | cache | 1y |
-| 6 | 豆瓣封面 (`/images/`) | cache | 30d |
+| 6 | Douban covers (`/images/`) | cache | 30d |
 
-**第 4 条就是 `cf-cache-status: DYNAMIC` 的来源。** 不是 CF 的默认行为，是 10-01 为了「发版后立刻可见」主动加的 bypass。
+**Rule 4 is the source of `cf-cache-status: DYNAMIC`.** This is not CF default behavior; it is a bypass added on 10-01 to ensure "immediate visibility after release."
 
-规则 4 现在的表达式：
+Current expression for Rule 4:
 
 ```
 (http.host eq "marxchou.com" or http.host eq "www.marxchou.com")
 and (ends_with(http.request.uri.path, "/") or ends_with(http.request.uri.path, ".html") or ends_with(http.request.uri.path, ".xml"))
 ```
 
-### 改法：把第 4 条拆成两条
+### Proposed Change: Split Rule 4 into two rules
 
-**4a · HTML：缓存 300 秒**（替代原来对 HTML 的 bypass）
+**4a · HTML: Cache for 300s** (replaces the original HTML bypass)
 
 ```
 (http.host eq "marxchou.com" or http.host eq "www.marxchou.com")
 and (ends_with(http.request.uri.path, "/") or ends_with(http.request.uri.path, ".html"))
 ```
 
-| 参数 | 值 |
+| Parameter | Value |
 |---|---|
 | Cache eligibility | Eligible for cache |
-| Edge TTL | Override origin → **300 秒** |
-| Browser TTL | Respect origin（GH Pages 自带 600s）|
+| Edge TTL | Override origin → **300s** |
+| Browser TTL | Respect origin (GH Pages default 600s)|
 
-**4b · feeds：继续 bypass**
+**4b · feeds: Continue bypass**
 
 ```
 (http.host eq "marxchou.com" or http.host eq "www.marxchou.com")
 and ends_with(http.request.uri.path, ".xml")
 ```
-→ `cache: false`（RSS 读者会轮询，喂旧 feed 比慢更糟）
+→ `cache: false` (RSS readers poll; serving stale feeds is worse than slow updates)
 
-> 为什么是 300 秒而不是 2 小时：**当前 MCP token 没有 `cache.purge` 权限**（实测 403 `insufficient_scope`），拿不到 purge 就等于「发版后最多等一个 edge TTL」。300 秒是可接受的最坏窗口；等 purge 打通再往上提。
+> Why 300s instead of 2h: **Current MCP token lacks `cache.purge` permissions** (tested 403 `insufficient_scope`). Without purge access, we must wait for the edge TTL after a release. 300s is the acceptable worst-case window; increase it once purge is fixed.
 
 ---
 
-## 方式 A：Dashboard 点选（推荐，5 步）
+## Method A: Dashboard (Recommended, 5 steps)
 
-1. **Cloudflare Dashboard → 选 `marxchou.com` → Caching → Cache Rules → Create rule**
+1. **Cloudflare Dashboard → Select `marxchou.com` → Caching → Cache Rules → Create rule**
 2. **Rule name**：`HTML edge cache 2h`
-3. **When incoming requests match → Custom filter expression**，填：
+3. **When incoming requests match → Custom filter expression**, enter:
 
 ```
 (http.host eq "marxchou.com" or http.host eq "www.marxchou.com")
 and (ends_with(http.request.uri.path, "/") or ends_with(http.request.uri.path, ".html"))
 ```
 
-> 用路径而非 `content-type`：`http.response.content_type` 在部分套餐的 Cache Rules 里不可用，路径表达式在所有套餐都成立。
-> 本站 URL 全是目录式（`/article/xxx/`）或 `.html`，覆盖完整。
+> Use path instead of `content-type`: `http.response.content_type` is unavailable in Cache Rules for some plans; path expressions work across all plans.
+> This site's URLs are all directory-style (`/article/xxx/`) or `.html`, ensuring full coverage.
 
 4. **Cache settings**：
-   | 项 | 值 | 说明 |
+   | Item | Value | Description |
    |---|---|---|
-   | Cache eligibility | **Eligible for cache** | 关键开关，不选这条规则等于没生效 |
-   | Edge TTL | **Override origin → 1800 秒（30 分钟）** | 先保守；一周稳定后提到 7200 |
-   | Browser TTL | **Respect origin（10 分钟）** | GH Pages 本来是 `max-age=600`，不用改 |
+   | Cache eligibility | **Eligible for cache** | Critical toggle; rule is ineffective without this selection |
+   | Edge TTL | **Override origin → 1800s (30 minutes)** | Start conservative; increase to 7200 after one week of stability |
+   | Browser TTL | **Respect origin (10 minutes)** | GH Pages is already `max-age=600`, no change needed |
 
 5. **Deploy**
 
 ---
 
-## 方式 B：API（可脚本化）
+## Method B: API (Scriptable)
 
 ```bash
-# 1) 先读
+# 1) Read first
 CUR=$(curl -s "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" \
   -H "Authorization: Bearer $CF_TOKEN")
 
-# 2) 在原有 rules 末尾追加（jq 合并，别手动拼）
+# 2) Append to existing rules (jq merge, don't hand-stitch)
 echo "$CUR" | jq '.result.rules + [{
   "action": "set_cache_settings",
   "description": "HTML edge cache 30m",
@@ -99,24 +99,24 @@ echo "$CUR" | jq '.result.rules + [{
   }
 }]' > /tmp/rules.json
 
-# 3) 整套 PUT 回去
+# 3) PUT entire set back
 jq '{rules: .}' /tmp/rules.json | curl -s -X PUT \
   "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_cache_settings/entrypoint" \
   -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" -d @- | jq '.success'
 ```
 
-> ⚠️ 若原本没有 entrypoint（404），第 2 步的 `.result.rules` 会是 null —— 改为直接构造 `[{...}]`。
+> ⚠️ If no entrypoint existed (404), step 2's `.result.rules` will be null — change to directly construct `[{...}]`.
 
 ---
 
-## 必须配套：部署后 purge（否则最多 30 分钟旧页面）
+## Required: purge after deploy (otherwise old pages persist for up to 30 min)
 
-**不做这一步，线上的 HTML 会滞后**。两种做法：
+**Without this step, live HTML will lag**; two approaches:
 
-**① GH Actions 里加一步**（推荐，零维护）：
+**① Add a step in GH Actions** (recommended, zero maintenance):
 
 ```yaml
-# .github/workflows/deploy.yml，deploy-pages 之后
+# .github/workflows/deploy.yml, after deploy-pages
 - name: Purge Cloudflare cache
   if: always()
   run: |
@@ -126,36 +126,36 @@ jq '{rules: .}' /tmp/rules.json | curl -s -X PUT \
       -d '{"purge_everything":true}' | jq '.success'
 ```
 
-> 免费版支持 `purge_everything`。博客体量小，全清最简单也最稳。
-> Token 只需 **Zone → Cache Purge → Purge** 权限，单独建一个，不要复用大权限 token。
+> Free tier supports `purge_everything`. For small blog scale, full purge is simplest and most reliable.
+> Token only requires **Zone → Cache Purge → Purge** permissions; create a dedicated token instead of reusing high-privilege tokens.
 
-**② 手动**：改完文章后在 Dashboard → Caching → Configuration → Purge Everything。
+**② Manual**: After updating articles, go to Dashboard → Caching → Configuration → Purge Everything.
 
 ---
 
-## 验证
+## Verification
 
 ```bash
-# 第一次 MISS，第二次应变 HIT
+# First request: MISS, second request: HIT
 curl -sI https://marxchou.com/ | grep -iE 'cf-cache-status|cache-control|age'
 curl -sI https://marxchou.com/ | grep -iE 'cf-cache-status|age'
 
-# 换缓存键，立刻验证新配置是否生效（不污染主缓存）
+# Change cache key to immediately verify new config without polluting main cache
 curl -sI "https://marxchou.com/?v=$(date +%s)" | grep -i cache-control
 ```
 
-**通过标准**：第二次请求 `cf-cache-status: HIT`，`age` > 0，TTFB 明显下降。
+**Pass criteria**: Second request `cf-cache-status: HIT`, `age` > 0, TTFB significantly decreases.
 
-> 注意：`DYNAMIC` / `BYPASS` 都表示「未缓存」，两者区别不重要；要看的是有没有变成 `HIT`。
-> 本站有 Service Worker 预缓存，**老访客可能命中 SW 而不是 CF**——测的时候用无痕窗口或清 site data。
+> Note: Both `DYNAMIC` and `BYPASS` indicate "not cached"; the distinction is unimportant; the key is whether it becomes `HIT`.
+> This site uses Service Worker prefetching; **returning visitors may hit SW instead of CF**—use incognito or clear site data for testing.
 
 ---
 
-## 回滚（≤30 秒）
+## Rollback (≤30s)
 
-**Dashboard**：Cache Rules 里把该规则 **Disable** 或 Delete。
+**Dashboard**: **Disable** or Delete the rule in Cache Rules.
 
-**API**：PUT 回原来的规则数组，或清空：
+**API**: PUT the original rule array, or clear it:
 
 ```bash
 curl -X PUT ".../rulesets/phases/http_request_cache_settings/entrypoint" \
@@ -163,39 +163,39 @@ curl -X PUT ".../rulesets/phases/http_request_cache_settings/entrypoint" \
   -d '{"rules": []}'
 ```
 
-> 清空会连「哈希静态资源 1 年」那条一起删掉。**只想撤 HTML 那条**，就用第 2 步的 jq 过滤掉它再 PUT。
+> Clearing will also delete the "hashed static assets 1 year" rule. To **only remove the HTML rule**, use jq to filter it out before PUTting.
 
 ---
 
-## 9. 执行记录（2026-10-30 22:24 UTC，**已上线**）
+## 9. Execution log (2026-10-30 22:24 UTC, **live**)
 
-**凭证**：Bitwarden `cloudflare` 条目的字段 `marxchou.com Cache Rules API 令牌`（Zone: Cache Rules Edit + Zone Settings Read）
+**Credentials**: Bitwarden `cloudflare` entry field `marxchou.com Cache Rules API 令牌` (Zone: Cache Rules Edit + Zone Settings Read)
 
-**变更**：`PUT /zones/{zone_id}/rulesets/phases/http_request_cache_settings/entrypoint`
+**Change**: `PUT /zones/{zone_id}/rulesets/phases/http_request_cache_settings/entrypoint`
 
-| | 变更前 | 变更后 |
+| | Before change | After change |
 |---|---|---|
-| 规则数 | 6 | **7** |
-| 第 4 条 | `HTML & feeds: bypass cache`（`cache:false`） | 拆成 → `HTML: edge cache 300s`（`cache:true`, edge 300s, browser respect_origin）<br>+ `feeds: bypass cache`（`cache:false`）|
-| 其余 5 条 | — | 原样保留（顺序未变）|
+| Rule count | 6 | **7** |
+| Rule 4 | `HTML & feeds: bypass cache`（`cache:false`） | Split into → `HTML: edge cache 300s` (`cache:true`, edge 300s, browser respect_origin) <br>+ `feeds: bypass cache` (`cache:false`)|
+| Remaining 5 rules | — | Kept as-is (order unchanged)|
 
-**落盘证据**：`docs/_data/cf-cache-rules-before-20261030.json` / `…-after-20261030.json`
+**Persisted evidence**: `docs/_data/cf-cache-rules-before-20261030.json` / `…-after-20261030.json`
 
-**验证（走代理，2026-10-30 16:24 UTC）**：
+**Verification (via proxy, 2026-10-30 16:24 UTC):**
 
-| 目标 | 结果 |
+| Goal | Results |
 |---|---|
 | `https://marxchou.com/` ×3 | `MISS` → `HIT`（age 1）→ `HIT`（age 3）✅ |
 | `https://marxchou.com/article/beszel-server-monitoring-guide/` | `HIT`，age 9，`x-cache: HIT`（Fastly）✅ |
-| `https://marxchou.com/rss.xml` | `DYNAMIC`（仍不缓存）✅ |
+| `https://marxchou.com/rss.xml` | `DYNAMIC` (still not cached) ✅ |
 
-**未达成**：
+**Not achieved:**
 
-- ~~purge 权限缺失~~ → **2026-10-30 23:5x 已可用**：同一 token `POST /purge_cache` 返回 200（`files` 与 `purge_everything` 都测过）。此前 401 是权限尚未生效
-- **CI 尚未接**：`deploy.yml` 已加 `Purge Cloudflare cache` 步骤（未提交），需要 `CF_ZONE_ID` / `CF_PURGE_TOKEN` 两个 secret
-- **TTFB 未测出**：本机直连被 CF 限速（0.000 / 14.3s），走代理时 hysteria→hostdzire 链路占 1.5–3.0s，缓存页与不缓存页无统计差异。**只能用 `cf-cache-status` 证明缓存生效，真实 TTFB 待 CrUX 28 天窗口**
+- ~~purge permission missing~~ → **2026-10-30 23:5x available**: same token `POST /purge_cache` returns 200 (both `files` and `purge_everything` tested). Previous 401 was permission not yet effective
+- **CI not yet integrated**: `deploy.yml` added `Purge Cloudflare cache` step (uncommitted), needs `CF_ZONE_ID` / `CF_PURGE_TOKEN` two secrets
+- **TTFB not measured**: local direct connection throttled by CF (0.000 / 14.3s), via proxy hysteria→hostdzire path takes 1.5–3.0s, no statistical difference between cached and uncached pages. **Only `cf-cache-status` can prove cache works; real TTFB pending CrUX 28-day window**
 
-**回滚**（30 秒）：
+**Rollback** (30 seconds):
 
 ```bash
 curl -X PUT "https://api.cloudflare.com/client/v4/zones/3b5c39c50c608ef57d15495b23c86a74/rulesets/phases/http_request_cache_settings/entrypoint" \
@@ -203,40 +203,40 @@ curl -X PUT "https://api.cloudflare.com/client/v4/zones/3b5c39c50c608ef57d15495b
   -d @~/Documents/hermes-desktop-files/blog2.0/docs/_data/cf-cache-rules-before-20261030.json
 ```
 
-> 注意 `-d @` 读的是完整 GET 响应（含 `result` 包裹），回滚时用 `jq '{rules: .result.rules}'` 先拍平。
+> Note `-d @` reads full GET response (including `result` wrapper), rollback uses `jq '{rules: .result.rules}'` to flatten first.
 
-**下一步**：给 token 加 `Zone → Cache Purge → Purge`，接入 `deploy.yml`，然后 TTL 提到 3600s。
-
----
-
-## 切到 2h 的条件
-
-连续 7 天满足，再把 `edge_ttl` 从 1800 提到 7200：
-
-- 每次部署后 purge 步骤 `success: true`
-- 没有「文章已发但页面还是旧的」反馈
-- CrUX TTFB 在 28 天窗口内下降
+**Next steps**: add `Zone → Cache Purge → Purge` to token, integrate `deploy.yml`, then raise TTL to 3600s.
 
 ---
 
-## 预期效果与局限
+## Conditions to switch to 2h
 
-| 项 | 现在 | 缓存后（预期） |
+Meet for 7 consecutive days, then raise `edge_ttl` from 1800 to 7200:
+
+- Purge step `success: true` after each deploy
+- No "article published but page still old" feedback
+- CrUX TTFB drops within the 28-day window
+
+---
+
+## Expected effects and limitations
+
+| Item | Now | After caching (expected) |
 |---|---|---|
 | TTFB p75 | 1.5s | 0.1–0.3s |
-| LCP p75 | 3.1s | 2.0–2.5s（CWV 转绿附近）|
-| 回源次数 | 100% | 命中率取决于流量；低频站点仍会回源 |
+| LCP p75 | 3.1s | 2.0–2.5s (around CWV turning green)|
+| Origin fetches | 100% | Hit rate depends on traffic; low-traffic sites still hit the origin |
 
-> 这个 zone 访问量不大，边缘缓存命中率不会像大站那样高——但 **CrUX 的 p75 是按真实访问算的**，只要命中一半，TTFB 中位数就会明显下来。
+> This zone doesn't get much traffic, so the edge cache hit rate won't be as high as a large site's — but **CrUX p75 is computed from real visits**, so even a 50% hit rate will noticeably bring the TTFB median down.
 
 ---
 
-## 我这边卡在哪
+## Where I'm stuck
 
-- `bw status` = **locked**，取不到 CF API Token
-- `hermes mcp list` 显示 cloudflare MCP **enabled 但 34 组 excluded**，`tool_search` 拿不到 cache rules 工具
+- `bw status` = **locked**, can't get the CF API Token
+- `hermes mcp list` shows cloudflare MCP **enabled but 34 groups excluded**, `tool_search` can't get the cache rules tools
 
-所以要我来执行的话，二选一：
+So if I'm to execute it, pick one of two:
 
-1. 你解锁 BW（`bw unlock`），我用 API Token 读现有规则 → 合并 → PUT → 验证
-2. 你在 Dashboard 按方式 A 点 5 步，我在旁边给验证命令
+1. You unlock BW (`bw unlock`), I use the API Token to read existing rules → merge → PUT → verify
+2. You click through the 5 steps of option A in the Dashboard, and I'll supply verification commands alongside

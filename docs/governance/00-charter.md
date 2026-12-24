@@ -1,125 +1,125 @@
-# 00 · 项目章程（Charter）
+# 00 · Project Charter
 
-**状态**：G0 待评审 · 草案 v0.1
-**项目代号**：blog2.0
-**对象**：marxchou.com（现站）
-
----
-
-## 1. 一句话业务目标
-
-> 把 marxchou.com 从「一套 Astro 主题」重建为**可长期维护的个人内容与项目门户**，同时把这次重建本身当作一次完整的软件项目实践。
-
-两个目标并列，不是主次：**交付物是站点，副产品是方法**。冲突时按 §5 的优先级裁决。
+**Status**: G0 Pending Review · Draft v0.1
+**Project Codename**: blog2.0
+**Target**: marxchou.com (current site)
 
 ---
 
-## 2. 现状基线（事实）
+## 1. One-sentence Business Goal
 
-| 项 | 现状 |
+> Rebuild marxchou.com from 'an Astro theme' into a **long-term maintainable personal content and project portal**, while treating this rebuild itself as a complete software project practice.
+
+The two goals are peers, not primary/secondary: **the deliverable is the site, the byproduct is the method**. Conflicts are resolved by the priority of §5.
+
+---
+
+## 2. Current Baseline (Facts)
+
+| Item | Current |
 |---|---|
-| 框架 | Astro + MDX（G0 基线含 Tailwind v4；M1 已移除，见 D-0100） |
-| 内容 | 86 篇真实文章（磁盘 89 个 .md，含 2 个 0 字节空文件 + 1 个素材说明），独立仓库 `zcblog-articles`，平铺无目录；默认值掩盖内容债，详见 `content-inventory.md` |
-| 代码 | `zcblog`（主仓，当前在 `feature/paid-reading` 分支）+ 主题模板 |
-| 路由 | `/article/<slug>`、`/blog/<page>`、`/tags/<tag>`、`/archives`、`/albums`、`/services`、`/talks`、`/douban`、`/bangumi`、`/friends`、`/donate`、`/unlock` |
-| 双语 | 机制齐备（`<slug>-en.md` + `lang: en` → `/en/article/<slug>/`，有单测）；**尚无一篇英文内容** |
-| 搜索 | Pagefind（构建期索引） |
-| 评论 | Waline（Vercel 部署，已有存量数据） |
-| 订阅 | RSS + Atom + feed.json |
-| 图片 | 文章内相对路径 + 封面 assets；另有 R2 CDN 流程 |
-| 部署 | Vercel（`vercel.json`） |
-| 付费 | `feature/paid-reading` 分支 + `workers/paid-gateway`，预发布未合并 |
-| 构建 | `pnpm build` 内含 7 个外部抓取脚本（talks/douban/friends/bangumi/popular/stats/icons） |
+| Framework | Astro + MDX (G0 baseline includes Tailwind v4; M1 removed, see D-0100) |
+| Content | 86 real articles (89.md files on disk, including 2 zero-byte empty files + 1 asset description), separate repo `zcblog-articles`, flat with no directories; default values mask content debt, see `content-inventory.md` for details. |
+| Code | `zcblog` (main repo, currently on `feature/paid-reading` branch) + theme template |
+| Routing | `/article/<slug>`、`/blog/<page>`、`/tags/<tag>`、`/archives`、`/albums`、`/services`、`/talks`、`/douban`、`/bangumi`、`/friends`、`/donate`、`/unlock` |
+| Bilingual | Mechanism complete (`<slug>-en.md` + `lang: en` → `/en/article/<slug>/`, with unit tests); **no English content yet** |
+| Search | Pagefind (build-time indexing) |
+| Comments | Waline (deployed on Vercel, existing data) |
+| Subscription | RSS + Atom + feed.json |
+| Images | Relative paths in articles + cover assets; also a R2 CDN process |
+| Deployment | Vercel（`vercel.json`） |
+| Paid | `feature/paid-reading` branch + `workers/paid-gateway`, pre-release unmerged |
+| Build | `pnpm build` contains 7 external fetch scripts (talks/douban/friends/bangumi/popular/stats/icons) |
 
-**基线结论**：这不是绿地项目。企业里叫 brownfield rewrite——流程的 60% 成本在迁移，不在新建。
+**Baseline conclusion**: This is not a greenfield project. In enterprise terms, brownfield rewrite — 60% of process cost is in migration, not new build.
 
 ---
 
-## 3. 成功度量（待确认）
+## 3. Success metrics (to be confirmed)
 
-初稿，需在 G0 评审时定稿。**每条必须是可测的**。
+Draft, to be finalized at G0 review. **Every item must be testable**.
 
-| # | 维度 | 指标 | 目标 |
+| # | dimension | Metrics | Goal |
 |---|---|---|---|
-| M1 | 内容安全 | 86 篇全部可访问；旧 URL 301 覆盖率 | 100% / 100% |
-| M2 | 体验 | LCP p75 移动端；CLS；单页 JS 体积（搜索页除外） | < 2.0s / < 0.05 / < 100KB |
-| M3 | 可维护 | 新增一篇内容 = 1 次 commit + 1 次构建，零代码改动 | 成立 |
-| M4 | 可维护 | 新增一个内容类型的工时 | < 半天 |
-| M5 | 可维护 | 构建时长 | **实测 62.97s（86 篇 / 411 页）**，目标 ≤ 2 分钟；300 篇推算 ≤ 6 分钟 |
-| M6 | 学习 | 七道门全部产出物落盘，且至少一次 `REQUEST_CHANGES` | 达标 |
-| M7 | 可用性 | 迁移切换窗口内站点中断 | 0 分钟 |
+| M1 | Content safety | All 86 posts accessible; old URL 301 coverage | 100% / 100% |
+| M2 | Experience | LCP p75 mobile; CLS; single-page JS size (except search page) | < 2.0s / < 0.05 / < 100KB |
+| M3 | Maintainable | Add one content = 1 commit + 1 build, zero code changes | Established |
+| M4 | Maintainable | Effort to add one content type | < half day |
+| M5 | Maintainable | Build time | **Measured 62.97s (86 posts / 411 pages)**, target ≤ 2 min; 300 posts projected ≤ 6 min |
+| M6 | Learning | All seven gates produce artifacts on disk, and at least one `REQUEST_CHANGES` | Met |
+| M7 | Availability | Site downtime during migration cutover window | 0 minutes |
 
 ---
 
-## 4. 范围
+## 4. Scope
 
-**做**：站点框架 · 内容模型 · 路由与 URL · 主题与 Design Token · 搜索 · 评论 · 双语 · 付费 · 部署 · 迁移与切换
+**Do**: Site framework · Content model · Routing & URL · Theme & Design Tokens · Search · Comments · Bilingual · Paid · Deploy · Migration & Cutover
 
-**不做（V1 明确排除）**：
-- 移动端 App
-- 多作者 / 投稿系统 / 社区
+**Don't (V1 explicitly excluded)**:
+- Mobile App
+- Multi-author / Submission system / Community
 - Webmention / ActivityPub / Newsletter
-- 电商、会员体系
-- 自定义 CMS 后台（继续用 git + 编辑器）
+- E-commerce, Membership system
+- Custom CMS backend (continue using git + editor)
 
-> 这份「不做」清单是给未来自己看的。每次想加东西先来这里对一遍。
-
----
-
-## 5. 约束与优先级
-
-**约束**：
-- 单人 + AI，无外部团队
-- 现站在线不可中断；内容零丢失
-- 时间预算：**8 周**（2026-10-29 起，每门约 1 周 + 1 周缓冲）
-- 技术栈：**允许跑一次选型评估并留档**，预期结论为保留 Astro；若评估推翻，必须走 ADR 并计入迁移成本
-- 学习重心：**架构与不可逆决策（G2/G3 全做）+ 工程交付（G4 全做）**为主；运维与发布只保留回滚演练与恢复演练；产品与需求只做到够支撑范围决策，不做完整 PRD
-
-**冲突裁决顺序**（从高到低）：
-1. 内容不丢、旧链接不断
-2. 学习目标完成（门走完、产出物成立）
-3. 交付按时
-4. 功能多寡
-5. 视觉精致度
-
-> 有了这个排序，「要不要再花两天调字体」这种问题就不需要纠结了。
+> This "don't do" list is for future reference. Check here before adding anything.
 
 ---
 
-## 6. 干系人（真实的，不只有自己）
+## 5. Constraints & Priorities
 
-| 干系人 | 关心什么 | 有否决权吗 |
+**Constraints:**
+- Solo + AI, no external team
+- Live site must stay online; zero content loss
+- Time budget: **8 weeks** (starting 2026-10-29, ~1 week per gate + 1 week buffer)
+- Tech stack: **one evaluation run allowed and archived**, expected outcome is keep Astro; if evaluation overturns, must follow ADR and account migration cost
+- Learning focus: **architecture & irreversible decisions (G2/G3 all done) + engineering delivery (G4 all done)** primary; ops & release keep only rollback drills & recovery drills; product & requirements only enough to support scope decisions, no full PRD
+
+**Conflict resolution order** (high to low):
+1. No content loss, no broken legacy links
+2. Learning goals met (gates passed, artifacts produced)
+3. On-time delivery
+4. Feature count
+5. Visual polish
+
+> With this ordering, questions like "spend two more days tweaking fonts" need no debate.
+
+---
+
+## 6. Stakeholders (real, not just yourself)
+
+| Stakeholder | Concerns | Veto power? |
 |---|---|---|
-| 自己（作者 + 运维） | 好写、好维护 | 是 |
-| 读者（含 RSS 订阅者） | 打得开、读得下去、订阅不断 | 弱否决（会流失） |
-| 搜索引擎 | URL 稳定性、结构化数据、加载速度 | **强否决**（301 做错=流量归零且难恢复） |
-| 付费读者 | 内容不失效、已购不丢 | 是 |
-| 评论用户 | 历史评论不消失 | 是 |
+| Self (author + ops) | Easy to write, easy to maintain | Yes |
+| Readers (including RSS subscribers) | Pages open, content reads well, subscriptions unbroken | Weak veto (churn) |
+| Search engines | URL stability, structured data, load speed | **Strong veto** (wrong 301s = traffic zeroed and hard to recover) |
+| Paying readers | Content stays valid, purchases not lost | Yes |
+| Commenters | Historical comments don't disappear | Yes |
 
-**搜索引擎与 RSS 订阅者是这次重构里唯一「不会给你报错、但会静静惩罚你」的干系人。**
+**Search engines and RSS subscribers are the only stakeholders in this refactor who won't throw errors but will quietly punish you.**
 
 ---
 
-## 7. 初版风险登记册（详见 risks.md）
+## 7. Initial risk register (see risks.md)
 
-| 风险 | 影响 | 初判概率 |
+| Risks | Impact | Initial probability |
 |---|---|---|
-| 范围膨胀，七道门走不完 | 学习目标落空 | 高 |
-| 迁移丢流量（301/URL/图片路径） | 不可逆 | 中 |
-| 新旧双跑期间维护疲劳 | 项目烂尾 | 高 |
-| 学习目标与交付目标互相拖累 | 两头不讨好 | 中 |
-| 付费内容与静态构建冲突 | 功能不可实现 | 中（已知技术债） |
+| Scope creep; seven gates never finish | Learning goals unmet | High |
+| Traffic loss from migration (301/URL/image paths) | Irreversible | Medium |
+| Maintenance fatigue while running old and new in parallel | Project abandoned | High |
+| Learning goals and delivery goals drag each other down | Pleasing neither side | Medium |
+| Paid content conflicts with static build | Feature infeasible | Medium (known tech debt) |
 
 ---
 
-## 8. G0 通过判据
+## 8. G0 acceptance criteria
 
-- [x] 一句话目标确认
-- [x] M1–M7 指标定稿（数字不再 TBD）
-- [x] 不做清单确认
-- [x] 时间预算确认（8 周）
-- [x] 技术栈边界确认（可评估，预期留 Astro）
-- [x] 冲突裁决顺序确认
-- [x] 风险登记册初版建立
+- [x] One-sentence goal confirmed
+- [x] M1–M7 metrics finalized (numbers no longer TBD)
+- [x] Not-do list confirmed
+- [x] Time budget confirmed (8 weeks)
+- [x] Tech stack boundary confirmed (evaluable, expected keep Astro)
+- [x] Conflict resolution order confirmed
+- [x] Initial risk register established
 
-**结论**：`PASS`（2026-10-29）。约束：M5（构建时长）仍缺基线数据，由 G4 首次全量构建补测。
+**Conclusion**: `PASS` (2026-10-29). Constraint: M5 (build duration) lacks baseline data, to be supplemented by G4 first full build.

@@ -1,39 +1,39 @@
-# M1-5 门禁验收 · a11y + atom gates + 视觉/性能
+# M1-5 gate acceptance · a11y + atom gates + visual/performance
 
-- 日期：2026-11-03 · 执行/评审：`blog-qa` · 卡：`t_a4275cb0`（父卡 `t_ea720a8a` / M1-4）
-- 被验对象（钉住）：`docs/DESIGN.md` **2622 行 / md5 `d681e87164ff6cdc9b9905167b1b8448`**；`src/styles/tokens/tokens.json` **339 行 / md5 `1550e00d4051815165353da25386b26b` / 132 个键**；12 个组件（10 atom + 2 molecule）
-- 工具版本：Playwright **1.63.0** · axe-core **4.14.0**（已在 devDependencies，未新增依赖）· Node v26.0.0（CI 为 Node 24）
-- **结论：实现与门禁 PASS；视觉门禁 = `local-only`，CI 未接线；PO 视觉签字待办（本报告不代签）**
+- Date: 2026-11-03 · Executed/reviewed by: `blog-qa` · Card: `t_a4275cb0` (parent card `t_ea720a8a` / M1-4)
+- Acceptance target (pinned): `docs/DESIGN.md` **2622 lines / md5 `d681e87164ff6cdc9b9905167b1b8448`**; `src/styles/tokens/tokens.json` **339 lines / md5 `1550e00d4051815165353da25386b26b` / 132 keys**; 12 components (10 atom + 2 molecule)
+- Tool versions: Playwright **1.63.0** · axe-core **4.14.0** (already in devDependencies, no new dependency) · Node v26.0.0 (CI uses Node 24)
+- **Conclusion: implementation and gate PASS; visual gate = `local-only`, CI not wired up; PO visual sign-off pending (this report does not substitute for sign-off)**
 
-| # | 验收项 | 结论 | 一句话证据 |
+| # | Acceptance item | Conclusion | One-line evidence |
 |---|---|---|---|
 | 1 | `astro check` | **PASS** | 0 errors / 0 warnings / 6 hints（224 files） |
-| 2 | `astro build` ≥ 408 页 | **PASS** | `408 page(s) built in 42.73s` |
+| 2 | `astro build` ≥ 408 pages | **PASS** | `408 page(s) built in 42.73s` |
 | 3 | `check-tokens.mjs` 10/10 | **PASS** | `10/10 PASS · 0 FAIL`，exit 0 |
-| 4 | 新增 atom/token 门禁 exit 0 | **PASS** | `verify-atoms.mjs` 18/18 PASS；负向测试 12 处注入全部 FAIL |
-| 5 | axe 无 serious/critical | **PASS** | 6 组合 × 0 violations / 0 incomplete；moderate 0 |
-| 6 | 键盘可达 + 焦点环可见 | **PASS** | 55 个可聚焦元素按 DOM 顺序全到，环 `2px solid var(--color-ring-focus)` |
-| 7 | reduced-motion 无位移/闪烁 | **PASS** | running=0 / animated=0 / transitioning=0；`:active` 位移 < 0.5px |
-| 8 | 视觉门禁 | **LOCAL-ONLY** | 72/72 本地通过；**CI 未接线，不冒充 CI 级通过** |
-| 9 | 性能回归 | **PASS** | 文章页 JS p95 **34.5KB gz**（预算 40）；12 组件 0 JS |
+| 4 | Added atom/token gate with exit 0 | **PASS** | `verify-atoms.mjs` 18/18 PASS; all 12 negative-test injections FAIL |
+| 5 | axe has no serious/critical | **PASS** | 6 combos × 0 violations / 0 incomplete; moderate 0 |
+| 6 | Keyboard reachable + focus ring visible | **PASS** | All 55 focusable elements reached in DOM order; ring `2px solid var(--color-ring-focus)` |
+| 7 | reduced-motion no shift/flashing | **PASS** | running=0 / animated=0 / transitioning=0; `:active` displacement < 0.5px |
+| 8 | Visual gate | **LOCAL-ONLY** | 72/72 Passed locally; **CI not wired; not claiming CI-level pass** |
+| 9 | Performance regression | **PASS** | Article page JS p95 **34.5KB gz** (budget 40); 12 components 0 JS |
 
 ---
 
-## 1. a11y 门禁
+## 1. a11y gate
 
-### 1.1 命令
+### 1.1 command
 
 ```bash
-# 预览构建（playwright.config webServer = pnpm exec astro preview --port 4321）
+# Preview build (playwright.config webServer = pnpm exec astro preview --port 4321)
 npx playwright test e2e/design-atoms.a11y.spec.ts
 ```
 
-用例 = light/dark × {390,768,1440} 共 6 条 axe 用例 + 键盘 3 条 + reduced-motion 1 条 + 12 specimen 存在性 1 条 = **12 passed (13.0s)**。
+Test cases = light/dark × {390,768,1440} (6 axe cases total) + 3 keyboard cases + 1 reduced-motion case + 1 existence case for 12 specimens = **12 passed (13.0s)**.
 
-axe 配置：`runOnly: wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa`，同时收 `violations` **和 `incomplete`**。
-收 `incomplete` 的原因：axe 对「算不出来的对比度」不报 violation；把 incomplete 丢掉，等于让一个算不出的色对看起来像通过（本轮真实踩到过：主题切换的 150ms color transition 会让 `getComputedStyle` 读到过渡中间值）。
+axe config: `runOnly: wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa`, also includes `violations` **and `incomplete`**.
+Reason for accepting `incomplete`: axe does not report violation for "uncomputable contrast"; dropping incomplete equals letting an uncomputable color pair appear passing (real hit this round: theme switch 150ms color transition causes `getComputedStyle` to read intermediate transition values).
 
-### 1.2 结果
+### 1.2 Results
 
 ```
 [axe] light@390:  serious/critical=0 moderate=0 minor=0 incomplete=0 (contrast=0)
@@ -44,11 +44,11 @@ axe 配置：`runOnly: wcag2a/wcag2aa/wcag21a/wcag21aa/wcag22aa`，同时收 `vi
 [axe] dark@1440:  serious/critical=0 moderate=0 minor=0 incomplete=0 (contrast=0)
 ```
 
-**moderate：0**（无需要判定接受/拒绝的条目）。
+**moderate: 0** (no items requiring accept/reject judgment).
 
-### 1.3 本轮修掉的 1 个 serious（唯一的组件改动）
+### 1.3 One serious fixed this round (only component change)
 
-首次跑 axe 时 dark 三档全部报 `color-contrast`，2 个节点：
+First axe run: all three dark tiers reported `color-contrast`, 2 nodes:
 
 ```
 .alert__actions > div > .button--sm.button--secondary.button   # "Action"
@@ -56,187 +56,187 @@ div > .link--inline.link[href$="atoms/"]                       # "Details"
 → insufficient contrast 4.32 (foreground #e05d43, background #1b261f), expected 4.5
 ```
 
-- **根因**：Alert 的 tone 底色是 `--color-status-success-bg`（dark `#1b261f`），放在 actions 里的 secondary Button 与 inline Link 都用 `--color-fg-link`（dark `#e05d43`）。`fg-link` 对 `bg-surface`（4.72）与 `bg-canvas`（5.15）都达标，但对 `status-*-bg` 只有 **4.33**——§5.6.13-B 的 37 行对比度表没有覆盖这个色对。§5.6.11 的 slots 表明确写着 `actions` 放「Button/Link」，`default` 允许富文本链接，所以这不是 fixture 乱用，是设计层的色对缺口。
-- **修法**（`src/components/UI/atom/Alert.astro`，+8 行）：在 `.alert` 上把链接色收敛到 tone 安全的字色，利用自定义属性的继承覆盖子树里的两个组件，不需要 `:global` 去够子组件的内部类名：
+- **Root cause**: Alert tone background is `--color-status-success-bg` (dark `#1b261f`); secondary Button and inline Link in actions both use `--color-fg-link` (dark `#e05d43`). `fg-link` meets `bg-surface` (4.72) and `bg-canvas` (5.15) but only **4.33** against `status-*-bg` — §5.6.13-B line 37 contrast table does not cover this color pair. §5.6.11 slots explicitly state `actions` for "Button/Link", `default` allows rich-text links, so this is not fixture misuse but a design-layer color-pair gap.
+- **Fix** (`src/components/UI/atom/Alert.astro`, +8 lines): converge link color on `.alert` to tone-safe text color, using custom property inheritance to override two components in subtree, no need for `:global` to reach child component internal class names:
 
 ```css
 .alert {
-    /* fg-link on status-*-bg is 4.32:1 in dark; Alert 子树内改用 fg-default */
+    /* fg-link on status-*-bg is 4.32:1 in dark; Alert subtree uses fg-default */
     --color-fg-link: var(--color-fg-default);
 }
 ```
 
-- **修复后对比度**：dark `#c8c3b8` / `#1b261f` = **8.90**（修复前 4.33）。
-- **破坏面**：只改字色，几何、下划线、描边、间距不变；可交互的第二通道仍是下划线与边框（G7）。`src/` 内除 `/design/atoms` 外**没有任何页面使用 `atom/Alert`**（`grep -rn "atom/Alert" src` 只命中该页），生产零影响。
-- **视觉影响**：6 张 alert 基线重生成；逐像素比对 M1-4 基线：**623–647 px 变化 / 0.054%–0.139%**（light 0.054–0.135%，dark 0.056–0.139%，maxChannelDelta 89/118）。变化仅限 "Action" 按钮与 "Details" 链接的文字。
+- **Post-fix contrast**: dark `#c8c3b8` / `#1b261f` = **8.90** (pre-fix 4.33).
+- **Blast radius**: Text color only; geometry, underline, stroke, and spacing unchanged; the secondary interactive channel remains underline and border (G7). Within `src/` other than `/design/atoms`, **no page uses `atom/Alert`** (`grep -rn "atom/Alert" src` matches only that page); zero production impact.
+- **Visual impact**: 6 alert baselines regenerated; pixel diff vs M1-4 baseline: **623–647 px changed / 0.054%–0.139%** (light 0.054–0.135%, dark 0.056–0.139%, maxChannelDelta 89/118). Changes limited to "Action" button and "Details" link text.
 
-### 1.4 键盘走查（真实按键，不是静态检查）
+### 1.4 Keyboard walkthrough (real keypresses, not static checks)
 
 ```
 [kbd] 55 focusable elements, ring samples=14
 ```
 
-- 55 个可聚焦元素（含 readonly input；排除 disabled）逐个 `Tab`，记录 `data-kbd` 序号，与 DOM 顺序**完全一致**（`toEqual`）。
-- 每个焦点元素都检查自身或 `.field__control`（Input 的 `:focus-within` 环是设计允许的等价替代）：`outline-style: solid`、`outline-width ≥ 2px`、`outline-color` 等于计算后的 `--color-ring-focus`（不是 UA 默认黑环）。
+- 55 focusable elements (including readonly input; excluding disabled) each `Tab`, record `data-kbd` index, **fully consistent** with DOM order (`toEqual`).
+- For each focused element, check the element itself or `.field__control` (Input's `:focus-within` ring is an equivalent alternative permitted by design): `outline-style: solid`, `outline-width ≥ 2px`, `outline-color` equal the computed `--color-ring-focus` (not the UA default black ring).
 - Enter / Space / Esc：
   - `#theme-toggle`：Space → `aria-pressed` false→true；Enter → true→false；
-  - 站内 Link + Enter → 真实导航（页面重载后 12 个 specimen 仍在）；
-  - Input 输入 `query` → value 正确；Esc 后页面不崩；
-  - disabled 按钮不可 Tab 到（Tab 序列里无 disabled）。
-- `aria-current` **7 处**（Link current、Breadcrumb 末项、Pagination 当前页）；`aria-label` **25 处**（icon-only Button "Search"、Tag remove、Pagination prev/next…）；`aria-busy` **12 处**（4 个 loading Button + 8 个 Skeleton，全为 `"true"`，Skeleton 带 `role="status"`）。无「icon-only 且无 aria-label」的按钮。
+  - In-site Link + Enter → actual navigation (12 specimens remain after page reload);
+  - Type `query` into Input → value is correct; page does not crash after Esc;
+  - disabled button cannot be reached by Tab (no disabled in the Tab order).
+- `aria-current` **7 instances** (Link current, Breadcrumb last item, Pagination current page); `aria-label` **25 instances** (icon-only Button "Search", Tag remove, Pagination prev/next...); `aria-busy` **12 instances** (4 loading Buttons + 8 Skeletons, all `"true"`, Skeletons include `role="status"`). No "icon-only without aria-label" buttons.
 
 ### 1.5 reduced motion
 
-`prefers-reduced-motion: reduce` 下：页面内 `document.getAnimations()` 运行中动画 **0**；`[data-specimen] *` 里 `animation-name ≠ none` 且 duration > 0 的元素 **0**；`transition-duration > 0` 的元素 **0**；按住按钮测 `:active` 的 `translateY(1px)`，矩形 y 位移 **< 0.5px**。Skeleton 微光与 Button spinner 的 `animation: none` 均生效。
+`prefers-reduced-motion: reduce` Below: page-level `document.getAnimations()` animations **0**; `[data-specimen] *` inside `animation-name ≠ none` with duration > 0: **0**; `transition-duration > 0` elements: **0**; testing `:active` `translateY(1px)` by holding button, rectangular y-displacement **< 0.5px**. Skeleton shimmer and Button spinner `animation: none` both active.
 
 ---
 
-## 2. 持久化 atom / token 门禁
+## 2. Persistent atom / token gate
 
-### 2.1 新增脚本
+### 2.1 New scripts
 
-`scripts/gates/verify-atoms.mjs`（纯 Node，零依赖，不读 worker scratch）：
+`scripts/gates/verify-atoms.mjs` (Pure Node, zero dependencies, no worker scratch reading):
 
-| 组 | 检查 | 结果 |
+| Group | Check | Results |
 |---|---|---|
-| P1 | §5.6.1–§5.6.12 十二个小节齐全 | PASS |
-| P2 | 五个字段（Props/Slots/States/可访问性/消费的 token）各 12 次 | PASS（Props=12 · Slots=12 · States=12 · 可访问性=12 · 消费的 token=12） |
-| P3 | §5.6 无字面颜色 | PASS（0） |
-| P4 | §5.6 无 palette 引用 | PASS（原始命中 2 = 规则原文；实际引用 0） |
-| P5 | 本节 token 都来自 `tokens.json` | PASS（57 个 token，差集 0） |
-| P6 | 尺寸字面量只剩 1px / 2px | PASS（1px×14 · 2px×6） |
-| P7 | 状态词 ⊆ §5.4 八词闭集 | PASS（8 个词：active/default/disabled/focus-visible/hover/invalid/loading/selected） |
-| P8 | 无 Tailwind 语法 | PASS（src/components + src/styles，0） |
-| P9 | 无反引号 utility 类名 | PASS（0） |
-| P10 | 每组件「非禁止段 token − 白名单」= ∅ | PASS（12/12，超出 0） |
-| A1 | 12 个组件文件都在 | PASS（10 atom + 2 molecule） |
-| A2 | 组件 0 字面颜色（N1） | PASS（命中 0；注释行豁免） |
-| A3 | 组件 0 Tailwind 语法 | PASS（0） |
-| A4 | 组件引用的 `--token` 都存在 | PASS（132 键，0 缺失） |
-| A5 | 组件 0 JS（G8） | PASS（`<script>` / `client:*` 命中 0） |
-| A6 | 交互组件统一焦点环（G4） | PASS（Button/Link/Tag/Input/Pagination） |
-| A7 | 组件尺寸字面量白名单（G3） | PASS（0 处越界） |
-| A8 | 组件无硬编码自然语言（G1） | PASS（0） |
+| P1 | §5.6.1–§5.6.12 All twelve sections complete | PASS |
+| P2 | Five fields (Props/Slots/States/accessibility/consumed tokens) each 12 times | PASS (Props=12 · Slots=12 · States=12 · accessibility=12 · consumed tokens=12) |
+| P3 | §5.6 No color literals | PASS（0） |
+| P4 | §5.6 No palette references | PASS (Original hits 2 = rule text; actual references 0) |
+| P5 | Tokens in this section all from `tokens.json` | PASS (57 tokens, difference 0) |
+| P6 | Size literals only 1px / 2px remain | PASS（1px×14 · 2px×6） |
+| P7 | State words ⊆ §5.4 closed set of eight words | PASS (8 words: active/default/disabled/focus-visible/hover/invalid/loading/selected) |
+| P8 | No Tailwind syntax | PASS（src/components + src/styles，0） |
+| P9 | No backtick utility class names | PASS（0） |
+| P10 | Per component "non-prohibited tokens − whitelist" = ∅ | PASS (12/12, exceeding 0) |
+| A1 | All 12 component files present | PASS（10 atom + 2 molecule） |
+| A2 | Component 0 color literals (N1) | PASS (Hits 0; comment lines exempt) |
+| A3 | Component 0 Tailwind syntax | PASS（0） |
+| A4 | All `--token` referenced by components exist | PASS (132 keys, 0 missing) |
+| A5 | Components: 0 JS (G8) | PASS (`<script>` / `client:*` 0 hits) |
+| A6 | Unified focus ring for interactive components (G4) | PASS（Button/Link/Tag/Input/Pagination） |
+| A7 | Component size literal allowlist (G3) | PASS (0 out-of-bounds) |
+| A8 | Components have no hard-coded natural language (G1) | PASS（0） |
 
 ```
-结果：18/18 PASS · 0 FAIL        EXIT=0
+Result: 18/18 PASS · 0 FAIL EXIT=0
 ```
 
-### 2.2 脚本没有照抄 DESIGN.md 的三条 shell 单行命令（doc bug 登记）
+### 2.2 Script does not copy the three shell one-liners from DESIGN.md (doc bug logged)
 
-| 门禁 | 文档命令的实际结果 | 脚本口径 | 判定 |
+| Gate | Actual result of doc command | Script scope | Result |
 |---|---|---|---|
-| P2 | 整篇 `grep -c "^\*\*Props"` = **13**（§5.1 模板也有一组五字段） | 只数 §5.6.1–§5.6.12 → **12** | 文档命令写错范围，契约本身是 12 |
-| P4 | 整篇 `grep -c -- '--palette-'` = **2**，两行都是「禁止 palette」的规则原文（G2 行 + P4 自查行） | 排除规则原文，同时打印 raw=2 / 实际引用=0 | 文档命令会把自己的禁令判成违规 |
-| P9 | 若按「`bg-`/`text-` 前缀」粗扫，`fg-link`/`bg-surface` 这类色对简写会误报 34 条 | 只认 Tailwind 取值形态（数字 / T 恤码 / 颜色-数字 / 分数） | 反例：34 → 0 |
+| P2 | Entire `grep -c "^\*\*Props"` = **13** (§5.1 template also has a set of five fields) | Only count §5.6.1–§5.6.12 → **12** | Doc command writes wrong scope; contract itself is 12 |
+| P4 | Entire `grep -c -- '--palette-'` = **2**, both lines are raw 'prohibit palette' rules (G2 line + P4 self-check line) | Exclude rule raw text, print raw=2 / actual refs=0 simultaneously | Doc command flags its own prohibitions as violations |
+| P9 | If coarse-scanned by '`bg-`/`text-` prefix', color-pair shorthands like `fg-link`/`bg-surface` yield 34 false positives | Only accept Tailwind value forms (numeric / t-shirt sizes / color-numeric / fractions) | Counterexample: 34 → 0 |
 
-这三条**没有改 DESIGN.md**（卡上「不做」项），只写进报告与脚本头注释；P2/P4 的 raw 计数在输出里保留，便于审计。
+These three **do not modify DESIGN.md** (card 'won't do' items), only recorded in report and script header comments; raw counts for P2/P4 retained in output for audit.
 
-### 2.3 门禁不是空转：负向测试
+### 2.3 Gate not idle: negative testing
 
-在 scratch 里复制一份仓库结构，注入 12 类违规后跑同一脚本：`P2 P3 P4 P6 P7 P8 P9 P10 A2 A4 A5 A6 A7` 全部翻红，`exit code 1`，`missing FAIL: []`。
+In scratch, replicate repo structure, inject 12 violation classes, run same script: `P2 P3 P4 P6 P7 P8 P9 P10 A2 A4 A5 A6 A7` all red, `exit code 1`, `missing FAIL: []`.
 
 ```
-FAIL  P2  **Slots** 出现 11 次，期望 12
-FAIL  P3  §5.6 内 hex/rgb()/hsl() 命中 1
-FAIL  P4  --palette- 实际引用 1
-FAIL  P5  tokens.json 里没有：--palette-paper-800
-FAIL  P6  白名单外的尺寸字面量：12px
-FAIL  P7  状态词不在 §5.4 闭集：pressed
+FAIL P2 **Slots** appears 11 times, expected 12
+FAIL P3 §5.6 hex/rgb()/hsl() hit 1
+FAIL P4 --palette- actual references 1
+FAIL P5 tokens.json missing: --palette-paper-800
+FAIL P6 size literal outside allowlist: 12px
+FAIL P7 state word not in §5.4 closed set: pressed
 FAIL  P8  src/styles/bad.css:1: .x { @apply gap-4; }
 FAIL  P9  gap-4
-FAIL  P10 Button 用了白名单外 token：--color-bg-selected
+FAIL P10 Button used token outside allowlist: --color-bg-selected
 FAIL  A2  Card.astro:60: color: #123456;
 FAIL  A4  --color-not-a-token（Avatar.astro）
 FAIL  A5  Icon.astro:2: <script>void 0;</script>
-FAIL  A6  Button 没有 :focus-visible / :focus-within 规则
+FAIL A6 Button missing:focus-visible /:focus-within rules
 FAIL  A7  Divider.astro:35: 13px
 ```
 
-### 2.4 CI 接线（只接了 node 门禁）
+### 2.4 CI wiring (only node gate connected)
 
-`.github/workflows/ci.yml` 的 `test` job 增加一步（与本地同一条命令，不需要构建/浏览器）：
+Add a step to `.github/workflows/ci.yml`'s `test` job (same command as local, no build/browser needed):
 
 ```yaml
 - name: Atom / token gates (§5.6.13)
   run: node scripts/gates/verify-atoms.mjs
 ```
 
-`package.json` 增加 `"gates:atoms": "node scripts/gates/verify-atoms.mjs"`。
+`package.json` adds `"gates:atoms": "node scripts/gates/verify-atoms.mjs"`.
 
-**两个必须说清的前提**：
+**Two prerequisites that must be clarified:**
 
-1. **本轮没有 push**，GitHub Actions 上未观察到这次运行的绿/红；命令与本地完全相同（纯文件 + Node，24/26 均可）。
-2. `docs/DESIGN.md` 与 `scripts/gates/verify-atoms.mjs` 目前都还是 **untracked**（`git status` → `?? docs/`、`?? scripts/gates/verify-atoms.mjs`）。M1 合并时必须把 `docs/` 一起提交，否则这一步会红——这是有意的：门禁不能对「契约文件缺失」放行。若合并流程决定先不提 `docs/`，请把这一步暂时摘掉，而不是让脚本在没有 DESIGN.md 时静默跳过。
+1. **No push this round**, GitHub Actions shows no green/red for this run; command identical to local (pure files + Node, 24/26 both work).
+2. `docs/DESIGN.md` and `scripts/gates/verify-atoms.mjs` are still **untracked** (`git status` → `?? docs/`, `?? scripts/gates/verify-atoms.mjs`). M1 merge must include `docs/` commit, else this step fails — intentional: gate must not pass on 'missing contract files'. If merge process decides not to include `docs/` yet, remove this step temporarily rather than let script silently skip when DESIGN.md absent.
 
 ---
 
-## 3. 视觉门禁策略（本轮最重要的一条结论）
+## 3. Visual gate strategy (most important conclusion this round)
 
-> **visual gate = local-only，CI 未接线。不得声称「CI 已过」。**
+> **visual gate = local-only, CI not wired. Must not claim 'CI passed'.**
 
-### 3.1 现状与证据
+### 3.1 Status and evidence
 
-| 项 | 事实 |
+| Item | Fact |
 |---|---|
-| 基线 | `e2e/__screenshots__/design-atoms/*.png`，**72 张**（12 × 2 主题 × 3 视口），2.2 MB |
-| 本机运行 | `npx playwright test e2e/design-atoms.visual.spec.ts` → **72 passed (1.0m)**，exit 0 |
-| 基线平台 | macOS。fixture 没有 `@font-face`，字体走系统栈（Georgia / -apple-system vs Linux DejaVu） |
-| CI 是否有 Playwright job | **没有**。`ci.yml` 只有 lint/type-check/unit/build/verify-build/perf；`deploy.yml` 也不跑 Playwright |
-| 本轮是否在 Linux 生成基线 | **没有**。本机 Docker daemon 未运行（`/Users/chowcong/.docker/run/docker.sock` 不存在），本轮也没有可用的 Linux runner |
-| 阈值 | 仍是 M1-4 的 `maxDiffPixelRatio: 0.01`，**未抬高、未跳过任何 specimen** |
+| baseline | `e2e/__screenshots__/design-atoms/*.png`, **72 images** (12 × 2 themes × 3 viewports), 2.2 MB |
+| Local run | `npx playwright test e2e/design-atoms.visual.spec.ts` → **72 passed (1.0m)**，exit 0 |
+| Baseline platform | macOS. Fixture lacks `@font-face`, fonts use system stack (Georgia / -apple-system vs Linux DejaVu) |
+| Does CI have Playwright job | **No**. `ci.yml` only has lint/type-check/unit/build/verify-build/perf; `deploy.yml` doesn't run Playwright either |
+| Whether this round generates baseline on Linux | **No**. Local Docker daemon not running (`/Users/chowcong/.docker/run/docker.sock` does not exist), no Linux runner available this round either |
+| Threshold | Still M1-4's `maxDiffPixelRatio: 0.01`, **no threshold raised, no specimen skipped** |
 
-### 3.2 为什么不能直接把 macOS 基线接进 CI
+### 3.2 Why macOS baseline cannot be directly wired into CI
 
-字体度量差异会让 72 张全部 diff；把阈值抬高或跳过 specimen 是卡上明令禁止的「假过」。因此本轮选择**如实降级**：本地基线保留为本地参考，CI 不接线，报告明确标注 local-only。
+Font metric differences would diff all 72 images; raising threshold or skipping specimens is explicitly prohibited on the card as 'false pass'. Therefore this round chooses **honest downgrade**: local baseline kept as local reference, CI not wired, report explicitly marked local-only.
 
-### 3.3 顺带发现：1% 阈值对「小面积文字改色」偏松
+### 3.3 Incidentally found: 1% threshold too loose for 'small-area text color change'
 
-本轮 a11y 修复把 alert 里 1 个按钮 + 1 个链接的文字从 `#e05d43` 改成 `#c8c3b8`，逐像素只变 **0.054%–0.139%**，所以视觉用例在**不改基线**的情况下仍然 72/72 通过。这不是放水（几何没变），但说明 `maxDiffPixelRatio: 0.01` 抓不到小面积文字颜色回归。建议在接 Linux 基线的那张卡里把阈值收紧到 `maxDiffPixels: 0` 或 `maxDiffPixelRatio: 0.001`（M1-4 已验证同机重渲染 0 像素差，技术上允许）。**本轮不动阈值**。
+This round a11y fix changed text of 1 button + 1 link in alert from `#e05d43` to `#c8c3b8`, per-pixel change only **0.054%–0.139%**, so visual tests still 72/72 pass **without baseline change**. Not a free pass (geometry unchanged), but shows `maxDiffPixelRatio: 0.01` misses small-area text color regressions. Suggest tightening threshold to `maxDiffPixels: 0` or `maxDiffPixelRatio: 0.001` in the card that wires Linux baseline (M1-4 verified same-machine re-render 0 pixel diff, technically allowed). **Threshold unchanged this round**.
 
-### 3.4 要把视觉门禁升级成 CI 级，需要做的四步（未执行）
+### 3.4 Four steps to promote visual gate to CI grade (not executed)
 
-1. 用与 `@playwright/test` 同版本的官方镜像（如 `mcr.microsoft.com/playwright:v1.63.0-noble`，拉取前先 `docker manifest inspect` 确认 tag 存在）构建：`corepack pnpm i --frozen-lockfile && corepack pnpm exec astro build`。
-2. 在**同一镜像**里 `playwright test e2e/design-atoms.visual.spec.ts --update-snapshots` 生成 72 张 Linux 基线，存到**独立目录**（例如新增 `linux` project，`snapshotPathTemplate` 指向 `e2e/__screenshots__/design-atoms-linux/{arg}`）；macOS 基线继续留在原目录。
-3. CI 加一个跑同一镜像的 job，跑**不带** `--update-snapshots` 的 `playwright test`；同 job 连跑两次 72/72 才算稳定。
-4. 负向验证：改一个 token 值必须让 job 变红，否则等于没接。
+1. Build with official image same version as `@playwright/test` (e.g. `mcr.microsoft.com/playwright:v1.63.0-noble`, `docker manifest inspect` verify tag exists before pull): `corepack pnpm i --frozen-lockfile && corepack pnpm exec astro build`.
+2. In **same image** `playwright test e2e/design-atoms.visual.spec.ts --update-snapshots` generate 72 Linux baselines, store in **separate directory** (e.g. add `linux` project, `snapshotPathTemplate` points to `e2e/__screenshots__/design-atoms-linux/{arg}`); macOS baselines remain in original directory.
+3. CI add job running same image, run **without** `--update-snapshots` `playwright test`; same job run 72/72 twice consecutively to count as stable.
+4. Negative verification: changing a token value must turn job red, otherwise it's as good as not wired.
 
-在完成这四步之前，本节一律表述为 **local-only**。
+Until these four steps are done, this section is uniformly described as **local-only**.
 
 ---
 
-## 4. 性能回归
+## 4. Performance regression
 
-| 项 | 数字 | 判据 |
+| Item | Numbers | Criterion |
 |---|---|---|
-| 12 个 atom 的 JS | **0 字节** | `verify-atoms.mjs` A5：12 个组件 0 个 `<script>` / `client:*` |
+| JS for 12 atoms | **0 bytes** | `verify-atoms.mjs` A5: 12 components 0 `<script>` / `client:*` |
 | `/design/atoms` HTML | **47,057 B** raw | `dist/design/atoms/index.html` |
 | `/design/atoms` CSS | **34,680 B raw / 5,572 B gzip** | `dist/assets/atoms@_@astro.D3KOmtyK.css` |
-| `/design/atoms` JS | **16,899 B gzip**（`page.DgdtAvVB.js`，swup 客户端，`@swup/astro` 对**所有页面**注入）+ **616 B** 页内主题切换 fixture | 不是 12 个组件带的 JS；组件 0 JS 已由 A5 证明 |
-| 文章页 JS 预算 | p95 **34.5KB gz** / max **35.0KB gz**，门禁 40KB | `python3 scripts/gates/perf-budget.py dist` |
-| 列表页 / 普通页 JS | 25.3 / 27.5KB gz（门禁 28 / 30） | 同上，**408 页 0 页超预算** |
-| 构建页数 | **408** | `astro build` |
+| `/design/atoms` JS | **16,899 B gzip** (`page.DgdtAvVB.js`, swup client, `@swup/astro` injected into **all pages**) + **616 B** in-page theme toggle fixture | Not JS brought by 12 components; component 0 JS already proven by A5 |
+| Article page JS budget | p95 **34.5KB gz** / max **35.0KB gz**, gate 40KB | `python3 scripts/gates/perf-budget.py dist` |
+| List page / standard page JS | 25.3 / 27.5KB gz (gate 28 / 30) | Same as above, **0 of 408 pages over budget** |
+| Built page count | **408** | `astro build` |
 
-说明：`/design/atoms` 的 16.9KB gz swup JS 是集成层全站注入，不是本次 12 个组件引入；要把它从设计页摘掉得改 `astro.config.mjs` 的注入条件，会动到生产全站，超出本卡「不改生产页面」的范围，**登记不修**。
+Note: The 16.9KB gz swup JS in `/design/atoms` is injected site-wide by the integration layer, not introduced by these 12 components; removing it from design pages requires changing the injection condition in `astro.config.mjs`, which would affect production site-wide and fall outside this card's "no production page changes" scope; **logged, not fixed**.
 
 ---
 
-## 5. 变更清单与破坏面
+## 5. Change list and breakage surface
 
-| 文件 | 变更 | 破坏面 |
+| File | Changes | Breakage surface |
 |---|---|---|
-| `scripts/gates/verify-atoms.mjs` | 新增，P1–P10 + A1–A8 | 无（只读） |
-| `e2e/design-atoms.a11y.spec.ts` | 新增，12 条用例（axe/键盘/aria/reduced-motion） | 无（只读） |
-| `src/components/UI/atom/Alert.astro` | +8 行：`.alert` 内 `--color-fg-link: var(--color-fg-default)` | 仅 Alert 内含 Link/Button 时的字色；生产无使用点 |
-| `e2e/__screenshots__/design-atoms/alert-*.png` | 6 张重生成 | 仅上述字色，623–647 px/张 |
-| `package.json` | +`gates:atoms` 脚本 | 无 |
-| `.github/workflows/ci.yml` | `test` job +1 步 | 纯 node 门禁；未在 GitHub 上观察到运行 |
+| `scripts/gates/verify-atoms.mjs` | Added, P1–P10 + A1–A8 | None (read-only) |
+| `e2e/design-atoms.a11y.spec.ts` | Added, 12 cases (axe/keyboard/aria/reduced-motion) | None (read-only) |
+| `src/components/UI/atom/Alert.astro` | +8 lines: `--color-fg-link: var(--color-fg-default)` inside `.alert` | Only the text color when Link/Button appears inside Alert; no production usage |
+| `e2e/__screenshots__/design-atoms/alert-*.png` | 6 regenerated | Only the above text color, 623–647 px per image |
+| `package.json` | +`gates:atoms` script | none |
+| `.github/workflows/ci.yml` | `test` job +1 step | Pure node gate; no runs observed on GitHub |
 
-未改：`DESIGN.md`、`tokens.json`、`tokens.css`、生产页面、视觉阈值、Playwright 版本、运行时依赖（axe-core 已在 devDependencies，未加 `@axe-core/playwright`）。
+Unchanged: `DESIGN.md`, `tokens.json`, `tokens.css`, production pages, visual thresholds, Playwright version, runtime dependencies (axe-core already in devDependencies, `@axe-core/playwright` not added).
 
 ---
 
-## 6. 复跑命令（逐条可复制；本机 `pnpm` 不在 PATH 时把 `npx` 换成 `corepack pnpm exec`）
+## 6. Re-run commands (each copyable; if local `pnpm` is not on PATH, replace `npx` with `corepack pnpm exec`)
 
 ```bash
 node scripts/gates/verify-atoms.mjs          # 18/18 PASS, exit 0
@@ -244,77 +244,77 @@ node scripts/gates/check-tokens.mjs          # 10/10 PASS, exit 0
 npx astro check                              # 0 errors
 npx astro build                              # 408 page(s)
 npx playwright test e2e/design-atoms.a11y.spec.ts     # 12 passed
-npx playwright test e2e/design-atoms.visual.spec.ts   # 72 passed（仅 macOS 有效）
-python3 scripts/gates/perf-budget.py dist    # 408 页，0 页超预算
+npx playwright test e2e/design-atoms.visual.spec.ts   # 72 passed (valid on macOS only)
+python3 scripts/gates/perf-budget.py dist    # 408 pages, 0 over budget
 npx tsc --noEmit                             # exit 0
 npx prettier --check scripts/gates/verify-atoms.mjs e2e/design-atoms.a11y.spec.ts
 ```
 
-注：本机 `pnpm` 未在 PATH，Playwright 的 `webServer` 需要 `pnpm exec astro preview`；本次用 corepack shim（`corepack pnpm`）跑通，未改仓库配置。
+Note: local `pnpm` not on PATH; Playwright's `webServer` requires `pnpm exec astro preview`; this run used the corepack shim (`corepack pnpm`), no repo config changed.
 
 ---
 
-## 7. 待 PO 视觉签字（本报告不代签）
+## 7. Pending PO visual sign-off (this report does not sign on their behalf)
 
-签字对象只有一处**视觉变化**：`alert-{light,dark}-{390,768,1440}.png` 六张里，"Action" 按钮与 "Details" 链接的文字颜色。
+Only one **visual change** is up for sign-off: in the six `alert-{light,dark}-{390,768,1440}.png` images, the text color of the "Action" button and "Details" link.
 
-| 主题 | 修复前（fg-link） | 修复后（fg-default） | 对 tone 底对比度 |
+| Theme | Before fix (fg-link) | After fix (fg-default) | Contrast against tone background |
 |---|---|---|---|
-| light | `#c84b31` | `#58413c` | 修复前 axe 未报 violation；修复后字色更深（不降级） |
-| dark | `#e05d43` | `#c8c3b8` | **4.33 → 8.90**（axe 实测 4.32） |
+| light | `#c84b31` | `#58413c` | Before fix, axe reported no violation; after fix, text color is darker (no downgrade) |
+| dark | `#e05d43` | `#c8c3b8` | **4.33 → 8.90** (axe measured 4.32) |
 
-请 PO 确认：**为了达到「axe 无 serious」的验收线，接受 Alert 内链接/次级按钮改为 `fg-default` 字色**（几何、下划线、描边不变）。若 PO 不接受这个视觉，替代路径只有两条，都需要改设计而不是改门禁：① 允许 `fg-link` 对 `status-*-bg` 走豁免（但验收要求无 serious，做不到）；② 新增一个 tone-safe 的链接色 token（要改 `tokens.json` / `DESIGN.md`，本卡禁止）。
+PO to confirm: **to meet the "no axe serious" acceptance bar, accept links/secondary buttons inside Alert switching to `fg-default` text color** (geometry, underline, and stroke unchanged). If the PO rejects this visual, only two alternative paths exist, both requiring design changes rather than gate changes: ① allow `fg-link` to exempt `status-*-bg` (but acceptance requires no serious, so this fails); ② add a tone-safe link color token (requires changing `tokens.json` / `DESIGN.md`, prohibited by this card).
 
-签字的另一层含义：**视觉门禁本轮是 local-only**，PO 若要求 CI 级视觉门禁，需要另开卡按 §3.4 的步骤在 Linux 镜像重生成 72 张基线并接线。
-
----
-
-## 8. 结论
-
-- 机器可判的门禁全部 PASS：`astro check` 0 error、`astro build` 408 页、`check-tokens` 10/10、`verify-atoms` 18/18、axe 6 组合 0 serious/critical/0 moderate/0 incomplete、键盘 55/55 可达、reduced-motion 0 位移、文章页 JS 34.5KB gz < 40KB。
-- 唯一门禁外的事实：**视觉门禁是 local-only，CI 未接线**；本轮不把 macOS 基线当 CI 门禁，也不抬高阈值。
-- 一个真 a11y 缺陷（Alert tone 底色上的 `fg-link` 4.33:1）已修，破坏面已量化（6 张基线，0.054–0.139% 像素），等 PO 视觉签字。
+Another implication of sign-off: **the visual gate is local-only this round**; if the PO requires a CI-level visual gate, a separate card is needed to regenerate the 72 baselines on a Linux image following the §3.4 steps and wire it in.
 
 ---
 
-## 9. PO 视觉签字记录（2026-11-03 23:42）与收尾复核（23:45）
+## 8. Conclusion
 
-**PO 决定（`docs/decision-log.md` D-0104 · M1-5）：**
+- All machine-checkable gates PASS: `astro check` 0 errors, `astro build` 408 pages, `check-tokens` 10/10, `verify-atoms` 18/18, axe 6 combinations 0 serious/critical/0 moderate/0 incomplete, keyboard 55/55 reachable, reduced-motion 0 displacement, article page JS 34.5KB gz < 40KB.
+- Only non-gate fact: **visual gate is local-only, CI not wired**; this round does not treat macOS baseline as CI gate, nor raise threshold.
+- One real a11y defect (Alert tone background `fg-link` 4.33:1) fixed, blast radius quantified (6 baselines, 0.054–0.139% pixels), awaiting PO visual sign-off.
 
-1. ✅ 接受 `Alert` 内链接/次级按钮字色 `fg-link → fg-default`（dark 对 tone 底 4.33 → 8.90；几何/下划线/描边不变；6 张 alert 基线像素变化 0.054%–0.139%）。
-2. ✅ 接受本轮视觉门禁为 **local-only，CI 未接线**；不把 macOS 基线当 CI 门禁，不抬高阈值、不跳过 specimen。
-3. CI 级视觉门禁另开独立卡（`t_9d4f9b9e`：Linux 镜像重建 72 张基线 + 收紧阈值 + 负向验证）。
+---
 
-**被签字的报告版本**：276 行 / md5 `330a3f005a0152e7a2f157c5db35d17f`（即本文件 §1–§8）。§9 为签字后追加的记录，不改动被签字内容。
+## 9. PO visual sign-off record (2026-11-03 23:42) and closing review (23:45)
 
-**收尾复跑（2026-11-03 23:44–23:45，工作树与签字时一致：`find src e2e -newer dist/index.html` 为空）：**
+**PO decision (`docs/decision-log.md` D-0104 · M1-5):**
 
-| 命令 | 输出 |
+1. ✅ Accept `Alert` link/secondary button text color `fg-link → fg-default` (dark vs tone bg 4.33 → 8.90; geometry/underline/border unchanged; 6 alert baselines pixel change 0.054%–0.139%).
+2. ✅ Accept this round visual gate as **local-only, CI not wired**; do not treat macOS baseline as CI gate, do not raise threshold, do not skip specimen.
+3. CI-level visual gate separate card (`t_9d4f9b9e`: Linux image rebuild 72 baselines + tighten threshold + negative validation).
+
+**Signed report version**: 276 lines / md5 `330a3f005a0152e7a2f157c5db35d17f` (i.e. this file §1–§8). §9 is post-sign-off append, does not alter signed content.
+
+**Closing re-run (2026-11-03 23:44–23:45, worktree same as sign-off: `find src e2e -newer dist/index.html` clean):**
+
+| Command | Output |
 |---|---|
 | `node scripts/gates/check-tokens.mjs` | 10/10 PASS · exit 0 |
 | `node scripts/gates/verify-atoms.mjs` | 18/18 PASS（P1–P10 + A1–A8）· exit 0 |
-| `npx playwright test e2e/design-atoms.a11y.spec.ts` | **12 passed (18.4s)** · axe 6 组合 `serious/critical=0 moderate=0 minor=0 incomplete=0` · `[kbd] 55 focusable elements, ring samples=14` · `[aria] current=7 label=25 busy=12` · `[motion] running=0 animated=0 transitioning=0` |
-| `npx playwright test e2e/design-atoms.visual.spec.ts` | **72 passed (55.8s)** — macOS 本地基线，非 CI |
-| `python3 scripts/gates/perf-budget.py dist` | 408 页 / 超预算 0 页；article JS p95 **34.5**、max **35.0**（门禁 40）；list 25.3；page 27.5 |
+| `npx playwright test e2e/design-atoms.a11y.spec.ts` | **12 passed (18.4s)** · axe 6 combos `serious/critical=0 moderate=0 minor=0 incomplete=0` · `[kbd] 55 focusable elements, ring samples=14` · `[aria] current=7 label=25 busy=12` · `[motion] running=0 animated=0 transitioning=0` |
+| `npx playwright test e2e/design-atoms.visual.spec.ts` | **72 passed (55.8s)** — macOS local baseline, non-CI |
+| `python3 scripts/gates/perf-budget.py dist` | 408 pages / 0 over budget; article JS p95 **34.5**, max **35.0** (gate 40); list 25.3; page 27.5 |
 
-**结论**：M1-5 按 PO 签字收尾。机器门禁全部 PASS；视觉门禁状态维持 **local-only / CI 未接线**（与 D-0104 一致）。CI 级视觉门禁由 `t_9d4f9b9e` 承接。
+**Conclusion**: M1-5 closed per PO sign-off. All machine gates PASS; visual gate status remains **local-only / CI not wired** (consistent with D-0104). CI-level visual gate owned by `t_9d4f9b9e`.
 
-**遗留观察（不在本卡范围内，未修改）**：
+**Deferred observations (out of scope, unmodified):**
 
-- `decision-log.md` 里 D-0104 出现两次（M1-1 复评、M1-5 签字），决策编号冲突，需 PO/PM 在下次追加时更正（日志只增不改，本卡不动）。
-- 上述 D-0104 的「参考」行引用的是早期报告 md5 `e7273907…`（§2.4/§6 补丁前的旧值），定稿为 `330a3f00…`。
+- `decision-log.md` has D-0104 twice (M1-1 re-eval, M1-5 sign-off), decision number conflict, needs PO/PM correction on next append (log append-only, this card untouched).
+- Above D-0104 "ref" line references early report md5 `e7273907…` (old value before §2.4/§6 patches), finalized as `330a3f00…`.
 
 ---
 
-## 10. 状态更新：视觉门禁已升级为 CI 级（2026-11-03 · 卡 `t_9d4f9b9e`）
+## 10. Status update: visual gate upgraded to CI level (2026-11-03 · card `t_9d4f9b9e`)
 
-本节只追加状态，不改动 §1–§9（被签字内容仍为 md5 `330a3f00…` 的版本）。
+This section only appends status and does not modify §1–§9 (the signed content remains the version with md5 `330a3f00…`).
 
-- **作废两条表述**：§3 的「visual gate = local-only，CI 未接线」、§8 的「视觉门禁是 local-only」、§9 第 2 条的 local-only 结论——**自本条起不再成立**。
-- **新事实**：`e2e/__screenshots__/design-atoms-linux/` 72 张 Linux 基线入库（在 `mcr.microsoft.com/playwright:v1.63.0-noble` 内生成）；`ci.yml` 新增 `visual` job，同镜像、不带 `--update-snapshots`、`--retries=0`、连跑两遍。真实 CI run [41671558318](https://github.com/Smart-Chou/zcblog-v2/actions/runs/41671558318) → `72 passed (29.2s)` + `72 passed (28.2s)`。
-- **阈值**：Linux project 收紧到 `maxDiffPixels 0`；**macOS project 判定未动**（`maxDiffPixelRatio 0.01`，本地重建 408 页后仍 `72 passed`）。§3.3 里「1% 阈值抓不到 0.054%–0.139% 的文字改色」的问题在 CI 侧已消除（面积容忍为 0）。
-- **负向验证**：探针分支 `probe/visual-gate-negative` 把 `palette.accent.500` 改成 `#2563eb`（`check-tokens` 仍 10/10）→ run [41672633774](https://github.com/Smart-Chou/zcblog-v2/actions/runs/41672633774) 的 `visual` job **15 failed / 57 passed**、job 红；恢复即绿。
-- **对 §6 的一处纠正**：当时记录"本机 pnpm 不在 PATH，webServer 需要 `pnpm exec astro preview`"；现已把 webServer 改成 `./node_modules/.bin/astro preview --force`，不再依赖 PATH，也避免 `.astro/preview.json` 残留 pid 造成的假红。
-- **待 PO/PM**：D-0104 第 2 条（接受 local-only）实质被本卡推翻，建议在 decision-log 追加一条新决策记录（日志只增不改，本卡不代写）。
-- **细节**：`docs/_reviews/M1-5b-visual-ci.md`（阈值灵敏度实测边界、复现步骤、升级 Playwright 时镜像 tag 必须同版本）。
+- **Two statements voided**: the "visual gate = local-only, CI not wired" in §3, the "visual gate is local-only" in §8, and the local-only conclusion in item 2 of §9 — **no longer valid as of this entry**.
+- **New facts**: `e2e/__screenshots__/design-atoms-linux/` 72 Linux baselines committed (generated inside `mcr.microsoft.com/playwright:v1.63.0-noble`); `ci.yml` adds a `visual` job — same image, without `--update-snapshots` or `--retries=0`, run twice in a row. Real CI run [41671558318](https://github.com/Smart-Chou/zcblog-v2/actions/runs/41671558318) → `72 passed (29.2s)` + `72 passed (28.2s)`.
+- **Threshold**: Linux project tightened to `maxDiffPixels 0`; **macOS project verdict unchanged** (`maxDiffPixelRatio 0.01`, still `72 passed` after a local rebuild of 408 pages). The issue in §3.3 — "the 1% threshold misses 0.054%–0.139% text color changes" — is eliminated on the CI side (area tolerance is 0).
+- **Negative verification**: probe branch `probe/visual-gate-negative` changes `palette.accent.500` to `#2563eb` (`check-tokens` still 10/10) → the `visual` job in run [41672633774](https://github.com/Smart-Chou/zcblog-v2/actions/runs/41672633774) shows **15 failed / 57 passed**, job red; reverting turns it green.
+- **One correction to §6**: it recorded "local pnpm not in PATH, webServer needs `pnpm exec astro preview`"; webServer has since been changed to `./node_modules/.bin/astro preview --force`, no longer relying on PATH, also avoiding false reds from `.astro/preview.json` leftover pids.
+- **Pending PO/PM**: item 2 of D-0104 (accepting local-only) is effectively overturned by this card; recommend appending a new decision record to the decision-log (the log is append-only; this card does not draft it).
+- **Details**: `docs/_reviews/M1-5b-visual-ci.md` (measured bounds of threshold sensitivity, reproduction steps, image tag must match the version when upgrading Playwright).
 

@@ -1,11 +1,11 @@
 /* =========================================
-   自托管字体（2026-10-03）
-   来源：@fontsource（DM Sans Variable / DM Serif Display），
-   仅保留 latin / latin-ext 子集；unicode-range 与 fontsource 原版一致。
-   原 Google Fonts 外链（fonts.googleapis.com）已移除。
+   Self-hosted fonts (2026-10-03)
+   Source: @fontsource (DM Sans Variable / DM Serif Display),
+   Only latin / latin-ext subsets retained; unicode-range matches fontsource upstream.
+   Original Google Fonts external link (fonts.googleapis.com) removed.
    ========================================= */
 
-/* DM Sans — variable（wght 100-1000） */
+/* DM Sans — variable (wght 100-1000)*/
 @font-face {
     font-family: "DM Sans";
     font-style: normal;

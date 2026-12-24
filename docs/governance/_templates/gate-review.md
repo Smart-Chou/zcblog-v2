@@ -1,34 +1,34 @@
-# Gate Review · G<N> <阶段名>
+# Gate Review · G<N> <Stage name>
 
-- 日期：
-- 评审人：（自己 / AI 扮演的角色）
-- 被审产出物：（列文件，不列解释）
+- Date:
+- Reviewer: (self / role played by AI)
+- Reviewed artifacts: (list files, no explanations)
 
-## 1. 判据核对
+## 1. Criteria verification
 
-逐条对照 README §2 中该门的「通过判据」，只填事实，不填感受。
+Compare item by item against the gate's "pass criteria" in README §2; fill in facts only, not impressions.
 
-| 判据 | 证据（文件 / 数字 / 命令输出） | 结论 |
+| Criterion | Evidence (files / numbers / command output) | Conclusion |
 |---|---|---|
 |  |  | PASS / FAIL |
 
-## 2. 未覆盖项
+## 2. Uncovered items
 
-任何「我们知道但没做」的东西，写在这里而不是忘掉。
+Put anything we "know but didn't do" here instead of forgetting it.
 
-## 3. 如果我是评审，我最可能拒的理由
+## 3. If I were reviewer, most likely reasons for rejection
 
-必填，至少一条。写不出来说明这份评审是走过场。
+Required; at least one. If none can be written, this review is just a rubber stamp.
 
-## 4. 结论
+## 4. Conclusion
 
 `PASS` / `REQUEST_CHANGES` / `ABORT`
 
-## 5. 若 REQUEST_CHANGES
+## 5. If REQUEST_CHANGES
 
-| 待修项 | 负责角色 | 期限 |
+| Items to fix | Responsible roles | Deadline |
 |---|---|---|
 
-## 6. 风险登记册变化
+## 6. Risk register changes
 
-新增 / 关闭哪些 R-xx。
+Which R-xx to add / close.

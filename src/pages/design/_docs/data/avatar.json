@@ -1,15 +1,15 @@
 {
     "slug": "avatar",
     "name": "Avatar",
-    "cn": "头像",
+    "cn": "Avatar",
     "layer": "atom",
     "spec": "DESIGN.md §5.6.7",
     "source": "src/components/UI/atom/Avatar.astro",
-    "purpose": "作者/用户的身份标识：有头像图走 `<img>`，缺图时用首字母回退（构建期分支）。",
+    "purpose": "Author/user identity: image goes to `<img>`, fallback to initials when missing (build-time branch).",
     "notFor": [
-        "只是装饰性色块 → Divider / 占位。",
-        "用户列表 → organism。",
-        "头像要可点 → 由父级 Link 包裹（Avatar 自身不可交互）。"
+        "Purely decorative color block → Divider / placeholder.",
+        "User list → organism.",
+        "Avatar clickable → wrapped by parent Link (Avatar itself non-interactive)."
     ],
     "props": [
         {
@@ -17,90 +17,90 @@
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "缺省即走首字母回退（构建期分支，不做运行期 onerror）。"
+            "notes": "Default falls back to initials (build-time branch, no runtime onerror)."
         },
         {
             "name": "alt",
             "type": "string",
             "default": "—",
-            "values": "`src` 存在且非装饰时必填",
-            "notes": "身份描述（人名），不是「头像」。"
+            "values": "Required when `src` is present and non-decorative",
+            "notes": "Identity label (person name), not \"avatar\"."
         },
         {
             "name": "size",
             "type": "enum",
             "default": "`md`",
             "values": "`xs` / `sm` / `md` / `lg` / `xl`",
-            "notes": "见附录 A 尺寸表；`width` / `height` 属性从同一 token 推导，防 CLS。"
+            "notes": "See Appendix A size table; `width` / `height` props derived from same token, prevent CLS."
         },
         {
             "name": "shape",
             "type": "enum",
             "default": "`circle`",
             "values": "`circle` / `rounded`",
-            "notes": "`circle` → `--radius-pill`；`rounded` → `--radius-md`（`xs` 时 `--radius-sm`）。"
+            "notes": "`circle` → `--radius-pill`; `rounded` → `--radius-md` (`--radius-sm` when `xs`)."
         },
         {
             "name": "initials",
             "type": "string",
             "default": "—",
-            "values": "1–2 个字符",
-            "notes": "回退文本；与 `src` 互斥（`src` 优先）。"
+            "values": "1–2 characters",
+            "notes": "Fallback text; mutually exclusive with `src` (`src` takes priority)."
         },
         {
             "name": "decorative",
             "type": "boolean",
             "default": "`false`",
             "values": "—",
-            "notes": "相邻已有姓名文本时置 `true` → `alt=\"\"` + `aria-hidden`。"
+            "notes": "When adjacent name text exists, set `true` → `alt=\"\"` + `aria-hidden`."
         },
         {
             "name": "class",
             "type": "string",
             "default": "—",
             "values": "—",
-            "notes": "只允许布局类。"
+            "notes": "Only layout classes allowed."
         }
     ],
     "slots": [
         {
             "name": "—",
             "required": "—",
-            "notes": "无 slot：头像里不放文字/徽标（徽标属 organism 的卡）。"
+            "notes": "No slot: avatar contains no text/badge (badge belongs to organism card)."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "图片路径：`<img>` + 1px `--color-border-subtle` 描边；回退路径：底 `--color-bg-muted` + 字 `--color-fg-default`",
-            "aria": "图片：`alt`；回退：`aria-hidden=\"true\"`（首字母是图片的替代物，不再重复播报）"
+            "visual": "Image path: `<img>` + 1px `--color-border-subtle` stroke; fallback path: background `--color-bg-muted` + text `--color-fg-default`",
+            "aria": "Image: `alt`; fallback: `aria-hidden=\"true\"` (initial is image alternative, not repeated by screen reader)."
         }
     ],
     "a11y": {
-        "semantics": "`<img>`（有 `src`）/ `<span aria-hidden=\"true\">`（回退）。",
-        "keyboard": "不参与（不可交互）。",
-        "aria": "`alt` 必填或 `decorative`；回退时 `aria-hidden=\"true\"` 且必须有相邻可见姓名，否则身份信息彻底丢失。",
+        "semantics": "`<img>` (with `src`) / `<span aria-hidden=\"true\">` (fallback).",
+        "keyboard": "Not participating (non-interactive).",
+        "aria": "`alt` required or `decorative`; on fallback `aria-hidden=\"true\"` and must have adjacent visible name, otherwise identity info completely lost.",
         "contrast": [
             {
-                "pair": "回退首字母 `fg-default` / `bg-muted`",
+                "pair": "Fallback initial `fg-default` / `bg-muted`",
                 "light": "8.05",
                 "dark": "8.94",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "反例：`fg-muted` / `bg-muted`（不采用）",
+                "pair": "Counterexample: `fg-muted` / `bg-muted` (not adopted)",
                 "light": "4.18",
                 "dark": "4.34",
-                "threshold": "不达 4.5，因此改字色"
+                "threshold": "Does not reach 4.5, so change text color."
             }
         ],
-        "focusRing": "不适用。",
-        "target": "不适用（不可点；若可点，热区由父级 Link 提供）。",
-        "reducedMotion": "不适用。",
+        "focusRing": "Not applicable.",
+        "target": "Not applicable (non-clickable; if clickable, hit area provided by parent Link).",
+        "reducedMotion": "Not applicable.",
         "notes": [
-            "运行期加载失败不做 `onerror` 兜底（JS 预算 0）；`alt` 由浏览器显示为文本，等价于降级。",
-            "`fallback`（无 `src`）是构建期分支，不是运行时状态。"
+            "Runtime load failure does not fallback to `onerror` (JS budget 0); `alt` displayed as text by browser, equivalent to graceful degradation.",
+            "`fallback` (no `src`) is a build-time branch, not a runtime state."
         ]
     },
     "tokens": {
@@ -122,32 +122,32 @@
             "--font-weight-medium",
             "--leading-none"
         ],
-        "none": "阴影：无。"
+        "none": "Shadow: none."
     },
     "sizes": {
-        "title": "尺寸（DESIGN.md §5.6.7）",
-        "columns": ["size", "边长", "回退字号", "描边", "圆角"],
+        "title": "Size (DESIGN.md §5.6.7)",
+        "columns": ["size", "Side length", "Fallback font size", "Stroke", "Radius"],
         "rows": [
             [
                 "`xs`",
                 "`--space-6`",
                 "`--text-xs`",
                 "1px `--color-border-subtle`",
-                "`--radius-pill`（`rounded` 时 `--radius-sm`）"
+                "`--radius-pill` (`--radius-sm` when `rounded`)"
             ],
-            ["`sm`", "`--space-8`", "`--text-xs`", "同上", "同上"],
-            ["`md`", "`--space-10`", "`--text-sm`", "同上", "同上"],
-            ["`lg`", "`--space-12`", "`--text-base`", "同上", "同上"],
-            ["`xl`", "`--space-16`", "`--text-lg`", "同上", "同上"]
+            ["`sm`", "`--space-8`", "`--text-xs`", "Same as above", "Same as above"],
+            ["`md`", "`--space-10`", "`--text-sm`", "Same as above", "Same as above"],
+            ["`lg`", "`--space-12`", "`--text-base`", "Same as above", "Same as above"],
+            ["`xl`", "`--space-16`", "`--text-lg`", "Same as above", "Same as above"]
         ]
     },
     "forbidden": [
-        "有 `src` 却不给 `alt`（也不设 `decorative`）。",
-        "用 `background-image` 裁头像（图片语义与 `alt` 一起丢掉）。",
-        "首字母回退用 `--color-fg-muted`（实测 4.18 / 4.34 不达标）。",
-        "把首字母做成图片。",
-        "头像里塞徽标/在线状态点。",
-        "给 Avatar 加 `onclick`（可点就交给父级 Link / Button）。"
+        "Has `src` but does not provide `alt` (or set `decorative`).",
+        "Use `background-image` to crop the avatar (image semantics are lost along with `alt`).",
+        "Use `--color-fg-muted` for initial fallback (measured 4.18 / 4.34 fail the target).",
+        "Render the initial as an image.",
+        "Avatar packs badge/online-status dot.",
+        "Add `onclick` to Avatar (if clickable, delegate to parent Link / Button)."
     ],
     "related": ["skeleton", "card"]
 }

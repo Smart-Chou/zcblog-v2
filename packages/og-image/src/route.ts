@@ -1,13 +1,13 @@
 /**
- * OG 图 route factory（Satori → SVG → Sharp → PNG）。
+ * OG image route factory (Satori → SVG → Sharp → PNG).
  *
- * 抽取自 `src/integrations/og-image-route.ts`（M3-4）。与原实现的差别**只有依赖方向**：
- * 文章列表、站点身份、调色板不再 `import` 站点代码（`src/config`、`src/utils/article-stats`），
- * 全部由主题侧以 `options` 注入（§3.3）。渲染树、字号、间距、缓存头逐字保留，
- * 抽取前后同一篇文章产出的 PNG 逐字节一致。
+ * Extracted from `src/integrations/og-image-route.ts` (M3-4). Difference from original **only in dependency direction**:
+ * Post list, site identity, palette no longer `import` site code (`src/config`, `src/utils/article-stats`),
+ * All injected by theme via `options` (§3.3). Render tree, font size, spacing, cache headers preserved verbatim,
+ * PNGs for same post before/after extraction are byte-identical.
  *
- * 字体：`options.fonts` 可覆盖（URL 或本地路径）。CDN 失败**抛错**并提示覆盖方式，
- * 不静默降级成无字体渲染。
+ * Font: `options.fonts` overridable (URL or local path). CDN failure **throws** and suggests override,
+ * No silent fallback to fontless rendering.
  */
 import type { APIRoute } from "astro";
 import satori from "satori";
@@ -22,20 +22,20 @@ const DEFAULT_FONT_URLS: OgImageFonts = {
     bold: "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Bold.otf",
 };
 
-/** 版式默认值：与抽取前 `og-image-route.ts` 的字面量一一对应。 */
+/** Layout defaults: one-to-one correspondence with pre-extraction `og-image-route.ts` literals. */
 const DEFAULT_MUTED = "#8b949e";
 const DEFAULT_SUBTLE = "#5c6370";
 const DEFAULT_DIVIDER = "rgba(255,255,255,0.08)";
 const FONT_FAMILY = "Noto Sans SC";
 const DEFAULT_FONT_CACHE = path.join(process.cwd(), ".astro", "fonts");
-const OVERRIDE_HINT = "可传 options.fonts 指向本地字体文件（离线构建）";
+const OVERRIDE_HINT = "options.fonts option accepts local font file path for offline builds.";
 
-/* ───────────────────────── 版式 ───────────────────────── */
+/* ───────────────────────── Layout ───────────────────────── */
 
 /**
- * 一套版式参数。`OG_LAYOUT` 与抽取前的字面量一一对应（逐像素基线），
- * `POSTER_LAYOUT` 是 M7-3b 的 3:4 变体：同一模板、同一棵树，只换尺寸/字号/间距
- * 并追加「顶部元信息行」与「tags 胶囊行」。默认分支不会渲染这两块。
+ * A set of layout parameters. `OG_LAYOUT` maps one-to-one with the pre-extraction literal (pixel-perfect baseline),
+ * `POSTER_LAYOUT` is a 3:4 variant of M7-3b: same template, same tree, only changing size/font size/spacing
+ * and appending a "top meta info row" and "tags capsule row". The default branch does not render these two blocks.
  */
 interface CardLayout {
     width: number;
@@ -45,7 +45,7 @@ interface CardLayout {
     paddingBottom: number;
     titleSize: number;
     titleLineHeight: number;
-    /** 标题截断预算（字符数）：CJK 约 2x 拉丁宽度，分别给两档。 */
+    /** Title truncation budget (character count): CJK is approx. 2x Latin width, provided in two tiers. */
     titleMaxCjk: number;
     titleMaxLatin: number;
     dividerWidth: number;
@@ -55,20 +55,20 @@ interface CardLayout {
     descLineHeight: number;
     descMarginTop: number;
     descMaxChars: number;
-    /** 摘要是否包在色块里（海报用；OG 为 null = 裸文本，与抽取前一致）。 */
+    /** Whether the summary is wrapped in a color block (for posters; for OG, null = plain text, consistent with pre-extraction). */
     descBox: {
         padding: string;
         radius: number;
         marginTop: number;
         alpha: number;
-        /** 面板吃掉部分剩余纵向空间（文字在面板内垂直居中），让海报不留大片空底。 */
+        /** The panel consumes part of the remaining vertical space (text is vertically centered within the panel) to prevent large empty areas at the bottom of posters. */
         grow: boolean;
-        /** 面板高度上限：防止短摘要被拉成一大片空色块（null = 不限）。 */
+        /** Panel height limit: prevents short summaries from being stretched into large empty color blocks (null = unlimited). */
         maxHeight: number | null;
     } | null;
-    /** tags 胶囊行（海报用；OG 为 null = 不渲染）。 */
+    /** Tags capsule row (for posters; for OG, null = do not render). */
     tags: { size: number; padding: string; marginTop: number; gap: number; alpha: number } | null;
-    /** 顶部元信息行：站点标识 + 日期（海报用）。 */
+    /** Top meta info row: site identity + date (for posters). */
     meta: { size: number; letterSpacing: string; marginBottom: number } | null;
     decorCircle: { top: number; right: number; size: number };
     decorDot: { bottom: number; right: number; size: number };
@@ -103,10 +103,10 @@ const OG_LAYOUT: CardLayout = {
 };
 
 /**
- * 1200×1600（3:4）海报。内容宽 = 1200 − 96×2 − 6（左侧竖条）= 1002px：
- * 标题 92px/行高 1.3 → 每行约 10 个 CJK 字，截断预算 38 字 ≈ 4 行（≤478px）；
- * 摘要 28px/行高 1.65、盒内宽 930px → 每行约 33 个 CJK 字，预算 220 字 ≈ 7 行（≤387px）。
- * 全部预算按「最坏情况」留白：垂直占用约 1175px < 可用 1432px，中间由 flexGrow 吸收。
+ * 1200×1600 (3:4) poster. Content width = 1200 − 96×2 − 6 (left vertical bar) = 1002px:
+ * Title 92px/line height 1.3 → approx. 10 CJK characters per line, truncation budget 38 chars ≈ 4 lines (≤478px);
+ * Summary 28px/line height 1.65, inner width 930px → approx. 33 CJK characters per line, budget 220 chars ≈ 7 lines (≤387px).
+ * All budgets leave whitespace for the "worst case": vertical occupancy approx. 1175px < 1432px available, with flexGrow absorbing the difference.
  */
 const POSTER_LAYOUT: CardLayout = {
     width: 1200,
@@ -141,11 +141,11 @@ const POSTER_LAYOUT: CardLayout = {
     footerPaddingTop: 28,
 };
 
-/* ───────────────────────── 颜色 ───────────────────────── */
+/* ───────────────────────── Colors ───────────────────────── */
 
 /**
- * 由强调色派生半透明版本（装饰圆用）。
- * 只解析 `#rgb` / `#rrggbb`；其它写法（`rgba()`、`hsl()`）原样返回，不做猜测。
+ * Translucent versions derived from the accent color (for decorative circles).
+ * Only parses `#rgb` / `#rrggbb`; other formats (`rgba()`, `hsl()`) are returned as-is without guessing.
  */
 function withAlpha(color: string, alpha: number): string {
     const hex = color.trim();
@@ -165,14 +165,14 @@ function withAlpha(color: string, alpha: number): string {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-/* ───────────────────────── 字体 ───────────────────────── */
+/* ───────────────────────── Fonts ───────────────────────── */
 
 const isRemote = (source: string) => /^https?:\/\//i.test(source);
 
 /**
- * 缓存文件名：取 URL 的 basename（与抽取前的 `.astro/fonts/NotoSansSC-*.otf` 同名，
- * 命中已有缓存，不重复下载），旁边写一个 `<name>.source` 记录来源 URL；
- * 同名的不同来源不能互相冒充，冲突时改用带 hash 的文件名。
+ * Cache filename: uses the URL basename (same name as pre-extraction `.astro/fonts/NotoSansSC-*.otf`,
+ * hits existing cache without re-downloading), with `<name>.source` written next to it to record the source URL;
+ * Different sources with the same name cannot impersonate each other; conflicts use hash-based filenames.
  */
 function cacheTarget(cacheDir: string, source: string): string {
     const base = path.basename(new URL(source).pathname) || "font.otf";
@@ -180,7 +180,7 @@ function cacheTarget(cacheDir: string, source: string): string {
     const sidecar = `${plain}.source`;
     if (!fs.existsSync(plain)) return plain;
     if (!fs.existsSync(sidecar)) {
-        // 抽取前的历史缓存：来源未知但确由默认 CDN 写入，直接认领，避免重复下载 6MB。
+        // Historical pre-extraction cache: if source is unknown but written by default CDN, claim it directly to avoid re-downloading 6MB.
         fs.writeFileSync(sidecar, source, "utf8");
         return plain;
     }
@@ -197,19 +197,19 @@ async function fetchFont(url: string, dest: string, label: string): Promise<Buff
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new Error(
-            `[og-image] 字体下载失败（${label}）：${reason}。源=${url}；${OVERRIDE_HINT}。`,
+            `[og-image] Font download failed (${label}): ${reason}. Source=${url}; ${OVERRIDE_HINT}. `,
             { cause: error },
         );
     }
     if (!response.ok) {
         throw new Error(
-            `[og-image] 字体下载失败（${label}）：HTTP ${response.status}。源=${url}；${OVERRIDE_HINT}。`,
+            `[og-image] Font download failed (${label}): HTTP ${response.status}. Source=${url}; ${OVERRIDE_HINT}. `,
         );
     }
     const buffer = Buffer.from(await response.arrayBuffer());
     if (buffer.length === 0) {
         throw new Error(
-            `[og-image] 字体下载失败（${label}）：响应为空。源=${url}；${OVERRIDE_HINT}。`,
+            `[og-image] Font download failed (${label}): empty response. Source=${url}; ${OVERRIDE_HINT}. `,
         );
     }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -222,7 +222,9 @@ async function loadFont(source: string, label: string, cacheDir: string): Promis
     if (!isRemote(source)) {
         const local = path.resolve(source);
         if (!fs.existsSync(local)) {
-            throw new Error(`[og-image] 字体文件不存在（${label}）：${local}；${OVERRIDE_HINT}。`);
+            throw new Error(
+                `[og-image] Font file not found (${label}): ${local}; ${OVERRIDE_HINT}. `,
+            );
         }
         return fs.readFileSync(local);
     }
@@ -232,13 +234,13 @@ async function loadFont(source: string, label: string, cacheDir: string): Promis
             return fs.readFileSync(dest);
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
-            throw new Error(`[og-image] 字体缓存不可读（${label}）：${dest} — ${reason}。`);
+            throw new Error(`[og-image] Font cache unreadable (${label}): ${dest} — ${reason}. `);
         }
     }
     return fetchFont(source, dest, label);
 }
 
-/* ───────────────────────── 入口 ───────────────────────── */
+/* ───────────────────────── Entry Points ───────────────────────── */
 
 function assertOptions(options: OgImageOptions): void {
     const missing: string[] = [];
@@ -249,11 +251,13 @@ function assertOptions(options: OgImageOptions): void {
     if (!options?.theme?.foreground) missing.push("theme.foreground");
     if (!options?.theme?.accent) missing.push("theme.accent");
     if (missing.length) {
-        throw new Error(`[og-image] createOgImageRoute 缺少必填选项：${missing.join(", ")}。`);
+        throw new Error(
+            `[og-image] createOgImageRoute missing required option:${missing.join(", ")}. `,
+        );
     }
 }
 
-/** 从 `context.params.og` 取 slug（`/og/[...og].png` 的 rest 参数）。 */
+/** Extract slug from `context.params.og` (the rest parameter of `/og/[...og].png`). */
 function readSlug(
     params: Record<string, string | string[] | undefined> | undefined,
 ): string | null {
@@ -264,10 +268,10 @@ function readSlug(
 }
 
 /**
- * 建一个 `/og/[...og].png` 的 `APIRoute`。
+ * Create a `APIRoute` of `/og/[...og].png`.
  *
- * 站点侧仍需自己导出 `getStaticPaths()`（静态构建的枚举属于主题侧知识），
- * 并在 `props`/`params` 里把 slug 传进来 —— 与 `options.posts[].slug` 对齐。
+ * The site side still needs to export `getStaticPaths()` (enums for static build belong to theme-side knowledge),
+ * and pass the slug into `props`/`params` — aligned with `options.posts[].slug`.
  */
 export function createOgImageRoute(options: OgImageOptions): APIRoute {
     assertOptions(options);
@@ -287,7 +291,7 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
     const divider = theme.divider ?? DEFAULT_DIVIDER;
     const siteUrl = options.site.url.replace("https://", "");
 
-    // 一个 factory 只下载一次字体；并发请求共享同一个 Promise（失败也共享，直接抛错）
+    // A factory downloads fonts only once; concurrent requests share the same Promise (failures are also shared and thrown directly).
     let fontPromise: Promise<{ regular: Buffer; bold: Buffer }> | null = null;
     const loadFonts = () => {
         fontPromise ??= Promise.all([
@@ -301,7 +305,7 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
         const slug = readSlug(params);
         const post = slug ? posts.get(slug) : undefined;
         if (!post) {
-            return new Response(`og-image: 未知文章 slug「${slug ?? ""}」`, {
+            return new Response(`og-image: unknown post slug "${slug ?? ""}"`, {
                 status: 404,
                 headers: { "Content-Type": "text/plain; charset=utf-8" },
             });
@@ -312,9 +316,9 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
         const title = post.title || "Article";
         const description = post.description || options.site.description || "";
 
-        // CJK 字符约 2x 拉丁字符宽度：1200px 容器下 OG 的 80px 字号约放 12-14 个 CJK 字，
-        // 海报的 92px 字号约放 10 个。截断预算跟着版式走（见 OG_LAYOUT / POSTER_LAYOUT），
-        // 预算取值保证「最坏情况」也放得下，宁可截断也不让文字撞页脚或溢出画布。
+        // CJK characters are approx. 2x Latin width: in a 1200px container, OG's 80px font size fits approx. 12-14 CJK characters,
+        // while the poster's 92px font size fits approx. 10. Truncation budget follows the layout (see OG_LAYOUT / POSTER_LAYOUT),
+        // ensuring budgets accommodate the "worst case" to prevent text from hitting the footer or overflowing the canvas.
         const isCJK = /[一-鿿㐀-䶿]/.test(title);
         const maxLen = isCJK ? layout.titleMaxCjk : layout.titleMaxLatin;
         const displayTitle = title.length > maxLen ? title.slice(0, maxLen) + "…" : title;
@@ -323,7 +327,7 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
                 ? description.slice(0, layout.descMaxChars) + "…"
                 : description;
 
-        // 海报顶部元信息行的日期（YYYY-MM-DD，不做 locale 猜测；非法日期留空）
+        // Date in the poster's top meta info row (YYYY-MM-DD, no locale guessing; invalid dates are left empty).
         const metaDate =
             post.pubDate instanceof Date && !Number.isNaN(post.pubDate.getTime())
                 ? post.pubDate.toISOString().slice(0, 10)
@@ -356,10 +360,10 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
                         height: "100%",
                         display: "flex",
                         flexDirection: "column",
-                        // satori 0.27+ 把默认盒模型从 border-box 改成 CSS 默认的 content-box：
-                        // 不显式声明时，1200×630 画布会被 padding(88/72/56)+borderLeft(6) 撑成
-                        // 1382×758，页脚行与右下装饰点被挤出画布裁掉。显式 border-box 在 0.26 上
-                        // 是空操作（出图与升级前逐字节一致，见 docs/_reviews/M4-9/report.md）。
+                        // satori 0.27+ changed the default box model from border-box to CSS default content-box:
+                        // Without explicit declaration, a 1200×630 canvas is expanded by padding(88/72/56)+borderLeft(6) to
+                        // 1382×758, pushing the footer row and bottom-right decorative dot off-canvas. Explicit border-box in 0.26
+                        // is a no-op (output is byte-for-byte identical to pre-upgrade, see docs/_reviews/M4-9/report.md).
                         boxSizing: "border-box",
                         padding: `${layout.paddingTop}px ${layout.paddingX}px ${layout.paddingBottom}px`,
                         backgroundImage: background,
@@ -369,7 +373,7 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
                         position: "relative",
                     },
                     children: [
-                        // 海报专属：顶部「站点标识 / 日期」元信息行。OG 分支（meta=null）不渲染。
+                        // Poster exclusive: top "site identity / date" meta info row. OG branch (meta=null) does not render.
                         ...(layout.meta
                             ? [
                                   {
@@ -465,8 +469,8 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
                                 },
                             },
                         },
-                        // 海报把摘要放进色块（descBox 存在且摘要有内容时）；OG 分支和空摘要
-                        // 都走裸文本节点，与抽取前一致（空摘要仍占 marginTop，保持像素基线）。
+                        // Posters place the summary in a color block (if descBox exists and summary has content); OG branch and empty summaries
+                        // use plain text nodes, consistent with pre-extraction (empty summaries still occupy marginTop to maintain pixel baseline).
                         ...(layout.descBox && displayDesc.length > 0
                             ? [
                                   {
@@ -498,12 +502,12 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
                                   },
                               ]
                             : [descNode]),
-                        // OG 分支：弹性空档在摘要和页脚之间（与抽取前一致）；
-                        // 海报分支把 tags 行拉到同一个空档之下，形成「内容块 + 底部轨道」。
-                        // 有 tags 时不要再插弹性占位：否则 descBox 的 flexGrow 只分到
-                        // 一半剩余高度，摘要与 tags 之间会留下无意义的大空档。
+                        // OG branch: flexible gap between summary and footer (consistent with pre-extraction);
+                        // The poster branch pulls the tags line under the same gap, forming a "content block + bottom track".
+                        // Do not insert elastic placeholders when tags are present; otherwise, descBox's flexGrow only gets
+                        // half the remaining height, leaving a meaningless large gap between the summary and tags.
                         { type: "div", props: { style: { flexGrow: tagsSpec ? 0 : 1 } } },
-                        // 海报专属：tags 胶囊行（OG 分支 tags=null 或文章无 tags 时不渲染）。
+                        // Poster-specific: tags capsule row (not rendered when tags=null in OG branch or article has no tags).
                         ...(tagsSpec && chips
                             ? [
                                   {

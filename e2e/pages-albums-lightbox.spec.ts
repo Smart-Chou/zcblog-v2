@@ -3,21 +3,21 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-3c 相册灯箱（相册第三刀）
+ * M8-3c album lightbox (album third cut)
  * ------------------------------------------------------------------
- * 契约（`docs/governance/28-m8-card-split.md` §5.3 M8-3c）：
- *  1. 桌面（1440）：灯箱居中、最大视口 92%；底部缩略条可横向滚动。
- *  2. 移动（390）：全屏 sheet（图贴边、遮罩取主题底色、无箭头浮标）。
- *  3. 键盘：←/→ 切图、Esc 关闭；Tab 焦点陷阱；关闭后焦点回到被点的那一张。
- *  4. 语义：`role=dialog` + `aria-modal=true` + 可读标题（随换图刷新）。
- *  5. reduced-motion：灯箱内 0 个运行中动画（与 M7 modal 同口径）。
- *  6. 触摸：移动端左右滑动切图（真 CDP touch 序列，不是鼠标模拟）。
- *  7. 0 横向溢出（1440 / 390，灯箱打开态）。
- *  8. axe light/dark：serious/critical = 0。
- *  9. 证据截图 → `docs/_reviews/albums-lightbox/screens/`。
+ * Contract (`docs/governance/28-m8-card-split.md` §5.3 M8-3c):
+ *  1. Desktop (1440): lightbox centered, max viewport 92%; bottom thumbnail bar horizontally scrollable.
+ *  2. Mobile (390): full-screen sheet (image edge-to-edge, overlay uses theme background, no arrow floating indicators).
+ *  3. Keyboard: ←/→ navigate, Esc close; Tab focus trap; focus returns to clicked image on close.
+ *  4. Semantics: `role=dialog` + `aria-modal=true` + readable title (updates on image change).
+ *  5. reduced-motion: 0 running animations inside lightbox (same criteria as M7 modal).
+ *  6. Touch: mobile swipe left/right to navigate (real CDP touch sequence, not mouse simulation).
+ *  7. 0 horizontal overflow (1440 / 390, lightbox open).
+ * 8. axe light/dark: serious/critical = 0.
+ * 9. Evidence screenshots → `docs/_reviews/albums-lightbox/screens/`.
  *
- * 图片一律 route 成 1600×1200 的 SVG：灯箱是「按原图比例 contain」，
- * 用 1×1 PNG 量出来的盒子只有 1px，等于什么都没测。
+ * Images are all routed to 1600×1200 SVG: lightbox uses "contain at original aspect ratio",
+ * a box measured with a 1×1 PNG is only 1px, which means nothing was tested.
  */
 
 const ROOT = process.cwd();
@@ -62,7 +62,7 @@ async function openDetail(
     await page.evaluate(async () => {
         await document.fonts.ready;
     });
-    // 灯箱是异步 import + bind：脚本自己置位，比 sleep 靠谱
+    // Lightbox is async import + bind: script positions itself, more reliable than sleep
     await page.locator(`${GRID}[data-lightbox-ready="1"]`).waitFor({ timeout: 15_000 });
 }
 
@@ -71,7 +71,10 @@ async function openLightbox(page: Page, index = 0): Promise<void> {
     await item.scrollIntoViewIfNeeded();
     await item.click();
     await page.locator(READY).waitFor({ timeout: 15_000 });
-    expect(page.url(), "点缩略图不能导航走，必须由灯箱接手").toContain(DETAIL);
+    expect(
+        page.url(),
+        "Clicking thumbnail must not navigate away; lightbox must take over",
+    ).toContain(DETAIL);
     await expect
         .poll(
             async () =>
@@ -96,7 +99,7 @@ const counter = (page: Page) =>
 
 const ariaLabel = (page: Page) => page.locator(DIALOG).getAttribute("aria-label");
 
-/** 灯箱几何：视口、dialog、选中图、幻灯片盒、缩略条。 */
+/** Lightbox geometry: viewport, dialog, selected image, slide box, thumbnail strip. */
 function geometry(page: Page) {
     return page.evaluate(() => {
         const rect = (el: Element | null) => {
@@ -121,8 +124,8 @@ function geometry(page: Page) {
         const thumbs = document.querySelector(".fancybox__thumbs");
         const viewport = document.querySelector(".f-thumbs__viewport");
         const selected = viewport?.querySelector(".f-thumbs__slide.is-selected") ?? null;
-        // 「92% 视口」是盒子上限；图必须在这个上限内**尽量大**（contain 到极限），
-        // 所以按幻灯片内容盒算一个期望尺寸，逐像素对账。
+        // "92% viewport" is the box ceiling; the image must be **as large as possible** within that ceiling (contain to the limit),
+        // so compute an expected size from the slide content box and verify pixel-by-pixel.
         let expectFit: { width: number; height: number } | null = null;
         let slidePadding: number[] = [];
         if (slide && image) {
@@ -141,7 +144,7 @@ function geometry(page: Page) {
                 height: natural.naturalHeight * scale,
             };
         }
-        // 「图 + 说明」作为一个整体垂直居中（图单独居中会让说明压到图上看不见）
+        // "Image + caption" as a whole is vertically centered (centering the image alone would push the caption onto the image, making it invisible)
         const figure = (() => {
             const img = rect(image);
             const cap = rect(caption);
@@ -195,61 +198,83 @@ function geometry(page: Page) {
     });
 }
 
-/* ───────────────────── 1. 桌面：92% 居中 + 底部缩略条 ───────────────────── */
+/* ───────────────────── 1. Desktop: 92% centered + bottom thumbnail strip ───────────────────── */
 
-test("1440 · 打开：图片 ≤92% 视口且居中 · 底部缩略条可横向滚动", async ({ page }) => {
+test("1440 · Open: image ≤92% viewport and centered · bottom thumbnail strip horizontally scrollable", async ({
+    page,
+}) => {
     await openDetail(page, "light", 1440, 900);
     await openLightbox(page, 0);
     const geo = await geometry(page);
     const image = geo.image!;
 
-    // 92%：宽高都不越界（±1px 亚像素）
-    expect(image.width, "灯箱图宽 ≤ 92vw").toBeLessThanOrEqual(geo.viewport.width * 0.92 + 1);
-    expect(image.height, "灯箱图高 ≤ 92vh").toBeLessThanOrEqual(geo.viewport.height * 0.92 + 1);
-    // 但不能是小图：必须把「幻灯片内容盒」吃到极限（contain 的极限尺寸 = 期望尺寸）
-    expect(image.width, "图宽吃到 slide 内容盒极限").toBeCloseTo(geo.expectFit!.width, 0);
-    expect(image.height, "图高吃到 slide 内容盒极限").toBeCloseTo(geo.expectFit!.height, 0);
-    // 原图 4:3 必须按比例 contain（不是拉变形）
+    // 92%: neither width nor height exceeds bounds (±1px sub-pixel)
+    expect(image.width, "Lightbox image width ≤ 92vw").toBeLessThanOrEqual(
+        geo.viewport.width * 0.92 + 1,
+    );
+    expect(image.height, "Lightbox image height ≤ 92vh").toBeLessThanOrEqual(
+        geo.viewport.height * 0.92 + 1,
+    );
+    // but cannot be a small image: must push the "slide content box" to the limit (contain limit size = expected size)
+    expect(image.width, "Image width hits slide content box limit").toBeCloseTo(
+        geo.expectFit!.width,
+        0,
+    );
+    expect(image.height, "Image height hits slide content box limit").toBeCloseTo(
+        geo.expectFit!.height,
+        0,
+    );
+    // Original 4:3 must contain by ratio (not stretch)
     expect(Math.abs(image.width / image.height - 4 / 3)).toBeLessThan(0.02);
 
-    // 居中：水平对灯箱自身居中；垂直按「图 + 说明」整组对轮播区居中
-    expect(Math.abs(image.centerX - geo.dialog!.centerX), "水平居中").toBeLessThanOrEqual(2);
+    // Centered: horizontally centered on the lightbox itself; vertically centered as the "image + caption" group within the carousel area
+    expect(
+        Math.abs(image.centerX - geo.dialog!.centerX),
+        "Horizontally centered",
+    ).toBeLessThanOrEqual(2);
     expect(
         Math.abs(geo.figure!.centerY - geo.slide!.centerY),
-        "图 + 说明整组垂直居中",
+        "Image + caption group vertically centered",
     ).toBeLessThanOrEqual(2);
 
-    // 缩略条：在底部、满宽、12 张、原生横向滚动
-    expect(geo.thumbCount, "缩略条必须列出全部 12 张").toBe(TOTAL);
-    expect(geo.thumbs!.width, "缩略条满宽（与灯箱等宽）").toBeGreaterThan(geo.dialog!.width - 2);
-    expect(geo.thumbs!.y, "缩略条在图片下方").toBeGreaterThan(geo.slide!.bottom - 1);
-    expect(geo.thumbs!.bottom, "缩略条不越出视口").toBeLessThanOrEqual(geo.viewport.height + 1);
-    expect(geo.thumbsScroll!.overflowX, "缩略条横向滚动容器").toBe("auto");
+    // Thumbnail strip: at bottom, full-width, 12 items, native horizontal scroll
+    expect(geo.thumbCount, "Thumbnail strip must list all 12 images").toBe(TOTAL);
+    expect(
+        geo.thumbs!.width,
+        "Thumbnail strip full-width (same width as lightbox)",
+    ).toBeGreaterThan(geo.dialog!.width - 2);
+    expect(geo.thumbs!.y, "Thumbnail strip below image").toBeGreaterThan(geo.slide!.bottom - 1);
+    expect(geo.thumbs!.bottom, "Thumbnail strip does not exceed viewport").toBeLessThanOrEqual(
+        geo.viewport.height + 1,
+    );
+    expect(geo.thumbsScroll!.overflowX, "Thumbnail strip horizontal scroll container").toBe("auto");
 
-    // 语义：role/aria-modal/可读标题
+    // Semantics: role/aria-modal/readable title
     await expect(page.locator(DIALOG)).toHaveAttribute("role", "dialog");
     await expect(page.locator(DIALOG)).toHaveAttribute("aria-modal", "true");
     const label = await ariaLabel(page);
-    expect(label, "可读标题要带照片描述与位置").toMatch(/1\/12$/);
-    expect(label!.length, "可读标题不能为空").toBeGreaterThan(4);
+    expect(label, "Readable title must include photo description and location").toMatch(/1\/12$/);
+    expect(label!.length, "Readable title must not be empty").toBeGreaterThan(4);
 
-    // 0 横向溢出
-    expect(geo.docOverflow.scrollWidth, "文档 0 横向溢出").toBeLessThanOrEqual(
+    // 0 horizontal overflow
+    expect(geo.docOverflow.scrollWidth, "Document 0 horizontal overflow").toBeLessThanOrEqual(
         geo.docOverflow.clientWidth + 1,
     );
-    expect(geo.dialogOverflow!.scrollWidth, "dialog 0 横向溢出").toBeLessThanOrEqual(
+    expect(geo.dialogOverflow!.scrollWidth, "Dialog 0 horizontal overflow").toBeLessThanOrEqual(
         geo.dialogOverflow!.clientWidth + 1,
     );
 
     expect(await counter(page)).toBe("1/12");
     console.log(
-        `[1440] 图 ${Math.round(image.width)}×${Math.round(image.height)} · 缩略条 ${geo.thumbCount} 张 · ${label}`,
+        `[1440] image ${Math.round(image.width)}×${Math.round(image.height)} · ${geo.thumbCount} thumbnails · ${label}`,
     );
 });
 
-/* ───────────────────── 2. 键盘切图 + 选中跟随 ───────────────────── */
+/* ───────────────────── 2. Keyboard navigation + selection sync ───────────────────── */
 
-test("1440 · →/← 切图：计数、aria 标题、主图、选中缩略图同步", async ({ page }) => {
+test("1440 · →/← navigate: count, aria title, main image, selected thumbnail in sync", async ({
+    page,
+}) => {
     await openDetail(page, "light", 1440, 900);
     await openLightbox(page, 0);
 
@@ -267,18 +292,20 @@ test("1440 · →/← 切图：计数、aria 标题、主图、选中缩略图�
                 ?.getAttribute("index"),
         };
     });
-    expect(selected.src, "主图必须换成第 2 张的原图").toBe(second);
-    expect(selected.thumbIndex, "缩略条选中项必须跟到第 2 张").toBe("1");
+    expect(selected.src, "Main image must switch to image 2 original").toBe(second);
+    expect(selected.thumbIndex, "Selected thumbnail must scroll into view by the 2nd item").toBe(
+        "1",
+    );
 
     await page.keyboard.press("ArrowLeft");
     await expect.poll(async () => counter(page), { timeout: 5_000 }).toBe("1/12");
-    console.log("[keyboard] → 2/12 → ← 1/12：主图与缩略条选中项同步");
+    console.log("[keyboard] → 2/12 → ← 1/12: main image and thumbnail selection stay in sync");
 });
 
-/* ───────────────────── 3. 三种关闭方式 + 焦点回填 ───────────────────── */
+/* ───────────────────── 3. Three close methods + focus restore ───────────────────── */
 
-for (const how of ["Esc", "关闭键", "遮罩"] as const) {
-    test(`1440 · ${how} 关闭 → 焦点回到被点的那一张`, async ({ page }) => {
+for (const how of ["Esc", "close button", "backdrop"] as const) {
+    test(`1440 · ${how} close → focus returns to the clicked thumbnail`, async ({ page }) => {
         await openDetail(page, "light", 1440, 900);
         const target = page.locator(ITEM).nth(2);
         await target.scrollIntoViewIfNeeded();
@@ -288,34 +315,37 @@ for (const how of ["Esc", "关闭键", "遮罩"] as const) {
 
         if (how === "Esc") {
             await page.keyboard.press("Escape");
-        } else if (how === "关闭键") {
+        } else if (how === "close button") {
             await page.locator(`${READY} .f-carousel__toolbar [data-fancybox-close]`).click();
         } else {
-            // 遮罩点击：点在图片左侧的空白遮罩上（图本身占中间，点图是缩放不是关闭）
+            // Overlay click: click the empty overlay on the left of the image (the image itself sits in the middle; clicking the image zooms, not closes)
             await page
                 .locator(".fancybox__slide.is-selected")
                 .click({ position: { x: 24, y: 300 } });
         }
 
         await expect(page.locator(DIALOG)).toHaveCount(0, { timeout: 10_000 });
-        await expect(target, `[${how}] 关闭后焦点必须回到触发照片`).toBeFocused();
-        console.log(`[close] ${how} → dialog 已销毁 · 焦点回 a[data-photo-index="2"]`);
+        await expect(
+            target,
+            `[${how}] Focus must return to triggering photo on close`,
+        ).toBeFocused();
+        console.log(`[close] ${how} → dialog destroyed · focus back to a[data-photo-index="2"]`);
     });
 }
 
-/* ───────────────────── 4. Tab 焦点陷阱 ───────────────────── */
+/* ───────────────────── 4. Tab focus trap ───────────────────── */
 
-test("1440 · Tab / Shift+Tab 焦点陷阱：后台内容 inert，焦点只在灯箱与浏览器 UI 之间", async ({
+test("1440 · Tab / Shift+Tab focus trap: background content inert, focus only between lightbox and browser UI", async ({
     page,
 }) => {
     await openDetail(page, "light", 1440, 900);
     await openLightbox(page, 0);
 
     /**
-     * 原生 <dialog>.showModal() 的「陷阱」真实口径：页面其余部分是 inert，
-     * 任何页面元素都拿不到焦点；Tab 走到最后一个可聚焦元素后交给浏览器 UI，
-     * 此时 document.activeElement 落回 <body>（这是浏览器行为，不是漏焦点）。
-     * 所以判据是「绝不落在灯箱外的页面元素上」，而不是「永远停在 dialog 里」。
+     * Native <dialog>.showModal() "trap" actual behavior: rest of page is inert,
+     * no page element can receive focus; Tab reaches last focusable element then hands off to browser UI,
+     * at which point document.activeElement falls back to <body> (this is browser behavior, not a focus leak).
+     * Therefore the criterion is "never lands on a page element outside the lightbox", not "always stays inside the dialog".
      */
     const probe = () =>
         page.evaluate(() => {
@@ -341,90 +371,114 @@ test("1440 · Tab / Shift+Tab 焦点陷阱：后台内容 inert，焦点只在�
         const state = await probe();
         expect(
             state.outsidePageElement,
-            `第 ${i + 1} 次 Tab 焦点落在灯箱外的页面元素上（${state.tag}.${state.label}）`,
+            `The ${i + 1} th Tab lands on page element outside lightbox (${state.tag}.${state.label})`,
         ).toBe(false);
         if (state.inDialog) visited.add(`${state.tag}.${state.label}`);
     }
     for (let i = 0; i < 10; i += 1) {
         await page.keyboard.press("Shift+Tab");
         const state = await probe();
-        expect(state.outsidePageElement, `第 ${i + 1} 次 Shift+Tab 焦点跑到后台`).toBe(false);
+        expect(state.outsidePageElement, `The ${i + 1} th Shift+Tab jumps to background`).toBe(
+            false,
+        );
     }
-    expect(visited.size, "焦点陷阱里要有多个可聚焦目标（不是死钉在一个元素上）").toBeGreaterThan(2);
+    expect(
+        visited.size,
+        "Focus trap must contain multiple focusable targets (not pinned to a single element)",
+    ).toBeGreaterThan(2);
 
-    // 直接 focus 后台链接也必须失败：inert 是焦点陷阱的底层保证
+    // Directly focusing a background link must also fail: inert is the underlying guarantee of the focus trap
     const stolen = await page.evaluate(() => {
         const link = document.querySelector<HTMLElement>(".album-grid__item");
         link?.focus();
         return document.activeElement === link;
     });
-    expect(stolen, "灯箱打开时后台缩略图不得夺焦（inert）").toBe(false);
+    expect(stolen, "Background thumbnails must not steal focus when lightbox is open (inert)").toBe(
+        false,
+    );
 
     console.log(
-        `[focus] Tab×30 + Shift+Tab×10：0 次落到后台页面元素 · ${visited.size} 个不同焦点目标 · 后台 inert`,
+        `[focus] Tab×30 + Shift+Tab×10: 0 landings on background page elements · ${visited.size} distinct focus targets · background inert`,
     );
 });
 
-/* ───────────────────── 5. 390 全屏 sheet ───────────────────── */
+/* ───────────────────── 5. 390 full-screen sheet ───────────────────── */
 
 for (const theme of ["light", "dark"] as const) {
-    test(`390 · ${theme}：全屏 sheet（贴边/遮罩不透明/缩略条可横向滚动/无箭头）`, async ({
+    test(`390 · ${theme}: full-screen sheet (edge-to-edge / opaque overlay / thumbnail strip horizontally scrollable / no arrows)`, async ({
         page,
     }) => {
         await openDetail(page, theme, 390, 844);
         await openLightbox(page, 0);
         const geo = await geometry(page);
 
-        // 满屏 sheet：dialog 左上角贴 0，尺寸 = 视口（headless 的 15px 经典滚动条不算缺）
-        expect(geo.dialog!.x, "sheet 贴左").toBe(0);
-        expect(geo.dialog!.y, "sheet 贴上").toBe(0);
-        expect(geo.dialog!.width, "sheet 满宽").toBeGreaterThanOrEqual(geo.docClient.width - 16);
-        expect(geo.dialog!.height, "sheet 满高").toBeGreaterThanOrEqual(geo.docClient.height - 1);
-        expect(geo.slide!.width, "sheet 内图片区无左右留白").toBe(geo.dialog!.width);
-        expect(geo.slidePadding, "sheet 图片贴边（slide padding 0）").toEqual([0, 0]);
-        expect(geo.image!.width, "390 下图片铺满可用宽").toBeGreaterThan(geo.dialog!.width - 12);
-        expect(geo.backdropColor, "遮罩必须是纯色主题底（不是 0.95 浮层）").toMatch(
-            /^rgb\(|^color\(/,
+        // Full-screen sheet: dialog top-left at 0, size = viewport (headless 15px classic scrollbar does not count as a defect)
+        expect(geo.dialog!.x, "sheet flush left").toBe(0);
+        expect(geo.dialog!.y, "sheet flush top").toBe(0);
+        expect(geo.dialog!.width, "sheet full width").toBeGreaterThanOrEqual(
+            geo.docClient.width - 16,
         );
-        expect(geo.backdropColor.includes("rgba"), "遮罩不能半透明").toBe(false);
+        expect(geo.dialog!.height, "sheet full height").toBeGreaterThanOrEqual(
+            geo.docClient.height - 1,
+        );
+        expect(geo.slide!.width, "sheet image area has no horizontal padding").toBe(
+            geo.dialog!.width,
+        );
+        expect(geo.slidePadding, "sheet image flush edges (slide padding 0)").toEqual([0, 0]);
+        expect(geo.image!.width, "At 390px image fills available width").toBeGreaterThan(
+            geo.dialog!.width - 12,
+        );
+        expect(
+            geo.backdropColor,
+            "Overlay must be solid theme base (not 0.95 translucent layer)",
+        ).toMatch(/^rgb\(|^color\(/);
+        expect(geo.backdropColor.includes("rgba"), "Overlay must not be semi-transparent").toBe(
+            false,
+        );
 
-        // 缩略条：12 张、横向可滚动（内容宽 > 视口宽）
+        // Thumbnail strip: 12 items, horizontally scrollable (content width > viewport width)
         expect(geo.thumbCount).toBe(TOTAL);
-        expect(geo.thumbsScroll!.scrollWidth, "缩略条内容必须超出容器才能横滚").toBeGreaterThan(
-            geo.thumbsScroll!.clientWidth + 20,
-        );
+        expect(
+            geo.thumbsScroll!.scrollWidth,
+            "Thumbnail strip content must overflow container to enable horizontal scroll",
+        ).toBeGreaterThan(geo.thumbsScroll!.clientWidth + 20);
 
-        // 触摸端不保留左右箭头
-        expect(geo.arrowDisplay.length, "箭头存在但被隐藏").toBeGreaterThan(0);
-        expect(new Set(geo.arrowDisplay), "箭头 display:none").toEqual(new Set(["none"]));
+        // Touch devices do not retain left/right arrows
+        expect(geo.arrowDisplay.length, "Arrows exist but are hidden").toBeGreaterThan(0);
+        expect(new Set(geo.arrowDisplay), "Arrows display:none").toEqual(new Set(["none"]));
 
-        // 0 横向溢出
+        // 0 horizontal overflow
         expect(geo.docOverflow.scrollWidth).toBeLessThanOrEqual(geo.docOverflow.clientWidth + 1);
         expect(geo.dialogOverflow!.scrollWidth).toBeLessThanOrEqual(
             geo.dialogOverflow!.clientWidth + 1,
         );
 
-        // 换到第 12 张：选中缩略图必须被滚进可视区（不然横滚条是死的）
+        // Switch to item 12: selected thumbnail must be scrolled into view (otherwise horizontal scroll is dead)
         for (let i = 0; i < 11; i += 1) await page.keyboard.press("ArrowRight");
         await expect.poll(async () => counter(page), { timeout: 5_000 }).toBe("12/12");
         const after = await geometry(page);
-        expect(after.selectedThumb!.x, "选中缩略图左边界在条带内").toBeGreaterThanOrEqual(
-            after.thumbs!.x - 1,
-        );
-        expect(after.selectedThumb!.right, "选中缩略图右边界在条带内").toBeLessThanOrEqual(
-            after.thumbs!.right + 1,
-        );
-        expect(after.thumbsScroll!.scrollLeft, "条带自己滚了").toBeGreaterThan(0);
+        expect(
+            after.selectedThumb!.x,
+            "Selected thumbnail left edge inside strip",
+        ).toBeGreaterThanOrEqual(after.thumbs!.x - 1);
+        expect(
+            after.selectedThumb!.right,
+            "Selected thumbnail right edge inside strip",
+        ).toBeLessThanOrEqual(after.thumbs!.right + 1);
+        expect(after.thumbsScroll!.scrollLeft, "Strip scrolled itself").toBeGreaterThan(0);
 
         console.log(
-            `[390/${theme}] sheet 390×844 · 图 ${Math.round(geo.image!.width)}×${Math.round(geo.image!.height)} · 条带 ${geo.thumbsScroll!.scrollWidth}>${geo.thumbsScroll!.clientWidth} · scrollLeft=${Math.round(after.thumbsScroll!.scrollLeft)}`,
+            `[390/${theme}] sheet 390×844 · image ${Math.round(geo.image!.width)}×${Math.round(geo.image!.height)} · strip ${geo.thumbsScroll!.scrollWidth}>${geo.thumbsScroll!.clientWidth} · scrollLeft=${Math.round(after.thumbsScroll!.scrollLeft)}`,
         );
     });
 }
 
-/* ───────────────────── 6. 触摸左右滑动切图 ───────────────────── */
+/* ───────────────────── 6. Touch swipe navigation ───────────────────── */
 
-test("390 · 真触摸序列左滑切图（CDP Input.dispatchTouchEvent）", async ({ page, context }) => {
+test("390 · Real touch sequence swipe left to navigate (CDP Input.dispatchTouchEvent)", async ({
+    page,
+    context,
+}) => {
     await openDetail(page, "light", 390, 844);
     await openLightbox(page, 0);
 
@@ -448,10 +502,12 @@ test("390 · 真触摸序列左滑切图（CDP Input.dispatchTouchEvent）", asy
     await touch("touchEnd", to);
 
     await expect.poll(async () => counter(page), { timeout: 8_000 }).toBe("2/12");
-    console.log("[touch] 左滑 260px → 2/12（同一套 pointer/gesture，无第二套灯箱代码）");
+    console.log(
+        "[touch] swipe left 260px → 2/12 (same pointer/gesture path, no second lightbox implementation)",
+    );
 });
 
-/* ───────────────────── 7. reduced-motion：0 个运行中动画 ───────────────────── */
+/* ───────────────────── 7. reduced-motion: 0 running animations ───────────────────── */
 
 async function openReduced(
     context: BrowserContext,
@@ -463,7 +519,9 @@ async function openReduced(
     return page;
 }
 
-test("reduced-motion：1440 / 390 打开与切图后灯箱内 0 个运行中动画", async ({ browser }) => {
+test("reduced-motion: 1440 / 390 open and post-slice lightbox with 0 running animations", async ({
+    browser,
+}) => {
     for (const viewport of [
         { width: 1440, height: 900 },
         { width: 390, height: 844 },
@@ -489,24 +547,29 @@ test("reduced-motion：1440 / 390 打开与切图后灯箱内 0 个运行中动�
             });
 
         const atOpen = await running();
-        expect(atOpen.running, `${viewport.width} 打开后灯箱内 0 动画`).toEqual([]);
+        expect(atOpen.running, `${viewport.width} Zero animations inside lightbox on open`).toEqual(
+            [],
+        );
 
         await page.keyboard.press("ArrowRight");
         await expect.poll(async () => counter(page), { timeout: 5_000 }).toBe("2/12");
         const afterSwitch = await running();
-        expect(afterSwitch.running, `${viewport.width} 切图后灯箱内 0 动画`).toEqual([]);
+        expect(
+            afterSwitch.running,
+            `${viewport.width} Zero animations inside lightbox on image change`,
+        ).toEqual([]);
 
-        // 功能不能因为关动画而丢
+        // Functionality must not be lost due to disabled animations
         await page.keyboard.press("Escape");
         await expect(page.locator(DIALOG)).toHaveCount(0, { timeout: 10_000 });
         await context.close();
         console.log(
-            `[reduced-motion ${viewport.width}] 打开 ${atOpen.total} 个动画对象 / 运行 0 · 切图后运行 0`,
+            `[reduced-motion ${viewport.width}] ${atOpen.total} animated targets at open / 0 running · 0 running after switching image`,
         );
     }
 });
 
-/* ───────────────────── 8. axe（灯箱打开态，双主题） ───────────────────── */
+/* ───────────────────── 8. axe (lightbox open, dual theme) ───────────────────── */
 
 type AxeViolation = {
     id: string;
@@ -537,7 +600,7 @@ async function runAxe(page: Page, selector: string) {
 }
 
 for (const theme of ["light", "dark"] as const) {
-    test(`axe ${theme} · 灯箱打开态 serious/critical = 0`, async ({ page }) => {
+    test(`axe ${theme} · lightbox open state serious/critical = 0`, async ({ page }) => {
         await openDetail(page, theme, 1440, 900);
         await openLightbox(page, 0);
         const violations = await runAxe(page, DIALOG);
@@ -554,9 +617,11 @@ for (const theme of ["light", "dark"] as const) {
     });
 }
 
-/* ───────────────────── 9. 证据截图 ───────────────────── */
+/* ───────────────────── 9. Evidence Screenshots ───────────────────── */
 
-test("证据截图：1440/390 × light/dark 打开态 + 缩略条特写", async ({ page }) => {
+test("Evidence screenshots: 1440/390 × light/dark open state + thumbnail bar close-up", async ({
+    page,
+}) => {
     mkdirSync(SCREENS, { recursive: true });
     for (const shot of [
         { theme: "light" as Theme, width: 1440, height: 900 },
@@ -569,10 +634,10 @@ test("证据截图：1440/390 × light/dark 打开态 + 缩略条特写", async 
         await page.screenshot({
             path: path.join(SCREENS, `lightbox-${shot.theme}-${shot.width}.png`),
         });
-        // 缩略条特写：证明「底部横条 + 选中态」长这样
+        // Thumbnail bar close-up: proves "bottom bar + selected state" looks like this
         await page.locator(".fancybox__thumbs").screenshot({
             path: path.join(SCREENS, `thumbs-${shot.theme}-${shot.width}.png`),
         });
     }
-    console.log(`[evidence] 8 张截图 → ${SCREENS}`);
+    console.log(`[evidence] 8 screenshots → ${SCREENS}`);
 });

@@ -13,7 +13,7 @@
      --radius-*   border radii
      --shadow-*   elevation shadows
 
-   See: .claude/DESIGN.md（设计规范与数值来源）
+   See: .claude/DESIGN.md (design spec and value source)
    ========================================= */
 
 /* =========================================
@@ -67,14 +67,14 @@ html {
     --color-surface: #fffcf8;
     --color-surface-translucent: #fffcf8ee;
     --color-surface-secondary: #f3eee7;
-    /* 芯片底色须明显区别于 --color-surface (#fffcf8)：原 #f2eee9 对比仅 1.13，肉眼几乎无感（2026-10-04 加深至 1.23） */
+    /* Chip background must be clearly distinct from --color-surface (#fffcf8): original #f2eee9 contrast only 1.13, barely perceptible (deepened to 1.23 on 2026-10-04) */
     --color-code-bg: #ece4d9;
     --color-body: #2d2822;
     --color-title: #1a1714;
     --color-link: #c2413b;
     --color-accent: #c2413b;
-    /* M2-13a：accent 底上的字。浅色（#c2413b）用纸白 5.1:1；暗色 accent 是亮珊瑚
-       （#e8736a），白字只有 2.96:1，必须换深墨 —— 见下方 dark 块。 */
+    /* M2-13a: text on accent background. Light (#c2413b) on paper white 5.1:1; dark accent is bright coral
+       (#e8736a), white text only 2.96:1, must switch to dark ink — see dark block below. */
     --color-on-accent: #fffcf8;
     --color-code-accent: #8b3a36;
     --color-code-fg: #2d2822;
@@ -92,7 +92,7 @@ html {
         --color-surface: #262220;
         --color-surface-translucent: #262220ee;
         --color-surface-secondary: #302b28;
-        /* 原 #302b28 与 surface 对比仅 1.13；暗色下读感更弱，需更大步长（2026-10-04 → #403930 ≈1.38） */
+        /* Original #302b28 vs surface contrast only 1.13; weaker readability in dark, needs larger step (2026-10-04 → #403930 ≈1.38) */
         --color-code-bg: #403930;
         --color-body: #e8e3de;
         --color-title: #faf7f2;
@@ -122,8 +122,8 @@ html {
     --status-on-hold: #eab308;
     --status-dropped: #ef4444;
     --status-unknown: #6b7280;
-    /* M2-13a：徽章文字色。状态底色是亮色（viz 语义），白字只有 1.9–3.5:1；
-       深墨在 5 个状态色上 4.7–9.3:1（AA 4.5 通过）。未知灰 #6b7280 反过来只有白字够（4.83）。 */
+    /* M2-13a: badge text color. Status backgrounds are light (viz semantics), white text only 1.9–3.5:1;
+       dark ink achieves 4.7–9.3:1 on five status colors (passes AA 4.5). Unknown gray #6b7280 conversely only works with white text (4.83). */
     --status-badge-fg: #15181e;
     --status-badge-fg-inverse: #ffffff;
 

@@ -1,7 +1,7 @@
 ---
 /**
- * P-03 标签详情（中文）
- * M2-4：样式在 src/styles/pages/tags.css。分页 URL 规则不动（G2 契约）。
+ * P-03 tag detail (Chinese)
+ * M2-4: styles in src/styles/pages/tags.css. Pagination URL rule unchanged (G2 contract).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/tags.css";
@@ -9,7 +9,7 @@ import { getLocale } from "~/utils/i18n";
 import TagPostsContent from "~/components/Pages/TagPostsContent.astro";
 import { makeTagPostsGetStaticPaths } from "~/utils/tag-paths";
 
-// 中文标签页（英文标签走 /en/tags/）
+// Chinese tag page (English tags go /en/tags/)
 export const getStaticPaths = makeTagPostsGetStaticPaths("zh");
 
 const { articles } = Astro.props;

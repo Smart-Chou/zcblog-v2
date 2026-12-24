@@ -41,19 +41,19 @@ import { test, expect, type Page } from "@playwright/test";
  * Regenerate with:
  *   pnpm visual:build:pages && pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
  *
- * ## 整轮全红但代码没动时怎么判（花 30 秒，别急着重刷基线）
+ * ## How to judge when full suite red but code unchanged (take 30s, don't rush to rebaseline)
  *
- * 先看 Playwright 报的 expected / actual 尺寸：
+ * First check Playwright reported expected / actual dimensions:
  *
- * - **尺寸不同** → 布局层真的动了（高度变了），当回归处理。
- * - **尺寸相同、差异却铺满整页** → 几乎不是主题回归，而是**滚动条出现与否**：
- *   出现滚动条时内容宽度被抠掉约 15px，长行全部重排，于是每一行都"差一点"。
- *   特征很好认：差异在右边缘形成一条通高竖条。重跑一轮即可；仍复现就查 `dist/`
- *   是不是由 `pnpm visual:build:pages` 产出的（用错了全量构建，页面内容跟 fixture
- *   不同，同样会整轮全红）。**不要**用 `--update-snapshots` 把这种假失败写进基线。
+ * - **Dimensions differ** → layout layer actually changed (height changed), treat as regression.
+ * - **Dimensions same, diff covers entire page** → almost never theme regression, but **scrollbar presence**:
+ *  When scrollbar appears, content width loses ~15px, long lines all reflow, so every line "off by a bit".
+ *  Easy to spot: diff forms full-height vertical bar at right edge. Rerun once; if persists check `dist/`
+ *  Whether produced by `pnpm visual:build:pages` (wrong full build used, page content differs from fixture
+ *  different, also causes full red). **Do not** use `--update-snapshots` to write such false failures into baseline.
  *
- * 前提是 `playwright.config.ts` 的 `workers: 1` 别调大：42 张全尺寸截图并发跑会把
- * preview server 和字体加载压出时序差，失败信息长得跟真回归很像，排查成本远高于省下的时间。
+ * Provided `playwright.config.ts`'s `workers: 1` not increased: 42 full-size screenshots concurrent will
+ * stress preview server and font loading causing timing flakes, failure logs look like real regressions, debug cost far exceeds time saved.
  */
 
 const PAGES = [

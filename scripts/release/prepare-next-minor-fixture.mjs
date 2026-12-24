@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// M5-6 · 「下一 minor」升级预演包（本地打包，不入 registry）
+// M5-6 · "next minor" upgrade preview package (local build, no registry entry)
 //
-// registry 上目前只有 2.1.0 / 2.1.1 / 2.1.2；下一 minor（2.2.0）还没发。
-// 为了证明升级文档里的步骤在「minor 升级」上不是纸面承诺，本脚本把仓库里的两个包
-// 复制到临时目录、只把 version 改成目标 minor、`npm pack --ignore-scripts` 打成本地
-// tarball，供 consumer-probe.mjs 以 `npm install <tgz>` 的方式走一遍真实升级。
+// Registry currently has 2.1.0 / 2.1.1 / 2.1.2; next minor (2.2.0) is not yet released.
+// To prove upgrade doc steps are not just theoretical for "minor upgrades," this script copies two packages
+// from the repo to a temp directory, changes version to target minor, and `npm pack --ignore-scripts` builds them as local
+// tarballs for consumer-probe.mjs to run a real upgrade via `npm install <tgz>`.
 //
-// 边界：不写 packages/**（复制到临时目录再改），不 publish，不改仓库里的版本号。
+// Boundary: does not write to packages/** (copies to temp then modifies), does not publish, does not modify repo version.
 //
-// 用法：
+// Usage:
 //   node scripts/release/prepare-next-minor-fixture.mjs --version=2.2.0 --out=/tmp/fx
-// 输出（stdout JSON + 末行 INSTALL 命令）：
+// Output (stdout JSON + final INSTALL command):
 //   {"version":"2.2.0","tarballs":{...}}
 
 import { spawnSync } from "node:child_process";
@@ -32,7 +32,7 @@ const args = Object.fromEntries(
 const version = args.version || "2.2.0";
 const outDir = path.resolve(args.out || path.join(repoRoot, ".tmp-next-minor"));
 if (!/^\d+\.\d+\.\d+$/.test(version)) {
-    console.error(`version 必须是 x.y.z：${version}`);
+    console.error(`Version must be x.y.z:${version}`);
     process.exit(2);
 }
 
@@ -56,11 +56,11 @@ for (const p of packages) {
     pkg.version = version;
     writeFileSync(pkgPath, JSON.stringify(pkg, null, 4) + "\n");
 
-    // og-image 的 dist 必须已经在仓库里构建过（scripts/build.mjs 依赖仓库根 typescript，
-    // 复制出去就跑不了），--ignore-scripts 直接打现成产物。
+    // og-image dist must be pre-built in repo (scripts/build.mjs depends on root typescript;
+    // it won't run if copied out), --ignore-scripts uses existing artifacts directly.
     if (p.dir === "og-image" && !existsSync(path.join(dst, "dist", "index.js"))) {
         console.error(
-            "packages/og-image/dist 缺失：请先在仓库根跑 `pnpm --filter @marxchou/dogeared-og-image build`",
+            "packages/og-image/dist missing: run `pnpm --filter @marxchou/dogeared-og-image build` at repo root first",
         );
         process.exit(2);
     }
@@ -77,7 +77,7 @@ for (const p of packages) {
     const packed = spawnSync("tar", ["-xzOf", file, "package/package.json"], { encoding: "utf8" });
     const packedVersion = packed.status === 0 ? JSON.parse(packed.stdout).version : null;
     if (packedVersion !== version) {
-        console.error(`tarball 内版本不符：${file} → ${packedVersion}`);
+        console.error(`Tarball version mismatch:${file} → ${packedVersion}`);
         process.exit(1);
     }
     tarballs[p.tarName] = { package: p.name, from, file, bytes: readFileSync(file).length };

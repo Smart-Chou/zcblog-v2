@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// M4-4 · 发布前检查（只读，不写 registry、不改包内容）
+// M4-4 · Pre-publish check (read-only, no registry writes, no package content modifications)
 //
-//   node scripts/release/preflight.mjs                      # 检查模式：已知阻断项降级为 WARN
-//   node scripts/release/preflight.mjs --mode=publish        # 发布模式：private / 阻断项 / publish-plan 为空 → 硬失败
+//   node scripts/release/preflight.mjs # Check mode: known prohibitions downgraded to WARN
+//   node scripts/release/preflight.mjs --mode=publish        # publish mode: private / prohibitions / empty publish-plan → hard failure
 //   node scripts/release/preflight.mjs --tag v2.1.0 --json
 //
-// 判据来源：M4-1（元数据/法务）、M4-2（tokens 消费）、M4-3（og-image 消费）。
-// 注意：本脚本不改 packages/**——发现阻断只报告，修复是包卡的事。
+// Criteria sources: M4-1 (metadata/legal), M4-2 (tokens consumption), M4-3 (og-image consumption).
+// Note: This script does not modify packages/** — prohibitions are reported only; fixing is the responsibility of the package gate.
 import { readFileSync, mkdirSync, writeFileSync, chmodSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -38,35 +38,35 @@ const mode = getArg("--mode") ?? "check";
 const tag = getArg("--tag");
 
 if (!["check", "publish"].includes(mode)) {
-    console.error(`--mode 只能是 check 或 publish，收到：${mode}`);
+    console.error(`--mode can only be check or publish, got:${mode}`);
     process.exit(2);
 }
 
 const c = makeCollector();
 const isPublish = mode === "publish";
-// 阻断项：publish 模式下硬失败，check 模式下只降级为 WARN（让 PR 门禁不被已知缺口卡住）
+// Prohibitions: hard failure in publish mode, downgraded to WARN in check mode (prevents PR gate from being blocked by known gaps)
 const blocker = (id, msg, detail) =>
     isPublish ? c.fail(id, msg, detail) : c.warn(id, msg, detail);
-// 建议项：任何模式下都只是 WARN
+// Recommendation: always treated as WARN regardless of mode
 const advisory = (id, msg, detail) => c.warn(id, msg, detail);
 
 const packages = loadPackages();
 
-// ---------------------------------------------------------------- V: 版本 / 配置
+// ---------------------------------------------------------------- V: Version / Config
 checkVersions(c, { packages, tag });
 
-// ---------------------------------------------------------------- P1: private 闸门（按发布清单）
-// 判据只落在「发布清单」（lib.mjs 的 PUBLISH_DIRS）内的包上：
-//   - 清单内 + private:true  → 硬失败（publish 模式）/ INFO（检查模式）—— private 下 publish 会静默空转；
-//   - 清单内 + private:false → PASS；
-//   - 清单外 + private:true  → INFO（按 D-0120 本阶段不发布，允许 private；不再是阻断）；
-//   - 清单外 + private:false → WARN（疑似误翻转：清单外的包不该进 registry）。
-// 注意：清单外≠不管——版本 lockstep / 构建 / pack 仍按 PACKAGE_DIRS 三包全查。
+// ---------------------------------------------------------------- P1: private gate (per publish list)
+// Criteria apply only to packages within the "publish list" (lib.mjs's PUBLISH_DIRS):
+//   - In list + private:true → hard failure (publish mode) / INFO (check mode) — private under publish will silently no-op;
+//   - In list + private:false → PASS;
+//   - Out of list + private:true → INFO (per D-0120, not publishing this stage, private allowed; no longer blocking);
+//   - Out of list + private:false → WARN (suspected accidental flip: packages outside the list should not enter registry).
+// Note: "out of list" does not mean ignored—version lockstep / build / pack still checks all three packages in PACKAGE_DIRS.
 for (const dir of PUBLISH_DIRS) {
     if (!PACKAGE_DIRS.includes(dir))
         c.fail(
             "P1",
-            `发布清单里的 ${dir} 不在 PACKAGE_DIRS 中（发布清单与三包口径不一致）`,
+            `Release manifest entry ${dir} is not in PACKAGE_DIRS (manifest inconsistent with three-package scope)`,
             `PUBLISH_DIRS=${PUBLISH_DIRS.join(", ")}\nPACKAGE_DIRS=${PACKAGE_DIRS.join(", ")}`,
         );
 }
@@ -76,24 +76,28 @@ for (const p of packages) {
             if (isPublish)
                 c.fail(
                     "P1",
-                    `${p.name} 仍是 private:true，禁止发布`,
-                    "翻转 private 是发布卡的事；private 下 changeset publish 会静默空转",
+                    `${p.name} still private:true, release prohibited`,
+                    "Flipping private is a publish-gate concern; private down changeset publish will silently no-op",
                 );
-            else c.info("P1", `${p.name} private:true（检查模式允许；发布前需翻转）`);
+            else
+                c.info(
+                    "P1",
+                    `${p.name} private:true (allowed in check mode; must flip before publish)`,
+                );
         } else {
-            c.pass("P1", `${p.name} private:false，可发布`);
+            c.pass("P1", `${p.name} private:false, can publish`);
         }
     } else if (p.private) {
         c.info(
             "P1",
-            `${p.name} 不在发布清单内，按 D-0120 本阶段不发布，允许 private`,
-            `发布清单：${PUBLISH_DIRS.join(", ")}\n该包继续参与 fixed 组版本推进，但 changesets 会把它过滤出 publish-plan`,
+            `${p.name} not in release manifest; private is allowed in the current phase`,
+            `Release manifest:${PUBLISH_DIRS.join(", ")}\nPackage continues in fixed group version bump, but changesets filters it out of publish-plan`,
         );
     } else {
         c.warn(
             "P1",
-            `${p.name} 不在发布清单内却是 private:false（疑似误翻转，请复核）`,
-            `发布清单：${PUBLISH_DIRS.join(", ")}\n要么把它加进 PUBLISH_DIRS（真发），要么翻回 private:true`,
+            `${p.name} is outside the release manifest but private:false (suspected accidental flip; please verify)`,
+            `Release manifest:${PUBLISH_DIRS.join(", ")}\nEither add to PUBLISH_DIRS (real publish) or flip back to private:true`,
         );
     }
 }
@@ -104,32 +108,36 @@ for (const p of packages) {
     for (const f of ["LICENSE", "NOTICE"]) {
         const fp = path.join(dir, f);
         if (!exists(fp)) {
-            c.fail(`P2:${p.name}`, `缺 ${f}`, p.dir);
+            c.fail(`P2:${p.name}`, `Missing ${f}`, p.dir);
             continue;
         }
         const size = fileSize(fp);
-        if (size < 200) c.warn(`P2:${p.name}`, `${f} 只有 ${size} B，疑似占位/残缺`);
-        else c.pass(`P2:${p.name}`, `${f} 存在（${size} B）`);
+        if (size < 200)
+            c.warn(`P2:${p.name}`, `${f} only ${size} B, suspected placeholder/incomplete`);
+        else c.pass(`P2:${p.name}`, `${f} exists (${size} B)`);
         const body = readFileSync(fp, "utf8");
         if (
             /<[^>\n]*(year|name|copyright holder)[^>\n]*>/i.test(body) ||
             /\bTODO\b|\bFIXME\b|\bplaceholder\b|<占位>/i.test(body)
         )
-            c.warn(`P2:${p.name}`, `${f} 里仍有占位符，发布前人工确认`);
+            c.warn(
+                `P2:${p.name}`,
+                `${f} Still has placeholders, manual confirmation before publish`,
+            );
     }
     if (!(p.pkg.files ?? []).includes("LICENSE") || !(p.pkg.files ?? []).includes("NOTICE"))
         c.warn(
             `P2:${p.name}`,
-            `files 字段未显式列出 LICENSE/NOTICE（靠 npm 默认规则，pack 清单会兜底）`,
+            `files field does not explicitly list LICENSE/NOTICE (relies on npm default rules, pack manifest falls back)`,
         );
 }
 
-// ---------------------------------------------------------------- P3: npm pack 清单
+// ---------------------------------------------------------------- P3: npm pack list
 const packResults = [];
 for (const p of packages) {
     const { ok, meta, error, raw } = npmPackDryRun(p.dir);
     if (!ok || !meta) {
-        c.fail(`P3:${p.name}`, "npm pack --dry-run 失败", error ?? raw ?? "");
+        c.fail(`P3:${p.name}`, "npm pack --dry-run failed", error ?? raw ?? "");
         continue;
     }
     const files = (meta.files ?? []).map((f) => f.path);
@@ -145,11 +153,15 @@ for (const p of packages) {
     const required = ["package.json", "README.md", "LICENSE", "NOTICE"];
     const missing = required.filter((f) => !files.includes(f));
     if (missing.length)
-        c.fail(`P3:${p.name}`, `pack 清单缺文件：${missing.join(", ")}`, files.join("\n"));
+        c.fail(
+            `P3:${p.name}`,
+            `Pack manifest missing files:${missing.join(", ")}`,
+            files.join("\n"),
+        );
     else
         c.pass(
             `P3:${p.name}`,
-            `pack 清单完整（${files.length} 文件 / ${meta.size} B packed / ${meta.unpackedSize} B 解包）`,
+            `Pack manifest complete (${files.length} file / ${meta.size} B packed / ${meta.unpackedSize} B unpack)`,
             files.join("\n"),
         );
 
@@ -157,32 +169,38 @@ for (const p of packages) {
         [/node_modules\//, "node_modules"],
         [/(^|\/)\.env($|\.)/, ".env"],
         [/(^|\/)\.git\//, ".git"],
-        [/^\/Users\//, "本机绝对路径"],
-        [/\.tgz$/, "嵌套 tarball"],
-        [/(^|\/)test(s)?\//, "测试目录"],
-        [/\.(spec|test)\.[cm]?[jt]s$/, "测试文件"],
+        [/^\/Users\//, "Local absolute path"],
+        [/\.tgz$/, "Nested tarball"],
+        [/(^|\/)test(s)?\//, "Test directory"],
+        [/\.(spec|test)\.[cm]?[jt]s$/, "Test file"],
     ];
     const hits = files.flatMap((f) =>
         forbidden.filter(([re]) => re.test(f)).map(([, label]) => `${label} → ${f}`),
     );
-    if (hits.length) c.fail(`P3b:${p.name}`, `pack 清单含不该发布的路径`, hits.join("\n"));
-    else c.pass(`P3b:${p.name}`, "pack 清单无 node_modules/.env/测试/本机路径");
+    if (hits.length)
+        c.fail(
+            `P3b:${p.name}`,
+            `Pack manifest contains path that should not be published`,
+            hits.join("\n"),
+        );
+    else c.pass(`P3b:${p.name}`, "Pack manifest lacks node_modules/.env/test/local path");
 
-    // 内容级：禁止本机绝对路径泄漏（只扫文本类文件，二进制跳过）
+    // Content level: prohibit local absolute path leaks (scans text files only, skips binaries)
     const leaks = [];
     for (const f of (meta.files ?? []).filter((f) =>
         /\.(md|json|css|mjs|js|ts|astro|txt)$/.test(f.path),
     )) {
-        if (!exists(path.join(REPO_ROOT, p.dir, f.path))) continue; // npm 已打包的合成文件
+        if (!exists(path.join(REPO_ROOT, p.dir, f.path))) continue; // npm packaged synthetic files
         const body = readFileSync(path.join(REPO_ROOT, p.dir, f.path), "utf8");
         const m = /\/Users\/[A-Za-z0-9._-]+/.exec(body);
         if (m) leaks.push(`${f.path}: ${m[0]}`);
     }
-    if (leaks.length) c.fail(`P3c:${p.name}`, "packed 文本里有本机绝对路径", leaks.join("\n"));
-    else c.pass(`P3c:${p.name}`, "packed 文本无本机绝对路径");
+    if (leaks.length)
+        c.fail(`P3c:${p.name}`, "Packed text contains local absolute path", leaks.join("\n"));
+    else c.pass(`P3c:${p.name}`, "Packed text lacks local absolute path");
 }
 
-// ---------------------------------------------------------------- P4: 发布阻断项（M4-2/M4-3 findings）
+// ---------------------------------------------------------------- P4: publish prohibitions (M4-2/M4-3 findings)
 for (const p of packages) {
     const exportsMap = p.pkg.exports ?? {};
     const dot = exportsMap["."];
@@ -192,27 +210,27 @@ for (const p of packages) {
     if (!dot) {
         blocker(
             `P4a:${p.name}`,
-            `exports 没有 "." 入口：裸 import 会 ERR_PACKAGE_PATH_NOT_EXPORTED（M4-2 F1）`,
-            "修法：补最小的 CSS/JSON 入口或明确文档只支持子路径",
+            `Export lacks '.' entry: bare import raises ERR_PACKAGE_PATH_NOT_EXPORTED (M4-2 F1)`,
+            "Fix: add minimal CSS/JSON entry or explicitly document that only subpaths are supported",
         );
     } else if (typeof dotImport === "string" && dotImport.endsWith(".ts") && !hasBuild) {
         blocker(
             `P4b:${p.name}`,
-            `"exports[\\".\\"]" 指向 TS 源码（${dotImport}）且无 build 脚本：裸 Node import 必报 ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING（M4-3 F1）`,
-            "修法：加 build 产出 dist/*.js + d.ts 并让 exports 指 dist；或 README 明确「仅 bundler 环境」",
+            `"exports[\\".\\"]" points to TS source (${dotImport}) and no build script: bare Node import will always error ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING (M4-3 F1)`,
+            'Fix: add build output dist/*.js + d.ts and make exports point to dist; or README explicitly states "bundler env only"',
         );
     } else {
         c.pass(
             `P4b:${p.name}`,
-            `入口 ${dotImport ?? "(非字符串)"} 可被裸 Node 解析${hasBuild ? "（有 build 脚本）" : ""}`,
+            `Entry points ${dotImport ?? "(not a string)"} can be resolved by bare Node${hasBuild ? " (build script present)" : ""}`,
         );
     }
 
-    // engines 覆盖当前 Node？
+    // Do engines cover current Node?
     const range = p.pkg.engines?.node;
     if (range) {
         const cur = Number(process.versions.node.split(".")[0]);
-        // 支持常见的 `>=22`、`^22 || ^24`、`22` 写法；只判断 major，用于发布前提醒。
+        // Supports common `>=22`, `^22 || ^24`, `22` syntax; checks major version only for pre-publish warnings.
         const covers = String(range)
             .split("||")
             .some((part) => {
@@ -225,38 +243,41 @@ for (const p of packages) {
                 if (op === ">") return cur > major;
                 if (op === "<=") return cur <= major;
                 if (op === "<") return cur < major;
-                // `^22` / `~22` / 裸 `22`：本工具的用途是「当前 major 是否落在区间内」，
-                // 不做完整 semver 求解；需要精确判断时交给 npm/engines 本身。
+                // `^22` / `~22` / bare `22`: tool purpose is "is current major within range,"
+                // does not perform full semver resolution; use npm/engines itself for precise checks.
                 return cur === major;
             });
         if (!covers)
             advisory(
                 `P4c:${p.name}`,
-                `engines.node="${range}" 不含当前 Node ${cur}，消费者每次安装都会刷 EBADENGINE（M4-3 F2）`,
-                '修法：放宽为 ">=22"（与 M4-2 F4 同一决策）',
+                `engines.node="${range}" does not include current Node ${cur}, consumers hit EBADENGINE on every install (M4-3 F2)`,
+                'Fix: relax to ">=22" (same decision as M4-2 F4)',
             );
-        else c.pass(`P4c:${p.name}`, `engines.node="${range}" 覆盖当前 Node ${cur}`);
+        else c.pass(`P4c:${p.name}`, `engines.node="${range}" covers current Node ${cur}`);
     } else {
-        c.info(`P4c:${p.name}`, "无 engines 字段（可用，但建议声明 >=22）");
+        c.info(`P4c:${p.name}`, "No engines field (usable, but recommend declaring >=22)");
     }
 
     if (p.pkg.bin) {
         c.info(
             `P4d:${p.name}`,
-            `随包 bin：${Object.keys(p.pkg.bin).join(", ")}（消费者机器上依赖仓内文件时可能直接 exit 1，M4-2 F2）`,
+            `Bundled bin:${Object.keys(p.pkg.bin).join(", ")}(may exit 1 directly on consumer machine when depending on repo-internal files, M4-2 F2)`,
         );
     }
     if (p.pkg.peerDependencies && !p.pkg.peerDependenciesMeta) {
         c.info(
             `P4e:${p.name}`,
-            `peer ${Object.keys(p.pkg.peerDependencies).join(", ")} 未标 optional（M4-3 F5）`,
+            `peer ${Object.keys(p.pkg.peerDependencies).join(", ")} Not marked optional (M4-3 F5)`,
         );
     }
     if (p.pkg.main?.endsWith(".ts") || p.pkg.module?.endsWith(".ts"))
-        advisory(`P4f:${p.name}`, "main/module 指向 .ts，对非 bundler 消费者是误导（M4-3 F3）");
+        advisory(
+            `P4f:${p.name}`,
+            "main/module points to.ts, misleading for non-bundler consumers (M4-3 F3)",
+        );
 }
 
-// ---------------------------------------------------------------- P5: changeset publish-plan（静默空转闸门）
+// ---------------------------------------------------------------- P5: changeset publish-plan (silent no-op gate)
 let planJson = null;
 {
     const { env, cleanup } = pnpmEnv();
@@ -276,7 +297,7 @@ let planJson = null;
         );
         const planPath = path.join(os.tmpdir(), "dogeared-publish-plan.json");
         planJson = exists(planPath) ? JSON.parse(readFileSync(planPath, "utf8")) : null;
-        // 判据以 publish-plan JSON 为准：plan 数组为空 = 这次发布不会有包进 registry
+        // Criteria based on publish-plan JSON: empty plan array = no packages will enter registry this release
         const planned = Array.isArray(planJson?.plan) ? planJson.plan : null;
         const empty = planned
             ? planned.length === 0
@@ -285,38 +306,38 @@ let planJson = null;
             if (empty)
                 c.fail(
                     "P5",
-                    "changeset publish-plan 为空：这次发布不会有任何包进 registry（典型原因：发布清单内的包仍 private，或没有待发布的 changeset）",
-                    `plan=${JSON.stringify(planJson ?? null).slice(0, 300)}\n这正是「静默空转」场景，release 链路必须在这里停住`,
+                    "changeset publish-plan empty: this release will publish no packages to registry (typical cause: packages in publish list still private, or no pending changesets)",
+                    `plan=${JSON.stringify(planJson ?? null).slice(0, 300)}\nThis is the "silent no-op" scenario; release pipeline must stop here`,
                 );
             else
                 c.pass(
                     "P5",
-                    `publish-plan 有 ${planned?.length ?? "?"} 项，发布不会空转`,
+                    `publish-plan has ${planned?.length ?? "?"} items, publish will not no-op`,
                     JSON.stringify(planJson ?? {}).slice(0, 800),
                 );
         } else if (empty) {
             c.warn(
                 "P5",
-                "publish-plan 为空（三包 private 或没有待发布 changeset）；检查模式下不拦",
+                "publish-plan empty (three packages private or no pending changesets); check mode does not block",
                 r.combined.split("\n").filter(Boolean).slice(0, 4).join("\n"),
             );
         } else {
             c.pass(
                 "P5",
-                `publish-plan 有 ${planned?.length ?? "?"} 项`,
+                `publish-plan has ${planned?.length ?? "?"} item`,
                 JSON.stringify(planJson ?? {}).slice(0, 800),
             );
         }
     } catch (e) {
-        c.warn("P5", `publish-plan 执行异常：${e.message.split("\n")[0]}`);
+        c.warn("P5", `publish-plan execution error:${e.message.split("\n")[0]}`);
     } finally {
         cleanup();
     }
 }
 
-// ---------------------------------------------------------------- 汇总
+// ---------------------------------------------------------------- Summary
 const ok = report(
-    isPublish ? "发布前检查（publish 模式）" : "发布前检查（check 模式）",
+    isPublish ? "Pre-publish check (publish mode)" : "Pre-publish check (check mode)",
     c.results,
     {
         json,

@@ -1,8 +1,8 @@
 /**
- * Markmap 思维导图渲染器
+ * Markmap mind map renderer
  *
- * 按需从 CDN 加载依赖：d3 → markmap-lib（含 Transformer） → markmap-view（含 Markmap）
- * markmap-view 的 UMD 构建依赖 window.d3，remark 端已将容器生成为 <svg> 元素。
+ * Lazy-load deps from CDN: d3 → markmap-lib (includes Transformer) → markmap-view (includes Markmap)
+ * markmap-view UMD build depends on window.d3; remark side has already rendered the container as a <svg> element
  */
 import { onPageReady } from "../utils/page-lifecycle";
 import { b64ToUtf8 } from "~/scripts/b64-utf8";
@@ -54,7 +54,7 @@ function initMarkmap() {
     });
 }
 
-// 确保 View Transitions 跨页面导航时只注册一次监听器
+// Ensure View Transitions cross-page navigation registers listener only once.
 let _markmapRegistered = false;
 if (!_markmapRegistered) {
     onPageReady(initMarkmap);

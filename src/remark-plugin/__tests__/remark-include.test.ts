@@ -34,7 +34,7 @@ describe("remarkInclude", () => {
     const plugin = remarkInclude();
     const file = { path: join(root, "virtual.md") };
 
-    it("#L1-L10 取前 10 行（旧代码 parseInt('L10')=NaN 会得到空内容）", () => {
+    it("#L1-L10 takes the first 10 lines (legacy parseInt('L10')=NaN produced empty content)", () => {
         const tree: any = includeTree(`${sourceRel}#L1-L10`);
         plugin(tree, file);
 
@@ -44,7 +44,7 @@ describe("remarkInclude", () => {
         expect(node.value.length).toBeGreaterThan(0);
     });
 
-    it("#L1 单独使用取整文件（保持现状语义）", () => {
+    it("#L1 alone takes the whole file (keeps current semantics)", () => {
         const tree: any = includeTree(`${sourceRel}#L1`);
         plugin(tree, file);
 
@@ -53,7 +53,7 @@ describe("remarkInclude", () => {
         expect(node.value).toBe(sourceLines.join("\n"));
     });
 
-    it("无 #L 范围时取整文件", () => {
+    it("takes the whole file when there is no #L range", () => {
         const tree: any = includeTree(sourceRel);
         plugin(tree, file);
 
@@ -62,7 +62,7 @@ describe("remarkInclude", () => {
         expect(node.value).toBe(sourceLines.join("\n"));
     });
 
-    it("文件不存在时输出 include-error 占位", () => {
+    it("emits the include-error placeholder when the file is missing", () => {
         const tree: any = includeTree("./snippets/does-not-exist.md");
         plugin(tree, file);
 

@@ -3,19 +3,19 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-4c · 批注 HUD（列表 / 跳转 / 删除）
+ * M7-4c · Annotation HUD (list / jump / delete)
  *
- * 判据分五组：
- *   A. **关闭态**：无批注 → 入口按钮不渲染、0 个 annotation-hud JS 请求；
- *   B. **列表**：有批注时入口带条数 → 打开列出「文本摘要 + 时间」，条目顺序按段落；
- *      点条目 → 面板关闭、滚到对应高亮并短暂强调；
- *   C. **删除**：删一条 → 列表与高亮同步消失、刷新不复现；全部删完 → 空态 +
- *      入口消失 + 刷新后仍是 0 请求；
- *   D. **桌面 1440**：右侧浮层不与正文主栏水平重叠；Esc / 关闭键都能关，焦点回填入口；
- *   E. **移动 390**：抽屉贴底、遮罩可见、滚动锁在关闭后恢复且回到原滚动位置、
- *      点遮罩关闭、焦点回填、无横向溢出；axe serious = 0（light/dark）。
+ * Criteria grouped into five:
+ *  A. **Closed state**: no annotations → entry button not rendered, 0 annotation-hud JS requests;
+ *  B. **List**: when annotations exist, entry shows count → open list with "text summary + time", items ordered by paragraph;
+ *  click item → panel closes, scroll to corresponding highlight and briefly emphasize;
+ *  C. **Delete**: delete one → list and highlight disappear in sync, refresh does not reappear; delete all → empty state +
+ *  entry disappears + refresh still 0 requests;
+ *  D. **Desktop 1440**: right-side overlay does not horizontally overlap main column; Esc / close key both close, focus returns to entry;
+ *  E. **Mobile 390**: drawer sticks to bottom, overlay visible, scroll lock restored after close and returns to original scroll position,
+ *  click overlay to close, focus returns, no horizontal overflow; axe serious = 0 (light/dark).
  *
- * 截图（docs/_reviews/annotations-hud/screens）默认跳过，`ANNOTATIONS_HUD_SHOTS=1` 才落盘。
+ * Screenshots (docs/_reviews/annotations-hud/screens) are skipped by default; only `ANNOTATIONS_HUD_SHOTS=1` is persisted.
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
@@ -52,7 +52,7 @@ async function resetStorage(page: Page): Promise<void> {
         try {
             localStorage.removeItem("zcblog:annotations:v1");
         } catch {
-            /* 无痕模式没有 storage：用例退化到内存，仍然成立 */
+            /* Incognito mode has no storage: use case degrades to memory, still valid */
         }
     });
     await page.reload({ waitUntil: "load" });
@@ -75,16 +75,16 @@ async function settle(page: Page): Promise<void> {
     });
 }
 
-/** 在正文第 `blockIndex` 段里选中 `length` 个字符（从第一个非空白字符起）。 */
+/** Select `length` characters in the `blockIndex`th paragraph of the body (starting from the first non-whitespace character). */
 async function selectParagraph(page: Page, blockIndex = 0, length = 20): Promise<string> {
     await page.locator(CONTENT).scrollIntoViewIfNeeded();
     await page.waitForTimeout(100);
     const text = await page.evaluate(
         ([index, want]) => {
             const host = document.querySelector("#post-content .article-content");
-            if (!host) throw new Error("找不到正文容器");
+            if (!host) throw new Error("article body container not found");
             const block = host.querySelectorAll("p")[index as number];
-            if (!block) throw new Error(`第 ${index} 段不存在`);
+            if (!block) throw new Error(`block ${index} does not exist`);
             block.scrollIntoView({ block: "center" });
             const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
             let node: Text | null = null;
@@ -95,7 +95,7 @@ async function selectParagraph(page: Page, blockIndex = 0, length = 20): Promise
                     break;
                 }
             }
-            if (!node) throw new Error("段落里找不到够长的文本节点");
+            if (!node) throw new Error("no long enough text node in block");
             const start = node.data.search(/\S/u);
             const end = Math.min(start + (want as number), node.data.length);
             const range = document.createRange();
@@ -158,7 +158,7 @@ async function shot(page: Page, name: string): Promise<void> {
     await page.screenshot({ path: path.join(SHOT_DIR, `${name}.png`), fullPage: false });
 }
 
-test.describe("M7-4c · 批注 HUD", () => {
+test.describe("M7-4c · Annotation HUD", () => {
     test.beforeEach(async ({ page }) => {
         page.on("pageerror", (error) => console.log("[pageerror]", error.message));
         page.on("console", (message) => {
@@ -167,7 +167,7 @@ test.describe("M7-4c · 批注 HUD", () => {
         await resetStorage(page);
     });
 
-    test("关闭态：入口不渲染，0 个 HUD 请求", async ({ page }) => {
+    test("Closed state: entry not rendered, 0 HUD requests", async ({ page }) => {
         const requests: string[] = [];
         page.on("request", (request) => {
             const url = request.url();
@@ -180,10 +180,15 @@ test.describe("M7-4c · 批注 HUD", () => {
         await expect(page.locator(HUD)).toHaveCount(1);
         await expect(page.locator(TRIGGER)).toBeHidden();
         await expect(page.locator(PANEL)).toBeHidden();
-        expect(requests, `关闭态不该发 HUD 请求：${requests.join(", ")}`).toHaveLength(0);
+        expect(
+            requests,
+            `Closed state should not send HUD requests:${requests.join(", ")}`,
+        ).toHaveLength(0);
     });
 
-    test("加两条 → 入口计数 2 → 列表带摘要与时间 → 点条目滚到高亮并强调", async ({ page }) => {
+    test("Add two → entry count 2 → list shows summary and time → click item scrolls to highlight and emphasizes", async ({
+        page,
+    }) => {
         const first = await addHighlight(page, 0, 18);
         const second = await addHighlight(page, 1, 18);
 
@@ -204,7 +209,7 @@ test.describe("M7-4c · 批注 HUD", () => {
         await expect(time).not.toHaveText("");
         await expect(time).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/u);
 
-        // 跳回第一条：面板关闭、滚到它、短暂强调
+        // Jump back to first: panel closes, scrolls to it, briefly emphasizes
         await page.locator(JUMP).first().click();
         await expect(page.locator(PANEL)).toBeHidden();
         await expect(page.locator(TRIGGER)).toHaveAttribute("aria-expanded", "false");
@@ -219,11 +224,13 @@ test.describe("M7-4c · 批注 HUD", () => {
         await expect(mark).toHaveText(first);
         await shot(page, "jump-emphasis-1440-light");
 
-        // 强调是「短暂」的：1.6s 之后自己退掉
+        // Emphasis is "brief": 1.6s then self-dismisses
         await expect(mark).not.toHaveClass(/is-annotation-focus/u, { timeout: 4000 });
     });
 
-    test("删一条：列表与高亮同步消失、刷新不复现；删完显示空态", async ({ page }) => {
+    test("Delete one: list and highlight disappear in sync, refresh does not reappear; delete all shows empty state", async ({
+        page,
+    }) => {
         await addHighlight(page, 0, 18);
         await addHighlight(page, 1, 18);
         await openPanel(page);
@@ -249,7 +256,7 @@ test.describe("M7-4c · 批注 HUD", () => {
         await expect(page.locator(TRIGGER)).toBeVisible();
         await expect(page.locator(BADGE)).toHaveText("1");
 
-        // 最后一条也删掉：空态、入口消失、正文无残留
+        // Last one also deleted: empty state, entry gone, body no residue
         await openPanel(page);
         await page.locator(DELETE).first().click();
         await expect(page.locator(ITEM)).toHaveCount(0);
@@ -268,7 +275,9 @@ test.describe("M7-4c · 批注 HUD", () => {
         await expect(page.locator(TRIGGER)).toBeHidden();
     });
 
-    test("1440 桌面：右侧浮层不压正文主栏；Esc / 关闭键关闭并回填焦点", async ({ page }) => {
+    test("1440 desktop: right overlay does not press main column; Esc / close key close and return focus", async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.reload({ waitUntil: "load" });
         await addHighlight(page, 0, 18);
@@ -282,41 +291,41 @@ test.describe("M7-4c · 批注 HUD", () => {
         expect(content).not.toBeNull();
         const overlapX =
             panel!.x < content!.x + content!.width && panel!.x + panel!.width > content!.x;
-        expect(overlapX, "浮层不该压到正文主栏").toBe(false);
+        expect(overlapX, "Overlay should not cover main content column").toBe(false);
 
         await page.keyboard.press("Escape");
         await expect(page.locator(PANEL)).toBeHidden();
         await expect(page.locator(TRIGGER)).toBeFocused();
 
-        // 关闭键（panel 内）
+        // Close key (inside panel)
         await openPanel(page);
         await page.locator(PANEL).locator("[data-annotation-hud-close]").first().click();
         await expect(page.locator(PANEL)).toBeHidden();
         await expect(page.locator(TRIGGER)).toBeFocused();
     });
 
-    test("390 抽屉：贴底 / 滚动锁与恢复 / 遮罩与 Esc 关闭 / 焦点回填 / 无横向溢出", async ({
+    test("390 drawer: bottom-stick / scroll lock and restore / overlay and Esc close / focus return / no horizontal overflow", async ({
         page,
     }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.reload({ waitUntil: "load" });
         await addHighlight(page, 0, 16);
 
-        // 先滚到正文中部，验证关闭后回到原位置
+        // Scroll to body middle first, verify return to original position after close
         //
-        // ⚠️ 2026-11-20 修竞态（两次迭代，记下弯路）：
-        //   ① 原先：`scrollTo` → `waitForTimeout(120)` → 读 scrollY。读到的是未落定的中间值。
-        //   ② 我第一版改成「滚完等两帧再读」，仍然偶发 —— 因为**点击 trigger 前后页面会自己移动**：
-        //      `addHighlight` 里的 `block.scrollIntoView({block:"center"})` 与图片/字体加载
-        //      会让布局继续变化，实测 `scrollTo(1013)` 之后又自移到 **1034**（差 21px）。
-        //      于是 `scrolled=1013` 记录的是**点击前的幻影值**，而 `lockScroll()` 记的是 1034，
-        //      解锁后自然回到 1034 → 断言恒差 21px（探针实测 `netDelta: 0`，
-        //      **产品恢复本身是准确的**，是断言把基点取错了）。
-        //   ③ 正解：**从 `lockScroll()` 实际记下的位置取基点**（`body.style.top = "-Npx"`）。
-        //      那才是解锁时要恢复的值，也是产品真正承诺的语义。
+        // ⚠️ 2026-11-20 Fix race (two iterations, note the detours):
+        //   ① Original: `scrollTo` → `waitForTimeout(120)` → read scrollY. The value read was an unsettled intermediate.
+        //   ② First fix: "wait two frames after scroll finishes, then read", still flaky — because **the page moves on its own before/after the trigger click**:
+        //      `block.scrollIntoView({block:"center"})` inside `addHighlight` and image/font loading
+        //      keep changing layout; measured `scrollTo(1013)` then auto-moved to **1034** (diff 21px).
+        //      So `scrolled=1013` recorded the **phantom value before click**, while `lockScroll()` recorded 1034,
+        //      unlock naturally returned to 1034 → assertion consistently off by 21px (probe measured `netDelta: 0`,
+        //      **product restore itself is accurate**, the assertion just used the wrong baseline).
+        //   ③ Correct fix: **take baseline from the position `lockScroll()` actually recorded** (`body.style.top = "-Npx"`).
+        //      That is the value the product promises to restore on unlock, and the true semantic.
         const targetY = await page.evaluate(() => Math.round(window.innerHeight * 1.2));
         await page.evaluate((y) => window.scrollTo(0, y), targetY);
-        // 等布局稳定：两帧 + 确认 scrollY 不再变化（图片/字体会继续推动布局）
+        // Wait for layout stable: two frames + confirm scrollY stops changing (images/fonts keep pushing layout)
         await page.evaluate(async () => {
             let last = -1;
             for (let i = 0; i < 30; i++) {
@@ -334,7 +343,7 @@ test.describe("M7-4c · 批注 HUD", () => {
         }));
         expect(panel).not.toBeNull();
         expect(panel!.x).toBeLessThanOrEqual(1);
-        // 抽屉满宽贴底；经典滚动条在视口里可能占 15px，这里允许这个量级
+        // Drawer full-width bottom; classic scrollbar may take 15px in viewport, allow this magnitude
         expect(panel!.width).toBeGreaterThanOrEqual(box.width - 16);
         expect(Math.abs(panel!.y + panel!.height - box.height)).toBeLessThanOrEqual(16);
 
@@ -342,16 +351,18 @@ test.describe("M7-4c · 批注 HUD", () => {
         const locked = await page.evaluate(() => ({
             html: document.documentElement.style.overflow,
             body: document.body.style.position,
-            // lockScroll() 把「打开抽屉时的真实位置」写进了 body.top（-Npx）。
-            // 这是产品承诺要恢复的值 —— 断言必须对齐它，而不是对齐点击前猜的值。
+            // lockScroll() wrote the "real position when drawer opened" into body.top (-Npx).
+            // This is the value the product promises to restore — assertion must align with it, not with the guessed pre-click value.
             top: document.body.style.top,
         }));
         expect(locked.html).toBe("hidden");
         expect(locked.body).toBe("fixed");
-        // `top` 形如 "-1034px"；为 0 或空时说明锁没真正记录位置，属产品缺陷
-        expect(locked.top, "滚动锁应记录打开时的位置").toMatch(/^-\d+px$/);
+        // `top` looks like "-1034px"; 0 or empty means lock didn't actually record position, a product defect
+        expect(locked.top, "Scroll lock should record position on open").toMatch(/^-\d+px$/);
         const lockedY = Math.abs(Number.parseInt(locked.top.replace(/[^\d-]/g, ""), 10));
-        expect(lockedY, `滚动锁记录的位置异常：${locked.top}`).toBeGreaterThan(0);
+        expect(lockedY, `Abnormal position recorded by scroll lock:${locked.top}`).toBeGreaterThan(
+            0,
+        );
         await shot(page, "drawer-390-light");
 
         await page.keyboard.press("Escape");
@@ -363,20 +374,23 @@ test.describe("M7-4c · 批注 HUD", () => {
         }));
         expect(unlocked.html).toBe("");
         expect(unlocked.body).toBe("");
-        // ⚠️ 2026-11-20：基线用 `lockedY`（lockScroll 真正记下的位置），不是点击前猜的 scrollY。
-        // `unlocked.body === ""` 只说明锁解了、恢复**已开始**，不代表 scrollTo 已落定，
-        // 所以用 expect.poll 等收敛；**判据不变**（仍是 2px 容差），poll 超时才失败。
+        // ⚠️ 2026-11-20: Baseline uses `lockedY` (position lockScroll actually recorded), not guessed pre-click scrollY.
+        // `unlocked.body === ""` only means lock released, restore **has started**, not that scrollTo has settled,
+        // so use expect.poll to wait for convergence; **criterion unchanged** (still 2px tolerance), poll timeout = failure.
         await expect
             .poll(
                 async () => {
                     const now = await page.evaluate(() => Math.round(window.scrollY));
                     return Math.abs(now - lockedY);
                 },
-                { message: `抽屉关闭后应回到锁定前位置 ${lockedY}`, timeout: 3000 },
+                {
+                    message: `drawer should return to the position before locking: ${lockedY}`,
+                    timeout: 3000,
+                },
             )
             .toBeLessThanOrEqual(2);
 
-        // 点遮罩关闭
+        // Click overlay to close
         await openPanel(page);
         await page.locator(SCRIM).click({ position: { x: 195, y: 60 } });
         await expect(page.locator(PANEL)).toBeHidden();
@@ -385,11 +399,11 @@ test.describe("M7-4c · 批注 HUD", () => {
         const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth > window.innerWidth,
         );
-        expect(overflow, "390 下不该出现横向溢出").toBe(false);
+        expect(overflow, "No horizontal overflow at 390").toBe(false);
     });
 
     for (const theme of THEMES) {
-        test(`axe：HUD 打开态 serious = 0（${theme}）`, async ({ page }) => {
+        test(`axe: HUD open state serious = 0 (${theme})`, async ({ page }) => {
             await page.setViewportSize({ width: 1440, height: 900 });
             await page.reload({ waitUntil: "load" });
             await setTheme(page, theme);
@@ -398,9 +412,9 @@ test.describe("M7-4c · 批注 HUD", () => {
             await settle(page);
 
             const content = await axe(page, "article.post");
-            expect(content.serious, `正文：${JSON.stringify(content.detail)}`).toBe(0);
+            expect(content.serious, `Main content:${JSON.stringify(content.detail)}`).toBe(0);
             const hud = await axe(page, HUD);
-            expect(hud.serious, `HUD：${JSON.stringify(hud.detail)}`).toBe(0);
+            expect(hud.serious, `HUD: ${JSON.stringify(hud.detail)}`).toBe(0);
             await shot(page, `panel-1440-${theme}`);
         });
     }

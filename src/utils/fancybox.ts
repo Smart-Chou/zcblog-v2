@@ -1,16 +1,16 @@
 /// <reference types="astro/client" />
 
 /**
- * Fancybox 工具模块
- * 提供统一的图片画廊初始化功能，支持动态扫描和静态画廊两种模式
+ * Fancybox utility module
+ * Provide unified image gallery initialization supporting two modes: dynamic scanning and static gallery.
  */
 
 import fancyboxCssUrl from "@fancyapps/ui/dist/fancybox/fancybox.css?url";
 
 /**
- * 灯箱样式按需注入（D-0057）
- * 原来在 MarkdownLayout / 相册 / Talks 里静态 import，导致 85 篇文章页
- * 都背着一个 1.35s 的阻塞样式表——而它只在用户真正点开图片时才有用。
+ * Lazy-inject lightbox styles (D-0057)
+ * Previously static imports in MarkdownLayout / Gallery / Talks caused all 85 article pages
+ * to carry a 1.35s blocking stylesheet — yet it is only useful when the user actually opens an image.
  */
 function ensureFancyboxCss(): void {
     if (typeof document === "undefined") return;
@@ -22,13 +22,13 @@ function ensureFancyboxCss(): void {
 }
 
 /**
- * 灯箱入口的可访问名（M2-13b）
- * 正文图 alt 多数为空（装饰性），包上 <a> 之后链接就没有任何可读文本（axe link-name）。
- * 图有 alt 时用 alt；没有时用「查看大图」类的说明。
+ * Accessible name for lightbox trigger (M2-13b)
+ * Body image alts are mostly empty (decorative); after wrapping with <a> the link has no readable text (axe link-name).
+ * Use alt when present; otherwise use a label like "View larger image".
  *
- * 只留 zh / en 两条：这段代码落在 BaseLayout 的公共 chunk 里，列表页 JS 预算只剩 0.2KB，
- * 十语言文案会把 blog 列表页顶出预算（实测 +0.2KB gz）。非中英页面按英文兜底，
- * 与正文回退到中文的事实一致（这两个语言目前只有回退正文）。
+ * Keep only zh / en: this code lives in BaseLayout's common chunk, leaving just 0.2KB for list-page JS budget,
+ * Ten language copy pushes the blog list page beyond budget (+0.2KB gz). Non‑Chinese/English pages default to English.
+ * Main text fallback aligns with Chinese; only these two languages currently have main text fallback.
  */
 function viewImageLabel(): string {
     const lang = (typeof document !== "undefined" ? document.documentElement.lang : "") ?? "";
@@ -36,7 +36,7 @@ function viewImageLabel(): string {
 }
 
 /**
- * 检测当前是否为生产环境
+ * Detect whether the current environment is production.
  */
 function isProduction(): boolean {
     if (typeof import.meta !== "undefined" && import.meta.env) {
@@ -49,21 +49,21 @@ function isProduction(): boolean {
 }
 
 interface FancyboxOptions {
-    /** 画廊容器选择器 */
+    /** Gallery container selector */
     gallerySelector: string;
-    /** 是否启用键盘导航 */
+    /** Whether keyboard navigation is enabled */
     keyboard?: boolean;
-    /** 背景透明度 (0-1) */
+    /** Background opacity (0-1) */
     backdropOpacity?: number;
-    /** 是否显示关闭按钮 */
+    /** Whether to show close button */
     closeButton?: boolean;
-    /** 是否显示计数器 */
+    /** Whether to show counter */
     counter?: boolean;
-    /** 动画类型 */
+    /** Animation type */
     animationEffect?: "slide" | "zoom" | "fade" | false;
-    /** 过渡动画时长 */
+    /** Transition duration */
     transitionDuration?: number;
-    /** 是否启用调试模式 */
+    /** Whether to enable debug mode */
     debug?: boolean;
 }
 
@@ -79,20 +79,20 @@ const DEFAULT_OPTIONS: FancyboxOptions = {
 
 interface DynamicInitOptions extends Partial<FancyboxOptions> {
     /**
-     * 文章模式：图片容器改为块级（可承载渐隐遮罩/提示徽章），
-     * 并检测被 max-height 截断的长图，标记 img-collapse 以便显示"点击查看完整图片"。
+     * Article mode: image container becomes block-level (can carry fade mask / hint badge),
+     * and detect long images truncated by max-height, mark img-collapse to show "Click to view full image".
      */
     articleMode?: boolean;
 }
 
-/** 判断图片是否被 CSS max-height 截断，是则给容器加 img-collapse 类 */
+/** Determine if image is truncated by CSS max-height; if so, add img-collapse class to container */
 function markIfCropped(img: HTMLImageElement, link: HTMLAnchorElement): void {
     const evaluate = () => {
         if (!img.naturalWidth || !img.naturalHeight) return;
         const box = img.getBoundingClientRect();
         if (box.width <= 0 || box.height <= 0) return;
         const uncappedHeight = (box.width / img.naturalWidth) * img.naturalHeight;
-        const tolerance = Math.max(12, box.height * 0.05); // 微小截断（<5%）不提示
+        const tolerance = Math.max(12, box.height * 0.05); // Tiny truncation (<5%) does not prompt
         const cropped = uncappedHeight - box.height > tolerance;
         link.classList.toggle("img-collapse", cropped);
     };
@@ -104,7 +104,7 @@ function markIfCropped(img: HTMLImageElement, link: HTMLAnchorElement): void {
     }
 }
 
-/** 窗口尺寸变化时重新评估折叠状态（视口高度变化会影响 60vh 截断） */
+/** Re-evaluate collapse state on window resize (viewport height change affects 60vh truncation) */
 let _collapseResizeBound = false;
 function bindCollapseResizeHandler(): void {
     if (_collapseResizeBound || typeof window === "undefined") return;
@@ -124,7 +124,7 @@ function bindCollapseResizeHandler(): void {
 }
 
 /**
- * 初始化动态扫描模式的 Fancybox
+ * Initialize dynamic-scan mode Fancybox
  */
 async function initDynamicFancybox(
     contentSelector: string = ".post-content",
@@ -152,14 +152,14 @@ async function initDynamicFancybox(
             const link = document.createElement("a");
             link.href = img.src;
             link.setAttribute("data-fancybox", "gallery");
-            // 图片的优化产物是同源 /assets URL，swup 会把它当站内链接截走，
-            // 在 Fancybox 的 click 处理器之前导航到图片本身。标记为 no-swup，
-            // 让点击留给灯箱处理。
+            // Image optimization artifacts are same-origin /assets URLs; swup treats them as internal links and intercepts,
+            // navigating to the image itself before Fancybox's click handler. Mark as no-swup,
+            // so the click stays with the lightbox.
             link.setAttribute("data-no-swup", "");
             link.setAttribute("data-caption", img.alt || "");
             if (options.articleMode) {
                 link.classList.add("img-link");
-                // 链接的可访问名（axe link-name）：alt 为空时给一句「查看大图」，alt 有时直接用 alt
+                // Link accessible name (axe link-name): provide "View larger image" when alt is empty; otherwise use alt directly
                 link.setAttribute("aria-label", img.alt?.trim() || viewImageLabel());
             } else {
                 link.style.display = "contents";
@@ -187,7 +187,7 @@ async function initDynamicFancybox(
 }
 
 /**
- * 初始化静态画廊模式的 Fancybox
+ * // Initialize Fancybox for static gallery mode
  */
 async function initStaticFancybox(options: Partial<FancyboxOptions> = {}): Promise<void> {
     const debug = options.debug ?? !isProduction();
@@ -214,12 +214,12 @@ async function initStaticFancybox(options: Partial<FancyboxOptions> = {}): Promi
 }
 
 /**
- * 注册一个 Fancybox 初始化函数，自动处理 SSR、astro:page-load 和首屏加载。
+ * Register a Fancybox init function that automatically handles SSR, astro:page-load, and initial load.
  *
- * 防泄漏设计：
- * 1. 只注册一次 astro:page-load 监听器（_bound flag）
- * 2. 每次切换时先取消上一次的操作（AbortController）
- * 3. 自动检测当前页面是否匹配 selector，不匹配则跳过
+ * Leak-proof design:
+ * 1. Register astro:page-load listener only once (_bound flag)
+ * 2. Abort previous operation on each navigation (AbortController)
+ * 3. Auto-detect whether current page matches selector; skip if not
  */
 let _fancyboxController: AbortController | null = null;
 const _registeredSelectors = new Set<string>();
@@ -227,9 +227,9 @@ const _registeredSelectors = new Set<string>();
 function registerFancybox(selector: string, fn: () => Promise<void>): void {
     if (typeof document === "undefined") return;
 
-    // 每个 handler 自己持有 page-load 监听。之前用一个全局 _fancyboxBound，
-    // 只有第一个注册的 handler 能收到 swup 换页后的 astro:page-load；
-    // 从首页 swup 进入文章页时，文章 handler 的监听根本没挂上，灯箱就不工作。
+    // Each handler held its own page-load listener. Previously a global _fancyboxBound was used,
+    // so only the first registered handler received astro:page-load after swup navigation;
+    // when navigating from home to an article via swup, the article handler's listener was never attached, so the lightbox didn't work.
     if (_registeredSelectors.has(selector)) return;
     _registeredSelectors.add(selector);
 
@@ -244,7 +244,7 @@ function registerFancybox(selector: string, fn: () => Promise<void>): void {
 
     document.addEventListener("astro:page-load", () => void init());
 
-    // 首屏加载；脚本可能晚于 astro:page-load 才加载，补一帧
+    // Initial load; script may load after astro:page-load, add one frame
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => void init(), { once: true });
     } else {

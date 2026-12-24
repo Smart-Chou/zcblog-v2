@@ -1,25 +1,25 @@
 ---
 /**
- * C-2 文化聚合（M2-9，中文路由）
+ * C-2 cultural aggregation (M2-9, Chinese routing)
  * ------------------------------------------------------------------
- * 这一页只做一件事：把「已经存在的」三个收藏页摆成一个入口目录。
- * 它不是第四个数据源，也不搬子页正文 —— 番剧 / 豆瓣 / 歌单的正文仍在原路由，
- * 这里只给路标（刻意不做 301：旧地址就是正文地址，搬了反而断外链）。
+ * This page has one purpose: arrange the three existing collection pages into an entry directory.
+ * It is not a fourth data source, nor does it move subpage content — Anime / Douban / Playlists content remains at original routes,
+ * it only provides signposts (deliberately avoiding 301: old addresses are the content addresses; moving them would break external links).
  *
- * 三条判据（本卡核心，e2e 逐条断言）：
- * 1. **缺实体则不渲染**：条目数为 0、数据形状不合法（bangumi/douban 静态 JSON
- *    没通过形状探针、music 实体没过 normalizeCollection）时，那张卡整张不出现，
- *    而不是渲染一张「0 条」的空卡。
- * 2. **只链接已存在的路由**：`routeExists()` 直接查 `src/pages/<href>/index.astro`
- *    是否真的在仓库里；目标页被删了，入口自己就消失，不会留下通向 404 的链接。
- *    英文页查 `/en/...`，因为中英是两套文件。
- * 3. **计数只有一个出处**：条数 / 分类构成 / 年份跨度全部由本文件从数据算好，
- *    卡片只负责排版；歌单与豆瓣音乐的同源 4 条在这里去重，页面因此敢同时报
- *    「原始 45 / 去重后 41」两个数。
+ * Three criteria (core of this card, e2e assertions):
+ * 1. **Do not render if entity is missing**: If item count is 0 or data shape is invalid (bangumi/douban static JSON
+ * fails shape probe, or music entity fails normalizeCollection), the entire card is hidden,
+ * rather than rendering an "0 items" empty card.
+ * 2. **Link only existing routes**: `routeExists()` checks `src/pages/<href>/index.astro` directly
+ * to see if it exists in the repo; if the target page is deleted, the entry disappears instead of leaving a 404 link.
+ * English pages check `/en/...`, as Chinese and English use separate files.
+ * 3. **Single source for counts**: Item counts / category composition / year ranges are all calculated from data in this file;
+ * the card only handles layout. Deduplicate the 4 overlapping items from Playlists and Douban Music here, allowing the page to report
+ * both "Original 45 / Deduplicated 41".
  *
- * 构建期开关（只用于验收与截图，不改数据）：
- *   PUBLIC_CULTURE_OMIT=music,douban   按 id 剔除来源（模拟「缺实体」）
- *   PUBLIC_CULTURE_STATE=empty         三个来源全剔除（走空态）
+ * Build-time flags (for acceptance and screenshots only, does not modify data):
+ *  PUBLIC_CULTURE_OMIT=music,douban Exclude sources by id (simulates "missing entity")
+ *  PUBLIC_CULTURE_STATE=empty Exclude all three sources (triggers empty state)
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -48,22 +48,22 @@ import { navHref } from "~/utils/nav";
 const loc = getLocale(Astro.currentLocale || "zh");
 const isEn = loc === "en";
 
-/* ───────────────────── 1. 路由探针 ─────────────────────────── */
+/* ───────────────────── 1. Route Probe ─────────────────────────── */
 
-/** 只认真实的页面文件：`/music/` → `src/pages/music/index.astro`。 */
+/** Only recognizes real page files: `/music/` → `src/pages/music/index.astro`. */
 const PAGES_ROOT = path.resolve(process.cwd(), "src/pages");
 const routeExists = (href: string): boolean =>
     existsSync(path.join(PAGES_ROOT, href.replace(/^\/+|\/+$/g, ""), "index.astro"));
 
-/* ───────────────────── 2. 三个来源的实体探针 ───────────────── */
+/* ───────────────────── 2. Entity Probes for Three Sources ─────────── */
 
-/** bangumi.json 的形状（只取本页要用的两栏）。 */
+/** Shape of bangumi.json (only two columns used on this page). */
 interface BangumiItem {
     updated_at?: string;
     subject?: { date?: string };
 }
 
-/** douban.json 的形状（只取本页要用的四栏）。 */
+/** Shape of douban.json (only four columns used on this page). */
 interface DoubanItem {
     title?: string;
     url?: string;
@@ -71,7 +71,7 @@ interface DoubanItem {
     date?: string;
     rating?: number;
     status?: string;
-    /** 站内封面（`/images/douban/*.webp`）；缺了就用占位层。 */
+    /** Internal cover (`/images/douban/*.webp`); use placeholder overlay if missing. */
     cover?: string;
 }
 
@@ -117,15 +117,15 @@ const doubanSnapshot =
         .sort()
         .at(-1) ?? "";
 
-/** 歌单走实体契约：形状不合法 = 没有实体 = 入口不渲染（不是「0 条的空卡」）。 */
+/** Playlists follow entity contract: invalid shape = no entity = no entry rendering (not an "empty 0-item card"). */
 const musicFeed = normalizeCollection(music, musicMeta, musicSpec, {});
 const musicTracks = musicFeed.status === "ok" ? musicFeed.items : [];
 const musicSingles = musicTracks.filter((track) => track.format === "single").length;
 const musicAlbums = musicTracks.filter((track) => track.format === "album").length;
 
-/* ───────────────────── 3. 同源去重 ─────────────────────────── */
+/* ───────────────────── 3. Deduplication ─────────────────────────── */
 
-/** 豆瓣条目 id：`https://music.douban.com/subject/5064190/` → `5064190`。 */
+/** Douban item id: `https://music.douban.com/subject/5064190/` → `5064190`. */
 const doubanSubjectId = (url: string | undefined): string => {
     const match = /subject\/(\d+)/.exec(url ?? "");
     return match ? match[1] : "";
@@ -137,7 +137,7 @@ const musicSharedTracks = musicTracks.filter((track) =>
     (track.links ?? []).some((link) => doubanSubjectIds.has(doubanSubjectId(link.href))),
 );
 
-/* ───────────────────── 4. 三个入口的候选 ───────────────────── */
+/* ───────────────────── 4. Entry Candidates ──────────────────────── */
 
 type Candidate = Omit<CultureEntry, "index">;
 
@@ -205,7 +205,7 @@ const candidates: Candidate[] = [
     },
 ];
 
-/* ───────────────────── 5. 条件渲染 ─────────────────────────── */
+/* ───────────────────── 5. Conditional Rendering ────────────────── */
 
 const CULTURE_IDS = ["bangumi", "douban", "music"] as const;
 
@@ -225,11 +225,11 @@ const entries: CultureEntry[] = candidates
 const rawTotal = entries.reduce((sum, entry) => sum + entry.count, 0);
 const showsMusic = entries.some((entry) => entry.id === "music");
 const showsDouban = entries.some((entry) => entry.id === "douban");
-/** 只有在两张卡都在场时才谈得上「同源」；缺一张就无从比对，不去编一个数。 */
+/** Deduplication only applies if both cards are present; if one is missing, do not invent a number. */
 const overlap = showsMusic && showsDouban ? musicSharedTracks.length : 0;
 const uniqueTotal = rawTotal - overlap;
 
-/* ───────────────────── 6. 文案 ─────────────────────────────── */
+/* ───────────────────── 6. Copy ───────────────────────────────── */
 
 const ledeBase = isEn
     ? "Anime, Douban books-and-screens, and the playlist — three entries pointing at three pages that already exist. If a source has no data, or its page is gone, its entry simply isn't here: this page only lists places you can actually go."
@@ -242,15 +242,15 @@ const ledeDedupe =
             : `数下来 ${rawTotal} 条，其中 ${overlap} 条是歌单与豆瓣音乐的同一条记录，去重后 ${uniqueTotal} 条。`
         : "";
 
-/** 顺序说明只列真的在页面上的入口：缺了一个来源时，别在标题旁边点它的名。 */
+/** Order description only lists entries actually on the page: if a source is missing, do not mention it in the title. */
 const orderLabel = entries.map((entry) => entry.title).join(" → ");
 
-/* ───────────────────── 7. 文化生活四段轨（M8-6-2） ─────────── */
+/* ───────────────────── 7. Culture & Life Tracks (M8-6-2) ─────────── */
 
 /**
- * 四段轨只吃真实字段：标题 / 年份 / 集数或卷数 / 我的评分 / 分类标签。
- * **没有**观看进度：bangumi 的 `ep_status` 全库为 0，稿子上的「Ep 09 / 12」「75%」
- * 在数据里不存在，画出来就是造假（G-07）。缺字段就少一行，不补 0。
+ * Tracks only consume real fields: Title / Year / Episode or Volume / My Rating / Category Tags.
+ * **No** watch progress: Bangumi's `ep_status` global count is 0; "Ep 09 / 12" or "75%" in the draft
+ * does not exist in data; rendering it would be fabrication (G-07). If a field is missing, omit the row; do not pad with 0.
  */
 interface BangumiSubject {
     id?: number;
@@ -259,7 +259,7 @@ interface BangumiSubject {
     name_cn?: string;
     eps?: number;
     volumes?: number;
-    /** 官方图床的五个尺寸；本页只取 `common`（海报）与 `grid`（缩略图）。 */
+    /** Five sizes from official image hosting; this page only takes `common` (poster) and `grid` (thumbnail). */
     images?: {
         small?: string;
         grid?: string;
@@ -282,13 +282,13 @@ const yearOf = (value?: string | null) =>
 
 const pickTag = (tags?: string[]) => (tags ?? []).find((tag) => tag.trim().length > 0);
 
-/** Bangumi 官方图床：只收 https；`common` 做海报、`grid` 做缩略图。 */
+/** Bangumi official hosting: HTTPS only; `common` for poster, `grid` for thumbnail. */
 const bgmCover = (images: BangumiSubject["images"], size: "common" | "grid"): string => {
     const url = images?.[size] ?? images?.common ?? images?.large ?? images?.grid ?? "";
     return /^https:\/\//.test(url) ? url : "";
 };
 
-/** 豆瓣封面只认站内 `/images/...`（与实体契约同一判据），别的值退回占位。 */
+/** Douban covers only recognize internal `/images/...` (same criteria as entity contract); others fallback to placeholder. */
 const doubanCover = (cover?: string): string =>
     /^\/images\/[^"']+\.(?:webp|jpe?g|png)$/i.test(cover ?? "") ? String(cover) : "";
 
@@ -423,9 +423,9 @@ const cultureRails: CultureRailData[] = [
     },
 ].filter((rail) => rail.items.length > 0);
 
-/* ───────────────────── 8. 豆瓣入账热力图（M8-6-2） ─────────── */
+/* ───────────────────── 8. Douban Activity Heatmap (M8-6-2) ─────────── */
 
-/** 只吃 `douban.json` 的 `date`（入账/抓取时间戳）；**不用** bangumi `updated_at`。 */
+/** Only consumes `douban.json`'s `date` (entry/fetch timestamp); **no** bangumi `updated_at`. */
 const doubanDayCounts = doubanItems.reduce<Record<string, number>>((acc, item) => {
     const day = (item.date ?? "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return acc;

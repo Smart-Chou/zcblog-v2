@@ -1,8 +1,8 @@
 ---
-// Mermaid 图表客户端渲染器
-// remarkCodeBlocks 已将 ```mermaid 代码块转为 <pre class="mermaid">
-// D-0055：不再依赖 Scripts.astro 同步加载 CDN（3.3MB 阻塞解析），改为按需动态加载：
-// 只有当前页确实存在未渲染的 pre.mermaid 才去下载，正文先出来、图表随后补。
+// Mermaid diagram client-side renderer
+// remarkCodeBlocks has converted ```mermaid code blocks to <pre class="mermaid">
+// D-0055: no longer rely on Scripts.astro sync-loading CDN (3.3MB blocking parse), switch to on-demand dynamic load:
+// Only download when current page actually has unrendered pre.mermaid, content first, diagrams later.
 ---
 
 <script>
@@ -32,7 +32,7 @@
         const allNodes = Array.from(document.querySelectorAll<HTMLElement>("pre.mermaid")).filter(
             (el) => !el.querySelector("svg") && !el.dataset.mermaidPending,
         );
-        if (allNodes.length === 0) return; // 没有图表的页面，绝不下载 3.3MB
+        if (allNodes.length === 0) return; // Pages without diagrams never download 3.3MB
 
         for (const el of allNodes) el.dataset.mermaidPending = "1";
         try {

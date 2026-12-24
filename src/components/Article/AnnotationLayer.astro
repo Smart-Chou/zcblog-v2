@@ -1,28 +1,28 @@
 ---
 /**
- * M7-4b · 文章正文选区高亮层 + 批注工具条
+ * M7-4b · Article body selection highlight layer + annotation toolbar
  *
- * 组件只出「壳」：一个隐藏的工具条 + 一个 `role="status"` 播报位。高亮本身不是预渲染
- * 出来的（数据在浏览器 localStorage 里），所以这里没有任何正文内容 —— 所有 `<mark>`
- * 都由 `~/scripts/annotation-layer.ts` 在运行时包上去。
+ * Component only provides the "shell": a hidden toolbar + a `role="status"` live region. Highlight is not pre-rendered
+ * (data lives in browser localStorage), so there is no body content here — all `<mark>`
+ * are wrapped by `~/scripts/annotation-layer.ts` at runtime.
  *
- * 三层成本，逐层加载：
- *   1. **关闭态**（没有批注、也没选过字）：只有本组件内联的那段 bootstrap（约 0.5 KB gz）
- *      挂在页面静态链上，`import()` 一次都不发 → 0 额外请求；
- *   2. **有历史批注**：`localStorage` 里出现了本文档的 docId 才 `import()` 行为模块，
- *      刷新后高亮重新画出来；
- *   3. **第一次在正文里选中文字**：同样只 `import()` 一次，之后常驻。
+ * Three cost tiers, loaded progressively:
+ *  1. **Closed state** (no annotations, no selection): only this component's inline bootstrap (~0.5 KB gz)
+ *  attached to the page static chain, `import()` never fires → 0 extra requests;
+ *  2. **Has historical annotations**: `localStorage` loads behavior module only when docId appears in `import()`,
+ *  highlights repainted on refresh;
+ *  3. **First text selection in body**: same, `import()` fires once, then stays resident.
  *
- * 高亮外观复用 `src/styles/pages/annotations.css` 的 `mark.annotation-mark`
- * （M7-4a 定稿的渲染态：只改底色与一条内阴影，零布局偏移）。本组件不重写它，
- * 也不碰 `article.css` / `overlays.css`。
+ * Highlight appearance reuses `src/styles/pages/annotations.css`'s `mark.annotation-mark`
+ * (M7-4a finalized render state: only changes background color and an inner shadow, zero layout shift). This component does not rewrite it,
+ * nor touch `article.css` / `overlays.css`.
  */
 import "~/styles/pages/annotations.css";
 import { getLocale } from "~/utils/i18n";
 import AnnotationHud from "~/components/Article/AnnotationHud.astro";
 
 interface Props {
-    /** 文章 slug：批注的 `docId` 由它派生（`article:<slug>`），中英文同名文章互不串味。 */
+    /** Article slug: annotation `docId` is derived from it (`article:<slug>`), so same-title EN/CN articles don't collide. */
     slug: string;
     locale?: string;
 }
@@ -78,18 +78,18 @@ const copy = {
         </button>
     </div>
     <p class="sr-only" role="status" aria-live="polite" data-annotation-status></p>
-    {/* M7-4c：批注列表 HUD（无批注时入口隐藏、0 请求） */}
+    {/* M7-4c: annotation list HUD (entry hidden when no annotations, 0 requests) */}
     <AnnotationHud slug={slug} locale={rawLocale} />
 </div>
 
 <script>
     /**
-     * 内联 bootstrap（随页面静态链打包，约 0.5 KB gz）：
-     *   · 有本文档的批注 → 立刻 `import()` 行为模块把 `<mark>` 画回来；
-     *   · 否则只是「武装」——正文里第一次出现非空选区时才 `import()`。
-     * 两种情况下关闭态都不发任何额外请求。
+     * Inline bootstrap (bundled with page static chain, ~0.5 KB gz):
+     *  · Doc has annotations → immediately `import()` behavior module to paint `<mark>` back;
+     *  · Otherwise just "armed" — first non-empty selection in body triggers `import()`.
+     * In both cases closed state emits zero extra requests.
      */
-    const STORAGE_KEY = "zcblog:annotations:v1"; // = ANNOTATIONS_STORAGE_KEY（不静态 import 数据层，省 4 KB）
+    const STORAGE_KEY = "zcblog:annotations:v1"; // = ANNOTATIONS_STORAGE_KEY (avoid static import of data layer, saves 4 KB)
     const LAYER = "[data-annotation-layer]";
     const BODY = "#post-content .article-content";
 
@@ -103,7 +103,7 @@ const copy = {
         return import("~/scripts/annotation-layer").then((mod) => mod.initAnnotationLayer());
     }
 
-    /** 只做字符串包含判断，不 parse JSON：bootstrap 要小，且误判只会多加载一次模块。 */
+    /** Only does string containment check, no JSON parse: bootstrap must stay small, and false positive only causes one extra module load. */
     function stored(docId: string | undefined): boolean {
         try {
             const raw: string | null = localStorage.getItem(STORAGE_KEY);
@@ -117,7 +117,7 @@ const copy = {
     function hydrate(): void {
         const root = document.querySelector<HTMLElement>(LAYER);
         if (!root) return;
-        // 模块已经加载过（swup 换页）→ 无条件重跑一遍，给新文章重新落 mark。
+        // Module already loaded (swup page transition) → unconditionally re-run to re-apply marks for new article.
         if (state.loaded || stored(root.dataset.annotationDoc)) void load();
     }
 
@@ -130,8 +130,8 @@ const copy = {
                 if (!selection || selection.isCollapsed || !selection.toString().trim()) return;
                 const anchor = selection.anchorNode;
                 if (!anchor || !anchor.parentElement?.closest(BODY)) return;
-                // 模块已加载后，选区变化由 annotation-layer 自己处理；这里再 load 会
-                // render() → unwrap 当前选区所在的 <mark>，把选区节点整段移出文档。
+                // After module loads, selection changes handled by annotation-layer itself; loading here again would
+                // render() → unwrap the <mark> containing current selection, moving the selection nodes out of the document.
                 if (state.loaded) return;
                 void load();
             },
@@ -144,12 +144,12 @@ const copy = {
 </script>
 
 <style>
-    /* ── 浮动工具条 ───────────────────────────────────────────
-       与金句卡工具条（QuoteSelection.astro）同一套视觉语汇，但默认落在选区**上方**、
-       左缘对齐 —— 两个工具条会同时对一个选区出现，错开位置避免叠在一起。 */
+    /* ── Floating Toolbar ───────────────────────────────────────────
+       Shares the same visual vocabulary as the quote card toolbar (QuoteSelection.astro), but defaults to **above** the selection,
+       left-aligned — both toolbars can appear for one selection, offset to avoid stacking. */
 
     .annotation-layer {
-        /* 组件本身不占版面：工具条是 fixed，状态位是 sr-only */
+        /* Component itself takes no layout space: toolbar is fixed, status region is sr-only */
         position: static;
     }
 
@@ -165,7 +165,7 @@ const copy = {
         animation: annotation-toolbar-in var(--duration-fast) var(--ease-standard) both;
     }
 
-    /* `[hidden]` 的 UA display:none 会被上面的 display:flex 盖掉 —— 显式关死 */
+    /* `[hidden]` UA display:none is overridden by the display:flex above — explicitly forced off */
     .annotation-layer .annotation-toolbar[hidden] {
         display: none;
     }
@@ -195,7 +195,7 @@ const copy = {
         background: var(--color-accent-solid);
     }
 
-    /* 取消态：点已经高亮过的选区时，按钮语气收一点（不是危险操作，不刷红） */
+    /* Cancel state: clicking a selected area that has already been highlighted reduces button tone slightly (not a dangerous operation, not red) */
     .annotation-toolbar__btn[data-annotation-mode="remove"] .annotation-toolbar__dot {
         background: transparent;
         box-shadow: inset 0 0 0 1.5px var(--color-fg-muted);

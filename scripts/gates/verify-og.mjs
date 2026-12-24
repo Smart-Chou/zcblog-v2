@@ -1,27 +1,27 @@
 #!/usr/bin/env node
 /**
- * verify-og.mjs — M3-4 OG 图产物的可执行判据
+ * Background: OG image rendering extracted from verify-og.mjs into M3-4
  *
- * 背景：OG 图渲染从 `src/integrations/og-image-route.ts` 抽进 `packages/og-image`
- * （route factory）。抽取的验收不能只看「构建没报错」——OG 图是**静态产物**，
- * 真相在 `dist/`：每篇文章都得有一张自己的 PNG，而且这张 PNG 得被文章页的
- * `og:image` 指到。所以这里以产物为准，外加两条接口契约的行为探针。
+ * Background: OG image rendering moved from `src/integrations/og-image-route.ts` into `packages/og-image`
+ * (route factory). Acceptance cannot just be "build passes" — OG images are **static artifacts**,
+ * referenced by the article page's `dist/`. So criteria are artifact-first plus two interface-contract behavior probes.
+ * `og:image` points to. So verify by artifact, plus two interface-contract behavioral probes.
  *
- * 判据：
- *   O1  dist 产物计数：`dist/og/*.png` 数 == `dist/article/<slug>/index.html` 数（png==article_pages）
- *   O2  slug 集合双向一致：有文章没图、有图没文章都要列出来
- *   O3  每张图是**真 PNG** 且 1200×630（IHDR 读宽高；0 字节/截断即红）
- *   O4  每篇文章页的 `og:image` 指向自己的 `/og/<slug>.png`
- *   O5  包内 `~/` 别名 import = 0（§3.3「必须切断的耦合」在包侧的判据）
- *   O6  字体契约（行为探针，真 import 包源码）：
- *         a) `fonts` 传本地文件 → 能出 1200×630 PNG（可覆盖，不依赖 CDN）
- *         b) `fonts` 指向不存在的文件 → 必须**抛错**且错误信息给出覆盖提示（不静默降级）
- *   O7  未知 slug → 404（而不是把别篇文章的图吐出来 / 500）
+ * Criteria:
+ *  O1 dist artifact count: `dist/og/*.png` count == `dist/article/<slug>/index.html` count (png == article_pages)
+ *  O2 slug set bidirectional consistency: list any article without image, any image without article
+ *  O3 Each image is a **real PNG** and 1200×630 (read width/height from IHDR; 0 bytes/truncated = fail)
+ *  O5 package-internal `og:image` alias imports = 0 (`/og/<slug>.png` "must sever coupling" criterion on package side)
+ *  O5 Package-internal `~/` alias imports = 0 (§3.3 "must-break coupling" criterion on package side)
+ *  O6 Font contract (behavioral probe, real import of package source):
+ *  a) `fonts` given local file → produces 1200×630 PNG (overridable, no CDN dependency)
+ *  b) `fonts` given non-existent file → must **throw** with message showing override hint (no silent fallback)
+ *  O7 Unknown slug → 404 (not serving another article's image / not 500)
  *
- * 用法
- *   node scripts/gates/verify-og.mjs [dist 目录]     # 默认 dist
+ * Usage
+ * Exit codes: 0 all green / 1 any red. Summary line node scripts/gates/verify-og.mjs.
  *
- * 退出码：0 全绿 / 1 有红。汇总行 `RESULT PASS  png==article_pages 85/85`。
+ * Exit code: 0 all green / 1 any red. Summary line `RESULT PASS  png==article_pages 85/85`.
  */
 import {
     existsSync,
@@ -47,7 +47,7 @@ const results = [];
 const record = (id, title, pass, detail, problems = []) =>
     results.push({ id, title, pass, detail, problems });
 
-/* ───────────────────────── 工具 ───────────────────────── */
+/* ───────────────────────── Tools ───────────────────────── */
 
 const subdirs = (dir) =>
     existsSync(dir)
@@ -67,14 +67,14 @@ const pngSlugs = () =>
 const articleSlugs = () =>
     subdirs(ARTICLE_DIR).filter((slug) => existsSync(path.join(ARTICLE_DIR, slug, "index.html")));
 
-/** PNG 头：8 字节签名 + IHDR（宽高在第 16–23 字节）。 */
+/** Read PNG dimensions and size from the IHDR header; rejects files that are not PNG. */
 function pngMeta(file) {
     const size = statSync(file).size;
-    if (size < 24) return { ok: false, reason: `${size} B，不足一个 PNG 头` };
+    if (size < 24) return { ok: false, reason: `${size} B, less than one PNG header` };
     const head = readFileSync(file).subarray(0, 24);
     const signature = head.subarray(0, 8).toString("hex");
     if (signature !== "89504e470d0a1a0a")
-        return { ok: false, reason: `签名不是 PNG（${signature}）` };
+        return { ok: false, reason: `Signature not PNG (${signature})` };
     return {
         ok: true,
         width: head.readUInt32BE(16),
@@ -83,7 +83,7 @@ function pngMeta(file) {
     };
 }
 
-/** 从 HTML 里取 og:image 的 content（容忍 HTML 折叠后的无引号属性）。 */
+/** Extract the og:image content from the HTML (tolerating unquoted attributes after HTML collapsing). */
 function ogImageOf(html) {
     for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
         if (!/property\s*=\s*["']?og:image["']?(?![:\w-])/i.test(tag)) continue;
@@ -93,26 +93,26 @@ function ogImageOf(html) {
     return null;
 }
 
-/* ───────────────────────── O1 ~ O4：产物 ───────────────────────── */
+/* ───────────────────────── O1 ~ O4: Artifacts ───────────────────────── */
 
 const pngs = pngSlugs();
 const articles = articleSlugs();
 
 if (!existsSync(OG_DIR) || !existsSync(ARTICLE_DIR)) {
-    record("O1", "dist 产物计数（png == article_pages）", false, "目录缺失", [
-        `${!existsSync(OG_DIR) ? "dist/og 不存在" : ""} ${!existsSync(ARTICLE_DIR) ? "dist/article 不存在" : ""}`.trim(),
+    record("O1", "dist artifact count (png == article_pages)", false, "Dir missing", [
+        `${!existsSync(OG_DIR) ? "dist/og is missing" : ""} ${!existsSync(ARTICLE_DIR) ? "dist/article is missing" : ""}`.trim(),
     ]);
 } else {
     record(
         "O1",
-        "dist 产物计数（png == article_pages）",
+        "dist artifact count (png == article_pages)",
         pngs.length === articles.length && pngs.length > 0,
         `png=${pngs.length} article_pages=${articles.length} → ${pngs.length}/${articles.length}`,
-        pngs.length === 0 ? ["dist/og 下没有 PNG"] : [],
+        pngs.length === 0 ? ["No PNG under dist/og"] : [],
     );
 }
 
-/* O2 —— slug 集合双向一致 */
+/* O2 — slug set bidirectional consistency */
 if (existsSync(OG_DIR) && existsSync(ARTICLE_DIR)) {
     const pngSet = new Set(pngs);
     const articleSet = new Set(articles);
@@ -120,16 +120,16 @@ if (existsSync(OG_DIR) && existsSync(ARTICLE_DIR)) {
     const orphan = pngs.filter((slug) => !articleSet.has(slug));
     record(
         "O2",
-        "slug 集合双向一致（缺图 / 孤儿图）",
+        "Slug sets bidirectional consistent (missing images / orphan images)",
         missing.length === 0 && orphan.length === 0,
-        `缺图=${missing.length} 孤儿=${orphan.length}`,
+        `missing=${missing.length} orphans=${orphan.length}`,
         [
-            ...missing.slice(0, 10).map((slug) => `文章无 OG 图：${slug}`),
-            ...orphan.slice(0, 10).map((slug) => `OG 图无文章：${slug}`),
+            ...missing.slice(0, 10).map((slug) => `Articles without OG image:${slug}`),
+            ...orphan.slice(0, 10).map((slug) => `OG images without article:${slug}`),
         ],
     );
 
-    /* O3 —— 真 PNG + 1200×630 */
+    /* O3 — real PNG + 1200×630 */
     const bad = [];
     for (const slug of pngs) {
         const file = path.join(OG_DIR, `${slug}.png`);
@@ -137,18 +137,18 @@ if (existsSync(OG_DIR) && existsSync(ARTICLE_DIR)) {
         if (!meta.ok) bad.push(`${slug}.png: ${meta.reason}`);
         else if (meta.width !== EXPECTED_WIDTH || meta.height !== EXPECTED_HEIGHT)
             bad.push(
-                `${slug}.png: ${meta.width}×${meta.height}，期望 ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
+                `${slug}.png: ${meta.width}×${meta.height}, expected ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
             );
     }
     record(
         "O3",
-        `每张图为真 PNG 且 ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
+        `Each image is true PNG and ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
         bad.length === 0,
-        `检查 ${pngs.length} 张`,
+        `Check ${pngs.length} count`,
         bad.slice(0, 10),
     );
 
-    /* O4 —— 文章页 og:image 指向自己的图 */
+    /* O4 — post og:image points to its own image */
     const mismatched = [];
     let checked = 0;
     for (const slug of articles) {
@@ -156,27 +156,27 @@ if (existsSync(OG_DIR) && existsSync(ARTICLE_DIR)) {
         const image = ogImageOf(html);
         checked += 1;
         if (!image) {
-            mismatched.push(`${slug}: 无 og:image`);
+            mismatched.push(`${slug}: no og:image`);
             continue;
         }
         let pathname = image;
         try {
             pathname = new URL(image, "https://example.invalid").pathname;
         } catch {
-            /* 相对路径原样比较 */
+            /* Relative paths compared as-is */
         }
         if (pathname !== `/og/${slug}.png`) mismatched.push(`${slug}: og:image=${image}`);
     }
     record(
         "O4",
-        "文章页 og:image 指向 /og/<slug>.png",
+        "Article page og:image points to /og/<slug>.png",
         mismatched.length === 0 && checked > 0,
-        `检查 ${checked} 个文章页`,
+        `Check ${checked} article pages`,
         mismatched.slice(0, 10),
     );
 }
 
-/* ───────────────────────── O5：包内 `~/` 别名 ───────────────────────── */
+/* ───────────────────────── O5: Package-internal `~/` Aliases ───────────────────────── */
 
 const ALIAS_RE = /(?:from\s*|import\s*\(\s*|require\s*\(\s*)["'](~\/[^"']+)["']/g;
 const aliasHits = [];
@@ -197,21 +197,21 @@ for (const file of walkTs(PKG_DIR)) {
 }
 record(
     "O5",
-    "包内 `~/` 别名 import = 0（§3.3 切断耦合）",
+    "Package `~/` alias imports = 0 (§3.3 decoupled)",
     aliasHits.length === 0,
-    `${walkTs(PKG_DIR).length} 个源文件`,
+    `${walkTs(PKG_DIR).length} source files`,
     aliasHits.slice(0, 10),
 );
 
-/* ───────────────────────── O6 / O7：行为探针 ───────────────────────── */
+/* ───────────────────────── O6 / O7: Behavioral Probes ───────────────────────── */
 
 const FONT_REGULAR = path.join(ROOT, ".astro", "fonts", "NotoSansSC-Regular.otf");
 const FONT_BOLD = path.join(ROOT, ".astro", "fonts", "NotoSansSC-Bold.otf");
 const PROBE_DIR = path.join(ROOT, ".astro", "og-probe");
 
 /**
- * 包内源码是 TS + 无扩展名相对 import（Vite/tsc 的 bundler 解析），Node 直接 import
- * 需要补扩展名 —— 复制一份到 `.astro/og-probe` 再改，不动源文件（verify-i18n 同法）。
+ * Package source is TS + extensionless relative imports (Vite/tsc bundler resolution), Node direct import
+ * Need to add extensions — copy to `.astro/og-probe` and rewrite, leaving source untouched (verify-i18n same method).
  */
 function prepareProbeModule() {
     const srcDir = path.join(PKG_DIR, "src");
@@ -247,10 +247,11 @@ const PROBE_SITE = {
 const PROBE_POSTS = [
     {
         slug: "probe",
-        title: "字体覆盖探针：本地 OTF 直接出图",
+        title: "Font override probe: local OTF renders directly",
         tags: ["gate"],
         pubDate: new Date("2026-01-01T00:00:00Z"),
-        description: "O6 用本地字体文件渲染，证明 fonts 可覆盖、不依赖 CDN。",
+        description:
+            "O6 renders with local font file, proving fonts overridable, no CDN dependency.",
     },
 ];
 
@@ -258,9 +259,9 @@ async function probeFonts() {
     if (!existsSync(FONT_REGULAR) || !existsSync(FONT_BOLD)) {
         record(
             "O6",
-            "字体契约（可覆盖 / 失败明确报错）",
+            "Font contract (overridable / explicit failure)",
             true,
-            "SKIP：.astro/fonts 无本地字体，跳过行为探针",
+            "SKIP: .astro/fonts no local font, skip behavior probe",
         );
         return;
     }
@@ -269,10 +270,14 @@ async function probeFonts() {
         mod = await import(prepareProbeModule());
     } catch (error) {
         const reason = String(error?.message ?? error);
-        record("O6", "字体契约（可覆盖 / 失败明确报错）", false, "无法 import 包源码", [
-            `探针模块加载失败：${reason}`,
-        ]);
-        record("O7", "未知 slug → 404", false, "未测（探针模块加载失败）");
+        record(
+            "O6",
+            "Font contract (overridable / explicit failure)",
+            false,
+            "Cannot import package source",
+            [`Probe module load failed:${reason}`],
+        );
+        record("O7", "Unknown slug → 404", false, "Untested (probe module failed to load)");
         return;
     }
     const problems = [];
@@ -286,20 +291,23 @@ async function probeFonts() {
             fonts: { regular: FONT_REGULAR, bold: FONT_BOLD },
         });
         const response = await route({ params: { og: "probe" } });
-        if (!(response instanceof Response)) problems.push("a) GET 未返回 Response");
-        else if (response.status !== 200) problems.push(`a) 本地字体渲染状态码 ${response.status}`);
+        if (!(response instanceof Response)) problems.push("a) GET did not return Response");
+        else if (response.status !== 200)
+            problems.push(`a) Local font render status code ${response.status}`);
         else {
             const buffer = Buffer.from(await response.arrayBuffer());
             const head = buffer.subarray(0, 24);
             if (head.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")
-                problems.push("a) 本地字体渲染产物不是 PNG");
+                problems.push("a) Local font render artifact is not PNG");
             else if (
                 head.readUInt32BE(16) !== EXPECTED_WIDTH ||
                 head.readUInt32BE(20) !== EXPECTED_HEIGHT
             )
-                problems.push(`a) 产物尺寸 ${head.readUInt32BE(16)}×${head.readUInt32BE(20)}`);
+                problems.push(
+                    `a) Artifact dimensions ${head.readUInt32BE(16)}×${head.readUInt32BE(20)}`,
+                );
             else if (!/image\/png/.test(response.headers.get("content-type") ?? ""))
-                problems.push("a) Content-Type 不是 image/png");
+                problems.push("a) Content-Type is not image/png");
         }
 
         const badRoute = mod.createOgImageRoute({
@@ -317,54 +325,65 @@ async function probeFonts() {
         } catch (error) {
             thrown = error;
         }
-        if (!thrown) problems.push("b) 字体文件不存在时未抛错（静默降级）");
+        if (!thrown) problems.push("b) No error thrown when font file missing (silent fallback)");
         else {
             const message = String(thrown.message ?? thrown);
-            if (!/字体/.test(message)) problems.push(`b) 错误信息未指出字体：${message}`);
+            if (!/font/i.test(message))
+                problems.push(`b) Error message does not mention font:${message}`);
             if (!/options\.fonts/.test(message))
-                problems.push(`b) 错误信息未给出覆盖提示（options.fonts）：${message}`);
+                problems.push(
+                    `b) Error message does not give override hint (options.fonts):${message}`,
+                );
         }
 
         const unknown = await route({ params: { og: "no-such-post" } });
         unknownStatus = unknown.status;
     } catch (error) {
-        problems.push(`探针执行失败：${String(error?.message ?? error)}`);
+        problems.push(`Probe execution failed:${String(error?.message ?? error)}`);
     }
 
     record(
         "O6",
-        "字体契约（可覆盖 / 失败明确报错）",
+        "Font contract (overridable / explicit failure)",
         problems.length === 0,
-        problems.length === 0 ? "本地 OTF 出 1200×630 + 缺失字体抛错" : "有违反",
+        problems.length === 0
+            ? "Local OTF produces 1200×630 + missing font throws error"
+            : "Violations found",
         problems,
     );
     record(
         "O7",
-        "未知 slug → 404",
+        "Unknown slug → 404",
         unknownStatus === 404,
-        unknownStatus === null ? "未测" : `status=${unknownStatus}`,
-        unknownStatus === null || unknownStatus === 404 ? [] : [`期望 404，实际 ${unknownStatus}`],
+        unknownStatus === null ? "Untested" : `status=${unknownStatus}`,
+        unknownStatus === null || unknownStatus === 404
+            ? []
+            : [`Expected 404, got ${unknownStatus}`],
     );
 }
 
 try {
     await probeFonts();
 } catch (error) {
-    record("O6", "字体契约（可覆盖 / 失败明确报错）", false, "探针抛出未捕获异常", [
-        String(error?.message ?? error),
-    ]);
+    record(
+        "O6",
+        "Font contract (overridable / explicit failure)",
+        false,
+        "Probe threw uncaught exception",
+        [String(error?.message ?? error)],
+    );
 } finally {
     rmSync(PROBE_DIR, { recursive: true, force: true });
 }
 
-/* ───────────────────────── 输出 ───────────────────────── */
+/* ───────────────────────── Output ───────────────────────── */
 
 const pad = (text, width) => {
     const visual = [...text].reduce((sum, char) => sum + (/[\u4e00-\u9fff]/.test(char) ? 2 : 1), 0);
     return text + " ".repeat(Math.max(0, width - visual));
 };
 
-console.log("M3-4 OG 图门禁（packages/og-image + dist 产物）");
+console.log("M3-4 OG image gate (packages/og-image + dist artifacts)");
 console.log(`  root ${ROOT}`);
 console.log(`  dist ${DIST}`);
 console.log("");

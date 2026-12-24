@@ -21,13 +21,13 @@ overrides:
     postcss-selector-parser: ">=7.1.6"
     katex: "^0.19.0"
     http-cache-semantics: ">=4.3.0"
-    # @swup/plugin@3 依赖未维护的 microbundle@0.15.1，带来 serialize-javascript/css-what/glob/minimatch 旧树。
-    # @swup/parallel-plugin 与 @swup/route-name-plugin 只在自身发布构建时用其 CLI，站点运行期不调用；
-    # 统一到 4.0.0（仅依赖 swup）即可移除整棵 microbundle 树。
+    # @swup/plugin@3 depends on unmaintained microbundle@0.15.1, bringing in old serialize-javascript/css-what/glob/minimatch trees.
+    # @swup/parallel-plugin and @swup/route-name-plugin only use their CLIs during their own release builds; they are not called at site runtime;
+    # unifying to 4.0.0 (depending only on swup) will remove the entire microbundle tree.
     "@swup/plugin": "^4.0.0"
     css-what: ">=8.1.0"
     glob: ">=14.0.6"
-    # satori 全系精确钉 fflate@0.7.3（GHSA-px8p-9vwx-vf98，<0.7.5）。
-    # 只对 satori 的子依赖覆写到同 minor 的 0.7.5；不要写全局 `fflate`，
-    # 否则会把 @iconify/tools 要求的 ^0.8.3 错误降级。
+    # Pin satori across the board to fflate@0.7.3 (GHSA-px8p-9vwx-vf98, <0.7.5).
+    # Only override satori's sub-dependency to the same minor 0.7.5; do not write a global `fflate`,
+    # otherwise it will incorrectly downgrade @iconify/tools's required ^0.8.3.
     satori>fflate: "^0.7.5"

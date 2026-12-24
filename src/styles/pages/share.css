@@ -1,24 +1,24 @@
 /* ============================================================
-   M7-3a · 分享入口条 + 微信二维码弹层（selection §4.17 的壳子）
+   M7-3a · Share Bar + WeChat QR Modal (selection §4.17 shell)
 
-   只做视觉：行为仍在 ~/scripts/share.ts（懒加载 QR / 复制 / 系统分享 /
-   外点 + Esc / Umami），弹层基座仍是 overlays.css 的 [data-overlay="share"]。
+   Visual only: behavior remains in ~/scripts/share.ts (lazy QR / copy / system share /
+   outside click + Esc / Umami), modal base remains overlays.css [data-overlay="share"].
 
-   特异性口径：存量骨架写在 src/styles/article.css（`.post-sheet .share-*`）与
-   src/styles/pages/overlays.css（`.share-pop[data-overlay="share"]`）。
-   本文件**不改那两个文件**，所有覆盖一律走
-     `.share-bar.post-share[data-post-share] …`  → 至少 (0,3,0)
+   Specificity scope: legacy skeleton written in src/styles/article.css (`.post-sheet .share-*`) and
+ src/styles/pages/overlays.css (`.share-pop[data-overlay="share"]`). 
+   this file **does not modify those two files**, all overrides go through
+     `.share-bar.post-share[data-post-share] …` → at least (0,3,0)
      `.share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] …` → (0,4,0)
-   因此与打包顺序无关，也不靠 !important。
+   Therefore, it is unrelated to the packaging order and does not rely on!important.
 
-   约束：
-   · 颜色零字面量（唯二例外是二维码白底的 #fff 与随之而来的深色墨块 —— 二维码必须在
-     浅底上才能被扫出来，深色主题也一样，故不接语义 token）；
-   · 关闭态 opacity / visibility / pointer-events 由 article.css 的 `.share-pop` 管，
-     这里**一行都不碰**（e2e：关闭态 opacity 0 + pointer-events none）。
+   Constraints:
+   · Zero color literals (only two exceptions: QR white bg #fff and accompanying dark ink block — QR must be on
+     on a light background to be scannable, and the same applies to dark themes, hence no semantic token is used);
+   · Closed state opacity / visibility / pointer-events controlled by article.css's `.share-pop`.
+     Here **do not touch a single line** (e2e: closed state opacity 0 + pointer-events none).
    ============================================================ */
 
-/* ── 入口条 ─────────────────────────────────────────────── */
+/* ── Entry bar ─────────────────────────────────────────────── */
 
 .share-bar.post-share[data-post-share] {
     position: relative;
@@ -37,8 +37,8 @@
     overflow: hidden;
 }
 
-/* 左侧 2px 赤陶竖条：用真实边框而非绝对定位伪元素——
-   伪元素会盖住 .share-label/.share-count，axe 判 color-contrast incomplete。 */
+/* Left 2px terracotta vertical bar: use real border instead of absolute pseudo-element — 
+   Pseudo-element covers .share-label/.share-count, axe reports color-contrast incomplete. */
 
 .share-head {
     display: flex;
@@ -54,7 +54,7 @@
     line-height: 1.2;
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* sunken 底上的小字：muted 只有 4.4:1（light）/ 4.24:1（dark），过不了 AA */
+    /* Small text on sunken base: muted only 4.4:1 (light) / 4.24:1 (dark), fails AA. */
     color: var(--color-fg-default);
 }
 
@@ -77,7 +77,7 @@
     background: var(--color-accent-solid);
 }
 
-/* 图标托盘：桌面是一枚贴边的 surface 药盒，图标落在里面按等距排 */
+/* Icon tray: desktop is a flush surface pill, icons inside spaced evenly. */
 .share-bar.post-share[data-post-share] .share-icons {
     display: flex;
     flex-wrap: wrap;
@@ -128,7 +128,7 @@
     outline-offset: 2px;
 }
 
-/* 行为钩子必须原样保留：系统分享按钮平时不占位，share.ts 在支持的移动端加 .share-visible */
+/* Behavior hooks must remain unchanged: system share button normally takes no space, share.ts adds.share-visible on supported mobile. */
 .share-bar.post-share[data-post-share] .share-icon--native {
     display: none;
 }
@@ -137,7 +137,7 @@
     display: inline-flex;
 }
 
-/* 复制成功的漂浮小签（opacity 由 article.css 的 .copied 管，这里只换皮） */
+/* Copy success floating tag (opacity controlled by article.css's.copied, here only skin swap). */
 .share-bar.post-share[data-post-share] .share-copied-chip {
     padding: var(--space-2xs) var(--space-2);
     font-family: var(--font-mono);
@@ -149,12 +149,12 @@
     border-radius: var(--radius-pill);
 }
 
-/* ── 微信二维码弹层：桌面居中卡（selection §4.17 的 modal 基座） ── */
+/* ── WeChat QR modal: desktop centered card (selection §4.17's modal base) ──── */
 
-/* 弹层就位时不要再播 transform 过渡：基座是 fixed + inset:0（铺满视口），
-   而 article.css 的 `.share-pop` 带着 translateX(-50%) 的关闭态位移，
-   留着 transform 过渡会让整块遮罩从左往右扫一遍（前 150ms 里遮罩只有半屏，
-   点面板外也关不掉）。这里只保留淡入。 */
+/* When modal is in place, do not play transform transition: base is fixed + inset:0 (full viewport),
+   while article.css's `.share-pop` carries translateX(-50%) closed-state offset,
+   keeping transform transition would sweep the overlay left-to-right (first 150ms overlay only half-screen),
+   clicking outside also won't close. Keep only fade-in. */
 .share-bar.post-share[data-post-share] .share-wechat-wrap.open .share-pop[data-overlay="share"] {
     transition:
         opacity var(--duration-fast) var(--ease-standard),
@@ -162,7 +162,7 @@
 }
 
 .share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-card {
-    /* M7-3c：两栏（左海报预览 + 右二维码/平台/操作）；没有海报时单栏仍按旧的窄卡 */
+    /* M7-3c: two columns (left poster preview + right QR/platform/actions); single column narrow card when no poster. */
     inline-size: min(52rem, 100%);
     max-block-size: min(84dvh, 44rem);
     overflow-y: auto;
@@ -176,7 +176,7 @@
     box-shadow: var(--shadow-4);
 }
 
-/* 没有海报产物（老页面 / 图生成失败）时退回单栏窄卡，不做半边空 */
+/* No poster artifact (old page / generation failed) falls back to single column narrow card, no half-empty side. */
 .share-bar.post-share[data-post-share] .share-pop[data-poster-state="missing"] .share-card,
 .share-bar.post-share[data-post-share] .share-pop:not(:has([data-share-poster])) .share-card {
     inline-size: min(22rem, 100%);
@@ -193,7 +193,7 @@
     gap: var(--space-5);
 }
 
-/* ── 左栏：3:4 海报预览 ─────────────────────────────────── */
+/* ── Left column: 3:4 poster preview ─────────────────────────────────── */
 
 .share-poster {
     display: flex;
@@ -203,8 +203,8 @@
     margin: 0;
 }
 
-/* 宽度由列宽决定，高度按 3:4 反推；卡片自身 84dvh 内滚动，
-   所以竖图再高也不会把弹层顶出视口。加载前是 sunken 骨架。 */
+/* Width set by column width, height derived from 3:4; card scrolls within 84dvh,
+   so tall verticals won't push modal out of viewport. Loading shows sunken skeleton. */
 .share-poster-frame {
     position: relative;
     inline-size: 100%;
@@ -221,7 +221,7 @@
     display: block;
     inline-size: 100%;
     block-size: 100%;
-    /* 预览只是取景：真正的 1200×1600 在下载里 */
+    /* Preview is just a crop: real 1200×1600 in download. */
     object-fit: cover;
     object-position: center top;
 }
@@ -245,7 +245,7 @@
     border-radius: var(--radius-xs);
 }
 
-/* ── 右栏：二维码 / 平台 / 操作 ─────────────────────────── */
+/* ── Right column: QR / platforms / actions ─────────────────────────── */
 
 .share-panel {
     display: flex;
@@ -255,7 +255,7 @@
 }
 
 .share-bar.post-share[data-post-share] .share-platforms {
-    /* 4 列等宽：7 个平台排成 4+3，末行只空一格（自适应 flex 会空半排） */
+    /* 4 equal columns: 7 platforms in 4+3, last row leaves one gap (adaptive flex leaves half-row gap). */
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-2xs);
@@ -279,7 +279,7 @@
     border-radius: var(--radius-pill);
 }
 
-/* 7 个平台在 4 列里排成 4+3：末项跨两格，把最后一行的空位填掉 */
+/* 7 platforms in 4 columns as 4+3: last item spans two columns, fills last row gap. */
 .share-bar.post-share[data-post-share] .share-platforms > li:last-child {
     grid-column: span 2;
 }
@@ -348,7 +348,7 @@
     background: var(--color-bg-surface);
 }
 
-/* 下载是这层弹层的主行动：赤陶实底，与左侧海报标签同一套记号 */
+/* Download is this modal's primary action: terracotta solid base, same marker as left poster label. */
 .share-bar.post-share[data-post-share] .share-action--download {
     color: var(--color-fg-on-accent);
     background: var(--color-accent-solid);
@@ -378,7 +378,7 @@
     }
 }
 
-/* 短链降级 / 失败的状态行：空态不占高（不留一条空沟），有字才出线 */
+/* Short link fallback / failure status line: empty state takes no height (no empty gutter), appears only with text. */
 .share-bar.post-share[data-post-share] .share-note {
     margin: 0;
     font-size: var(--text-xs);
@@ -399,8 +399,8 @@
     color: var(--color-accent-solid);
 }
 
-/* 手机上没有可扫的码（share.ts 打 data-share-mode="poster"）：
-   二维码连同「WeChat QR」眉标一起收起，弹层只剩海报 / 平台 / 下载 */
+/* Mobile has no scannable code (share.ts sets data-share-mode="poster"):
+   QR and "WeChat QR" label collapse, modal left with poster / platforms / download. */
 .share-bar.post-share[data-post-share][data-share-mode="poster"] .share-qr,
 .share-bar.post-share[data-post-share][data-share-mode="poster"] .share-eyebrow {
     display: none;
@@ -411,7 +411,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    /* 关闭键是绝对定位（overlays.css），给眉标让出右侧空间 */
+    /* Close button is absolute positioned (overlays.css), giving label right-side space. */
     padding-inline-end: var(--space-8);
     margin-block-end: var(--space-3);
 }
@@ -422,7 +422,7 @@
     line-height: 1.2;
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
-    /* accent on surface：light 6.04 / dark 4.72，小字也过 AA */
+    /* Accent on surface: light 6.04 / dark 4.72, small text also passes AA. */
     color: var(--color-accent-solid);
 }
 
@@ -442,7 +442,7 @@
     color: var(--color-fg-heading);
 }
 
-/* 二维码取景框：白底 + 细描边（深色主题下也不反色，否则扫描率掉） */
+/* QR viewfinder: white background + thin stroke (dark theme no inversion, otherwise scan rate drops). */
 .share-bar.post-share[data-post-share] .share-qr-img {
     position: relative;
     display: flex;
@@ -463,7 +463,7 @@
     block-size: auto;
 }
 
-/* 懒加载窗口期（chunk 还没到）画斜纹骨架，避免一块死白 */
+/* Lazy-load window (chunk not yet arrived): paint diagonal-striped skeleton to avoid a blank white block */
 .share-bar.post-share[data-post-share] .share-qr-img:empty {
     background-image: repeating-linear-gradient(
         45deg,
@@ -479,8 +479,8 @@
     color: var(--color-fg-muted);
 }
 
-/* 微信内置浏览器（share.ts 打 data-in-wechat）：此时没有码可扫，显示「点右上角」，
-   显隐仍由 article.css 的 [data-in-wechat] 规则决定，这里只管字号与间距 */
+/* WeChat in-app browser (share.ts sets data-in-wechat): no scannable code here, show "tap top-right"
+   Visibility still driven by article.css's [data-in-wechat] rules; this file only handles font-size and spacing */
 .share-bar.post-share[data-post-share] .share-in-wechat {
     margin: var(--space-3) 0 0;
     font-size: var(--text-sm);
@@ -488,7 +488,7 @@
     color: var(--color-fg-default);
 }
 
-/* 脚注：等宽老实地写清这枚码指向哪儿（长路径截断） */
+/* Footnote: monospace label stating where the code points (long path truncated) */
 .share-bar.post-share[data-post-share] .share-url {
     margin: var(--space-3) 0 0;
     padding-block-start: var(--space-3);
@@ -502,7 +502,7 @@
     text-overflow: ellipsis;
 }
 
-/* ── 窄版（≤640）：同一 DOM 换形态 —— 入口条变两行网格，弹层贴底成 sheet ── */
+/* ── Narrow (≤640): same DOM, different shape — entry bar becomes two-row grid, overlay becomes bottom sheet ── */
 
 @media (width <= 640px) {
     .share-bar.post-share[data-post-share] {
@@ -532,8 +532,8 @@
 
     .share-bar.post-share[data-post-share] .share-icon {
         inline-size: 100%;
-        /* 固定方格高度而不是 aspect-ratio：宽由 1fr 决定、高由 aspect-ratio 反推时，
-           Chromium 会把网格盒的内容高度算成一行（48px），第二行被 overflow 裁掉 */
+        /* Fixed cell height instead of aspect-ratio: when width is set by 1fr and height derived from aspect-ratio,
+           Chromium calculates grid box content height as one line (48px), second row gets clipped by overflow */
         block-size: 3.25rem;
         background: var(--color-bg-surface);
         border-color: var(--color-border-subtle);
@@ -544,7 +544,7 @@
         block-size: 100%;
     }
 
-    /* 弹层：贴底 sheet（圆角只在上面两角），遮罩仍由基座铺满 */
+    /* Overlay: bottom sheet (rounded only on top corners), mask still covers full viewport from base */
     .share-bar.post-share[data-post-share]
         .share-wechat-wrap.open
         .share-pop[data-overlay="share"] {
@@ -562,7 +562,7 @@
         border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     }
 
-    /* 拖拽柄（纯视觉，不接手势） */
+    /* Drag handle (visual only, no gesture handling) */
     .share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-card::before {
         content: "";
         position: absolute;
@@ -575,17 +575,17 @@
         background: var(--color-border-default);
     }
 
-    /* M7-3c：sheet 单列 —— 海报 → 下载/短链 → 平台 → 二维码/提示 → 脚注。
-       手机上先给「拿到东西」（海报、下载），二维码在下面（真机还会整块收起）。 */
+    /* M7-3c: sheet single column — poster → download/short-link → platform → QR code/hint → footnote
+       Mobile first gives "get the thing" (poster, download); QR code below (on real device the whole block can collapse) */
     .share-bar.post-share[data-post-share] .share-modal {
         display: flex;
         flex-direction: column;
-        /* 桌面那条 align-items:start 是给两栏用的；换 flex 后必须 stretch，否则子项塌成内容宽 */
+        /* Desktop align-items:start was for two columns; after switching to flex must use stretch, otherwise items shrink to content width */
         align-items: stretch;
         gap: var(--space-4);
     }
 
-    /* 打散右栏，让操作行插到海报正下方（视觉顺序 ≠ DOM 顺序，DOM 仍可读） */
+    /* Break up right column so action row sits directly under poster (visual order ≠ DOM order, DOM remains readable) */
     .share-bar.post-share[data-post-share] .share-panel {
         display: contents;
     }
@@ -618,17 +618,17 @@
         order: 7;
     }
 
-    /* 窄屏二维码收到 176px：扫得动，但不吃掉整屏 */
+    /* Narrow-screen QR capped at 176px: scannable but doesn't consume full viewport */
     .share-bar.post-share[data-post-share] .share-qr-img {
         max-inline-size: 11rem;
     }
 
     .share-bar.post-share[data-post-share] .share-poster-frame {
-        /* 3:4 的等比缩小版：操作行不用滚两屏才看到 */
+        /* 3:4 scaled-down version: action row visible without scrolling two screens */
         max-inline-size: min(100%, 15rem);
     }
 
-    /* 手机上没有二维码可扫：海报是唯一主角，可以再大一点 */
+    /* No scannable QR on mobile: poster is sole hero, can be larger */
     .share-bar.post-share[data-post-share][data-share-mode="poster"] .share-poster-frame {
         max-inline-size: min(100%, 18rem);
     }
@@ -637,7 +637,7 @@
         flex-wrap: nowrap;
     }
 
-    /* 335px 的 sheet 里 4 列会把 "Telegram" 截成省略号：窄版改成每行一个平台（列表式） */
+    /* In 335px sheet, 4 columns truncate "Telegram" with ellipsis: narrow version changes to one platform per row (list style) */
     .share-bar.post-share[data-post-share] .share-platforms {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -651,7 +651,7 @@
     }
 }
 
-/* ── 减弱动画：只关动效，不隐藏内容 ─────────────────────── */
+/* ── Reduced motion: only disable effects, never hide content ─────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
     .share-bar.post-share[data-post-share] .share-icon,

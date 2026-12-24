@@ -1,9 +1,9 @@
 /**
  * fetch-bangumi.mjs
- * 从 Bangumi API 抓取用户收藏数据，生成本地 JSON 缓存。
+ * Fetch user collection data from Bangumi API and generate local JSON cache.
  *
- * 环境变量: BANGUMI_USER_ID (Bangumi 用户 ID；未设置时跳过获取)
- * 用法: node scripts/fetch-bangumi.mjs
+ * Environment variable: BANGUMI_USER_ID (Bangumi user ID; skip fetching if unset)
+ * Usage: node scripts/fetch-bangumi.mjs
  */
 
 import { writeFile, readFile, mkdir } from "node:fs/promises";
@@ -25,7 +25,7 @@ const CATEGORIES = [
     { key: "tv", name: "电视剧", subjectType: 6 },
 ];
 
-// ── 工具函数 ──
+// ── Utility Functions ──
 
 async function fetchWithRetry(url, retries, retryDelayMs) {
     let lastError;
@@ -61,7 +61,7 @@ async function fetchCategory(subjectType, userId) {
 
         const res = await fetchWithRetry(url, RETRIES, RETRY_DELAY_MS);
         if (!res.ok) {
-            // 首个请求即失败视为整体失败（交给上层保留旧数据）；分页中途失败保留已取数据
+            // Failure on the first request is treated as a total failure (defer to upper layer to retain old data); failure during pagination retains already fetched data
             if (allData.length === 0) throw new Error(`HTTP ${res.status}`);
             break;
         }
@@ -83,23 +83,23 @@ async function fetchCategory(subjectType, userId) {
     return allData;
 }
 
-// ── 主逻辑 ──
+// ── Main Logic ──
 
 async function main() {
     loadEnvFile();
 
     const BANGUMI_USER_ID = process.env.BANGUMI_USER_ID;
     if (!BANGUMI_USER_ID) {
-        skipFetch(OUTPUT, "未设置 BANGUMI_USER_ID 环境变量");
+        skipFetch(OUTPUT, "BANGUMI_USER_ID is not set");
     }
 
-    // 读旧缓存，用于部分失败时合并
+    // Read old cache for merging on partial failure
     let oldCache = {};
     try {
         const raw = await readFile(OUTPUT, "utf-8");
         oldCache = JSON.parse(raw);
     } catch {
-        /* 旧缓存不存在 */
+        /* Old cache does not exist */
     }
 
     const bangumiData = {};
@@ -111,19 +111,19 @@ async function main() {
             const data = await fetchCategory(cat.subjectType, BANGUMI_USER_ID);
             bangumiData[cat.key] = data;
             freshCount++;
-            console.log(`  ${cat.name}: ${data.length} 条`);
+            console.log(`  ${cat.name}: ${data.length} entries`);
         } catch (err) {
             failCount++;
-            console.warn(`  ⚠ ${cat.name} 获取失败: ${err.message}`);
+            console.warn(`  ⚠ ${cat.name} fetch failed: ${err.message}`);
         }
     }
 
     if (freshCount === 0) {
-        failFetch(OUTPUT, "所有分类获取失败");
+        failFetch(OUTPUT, "all categories failed");
         process.exit(0);
     }
 
-    // 部分失败时，用旧缓存补齐
+    // On partial failure, fill gaps with old cache
     if (failCount > 0) {
         for (const cat of CATEGORIES) {
             if (!bangumiData[cat.key] || bangumiData[cat.key].length === 0) {
@@ -136,8 +136,8 @@ async function main() {
     await writeFile(OUTPUT, JSON.stringify(bangumiData, null, 2) + "\n", "utf-8");
 
     const total = Object.values(bangumiData).reduce((sum, arr) => sum + arr.length, 0);
-    okFetch(OUTPUT, `${total} 条`);
-    console.log(`✅ bangumi.json 已更新 (${total} 条)`);
+    okFetch(OUTPUT, `${total} entries`);
+    console.log(`✅ bangumi.json updated (${total} entries)`);
 }
 
 main();

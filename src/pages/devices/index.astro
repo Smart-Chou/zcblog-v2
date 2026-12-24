@@ -1,13 +1,13 @@
 ---
 /**
- * C-1 设备（M2-7b，中文路由）
+ * C-1 Device (M2-7b, Chinese-language route)
  * ------------------------------------------------------------------
- * 页面只做三件事：取数（实体契约归一化）→ 按分类分组 → 交给展示层卡片。
- * 空态 / 错误态都是页面状态：路由永远 200，导航与其它页面不受影响。
- * 构建期可用 `PUBLIC_DEVICES_STATE=empty|error` 预览另两态（验收/截图用，不改数据）。
+ * The page does only three things: fetch data (entity contract normalization) → group by category → hand off to display-layer cards.
+ * Empty state / error state are both page states: the route always returns 200; navigation and other pages are unaffected.
+ * Build-time `PUBLIC_DEVICES_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
  *
- * 外壳（页头 / 区块 / 三态 / dropped 提示）复用 `pages/entities.css`；
- * 本页只多带一份 `pages/entities-b.css`（设备与游戏两套卡片系统）。
+ * The shell (page header / sections / three states / dropped notice) reuses `pages/entities.css`;
+ * This page only includes one additional `pages/entities-b.css` (two card systems: devices and games).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
@@ -35,7 +35,7 @@ const feed = normalizeCollection(devices, devicesMeta, deviceSpec, {
     force: import.meta.env.PUBLIC_DEVICES_STATE,
 });
 
-// 组内排序：在用的先出现，退役的垫底；同状态按名称排，读者扫视时顺序稳定。
+// In-group sorting: active items first, retired ones last; same status sorted by name so the order stays stable when scanning.
 const items = [...feed.items].sort(
     (a, b) =>
         DEVICE_STATUS_RANK[a.status] - DEVICE_STATUS_RANK[b.status] || a.name.localeCompare(b.name),
@@ -44,14 +44,14 @@ const items = [...feed.items].sort(
 const groups = DEVICE_CATEGORY_ORDER.map((category) => ({
     category,
     label: deviceCategoryLabel(category, loc),
-    // 主力设备排本组第一：它要占满整行，先放进去才不会在首行留半列空位。
+    // The primary device goes first in this group: it must span the full row, so no half-column gap remains in the first row.
     items: items
         .filter((device) => device.category === category)
         .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))),
 })).filter((group) => group.items.length > 0);
 
-// 序号按**视觉顺序**编（分组之后再编号）：先按 items 编会让「网络」那一台拿到 04
-// 却排在 05 后面 —— 屏幕上出现 01 02 03 05 04 这种跳号，读者会以为漏了一条。
+// Assign sequence numbers in **visual order** (number after grouping): ordering by items first would give the "Network" device 04.
+// But it is listed after 05 — a numbering jump like 01 02 03 05 04 on screen makes readers assume an entry is missing.
 const ordinalOf = new Map(
     groups.flatMap((group) => group.items).map((device, position) => [device.id, position + 1]),
 );

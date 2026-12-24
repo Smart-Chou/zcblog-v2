@@ -70,7 +70,7 @@ function initTabs() {
     }
 }
 
-// 确保 View Transitions 跨页面导航时只注册一次监听器
+// Ensure View Transitions cross-page navigation registers listener only once.
 let _tabsBound = false;
 if (!_tabsBound) {
     _tabsBound = true;

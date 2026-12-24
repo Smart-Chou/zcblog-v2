@@ -1,52 +1,52 @@
-# ADR-0007 · 构建期外部抓取：保留脚本，但把静默失败变成可见
+# ADR-0007 · External fetching during build: retain scripts, but make silent failures visible
 
-- 状态：**已接受**（2026-10-30）
-- 门：G3
-- 关联：`04-architecture.md` §3 第 5 步、R-18
+- Status: **Accepted** (2026-10-30)
+- Gate: G3
+- Related: `04-architecture.md` §3 step 5, R-18
 
-## 背景
+## Context
 
-`pnpm build` 的实际命令是：
+The actual command for `pnpm build` is:
 
 ```
 pnpm run fetch:all || true && pnpm run fetch:verify || true && astro build
 ```
 
-7 个抓取脚本（talks / douban / friends / bangumi / popular / stats / icons）并发跑，**失败被 `|| true` 吞掉**，页面回退到 `src/data/*.json` 里的旧数据。
+7 fetch scripts (talks / douban / friends / bangumi / popular / stats / icons) run concurrently; **failures are swallowed by `|| true`**, and pages fallback to old data in `src/data/*.json`.
 
-好处：上游挂了不影响发布。坏处：**数据悄悄变旧，没有任何信号**。
+Pros: upstream outage doesn't block release. Cons: **data silently goes stale, zero signal**.
 
-## 备选
+## Alternative
 
-| 方案 | 可靠性 | 复杂度 | 备注 |
+| Solution | Reliability | Complexity | Notes |
 |---|---|---|---|
-| **A. 保留 + 时效断言** | 中 | 低 | 只加一道检查 |
-| B. 抓取落盘 → 构建只读盘 | 高 | 中 | 抓取与构建分离成两个 job |
-| C. 运行时抓取（客户端请求） | 低 | 低 | 把失败转移给读者，最差 |
+| **A. Retain + freshness assertion** | Medium | Low | Add only one check |
+| B. Fetch to disk → build reads frozen disk | High | Medium | Split fetch and build into two jobs |
+| C. Runtime fetch (client request) | Low | Low | Shift failure to reader, worst |
 
-## 决策
+## Decision
 
-**A（V1），B 登记为 V2。**
+**A (V1), B logged for V2.**
 
-具体做法（**纠正初稿**）：初稿写「检查 `src/data/*.json` 的 mtime，超过 7 天警告」——**这条在 CI 里恒为通过**：GitHub Actions 每次 checkout 都是全新 clone，所有文件 mtime = checkout 时刻。检查永远显示「新鲜」，比没有检查更危险（红队 G3-round1 B-03）。
+Concrete approach (**corrected draft**): draft said "check `src/data/*.json` mtime, warn if > 7 days" — **this always passes in CI**: GitHub Actions fresh clone every run, all file mtimes = checkout time. Check forever shows "fresh", more dangerous than no check (red team G3-round1 B-03).
 
-正确做法：**在读 JSON 时用文件内部的 `fetchedAt` 字段**，缺失则视为陈旧。
+Correct method: **use internal `fetchedAt` field when reading JSON**, treat missing as stale.
 
 ```js
-// scripts/verify-data.mjs 里加：无 fetchedAt 或超过 7 天 → 警告并列出
+// scripts/verify-data.mjs Riga: missing fetchedAt or older than 7 days → warn and list
 const age = (j.fetchedAt ? Date.now() - Date.parse(j.fetchedAt) : Infinity) / 86400000
 ```
 
-**现状摸底**：10 个 `src/data/*.json` 里只有 **2 个**有时间类字段——`popular.json` 的 `syncedAt`（2026-10-09，已陈旧 21 天）和 `site-stats.json` 的 `updatedAt`（**构建期生成，不是抓取时间**）；其余 **8 个**没有任何时间戳。所以这条检查在 G4 要连带做：给 7 个抓取脚本补写 `fetchedAt`。
+**Current assessment**: only **2** of 10 `src/data/*.json` Riga have timestamp fields — `popular.json`'s `syncedAt` (2026-10-09, stale 21 days) and `site-stats.json`'s `updatedAt` (**build-time generated, not fetch time**); the remaining **8** have no timestamps at all. So this check in G4 must also: add `fetchedAt` to 7 fetch scripts.
 
-理由：V1 的目标是等价替换，抓取解耦属于架构优化，会牵动 CI 结构（两个 job + artifact 传递），收益是「数据新鲜度可观测」——用 `fetchedAt` + 一行检查就能拿到 80% 的收益。
+Rationale: V1 goal is parity replacement; fetch decoupling is an architectural optimization that would touch CI structure (two jobs + artifact passing). The gain is "data freshness observable" — `fetchedAt` + one check delivers 80% of the value.
 
-## 后果
+## Consequences
 
-- 数据仍可能陈旧，但**不再无声**（前提是 G4 真的补上 `fetchedAt`，否则这条缓解等于没有）
-- **已知未建模的竞态（红队 G3-round1 I-06）**：`fetch:all` 用 `&` 把前 6 个脚本放后台、只等最后一个，`astro build` 可能在抓取未完成时就读 JSON；且 `fetch-popular.mjs` 直接 `writeFile(OUTPUT, ...)` 覆盖，非原子写 → 理论上能读到半截文件
-- 真正的解耦留到 V2，届时抓取失败不会污染构建时长
+- Data may still be stale, but **no longer silent** (provided G4 actually adds `fetchedAt`; otherwise this mitigation is void)
+- **Known unmodeled race (red-team G3-round1 I-06)**: `fetch:all` uses `&` to background first 6 scripts and only awaits the last; `astro build` may read JSON before fetch completes; and `fetch-popular.mjs` directly `writeFile(OUTPUT, ...)` overwrites, non-atomic write → can theoretically read partial file
+- True decoupling deferred to V2; then fetch failures won't pollute build duration
 
-## 可逆性
+## Reversibility
 
-**高**。
+**High**.

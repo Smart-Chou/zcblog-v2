@@ -1,11 +1,11 @@
 ---
 /**
- * /design/components/badge/ — Badge 文档页（M2-10a）
- * 数据：src/pages/design/_docs/data/components/badge.json
- * 契约：以实现为准（`packages/ui/src/Badge.astro`，M3-3a 迁入 packages/ui）。
- * 站点侧的 src/components/UI/Badge.astro 是 git 符号链接（与包内同一份文件），
- * 下方 import 走该路径是因为 verify-component-docs D3 的口径仍校验站点路径。
- * 六个 variant 都是 §5.5 的 tone 词。
+ * /design/components/badge/ — Badge doc page (M2-10a)
+ * Data: src/pages/design/_docs/data/components/badge.json
+ * Contract: implementation is source of truth (`packages/ui/src/Badge.astro`, M3-3a migrated to packages/ui).
+ * Site-side src/components/UI/Badge.astro is git symlink (same file as in package),
+ * import below uses that path because verify-component-docs D3 still validates site path.
+ * Six variants are all §5.5 tone words.
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -21,12 +21,12 @@ const SIZES = ["sm", "md", "lg"] as const;
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="row"
-        caption="六个 variant：default / note / tip / danger / success / warning"
+        caption="Six variants: default / note / tip / danger / success / warning"
     >
         {VARIANTS.map((variant) => <Badge variant={variant}>{variant}</Badge>)}
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="三个 size：sm / md / lg（只改字号与内边距）">
+    <DemoFrame layout="row" caption="Three sizes: sm / md / lg (only change font size and padding)">
         {
             SIZES.map((size) => (
                 <Badge variant="default" size={size}>
@@ -36,8 +36,11 @@ const SIZES = ["sm", "md", "lg"] as const;
         }
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="典型用法：跟在文章标题后面，承担「这一条是什么」的一句话">
-        <span>新的设计系统文档站已经上线</span>
-        <Badge variant="note">已更新</Badge>
+    <DemoFrame
+        layout="row"
+        caption="Typical usage: follows article title, serves as one-sentence summary of 'what is this'"
+    >
+        <span>New design system docs site is live</span>
+        <Badge variant="note">Updated</Badge>
     </DemoFrame>
 </ComponentDoc>

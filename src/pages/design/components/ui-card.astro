@@ -1,10 +1,10 @@
 ---
 /**
- * /design/components/ui-card/ — Card 文档页（M2-10a）
- * 数据：src/pages/design/_docs/data/components/ui-card.json
+ * /design/components/ui-card/ — Card doc page (M2-10a)
+ * Data: src/pages/design/_docs/data/components/ui-card.json
  *
- * 示例一律传真实图片（public/logo.webp）：组件在既无 `image` 也无 `dataSrc` 时走 emoji 占位，
- * 而那个占位块的兜底底色是旧键，暗色下只有 1.54:1 —— 文档不拿它当示例。
+ * Examples always pass real images (public/logo.webp): the component falls back to emoji placeholders when both `image` and `dataSrc` are absent,
+ * but the fallback background color of that placeholder block is an old key with only 1.54:1 contrast in dark mode — the documentation does not use it as an example.
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -15,31 +15,33 @@ const doc = byComponentSlug("ui-card");
 ---
 
 <ComponentDoc doc={doc}>
-    <DemoFrame layout="row" caption="最小用法：href + image + alt（整卡一个链接，Tab 只停一次）">
-        <Card
-            href="/design/components/ui-card/"
-            image="/logo.webp"
-            alt="站点图标（当作封面演示）"
-        />
+    <DemoFrame
+        layout="row"
+        caption="Minimal usage: href + image + alt (whole card one link, Tab stops once)"
+    >
+        <Card href="/design/components/ui-card/" image="/logo.webp" alt="Site icon (cover demo)." />
     </DemoFrame>
 
     <DemoFrame
         layout="row"
-        caption="覆盖 aspectRatio（1/1）并填 overlay：底部标题条压在图上，白字取最坏底色实测 12.63:1"
+        caption="Override aspectRatio (1/1) and fill overlay: bottom title bar overlaid on image, white text measured against worst bg 12.63:1"
     >
         <Card
             href="/design/components/ui-card/"
             image="/logo.webp"
-            alt="站点图标（当作封面演示）"
+            alt="Site icon (cover demo)."
             aspectRatio="1/1"
         >
-            <div slot="overlay">overlay 槽：一行标题</div>
+            <div slot="overlay">Overlay slot: one line title.</div>
         </Card>
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="badges 槽：角标叠在封面左上角，对比度由调用方负责">
-        <Card href="/design/components/ui-card/" image="/logo.webp" alt="站点图标（当作封面演示）">
-            <span slot="badges">角标</span>
+    <DemoFrame
+        layout="row"
+        caption="badges slot: badges stacked top-left of cover, contrast caller's responsibility"
+    >
+        <Card href="/design/components/ui-card/" image="/logo.webp" alt="Site icon (cover demo).">
+            <span slot="badges">Badge</span>
         </Card>
     </DemoFrame>
 </ComponentDoc>

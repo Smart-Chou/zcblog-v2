@@ -1,29 +1,29 @@
 #!/usr/bin/env node
 /**
- * theme-sync.mjs — M3-5 主题升级工具（T 覆盖 / O 不动）
+ * theme-sync.mjs — M3-5 Theme upgrade tool (T overwrite / O unchanged)
  *
- * 依据 `docs/governance/21-m3-plan.md` §4.1（T/O/X 三类路径）+ §6.2（P3 可升级 / P10 客户零）。
- * 分类真值只有一份：`site.manifest.json`，由 `scripts/gates/verify-overlay.mjs` 编译后导入，
- * 本工具不重复实现通配语义 —— 门禁与工具口径不一致是 R-47 的直接成因。
+ * Based on `docs/governance/21-m3-plan.md` §4.1 (T/O/X three path categories) + §6.2 (P3 upgradable / P10 customer zero).
+ * Single source of truth for classification: `site.manifest.json`, compiled and imported by `scripts/gates/verify-overlay.mjs`.
+ * Tool does not reimplement glob semantics — mismatch between gate and tool scope is the direct cause of R-47.
  *
- * 用法
+ * Usage
  *   node scripts/theme-sync.mjs --from v2.0.0 --to HEAD --dry-run
  *   node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --apply
  *   node scripts/theme-sync.mjs --from v2.0.0 --to drill/v2.1.0 --dry-run --overlay apps/demo
  *   node scripts/theme-sync.mjs --list theme|overlay|exclude
  *
- * 语义
- *   1. `git diff --name-status -M <from> <to>` 得到区间内所有变更路径，逐条按清单分类。
- *   2. `theme_changed` = 落在 T 的变更数（升级要覆盖的）；`overlay_changed` = 落在 O 的变更数。
- *   3. dry-run：只报告，不写盘。`overlay_changed>0` 视为**契约违反**（主题升级改了站点数据），
- *      退出码 1；`unclassified_changed>0` 同样退出 1（R-47：未分类不许静默放过）。
- *   4. apply：只把 T 侧变更从 `<to>` 的树写进工作区；动手前要求这些路径在本地无未提交改动。
- *      O 侧一个字节都不写 —— 工具不修改 `site.manifest.json` 本身（清单属 O），
- *      升级后需要改 `theme.ref` 时由人确认（工具只打印 NEXT）。
- *   5. `--overlay <dir>`：该目录整棵视为站点 overlay（M3-6 的 `apps/demo`），
- *      目录下的变更一律算 overlay_changed，不看清单规则。
+ * Semantic
+ *  1. `git diff --name-status -M <from> <to>` gets all changed paths in range, classifies each against manifest.
+ *  2. `theme_changed` = count of changes landing in T (to be overwritten on upgrade); `overlay_changed` = count landing in O.
+ *  3. dry-run: report only, no writes. `overlay_changed>0` treated as **contract violation** (theme upgrade modified site data),
+ *  exit code 1; `unclassified_changed>0` likewise exits 1 (R-47: unclassified changes must not pass silently).
+ *  4. apply: write only T-side changes from `<to>` tree into workspace; requires these paths have no local uncommitted changes beforehand.
+ *  O side not a single byte written — tool does not modify `site.manifest.json` itself (manifest belongs to O),
+ *  post-upgrade `theme.ref` edits require human confirmation (tool only prints NEXT).
+ *  5. `--overlay <dir>`: entire directory treated as site overlay (M3-6's `apps/demo`),
+ *  all changes under it count as overlay_changed, ignoring manifest rules.
  *
- * 退出码：0 = 通过 / 应用成功；1 = 契约违反或应用被拒；2 = 参数或 git ref 错误。
+ * Exit codes: 0 = pass / apply succeeded; 1 = contract violation or apply rejected; 2 = parameter or git ref error.
  */
 
 import { execFileSync } from "node:child_process";
@@ -71,14 +71,14 @@ function resolveRef(ref) {
     }
 }
 
-/** `--overlay <dir>` 归一化成 `<dir>/` 前缀（相对仓库根，正斜杠）。 */
+/** `--overlay <dir>` normalized to `<dir>/` prefix (relative to repo root, forward slashes). */
 function overlayPrefix() {
     const dir = argValue("--overlay");
     if (!dir) return null;
     const abs = path.resolve(repoRoot, dir);
     const rel = path.relative(repoRoot, abs).replaceAll(path.sep, "/");
-    if (rel.startsWith("..")) die(2, `--overlay ${dir} 不在仓库内（${abs}）`);
-    if (!existsSync(abs)) die(2, `--overlay ${dir} 不存在：${abs}`);
+    if (rel.startsWith("..")) die(2, `--overlay ${dir} Not in repo (${abs})`);
+    if (!existsSync(abs)) die(2, `--overlay ${dir} Does not exist:${abs}`);
     return rel === "." ? "" : `${rel}/`;
 }
 
@@ -87,14 +87,16 @@ function loadClassifier() {
     if (!loaded.ok)
         die(
             1,
-            [`${loaded.file ?? "site.manifest.json"} 不可用：`, ...loaded.problems].join("\n  "),
+            [`${loaded.file ?? "site.manifest.json"} Unavailable:`, ...loaded.problems].join(
+                "\n  ",
+            ),
         );
     const compiled = compileManifest(loaded.manifest);
     if (compiled.overrideConflicts.length) die(1, compiled.overrideConflicts.join("\n"));
     return { manifest: loaded.manifest, compiled };
 }
 
-/** 区间内变更：返回 [{status, path, fromPath?}]，状态字母取 A/M/D/R/C/T。 */
+/** Changes in range: return [{status, path, fromPath?}], status letters from A/M/D/R/C/T. */
 function diffRange(from, to) {
     const parts = git(["diff", "--name-status", "-z", "-M", from, to]).split("\0");
     const entries = [];
@@ -112,7 +114,7 @@ function diffRange(from, to) {
     return entries;
 }
 
-/** 把区间变更按 T/O/X/未分类归档（--overlay 目录优先算 O）。 */
+/** Archive range changes by T/O/X/uncategorized (--overlay directory priority counts as O). */
 function bucket(entries, compiled, prefix) {
     const result = { T: [], O: [], X: [], "?": [] };
     for (const entry of entries) {
@@ -130,12 +132,12 @@ function bucket(entries, compiled, prefix) {
 function listMode(flag) {
     const map = { theme: "T", overlay: "O", exclude: "X" };
     const cls = map[flag];
-    if (!cls) die(2, `--list 只接受 theme|overlay|exclude（收到 ${flag}）`);
+    if (!cls) die(2, `--list only accepts theme|overlay|exclude (received ${flag})`);
     const loaded = loadManifest(repoRoot);
     if (!loaded.ok) die(1, loaded.problems.join("\n"));
     const compiled = compileManifest(loaded.manifest);
     const tracked = readTrackedFiles(repoRoot);
-    if (!tracked.ok) die(2, `git ls-files 失败：${tracked.error}`);
+    if (!tracked.ok) die(2, `git ls-files failed:${tracked.error}`);
     const lines = tracked.files.filter((file) => {
         const classes = classifyWith(compiled, file).classes;
         return classes.length === 1 && classes[0] === cls;
@@ -157,7 +159,7 @@ function main() {
     const prefix = overlayPrefix();
     const fromRef = argValue("--from") ?? manifest.theme?.ref;
     const toRef = argValue("--to") ?? "HEAD";
-    if (!fromRef) die(2, "缺 --from（清单里也没有 theme.ref 兜底）");
+    if (!fromRef) die(2, "Missing --from (manifest has no theme.ref fallback either)");
 
     const fromSha = resolveRef(fromRef);
     const toSha = resolveRef(toRef);
@@ -165,19 +167,19 @@ function main() {
         die(
             2,
             [
-                `git ref 不存在：${fromRef}`,
-                `  可用标签：${git(["tag", "-l"]).trim().split("\n").filter(Boolean).join(" ") || "（无）"}`,
-                `  若主题当前版本就是 ${manifest.theme?.version ?? "2.0.0"}，先打基线：git tag ${manifest.theme?.ref ?? "v2.0.0"} <commit>`,
+                `git ref does not exist:${fromRef}`,
+                `  Available tags: ${git(["tag", "-l"]).trim().split("\n").filter(Boolean).join(" ") || "(none)"}`,
+                `  If theme current version is ${manifest.theme?.version ?? "2.0.0"}, baseline first: git tag ${manifest.theme?.ref ?? "v2.0.0"} <commit>`,
             ].join("\n"),
         );
-    if (!toSha) die(2, `git ref 不存在：${toRef}`);
+    if (!toSha) die(2, `git ref does not exist:${toRef}`);
 
     const dryRun = has("--dry-run");
     const apply = has("--apply");
-    if (dryRun && apply) die(2, "--dry-run 与 --apply 互斥");
+    if (dryRun && apply) die(2, "--dry-run and --apply are mutually exclusive");
     if (!dryRun && !apply) {
-        // 安全默认：不写盘。
-        console.error("（未指定 --dry-run / --apply，按 --dry-run 处理）\n");
+        // Safe default: no disk writes.
+        console.error("(--dry-run / --apply not specified, handled as --dry-run)\n");
     }
 
     const entries = diffRange(fromSha, toSha);
@@ -192,7 +194,7 @@ function main() {
     );
     console.log(`from ${fromRef} @ ${fromSha.slice(0, 7)}`);
     console.log(`to   ${toRef} @ ${toSha.slice(0, 7)}`);
-    if (prefix !== null) console.log(`overlay tree: ${prefix || "./（仓库根）"}`);
+    if (prefix !== null) console.log(`overlay tree: ${prefix || "./ (repository root)"}`);
     console.log(`range files=${entries.length}`);
     console.log("");
     console.log(`theme_changed=${themeChanged}`);
@@ -202,17 +204,17 @@ function main() {
 
     if (themeChanged) {
         console.log("");
-        console.log("T · 主题（升级覆盖）");
+        console.log("T · Theme (upgrade overwrites)");
         for (const entry of buckets.T) console.log(describe(entry));
     }
     if (overlayChanged) {
         console.log("");
-        console.log("O · 站点 overlay（升级禁止触碰）");
+        console.log("O · Site overlay (upgrade must not touch)");
         for (const entry of buckets.O) console.log(describe(entry));
     }
     if (unclassifiedChanged) {
         console.log("");
-        console.log("? · 未分类（先补 site.manifest.json，再重跑）");
+        console.log("? · Unclassified (add site.manifest.json first, then rerun)");
         for (const entry of buckets["?"]) console.log(`  ${entry.status}  ${entry.path}`);
     }
 
@@ -224,9 +226,9 @@ function main() {
         );
         console.error(
             [
-                "契约违反：区间里出现了 O 侧或未分类的变更。",
-                "  · O 侧变更 = 这次「升级」不是纯主题升级（可能把站点数据一并改了），拒绝继续。",
-                "  · 未分类 = site.manifest.json 漏了规则（R-47），先补规则再重跑，不要用参数绕过。",
+                "Contract violation: O-side or unclassified changes appeared in range.",
+                '  · O-side changes = this "upgrade" is not a pure theme upgrade (may have modified site data), aborting.',
+                "  · Unclassified = site.manifest.json missing rule (R-47), add rule then rerun, do not bypass with flags.",
             ].join("\n"),
         );
         process.exit(1);
@@ -244,7 +246,9 @@ function main() {
             : [];
         if (dirty.length) {
             console.error("");
-            console.error("拒绝应用：以下 T 路径有未提交改动，先 commit / stash 再升级");
+            console.error(
+                "Refusing to apply: the following T paths have uncommitted changes, commit / stash before upgrade",
+            );
             for (const line of dirty) console.error(`  ${line}`);
             process.exit(1);
         }
@@ -275,7 +279,7 @@ function main() {
         console.log(`applied written=${written} removed=${removed}`);
     } else {
         console.log("");
-        console.log("（dry-run：未写盘。加 --apply 才会覆盖 T 路径）");
+        console.log("(dry-run: no writes. Add --apply to overwrite T paths)");
     }
 
     console.log("");
@@ -283,9 +287,11 @@ function main() {
     if (apply) {
         console.log("");
         console.log("NEXT");
-        console.log("  1. 复核 diff：git diff --stat（O 路径必须 0 行，T 侧允许任意）");
         console.log(
-            "  2. 人工确认后把 site.manifest.json 的 theme.ref / version 改成新版本（清单属 O，工具不代写）",
+            "  1. Review diff: git diff --stat (O paths must be 0 lines, T side allows any)",
+        );
+        console.log(
+            "  2. After manual confirmation, update site.manifest.json theme.ref / version to new version (manifest is O, tool does not write)",
         );
         console.log("  3. node scripts/gates/verify-overlay.mjs && pnpm build:ci");
     }

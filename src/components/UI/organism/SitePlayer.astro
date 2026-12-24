@@ -1,21 +1,21 @@
 ---
 /**
- * SitePlayer — 站级悬浮播放器（M8-4，按 `26-m8-4-player-spec.md` 落地）
+ * SitePlayer — site-level floating player (M8-4, implemented per `26-m8-4-player-spec.md`).
  *
- * 与 `/radio/` 原型页的 `RadioDock` 的区别：
- *  - **站点级**：挂在 BaseLayout，节点在 `main` 之外，swup 换页不销毁 → 跨页不断播；
- *  - **arm-on-play**：访客没按过播放时，全站 0 个节点（spec §2.2 S0：不是隐藏，是不存在）；
- *  - **状态机三值** `idle` / `expanded` / `error`，`data-playing` / `data-busy` 只供断言；
- *  - 播放/暂停**用名称翻转**，不用 `aria-pressed`（§4.2）；`aria-pressed` 只给静音键。
+ * Differences from `/radio/` prototype page's `RadioDock`:
+ *  - **Site-level**: mounted in BaseLayout, node outside `main`, not destroyed on swup navigation → continuous playback across pages;
+ *  - **arm-on-play**: before visitor presses play, zero nodes site-wide (spec §2.2 S0: not hidden, but non-existent);
+ *  - **Three-state machine** `idle` / `expanded` / `error`; `data-playing` / `data-busy` for assertions only;
+ *  - Play/pause **toggles by name**, not `aria-pressed` (§4.2); `aria-pressed` only for mute key.
  *
- * 本文件**不输出任何 DOM**：根节点由 `scripts/site-player.ts` 在需要时创建。
- * 这里只做两件事：把样式挂到页面（`:global()` 见 N12），并登记模块加载。
- * 这样「没有播放器的页面」连空壳都没有，视觉与基线零变化（§3.3 硬要求）。
+ * This file **outputs no DOM**: the root node is created by `scripts/site-player.ts` when needed.
+ * It does only two things: attach styles to the page (`:global()` see N12) and register module loading.
+ * Thus a "page without a player" has no shell at all; visuals and baseline remain unchanged (§3.3 hard requirement).
  *
- * **没有电台（`radioStations = []`）= 合法状态**：门控脚本整块不渲染、
- * 播放器 chunk 不产出引用。这一步刻意放在**构建期**（而不是脚本里判空）：
- * 若在脚本里判空，就得把 `~/config/radio` 拉进门控模块，电台流地址会跟着进
- * 全站每一页的 JS —— 那正是 `radio-flags.ts` 单独存在的理由。
+ * **No radio (`radioStations = []`) = valid state**: the gate script does not render at all,
+ * the player chunk emits no reference. This step is deliberately placed at **build time** (not a runtime null check):
+ * If the null check were in the script, `~/config/radio` would have to be pulled into the gate module, and the radio stream URL would enter
+ * the JS of every page on the site — which is exactly why `radio-flags.ts` exists separately.
  */
 import { radioHasStations } from "~/config/radio";
 import SitePlayerGate from "./SitePlayerGate.astro";
@@ -23,9 +23,9 @@ import SitePlayerGate from "./SitePlayerGate.astro";
 
 <style is:global>
     /* ============================================================
-       SitePlayer · 站级悬浮播放器（M8-4）
-       全部值来自 token；字面量仅 0 / 1px / 2px / % / auto / env()。
-       z-index 取 --z-overlay：必须在 --z-sticky(20) 之上、--z-modal(50) 之下。
+       SitePlayer · Site-level floating player (M8-4)
+       All values come from token; literals only 0 / 1px / 2px / % / auto / env().
+       z-index takes --z-overlay: must be above --z-sticky(20), below --z-modal(50).
        ============================================================ */
 
     .site-player {
@@ -72,7 +72,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         min-block-size: var(--space-11);
     }
 
-    /* ── 主操作：播放/暂停 44×44 ────────────────────────────── */
+    /* ── Main action: Play/Pause 44×44 ────────────────────────────── */
     .site-player__play {
         display: grid;
         place-items: center;
@@ -102,7 +102,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         }
     }
 
-    /* ── 曲目名区（也是折叠/展开按钮）────────────────────────── */
+    /* ── Track name area (also fold/unfold button) ────────────────────────── */
     .site-player__toggle {
         display: flex;
         flex-direction: column;
@@ -144,7 +144,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         white-space: nowrap;
     }
 
-    /* ── 直播标识 ─────────────────────────────────────────────── */
+    /* ── Live indicator ─────────────────────────────────────────────── */
     .site-player__badge {
         flex: 0 0 auto;
         padding: 0 var(--space-1);
@@ -163,7 +163,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         display: none;
     }
 
-    /* ── 次级控件：静音 / 关闭 24×24 命中区（行高 44）──────── */
+    /* ── Secondary controls: mute / close 24×24 hit area (line-height 44)──────── */
     .site-player__icon-btn {
         display: grid;
         place-items: center;
@@ -187,7 +187,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         display: none;
     }
 
-    /* ── 展开态的附加行（音量）────────────────────────────────── */
+    /* ── Expanded row (volume)────────────────────────────────── */
     .site-player__extras {
         display: flex;
         align-items: center;
@@ -216,7 +216,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         accent-color: var(--color-accent-solid);
     }
 
-    /* ── 焦点环：成对出现（G4），不用 box-shadow 造环 ─────────── */
+    /* ── Focus ring: appears in pairs (G4), no box-shadow ring ─────────── */
     .site-player__play:focus-visible,
     .site-player__toggle:focus-visible,
     .site-player__icon-btn:focus-visible,
@@ -226,10 +226,10 @@ import SitePlayerGate from "./SitePlayerGate.astro";
     }
 
     /*
-     * 避让（spec §3.3 V1–V3）。
-     * `--site-player-block-size` 是**组件局部变量**，不是设计 token；
-     * 由脚本用 ResizeObserver 写入真实高度（不猜 132/100 这类算式值），
-     * 因此三种状态、任意文案长度下都成立。
+     * Avoidance (spec §3.3 V1–V3).
+     * `--site-player-block-size` is a **component-local variable**, not a design token;
+     * written by the script via ResizeObserver with the real height (no guessing formula values like 132/100),
+     * so it holds for all three states and any copy length.
      */
     body:has(.site-player) #back-to-top {
         inset-block-end: calc(
@@ -247,7 +247,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
         );
     }
 
-    /* ── ≤768：整宽 bar，并避开 ≤640 的底部主导航 ─────────────── */
+    /* ── ≤768: full-width bar, and avoid ≤640 bottom primary nav ─────────────── */
     @media (max-width: 768px) {
         .site-player {
             inset-inline: var(--space-3);
@@ -259,7 +259,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
 
     @media (max-width: 640px) {
         .site-player {
-            /* BottomTabs 在 ≤640 占 60px 高（M8-6-6），播放器必须落在它上方并留呼吸位 */
+            /* BottomTabs occupies 60px at ≤640 (M8-6-6); the player must sit above it with breathing room */
             inset-block-end: calc(60px + var(--space-6) + env(safe-area-inset-bottom, 0px));
         }
     }
@@ -271,5 +271,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
     }
 </style>
 
-{/* 没有电台时门控脚本整块不渲染 —— 连 chunk 的引都不留（S0 的 0 字节播放器） */}
+{
+    /* When there is no radio, the gate script does not render at all — not even a reference to the chunk (S0's 0-byte player) */
+}
 {radioHasStations && <SitePlayerGate />}

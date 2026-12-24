@@ -1,87 +1,87 @@
-# M7-4a · 批注数据层 + 高亮渲染基础（不接文章）
+# M7-4a · Annotation data layer + highlight rendering foundation (no article integration)
 
-- 卡片：`t_35bc5f20`（板 `blog2`，assignee `blog-fe`）
-- 来源：`selection.md` 批注/划线；M6-3 文章页版式；D-0149
-- 状态：**交付完成**（本卡只做「数据层 + 渲染基础」，不碰文章页选中工具条）
-- 时间：2026-11-10 00:33–00:55（含一次全站重建 4m10s）
+- Card: `t_35bc5f20` (board `blog2`, assignee `blog-fe`)
+- Source: `selection.md` annotation/highlight; M6-3 article page layout; D-0149
+- Status: **Delivered** (this card only does 'data layer + rendering foundation', does not touch article page selection toolbar)
+- Time: 2026-11-10 00:33–00:55 (including one full-site rebuild 4m10s)
 
-## 1. 交付物（源文件 4 个，严格落在边界内）
+## 1. Deliverables (4 source files, strictly within boundaries)
 
-| 文件 | 类型 | 说明 |
+| File | Type | Description |
 | --- | --- | --- |
-| `src/scripts/annotations.ts` | 新 | 版本化 localStorage schema、add/remove/list/clear、文本偏移与重定位、去重/上限；**不依赖 DOM** |
-| `src/styles/pages/annotations.css` | 新 | 只定义 `mark.annotation-mark` 的 light/dark 渲染态，不改全局布局 |
-| `src/pages/design/components/annotations.astro` | 新 | 内部演示页 `/design/components/annotations/`（noindex，固定 fixture + 添加/清除按钮） |
-| `e2e/annotations.spec.ts` | 新 | 数据层 6 例 + 演示页 12 例（含 axe / 断点 / 网络 / 截图） |
+| `src/scripts/annotations.ts` | New | Versioned localStorage schema, add/remove/list/clear, text offset and re-location, deduplication/limits; **no DOM dependency** |
+| `src/styles/pages/annotations.css` | New | Only defines `mark.annotation-mark`'s light/dark rendering state, does not change global layout |
+| `src/pages/design/components/annotations.astro` | New | Internal demo page `/design/components/annotations/` (noindex, fixed fixture + add/clear buttons) |
+| `e2e/annotations.spec.ts` | New | Data layer 6 examples + demo page 12 examples (including axe / breakpoints / network / screenshots) |
 
-未改动：`MarkdownLayout.astro`、文章页、`article.css`、`quote-selection*`、`quote-card*`、Waline、`package.json`、内容 schema、`docs/DESIGN*`。未新增依赖。
+Unchanged: `MarkdownLayout.astro`, article page, `article.css`, `quote-selection*`, `quote-card*`, Waline, `package.json`, content schema, `docs/DESIGN*`. No new dependencies.
 
-## 2. 数据层契约（M7-4b 直接消费）
+## 2. Data layer contract (M7-4b consumes directly)
 
 ```ts
-const store = getAnnotationStore();                 // 单例，页面级
+const store = getAnnotationStore();                 // Singleton, page-level
 store.add({ docId, blockIndex, start, end, quote, text });  // → { ok, record?, duplicate?, reason? }
-store.list(docId);  // 按 blockIndex → start 稳定排序
+store.list(docId);  // Sorted stably by blockIndex → start
 store.remove(id); store.clear(docId);
 ```
 
-- **key**：`zcblog:annotations:v1`（= `zcblog:annotations:v${ANNOTATIONS_SCHEMA_VERSION}`），值是信封
+- **key**: `zcblog:annotations:v1` (= `zcblog:annotations:v${ANNOTATIONS_SCHEMA_VERSION}`), value is envelope
   `{ schema: "zcblog.annotations", version: 1, updatedAt, records[] }`。
-- **偏移口径**：`docId + blockIndex + [start, end)`，单位 UTF-16 code unit，与 `Selection` /
-  `String.slice` 完全一致 —— 选区拿到的偏移可以原样存、原样切回原文，中间不做换算。
-- **重定位**：`resolveSpan(text, record)` 先认偏移（`exact`），偏移失效时只接受「引文在段落内
-  **唯一命中**」（`relocated`）；命中多处或零处返回 `null`，渲染层跳过这一条 —— 宁可少画一条，
-  也不把高亮画到别的句子上。
-- **不写脏数据**（e2e 逐条断言）：`blank`（纯空白选区）、`invalid-span`（零长度/起止颠倒/非整数）、
-  `overflow`（越过段落末尾）、`quote-mismatch`（引文与原文对不上）、`overlap`（同段与已有批注相交，
-  端点相接不算）、`limit`（每篇 200 条上限）、`invalid-target`（缺 docId/段号）。
-- **去重**：`id = docId#blockIndex:start-end` 是确定的，重复写入返回 `{ ok: true, duplicate: true }`，
-  不新增记录。
-- **自愈**：非 JSON / `version` 不是 1 / 不是信封（比如别处写进来的裸数组）→ **清 key** 当空库；
-  信封里混着坏记录 → 过滤后写回；无版本旧 key（`zcblog:annotations`、`zcblog:annotations:v0`）
-  在第一次读盘时清掉。全程 try/catch：localStorage 不可用（无痕、配额）退化到进程内内存，API 不变。
+- **Offset scope**: `docId + blockIndex + [start, end)`, unit UTF-16 code unit, consistent with `Selection` /
+  `String.slice` fully consistent — offsets from selection can be stored as-is and restored to original text as-is, no conversion in between.
+- **Re-location**: `resolveSpan(text, record)` first recognizes offset (`exact`); when offset invalid, only accepts 'quote within paragraph'
+  **Unique hit** (`relocated`); if multiple or zero hits, return `null`, rendering layer skips this one — better to draw fewer than
+  nor draw highlights on other sentences.
+- **No dirty data** (e2e assertions per item): `blank` (pure whitespace selection), `invalid-span` (zero length/start-end reversed/non-integer),
+  `overflow` (past paragraph end), `quote-mismatch` (quote mismatches original), `overlap` (same paragraph intersects existing annotation,
+  adjacent endpoints don't count), `limit` (200 limit per article), `invalid-target` (missing docId/paragraph number).
+- **Deduplication**: `id = docId#blockIndex:start-end` is deterministic, duplicate write returns `{ ok: true, duplicate: true }`,
+  no new record added.
+- **Self-heal**: non-JSON / `version` not 1 / not envelope (e.g., bare array written elsewhere) → **clear key** as empty store;
+  Envelope mixed with bad records → filter and write back; no-version old keys (`zcblog:annotations`, `zcblog:annotations:v0`)
+  Cleared on first disk read. Throughout try/catch: localStorage unavailable (incognito, quota) falls back to in-process memory, API unchanged.
 
-## 3. 渲染基础
+## 3. Rendering basics
 
-`mark.annotation-mark` 三条硬约束（都有机器判据）：
+`mark.annotation-mark` three hard constraints (all machine-verifiable):
 
-1. **零布局偏移**：只改 `background-color` / `border-radius` / `box-shadow(inset)`，
-   `padding`、`margin` 断言恒为 `0px`；e2e 比对加高亮前后段落 `getBoundingClientRect().height` 完全相等。
-2. **跨行不断**：`box-decoration-break: clone`，390px 下第 2 段那句正好跨行，截图可见两段都有完整圆角底色。
-3. **light/dark 可见**：底色由 `color-mix` 从 `--palette-accent-500/400` 混出，跟随 `[data-theme]`；
-   深色下提高到 30% 浓度，另加 1px 强调色下划线做「非颜色」冗余。e2e 断言两个主题的 computed
-   `background-color` 不同且都不透明。打印态退化为虚线下划线。
+1. **Zero layout shift**: only change `background-color` / `border-radius` / `box-shadow(inset)`,
+   `padding`, `margin` assert always `0px`; e2e diff highlights before/after paragraphs `getBoundingClientRect().height` exactly equal.
+2. **No cross-line break**: `box-decoration-break: clone`, at 390px the 2nd paragraph sentence happens to wrap, screenshot shows both paragraphs have full rounded background.
+3. **light/dark visible**: background from `color-mix` blended from `--palette-accent-500/400`, follows `[data-theme]`;
+   Dark mode raised to 30% opacity, plus 1px accent underline as non-color redundancy. e2e asserts both themes' computed
+   `background-color` differ and both opaque. Print mode degrades to dashed underline.
 
-## 4. 验证（本机实跑，非推断）
+## 4. Verification (local run, not inferred)
 
-| 项 | 结果 |
+| Item | Results |
 | --- | --- |
-| `astro build`（全站） | **PASS** · 479 页 · 4m10s · 退出码 0 |
+| `astro build` (site-wide) | **PASS** · 479 pages · 4m10s · exit code 0 |
 | `playwright test e2e/annotations.spec.ts` | **18 passed / 0 failed**（18.8s） |
-| axe serious/critical（空态 + 高亮态 × light/dark） | **0 / 0 / 0 / 0**（total violations 也是 0） |
+| axe serious/critical (empty state + highlight state × light/dark) | **0 / 0 / 0 / 0** (total violations also 0) |
 | `tsc --noEmit` | **PASS** |
 | `gates/check-tokens.mjs` | **11/11 PASS** |
 | `gates/verify-component-inventory.mjs` | **PASS**（atoms=12 ui=23 page-organisms=11 layout=1 total=47） |
-| 网络请求 | 演示页加载 + 加高亮 + 刷新共 0 个第三方/字体/图片/接口请求（spec 内断言，非人工目测） |
-| 横向溢出 | 1440 / 390 均 `scrollWidth ≤ clientWidth + 1` |
+| Network requests | Demo page load + highlight + refresh total 0 third-party/font/image/api requests (asserted in spec, not manual eyeball) |
+| Horizontal overflow | 1440 / 390 avg `scrollWidth ≤ clientWidth + 1` |
 
-证据截图：`docs/_reviews/M7-4a/screens/`（8 张：demo / page × light·dark × 1440·390）。
-`ANNOTATIONS_SHOTS=1 playwright test e2e/annotations.spec.ts` 可复现。
+Evidence screenshot: `docs/_reviews/M7-4a/screens/` (8 images: demo / page × light·dark × 1440·390).
+`ANNOTATIONS_SHOTS=1 playwright test e2e/annotations.spec.ts` is reproducible.
 
-## 5. 过程中值得记住的两个坑
+## 5. Two pitfalls worth noting during the process
 
-1. **`astro preview` 有全局锁**：`.astro/preview.json` 记着 pid，同一仓库里已有预览服务时不光
-   端口冲突，换到 4322 也会直接「Another astro preview server is already running」退出。
-   本卡收口时本机有别的 worker 起在 4321（00:33 起），因此用临时配置
-   `.tmp-pw-t_35bc5f20.config.ts` 打开 `reuseExistingServer`（该文件**未提交**，
-   跑完已删除）。后续 worker 撞到同样报错时优先复用，别杀别人的 preview。
-2. **fix 循环里最贵的是全站重建**：`astro build` 4 分钟，「只跑本卡 spec」的价值就在这里。
-   样式类改动只需重建一次再跑整份 spec，而不是每改一行跑一次。
+1. **`astro preview` has a global lock**: `.astro/preview.json` remember the pid; if a preview service is already running in the same repo, not only
+   will there be a port conflict, but switching to 4322 will also exit with "Another astro preview server is already running".
+   When this card was closed, another worker was running on 4321 (started at 00:33), so a temporary config was used.
+   Open `.tmp-pw-t_35bc5f20.config.ts` with `reuseExistingServer` (this file **not committed**,
+   deleted after run). When subsequent workers hit the same error, prioritize reuse instead of killing others' preview.
+2. **The most expensive part of the fix loop is the full site rebuild**: `astro build` takes 4 minutes; this is the value of "running only this card spec".
+   Style class changes only require one rebuild before running the full spec, rather than rebuilding for every line changed.
 
-## 6. 留给 M7-4b 的边界
+## 6. Boundaries for M7-4b
 
-- 数据层公开 API 视为**冻结**（M7-4b 只消费，不改）：`AnnotationRecord` / `AddResult` / `AddRejection` /
+- Data layer public APIs are considered **frozen** (M7-4b only consumes, does not modify): `AnnotationRecord` / `AddResult` / `AddRejection` /
   `createAnnotationStore` / `getAnnotationStore` / `resolveSpan` / `findQuoteOffset` / `spansOverlap` / `isValidSpan` / `sliceQuote`。
-- 文章页挂载时请用 `getAnnotationStore()`（单例），不要自己 `createAnnotationStore()` —— 否则
-  多实例会各持一份快照，虽然每次读写都重新 hydrate，但语义上没必要。
-- 演示页的 `window.__annotations` 只是**测试钩子**（noindex 内部页），M7-4b 不要依赖它。
+- When mounting article pages, use `getAnnotationStore()` (singleton) instead of `createAnnotationStore()` yourself — otherwise,
+  multiple instances will each hold a snapshot; although they re-hydrate on every read/write, it is semantically unnecessary.
+- The `window.__annotations` on the demo site is just a **test hook** (noindex internal page); do not depend on M7-4b.

@@ -1,10 +1,10 @@
 ---
 /**
- * Button — DESIGN.md §5.6.1（atom）
+ * Button — DESIGN.md §5.6.1 (atom)
  *
- * 触发当前页内的动作（提交 / 确认 / 展开），跳转请用 Link。
- * JS 0 字节：loading 与 disabled 都是父级传入的静态 props。
- * 依赖白名单：Icons/DynamicIcon（spinner、可选图标）。
+ * Triggers actions within the current page (submit / confirm / expand); use Link for navigation.
+ * 0 bytes JS: loading and disabled are static props passed from parent.
+ * Dependency whitelist: Icons/DynamicIcon (spinner, optional icon).
  */
 import Icon from "./Icon.astro";
 
@@ -13,11 +13,11 @@ export interface Props {
     size?: "sm" | "md" | "lg";
     type?: "button" | "submit" | "reset";
     disabled?: boolean;
-    /** 由父级状态驱动；true 时同时 disabled + aria-busy。 */
+    /** Driven by parent state; when true, applies both disabled + aria-busy. */
     loading?: boolean;
     name?: string;
     value?: string;
-    /** 仅 icon-only 时必填（成为 aria-label）；有默认 slot 时必须为空。 */
+    /** Required only for icon-only (becomes aria-label); must be empty when default slot exists. */
     label?: string;
     class?: string;
 }

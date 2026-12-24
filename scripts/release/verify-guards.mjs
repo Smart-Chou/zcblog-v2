@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// M4-4 · 负向自检：证明这些闸门真的会红（不是只写了不生效的断言）
+// M4-4 · Negative self-check: prove these gates actually fail (not just assertions that never trigger)
 //
 //   node scripts/release/verify-guards.mjs [--json]
 //
-// 每个用例都拿「改坏的副本」喂给同一个脚本，断言它 exit != 0。
-// 全部在临时目录里做，真仓库只读。
+// Each case feeds a "broken copy" to the same script, asserts exit!= 0.
+// All done in a temp directory; real repo is read-only.
 import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -26,21 +26,26 @@ const realWf = path.join(REPO_ROOT, ".github/workflows/release.yml");
 
 const expectFail = (id, label, res, mustMention) => {
     const mentioned = mustMention ? mustMention.test(res.combined) : true;
-    if (res.code !== 0 && mentioned) c.pass(id, `${label} → exit ${res.code}（闸门生效）`);
+    if (res.code !== 0 && mentioned) c.pass(id, `${label} → exit ${res.code}(Gate enforced)`);
     else if (res.code === 0)
-        c.fail(id, `${label} → exit 0（闸门没拦住！）`, res.combined.slice(-800));
-    else c.fail(id, `${label} → 红了但报错文本没命中 ${mustMention}`, res.combined.slice(-800));
+        c.fail(id, `${label} → exit 0 (Gate didn't block!)`, res.combined.slice(-800));
+    else
+        c.fail(
+            id,
+            `${label} → Turned red but error text not matched ${mustMention}`,
+            res.combined.slice(-800),
+        );
 };
 
-// ---- G1 tag 与版本不一致 ----
+// ---- G1 tag and version mismatch ----
 expectFail(
     "G1",
-    "tag v9.9.9 与三包版本 2.1.0 不一致",
+    "Tag v9.9.9 inconsistent with three-package version 2.1.0",
     runSync("node", [realVerify, "--tag", "v9.9.9"], { allowFail: true }),
-    /不一致/,
+    /inconsistent/i,
 );
 
-// ---- G2 版本 lockstep 破了 ----
+// ---- G2 version lockstep broken ----
 {
     const dir = path.join(tmpRoot, "drift");
     mkdirSync(path.join(dir, "scripts"), { recursive: true });
@@ -66,26 +71,26 @@ expectFail(
         readFileSync(path.join(dir, "packages/tokens/package.json"), "utf8"),
     ).version;
     const [major, minor, patch] = baseVersion.split(".").map(Number);
-    uiPkg.version = `${major}.${minor}.${patch + 1}`; // 只有 ui 前进 → lockstep 破
+    uiPkg.version = `${major}.${minor}.${patch + 1}`; // Only ui advances → lockstep breaks
     writeFileSync(uiPkgPath, JSON.stringify(uiPkg, null, 4));
 
     expectFail(
         "G2",
-        `只有 ui 前进到 ${uiPkg.version}（lockstep 破裂）`,
+        `Only ui advanced to ${uiPkg.version}(Lockstep broken)`,
         runSync("node", [path.join(dir, "scripts/release/verify-versions.mjs")], {
             allowFail: true,
         }),
-        /不一致/,
+        /inconsistent/i,
     );
 
-    // ---- G3 fixed 组被删 ----
+    // ---- G3 fixed group deleted ----
     const cfgPath = path.join(dir, ".changeset/config.json");
     const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
     cfg.fixed = [];
     writeFileSync(cfgPath, JSON.stringify(cfg, null, 4));
     expectFail(
         "G3",
-        ".changeset/config.json 的 fixed 组被清空",
+        ".changeset/config.json's fixed group cleared",
         runSync("node", [path.join(dir, "scripts/release/verify-versions.mjs")], {
             allowFail: true,
         }),
@@ -93,25 +98,26 @@ expectFail(
     );
 }
 
-// ---- G4 发布清单（PUBLISH_DIRS）语义：清单内 private 必拒 / 清单外 private 放行 ----
-// 用临时 workspace 造状态，不依赖真仓库当前是 private 还是已经发布过；
-// 否则真发布完成后（版本已在 registry）这些负向用例会失效。
+// ---- G4 publish manifest (PUBLISH_DIRS) semantics: private in manifest must reject / private outside manifest must allow ----
+// Create state with a temp workspace; do not depend on whether real repo is currently private or already published;
+// Otherwise, after a real publish is completed (version already in registry), these negative use cases will become invalid.
 {
     const check = runSync("node", [realPreflight], { allowFail: true });
-    if (check.code === 0) c.pass("G4c", "同一套判据在 check 模式下放行（exit 0），阻断项只报 WARN");
+    if (check.code === 0)
+        c.pass("G4c", "Same criteria pass in check mode (exit 0), blocking items only report WARN");
     else
         c.fail(
             "G4c",
-            "check 模式被 known-blocker 拦住了（会挡住 PR 门禁）",
+            "Check mode blocked by known-blocker (will block PR gate)",
             check.combined.slice(-600),
         );
 }
 
-// ---- G4d–G4g 临时 workspace：发布态（发布清单内的包 private:false + 有 pending changeset）----
-// M5-8（D-0139）起发布清单是三包，仓库里已经没有「清单外」的包了。旧用例里
-// 「清单外 private → INFO + D-0120」「清单外非 private → WARN 疑似误翻转」这两条分支
-// 仍然是 P1 的语义，不能因为当下没有真实样本就变成死代码：负向用例用 publishSet 参数
-// 把副本的 PUBLISH_DIRS 改回 M4 的两包口径，再把这些组合跑一遍。
+// ---- G4d‑G4g temporary workspace: publish state (packages in publish manifest private:false + pending changeset) ----
+// M5-8 (D-0139) onward the publish manifest is three packages; repo no longer has any "outside manifest" packages. In legacy cases
+// "outside manifest private → INFO + D-0120" and "outside manifest non-private → WARN suspected mistranslation" branches
+// remain P1 semantics; they must not become dead code just because no real samples exist now: negative cases use publishSet param
+// to revert copy's PUBLISH_DIRS to M4 two-package scope, then run those combos.
 const p1Lines = (out) =>
     out
         .split("\n")
@@ -138,9 +144,9 @@ const buildPublishWorkspace = (
             filter: (src) => !src.includes("/node_modules"),
         });
     }
-    // node_modules 走软链：副本里的 `npx changeset` 解析到本仓已装的 CLI，不联网装包
+    // node_modules via symlinks: copy's `npx changeset` resolves to locally installed CLI, no network installs
     symlinkSync(path.join(REPO_ROOT, "node_modules"), path.join(ws, "node_modules"), "dir");
-    // 把副本的发布清单换成指定口径（只改副本，真仓库只读）
+    // Swap copy's publish manifest to specified scope (modify copy only; real repo read-only)
     if (publishSet) {
         const libPath = path.join(ws, "scripts/release/lib.mjs");
         const before = readFileSync(libPath, "utf8");
@@ -149,7 +155,9 @@ const buildPublishWorkspace = (
             `export const PUBLISH_DIRS = ${JSON.stringify(publishSet)};`,
         );
         if (after === before)
-            throw new Error(`副本 ${libPath} 里没找到 PUBLISH_DIRS 声明（publishSet 失效）`);
+            throw new Error(
+                `Replica ${libPath} No PUBLISH_DIRS declaration found inside (publishSet ineffective)`,
+            );
         writeFileSync(libPath, after);
     }
     for (const dir of [...flipPrivate, ...unflip, ...privatize]) {
@@ -160,7 +168,7 @@ const buildPublishWorkspace = (
         else pkg.private = true;
         writeFileSync(p, `${JSON.stringify(pkg, null, 4)}\n`);
     }
-    // publish-plan 会按 registry 上的现有版本过滤；真实发布态要模拟「下一版尚未上 registry」。
+    // publish-plan filters by existing registry versions; real publish state must simulate "next version not yet on registry".
     if (version) {
         for (const p of [
             path.join(ws, "package.json"),
@@ -176,10 +184,10 @@ const buildPublishWorkspace = (
 const flipTargets = [...PUBLISH_DIRS];
 const nameOf = (dir) =>
     JSON.parse(readFileSync(path.join(REPO_ROOT, dir, "package.json"), "utf8")).name;
-// M4 的两包口径（D-0120）：只给负向用例当「清单外的包」样本用，不代表当前发布范围。
+// M4 two-package scope (D-0120): used only as "outside manifest package" samples for negative cases, does not represent current publish scope.
 const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
 
-// G4a：清单内的包仍 private → publish 模式必拒（用副本，不依赖真仓状态）。
+// G4a: Package in manifest still private → publish mode must reject (using copy, independent of real repo state).
 {
     const ws = buildPublishWorkspace("private-block", {
         privatize: flipTargets,
@@ -187,18 +195,18 @@ const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
     });
     expectFail(
         "G4a",
-        "preflight --mode=publish（发布清单内的包仍 private）",
+        "Preflight --mode=publish (packages in publish manifest still private)",
         runSync("node", [path.join(ws, "scripts/release/preflight.mjs"), "--mode=publish"], {
             allowFail: true,
         }),
-        /仍是 private:true，禁止发布/,
+        /still private:true, release prohibited/i,
     );
 }
 
-// G4b：清单内已翻转，但版本已经在 registry（2.1.0）且没有待发布 changeset
-// → publish-plan 为空，必须停住，避免「看起来成功、其实没发包」。
-// ui 从没在 registry 上出现过（D-0139 起才可发布），所以这里把它留在清单外+private，
-// 否则 plan 里永远有 ui，就造不出「空 plan」这个状态。
+// G4b: Package in manifest already flipped, but version already on registry (2.1.0) and no pending changeset
+// → publish-plan empty, must stop to avoid "looks successful but nothing published".
+// ui has never appeared on registry (publishable from D-0139 onward), so keep it outside manifest + private,
+// otherwise plan always contains ui and "empty plan" state cannot be produced.
 {
     const ws = buildPublishWorkspace("empty-plan", {
         flipPrivate: LEGACY_PUBLISH_SET,
@@ -208,17 +216,17 @@ const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
     });
     expectFail(
         "G4b",
-        "preflight --mode=publish（publish-plan 为空 → 静默空转）",
+        "Preflight --mode=publish (publish-plan empty → silent no-op)",
         runSync("node", [path.join(ws, "scripts/release/preflight.mjs"), "--mode=publish"], {
             allowFail: true,
         }),
-        /publish-plan 为空/,
+        /publish-plan empty/i,
     );
 }
 
 const releaseWs = buildPublishWorkspace("publish-set", {
     flipPrivate: flipTargets,
-    // 用一个永远不会上 registry 的版本，避免真发 2.1.1 后 G4e 又因“版本已存在”变成空 plan。
+    // Use a version that will never hit registry, so G4e does not become empty plan due to "version already exists" after real 2.1.1 publish.
     version: "9.9.9",
 });
 writeFileSync(
@@ -239,15 +247,15 @@ const releaseWsRun = runSync(
     if (fails.length === 0 && missing.length === 0)
         c.pass(
             "G4d",
-            `发布态（${flipTargets.join(" + ")} 全部 private:false）→ P1 全绿，清单内 ${flipTargets.length} 包均 PASS（${p1.length} 条 P1）`,
+            `Publish state (${flipTargets.join(" + ")} All private:false) → P1 all green, manifest packages ${flipTargets.length} Packages all PASS (${p1.length} Conditions P1`,
             p1.join("\n"),
         );
     else
         c.fail(
             "G4d",
             fails.length
-                ? "发布态下 P1 仍有 FAIL"
-                : `清单内的包没有落到 PASS：${missing.map((m) => m.name).join(", ")}`,
+                ? "In publish state P1 still has FAIL"
+                : `Packages in manifest did not reach PASS:${missing.map((m) => m.name).join(", ")}`,
             `${p1.join("\n")}\n${releaseWsRun.combined.slice(-800)}`,
         );
 
@@ -271,21 +279,21 @@ const releaseWsRun = runSync(
     if (releaseWsRun.code === 0 && sameSet)
         c.pass(
             "G4e",
-            `preflight --mode=publish exit 0，publish-plan 恰好含发布清单的 ${planNames.length} 包`,
+            `Preflight --mode=publish exit 0, publish-plan exactly contains publish manifest packages ${planNames.length} Package`,
             `plan=${JSON.stringify(planNames)}`,
         );
     else
         c.fail(
             "G4e",
-            "发布态下 preflight 没放行，或 publish-plan 不等于「发布清单内的包」",
+            "In release mode, preflight not passed, or publish-plan!= packages in release manifest",
             `exit=${releaseWsRun.code}\nplan=${JSON.stringify(planNames)}\nexpect=${JSON.stringify(expectNames)}\n${releaseWsRun.combined.slice(
                 -900,
             )}`,
         );
 }
 
-// ---- G4f 清单外的包被翻成 private:false → WARN（疑似误翻转，不能静默通过）----
-// 当前清单是三包，所以把副本的 PUBLISH_DIRS 缩回 M4 两包口径，制造一个「清单外」样本。
+// ---- G4f Package outside manifest flipped to private:false → WARN (suspected mistranslation, must not pass silently) ----
+// Current manifest is three packs, so shrink the replica's PUBLISH_DIRS back to M4 two-pack scope, creating an "off-manifest" sample.
 {
     const ws = buildPublishWorkspace("misflip", {
         publishSet: LEGACY_PUBLISH_SET,
@@ -300,17 +308,17 @@ const releaseWsRun = runSync(
         },
     );
     const uiLine = p1Lines(run.out).find((l) => l.includes(nameOf("packages/ui"))) ?? "";
-    if (/^\[WARN\]/.test(uiLine) && /疑似误翻转/.test(uiLine))
-        c.pass("G4f", `清单外的包被误翻成 private:false → WARN（${uiLine}）`);
+    if (/^\[WARN\]/.test(uiLine) && /suspected accidental flip/i.test(uiLine))
+        c.pass("G4f", `Non-manifest package set to private:false -> WARN ${uiLine}`);
     else
         c.fail(
             "G4f",
-            "清单外的包被翻成 private:false 时没有 WARN（会静默多发一个包）",
+            "Non-manifest packages set to private:false without WARN (silently publishes extra package)",
             `${p1Lines(run.out).join("\n")}\n${run.combined.slice(-600)}`,
         );
 }
 
-// ---- G4g 清单外的包仍 private → INFO + D-0120（不是 FAIL，也不静默）----
+// ---- G4g off-manifest packs remain private → INFO + D-0120 (not FAIL, not silent) ----
 {
     const ws = buildPublishWorkspace("out-of-set-private", {
         publishSet: LEGACY_PUBLISH_SET,
@@ -327,38 +335,38 @@ const releaseWsRun = runSync(
     );
     const uiLine = p1Lines(run.out).find((l) => l.includes(nameOf("packages/ui"))) ?? "";
     if (/^\[INFO\]/.test(uiLine) && /D-0120/.test(uiLine))
-        c.pass("G4g", `清单外 private 的包 → INFO 且注明 D-0120（${uiLine}）`);
+        c.pass("G4g", `Non-manifest private packages -> INFO and note D-0120${uiLine})`);
     else
         c.fail(
             "G4g",
-            "清单外 private 的包没有落到 INFO/D-0120（要么被误拦，要么静默）",
+            "Non-manifest private packages not landing in INFO/D-0120 (either mistakenly blocked or silent)",
             `${p1Lines(run.out).join("\n")}\n${run.combined.slice(-600)}`,
         );
 }
 
-// ---- G5 workflow 契约的负向用例 ----
-// 造一个「形如 token」的字符串用于变异测试：拼出来的，避免仓库里出现 token 字面量（密钥扫描会误报）
+// ---- G5 workflow contract negative test case ----
+// Create a "token-like" string for mutation testing: concatenated to avoid a token literal in the repo (secret scanner would false-positive).
 const fakeToken = `npm_${"A".repeat(36)}`;
 const wfRaw = readFileSync(realWf, "utf8");
 const mutations = [
     {
         id: "G5a",
-        label: "给 push 加上 branches: [main]（普通 push 就能进发布链）",
+        label: "Give push branches: [main] (normal push can enter release chain)",
         text: wfRaw.replace(
             '    push:\n        tags: ["v*"]',
             '    push:\n        branches: [main]\n        tags: ["v*"]',
         ),
-        mustMention: /push 触发面/,
+        mustMention: /push trigger surface/i,
     },
     {
         id: "G5b",
-        label: "把发布命令换成 npm publish（与本地验证的字面量不一致）",
+        label: "Change release command to npm publish (inconsistent with local verification literal)",
         text: wfRaw.replaceAll("changeset publish --from-pack-dir", "npm publish"),
-        mustMention: /命令字面量|找不到 changeset publish/,
+        mustMention: /command literal|cannot find .*changeset publish/i,
     },
     {
         id: "G5c",
-        label: "给非 provenance 步骤加 continue-on-error（静默吞失败）",
+        label: "Add continue-on-error to non-provenance steps (silently swallow failures)",
         text: wfRaw.replace(
             "            - name: Download pack dir",
             "            - name: Download pack dir\n              continue-on-error: true",
@@ -367,7 +375,7 @@ const mutations = [
     },
     {
         id: "G5d",
-        label: "去掉 confirm_publish 人工确认（dispatch 可直接真发）",
+        label: "Remove confirm_publish manual confirmation (dispatch to allow direct real publish)",
         text: wfRaw.replace(
             'elif [ "$INPUT_DRY_RUN" = "false" ] && [ "$INPUT_CONFIRM" = "PUBLISH" ]; then',
             "elif true; then",
@@ -376,22 +384,22 @@ const mutations = [
     },
     {
         id: "G5e",
-        label: "把 token 直接写进 workflow",
+        label: "Write token directly into workflow",
         text: wfRaw.replace(
             "            - name: OIDC gate",
             `            - name: OIDC gate\n              env:\n                  LEAK_TOKEN: ${fakeToken}`,
         ),
-        mustMention: /硬编码/,
+        mustMention: /hard-coded/i,
     },
     {
         id: "G5f",
-        label: "删掉 OIDC 闸门里对 .npmrc 字面 token 的扫描",
+        label: "Remove OIDC gate scan for literal.npmrc token",
         text: wfRaw.replaceAll("_authToken", "auth-token"),
-        mustMention: /没有检查 \.npmrc/,
+        mustMention: /does not check \.npmrc/i,
     },
     {
         id: "G5g",
-        label: "把 npm CLI 下限从 11.15.0 降下来（Trusted Publishing 会静默失效）",
+        label: "Lower npm CLI floor from 11.15.0 (Trusted Publishing fails silently)",
         text: wfRaw.replace("                  NEED=11.15.0", "                  NEED=11.0.0"),
         mustMention: /11\.15\.0/,
     },
@@ -400,7 +408,10 @@ for (const m of mutations) {
     const p = path.join(tmpRoot, `mut-${m.id}.yml`);
     writeFileSync(p, m.text);
     if (m.text === wfRaw) {
-        c.fail(m.id, `${m.label} → 变异没生效（替换串没匹配上），该用例无效`);
+        c.fail(
+            m.id,
+            `${m.label} → Mutation ineffective (replacement string did not match), test case invalid`,
+        );
         continue;
     }
     expectFail(
@@ -411,13 +422,13 @@ for (const m of mutations) {
     );
 }
 
-// ---- G5h tag CI 校验的两步 workflow 契约（删步骤必须红）----
+// ---- G5h tag CI verification two-step workflow contract (deleting a step must turn red) ----
 {
     const doc = parseYaml(wfRaw);
     const steps = doc?.jobs?.preflight?.steps ?? [];
     const kept = steps.filter((s) => !/Verify (tag commit CI|pack artifacts)/.test(s?.name ?? ""));
     if (kept.length !== steps.length - 2) {
-        c.fail("G5h", "变异没删掉两个校验步骤");
+        c.fail("G5h", "Mutation did not remove two verification steps");
     } else {
         doc.jobs.preflight.steps = kept;
         const p = path.join(tmpRoot, "mut-G5h.yml");
@@ -425,11 +436,11 @@ for (const m of mutations) {
         const res = runSync("node", [realTagCi, "--workflow", p, "--workflow-only"], {
             allowFail: true,
         });
-        expectFail("G5h", "删掉校验步骤", res, /Verify tag commit CI/);
+        expectFail("G5h", "Remove verification steps", res, /Verify tag commit CI/);
     }
 }
 
-// ---- G6 dry-run 脚本里每个 npm publish 都必须带 --dry-run ----
+// ---- In G6 dry-run script every npm publish must carry --dry-run ----
 {
     const src = readFileSync(path.join(REPO_ROOT, "scripts/release/publish-dry-run.mjs"), "utf8");
     const publishCalls = src.match(/\["publish"[^\]]*\]/g) ?? [];
@@ -437,17 +448,17 @@ for (const m of mutations) {
     if (publishCalls.length >= 2 && unprotected.length === 0)
         c.pass(
             "G6",
-            `publish-dry-run.mjs 里 ${publishCalls.length} 处 publish 调用全部带 --dry-run`,
+            `In publish-dry-run.mjs ${publishCalls.length} Handle publish calls all with --dry-run`,
         );
     else
         c.fail(
             "G6",
-            "publish-dry-run.mjs 里有不带 --dry-run 的 publish 调用",
+            "publish-dry-run.mjs has publish call without --dry-run",
             unprotected.join("\n"),
         );
 }
 
-// ---- G7 tag CI 校验的离线负向用例（只喂本地 JSON / 副本，不联网）----
+// ---- G7 tag CI verification offline negative case (only feed local JSON / replica, no network) ----
 {
     const fix = (n, d) => {
         const p = path.join(tmpRoot, n);
@@ -465,7 +476,12 @@ for (const m of mutations) {
         run([...base, "--is-ancestor", anc, "--checks-file", checks, "--runs-file", runs]);
     const checksOk = fix("g7-checks-ok.json", { check_runs: cr(names) });
     const runsOk = fix("g7-runs-ok.json", { workflow_runs: wr(paths) });
-    expectFail("G7a", "is-ancestor=0", full("0", checksOk, runsOk), /不是 origin\/main 祖先/);
+    expectFail(
+        "G7a",
+        "is-ancestor=0",
+        full("0", checksOk, runsOk),
+        /not ancestor of origin\/main/i,
+    );
 
     const g7b = cr(names);
     g7b.find((r) => r.name === "gates").conclusion = "skipped";
@@ -476,7 +492,7 @@ for (const m of mutations) {
         "G7c",
         "no test",
         full("1", fix("g7c.json", { check_runs: g7c }), runsOk),
-        /test.*缺/,
+        /test.*missing/i,
     );
 
     const g7d = wr(paths);
@@ -501,10 +517,10 @@ for (const m of mutations) {
         "--workflow",
         realWf,
     ];
-    expectFail("G7e", "2 publish 1 tgz", run(art), /产物.*tgz/);
+    expectFail("G7e", "2 publish 1 tgz", run(art), /artifacts.*tgz/i);
 
     const g7f = parseYaml(wfRaw);
-    if (!g7f?.permissions?.checks) c.fail("G7f", "release.yml 缺 checks: read");
+    if (!g7f?.permissions?.checks) c.fail("G7f", "release.yml missing checks: read");
     else {
         delete g7f.permissions.checks;
         const p = path.join(tmpRoot, "g7f.yml");
@@ -514,5 +530,8 @@ for (const m of mutations) {
 }
 
 rmSync(tmpRoot, { recursive: true, force: true });
-report("负向自检（闸门必须真的会红）", c.results, { json, extra: { cases: c.results.length } });
+report("Negative self-check (gate must actually turn red)", c.results, {
+    json,
+    extra: { cases: c.results.length },
+});
 process.exit(c.results.some((r) => r.level === "FAIL") ? 1 : 0);

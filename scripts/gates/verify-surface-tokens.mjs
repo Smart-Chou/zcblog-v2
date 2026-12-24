@@ -1,25 +1,25 @@
 #!/usr/bin/env node
 /**
- * verify-surface-tokens.mjs — P5 棘轮（按 scope 分账，基线只减不增）
+ * verify-surface-tokens.mjs — P5 ratchet (accounted by scope, baseline only decreases)
  *
- * 扫描面（每个 scope 的 literals 均按八个种类键分账）：
+ * Scan surface (each scope's literals accounted by eight type keys):
  *   pages          src/pages/**
- *   components     src/components/**（UI/atom、UI/molecule 由 verify-atoms 的 A2/A7 判）
+ *  components src/components/** (UI/atom, UI/molecule determined by verify-atoms' A2/A7)
  *   config         src/config/**
  *   remark-plugin  src/remark-plugin/**
  *   theme-template theme-template/src/**
  *
- * 八键：px / rem / em / vh / vw / line-height / colors / named-colors。
- * 长度排除 @media 行、整行注释、var() 与 calc() 内；生成物三文件只排除长度。
- * colors 为行级 hex / rgb() / hsl()；named-colors 只认 CSS 颜色声明位置。
- * config / remark-plugin / theme-template：colors 与 named-colors 只认 style: / style= 引号内的声明位置。
+ * Eight keys: px / rem / em / vh / vw / line-height / colors / named-colors.
+ * Length excludes @media lines, whole-line comments, inside var() and calc(); generated artifacts three files exclude length only.
+ * colors = line-level hex / rgb() / hsl(); named-colors only recognized at CSS color declaration positions.
+ * config / remark-plugin / theme-template: colors and named-colors only recognized inside style: / style= quotes.
  *
- * 用法
- *   node scripts/gates/verify-surface-tokens.mjs            # 校验
- *   node scripts/gates/verify-surface-tokens.mjs --update   # 重写基线（逐 scope 拒绝变长）
- *   node scripts/gates/verify-surface-tokens.mjs --root <dir>  # 对临时副本跑（负向测试用）
+ * Usage
+ *  node scripts/gates/verify-surface-tokens.mjs # validate
+ *  node scripts/gates/verify-surface-tokens.mjs --update # rewrite baseline (per scope reject increase)
+ *  node scripts/gates/verify-surface-tokens.mjs --root <dir> # run on temp copy (negative testing)
  *
- * 退出码：0 = 全 PASS；1 = 有 FAIL
+ * Exit codes: 0 = all PASS; 1 = any FAIL
  */
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -27,7 +27,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/* ───────────────────────── 参数 ───────────────────────── */
+/* ───────────────────────── Parameters ───────────────────────── */
 
 const argv = process.argv.slice(2);
 const argValue = (name) => {
@@ -40,9 +40,9 @@ const update = argv.includes("--update");
 const rel = (p) => path.relative(repoRoot, p);
 
 const BASELINE_REL = "docs/surface-token-baseline.json";
-/** 2026-11-04 冻结的组件颜色字面量总数。改这里 = 放宽棘轮，必须写进卡评论并走 review。 */
+/** 2026-11-04 frozen component color literal total. Changing this = loosening ratchet, must record in card comment and go through review. */
 const FROZEN_COMPONENT_TOTAL = 84;
-// pages 的存量在 scopes.pages.literals 里逐条登记，不再有总数常量。
+// pages legacy tracked in scopes.pages.literals per entry, no more total constant.
 
 const SKIP_DIRS = new Set([
     "node_modules",
@@ -72,7 +72,7 @@ const GENERATED_LENGTH_FILES = new Set([
     "src/components/Icons/sprite.ts",
     "src/components/Icons/icon-markup.ts",
 ]);
-/** 这三个 scope 的颜色字面量只认 style: / style= 引号内的 CSS 声明位置。 */
+/** These three scopes only recognize color literals inside style: / style= quotes (CSS declaration positions). */
 const STYLE_ONLY_SCOPES = new Set(["config", "remark-plugin", "theme-template"]);
 
 const SCOPES = {
@@ -83,7 +83,7 @@ const SCOPES = {
     "theme-template": { dir: "theme-template/src" },
 };
 
-/* ───────────────────────── 工具 ───────────────────────── */
+/* ───────────────────────── Tools ───────────────────────── */
 
 const problems = [];
 const rows = [];
@@ -104,7 +104,7 @@ function walk(dir, out = []) {
 
 const toPosix = (p) => p.split(path.sep).join("/");
 
-/** 生成物必须与 CI 的 `prettier --check .` 相容：写完就地格式化。 */
+/** Generated artifacts must be compatible with CI's `prettier --check .`: format in place after writing. */
 function formatWithPrettier(file) {
     const bin = path.join(repoRoot, "node_modules/.bin/prettier");
     if (!existsSync(bin)) return;
@@ -113,10 +113,12 @@ function formatWithPrettier(file) {
         stdio: "inherit",
     });
     if (result.status !== 0)
-        console.error("prettier --write 失败：门禁值不受影响，但 CI 的 lint 会红");
+        console.error(
+            "prettier --write failed: gate values are unaffected, but the CI lint step will fail",
+        );
 }
 
-/** 归一化颜色字面量：hex 小写、函数内空白压掉（rgba(0, 0, 0, .5) → rgba(0,0,0,.5)）。 */
+/** Normalize color literals: hex lowercase, collapse whitespace inside functions (rgba(0, 0, 0,.5) → rgba(0,0,0,.5)). */
 function normalizeColor(literal) {
     if (literal.startsWith("#")) return literal.toLowerCase();
     const open = literal.indexOf("(");
@@ -126,7 +128,7 @@ function normalizeColor(literal) {
         .replace(/\)$/, "")})`;
 }
 
-/** 抓一行里的颜色字面量；rgb()/hsl() 允许嵌套 var()，按括号配平截取。 */
+/** Extract color literals from a line; rgb()/hsl() may nest var(), captured by balanced parentheses. */
 function scanColorHits(line) {
     const hits = [];
     for (const match of line.matchAll(HEX_RE)) hits.push({ start: match.index, text: match[0] });
@@ -161,7 +163,7 @@ const isCommentLine = (line) => {
     );
 };
 
-/** 找出本行所有 var( … ) / calc( … ) 的括号区间，供「按位置」排除。 */
+/** Find all var(...) / calc(...) parenthesis ranges on the line for position-based exclusion. */
 function functionRanges(line) {
     const ranges = [];
     const re = /\b(?:var|calc)\(/g;
@@ -185,7 +187,7 @@ function functionRanges(line) {
 
 const insideRanges = (index, ranges) => ranges.some(([start, end]) => index > start && index < end);
 
-/** `style: "…"` / `style="…"` 引号内的区间，供只认 CSS 声明位置的 scope 使用。 */
+/** Intervals inside `style: "…"` / `style="…"` quotes, for scopes that only recognize CSS declaration positions. */
 function styleRanges(line) {
     const out = [];
     const re = /\bstyle\s*[:=]\s*(["'])/g;
@@ -248,13 +250,13 @@ function scanFile(file, { skipLength = false, scopeName } = {}) {
 const sortLiterals = (literals) =>
     Object.fromEntries(LITERAL_KEYS.map((key) => [key, [...literals[key]].sort()]));
 
-/* ───────────────────────── 扫描 ───────────────────────── */
+/* ───────────────────────── SCAN ───────────────────────── */
 
 const scopeData = {};
 for (const [name, definition] of Object.entries(SCOPES)) {
     const dir = path.join(repoRoot, definition.dir);
     if (!existsSync(dir)) {
-        console.error(`FATAL 找不到 ${definition.dir}（root=${repoRoot}）`);
+        console.error(`FATAL not found ${definition.dir} (root=${repoRoot})`);
         process.exit(1);
     }
     let files = walk(dir);
@@ -274,7 +276,7 @@ for (const [name, definition] of Object.entries(SCOPES)) {
     scopeData[name] = { files, literals, tailwind };
 }
 
-/* ───────────────────────── 基线 ───────────────────────── */
+/* ───────────────────────── BASELINE ───────────────────────── */
 
 const baselinePath = path.join(repoRoot, BASELINE_REL);
 const previous = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, "utf8")) : null;
@@ -307,14 +309,14 @@ function buildBaseline() {
         version: 2,
         generated_by: "node scripts/gates/verify-surface-tokens.mjs --update",
         rules: {
-            pages: "src/pages/**：八键字面量逐条登记在 scopes.pages.literals，只减不增；Tailwind = 0。",
+            pages: "src/pages/**: eight-key literals registered individually in scopes.pages.literals, only decrease not increase; Tailwind = 0.",
             components:
-                "src/components/**（UI/atom、UI/molecule 由 verify-atoms 判）：八键字面量逐条登记在 scopes.components.literals；frozen_total=84 是 v1 颜色历史上限，不参与长度求和。",
-            config: "src/config/**：八键字面量逐条登记；命名色只认 CSS 颜色声明位置，对象字段登记为已知缺口。",
+                "src/components/** (UI/atom, UI/molecule determined by verify-atoms): eight-key literals registered individually in scopes.components.literals; frozen_total=84 is v1 color historical ceiling, not included in length sum.",
+            config: "src/config/**: eight-key literals registered individually; named colors only recognized at CSS color declaration positions, object fields registered as known gaps.",
             "remark-plugin":
-                "src/remark-plugin/**：八键字面量逐条登记；SVG fill/stroke 属性登记为已知缺口。",
+                "src/remark-plugin/**: eight-key literals registered individually; SVG fill/stroke attributes registered as known gaps.",
             "theme-template":
-                "theme-template/src/**：模板副本与站点同口径，单独分账；八键均须出现。",
+                "theme-template/src/**: template copy matches site caliber, billed separately; all eight keys must appear.",
         },
         frozen_total: previous?.frozen_total ?? FROZEN_COMPONENT_TOTAL,
         legacy_totals: legacyTotals(),
@@ -337,7 +339,7 @@ if (update) {
                 const after = measured.scopes[name].literals[key].length;
                 if (after > before) {
                     console.error(
-                        `拒绝放宽基线：${name}.${key} ${before} → ${after}。先清掉新增的字面量（用 token），再收紧基线。`,
+                        `reject baseline relaxation:${name}.${key} ${before} → ${after}first remove added literals (use tokens), then tighten baseline.`,
                     );
                     process.exit(1);
                 }
@@ -346,138 +348,144 @@ if (update) {
     }
     writeFileSync(baselinePath, `${JSON.stringify(measured, null, 4)}\n`, "utf8");
     formatWithPrettier(baselinePath);
-    console.log(`更新 ${BASELINE_REL}`);
+    console.log(`updated ${BASELINE_REL}`);
     for (const name of Object.keys(SCOPES))
         console.log(`  ${name}: files=${scopeData[name].files.length} ${counts(name)}`);
     console.log(
-        `  legacy_totals: ${measured.legacy_totals.files} 文件 / ${measured.legacy_totals.literals} 条（v1 口径）`,
+        `  legacy_totals: ${measured.legacy_totals.files} file / ${measured.legacy_totals.literals} items (v1 spec)`,
     );
     process.exit(0);
 }
 
 if (!previous) {
     console.error(
-        `FATAL 缺 ${BASELINE_REL}；先跑 node scripts/gates/verify-surface-tokens.mjs --update`,
+        `FATAL missing ${BASELINE_REL}; run node scripts/gates/verify-surface-tokens.mjs --update first`,
     );
     process.exit(1);
 }
 if (!previous.scopes) {
-    console.error(`FATAL ${BASELINE_REL} 不是 v2（缺 scopes）；先跑 --update 迁移`);
+    console.error(`FATAL ${BASELINE_REL} not v2 (missing scopes); run --update migration first`);
     process.exit(1);
 }
 
 function compareScope(name, keys) {
     const result = [];
     const allowed = previous.scopes[name]?.literals;
-    if (!allowed) return [`${name}: 基线缺 scopes.${name}.literals`];
+    if (!allowed) return [`${name}: baseline missing scopes.${name}.literals`];
     for (const key of keys) {
         if (!Array.isArray(allowed[key])) {
-            result.push(`${name}: 基线缺 ${key} 键`);
+            result.push(`${name}: baseline missing ${key} Key`);
             continue;
         }
         const pool = [...allowed[key]];
         for (const entry of scopeData[name].literals[key]) {
             const index = pool.indexOf(entry);
-            if (index === -1) result.push(`${entry}: 新增 ${key} 字面量`);
+            if (index === -1) result.push(`${entry}: added ${key} Literal`);
             else pool.splice(index, 1);
         }
         for (const leftover of pool)
-            result.push(`${leftover}: 基线里的 ${key} 已不存在（用 --update 收紧）`);
+            result.push(
+                `${leftover}: in baseline ${key} no longer exists (use --update to tighten)`,
+            );
     }
     return result;
 }
 
-/* ───────────────────────── P1 页面颜色 ───────────────────────── */
+/* ───────────────────────── P1 PAGE COLORS ───────────────────────── */
 
 const pageColorKeys = ["colors", "named-colors"];
 const pageColorProblems = compareScope("pages", pageColorKeys);
 addCheck(
     "P1",
-    "src/pages/** 颜色字面量只减不增（含命名色）",
+    "src/pages/** color literals only decrease, not increase (including named colors)",
     pageColorProblems.length === 0,
     counts("pages", pageColorKeys),
     pageColorProblems,
 );
 
-/* ───────────────────────── P2 页面 Tailwind ───────────────────────── */
+/* ───────────────────────── P2 PAGE TAILWIND ───────────────────────── */
 
 addCheck(
     "P2",
     "src/pages/** Tailwind / @apply / @theme = 0",
     scopeData.pages.tailwind.length === 0,
-    `命中 ${scopeData.pages.tailwind.length}`,
+    `Hits ${scopeData.pages.tailwind.length}`,
     scopeData.pages.tailwind,
 );
 
-/* ───────────────────────── P3 页面尺寸与行高 ───────────────────────── */
+/* ───────────────────────── P3 PAGE SIZING & LINE HEIGHT ───────────────────────── */
 
 const sizeKeys = ["px", "rem", "em", "vh", "vw", "line-height"];
 const pageSizeProblems = compareScope("pages", sizeKeys);
 addCheck(
     "P3",
-    "src/pages/** 尺寸与无单位 line-height 只减不增",
+    "src/pages/** sizes and unitless line-height only decrease, not increase",
     pageSizeProblems.length === 0,
     counts("pages", sizeKeys),
     pageSizeProblems,
 );
 
-/* ───────────────────────── C1 组件颜色 ───────────────────────── */
+/* ───────────────────────── C1 COMPONENT COLORS ───────────────────────── */
 
 const componentColorProblems = compareScope("components", pageColorKeys);
 const componentsColorTotal = scopeData.components.literals.colors.length;
 if (componentsColorTotal > FROZEN_COMPONENT_TOTAL)
     componentColorProblems.push(
-        `组件字面量总数 ${componentsColorTotal} > 冻结上限 ${FROZEN_COMPONENT_TOTAL}`,
+        `total component literals ${componentsColorTotal} > frozen upper limit ${FROZEN_COMPONENT_TOTAL}`,
     );
 const baselineColorTotal = previous.scopes.components.literals.colors.length;
 addCheck(
     "C1",
-    "src/components/** 颜色只减不增（基线棘轮）",
+    "src/components/** colors only decrease, not increase (baseline ratchet)",
     componentColorProblems.length === 0,
-    `${counts("components", pageColorKeys)} · 上限 ${FROZEN_COMPONENT_TOTAL} · 基线颜色 ${baselineColorTotal} 条`,
+    `${counts("components", pageColorKeys)} · upper limit ${FROZEN_COMPONENT_TOTAL} · baseline colors ${baselineColorTotal} items`,
     componentColorProblems,
 );
 
-/* ───────────────────────── C2 组件 Tailwind ───────────────────────── */
+/* ───────────────────────── C2 COMPONENT TAILWIND ───────────────────────── */
 
 addCheck(
     "C2",
     "src/components/** Tailwind / @apply / @theme = 0",
     scopeData.components.tailwind.length === 0,
-    `命中 ${scopeData.components.tailwind.length}`,
+    `Hits ${scopeData.components.tailwind.length}`,
     scopeData.components.tailwind,
 );
 
-/* ───────────────────────── C3 组件尺寸与行高 ───────────────────────── */
+/* ───────────────────────── C3 COMPONENT SIZING & LINE HEIGHT ───────────────────────── */
 
 const componentSizeProblems = compareScope("components", sizeKeys);
 addCheck(
     "C3",
-    "src/components/** 尺寸与无单位 line-height 只减不增",
+    "src/components/** sizes and unitless line-height only decrease, not increase",
     componentSizeProblems.length === 0,
     counts("components", sizeKeys),
     componentSizeProblems,
 );
 
-/* ───────────────────────── X1–X3 新 scope ───────────────────────── */
+/* ───────────────────────── X1–X3 NEW SCOPES ───────────────────────── */
 
 for (const [id, name, title] of [
-    ["X1", "config", "src/config/** 八键字面量只减不增"],
-    ["X2", "remark-plugin", "src/remark-plugin/** 八键字面量只减不增"],
-    ["X3", "theme-template", "theme-template/src/** 八键字面量只减不增"],
+    ["X1", "config", "src/config/** eight-key literals only decrease, not increase"],
+    ["X2", "remark-plugin", "src/remark-plugin/** eight-key literals only decrease, not increase"],
+    [
+        "X3",
+        "theme-template",
+        "theme-template/src/** eight-key literals only decrease, not increase",
+    ],
 ]) {
     const scopeProblems = compareScope(name, LITERAL_KEYS);
     addCheck(id, title, scopeProblems.length === 0, counts(name), scopeProblems);
 }
 
-/* ───────────────────────── 输出 ───────────────────────── */
+/* ───────────────────────── Output ───────────────────────── */
 
 const pad = (text, width) => {
     const visual = [...text].reduce((sum, char) => sum + (/[\u4e00-\u9fff]/.test(char) ? 2 : 1), 0);
     return text + " ".repeat(Math.max(0, width - visual));
 };
 
-console.log("P5 棘轮门禁（surface tokens）");
+console.log("P5 ratchet gate (surface tokens)");
 console.log(`root: ${repoRoot}`);
 console.log("");
 for (const row of rows) {
@@ -493,9 +501,9 @@ for (const name of Object.keys(SCOPES)) console.log(`${name}: ${counts(name)}`);
 const failed = rows.filter((row) => !row.ok);
 console.log("");
 if (failed.length) {
-    console.log(`RESULT FAIL  ${failed.length}/${rows.length} 项不通过`);
+    console.log(`RESULT FAIL  ${failed.length}/${rows.length} item failed`);
     process.exit(1);
 }
 console.log(
-    `RESULT PASS  ${rows.length}/${rows.length} 项通过  components_colors=${componentsColorTotal}/${FROZEN_COMPONENT_TOTAL} frozen_total=${previous.frozen_total ?? FROZEN_COMPONENT_TOTAL}`,
+    `RESULT PASS  ${rows.length}/${rows.length} items pass components_colors=${componentsColorTotal}/${FROZEN_COMPONENT_TOTAL} frozen_total=${previous.frozen_total ?? FROZEN_COMPONENT_TOTAL}`,
 );

@@ -1,39 +1,39 @@
 /**
- * 相册灯箱（M8-3c · 第三刀）
+ * Gallery lightbox (M8-3c · third cut)
  * ------------------------------------------------------------------
- * 依赖仍然只有 `@fancyapps/ui` 6.1.15 一套（卡片明确禁止引第二套灯箱库）。
- * 本卡把相册灯箱收口成「桌面大图 + 底部缩略条 / 移动全屏 sheet」，
- * 并把键盘 · 焦点 · reduced-motion 三件事写死在这一处。
+ * Dependency remains only `@fancyapps/ui` 6.1.15 (card explicitly prohibits pulling a second lightbox library).
+ * This card wraps gallery lightbox into "desktop large image + bottom thumbnail strip / mobile fullscreen sheet",
+ * and hard-codes keyboard · focus · reduced-motion concerns in one place.
  *
- * 为什么相册不再走 `~/utils/fancybox.ts` 的 `initStaticFancybox`：
- * 那个入口是给文章/随笔共用的，只暴露 transition/counter 这类旧选项；
- * 相册要的 Thumbs(scrollable 横向条)、dialog aria 装饰、reduced-motion 分支
- * 全带上之后，会让文章灯箱一起背这些行为。所以相册自己 bind 一次，
- * 公共模块一行未改（`initAlbumFancybox` 保留但不再被本页调用）。
+ * Why gallery no longer uses `~/utils/fancybox.ts`'s `initStaticFancybox`:
+ * That entry is shared by posts/notes, only exposes legacy options like transition/counter;
+ * Gallery needs Thumbs (scrollable horizontal strip), dialog aria decoration, reduced-motion branch
+ * all added would burden post lightbox with these behaviors. So gallery binds once itself,
+ * shared module unchanged (`initAlbumFancybox` retained but no longer called by this page).
  *
- * 四个验收点的实现位置：
- *  1. 版式（92% 视口 / 缩略条 / 移动 sheet）全在 `fancybox-overrides.css`，
- *     作用域 `.fancybox--album`，文章灯箱的样式不受影响。
- *  2. 键盘 ←/→/Esc 用 fancybox 内建 keyboard 表（这里显式写死口径，不吃默认值）；
- *     容器是 `div.fancybox__container[tabindex=0]`，不是原生 `<dialog>`；本文件补
- *     `role="dialog"` / `aria-modal` / 可读名，并在打开后把焦点移入容器，键盘表才生效。
- *  3. 关闭后焦点回缩略图：fancybox 的 `placeFocusBack`（默认 true）会 focus 回
- *     当前 slide 的 triggerEl，也就是被点的那张 `<a>`；本文件不改这条路径。
- *  4. reduced-motion：bind 时一次性判断，关掉 fade/zoom/show/hide 与轮播过渡，
- *     配合 CSS 的 animation/transition:none，灯箱内 0 个运行中动画（M7 modal 同口径）。
+ * Implementation locations for four acceptance points:
+ *  1. Layout (92% viewport / thumbnail strip / mobile sheet) all in `fancybox-overrides.css`,
+ *  scope `.fancybox--album`, post lightbox styles unaffected.
+ *  2. Keyboard ←/→/Esc uses fancybox built-in keyboard table (explicitly hard-coded here, not eating defaults);
+ *  container is `div.fancybox__container[tabindex=0]`, not native `<dialog>`; this file adds
+ *  `role="dialog"` / `aria-modal` / accessible name, and moves focus into container on open so keyboard table takes effect.
+ *  3. Focus returns to thumbnail on close: fancybox's `placeFocusBack` (default true) focuses back
+ * The current slide's triggerEl, i.e., the clicked `<a>`; this file does not change this path.
+ * 4. reduced-motion: Check once during bind to disable fade/zoom/show/hide and carousel transitions,
+ * combined with CSS animation/transition:none, ensuring zero running animations inside the lightbox (same logic for M7 modal).
  *
- * 缩略条的横向滚动用 `type:"scrollable"` + CSS 覆盖成原生 `overflow-x:auto`
- * 的横向条（默认 scrollable 是竖排侧栏）。fancybox 6.1.15 的 Thumbs 在换图时按
- * `scrollLeft` 算目标位置（只对竖排成立），横向条会算错，所以这里自己补一次
- * 「选中项居中滚动」—— 不重复实现缩略条，只修滚哪一格。
+ * The thumbnail bar's horizontal scroll uses `type:"scrollable"` + CSS to override it into a native `overflow-x:auto`
+ *  to horizontal strip (default scrollable is vertical sidebar). fancybox 6.1.15 Thumbs calculates
+ *  target position by `scrollLeft` on image change (only valid for vertical), horizontal strip miscalculates, so we patch once here
+ * "scroll selected item to center" — we don't reimplement the thumbnail bar, only fix which cell scrolls.
  */
 
-/** 相册网格容器（AlbumGrid.astro 挂着这个 id，`a[href]` 全组进灯箱）。 */
+/** Album grid container (AlbumGrid.astro holds this id, `a[href]` enters the lightbox as a group). */
 const GALLERY = "#fancybox-gallery";
 const TRIGGER = `${GALLERY} a[href]`;
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
-/** fancybox 只用到这几个成员；不引它的类型（深路径 d.ts 链在项目里没被纳入）。 */
+/** fancybox only uses these members; its types are not imported (deep d.ts chains are not included in the project). */
 type LightboxApi = {
     getContainer: () => HTMLElement | undefined;
     getCarousel: () =>
@@ -51,7 +51,7 @@ const prefersReducedMotion = (): boolean =>
 
 const isZh = (): boolean => (document.documentElement.lang || "").toLowerCase().startsWith("zh");
 
-/** 灯箱样式按需注入（D-0057）：与 utils/fancybox.ts 同一份 css，同 href 只插一次。 */
+/** Inject lightbox styles on demand (D-0057): uses the same CSS as utils/fancybox.ts, inserted once per href. */
 async function ensureFancyboxCss(): Promise<void> {
     const { default: fancyboxCssUrl } =
         await import("@fancyapps/ui/dist/fancybox/fancybox.css?url");
@@ -62,15 +62,15 @@ async function ensureFancyboxCss(): Promise<void> {
     document.head.appendChild(link);
 }
 
-/** 相册名（页面 h1）。取不到返回空串，由调用方兜底。 */
+/** Album name (page h1). Returns an empty string if not found, handled by caller fallback. */
 function albumTitle(): string {
     const heading = document.querySelector("h1");
     return (heading?.textContent || "").trim();
 }
 
 /**
- * 把当前选中项的缩略图滚到条带中间。
- * 只读两边的 getBoundingClientRect 做差分，不依赖 offsetLeft（grid 里不可靠）。
+ * Scroll the currently selected thumbnail to the center of the bar.
+ * Read getBoundingClientRect from both sides to calculate the difference, avoiding offsetLeft (unreliable in grids).
  */
 function centerSelectedThumb(api: LightboxApi, behavior: ScrollBehavior): void {
     const viewport = api.getContainer()?.querySelector<HTMLElement>(".f-thumbs__viewport");
@@ -84,11 +84,11 @@ function centerSelectedThumb(api: LightboxApi, behavior: ScrollBehavior): void {
 }
 
 /**
- * 给灯箱容器补可访问名与角色，并在换图时刷新标题。
- * Fancybox 6 的 DOM 是 `<dialog class="fancybox__dialog">` 包着
- * `<div class="fancybox__container" tabindex="0">`；可读名要同时落到两层
- * （内层是焦点容器，外层是读屏/axe 认定的 dialog），否则会读到 fancybox 自带
- * 的默认「图片灯箱」。焦点陷阱由 fancybox 的容器焦点管理负责。
+ * Add accessible name and role to the lightbox container, and refresh the title on image change.
+ * Fancybox 6 DOM consists of `<dialog class="fancybox__dialog">` wrapping
+ * `<div class="fancybox__container" tabindex="0">`; the accessible name must be applied to both layers
+ * (the inner layer is the focus container, the outer layer is the dialog recognized by screen readers/axe), otherwise it will read fancybox's default
+ * "image lightbox". Focus trap is handled by fancybox's container focus management.
  */
 function decorateDialog(api: LightboxApi): void {
     const container = api.getContainer();
@@ -101,8 +101,8 @@ function decorateDialog(api: LightboxApi): void {
     }
 
     const refresh = () => {
-        // 不依赖 fancybox 的 carousel API（ready 时实例可能还没挂好；
-        // 直接数 DOM 更稳，也让换图事件的刷新与 a11y 断言同源）。
+        // Does not rely on fancybox's carousel API (the instance might not be ready during ready event;
+        // counting DOM elements is more stable and ensures image change refreshes and a11y assertions share the same source).
         const slides = Array.from(container.querySelectorAll<HTMLElement>(".fancybox__slide"));
         const selected = slides.find((slide) => slide.classList.contains("is-selected"));
         const index = Number(selected?.getAttribute("index") ?? 0);
@@ -115,31 +115,31 @@ function decorateDialog(api: LightboxApi): void {
             );
         }
 
-        // fancybox 给 slide 挂了 aria-labelledby，但 div 没有 role，axe 会判
-        // aria-prohibited-attr；补一个合法的 group 角色，让标签有归属。
+        // fancybox attaches aria-labelledby to the slide, but the div lacks a role, causing axe to trigger
+        // aria-prohibited-attr; adding a valid group role gives the tag proper context.
         for (const slide of slides) slide.setAttribute("role", "group");
 
         try {
             centerSelectedThumb(api, "auto");
         } catch {
-            // 缩略条滚动是增强；取不到容器/选中项时不影响灯箱可用性。
+            // Thumbnail bar scrolling is an enhancement; lightbox remains usable if container/selected item is not found.
         }
     };
 
     refresh();
-    // fancybox 在 ready 之后还会把 mainTpl 的占位 `aria-label="{{MODAL}}"` 落成空值，
-    // 同步设置会被它覆盖；下一帧再落一次，确保最终 DOM 上是我们算出的可读名。
+    // After ready, fancybox sets the mainTpl `aria-label="{{MODAL}}"` placeholder to null,
+    // which would overwrite synchronous settings; we apply it again in the next frame to ensure the final DOM uses our calculated accessible name.
     window.requestAnimationFrame(refresh);
     window.setTimeout(refresh, 0);
     window.setTimeout(refresh, 120);
-    // 打开时把焦点移入灯箱容器（tabindex=0）；否则焦点还停在缩略图 <a> 上，
-    // fancybox 的 ←/→ 键盘表不生效，键盘用户只能 Esc 关闭。
+    //  move focus into lightbox container (tabindex=0) on open; otherwise focus stays on thumbnail <a>,
+    //  fancybox ←/→ keyboard table ineffective, keyboard users can only Esc to close.
     window.requestAnimationFrame(() => container.focus({ preventScroll: true }));
-    // fancybox 在 ready 后会把焦点放回触发缩略图；120ms 后再夺回一次，
-    // 与 aria-label 的第二次落值同一拍（此时过渡/渲染已稳定）。
+    //  fancybox returns focus to trigger thumbnail after ready; we reclaim after 120ms,
+    //  same beat as second aria-label write (transition/render stable by then).
     window.setTimeout(() => container.focus({ preventScroll: true }), 120);
-    // carousel 的 `change` 事件在 ready 时还订阅不到（getCarousel() 尚未就绪），
-    // 但换图一定会改 slide 的 class；用 MutationObserver 兜住键盘/点击/滑动三条路径。
+    //  carousel's `change` event not subscribable at ready (getCarousel() not ready yet),
+    //  but image change always mutates slide class; MutationObserver covers keyboard/click/swipe three paths.
     const carousel = container.querySelector(".fancybox__carousel");
     if (carousel) {
         const observer = new MutationObserver(() => window.setTimeout(refresh, 0));
@@ -150,7 +150,7 @@ function decorateDialog(api: LightboxApi): void {
 
 async function initAlbumLightbox(): Promise<void> {
     const gallery = document.querySelector<HTMLElement>(GALLERY);
-    // 灯箱只在相册详情页存在；找不到容器直接退出（其余页面 0 开销）
+    // Lightbox only exists on gallery detail page; exit early if container not found (zero overhead on other pages)
     if (!gallery || !gallery.querySelector("a[href]")) return;
 
     await ensureFancyboxCss();
@@ -165,18 +165,18 @@ async function initAlbumLightbox(): Promise<void> {
     Fancybox.bind(TRIGGER, {
         mainClass: "fancybox--album",
         groupAll: true,
-        // 深色遮罩是该站既定口径（文章灯箱同色），不跟站点 light/dark 走
+        // Dark overlay is site-established spec (same color as post lightbox), not following site light/dark
         theme: "dark",
         backdropClick: "close",
         dragToClose: true,
-        // reduced-motion：进出场 fade / 从缩略图放大的 spring tween 全关。
-        // 只留 CSS 静态布局，否则「0 个运行中动画」这条过不去。
+        // reduced-motion: disable fade enter/exit / spring tween zoom from thumbnail.
+        // Leave only static CSS layout, otherwise "0 running animations" check fails.
         fadeEffect: !reduce,
         zoomEffect: !reduce,
         showClass: reduce ? false : "f-zoomInUp",
         hideClass: reduce ? false : "f-fadeOut",
         l10n: isZh() ? zh_CN : en_EN,
-        // 显式写死键盘口径（默认表里还有 Delete/Backspace/PageUp，收敛掉）
+        // Explicitly hard-code keyboard spec (default table still has Delete/Backspace/PageUp, converged out)
         keyboard: {
             Escape: "close",
             ArrowLeft: "prev",
@@ -184,9 +184,9 @@ async function initAlbumLightbox(): Promise<void> {
         },
         Carousel: {
             transition: reduce ? false : "slide",
-            // scrollable：CSS 里被改成横向原生滚动条（fancybox 默认是竖排侧栏）
+            // scrollable: changed to horizontal native scrollbar in CSS (fancybox defaults to vertical sidebar)
             Thumbs: { type: "scrollable", showOnStart: true, minCount: 2 },
-            // 相册不需要自动播放/全屏按钮，只留计数 + 缩略条开关 + 关闭
+            // Gallery does not need autoplay/fullscreen buttons; keep only counter + thumbnails toggle + close
             Toolbar: {
                 display: { left: ["counter"], middle: [], right: ["thumbs", "close"] },
             },
@@ -196,11 +196,11 @@ async function initAlbumLightbox(): Promise<void> {
         },
     });
 
-    // 测试钩子：绑定完成才置位（e2e 靠它判断「可以点了」，不靠 sleep）
+    // Test hook: set flag only after binding completes (e2e uses it to know "clickable", not sleep)
     gallery.setAttribute("data-lightbox-ready", "1");
 }
 
-/** swup 换页后 body 不重建、脚本不重跑；每个 page-load 重新 bind 一次同组选择器。 */
+/** After swup page transition body is not rebuilt, scripts do not re-run; rebind same-group selector on each page-load */
 let pageLoadBound = false;
 
 export function registerAlbumLightbox(): void {

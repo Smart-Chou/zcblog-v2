@@ -16,18 +16,18 @@ interface Props {
 
 const { searchEnable = search.enable } = Astro.props as Props;
 
-// 页头内联导航（≥1280）：与 Stitch 稿同一组 8 条高频入口；<1280 仍走 Nav 的
-// 下拉菜单，全部 17 条不丢。高亮口径与下拉菜单共用 src/utils/nav.ts。
-// 自行从 URL 推语言（404/culture 同款），不依赖调用方传 prop：
-// 避免与 bottom-tabs 卡在 BaseLayout 上撞文件。
+// Header inline nav (≥1280): same 8 high-frequency entries as Stitch mock; <1280 still uses Nav's
+// dropdown, all 17 items retained. Highlight spec shared with dropdown via src/utils/nav.ts.
+// Derive language from URL (same as 404/culture), no caller prop dependency.
+// Avoid colliding with bottom-tabs on BaseLayout.
 const loc = getLocale(Astro.currentLocale || "zh");
 const primaryNav = getPrimaryNavItems(loc, Astro.url.pathname);
 
 /**
- * M6-1：头像组。清单（`selection.md` §9.2 #8）要求 header 右侧有「主题 / 语言 / 头像」组。
- * 头像沿用主题包的资源约定（`~/assets/logo.*`，与 Logo.astro 同一 glob），
- * 也支持 overlay 把 `author.avatar` 配成远端 URL；两者都没有时退化成首字母徽章，
- * 不发任何额外请求。
+ * M6-1: avatar group. Checklist (`selection.md` §9.2 #8) requires header right side to have "theme / language / avatar" group.
+ * Avatar follows theme package asset convention (`~/assets/logo.*`, same glob as Logo.astro).
+ * Also supports overlay to configure `author.avatar` as remote URL; both absent falls back to initial badge,
+ * no extra requests.
  */
 const avatarModules = import.meta.glob<{ default: ImageMetadata }>("~/assets/logo.*", {
     eager: true,
@@ -118,10 +118,10 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 </header>
 
 <script>
-    // 滚动超过阈值时给外壳加一层更实的投影。
-    // @swup/scripts-plugin 在 reloadScripts:true 下每次换页会重跑 document 上的
-    // <script>（模块作用域随之重置），所以 document 监听必须用 window 标记只绑一次。
-    // 换页后靠 astro:after-swap 重新取一次状态（监听本身不重复挂）。
+    // Add a stronger shadow to shell when scroll exceeds threshold.
+    // @swup/scripts-plugin reruns document scripts on every page change when reloadScripts:true.
+    // <script> (module scope resets with it), so document listener must use window flag to bind only once.
+    // After navigation, re-read state via astro:after-swap (listener itself not re-attached).
     const SCROLL_THRESHOLD = 8;
     const w = window as unknown as { __headerNavBound?: boolean };
     function updateNav() {
@@ -137,8 +137,8 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 </script>
 
 <style>
-    /* 全宽吸顶外壳（M6-1）：半透明画布 + 背景模糊 + 1px 下边线。
-       高度走 `--layout-header-height`（64 / 56 / 52），与 base.css 的 .main 起点同一来源。 */
+    /* Full-width sticky shell (M6-1): translucent canvas + backdrop blur + 1px bottom border.
+       Height follows `--layout-header-height` (64 / 56 / 52), same source as base.css.main offset. */
     #progress-container {
         position: fixed;
         top: var(--notice-height, 0px);
@@ -186,10 +186,10 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         gap: var(--space-4, 16px);
     }
 
-    /* ---- 内联主导航（≥1280）----
-       设计稿在 xl 断点展示 8 条高频入口；<1280 收进 Nav 的下拉菜单。
-       当前页用强调色 + 600 字重，不填底色（与下拉菜单的胶囊态区分，
-       同一屏不会出现两种「当前页」样式）。 */
+    /* ---- Inline primary nav (≥1280) ----
+       Mock shows 8 high-frequency entries at xl breakpoint; <1280 collapses into Nav dropdown.
+       Current page uses accent color + 600 weight, no background fill (distinguishes from dropdown pill state,
+       same viewport never shows two "current page" styles). */
     .header-nav {
         display: none;
     }
@@ -240,8 +240,8 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         }
     }
 
-    /* 字标：站名 + 副标题。左侧不再放 Logo 图 —— 它与右侧头像读的是同一个
-       `logo.webp`，同一屏出现两枚相同头像；身份只保留右侧一枚。 */
+    /* Wordmark: site name + tagline. Left side no longer holds logo image — it reads the same
+       `logo.webp` as right avatar; duplicate avatar on same screen; identity kept only on right. */
     .header-brand {
         display: flex;
         flex-direction: column;
@@ -284,10 +284,10 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         gap: var(--space-1, 4px);
     }
 
-    /* ---- 搜索触发器：面片胶囊（surface-container-low + 1px 描边），
-       宽度/快捷键角标全由 pagefind 自己的变量控制，这里只换皮。 ---- */
-    /* 触发器是 inline-flex：外层若是 block，会多出一段行盒基线空隙（容器被撑到
-       43.8px），整颗搜索框比同排控件高 5px。收成 flex 后与其它控件同一条中心线。 */
+    /* ---- Search trigger: surface pill (surface-container-low + 1px stroke),
+       width / shortcut badge fully controlled by pagefind's own vars; we only reskin. ---- */
+    /* Trigger is inline-flex: if outer is block, extra line-box baseline gap appears (container stretched to
+       43.8px), search box 5px taller than sibling controls. Flex collapses it to same centerline. */
     .header-search {
         display: flex;
         align-items: center;
@@ -317,7 +317,7 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         }
     }
 
-    /* ---- 工具组：语言 / 主题 / 头像 ---- */
+    /* ---- Tool group: language / theme / avatar ---- */
     .header-tools :global(.language-switcher-button) {
         min-width: var(--shell-control-h);
         min-height: var(--shell-control-h);
@@ -351,8 +351,8 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         color: var(--shell-fg-muted);
     }
 
-    /* 主题图标源文件里是 30×30 / 30×24，收进 32px 面片后统一到 18px，
-       与菜单条（16）和语言地球（18）同一档。 */
+    /* Theme icon sources are 30×30 / 30×24; scaled to 18px inside 32px surface,
+       aligned with menu item (16) and language globe (18). */
     .header-tools :global(.toggle-theme .feather) {
         width: 18px;
         height: 18px;
@@ -400,7 +400,7 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
         outline-offset: 3px;
     }
 
-    /* ---- 断点 ---- */
+    /* ---- Breakpoints ---- */
     @media screen and (max-width: 1280px) {
         .header-brand-sub {
             display: none;
@@ -417,15 +417,15 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
             gap: var(--space-1, 4px);
         }
 
-        /* 搜索只剩图标：≤640 文字与 ⌘K 角标由 search-global.css 隐藏；
-           641–768 靠 max-width + overflow 裁掉，这里只统一成同高的方块。 */
+        /* Search icon only: ≤640 text and ⌘K badge hidden by search-global.css;
+           641–768 clipped via max-width + overflow; here unified to same-height squares. */
         .header-search :global(pagefind-modal-trigger) {
             max-width: var(--shell-control-h);
             overflow: hidden;
         }
 
-        /* ≤768 语言切换只剩地球图标（.language-label 由组件自己隐藏），
-           去掉横向 padding 才不会把面片撑到 40px。 */
+        /* ≤768 language switcher keeps only globe icon (.language-label hidden by component),
+           remove horizontal padding to prevent surface stretching to 40px. */
         .header-tools :global(.language-switcher-button) {
             padding: 0;
             justify-content: center;
@@ -437,13 +437,13 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
             padding-inline: var(--space-4, 16px);
         }
 
-        /* 左侧 Logo 图已去重，字标在 390 下保留站名（副标题在 ≤1280 已隐藏），
-           不再整块隐藏。 */
+        /* Left logo image deduplicated; wordmark keeps site name at 390 (tagline already hidden ≤1280),
+           no longer hide entire block. */
     }
 
-    /* H-18：light 下搜索触发器底色是 --shell-sunken / --shell-sunken-strong，
-       --shell-fg-muted 只有 4.41 / 4.18；只改页头局部文字色到 --shell-fg（8.49 / 8.05）。
-       不改 base.css 的 --shell-fg-muted，避免波及 Footer / BottomTabs 等其它消费方。 */
+    /* H-18: light mode search trigger bg is --shell-sunken / --shell-sunken-strong,
+       --shell-fg-muted only 4.41 / 4.18; only adjust header-local text color to --shell-fg (8.49 / 8.05).
+       Do not change base.css's --shell-fg-muted, avoids affecting Footer / BottomTabs etc. */
     :global(html:not([data-theme="dark"])) .header-search :global(pagefind-modal-trigger) {
         --pf-text-muted: var(--shell-fg);
         --pf-text-secondary: var(--shell-fg);

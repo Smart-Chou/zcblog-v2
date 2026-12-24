@@ -1,34 +1,34 @@
-# M5-7a · 列表 JS 预算 + 文档 e2e 门禁
+# M5-7a · List JS budget + docs e2e gate
 
-> 卡：`t_d47f9d6c` · 门：M5-7a · 日期：2026-11-07 · 决策：D-0137
-> 依赖：M5-6（`fddb929`）
-> 结论：**R-44 关闭**（list JS p95 27.3 → **24.5KB** / 28KB）、**R-41 关闭**（docs e2e 在 CI 绿 + 用例数硬断言）
+> Card: `t_d47f9d6c` · Gate: M5-7a · Date: 2026-11-07 · Decision: D-0137
+> Dependency: M5-6 (`fddb929`)
+> Conclusion: **Close R-44** (list JS p95 27.3 → **24.5KB** / 28KB), **Close R-41** (docs e2e green in CI + hard assertion on test count)
 
 ---
 
-## 1. R-44 · 列表 JS 预算余量恢复
+## 1. R-44 · List JS budget headroom restored
 
-### 1.1 起手实测（`perf-budget.py dist`，746 页）
+### 1.1 Initial measurement (`perf-budget.py dist`, 746 pages)
 
-| 类型 | 页数 | HTML p95 | JS p95 | CSS p95 | JS 最大 | 门禁 h/j/c | 最紧余量 |
+| Type | Page count | HTML p95 | JS p95 | CSS p95 | JS max | Gate h/j/c | Tightest headroom |
 |---|---:|---:|---:|---:|---:|---|---|
 | article | 85 | 176.1 | 38.2 | 31.8 | 38.7 | 215/40/45 | +2.2 KB (1.0%) · html |
 | **list** | 286 | 65.8 | **27.3** | 25.9 | **28.0** | 105/28/40 | **+0.0 KB (0.0%)** `/blog/1/` · js |
 | page | 375 | 62.8 | 27.3 | 26.7 | 29.5 | 105/30/40 | +0.5 KB (1.7%) · js |
 
-`/blog/1/` 的 28.00KB 是逐模块加出来的（gzip 9，跟随静态 import 链）：
+`/blog/1/`'s 28.00KB is summed per-module (gzip 9, following static import chain):
 
-| 模块 | gz | 性质 |
+| Module | gz | Nature |
 |---|---:|---|
-| `page.*.js`（swup + plugins + astro prefetch） | 16.50 | 站内路由，首屏必须有 |
-| **`config.*.js`（站点配置桶）** | **3.89** | **只为了 `redirect` / 两个 class 名单** |
-| `BaseLayout…script_index_1`（a11y-scroll / tab-nav / pageview / 灯箱…） | 3.01 | 首屏行为 |
-| `Search…`（搜索浮层入口） | 1.61 | 首屏行为 |
-| `BaseLayout…script_index_0`（redirect-handler 本体） | 0.99 | 首屏行为 |
-| `preload-helper` / `page-lifecycle` | 0.82 / 0.46 | 共享工具 |
-| `Hitokoto…` / `BackToTop…` | 0.40 / 0.32 | 首屏行为 |
+| `page.*.js`（swup + plugins + astro prefetch） | 16.50 | Internal routing, required for first screen |
+| **`config.*.js` (site config bucket)** | **3.89** | **Only for `redirect` / two class allowlists** |
+| `BaseLayout…script_index_1` (a11y-scroll / tab-nav / pageview / lightbox...) | 3.01 | First-screen behavior |
+| `Search…` (search overlay entry) | 1.61 | First-screen behavior |
+| `BaseLayout…script_index_0` (redirect-handler core) | 0.99 | First-screen behavior |
+| `preload-helper` / `page-lifecycle` | 0.82 / 0.46 | Shared utilities |
+| `Hitokoto…` / `BackToTop…` | 0.40 / 0.32 | First-screen behavior |
 
-### 1.2 改动（1 个文件，3 行）
+### 1.2 Changes (1 file, 3 lines)
 
 `src/scripts/redirect-handler.ts`：
 
@@ -37,81 +37,81 @@
 +import { config } from "~/config/feature";
 ```
 
-**为什么这一行值 2.84KB**：`src/config/index.ts` 是桶文件，做的是
+**Why this line is 2.84KB**: `src/config/index.ts` is a bucket file, it does
 
 ```ts
 import * as siteConfig from "./site";
 import * as featureConfig from "./feature";
-export * from "./site";  // 等等
+export * from "./site";  // Wait
 export const { site, author, notFoundPage, tagsPage, archivesPage, redirectPage, imageService } = siteConfig;
 export const { config, pageView, postView, donate, waline, search, umami, popular, notice, watermark, share } = featureConfig;
 ```
 
-namespace 导入 + 解构导出 + `export *` 三件事叠加，Rollup 无法把没用到的导出去掉：客户端只是要三个值
-（`config.redirect`、`redirectIncludeClass`、`redirectExcludeClass`），却必须把全站站点文案
-（title / subtitle / description / keywords / tagsPage / archivesPage / notFoundPage / imageService…）一起下载解析。
-直连 `~/config/feature` 后，进入首屏图的是 `feature.*.js` **1.05KB gz**（`config` 对象的 7 个字段 + 同模块被
-桶文件共享的几个开关），站点文案彻底退出客户端。
+namespace import + destructured export + `export *` three things combined, Rollup cannot drop unused exports: client only needs three values
+(`config.redirect`, `redirectIncludeClass`, `redirectExcludeClass`), yet must download and parse all site copy
+(title / subtitle / description / keywords / tagsPage / archivesPage / notFoundPage / imageService...) are downloaded and parsed together.
+After directly importing `~/config/feature`, what enters the first-screen graph is `feature.*.js` **1.05KB gz** (`config` object's 7 fields + several switches shared with bucket file in same module)
+switches shared with bucket file), site copy completely exits client.
 
-### 1.3 收口实测（同一命令、同一内容集、`pnpm run build` 与 `perf.yml` 同口径）
+### 1.3 Closing measurement (same command, same content set, `pnpm run build` and `perf.yml` same methodology)
 
-| 类型 | 页数 | HTML p95 | JS p95 | CSS p95 | JS 最大 | 门禁 h/j/c | 最紧余量 |
+| Type | Page count | HTML p95 | JS p95 | CSS p95 | JS max | Gate h/j/c | Tightest headroom |
 |---|---:|---:|---:|---:|---:|---|---|
 | article | 85 | 176.1 | 38.5 | 31.8 | 38.9 | 215/40/45 | +2.2 KB (1.0%) · html |
 | **list** | 286 | 65.8 | **24.5** | 25.9 | **25.2** | 105/28/40 | +1.5 KB (1.4%) · html |
 | page | 375 | 62.8 | 24.5 | 26.7 | 29.7 | 105/30/40 | +0.3 KB (1.0%) · js |
 
-- list JS p95 **27.3 → 24.5KB**（目标 ≤26.0 ✅，门禁 28KB，**余量 3.5KB / 12.5%**）
-- list JS 最大页 **28.0 → 25.2KB**（`/blog/1/` 逐模块：16.50 + 3.03 + 1.61 + 1.05 + 0.99 + 0.82 + 0.46 + 0.40 + 0.32 = 25.18）
-- page JS p95 **27.3 → 24.5KB**；**0 页超支**；A7 固定 5 页齐全（`a7_missing: []`）
-- 预算值 **未动**（`BUDGET` 保持 28KB）：卡面禁止抬预算，收紧属另一件事（见 §1.5）
+- list JS p95 **27.3 → 24.5KB** (target ≤26.0 ✅, gate 28KB, **headroom 3.5KB / 12.5%**)
+- list JS max page **28.0 → 25.2KB** (`/blog/1/` per-module: 16.50 + 3.03 + 1.61 + 1.05 + 0.99 + 0.82 + 0.46 + 0.40 + 0.32 = 25.18)
+- page JS p95 **27.3 → 24.5KB**; **0 pages over budget**; A7 fixed 5 pages complete (`a7_missing: []`)
+- Budget value **unchanged** (`BUDGET` stays 28KB): card forbids raising budget, tightening is a separate matter (see §1.5)
 
-**首屏 JS 里到底还剩什么**（`/blog/1/` 的 9 个模块全文 grep）：
+**What remains in the first-screen JS** (full grep of `/blog/1/`'s 9 modules):
 
-| 探针串 | 命中模块 | 说明 |
+| Probe string | Matched module | Description |
 |---|---|---|
-| `深圳非科班独立开发者`（站点 description） | **0** | 站点文案彻底退出客户端 |
-| `indie developer`（站点 keywords） | **0** | 同上 |
-| `post-content`（`redirectIncludeClass`） | 2（`feature.*.js` + BaseLayout script） | 重定向配置仍在，行为不变 |
-| `modal-mask` / `friends-container` / `author`（`redirectExcludeClass`） | 1（`feature.*.js`） | 同上 |
+| `深圳非科班独立开发者` (site description) | **0** | Site copy completely removed from client |
+| `indie developer` (site keywords) | **0** | Same as above |
+| `post-content`（`redirectIncludeClass`） | 2（`feature.*.js` + BaseLayout script） | Redirect configuration remains, behavior unchanged |
+| `modal-mask` / `friends-container` / `author`（`redirectExcludeClass`） | 1（`feature.*.js`） | Same as above |
 
-### 1.4 行为等价验证（不是「看着没报错」）
+### 1.4 Behavior equivalence verification (not just "no errors")
 
-改的是 import 路径，风险全在「运行时拿到的 `config` 还是不是同一个对象」。用一个临时 e2e 探针（跑完即删，
-不进仓库）在真实 dist + 真实打包产物上验：
+Only import paths are changed; the risk lies in "whether the `config` obtained at runtime is still the same object". Use a temporary e2e probe (run and delete,
+do not commit) to verify on real dist + real build artifacts:
 
-- 注入 `.post-content` 内的外链 → 被改写成 `/redirect/?url=<base64url>`，`original-href` 保留原址，
-  `target=_blank`、`rel="noopener noreferrer"`，并追加外链 `<svg>` 图标 ✅
-- 同一容器内的**内链**、**图片链**（`<a><img></a>`）不改写 ✅
-- 排除区 `.author` / `.modal-mask` 里的外链不改写 ✅（`redirectExcludeClass` 生效）
+- External links injected into `.post-content` → rewritten to `/redirect/?url=<base64url>`, `original-href` retains original location,
+  `target=_blank`, `rel="noopener noreferrer"`, and appends external link `<svg>` icon ✅
+- **Internal links** and **image links** (`<a><img></a>`) within the same container are not rewritten ✅
+- External links in exclusion zone `.author` / `.modal-mask` are not rewritten ✅ (`redirectExcludeClass` takes effect)
 
-探针输出（`redirect-probe.log`）：`✓ 1 passed`，`ext1.href=/redirect/?url=aHR0cHM6Ly9leGFtcGxlLmNvbS9hP2I9MQ`。
+Probe output (`redirect-probe.log`): `✓ 1 passed`, `ext1.href=/redirect/?url=aHR0cHM6Ly9leGFtcGxlLmNvbS9hP2I9MQ`.
 
-### 1.5 取舍与被否掉的方案
+### 1.5 Trade-offs and rejected solutions
 
-| 方案 | 收益 | 为什么不做 |
+| Solution | Benefit | Reason for rejection |
 |---|---|---|
-| **改直连 `~/config/feature`（采用）** | −2.84KB/页 | — |
-| 动态 `import("./scripts/redirect-handler")` | 门禁数字再 −2.0KB | 只是把成本挪出**静态 import 图**，浏览器照样下载；对着度量口径优化，等于自欺 |
-| 两个 class 名单搬成 `<html data-redirect-*>` | 再 −1.05KB | 多一条「属性被删就静默失效」的隐藏契约；为 1KB 不值 |
-| 抬预算到 30KB | 0 | 卡面明令禁止；而且 R-44 的病根是「公共 chunk 里塞了用不到的东西」，不是预算不够 |
-| 关 swup a11y 插件 | −9.6KB | 换页读屏播报丢失（D-0057 明确要保留） |
+| **Change to direct `~/config/feature` (Adopted)** | -2.84KB/page | — |
+| Dynamic `import("./scripts/redirect-handler")` | Gatekeeper number further -2.0KB | Just moves the cost out of the **static import graph**; the browser still downloads it. Optimizing against the measurement metric is just self-deception. |
+| Move two class lists to `<html data-redirect-*>` | Another −1.05KB | Adds a hidden contract: "properties fail silently if deleted"; not worth it for 1KB |
+| Raise budget to 30KB | 0 | Explicitly prohibited on card faces; furthermore, the root cause of R-44 is "unused items in public chunk," not insufficient budget |
+| Disable swup a11y plugin | −9.6KB | Page transitions lose screen reader announcements (D-0057 explicitly requires preservation) |
 
-**已知副作用（记录，不掩盖）**：article JS p95 **38.2 → 38.5KB**（+0.3）。少数文章页同时拉桶文件 chunk 和
-新拆出来的 `feature` chunk，多付一次 1.05KB 的一部分；仍远低于 40KB 门禁，且全站首屏总量是下降的
-（list/page 各 −2.84KB）。不动它，因为这要把「桶文件是否值得重构」单独裁决，超出本卡范围。
+**Known side effects (recorded, not hidden)**: article JS p95 **38.2 → 38.5KB** (+0.3). A few article pages load both the bucket file chunk and
+the newly split `feature` chunk, incurring a partial 1.05KB cost; still well below the 40KB gate, and total site first-screen size is decreasing
+(list/page each −2.84KB). Leave it as is, because deciding "whether the bucket file is worth refactoring" requires a separate judgment beyond this card's scope.
 
-**棘轮值**：24.5 × 1.05 ≈ 25.7 → **26KB** 是下一轮该有的门禁值。本轮不动，原因是
-`24-m5-plan.md` §M5-9 与 M5-8 仍按「28KB 列表预算」表述，此时收紧会把「预算变更」和「新功能选型」耦在一张卡里；
-留给 M5-9 之后单独一张卡 + 单独 decision。
+**Ratchet value**: 24.5 × 1.05 ≈ 25.7 → **26KB** is the target gate for the next round. No change this round because
+`24-m5-plan.md` §M5-9 and M5-8 are still described under the "28KB list budget"; tightening now would couple "budget changes" with "new feature selection" in one card;
+Leave this for a separate card + decision after M5-9.
 
 ---
 
-## 2. R-41 · 文档页 e2e 进 CI
+## 2. R-41 · Docs e2e into CI
 
-### 2.1 复核结果：不是「只手动跑」，但判据太软
+### 2.1 Review result: Not "manual only," but the criteria are too soft
 
-卡面前提（「36 条用例目前只手动跑」）在 M2-1 之后就过时了：`ci.yml` 的 `visual` job 里已有
+The card premise ("36 cases currently manual only") is outdated after M2-1: `ci.yml`'s `visual` job already includes
 
 ```yaml
 - name: Docs a11y · atom docs + atoms (R-41)
@@ -120,98 +120,98 @@ namespace 导入 + 解构导出 + `export *` 三件事叠加，Rollup 无法把�
       echo "Docs a11y · atom docs 36 passed + atoms 12 passed"
 ```
 
-历史 run `42246582062`（commit `48d86cf`）的 `visual` job 里，36 条 docs 用例**逐条 ✓**（`button`…`skeleton` ×
-structure / axe light+dark / 390px），耗时约 12s，job 结论 success。
+historical runs of `42246582062` (commit `48d86cf`) in the `visual` job, where 36 docs cases were **individually ✓** (`button`...`skeleton` ×
+structure / axe light+dark / 390px), taking ~12s, job status: success.
 
-真正的缺口是**判据**：Playwright 对 `test.skip` 的用例仍返回 0，那行 `echo "36 passed"` 是无条件打印的——
-用例被裁到 3 条、或被 `test.describe.skip` 掉，这个 step 依然绿。M5-7a 补的是这条硬断言。
+The real gap is the **criteria**: Playwright still returns 0 for `test.skip` cases, and that `echo "36 passed"` line prints unconditionally—
+even if cases are cut to 3 or dropped by `test.describe.skip`, this step remains green. M5-7a adds this hard assertion.
 
-### 2.2 改动
+### 2.2 Changes
 
 ```yaml
 - name: Docs a11y · atom docs + atoms (R-41)
-  shell: bash          # 容器任务默认 sh(dash)，不认 set -o pipefail
+  shell: bash          # Container task defaults to sh(dash), which does not recognize set -o pipefail
   run: |
       set -o pipefail
       corepack pnpm exec playwright test \
         e2e/design-atom-docs.a11y.spec.ts e2e/design-atoms.a11y.spec.ts \
         --reporter=list --retries=0 | tee "$RUNNER_TEMP/docs-a11y.log"
       if ! grep -qE "^ +48 passed" "$RUNNER_TEMP/docs-a11y.log"; then
-        echo "::error::docs a11y 用例数不是 48（docs 36 + atoms 12）——被 skip 也算绿，必须看条数"
+        echo "::error::docs a11y test count is not 48 (docs 36 + atoms 12) -- skipped also counts as green, must check count"
         tail -30 "$RUNNER_TEMP/docs-a11y.log"
         exit 1
       fi
 ```
 
-- 期望条数 = docs **36**（12 slug × {structure, axe light+dark, 390px}）+ atoms **12** = **48**
-- 为什么留在 `visual` job 而不是新开 job：那里已经有 Playwright 1.63.0-noble 镜像、`dist` 和浏览器，
-  加一个 job 等于再跑一次 install+build（约 3 分钟）换「归因更清楚」；而 `--reporter=list` + 具名 step
-  已经把失败归因到具体用例，成本不值
-- **触发路径**：`ci.yml` 的 `on: push / pull_request → branches: [main, theme]` + `workflow_dispatch`
-- **超时**：step 实测 14s（36 条 docs 约 12s），所在 job `timeout-minutes: 20`；spec 内单条用例 30s（playwright.config）
-- 历史基线与新断言的关系：这次不是「把没接的接上」，而是「把接上的接牢」——旧 step 的 `echo` 保留语义，
-  换成真正的判据
+- Expected count = docs **36** (12 slug × {structure, axe light+dark, 390px}) + atoms **12** = **48**
+- Why keep in `visual` job instead of a new job: it already has the Playwright 1.63.0-noble image, `dist`, and browsers;
+  adding a job means another install+build (~3 mins) just for "clearer attribution"; whereas `--reporter=list` + named step
+  already attributes failures to specific cases, making the cost not worth it
+- **Trigger path**: `ci.yml`'s `on: push / pull_request → branches: [main, theme]` + `workflow_dispatch`
+- **Timeout**: step measured at 14s (approx. 12s for 36 docs), in job `timeout-minutes: 20`; spec single case 30s (playwright.config)
+- Relationship between historical baseline and new assertions: this is not "implementing missing ones," but "securing implemented ones" — preserving the semantics of old `echo` steps,
+  replacing them with actual criteria
 
 ---
 
-## 3. 验收证据
+## 3. acceptance evidence
 
-| # | 项 | 命令 / 来源 | 结果 |
+| # | Item | command / source | Results |
 |---|---|---|---|
-| 1 | 性能预算 | `python3 scripts/gates/perf-budget.py dist` | **PASS**，746 页 0 超支，list JS p95 **24.5** |
-| 2 | docs e2e（本地） | `playwright test e2e/design-atom-docs.a11y.spec.ts e2e/design-atoms.a11y.spec.ts` | **48 passed (37.6s)** |
+| 1 | performance budget | `python3 scripts/gates/perf-budget.py dist` | **PASS**, 0 overruns across 746 pages, list JS p95 **24.5** |
+| 2 | docs e2e (local) | `playwright test e2e/design-atom-docs.a11y.spec.ts e2e/design-atoms.a11y.spec.ts` | **48 passed (37.6s)** |
 | 3 | docs e2e（CI） | run `42254206711` · job `visual` `128016931831` · commit `22bc830` | **success**，`48 passed (20.7s)`（docs 36 + atoms 12），step 21s |
-| 4 | 视觉基线（本机 macOS 套） | `playwright test e2e/design-atoms.visual.spec.ts` | **72 passed**，0 张 diff |
-| 5 | 门禁束 | `gates:all` | **PASS**，`unclassified=0`，classified=1126 |
-| 6 | 类型 | `tsc --noEmit` | PASS |
-| 7 | 单测 | `vitest run` | 13 files / **139 passed** |
-| 8 | 格式 | `prettier --check .` | 全过（含顺带修好的 `site.manifest.json`） |
-| 9 | 外链重写行为 | 临时探针（§1.4） | 4 项判据全过 |
+| 4 | visual baseline (local macOS suite) | `playwright test e2e/design-atoms.visual.spec.ts` | **72 passed**, 0 diffs |
+| 5 | gate bundle | `gates:all` | **PASS**，`unclassified=0`，classified=1126 |
+| 6 | Type | `tsc --noEmit` | PASS |
+| 7 | unit test | `vitest run` | 13 files / **139 passed** |
+| 8 | Format | `prettier --check .` | All passed (including incidentally fixed `site.manifest.json`) |
+| 9 | external link rewrite behavior | temporary probe (§1.4) | All 4 criteria passed |
 
 ---
 
-## 4. CI run 证据
+## 4. CI run evidence
 
-**代码 commit**：`64ad348`（R-44 + R-41 断言）→ `22bc830`（修 step 的 shell 声明）
+**Code commit**: `64ad348` (R-44 + R-41 assertions) → `22bc830` (fix step shell declaration)
 
-| workflow | run | 结论 | 关键点 |
+| workflow | run | Conclusion | Key points |
 |---|---|---|---|
-| **CI** | [`42254206711`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42254206711) | **success** | job `test` / `contract` / `gates` / `visual` 全绿 |
-| └ `visual` · docs a11y step | job `128016931831` | success | `48 passed (20.7s)`，18:38:54→18:39:15（HKT 00:39），逐条见 `ci-docs-a11y.log` |
-| └ `visual` · 视觉基线 ×2 | 同上 | success | Linux 基线 72×2 全过，重试 0 |
-| **Perf** | [`42254206540`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42254206540) | **success** | `扫描 746 页 \| 超预算 0 页`；list JS p95 **24.5** / 最大 25.2；article 38.5；page 24.5 |
-| A11y PR smoke | [`42254206458`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42254206458) | success | 11 路由 strict |
-| Demo site | [`42253181686`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42253181686) | success | `create-site` 重建（含本次 `src/**` 改动） |
+| **CI** | [`42254206711`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42254206711) | **success** | Jobs `test` / `contract` / `gates` / `visual` all green |
+| └ `visual` · docs a11y step | job `128016931831` | success | `48 passed (20.7s)`, 18:38:54→18:39:15 (HKT 00:39), see `ci-docs-a11y.log` for details |
+| └ `visual` · visual baseline ×2 | Same as above | success | Linux baseline 72×2 all passed, 0 retries |
+| **Perf** | [`42254206540`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42254206540) | **success** | `扫描 746 页 \| 超预算 0 页`; list JS p95 **24.5** / max 25.2; article 38.5; page 24.5 |
+| A11y PR smoke | [`42254206458`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42254206458) | success | 11 route strict |
+| Demo site | [`42253181686`](https://github.com/Smart-Chou/zcblog-v2/actions/runs/42253181686) | success | `create-site` rebuild (including this `src/**` change) |
 
-**CI 上跑出来的 p95 与本地一致**（同一内容口径：CI 拉了 86 篇文章，本地 89 篇；两边的 p95 都是 24.5）：
-说明 24.5 不是本机特权数值。
+**CI p95 matches local** (same content scope: CI pulled 86 articles, local 89; both p95 are 24.5):
+Note: 24.5 is not a local privileged value.
 
-### 4.1 过程中的两个真问题（都已修，不是「重跑一次就好了」）
+### 4.1 Two real issues in the process (both fixed, not "just rerun")
 
-1. **`sh -e` 不认 `set -o pipefail`**：run `42253181658` 的 `visual` job 在 docs step 第一行
-   `set: Illegal option -o pipefail` → exit 2。GitHub 的**容器任务默认 shell 是 `sh`(dash)**，
-   而本机是 bash，所以本地复跑永远看不到这个错。修法：step 显式 `shell: bash`（commit `22bc830`）。
-   —— 这正是「接线了」和「接牢了」的差别：旧 step 没有 pipefail，所以它连「playwright 挂了没挂」都不关心。
-2. **`ubuntu-latest` 换到 26.04 后 apt 源 403**：run `42253181618`（A11y PR smoke）在
-   `Install system dependencies` 失败——`packages.microsoft.com/ubuntu/26.04/prod … 403 Forbidden` /
-   `no longer signed`。这是 runner 镜像侧问题，与本次改动无关：同一个 workflow 在 `22bc830` 上 success
-   （run `42254206458`），CI/Perf 的同类步骤也没红。记为**偶发基础设施噪声**，未改 workflow。
-
----
-
-## 5. 数据文件
-
-- `perf-baseline.json` — 改动前全量扫描（746 页，逐页 html/js/css）
-- `perf-after.json` — 改动后全量扫描
-- `redirect-probe.log` — 外链重写探针输出
-- `docs-a11y-local.log` — 本地 48 条用例日志
+1. **`sh -e` does not recognize `set -o pipefail`**: run `42253181658`'s `visual` job at first line of docs step
+   `set: Illegal option -o pipefail` → exit 2. GitHub's **container job default shell is `sh` (dash)**, 
+   while local is bash, so local rerun never sees this error. Fix: step explicitly `shell: bash` (commit `22bc830`).
+   — This is exactly the difference between "wired" and "wired solid": old step lacked pipefail, so it didn't even care "whether playwright crashed".
+2. **`ubuntu-latest` switched to 26.04, apt source 403**: run `42253181618` (A11y PR smoke) at
+   `Install system dependencies` failed — `packages.microsoft.com/ubuntu/26.04/prod … 403 Forbidden` /
+   `no longer signed`. This is a runner image side issue, unrelated to this change: same workflow success on `22bc830`
+   (run `42254206458`), CI/Perf's similar steps also not red. Logged as **sporadic infrastructure noise**, workflow unchanged.
 
 ---
 
-## 6. 边界
+## 5. Data files
 
-- 未改预算表、未改页面结构、未改 CSS / 视觉；零新增依赖
-- 未动 `24-m5-plan.md`（预算收紧留给 M5-9 之后）
-- `site.manifest.json` 的改动**只有格式**（prettier 折行），字段零变化，`verify-overlay` 复跑 PASS；
-  它自 `48d86cf` 起让 CI `test` job 的 `Lint` 红、后续 type-check/unit 全被 skip（R-43 同类故障），
-  本卡顺带修掉，避免「CI 整体是红的，却把 docs e2e 的绿当证据」
+- `perf-baseline.json` — pre-change full scan (746 pages, per-page html/js/css)
+- `perf-after.json` — post-change full scan
+- `redirect-probe.log` — external link rewrite probe output
+- `docs-a11y-local.log` — local 48 test case logs
+
+---
+
+## 6. Boundaries
+
+- No budget table changes, no page structure changes, no CSS/visual changes; zero new dependencies
+- Did not touch `24-m5-plan.md` (budget tightening left for after M5-9)
+- `site.manifest.json` changes **only formatting** (prettier line breaks), zero field changes, `verify-overlay` rerun PASS;
+  Since `48d86cf` it caused CI `test` job's `Lint` red, subsequent type-check/unit all skipped (R-43 same-class failure),
+  This card fixes it incidentally, to avoid "CI overall red but treating docs e2e green as evidence"

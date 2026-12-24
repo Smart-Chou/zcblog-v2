@@ -1,24 +1,24 @@
 /**
- * remark-encrypted — 将 :::encrypted[提示] 容器指令标记为加密容器，
- * 供 rehype 阶段的 EncryptedComponent 处理。
+ * remark-encrypted — marks:::encrypted[hint] container directives as encrypted containers,
+ * for handling by EncryptedComponent in the rehype phase.
  *
- * 新语法 (统一到 :::[] 体系):
- * :::encrypted[我的生日]
- * 要加密的 Markdown 内容...
+ * New syntax (unified to:::[] system):
+ * :::encrypted[My Birthday]
+ * Markdown content to encrypt...
  * :::
  *
- * 兼容旧语法:
- * :::encrypted{password="secret" hint="我的生日"}
- * 要加密的 Markdown 内容...
+ * Legacy syntax compatibility:
+ * :::encrypted{password="secret" hint="My Birthday"}
+ * Markdown content to encrypt...
  * :::
  *
- * 密码优先级: 显式 {password="x"} 属性 > 环境变量 ENCRYPTION_PASSWORD（两者都缺失时构建报错）
+ * Password priority: explicit {password="x"} attribute > environment variable ENCRYPTION_PASSWORD (build errors if both missing)
  */
 import { h as _h } from "hastscript";
 import { remove } from "unist-util-remove";
 import { visit } from "unist-util-visit";
 
-// 延迟读取环境变量（须等 .env 加载完成后再取值）
+// Deferred env var read (must wait for.env to load before reading)
 function resolveDefaultPassword(): string {
     return (typeof process !== "undefined" && process.env?.ENCRYPTION_PASSWORD) || "";
 }
@@ -51,8 +51,8 @@ export function remarkEncrypted() {
             let password: string | null = null;
             let hint = "";
 
-            // 属性语法 :::encrypted{password="..." hint="..."}
-            // remark-directive 把 {} 键值存在 node.attributes，[label] 文本才走 directiveLabel child。
+            // Attribute syntax:::encrypted{password="..." hint="..."}
+            // remark-directive stores {} key-values in node.attributes; [label] text goes to directiveLabel child.
             const attrs = node.attributes as Record<string, unknown> | undefined;
             if (attrs) {
                 if (typeof attrs.password === "string" && attrs.password) {
@@ -90,11 +90,11 @@ export function remarkEncrypted() {
                 return false;
             });
 
-            // 无显式密码时回退到站点默认密码；两者都缺失则构建报错
+            // Falls back to site default password when no explicit password; build errors if both missing
             if (!password) password = resolveDefaultPassword();
             if (!password) {
                 throw new Error(
-                    '[remark-encrypted] 存在 :::encrypted 加密内容但未提供密码：请设置 ENCRYPTION_PASSWORD 环境变量，或在指令中使用 {password="..."}',
+                    '[remark-encrypted]:::encrypted content present but no password provided: set ENCRYPTION_PASSWORD env var, or use {password="..."} in directive',
                 );
             }
 

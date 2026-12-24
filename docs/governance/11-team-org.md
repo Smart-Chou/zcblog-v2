@@ -1,80 +1,80 @@
-# 11 · 项目编制与角色契约（草案 v0.1）
+# 11 · Project staffing and role contracts (draft v0.1)
 
-> 状态：草案，未立项。落地前需在 `decision-log.md` 记一条（建议 D-0099）。
-> 范围：blog2.0 之后的全部迭代，含「机器人板块」等新板块。
-> 关系：不替代七道门；**门是「做到什么程度」，编制是「谁来做」**。D-0001 的「单人角色分离」升级为「上下文分离 + 权限分离 + 交接物」。
-
----
-
-## 0. 一句话结论
-
-**不装新轮子。** 用已装的 **Hermes Profiles + Kanban** 当运行时，抄 **MetaGPT 的 SOP 产出物链**当模板；其余候选要么已死，要么锁厂商，要么只解决「同时跑很多 agent」的可见性，不解决角色与验收。
+> Status: draft, not yet chartered. Before landing, log an entry in `decision-log.md` (suggest D-0099).
+> Scope: all iterations after blog2.0, including new sections such as "robots".
+> Relationship: does not replace the seven gates; **gates are "how far it's done"; staffing is "who does it"**. D-0001's "single-person role separation" is upgraded to "context separation + permission separation + handoff artifacts".
 
 ---
 
-## 1. 缺口：现在的角色是「帽子」，不是「成员」
+## 0. One-sentence conclusion
 
-README §1 已经列了 7 顶帽子（PO / PM / UX-IA / Content Architect / Tech Lead / QA / SRE），规则是「一次只戴一顶，一顶产出一份文件」。这条规则是对的，但它有三个结构性缺口：
-
-1. **没有输入隔离**：同一个人写完实现，再看自己的 diff 验收，评审必然顺着自己的思路走。
-2. **没有交接物**：角色之间靠「我记得」，换一个会话就断片。
-3. **没有权限边界**：任何角色都能改任何文件，「目录所有权」只是口头约定。
-
-编制化就是补这三样：**可寻址的执行者（profile）+ 可验收的交付物（artifact）+ 不可越界的目录（ownership）**。
+**No new wheels.** Use the installed **Hermes Profiles + Kanban** as the runtime, copy **MetaGPT's SOP deliverable chain** as the template; other candidates are either dead, vendor-locked, or only solve visibility for "running many agents at once", not roles and acceptance.
 
 ---
 
-## 2. 编制表
+## 1. Gap: current roles are "hats", not "members"
 
-常设 6 个岗位 + 1 个人类发起人（设计 2026-11-02 独立）。括号内是 Hermes profile 名。
+README §1 already lists 7 hats (PO / PM / UX-IA / Content Architect / Tech Lead / QA / SRE); the rule is "wear one at a time, one hat produces one document". The rule is right, but it has three structural gaps:
 
-| 岗位 | 一句话职责 | 目录所有权 | 主要交付物 | 否决权 |
+1. **No input isolation**: the same person writes the implementation, then reviews their own diff for acceptance — the review inevitably follows their own line of thinking.
+2. **No handoff artifacts**: roles rely on "I remember"; switching to a new session breaks the chain.
+3. **No permission boundaries**: any role can modify any file; "directory ownership" is only a verbal agreement.
+
+Formalization means adding these three: **addressable executors (profile) + acceptance-ready deliverables (artifact) + non-crossable directories (ownership)**.
+
+---
+
+## 2. Roster
+
+6 standing positions + 1 human sponsor (design made independent on 2026-11-02). Names in parentheses are Hermes profile names.
+
+| Role | One-line responsibility | Directory ownership | Primary deliverables | Veto power |
 |---|---|---|---|---|
-| **PO / 发起人**（人类，周聪） | 决定做不做、值不值；否决不做什么 | — | 章程里的业务目标 | 对范围与否决：一句话即可停项 |
-| **项目经理**（`blog-pm`） | 把需求变成可验收的任务；排期、变更控制、维护决策日志 | `docs/`（`decision-log.md`、需求、门禁计划、复盘） | 需求卡、决策条目、门禁计划、复盘 | 需求没有验收标准 → 不拆卡；范围变更未落盘 → 不排期 |
-| **前端**（`blog-fe`） | 页面、组件、样式、交互、a11y、前台性能 | `src/components/`、`src/layouts/`、`src/styles/`、`src/pages/` | 可构建页面 + 截图 + 指标 | 设计稿不可实现 / 破预算 → 退回方案 |
-| **平台（后端）**（`blog-platform`） | 内容模型、构建流水线、CI、RSS、评论、付费 Worker、图片管线 | `src/content/config.ts`、`scripts/`、`.github/workflows/`、`workers/` | schema、流水线、接口、归一化脚本 | 数据契约变更未经评审 → 拒绝合并 |
-| **测试 / 质量**（`blog-qa`） | 门禁、A/B 对比、Lighthouse、回归；**只读源码** | `scripts/gates/`、`docs/_reviews/` | `PASS` / `REQUEST_CHANGES` / `ABORT` + 复现步骤 | 唯一签字权：没有 QA 的 PASS，不进发布 |
-| **运维**（`blog-ops`） | 部署、缓存规则与 purge、DNS/证书、密钥、回滚演练 | `deploy.yml`、CF 配置、GitHub secrets | 上线记录、回滚预案、RTO 记录 | 回滚没演练过 → 不批准发布 |
-| **设计**（`blog-design`） | M3E token、DESIGN.md、组件规格、视觉回归基线 | `DESIGN.md`、token 文件、组件规格 | token 表、组件规格、视觉基线 | 设计 token 未落盘 → 不接受实现 |
+| **PO / Sponsor** (human, Zhou Cong) | Decide whether to do it, whether it's worth it; veto what not to do | — | Business goals in charter | Scope & veto: one sentence can stop effort |
+| **Project Manager** (`blog-pm`) | Turn requirements into verifiable tasks; scheduling, change control, maintain decision log | `docs/` (`decision-log.md`, requirements, gate plan, retrospective) | Requirement cards, decision entries, gate plan, retrospective | No acceptance criteria → no card split; scope change not baselined → no scheduling |
+| **Frontend** (`blog-fe`) | Pages, components, styles, interactions, a11y, frontend performance | `src/components/`、`src/layouts/`、`src/styles/`、`src/pages/` | Buildable pages + screenshots + metrics | Design unimplementable / breaks budget → reject proposal |
+| **Platform (Backend)** (`blog-platform`) | Content model, build pipeline, CI, RSS, comments, paid Worker, image pipeline | `src/content/config.ts`、`scripts/`、`.github/workflows/`、`workers/` | schema, pipeline, interface, normalize script | Data contract changes without review → merge rejected |
+| **test / quality** (`blog-qa`) | Gate, A/B comparison, Lighthouse, regression; **read-only source code** | `scripts/gates/`、`docs/_reviews/` | `PASS` / `REQUEST_CHANGES` / `ABORT` + reproduction steps | Sole sign-off authority: no release without QA PASS |
+| **Ops (`blog-ops`)** | Deploy, cache rules and purge, DNS/certs, secrets, rollback drill | `deploy.yml`, CF config, GitHub secrets | Release records, rollback plan, RTO records | Rollback not drilled → release not approved |
+| **Design (`blog-design`)** | M3E token, DESIGN.md, component spec, visual regression baseline | `DESIGN.md`, token files, component spec | Token table, component spec, visual baseline | Design tokens not persisted → implementation not accepted |
 
-与 README 旧帽子的映射：UX/IA 独立为设计（`blog-design`）；Content Architect 与 Tech Lead 并入平台；SRE 即运维。**初期 6 个岗位封顶**——同一个静态站里再多人必然有人闲着。
+Mapping with README legacy roles: UX/IA split out as Design (`blog-design`); Content Architect and Tech Lead merged into Platform; SRE is Ops. **Initial 6 roles capped** — more people in the same static site inevitably means someone idle.
 
 ---
 
-## 3. 轮子调研（2026-11-02）
+## 3. Wheel research (2026-11-02)
 
-| 轮子 | 是什么 | 适配判断 | 结论 |
+| Wheel | What it is | Fit assessment | Conclusion |
 |---|---|---|---|
-| **MetaGPT** | 「Code = SOP(Team)」：PM / 架构师 / 项目经理 / 工程师，一句需求产出 PRD、设计、API、代码、文档 | 生成型、一次性；不维护长期仓库；Python 3.9–3.11；主分支最后提交 2026-01 | **只抄 SOP 与产出物链，不引入** |
-| **ChatDev** | 1.0 是虚拟软件公司（CEO/CTO/程序员/测试）；2.0（DevAll，2026-01）变成零代码多 agent 平台 | 1.0 演示味重、产出物薄；2.0 是另一套平台，和学习「工程项目编制」目标不符 | 不用 |
-| **Claude Code Agent Teams** | 多个 Claude 实例共享任务表、互发消息、管理生命周期（2026） | 绑 Claude Code 运行环境；与博客所在的 Hermes 环境分离 | 参考「共享任务表 + 直连消息」，不迁移 |
-| **Cline Kanban** | CLI 无关的多 agent 看板，卡片 = 活任务，支持依赖 | 只解决「同时跑很多 agent」的可见性，无角色、无验收语义 | 不需要 |
-| **Vibe Kanban** | coding agents 的看板 + workspace + diff review，支持 10+ CLI | 官方已宣布 **sunsetting** | 排除 |
-| **Hermes Kanban + Profiles** | 持久 SQLite 看板；profile = 命名 agent；dispatcher 派工；依赖；`request_review` / `request_changes`；artifacts | 已装（`default` 板当前为空）；与博客同一环境；官方教程自带「role pipeline with retry」 | ✅ **采用** |
+| **MetaGPT** | "Code = SOP(Team)": PM / Architect / Project Manager / Engineer — one requirement produces PRD, design, API, code, docs | Generative, one-off; no long-term repo maintenance; Python 3.9–3.11; main branch last commit 2026-01 | **Only copy SOP and artifact chain, do not adopt** |
+| **ChatDev** | 1.0 is a virtual software company (CEO/CTO/developer/tester); 2.0 (DevAll, 2026-01) becomes a zero-code multi-agent platform | 1.0 demo-heavy, thin artifacts; 2.0 is a separate platform, misaligned with learning 'engineering project preparation' goal | Not used |
+| **Claude Code Agent Teams** | Multiple Claude instances share task board, exchange messages, manage lifecycle (2026) | Bind to Claude Code runtime; separate from Hermes environment hosting the blog | Refer to "shared task table + direct messaging", do not migrate |
+| **Cline Kanban** | CLI-agnostic multi-agent kanban; card = active task, supports dependencies | Only solves visibility for "running many agents simultaneously"; no role or acceptance semantics | Not required |
+| **Vibe Kanban** | Coding agent kanban + workspace + diff review, supports 10+ CLI | Officially announced **sunsetting** | Excluded |
+| **Hermes Kanban + Profiles** | Persistent SQLite kanban; profile = named agent; dispatcher; dependencies; `request_review` / `request_changes`; artifacts | Installed (`default` board currently empty); same environment as blog; official tutorial includes "role pipeline with retry" | ✅ **Adopted** |
 
-**结论**：编制不需要新软件，需要的是**把已有能力按角色约束起来**。真正的成本在契约与证据，不在工具。
+**Conclusion**: We do not need new software; we need to **constrain existing capabilities by role**. The real cost lies in contracts and evidence, not tools.
 
 ---
 
-## 4. 运行载体
+## 4. Runtime carrier
 
-### 4.1 Profiles（成员）
+### 4.1 Profiles (Members)
 
 ```bash
 hermes profile create blog-pm       --clone --description "博客项目经理：拆需求、写验收标准、维护 decision-log 与门禁计划。"
-hermes profile create blog-fe       --clone --description "前端：Astro 组件/布局/样式/交互、a11y、前台性能预算。"
-hermes profile create blog-platform --clone --description "平台/后端：内容 schema、构建与门禁脚本、CI、RSS、Waline、付费 Worker。"
-hermes profile create blog-qa       --clone --description "质量：跑门禁、A/B 对比、Lighthouse、回归；只读源码，输出 PASS/REQUEST_CHANGES/ABORT。"
-hermes profile create blog-ops      --clone --description "运维：GitHub Pages 部署、Cloudflare 缓存与 purge、DNS/证书、密钥、回滚演练。"
-hermes profile create blog-design   --clone --description "设计系统：M3E token、DESIGN.md、组件规格、视觉回归基线。"
+hermes profile create blog-fe --clone --description "Frontend: Astro components/layout/styles/interaction, a11y, frontend perf budget."
+hermes profile create blog-platform --clone --description "Platform/Backend: content schema, build & gate scripts, CI, RSS, Waline, paid Worker."
+hermes profile create blog-qa --clone --description "Quality: run gates, A/B diff, Lighthouse, regression; read-only source, output PASS/REQUEST_CHANGES/ABORT."
+hermes profile create blog-ops --clone --description "Ops: GitHub Pages deploy, Cloudflare cache & purge, DNS/certs, secrets, rollback drills."
+hermes profile create blog-design --clone --description "Design System: M3E tokens, DESIGN.md, component specs, visual regression baseline."
 ```
 
-- `--clone` 会带上当前 profile 的 `config.yaml`、`.env`、技能，省去重复配 key；**记忆与会话不共享**（这正是我们要的输入隔离）。
-- 每个 profile 可单独指定模型：PM/QA 用强推理，前端/平台用执行型模型，按成本调。
-- **2026-11-02 已创建**以上 6 个 profile，并归档到桌面 Bot Mode 的「博客设计」分区：`profile.yaml` 里 `ui_meta.hermes-bots.sectionId=sec-mvy1cn9w-vgfz1`、`sectionName=博客设计`。
+- `--clone` will include the current profile's `config.yaml`, `.env`, and skills, eliminating redundant key configuration; **memory and sessions are not shared** (this is the desired input isolation).
+- Each profile can specify a model independently: PM/QA uses strong reasoning, frontend/platform uses execution models, optimized by cost.
+- **Created on 2026-11-02**: The above 6 profiles have been created and archived to the "Blog Design" partition of Desktop Bot Mode: `ui_meta.hermes-bots.sectionId=sec-mvy1cn9w-vgfz1` and `sectionName=博客设计` in `profile.yaml`.
 
-### 4.2 Kanban（工作面）
+### 4.2 Kanban (Workspace)
 
 ```bash
 hermes kanban boards create blog2 \
@@ -82,119 +82,119 @@ hermes kanban boards create blog2 \
   --default-workdir /Users/chowcong/Documents/WebSiteCode/zcblog-v2
 ```
 
-- slug 不能含点，所以 board 标识是 `blog2`，显示名是 `blog2.0`；**2026-11-02 已创建**，当前 CLI 活动板仍是 `default`，调用时用 `--board blog2`。
-- 一个 board 一个项目；卡片 = 任务；`assignee` = 岗位 profile。
-- 依赖用 `kanban_link`：实现卡是 QA 卡的父卡，父卡未 done 子卡不进 ready。
-- 实现与验收用**同一张卡**的 review 生命周期（`kanban_request_review` → `kanban_request_changes`），不要另开一张「评审卡」——两套并存会重复计 lane。
-- 附件（截图、门禁日志）用 `kanban_attach`，不贴聊天记录。
+- Slugs cannot contain dots, so the board identifier is `blog2` and the display name is `blog2.0`; **created on 2026-11-02**; the current CLI active board is still `default`, use `--board blog2` when calling.
+- One board per project; card = task; `assignee` = role profile.
+- Dependencies use `kanban_link`: implementation cards are parents of QA cards; child cards do not enter "ready" until the parent is "done".
+- Use the **same card**'s review lifecycle (`kanban_request_review` → `kanban_request_changes`) for implementation and acceptance; do not create a separate "review card" — maintaining two sets will duplicate lane counts.
+- Use `kanban_attach` for attachments (screenshots, gate logs); do not paste chat logs.
 
 ---
 
-## 5. 卡片与交接契约
+## 5. Card and Handoff Contract
 
-### 5.1 卡片必填字段
+### 5.1 Required Card Fields
 
 ```md
-## 背景
-为什么要做（链接到需求卡 / 决策条目）
+## Context
+Why do this (link to requirement card / decision log entry)
 
-## 目标与验收标准
-可机器判断的判据（命令 + 期望输出 / 指标阈值）
+## Goals and acceptance criteria
+Machine-verifiable criteria (commands + expected output / metric thresholds)
 
-## 不做什么
-明确排除项，防止范围漂移
+## What not to do
+Explicit exclusions to prevent scope creep
 
-## 影响目录
-列出会被改动的目录（跨 owner 需会签）
+## Affected directories
+List directories that will be modified (cross-owner requires co-sign)
 
-## 验证方式
-在哪个环境、跑什么命令、看什么证据
+## Verification methods
+Which environment, what commands to run, what evidence to check
 ```
 
-### 5.2 交接三件套（缺一即退回）
+### 5.2 Handoff Trio (Missing One = Reject)
 
-1. **改动**：diff / commit / PR 链接；
-2. **证据**：执行命令与真实输出（构建、门禁、截图、指标）；
-3. **风险**：回滚点、已知副作用、未覆盖项。
+1. **Changes**: diff / commit / PR links;
+2. **Evidence**: executed commands and actual output (build, gate, screenshots, metrics);
+3. **Risks**: rollback point, known side effects, uncovered items.
 
-QA 只拿「diff + 验收标准 + 复现环境」，**不拿实现者的解释**。解释会污染判断——这是 D-0001 已经定下的原则，现在把它变成流程。
+QA only gets "diff + acceptance criteria + repro env", **not the implementer's explanation**. Explanations pollute judgment — this is a principle D-0001 already set, now made into process.
 
-### 5.3 结论只有三种
+### 5.3 Only Three Outcomes
 
-`PASS` / `REQUEST_CHANGES` / `ABORT`。没有「先这样吧」。`REQUEST_CHANGES` 必须给出可执行的修改项，不接受「再优化一下」。
-
----
-
-## 6. 权限边界（诚实版）
-
-- **profile 隔离的是配置、记忆、会话，不是文件系统权限**——所有 profile 跑在同一个 macOS 用户下，技术上都能写整个仓库。
-- 因此目录所有权靠两层落地：
-  1. **制度层**：卡片的「影响目录」字段；跨 owner 改动必须由对应 owner 在卡片评论里会签。
-  2. **机器层**：新增 `scripts/gates/check-ownership.mjs`（待建）——CI 比对本次 diff 的路径与「岗位 → 目录」映射表，越界即红；确需越界时在 PR 描述里写 `OWNERSHIP-OVERRIDE: <owner> <理由>`，脚本放行并记录。
-- 不做内核级沙箱：成本高于收益。**能自动发现越界，比假装隔离更有效。**
+`PASS` / `REQUEST_CHANGES` / `ABORT`. No "let's do this for now". `REQUEST_CHANGES` must provide actionable fixes, no "optimize a bit more".
 
 ---
 
-## 7. 一次迭代的时序
+## 6. Permission Boundaries (Honest Version)
+
+- **Profiles isolate config, memory, sessions — not filesystem permissions** — all profiles run under the same macOS user, so technically any can write the entire repo.
+- Thus directory ownership is enforced in two layers:
+  1. **Policy layer**: card's "affected directories" field; cross-owner changes require co-sign from the respective owner in card comments.
+  2. **Machine layer**: add `scripts/gates/check-ownership.mjs` (pending) — CI compares diff paths against "role → directory" map; out-of-bounds = red; if cross-boundary needed, write `OWNERSHIP-OVERRIDE: <owner> <理由>` in PR description, script allows and logs.
+- No kernel-level sandbox: cost > benefit. **Auto-detecting boundary violations beats pretending isolation.**
+
+---
+
+## 7. Single Iteration Timeline
 
 ```
-PO 提目标
-  └─ PM 建需求卡（含验收标准）→ 拆实现子卡（FE / Platform 可并行）
-       ├─ FE 卡 ──┐
-       └─ PL 卡 ──┴─→ QA 卡（依赖实现卡；只读验收）
-                         ├─ REQUEST_CHANGES → 回实现卡重做
-                         └─ PASS → Ops 发布卡（灰度 / 回滚点 / 观察窗口）
-                                      └─ PM 归档 + decision-log 一条
+PO sets target
+  └─ PM creates requirement card (with acceptance criteria) → split impl sub-cards (FE / Platform parallelizable)
+       ├─ FE Card ──┐
+       └─ PL Card ──┴─→ QA Card (depends on impl cards; read-only verification)
+                         ├─ REQUEST_CHANGES → back to impl card for rework
+                         └─ PASS → Ops Release Card (canary / rollback point / observation window)
+                                      └─ PM archives + one decision-log entry
 ```
 
-新板块（如机器人板块）走同一时序，只是把「页面 + 内容模型 + 导航」拆成三张卡。
+New sections (e.g., robotics section) follow same timeline, just split "page + content model + nav" into three cards.
 
 ---
 
-## 8. 反模式
+## 8. Anti-patterns
 
-1. **一个 profile 干所有角色**——等于没编制，只是换了个名字。
-2. **QA 看实现者的解释**——评审被污染，签字失去意义。
-3. **按教科书堆岗位**——5 个以上在单人项目里必然闲置，闲置角色会退化成仪式。
-4. **用「成员」做营销但不留证据**——对外展示的每个角色，都必须能指到真实产物（commit / 决策条目 / 门禁报告）。
-5. **PM 兼实现**——自己拆的卡自己实现自己验收，三道门全塌。
-6. **把看板当聊天室**——卡片只放可验收的事实，讨论放评论，结论回写卡片。
-
----
-
-## 9. 起步与验收（两周）
-
-**第 1 周**
-1. 建 5 个 profile（先 4 个：PM / FE / Platform / QA；Ops 由 Platform 兼）。
-2. 建 `blog2.0` board，写 4 张卡片模板。
-3. 写「岗位 → 目录」映射表（本文件 §2），CI 检查脚本排进 backlog。
-
-**第 2 周（试点：机器人板块）**
-按 §7 跑一轮完整需求 → 上线。
-
-**验收判据（可机器/可审计）**
-- 至少发生 **1 次 QA `REQUEST_CHANGES`** 且被修复——没有退回，说明评审是走过场；
-- 至少 **1 次跨目录交接**有 owner 会签记录；
-- 每次发布有**回滚点**，且至少演练 1 次；
-- 复盘能回答：返工几次、卡在哪、哪个角色是瓶颈。
+1. **One profile does all roles** — equals no staffing, just a rename.
+2. **QA reads implementer's explanation** — review polluted, sign-off loses meaning.
+3. **Stacking roles by textbook** — 5+ in a solo project inevitably idle; idle roles degrade into ritual.
+4. **Using "members" for marketing without evidence** — every role shown externally must point to real artifacts (commits / decision entries / gate reports).
+5. **PM doubles as implementer** — writes own cards, implements, accepts; all three gates collapse.
+6. **Treating board as chatroom** — cards hold only verifiable facts; discussion in comments; conclusion written back to card.
 
 ---
 
-## 10. 与既有制度的关系
+## 9. Kickoff & Acceptance (Two Weeks)
 
-| 既有 | 本文件怎么接 |
+**Week 1**
+1. Create 5 profiles (start with 4: PM / FE / Platform / QA; Ops handled by Platform).
+2. Create `blog2.0` board, write 4 card templates.
+3. Write the "role → directory" mapping table (this file §2); schedule the CI check script in the backlog.
+
+**Week 2 (Pilot: Robotics section)**
+Run a full requirement → release cycle per §7.
+
+**Acceptance criteria (machine-verifiable/auditable)**
+- At least **1 QA `REQUEST_CHANGES`** occurs and is fixed—no rejection means the review is a rubber stamp;
+- At least **1 cross-directory handoff** has an owner co-sign record;
+- Every release has a **rollback point**, and at least 1 drill is performed;
+- Retrospective can answer: how many reworks, where it got stuck, which role is the bottleneck.
+
+---
+
+## 10. Relationship with existing systems
+
+| Existing | How this document connects |
 |---|---|
-| 七道门（G0–G6） | 不变。门定义「做到什么程度」，编制定义「谁做、谁签字」 |
-| D-0001 单人角色分离 | 升级：从「一个人换帽子」到「独立上下文 + 目录边界 + 交接物」 |
-| decision-log | 仍由 PM 维护；每条决策一个条目，编制变更也走条目 |
-| 门禁脚本 | 仍是 QA 的签字工具；新增 ownership 检查属于 QA 的门 |
-| 发布 runbook | 仍是 Ops 的交付物；回滚演练是发布的硬前提 |
+| Seven Gates (G0–G6) | Unchanged. Gates define "to what extent"; regulations define "who does, who signs" |
+| D-0001 Single-person role separation | Upgrade: from "one person switching hats" to "independent context + directory boundary + handoff artifacts" |
+| decision-log | Still maintained by PM; one entry per decision, regulation changes also go through entries |
+| Gate scripts | Still QA's signing tool; new ownership checks belong to QA's gate |
+| Release runbook | Still Ops's deliverable; rollback drill is a hard prerequisite for release |
 
 ---
 
-## 附：待定项（需要拍板）
+## Appendix: Pending items (need decision)
 
-1. 设计是否独立成岗？初期并入前端，若插图/视觉工作量上来再拆 `blog-design`。
-2. Ops 是否独立？付费 Worker 上线后拆，避免平台既写代码又发版。
-3. 模型分配：PM/QA 用强推理模型，FE/Platform 用执行型模型——具体型号与预算待定。
-4. 是否给每个 profile 独立工作区（worktree）？kanban 的 `--workspace worktree` 支持，初期用共享目录 + 目录所有权即可。
+1. Should design be a separate role? Initially merged into frontend; split when illustration/visual workload increases `blog-design`.
+2. Should Ops be independent? Split after paid Worker launches, to avoid platform both writing code and releasing.
+3. Model allocation: PM/QA uses strong reasoning model, FE/Platform uses execution model—specific models and budget TBD.
+4. Give each profile a separate workspace (worktree)? Kanban's `--workspace worktree` supports it; initially shared directory + directory ownership suffices.

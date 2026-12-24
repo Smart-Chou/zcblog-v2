@@ -1,10 +1,10 @@
 /**
- * 设备实体数据（M2-7b）
+ * Device entity data (M2-7b)
  * ------------------------------------------------------------------
- * 手写 typed 数据，schema 见 `src/types/entities.ts`（deviceSpec）。
- * 规格只写对得上的事实（型号 / 核心件 / 系统），不堆参数。
- * `since` / `until` 故意留空：确切上手年月没核对过，宁可空着也不写一条假时间线；
- * 补上之后卡片会自动显示「2024.05 — 至今」，不用改组件。
+ * Handwritten typed data, schema see `src/types/entities.ts` (deviceSpec).
+ * Spec only writes matching facts (model / core parts / system), no parameter stuffing.
+ * `since` / `until` intentionally left blank: exact start year/month not verified; prefer empty over a fabricated timeline.
+ * Once filled, the card auto-displays "2024.05 — present" without component changes.
  */
 import type { Device, EntityMeta } from "~/types/entities";
 

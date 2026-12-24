@@ -1,11 +1,11 @@
 import { createOgImageRoute } from "@marxchou/dogeared-og-image";
 
-// 与 probe/render.mjs 同一份 fixture：三条出图路径（裸 Node / Astro 预渲染 / esbuild 打包）
-// 必须产出逐字节相同的 PNG，才能把「satori 升级」与「打包方式」两件事分开归因。
+// Same fixture as probe/render.mjs: three image-output paths (bare Node / Astro prerender / esbuild bundle)
+// Must produce byte-identical PNGs to separate attribution of 'satori upgrade' from 'bundling method'.
 const posts = [
     {
         slug: "hello",
-        title: "第三方干净安装验收",
+        title: "Third-party clean install acceptance",
         tags: ["release", "packaging"],
         pubDate: new Date("2026-11-06T00:00:00Z"),
         description:
@@ -13,10 +13,10 @@ const posts = [
     },
     {
         slug: "cjk-long",
-        title: "升级之后重新测量三条出图路径是否逐字节一致以及中文是否出现豆腐块",
+        title: "After upgrade, re-check three export paths for byte-level consistency and check for Chinese 'tofu' artifacts.",
         tags: ["og", "cjk"],
         pubDate: new Date("2026-11-06T00:00:00Z"),
-        description: "中文标题截断边界与省略号位置",
+        description: "Chinese title truncation boundaries and ellipsis placement.",
     },
     {
         slug: "latin",

@@ -14,12 +14,12 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "设计 token 与分层样式组织方式",
-        "内容与配置契约边界",
-        "组件抽取与包边界规则",
-        "关闭即零请求的按需加载约束",
-        "发布、文档与 AI skills 工程约定",
-        "站点功能模块与页面对照"
+        "Design token and layered style organization",
+        "Boundary between content and configuration contracts",
+        "Component extraction and package boundary rules",
+        "On-demand loading constraints for zero requests when closed",
+        "Release, Docs & AI Skills Engineering Conventions",
+        "Site Feature Modules & Page Mapping"
       ],
       "watchPaths": [
         "src/config/",
@@ -33,19 +33,19 @@
         ".agents/skills/"
       ],
       "watchTopics": [
-        "设计系统",
-        "内容契约",
-        "组件与包边界",
-        "按需加载与性能",
-        "无障碍",
-        "发布与文档工程",
-        "站点功能模块"
+        "Design System",
+        "Content Contract",
+        "Component & Package Boundaries",
+        "On-Demand Loading & Performance",
+        "Accessibility",
+        "Release & Docs Engineering",
+        "Site Feature Modules"
       ],
       "ignore": [
-        "动漫皮肤、配色、文案、示例内容与站点资产",
-        "Tailwind CSS、Svelte 5、Stylus 的实现方式"
+        "Anime Skins, Color Schemes, Copy, Sample Content & Site Assets",
+        "Tailwind CSS, Svelte 5, Stylus Implementation Approaches"
       ],
-      "attribution": "NOTICE 已有机制借鉴声明；直接移植代码需保留原始版权声明并更新 NOTICE。"
+      "attribution": "NOTICE Existing Mechanism Attribution; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
     },
     {
       "id": "fuwari",
@@ -56,11 +56,11 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "博客信息架构与首页、文章、归档、标签、关于页面组织",
-        "文章 frontmatter、内容集合与配置约定",
-        "Pagefind 搜索、TOC、RSS、主题色与横幅等阅读体验",
-        "Markdown 扩展：admonition、GitHub 仓库卡、Expressive Code",
-        "构建、开发与部署脚本约定"
+        "Blog IA & Organization of Home, Post, Archive, Tag, About Pages",
+        "Post Frontmatter, Content Collections & Config Conventions",
+        "Pagefind Search, TOC, RSS, Theme Color & Banner Reading Experience",
+        "Markdown Extensions: Admonition, GitHub Repo Card, Expressive Code",
+        "Build, Dev & Deploy Script Conventions"
       ],
       "watchPaths": [
         "src/config.ts",
@@ -75,18 +75,18 @@
         "package.json"
       ],
       "watchTopics": [
-        "站点信息架构",
-        "文章模型",
-        "搜索与目录",
-        "Markdown 扩展",
-        "配置与构建约定",
-        "无障碍与响应式"
+        "Site Information Architecture",
+        "Post Model",
+        "Search & Table of Contents",
+        "Markdown Extensions",
+        "Config & Build Conventions",
+        "Accessibility & Responsive"
       ],
       "ignore": [
-        "皮肤、图片与示例文案",
-        "Tailwind CSS 工具类的实现方式"
+        "Skins, Images & Sample Copy",
+        "Tailwind CSS Utility Implementation Approaches"
       ],
-      "attribution": "MIT；直接移植代码需保留原始版权声明并更新 NOTICE。"
+      "attribution": "MIT; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
     },
     {
       "id": "firefly",
@@ -97,11 +97,11 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "单侧栏、双侧栏、列表、网格与瀑布流文章布局等可配置模块",
-        "字体、主题色、壁纸模式、导航栏与页脚配置",
-        "i18n 与多语言路由的配置方式",
-        "Fuwari 之上的内容模块与组件设计",
-        "构建、部署与文档配置"
+        "Configurable Modules: Single Sidebar, Dual Sidebar, List, Grid & Masonry Post Layouts",
+        "Fonts, Theme Colors, Wallpaper Modes, Navbar & Footer Config",
+        "i18n & Multilingual Routing Configuration",
+        "Content Modules & Component Design atop Fuwari",
+        "Build, Deploy & Docs Configuration"
       ],
       "watchPaths": [
         "src/config/",
@@ -115,18 +115,18 @@
         "package.json"
       ],
       "watchTopics": [
-        "布局与侧栏",
-        "外观配置",
-        "国际化",
-        "内容模块",
-        "组件设计",
-        "构建与部署"
+        "Layout and Sidebar",
+        "Appearance Configuration",
+        "Internationalization",
+        "Content module",
+        "Component design",
+        "Build and deployment"
       ],
       "ignore": [
-        "壁纸、图片、演示内容与 AI 翻译的其它语言文案",
-        "Tailwind CSS 工具类的实现方式"
+        "Wallpapers, images, demo content, and AI-translated copy in other languages",
+        "Tailwind CSS Utility Implementation Approaches"
       ],
-      "attribution": "MIT；README 要求参考或使用 Firefly 的组件设计及相关代码时注明来自 Firefly；直接移植代码需保留原始版权声明并更新 NOTICE。"
+      "attribution": "MIT; README requires attribution to Firefly when referencing or using Firefly's component designs and related code; direct code ports must retain original copyright notices and update NOTICE."
     }
   ]
 }

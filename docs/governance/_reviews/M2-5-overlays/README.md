@@ -1,32 +1,32 @@
-# M2-5 · O-01 Overlay 组 验收记录
+# M2-5 · O-01 Overlay group acceptance record
 
-commit `83d6e86` · 2026-11-04 · 卡 `t_3548e4a5`
+commit `83d6e86` · 2026-11-04 · card `t_3548e4a5`
 
-## 1. 关闭态（0 节点 / 0 请求 / 0 初始化）
+## 1. Closed state (0 nodes / 0 requests / 0 initializations)
 
-| 页面 | `[data-overlay]` 数 | 关闭态 overlay 资源请求 |
+| Page | `[data-overlay]` count | Closed-state overlay resource requests |
 | --- | --- | --- |
-| `/`（首页） | 0 | 0 |
+| `/` (home page) | 0 | 0 |
 | `/article/blog-as-a-product/` | 0 | 0 |
-| `/redirect/?url=bbb`（无效目标） | 0 | 0 |
+| `/redirect/?url=bbb` (invalid target) | 0 | 0 |
 
-判据：`e2e/overlays.spec.ts`「关闭态：首页 / 文章 / 守卫三类页均 0 个 [data-overlay]，且不下载 overlay 基座」。
-基座本身按需 `import()`，从没点过任何 overlay 的页面连 `overlay.*.js` 都不请求。
+Criterion: `e2e/overlays.spec.ts` 'Closed state: home / post / guard page types each have 0 [data-overlay] and do not download the overlay base'.
+The base itself is `import()` on demand; pages with no overlay clicks do not even request `overlay.*.js`.
 
-## 2. 打开态资源清单（open 与关前后对比）
+## 2. Open-state resource list (before/after comparison of open vs. close)
 
-| overlay | 打开时新增 overlay 相关资源 |
+| overlay | Overlay-related resources added on open |
 | --- | --- |
-| search（Pagefind） | `overlay.js` + `pagefind.js` + `pagefind-worker.js` + `pagefind-component-ui.js/.css`（内容模块，D-0053 既定成本） |
+| search（Pagefind） | `overlay.js` + `pagefind.js` + `pagefind-worker.js` + `pagefind-component-ui.js/.css` (content modules, D-0053 fixed cost) |
 | share | `overlay.js` |
-| lightbox | `overlay.js`（原图由 Fancybox 自身按需拉） |
+| lightbox | `overlay.js` (original image fetched on demand by Fancybox itself) |
 | shortcuts | `overlay.js` + `overlay-sheets.js` |
 | gestures | `overlay.js` + `overlay-sheets.js` |
-| redirect | 0（页级矩形，构建期即静态） |
+| redirect | 0 (page-level rectangle, static at build time) |
 
-关闭后 600ms 静默窗口内 overlay 资源增量 = 0（逐 overlay × 双主题各测一次）。
+Within the 600ms quiet window after closing, overlay resource delta = 0 (measured once per overlay × both themes).
 
-## 3. axe（6 overlay × 2 主题，scope = overlay 子树）
+## 3. axe (6 overlays × 2 themes, scope = overlay subtree)
 
 ```
 search    @light serious=0 incomplete=0     search    @dark serious=0 incomplete=0
@@ -37,32 +37,32 @@ gestures  @light serious=0 incomplete=0     gestures  @dark serious=0 incomplete
 redirect  @light serious=0 incomplete=0     redirect  @dark serious=0 incomplete=0
 ```
 
-tags: wcag2a/aa · wcag21a/aa · wcag22aa。document 级存量债（共享 Header/Footer）不属本卡，归 M2-12。
+tags: wcag2a/aa · wcag21a/aa · wcag22aa. document-level existing debt (shared Header/Footer) is outside this card; belongs to M2-12.
 
-## 4. 体积
+## 4. Size
 
-| 产物 | gz |
+| Artifacts | gz |
 | --- | --- |
-| `overlay.[hash].js`（基座，按需） | 1487 B（<2KB 预算 ✅） |
-| `overlay-sheets.[hash].js`（速查面板，二次按需） | 1153 B |
-| `src/styles/pages/overlays.css` | 2676 B（0 颜色字面量） |
+| `overlay.[hash].js` (base, on demand) | 1487 B (<2KB budget ✅) |
+| `overlay-sheets.[hash].js` (quick-ref panel, secondary on-demand) | 1153 B |
+| `src/styles/pages/overlays.css` | 2676 B (0 color literals) |
 
-文章页 JS p95：M1 基线 34.5KB → **37.9KB（+3.4KB）**。理由：`Search.astro` / `PostShare.astro` 的
-模块脚本因为含 `import()`，Astro 无法再内联，必须外置成独立文件（1.64KB + 1.69KB gz ≈ +3.3KB）——
-这是「overlay 基座按需加载」的直接代价，字节并没有变多（同一段代码从 HTML 内联挪到独立 chunk），
-换来的是 420 页里没有任何一页首屏加载 overlay 基座。list 页 JS 27.0KB（门禁 28）、page 29.1KB（门禁 30）、
-404 页与 /design/atoms 不计入首屏 overlay 成本。perf-budget：420 页 0 超预算。
+Post page JS p95: M1 baseline 34.5KB → **37.9KB (+3.4KB)**. Reason: `Search.astro` / `PostShare.astro`'s
+Module script contains `import()`, so Astro can no longer inline it; must emit as separate file (1.64KB + 1.69KB gz ≈ +3.3KB)—
+This is the direct cost of "overlay base on-demand load"; bytes didn't increase (same code moved from HTML inline to separate chunk),
+In exchange, none of the 420 pages loads overlay base on first screen. List page JS 27.0KB (gate 28), page 29.1KB (gate 30),
+404 page and /design/atoms not counted in first-screen overlay cost. perf-budget: 420 pages 0 over budget.
 
-## 5. 交互
+## 5. Interaction
 
-- `mod+k` 开搜索（热身钩子，模块未加载也能开）、Esc 关、焦点回到 `pagefind-modal-trigger button`。
-- `?` 开快捷键速查；Esc 关后焦点回到 `#nav-menu-btn`；Tab 连按 6 次不逃出遮罩（手写 trap，13 行）。
-- 手势入口：1440 隐藏、390 可见（`.nav-dropdown-extra--gesture`）。
-- reduced-motion：`getAnimations().filter(running) = 0`（速查表 / 搜索各测一次）。
-- 层级：遮罩 z-index 1100，盖过目录 90 / 回到顶部 100 / 阅读进度 1000（实测穿透后修的，e2e 用
-  `elementFromPoint` 兜回归）。`tokens.json` 不在本卡边界，z 轴收口留给 M2-12。
+- `mod+k` opens search (warm-up hook, works even if module not loaded), Esc closes, focus returns to `pagefind-modal-trigger button`.
+- `?` opens shortcut cheatsheet; Esc closes and focus returns to `#nav-menu-btn`; pressing Tab 6 times does not escape overlay (hand-written trap, 13 lines).
+- Gesture entry: hidden at 1440, visible at 390 (`.nav-dropdown-extra--gesture`).
+- reduced-motion: `getAnimations().filter(running) = 0` (cheat sheet / search each test once).
+- Layering: mask z-index 1100, covers TOC 90 / back-to-top 100 / reading progress 1000 (fixed after measured penetration, e2e uses
+  `elementFromPoint` fallback regression). `tokens.json` not within this card boundary, z-axis closure left to M2-12.
 
-## 6. 门禁
+## 6. Gate
 
 ```
 check-tokens       10/10 PASS
@@ -70,8 +70,8 @@ verify-atoms       18/18 PASS
 verify-surface     PASS  pages_hits=7(legacy frozen, new=0) baseline=74/84
 astro check        0 errors / 0 warnings / 6 hints
 astro build        420 page(s)
-perf-budget        0 页超预算
+perf-budget 0 pages over budget
 e2e                29 passed（overlays + search）
 design-atoms.visual 72 passed
-package.json       dependencies 0 变化（无 diff）
+package.json dependencies 0 changes (no diff)
 ```

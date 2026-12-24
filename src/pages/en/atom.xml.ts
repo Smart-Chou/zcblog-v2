@@ -70,7 +70,7 @@ export async function GET(context: { site: URL }) {
         "",
     ].join("\n");
 
-    // 手动注入显式 type="text/css" 的预览样式表处理指令（XSLT 已被浏览器弃用；缺省 type 时部分浏览器不加载）
+    // Manually inject explicit type="text/css" preview stylesheet processing instruction (XSLT has been deprecated by browsers; default type causes some browsers not to load)
     const xmlWithStylesheet = xml.replace(
         "<feed",
         `<?xml-stylesheet href="/assets/rss/styles.css" type="text/css"?><feed`,

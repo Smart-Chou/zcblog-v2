@@ -2,7 +2,7 @@
 import { imageService } from "~/config";
 ---
 
-<!-- 预连接到外部资源（配置图床时才输出，避免空 href） -->{
+<!-- Preconnect to external resources (emit only when an image host is configured, to avoid an empty href) -->{
     imageService.baseUrl && (
         <>
             <link rel="preconnect" href={imageService.baseUrl} crossorigin />
@@ -13,4 +13,4 @@ import { imageService } from "~/config";
 <link rel="dns-prefetch" href="https://cdn.bootcdn.net" />
 <link rel="preconnect" href="https://cdn.bootcdn.net" crossorigin />
 
-<!-- Pagefind 搜索 CSS 改为按需注入（D-0053）：6.9KB gz 阻塞样式，只有打开搜索才需要 -->
+<!-- Self-hosted fonts (2026-10-03): original Google Fonts external links localized, @font-face see D-0053 -->

@@ -1,20 +1,20 @@
 ---
 /**
- * C-1 游戏（M2-7b；M8-6-1 视觉重做 = 桌面 `gaming_hub_2` / 移动 `gaming_hub_1`）
+ * C-1 games (M2-7b; M8-6-1 visual redesign = desktop `gaming_hub_2` / mobile `gaming_hub_1`)
  * ------------------------------------------------------------------
- * 结构（M8-6-1）：
- *   1. 页头   —— `PageHero`（kicker / h1 `#games-title` / lede / 统计行）
- *   2. 分组   —— `SectionHead`（固定顺序 在玩 → 已通关 → 待玩 → 搁置）+ 卡网格
- *   3. 空/错态 —— `DataState`（error 态内建 Alert warning + mono 原因码）
- *   4. 串流拓扑 —— 只桌面渲染（≤767 隐藏）：节点全部取自设备清单的真实记录
+ * Structure (M8-6-1):
+ *  1. Header — `PageHero` (kicker / h1 `#games-title` / lede / stats row)
+ *  2. Groups — `SectionHead` (fixed order: Playing → Completed → Backlog → On Hold) + card grid
+ *  3. Empty/error states — `DataState` (error state built-in Alert warning + mono reason code)
+ *  4. Stream topology — desktop only (≤767 hidden): nodes from real device list records
  *
- * 三条诚实性红线：
- *   - 数据只有真实记录：`games.ts` 为空时走**设计内的空态**，不填示例条目、不填 0 小时 / 0 分。
- *   - 卡片无封面字段、无进度分母 → 色块 banner + 时长文本，不渲染 `role="progressbar"`。
- *   - 拓扑不编参数：角色、型号、规格行都来自 `devices.ts`（同一份站点数据），没有就整节点不渲染。
+ * Three honesty red lines:
+ *  - Data only from real records: when `games.ts` is empty, follow the **design empty state** — no sample entries, no 0 hours / 0 minutes.
+ *  - Cards no cover field, no progress denominator → color block banner + duration text, no `role="progressbar"` rendered.
+ *  - Topology no parameter encoding: role, model, spec lines from `devices.ts` (same site data); missing device → whole node not rendered.
  *
- * 0 客户端 JS：分组顺序、卡片网格、拓扑隐藏全是纯 CSS（列表页 JS 预算 28 KB）。
- * 构建期可用 `PUBLIC_GAMES_STATE=empty|error` 预览另两态（验收/截图用，不改数据文件）。
+ * 0 client JS: group order, card grid, topology hide all pure CSS (list page JS budget 28 KB).
+ * Build-time preview of other two states via `PUBLIC_GAMES_STATE=empty|error` (acceptance/screenshots, no data file changes).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
@@ -44,7 +44,7 @@ const feed = normalizeCollection(games, gamesMeta, gameSpec, {
     force: import.meta.env.PUBLIC_GAMES_STATE,
 });
 
-// 组内排序：有年份的按年份倒序（新玩过的在上面），没年份的按标题。
+// Intra-group sort: with year → descending (newest played on top); no year → by title.
 const items = [...feed.items].sort(
     (a, b) => (b.year ?? "").localeCompare(a.year ?? "") || a.title.zh.localeCompare(b.title.zh),
 );
@@ -55,7 +55,7 @@ const groups = GAME_STATUS_ORDER.map((status) => ({
     items: items.filter((game) => game.status === status),
 })).filter((group) => group.items.length > 0);
 
-// 序号按视觉顺序编（分组之后）：先编号再分组会让屏幕上的序号跳号。
+// Number by visual order (after grouping): numbering before grouping makes on-screen ordinals skip.
 const ordinalOf = new Map(
     groups.flatMap((group) => group.items).map((game, position) => [game.id, position + 1]),
 );
@@ -119,10 +119,10 @@ const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh
 const issueCode = feed.issue?.code ?? "unknown";
 
 /**
- * 页头统计行（P1-03）：
- * - 总数 chip **恒在**（0 条也报 0，避免空页头）；
- * - 已通关 chip 仅当 finishedCount > 0；小时 chip 仅当 totalHours > 0；
- * - 更新时间 chip 仅当 feed.updated 非空。
+ * Header stats row (P1-03):
+ * - Total chip **always present** (0 items also shows 0, avoids empty header);
+ * - Completed chip only when finishedCount > 0; hours chip only when totalHours > 0;
+ * - Update time chip only when feed.updated non-empty.
  */
 const heroMeta = [
     { icon: "tabler:device-gamepad-2", label: `${items.length} ${copy.gameOne}` },
@@ -134,8 +134,8 @@ const heroMeta = [
 ];
 
 /**
- * 串流拓扑（P1-07）：只桌面。角色 → 设备清单里的真实条目；
- * 型号 / 规格行全部来自 `devices.ts`，缺设备就整节点不渲染（不留空壳卡）。
+ * Stream topology (P1-07): desktop only. Role → real entry in device list;
+ * Model / spec lines all from `devices.ts`, missing device → whole node not rendered (no empty shell card).
  */
 const deviceById = new Map(devices.map((device) => [device.id, device]));
 const topology = (

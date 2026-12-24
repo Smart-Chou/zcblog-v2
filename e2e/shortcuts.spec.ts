@@ -3,13 +3,13 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-5a 验收：全站快捷键速查 dialog（`?` / Ctrl-Cmd + /）。
+ * M7-5a acceptance: site-wide shortcuts cheatsheet dialog (`?` / Ctrl-Cmd + /).
  *
- * 口径（写死，评审时别重新解释）：
- *  · 打开态唯一判据 = `[data-overlay="shortcuts"]` 存在且是 `#shortcut-help` 这个原生 dialog；
- *  · 「关闭态 0 请求」= 落地后 900ms 静默窗口内没有 `_astro/(overlay|shortcuts)*.js` 请求；
- *  · 「0 布局偏移」= PerformanceObserver 的 layout-shift 累计（排除 recentInput）< 0.01；
- *  · axe 扫打开态子树，serious/critical = 0 且 incomplete = 0（浮层缺陷只有开着才扫得到）。
+ * Definitions (fixed, do not reinterpret during review):
+ *  · Open state sole criterion = `[data-overlay="shortcuts"]` exists and is this native `#shortcut-help` dialog;
+ *  · "Closed state 0 requests" = no `_astro/(overlay|shortcuts)*.js` requests within 900ms silent window after load;
+ *  · "0 layout shift" = PerformanceObserver layout-shift cumulative (excluding recentInput) < 0.01;
+ *  · axe scans open-state subtree, serious/critical = 0 and incomplete = 0 (overlay defects only detectable when open).
  */
 
 const AXE_SOURCE = readFileSync(
@@ -85,9 +85,9 @@ const isOpen = (page: Page) =>
         return !!dialog?.open;
     });
 
-/* ───────────────── 1. 关闭态：0 请求 / 0 标记 / 0 偏移 ───────────────── */
+/* ───────────────── 1. Closed State: 0 Requests / 0 Markers / 0 Shift ───────────────── */
 
-test("关闭态：dialog 关闭、0 个 [data-overlay]、不下载 shortcuts/overlay chunk、CLS=0", async ({
+test("Closed state: dialog closed, 0 [data-overlay], no shortcuts/overlay chunk download, CLS=0", async ({
     page,
 }) => {
     await watchCls(page);
@@ -100,16 +100,18 @@ test("关闭态：dialog 关闭、0 个 [data-overlay]、不下载 shortcuts/ove
     expect(await page.locator(DIALOG).isVisible()).toBe(false);
     expect(
         seen.filter((url) => CHUNK.test(url)),
-        "关闭态不该下载速查 chunk",
+        "Closed state must not download the quick-reference chunk.",
     ).toEqual([]);
-    expect(await cls(page), "关闭态 0 布局偏移").toBeLessThan(0.01);
+    expect(await cls(page), "Closed state layout offset is zero.").toBeLessThan(0.01);
 
     await shot(page, "shortcuts-closed-1440.png");
 });
 
-/* ───────────────── 2. `?` 打开 / 结构 / 焦点 / Esc 回焦 ───────────────── */
+/* ───────────────── 2. `?` Open / Structure / Focus / Esc Return ───────────────── */
 
-test("1440：`?` 打开 dialog（role/aria、焦点入内、0 偏移），Esc 关闭并回焦", async ({ page }) => {
+test("1440: `?` opens dialog (role/aria, focus inside, 0 shift), Esc closes and returns focus", async ({
+    page,
+}) => {
     await watchCls(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "load" });
@@ -126,10 +128,10 @@ test("1440：`?` 打开 dialog（role/aria、焦点入内、0 偏移），Esc �
             const dialog = document.getElementById("shortcut-help")!;
             return !!document.activeElement && dialog.contains(document.activeElement);
         }),
-        "打开后焦点必须在 dialog 内",
+        "Focus stays within the dialog after opening.",
     ).toBe(true);
     expect(await page.locator(`${DIALOG} .ovl__row`).count()).toBeGreaterThanOrEqual(5);
-    // 快捷键条目必须是键帽，而不是纯文本
+    // Shortcut entries must be keycaps, not plain text
     expect(await page.locator(`${DIALOG} kbd.ovl__kbd`).count()).toBeGreaterThanOrEqual(5);
     await page.waitForTimeout(200);
     await shot(page, "shortcuts-1440-light.png");
@@ -137,21 +139,24 @@ test("1440：`?` 打开 dialog（role/aria、焦点入内、0 偏移），Esc �
     await page.keyboard.press("Escape");
     await expect(page.locator(OPEN)).toHaveCount(0);
     expect(await isOpen(page)).toBe(false);
-    expect(await page.evaluate(() => document.activeElement?.id), "焦点回填到触发按钮").toBe(
-        "nav-menu-btn",
-    );
-    expect(await cls(page), "开合全过程 0 布局偏移").toBeLessThan(0.01);
+    expect(
+        await page.evaluate(() => document.activeElement?.id),
+        "Focus returns to the trigger button after focus handling.",
+    ).toBe("nav-menu-btn");
+    expect(await cls(page), "Full open-close process layout offset is zero.").toBeLessThan(0.01);
 });
 
 /* ───────────────── 3. Ctrl/Cmd + / ───────────────── */
 
-test("1440：Ctrl/Cmd + / 也能打开，且与 `?` 不会同时开出两块面板", async ({ page }) => {
+test("1440: Ctrl/Cmd + / also opens, and does not open two panels simultaneously with `?`", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "load" });
     await page.keyboard.press("ControlOrMeta+/");
     await expect(page.locator(DIALOG)).toBeVisible();
     await expect(page.locator(OPEN)).toHaveCount(1);
-    // 旧速查 sheet（overlay-sheets.ts）也带 [data-overlay="shortcuts"] —— 只能有一块
+    // Legacy cheatsheet sheet (overlay-sheets.ts) also carries [data-overlay="shortcuts"] — only one allowed
     expect(await page.locator(".ovl:not(#shortcut-help)").count()).toBe(0);
 
     await page.keyboard.press("Escape");
@@ -159,13 +164,18 @@ test("1440：Ctrl/Cmd + / 也能打开，且与 `?` 不会同时开出两块面�
 
     await page.keyboard.press("?");
     await expect(page.locator(OPEN)).toHaveCount(1);
-    expect(await page.locator(".ovl").count(), "窗口捕获层已截断 overlay.ts 的 `?` 分支").toBe(0);
+    expect(
+        await page.locator(".ovl").count(),
+        "Window capture layer truncates overlay.ts of `?` branch.",
+    ).toBe(0);
 });
 
-/* ───────────────── 4. 三条关闭路径都回焦 ───────────────── */
+/* ───────────────── 4. All Three Close Paths Return Focus ───────────────── */
 
 for (const how of ["esc", "close", "scrim"] as const) {
-    test(`关闭路径 ${how}：关闭 dialog 并把焦点还给触发元素`, async ({ page }) => {
+    test(`Close path ${how}: close dialog and return focus to trigger element`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto("/", { waitUntil: "load" });
         await page.locator("[data-share-action='wechat']").count();
@@ -182,14 +192,14 @@ for (const how of ["esc", "close", "scrim"] as const) {
         expect(await page.evaluate(() => document.activeElement?.id)).toBe("nav-menu-btn");
         expect(
             await page.evaluate(() => document.documentElement.style.overflow),
-            "滚动锁已解除",
+            "Scroll lock is released.",
         ).toBe("");
     });
 }
 
-/* ───────────────── 5. 输入框内不抢键 ───────────────── */
+/* ───────────────── 5. No Key Stealing Inside Inputs ───────────────── */
 
-test("输入框内输入 `?` 不打开 dialog（input / textarea / contenteditable / 站内搜索框）", async ({
+test("Typing `?` inside input does not open dialog (input / textarea / contenteditable / site search box)", async ({
     page,
 }) => {
     await page.goto("/", { waitUntil: "load" });
@@ -214,39 +224,42 @@ test("输入框内输入 `?` 不打开 dialog（input / textarea / contenteditab
                 const el = document.querySelector(sel) as HTMLElement;
                 return el.isContentEditable ? el.textContent : (el as HTMLInputElement).value;
             }, selector),
-            `${selector} 应完整收到 "?"`,
+            `${selector} Must fully receive the query mark?.`,
         ).toBe("?");
         await page.keyboard.press("Backspace");
     }
 
-    // 站内搜索框（Pagefind）：先开搜索弹层再在输入框里打 `?`
+    // Site search box (Pagefind): open search overlay first, then press `?` inside input
     await page.locator("pagefind-modal-trigger button").click();
     const searchInput = page.locator("pagefind-modal .pf-input");
     await expect(searchInput).toBeVisible();
     await searchInput.click();
     await page.keyboard.type("?");
-    expect(await isOpen(page), "搜索框内 `?` 不该开速查").toBe(false);
+    expect(await isOpen(page), "Search box must not open quick reference at `?`.").toBe(false);
 });
 
-/* ───────────────── 6. 390 移动断点 ───────────────── */
+/* ───────────────── 6. 390 Mobile Breakpoint ───────────────── */
 
-test("390：`?` 打开贴底全宽 sheet，关闭后回到关闭态", async ({ page }) => {
+test("390: `?` opens bottom full-width sheet, close returns to closed state", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "load" });
     await page.keyboard.press("?");
     await expect(page.locator(DIALOG)).toBeVisible();
     const box = await page.locator(`${DIALOG} .shortcut-help__panel`).boundingBox();
     expect(box).not.toBeNull();
-    // 滚动锁是 `html{overflow:hidden}` + base.css 的 scrollbar-gutter:stable —— 滚动条那 15px
-    // 继续被占着（正是它保证开合 0 偏移），所以固定层能用的宽度是 clientWidth 减槽位。
+    // Scroll lock is `html{overflow:hidden}` + base.css scrollbar-gutter:stable — the 15px scrollbar gutter
+    // remains occupied (that's what guarantees 0 shift on open/close), so fixed layers can use clientWidth minus gutter.
     const layout = await page.evaluate(() => ({
         clientWidth: document.documentElement.clientWidth,
     }));
-    expect(Math.round(box!.x), "贴左边缘（sheet 不是居中卡片）").toBe(0);
-    expect(Math.round(box!.width), "移动端面板应吃满可视宽度").toBeGreaterThanOrEqual(
-        layout.clientWidth - 16,
+    expect(Math.round(box!.x), "Left sticky edge applies; sheet is not a centered card.").toBe(0);
+    expect(
+        Math.round(box!.width),
+        "Mobile panel occupies full visible width.",
+    ).toBeGreaterThanOrEqual(layout.clientWidth - 16);
+    expect(Math.round(box!.y + box!.height), "Panel bottom padding is set.").toBeGreaterThanOrEqual(
+        842,
     );
-    expect(Math.round(box!.y + box!.height), "面板贴底").toBeGreaterThanOrEqual(842);
     await page.waitForTimeout(200);
     await shot(page, "shortcuts-390-light.png");
 
@@ -254,10 +267,10 @@ test("390：`?` 打开贴底全宽 sheet，关闭后回到关闭态", async ({ p
     await expect(page.locator(OPEN)).toHaveCount(0);
 });
 
-/* ───────────────── 7. axe：打开态 serious/critical/incomplete 全 0 ───────────────── */
+/* ───────────────── 7. axe: Open State serious/critical/incomplete All Zero ───────────────── */
 
 for (const theme of ["light", "dark"] as const) {
-    test(`axe @${theme}：打开态 serious=0 incomplete=0`, async ({ page }) => {
+    test(`axe @${theme}: open state serious=0 incomplete=0`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto("/", { waitUntil: "load" });
         await setTheme(page, theme);
@@ -279,12 +292,12 @@ for (const theme of ["light", "dark"] as const) {
     });
 }
 
-/* ───────────────── 8. reduced-motion：无运行中动画 ───────────────── */
+/* ───────────────── 8. reduced-motion: No Running Animations ───────────────── */
 
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce" });
 
-    test("reduced-motion：打开态 0 个运行中动画", async ({ page }) => {
+    test("reduced-motion: open state 0 running animations", async ({ page }) => {
         await page.goto("/", { waitUntil: "load" });
         await page.keyboard.press("?");
         await expect(page.locator(DIALOG)).toBeVisible();
@@ -295,6 +308,6 @@ test.describe("prefers-reduced-motion", () => {
                 .length;
         });
         console.log(`[motion] shortcuts dialog running=${running}`);
-        expect(running, "reduced-motion 下运行中动画必须为 0").toBe(0);
+        expect(running, "Running animations must be 0 under reduced-motion").toBe(0);
     });
 });

@@ -1,18 +1,18 @@
 ---
 /**
- * P-03 · 归档页（M6-4 / marx_s_blog_archives_tags_1 + archives_tags_2）
+ * P-03 · archive page (M6-4 / marx_s_blog_archives_tags_1 + archives_tags_2).
  *
- * 版式（桌面 ≥1024）：页头 → 4 张 KPI 卡 → 52 周热力图卡 → 8/4 双栏
- *   （左：年份折叠组 + 月份分组 + 文章卡；右：标签分层 / 标签云 / 导出 / 引言）。
- * 版式（移动 <1024）：单栏；顶部「编年时空 / 标签图谱」胶囊把归档与标签两个既有路由
- *   串起来（**不新建移动专属路由，也 0 行 JS**：胶囊是两条链接，aria-current 标当前视图）。
+ * layout (desktop ≥1024): header → 4 KPI cards → 52-week heatmap card → 8/4 two-column
+ *  (left: year collapse group + month group + article cards; right: tag hierarchy / tag cloud / export / intro).
+ * layout (mobile <1024): single column; top "timeline / tag map" capsules link archive and tag existing routes
+ *  Wired up (**no new mobile-only routes, also 0 lines of JS**: the capsule is two links, aria-current marks the current view).
  *
- * 数据口径未改：文章集合 / 字数 / 阅读时长仍走 enrichPost，标签统计仍走
- * getAllTags + normalizeTag，热力图数据源仍是 postsData（Heatmap.astro 与
- * src/scripts/heatmap.ts 逐字节未动；移动端 26 周窗口由脚本原有的 <768 分支决定）。
+ * data scope unchanged: article collection / word count / reading time still via enrichPost, tag stats still via
+ * getAllTags + normalizeTag, heatmap data source still postsData (Heatmap.astro with
+ * src/scripts/heatmap.ts byte-for-byte unchanged; mobile 26-week window decided by existing <768 branch.
  *
- * 样式：src/styles/pages/archives.css。本组件不写 `<style>`（272 标签/89 篇的页面
- * 不重复吃一份 scoped 指纹），也不写 hex / rgb。
+ * styles: src/styles/pages/archives.css. this component doesn't write `<style>` (272 tags / 89 articles page
+ * no duplicate scoped fingerprint), nor hex / rgb.
  */
 import { getAllArticles, getAllTags, normalizeTag } from "~/utils/article-stats";
 import { filterByLang, articleUrl } from "~/utils/article-url";
@@ -44,7 +44,7 @@ interface PostWithMeta extends CollectionEntry<"article"> {
     slug: string;
 }
 
-// 仅统计/展示当前语言的文章（双语完整化，2026-10；M2-11a：新语言暂无正文 → 回退 zh 文章）
+// only count / display current language articles (bilingual full 2026-10; M2-11a: new language no body → fallback zh articles).
 const allPosts = filterByLang(await getAllArticles(), contentLocaleOf(loc));
 
 const postsWithMeta = sortByPubDate(allPosts.map((post) => enrichPost(post))) as PostWithMeta[];
@@ -85,7 +85,7 @@ const totalTags = tagEntries.length;
 const tagReferences = tagEntries.reduce((sum, [, count]) => sum + count, 0);
 const topTags = tagEntries.slice(0, 12).map(([name, count]) => ({ name, count }));
 
-/** 标签分层：同一份 tagCounts 按权重切三档（不新增 schema，不做人工分类）。 */
+/** tag hierarchy: same tagCounts split into three tiers by weight (no new schema, no manual classification). */
 const tierOf = (count: number): "core" | "common" | "tail" =>
     count >= 10 ? "core" : count >= 3 ? "common" : "tail";
 const tierDefs = [
@@ -133,7 +133,7 @@ const MONTHS_EN = [
 ];
 const monthLabel = (index: number) => (isEn ? MONTHS_EN[index] : `${index + 1} 月`);
 
-/** 年份组：年 → 月（倒序，同月合并）→ 文章。月分组只做视觉折叠，不改任何排序口径。 */
+/** year group: year → month (reverse, same-month merged) → article. month group only visual collapse, no sort change. */
 const yearGroups = years.map((year) => {
     const posts = sortByPubDate(postsByYear[year]) as PostWithMeta[];
     const months: { index: number; label: string; posts: PostWithMeta[] }[] = [];
@@ -152,7 +152,7 @@ const yearGroups = years.map((year) => {
     };
 });
 
-/** 峰值月份（用于热力图脚注）：同一 (年, 月) 的文章数最大值。 */
+/** peak month (for heatmap footnote): max article count for same (year, month). */
 const peakBuckets = new Map<string, number>();
 const peak = postsWithMeta.reduce<{ label: string; count: number }>(
     (best, post) => {
@@ -173,8 +173,8 @@ const peak = postsWithMeta.reduce<{ label: string; count: number }>(
     { label: "—", count: 0 },
 );
 
-// 标签详情路由只有 zh/en；`hasLocaleRoute("/tags/")` 只覆盖索引，模板语言没有
-// `[locale]/tags/[tag].astro`。详情链接宁可语言不一致也不送 404，与 nav.ts 一致。
+// tag detail route only zh/en; `hasLocaleRoute("/tags/")` only covers index, template language has none.
+// `[locale]/tags/[tag].astro`. detail link prefers language mismatch over 404, consistent with nav.ts.
 const tagPrefix = loc === "en" ? "/en/tags" : "/tags";
 const allPostsHref = navHref("/blog/1/", loc);
 const tagsHref = navHref("/tags/", loc);

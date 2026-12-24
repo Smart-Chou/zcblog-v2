@@ -1,13 +1,13 @@
 /**
- * tabs 渲染器的按需引导（M8-9）
+ * Tabs renderer's on-demand bootstrap (M8-9).
  *
- * 背景：`tabs.ts` 无条件被文章模板 import，等于每篇文章首屏都白付 572B gz。
- * 实测 85 篇文章里 0 篇用到 `.tabs-container`（remark-tabs 插件的产物），
- * 这份代码在绝大多数页面上永远不会执行。
+ * Background: `tabs.ts` is unconditionally imported by the article template, costing 572B gz on every article first paint.
+ * Measured: 0 of 85 articles use `.tabs-container` (remark-tabs plugin artifact),
+ * This code never runs on the vast majority of pages.
  *
- * 判据用构建期已渲染出来的 DOM 标记：只有真存在容器才去拉渲染器。
- * 与 `~/scripts/fancybox-album` 同一套纪律（见 BaseLayout），
- * 也复用 ShortcutHelp 的「轻引导 + 重模块」二分法。
+ * Criterion uses build-time rendered DOM marker: only fetch renderer if container actually exists.
+ * Same discipline as `~/scripts/fancybox-album` (see BaseLayout),
+ * Also reuses ShortcutHelp's 'light guide + heavy module' dichotomy.
  */
 import { onPageReady } from "../utils/page-lifecycle";
 

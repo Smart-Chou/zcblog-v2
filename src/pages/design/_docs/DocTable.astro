@@ -1,12 +1,12 @@
 ---
 /**
- * DocTable — 文档页的表格渲染器（M1-6）。
+ * DocTable — Table renderer for doc pages (M1-6).
  *
- * 所有单元格都经 rich() 处理（转义 + 反引号/token 代码样式），因此文档数据里
- * 写 `<button>` 不会被当成标签，写 `--space-4` 会自动上等宽字体。
+ * All cells are processed via rich() (escaping + backtick/token code styling), so writing
+ * `<button>` in doc data won't be treated as a tag, and writing `--space-4` automatically uses monospace font.
  *
- * 宽表在窄屏下允许横向滚动：滚动区自身可聚焦（`tabindex="0"` + `role="region"`），
- * 既满足 axe 的 scrollable-region-focusable，也给出与 G4 一致的焦点环。
+ * Wide tables allow horizontal scrolling on narrow screens: the scroll area itself is focusable (`tabindex="0"` + `role="region"`),
+ * satisfying axe scrollable-region-focusable and providing a focus ring consistent with G4.
  */
 import { rich } from "./rich";
 
@@ -71,7 +71,7 @@ const { label, columns, rows } = Astro.props;
     }
 
     td:first-child {
-        /* 状态 / 字段名是短标识，不允许在中间断词（default → defa/ult） */
+        /* Status / field names are short identifiers; word breaking is not allowed (default → defa/ult). */
         overflow-wrap: normal;
         white-space: nowrap;
     }

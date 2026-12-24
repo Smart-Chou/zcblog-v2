@@ -2,29 +2,29 @@ import type { CollectionEntry } from "astro:content";
 import { articleSlug, filterByLang, type ArticleLang } from "~/utils/article-url";
 
 /**
- * 系列 / 专栏的数据层（M5-12 · D-0145）
+ * Data layer for series / columns (M5-12 · D-0145)
  *
- * 契约（只有两个 frontmatter 字段，见 `src/content.config.ts`）：
- *   · `series`      = URL slug，ASCII 小写 kebab；**不是展示名**
- *   · `seriesOrder` = 系列内升序编号，缺省排在已编号文章之后
+ * Contract (only two frontmatter fields; see `src/content.config.ts`):
+ *  · `series` = URL slug, ASCII lowercase kebab; **not display name**
+ *  · `seriesOrder` = ascending sequence number within series, defaults after already-numbered posts
  *
- * 展示名从 slug 派生（`seriesNameOf`）：不给站点层加“系列注册表”配置，
- * 也不给内容仓加第三个字段——回填 89 篇文章时，字段越少越不容易写错。
+ * Display name derived from slug (`seriesNameOf`): no "series registry" config at site level,
+ * and no third field in content repo — fewer fields means fewer mistakes when backfilling 89 posts.
  *
- * 三条硬规则：
- *  1. **零 series = 零系列**：`collectSeries` 只返回有文章的分组，空数组的上游
- *     （`getStaticPaths`）直接返回 `[]`，所以没写 series 的站点不会多出任何路由/空壳。
- *  2. **草稿不进系列**：`draft: true` 的文章既不计数也不排序（与列表页口径一致）。
- *  3. **排序稳定**：`seriesOrder` → pubDate 升序 → slug 字典序，三档兜底，
- *     重复编号不会让两次构建产出不同顺序（视觉基线才不会抖）。
+ * Three hard rules:
+ *  1. **Zero series = zero series**: `collectSeries` returns only groups with posts; upstream with empty array
+ *  (`getStaticPaths`) returns `[]` directly, so sites without series get no extra routes/shells.
+ *  2. **Drafts excluded from series**: posts in `draft: true` neither counted nor sorted (consistent with list page).
+ *  3. **Stable sort**: `seriesOrder` → pubDate asc → slug lexicographic, three-tier fallback,
+ *  duplicate numbers won't cause different order across builds (visual baseline stays steady).
  */
 
-/** 与 `content.config.ts` 的 zod 正则同源；改一处必须改另一处。 */
+/** Same origin as `content.config.ts` zod regex; change one must change the other. */
 export const SERIES_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type ArticleEntry = CollectionEntry<"article">;
 
-/** 文章的系列 slug；没写 / 空串 → null（空串在 schema 里已不合法，这里只做防御）。 */
+/** Post's series slug; missing / empty string → null (empty string already invalid in schema, this is just defense). */
 export function seriesSlugOf(post: Pick<ArticleEntry, "data">): string | null {
     const value = post.data.series;
     if (typeof value !== "string") return null;
@@ -33,8 +33,8 @@ export function seriesSlugOf(post: Pick<ArticleEntry, "data">): string | null {
 }
 
 /**
- * slug → 展示名：`self-hosted` → `Self Hosted`。
- * 纯数字段原样保留（`astro-7` → `Astro 7`）；中文不在 slug 契约内，无需处理。
+ * slug → display name: `self-hosted` → `Self Hosted`.
+ * Pure numeric segments preserved as-is (`astro-7` → `Astro 7`); Chinese not in slug contract, no handling needed.
  */
 export function seriesNameOf(slug: string): string {
     return slug
@@ -44,7 +44,7 @@ export function seriesNameOf(slug: string): string {
         .join(" ");
 }
 
-/** `seriesOrder` 的排序键：缺省 = 已编号文章之后（不参与 Infinity 减法）。 */
+/** Sort key for `seriesOrder`: default = after numbered posts (does not participate in Infinity subtraction). */
 function orderKeyOf(post: ArticleEntry): number {
     const value = post.data.seriesOrder;
     return typeof value === "number" && Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
@@ -56,8 +56,8 @@ function compareSlug(a: string, b: string): number {
 }
 
 /**
- * 系列内排序：seriesOrder 升序 → pubDate 升序（先写先读）→ slug 字典序。
- * 不用 `a - b`：两个缺省值的差是 `Infinity - Infinity = NaN`，`sort` 会退化成实现相关顺序。
+ * In-series sort: seriesOrder asc → pubDate asc (first written first read) → slug lexicographic.
+ * Don't use `a - b`: difference between two defaults is `Infinity - Infinity = NaN`, `sort` would degrade to implementation-dependent order.
  */
 export function sortSeriesPosts(posts: ArticleEntry[]): ArticleEntry[] {
     return [...posts].sort((a, b) => {
@@ -74,20 +74,20 @@ export function sortSeriesPosts(posts: ArticleEntry[]): ArticleEntry[] {
 }
 
 export interface SeriesGroup {
-    /** URL slug（= frontmatter 的 series 值） */
+    /** URL slug (= frontmatter series value) */
     slug: string;
-    /** 展示名（由 slug 派生） */
+    /** Display name (derived from slug) */
     name: string;
-    /** 系列内文章，已按 `sortSeriesPosts` 排序 */
+    /** Posts in series, already sorted by `sortSeriesPosts` */
     posts: ArticleEntry[];
-    /** 系列内最新 pubDate，用于索引页的“最近更新” */
+    /** Latest pubDate in series, for index page "recently updated" */
     latest: Date;
 }
 
 /**
- * 从文章集合里聚合系列。
- * - 只保留至少有 1 篇非草稿文章的系列（索引页因此不需要空态分支）
- * - 系列之间按展示名字典序（稳定，且与计数/时间无关，索引页不会因为发了新文章而整体重排）
+ * Aggregate series from post collection.
+ * - Keep only series with at least 1 non-draft post (index page therefore needs no empty-state branch)
+ * - Series sorted by display name lexicographically (stable, independent of count/time; index won't fully reorder when new post published)
  */
 export function collectSeries(posts: ArticleEntry[]): SeriesGroup[] {
     const buckets = new Map<string, ArticleEntry[]>();
@@ -115,27 +115,27 @@ export function collectSeries(posts: ArticleEntry[]): SeriesGroup[] {
 }
 
 /**
- * 文章页用的系列上下文（M5-13 · N-1b）：当前文章所属系列 + 它在系列里的位置 + 上下篇。
+ * Post page series context (M5-13 · N-1b): current post's series + its position in series + prev/next.
  *
- * 与列表页共用同一份 `collectSeries` 排序结果 —— 文章页的「下一篇」必须和
- * `/series/<slug>/` 里的下一步一致，两处各写一套排序迟早会漂。
+ * Shares same `collectSeries` sort result as list page — post page "next" must match
+ * next step in `/series/<slug>/`; two separate sort implementations will eventually drift.
  *
- * 返回 `null` 的四种情况（调用方据此**不渲染任何 DOM**，不留空壳）：
- *   1. 传进来的集合里没有这篇（id 不匹配）
- *   2. 文章没写 `series`
- *   3. 聚合后没有这个系列（防御：理论上不会发生）
- *   4. 当前文章不在系列成员里（草稿 / 并发构建的脏数据）
+ * Returns `null` in four cases (caller **renders no DOM**, leaves no shell):
+ *  1. Passed collection lacks this post (id mismatch)
+ *  2. Post has no `series`
+ *  3. Aggregation lacks this series (defense: theoretically impossible)
+ *  4. Current post not in series members (draft / dirty data from concurrent build)
  */
 export interface SeriesContext {
     group: SeriesGroup;
     entry: ArticleEntry;
-    /** 当前文章在 `group.posts` 里的下标（0 起） */
+    /** Current post's index in `group.posts` (0-based) */
     index: number;
-    /** 系列成员总数 */
+    /** Total series members */
     total: number;
-    /** 系列内上一篇（下标 -1）；第一篇为 null */
+    /** Previous post in series (index -1); null for first */
     prev: ArticleEntry | null;
-    /** 系列内下一篇（下标 +1）；最后一篇为 null */
+    /** Next post in series (index +1); null for last */
     next: ArticleEntry | null;
 }
 
@@ -162,34 +162,34 @@ export function seriesContextOf(posts: ArticleEntry[], entryId: string): SeriesC
     };
 }
 
-/** 某语言的系列（zh / en 各自独立；en 无系列时返回空数组 → 该语言不产出 /series/ 路由）。 */
+/** Series for a given language (zh / en independent; en returns empty array when no series → no /series/ route for that language). */
 export function collectSeriesByLang(posts: ArticleEntry[], lang: ArticleLang): SeriesGroup[] {
     return collectSeries(filterByLang(posts, lang));
 }
 
-/** 系列页 URL（zh 无前缀，en 带 `/en`）。 */
+/** Series page URL (zh no prefix, en with `/en`). */
 export function seriesHref(locale: ArticleLang, slug?: string): string {
     const prefix = locale === "en" ? "/en/series" : "/series";
     return slug ? `${prefix}/${slug}/` : `${prefix}/`;
 }
 
-/** 系列索引页 URL */
+/** Series index page URL */
 export function seriesIndexHref(locale: ArticleLang): string {
     return seriesHref(locale);
 }
 
 /**
- * 系列里“第几篇”用的两位序号（`01`）。索引从 1 起，与页面上展示的 STEP 数字一致。
- * 当前系列的成员数量上限是构建期数据，不需要处理 >99 的补齐。
+ * Two-digit sequence number for "which post in series" (`01`). Index starts at 1, matches STEP number shown on page.
+ * Current series member count upper bound is build-time data; no need to handle >99 padding.
  */
 export function seriesStepLabel(index: number): string {
     return String(index + 1).padStart(2, "0");
 }
 
 /**
- * 系列成员总数用的同款两位补零（`03`）。
- * 为什么要单独一个函数：`seriesStepLabel` 是 0 基下标 +1，直接拿它算总数会多一位；
- * 而「第 03 / 3 篇」这种半截补零是文章页最显眼的排版瑕疵。
+ * Series member total uses the same two-digit zero-padding (`03`).
+ * Why a separate function: `seriesStepLabel` is 0-based index +1; using it directly for total adds an extra digit.
+ * And "No. 03 / 3" half-padded numbering is the most visible typographic flaw on article pages.
  */
 export function seriesTotalLabel(total: number): string {
     return String(total).padStart(2, "0");

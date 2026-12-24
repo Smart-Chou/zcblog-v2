@@ -1,13 +1,13 @@
-# Dogeared（折角）
+# Dogeared
 
-> 可发布的 Astro 博客主题：原生 CSS + design tokens、M3E 组件、10 locale、64 atoms、
-> 独立文档站，以及 `create-site` 装配器。`marxchou.com` 是第一个客户，不是唯一客户。
+> A publishable Astro blog theme: native CSS + design tokens, M3E components, 10 locales, 64 atoms,
+> Standalone documentation site, and `create-site` assembler. `marxchou.com` is the first customer, not the only one.
 
-**是什么** —— 一个可发布的 **Astro 博客主题**（主题名 Dogeared，包名 `@marxchou/dogeared-*`）：原生 CSS + design tokens，没有 Tailwind、没有前端框架组件，配 `create-site` 装配器和一个独立文档站。
-**给谁用** —— 想自托管一个内容型博客、又不想被第二套设计系统绑架的人；以及想看「一个主题怎么当产品做」的开发者：治理规则、门禁、像素基线全在仓里。
-**当前状态** —— 生产站 <https://zcblog-v2.pages.dev> 在跑（Cloudflare Pages），三个包已发布到 npm，**欢迎 issue 和 PR**（见 [参与贡献](#参与贡献)）。
+**What it is** - A publishable **Astro blog theme** (theme name Dogeared, package name `@marxchou/dogeared-*`): native CSS + design tokens, no Tailwind, no frontend framework components, with `create-site` assembler and a standalone documentation site.
+**Who it's for** - Those who want to self-host a content-focused blog without being tied down by a second design system; and developers who want to see "how a theme is productized": governance rules, gates, and pixel baselines are all in the repository.
+**Current Status** - Production site <https://zcblog-v2.pages.dev> is running (Cloudflare Pages), three packages have been published to npm, **issues and PRs are welcome** (see [Contributing](#contributing)).
 
-## 消费者入口
+## Consumer Entrypoint
 
 ```bash
 git clone https://github.com/Smart-Chou/zcblog-v2.git dogeared
@@ -15,416 +15,416 @@ cd dogeared
 corepack enable
 pnpm install --frozen-lockfile
 
-# 用 apps/demo 作为最小 overlay 基线，输出到独立目录
+# Use apps/demo as the minimal overlay baseline, output to a separate directory
 SITE_URL="https://your-site.example.com" \
   node scripts/create-site.mjs --overlay apps/demo --out ../my-site --build --install
 ```
 
-真实站点请复制一个 overlay，替换 `src/config/{site,feature,ui,services}.ts`、内容和数据；
-`apps/demo` 只是示例，不是你的站点身份。升级主题时 overlay 不会被覆盖。
+For a real site, copy an overlay and replace `src/config/{site,feature,ui,services}.ts`, content, and data;
+`apps/demo` is just an example, not your site identity. Overlays are not overwritten when upgrading the theme.
 
-- 主题装配/overlay 契约：`docs/overlay-contract.md`
-- 只消费 npm 包：`docs/npm-consumer.md`（接入 §1–§4，升级 §5，回滚 §6，Node 22/24 × macOS/Linux 矩阵 §7）
-- 升级与版本：`docs/upgrade.md`
-- 示例站部署：`apps/demo/README.md`（线上预览 <https://demo.zcblog-v2.pages.dev>）
-- 外部消费者验收记录：`docs/_reviews/M5-2/report.md`
-- npm `latest`（2026-11-06）：`@marxchou/dogeared-tokens@2.1.2`、`@marxchou/dogeared-og-image@2.1.2`、`@marxchou/dogeared-ui@2.1.2`（三包均已公开）
+- Theme assembly/overlay contract: `docs/overlay-contract.md`
+- Consumes only npm package: `docs/npm-consumer.md` (integrates §1–§4, upgrades §5, rolls back §6, Node 22/24 × macOS/Linux matrix §7)
+- Upgrades and versions: `docs/upgrade.md`
+- Demo site deployment: `apps/demo/README.md` (live preview <https://demo.zcblog-v2.pages.dev>)
+- External consumer acceptance log: `docs/_reviews/M5-2/report.md`
+- npm `latest`（2026-11-06): `@marxchou/dogeared-tokens@2.1.2`, `@marxchou/dogeared-og-image@2.1.2`, `@marxchou/dogeared-ui@2.1.2` (all three guarantees are public)
 
-## 参考站点：Marx's Blog
+## Reference site: Marx's Blog
 
-[marxchou.com](https://marxchou.com) — 基于 Astro 构建的个人博客网站，支持文章、标签、归档、相册、番剧追踪、随笔、友链、豆瓣书影音、捐赠等功能。
+[marxchou.com](https://marxchou.com) — A personal blog site built with Astro, supporting articles, tags, archives, photo albums, anime tracking, essays, friend links, Douban books/movies/TV, donations, and more.
 
-## 功能特性
+## Features
 
-- **响应式设计** — 适配各种设备尺寸，自定义 CSS 变量系统
-- **深色/浅色模式** — CSS 自定义属性 + `prefers-color-scheme` 媒体查询 + 手动切换
-- **文章管理** — 支持 Markdown 和 MDX 格式，含阅读时间、字数统计、相邻文章导航
-- **标签系统** — 文章标签分类与聚合页面
-- **归档页面** — 按时间线展示所有文章
-- **Markdown 扩展** — Mermaid 图表、PlantUML、KaTeX 数学公式、Chart.js、Markmap 思维导图、Reveal.js 幻灯片、GitHub 卡片、自定义提示（Asides）、标签页（Tabs）、图片网格、内容加密
-- **代码高亮** — Expressive Code，支持行号、代码折叠、复制按钮、语言标识
-- **搜索功能** — Pagefind 构建时索引，客户端全文搜索
-- **SEO 优化** — 自动生成 Sitemap（多语言）、OG/Twitter/JSON-LD Meta 标签、robots.txt；部署完成后自动向搜索引擎推送新/更新文章（IndexNow：Bing / Yandex / Seznam / Naver / Yep）
-- **RSS 订阅** — 中文和英文独立订阅源（另提供 Atom 与 JSON Feed），含阅读时间和字数
-- **热门文章** — 首页「近期热门」榜：基于 Umami 近 30 天访问数据，构建期每日自动同步
-- **OG 图片** — 使用 Satori + Sharp 在构建时自动生成社交分享卡片
-- **多语言** — 中英文双语：界面与内容双层隔离；英文文章以 `<slug>-en.md`（`lang: en`）发布，自动路由 `/en/article/<slug>/`，翻译对互标 hreflang、语言切换器直达对照版，中英列表/归档/标签/相关文章/订阅源完全隔离
-- **评论系统** — Waline 自托管评论，支持表情反应与搜索
-- **网站分析** — Umami 自托管统计分析
-- **页脚计数** — Umami 全站浏览计数：构建期同步 + 访问时实时追平（公开 Share 链接，无需账号）
-- **文章分享** — 一键分享到微信（扫码）/ 微博 / QQ空间 / 豆瓣 / X / Telegram / Facebook / Reddit；移动端支持系统分享；无第三方脚本，二维码构建时生成
-- **PWA** — Service Worker 离线缓存，自动更新，可安装为桌面应用
-- **相册功能** — Fancybox 灯箱相册展示
-- **番剧追踪** — 追番记录展示（Bangumi 数据源）
-- **豆瓣书影音** — 豆瓣在读/看过/想看展示
-- **随笔** — Blinko 随笔展示
-- **友链** — 友情链接与友链文章聚合（Foreverblog RSS）；支持 GitHub Issue 表单自助申请与自动审核合并
-- **捐赠功能** — 支付宝 / 微信支付 / PayPal
-- **外链重定向** — 外部链接经确认页面中转，防止用户无感知离开
-- **公告栏** — 可配置顶部公告（支持 localStorage 持久关闭）
-- **水印** — 可选页面水印
-- **阅读进度条** — 粘性顶部进度条，CSS 滚动驱动动画
-- **返回顶部** — 文章页返回顶部按钮
-- **中日韩文字排版优化** — Pangu 自动在中英文之间添加空格
-- **自托管字体** — DM Sans / DM Serif Display 本地托管，无第三方字体请求
-- **图片 CDN** — 正文图片托管于 Cloudflare R2（s3.marxchou.com），边缘缓存加速；图床/相册图片经 Cloudflare Image Transformations 输出按需缩略图
-- **View Transitions** — Astro 视图过渡动画
+- **Responsive Design** — Adapts to various device sizes, custom CSS variable system
+- **Dark/Light Mode** — CSS custom properties + `prefers-color-scheme` media query + manual switching
+- **Article Management** — Supports Markdown and MDX formats, including reading time, word count, and adjacent article navigation
+- **Tag System** — Article tag classification and aggregation pages
+- **Archive Page** — Displays all articles chronologically
+- **Markdown Extensions** — Mermaid diagrams, PlantUML, KaTeX mathematical formulas, Chart.js, Markmap mind maps, Reveal.js slides, GitHub cards, custom prompts (Asides), tabs, image grids, content encryption
+- **Code Highlighting** — Expressive Code, supports line numbers, code folding, copy button, language identifier
+- **Search Functionality** — Pagefind index during build, client-side full-text search
+- **SEO Optimization** — Automatically generates Sitemap (multilingual), OG/Twitter/JSON-LD Meta tags, and robots.txt; automatically pushes new/updated articles to search engines after deployment (IndexNow: Bing / Yandex / Seznam / Naver / Yep)
+- **RSS Feed** — Independent Chinese and English feed sources (also provides Atom and JSON Feed), including reading time and word count
+- **Popular Posts** — Homepage "Recent Popular" list: based on Umami access data from the last 30 days, automatically synced daily during the build phase
+- **OG Images** — Automatically generates social sharing cards at build time using Satori + Sharp
+- **Multilingual** — Bilingual Chinese and English: double-layer isolation of interface and content; English articles are published under `<slug>-en.md` (`lang: en`) with automatic routing for `/en/article/<slug>/`. Translations cross-reference hreflang, and the language switcher directly links to corresponding versions. Chinese and English lists, archives, tags, related posts, and feeds are completely isolated.
+- **Comments System** — Self-hosted Waline comments, supporting emoji reactions and search
+- **Site Analytics** — Self-hosted Umami statistical analysis
+- **Footer Counter** — Umami site-wide view counter: synchronized during build + real-time reconciliation upon access (public Share link, no account required)
+- **Article Sharing** — One-click sharing to WeChat (QR code scan) / Weibo / QQ Zone / Douban / X / Telegram / Facebook / Reddit; mobile supports system share; no third-party scripts, QR codes generated at build time
+- **PWA** — Service Worker offline caching, automatic updates, installable as a desktop app
+- **Gallery Feature** — Fancybox lightbox gallery display
+- **Anime Tracking** — Anime tracking record display (Bangumi data source)
+- **Douban Books & Movies** — Display of Douban Reading/Watched/Want-to-Read items
+- **Essays** — Blinko essay display
+- **Friend Links** — Friend links and friend link article aggregation (Foreverblog RSS); supports GitHub Issue form for self-service application and automatic review/merge
+- **Donation Feature** — Alipay / WeChat Pay / PayPal
+- **External Link Redirection** — External links pass through a confirmation page to prevent users from leaving without awareness
+- **Notice Board** — Configurable top notice (supports localStorage persistent dismissal)
+- **Watermark** — Optional page watermark
+- **Reading Progress Bar** — Sticky top progress bar, CSS scroll-driven animation
+- **Back to Top** — Back to top button on article pages
+- **CJK Typography Optimization** — Pangu automatically adds spaces between Chinese and Western characters
+- **Self-hosted Fonts** — DM Sans / DM Serif Display locally hosted, no third-party font requests
+- **Image CDN** — Body images hosted on Cloudflare R2 (s3.marxchou.com) for edge caching acceleration; thumbnail images/gallery images output on-demand thumbnails via Cloudflare Image Transformations
+- **View Transitions** — Astro view transition animations
 
-## 技术栈
+## Tech Stack
 
-| 类别 | 技术 |
+| Category | Technology |
 | ---- | ---- |
-| **框架** | Astro 7.x（静态站点生成，Vite 7） |
-| **CSS** | 原生 CSS + design tokens（无 Tailwind） |
-| **语言** | TypeScript（严格模式） |
-| **内容** | MDX + Remark/Rehype 插件流水线 |
-| **图标** | Astro Icon（Iconify JSON: Logos / MingCute / Tabler） |
-| **代码高亮** | Expressive Code（行号 + 可折叠区域插件） |
-| **评论** | Waline（自托管） |
-| **搜索** | Pagefind（构建时索引） |
-| **分析** | Umami（自托管） |
-| **PWA** | vite-plugin-pwa（Service Worker + 运行时缓存） |
-| **OG 图片** | Satori + Sharp |
-| **数学公式** | KaTeX（rehype-katex + remark-math） |
-| **打字排版** | Pangu（中英文自动空格） |
-| **灯箱** | Fancybox UI |
-| **性能** | Partytown（第三方脚本卸载到 Web Worker） |
-| **视图过渡** | astro-vtbot |
-| **部署** | Cloudflare Pages（demo/预览）· GitHub Pages / Vercel（可选目标） |
+| **Framework** | Astro 7.x (Static Site Generation, Vite 7) |
+| **CSS** | Native CSS + design tokens (no Tailwind) |
+| **Language** | TypeScript (strict mode) |
+| **Content** | MDX + Remark/Rehype plugin pipeline |
+| **Icons** | Astro Icon（Iconify JSON: Logos / MingCute / Tabler） |
+| **Code Highlighting** | Expressive Code (line numbers + collapsible region plugin) |
+| **Comments** | Waline (self-hosted) |
+| **Search** | Pagefind (build-time indexing) |
+| **Analytics** | Umami (self-hosted) |
+| **PWA** | vite-plugin-pwa (Service Worker + runtime caching) |
+| **OG Images** | Satori + Sharp |
+| **Math Formulas** | KaTeX（rehype-katex + remark-math） |
+| **Typography** | Pangu (automatic spacing between Chinese and Western characters) |
+| **Lightbox** | Fancybox UI |
+| **Performance** | Partytown (offloading third-party scripts to Web Workers) |
+| **View Transitions** | astro-vtbot |
+| **Deployment** | Cloudflare Pages (demo/preview) · GitHub Pages / Vercel (optional targets) |
 | **CI/CD** | GitHub Actions |
-| **单元测试** | Vitest |
-| **E2E 测试** | Playwright |
-| **格式化** | Prettier + prettier-plugin-astro |
-| **版本管理** | standard-version |
-| **包管理** | pnpm（强制使用） |
+| **Unit Tests** | Vitest |
+| **E2E Tests** | Playwright |
+| **Formatting** | Prettier + prettier-plugin-astro |
+| **Version Control** | standard-version |
+| **Package Management** | pnpm (mandatory) |
 
-## 目录结构
+## Directory Structure
 
 ```text
 /
-├── .github/workflows/         # CI 与部署工作流
-├── .claude/                   # AI 辅助配置与设计规范（DESIGN.md、PRODUCT.md）
-├── public/                    # 静态资源（favicon、logo、文章图片、字体等）
-├── scripts/                   # 构建/数据获取脚本
-│   ├── fetch-talks.mjs        # 从 Blinko API 拉取随笔
-│   ├── fetch-douban.mjs       # 从豆瓣拉取书影音
-│   ├── fetch-friends.mjs      # 从 Foreverblog RSS 拉取友链文章
-│   ├── fetch-bangumi.mjs      # 从 Bangumi/MAL 拉取番剧数据
-│   ├── generate-icons.js      # 生成 PWA 图标
-│   ├── verify-data.mjs        # 构建前验证抓取数据
-│   ├── link-check.mjs         # 死链检查
-│   ├── new-post.sh            # 创建新文章脚本
-│   └── lib/                   # 共享工具函数
+├── .github/workflows/ # CI & deploy workflows
+├──.claude/ # AI assist config & design specs (DESIGN.md, PRODUCT.md)
+├── public/ # Static assets (favicon, logo, article images, fonts, etc.)
+├── scripts/ # Build / data fetch scripts
+│ ├── fetch-talks.mjs # Pull notes from Blinko API
+│ ├── fetch-douban.mjs # Pull book/movie/game from Douban
+│ ├── fetch-friends.mjs # Pull friend links from Foreverblog RSS
+│ ├── fetch-bangumi.mjs # Pull anime data from Bangumi/MAL
+│ ├── generate-icons.js # Generate PWA icons
+│ ├── verify-data.mjs # Pre-build validation of fetched data
+│ ├── link-check.mjs # Dead link check
+│ ├── new-post.sh # Create new post script
+│ └── lib/ # Shared utility functions
 ├── src/
-│   ├── assets/                # 源码资源（字体、二维码、封面图）
-│   ├── components/            # Astro 组件
-│   │   ├── Article/           # 文章组件（PostCard、Toc、Breadcrumb、PostMeta、PostShare 等）
-│   │   ├── Bangumi/           # 番剧追踪 UI
-│   │   ├── BaseHead/          # SEO Head 组件
-│   │   ├── Douban/            # 豆瓣书影音
-│   │   ├── Gallery/           # 相册组件（Fancybox 灯箱）
-│   │   ├── Icons/             # 自定义图标
-│   │   ├── Index/             # 首页组件（Hero、RecentArticles 等）
-│   │   ├── Layout/            # 布局组件（Header、Footer、Nav 等）
-│   │   ├── Pages/             # 独立页面组件（HomeContent、ArchiveContent 等）
-│   │   └── UI/                # 通用 UI（Author、Donate、WalineComment、Notice、Watermark 等）
-│   ├── config/                # 集中配置
-│   │   ├── index.ts           # 统一导出
-│   │   ├── site.ts            # 站点元数据、作者、图床、页面配置
-│   │   ├── feature.ts         # 功能开关（评论、搜索、分析、捐赠、水印、公告栏、分享）
-│   │   └── ui.ts              # 导航、社交链接、页脚配置
-│   ├── content/               # Astro 内容集合
-│   │   ├── article/           # 文章 Markdown/MDX（本地开发副本，当前 87 篇）
-│   │   └── pages/             # 独立页面（cookies、copyright、privacy-policy）
-│   ├── content.config.ts      # 内容集合 Zod Schema 定义
-│   ├── data/                  # JSON 数据源
-│   │   ├── albums.json        # 相册数据
-│   │   ├── bangumi.json       # 番剧追踪数据
-│   │   ├── douban.json        # 豆瓣书影音数据
-│   │   ├── friends.json       # 友链列表
-│   │   ├── friends-articles.json # 友链文章聚合
-│   │   ├── talks.json         # 随笔（Blinko）
-│   │   ├── donators.json      # 捐赠者列表
-│   │   ├── typewriter.json    # 打字机效果文本
-│   │   └── i18n/              # 国际化翻译（zh.json、en.json）
-│   ├── integrations/          # 自定义 Astro 集成
-│   │   ├── redirect.ts        # 外链重定向集成
-│   │   ├── pagefind.ts        # Pagefind 搜索索引集成
-│   │   ├── og-image.ts        # OG 图片生成集成
-│   │   └── og-image-route.ts  # OG 图片路由处理
-│   ├── layouts/               # 页面布局
-│   │   ├── BaseLayout.astro   # 基础 HTML 结构（Header、Footer、Notice）
-│   │   ├── MarkdownLayout.astro # 文章布局（Toc、相关内容、评论、捐赠）
-│   │   └── PostLayout.astro   # 轻量文章包装
-│   ├── pages/                 # Astro 路由页面
-│   │   ├── index.astro        # 首页
-│   │   ├── 404.astro          # 404 页面
-│   │   ├── 500.astro          # 500 页面
-│   │   ├── robots.txt.ts      # 动态 robots.txt
-│   │   ├── rss.xml.ts         # RSS 订阅源
-│   │   ├── redirect.astro     # 外链重定向中转页
-│   │   ├── [...custom].astro  # 独立页面通配路由
-│   │   ├── article/           # 文章详情页
-│   │   ├── blog/              # 分页博客列表
-│   │   ├── tags/              # 标签页面
-│   │   ├── archives/          # 归档页面
-│   │   ├── albums/            # 相册页面
-│   │   ├── bangumi/           # 番剧追踪页面
-│   │   ├── talks/             # 随笔页面
-│   │   ├── friends/           # 友链页面
-│   │   ├── donate/            # 捐赠页面
-│   │   ├── douban/            # 豆瓣页面
-│   │   └── en/                # 英文镜像页面
-│   ├── remark-plugin/         # 自定义 Remark/Rehype 插件
-│   │   ├── remark-align.ts    # 内容对齐
-│   │   ├── remark-asides.ts   # 自定义提示框
-│   │   ├── remark-code-blocks.ts # 代码块增强
-│   │   ├── remark-encrypted.ts # 内容加密（remark 阶段）
-│   │   ├── remark-github-card.ts # GitHub 仓库卡片
-│   │   ├── remark-image-grid.ts  # 图片网格布局
-│   │   ├── remark-include.ts  # 文件引入
-│   │   ├── remark-inline-syntax.ts # 行内语法扩展
-│   │   ├── remark-tabs.ts     # 标签页组件
-│   │   └── rehype-encrypted.ts # 内容加密（rehype 阶段，AES-256-GCM）
-│   ├── schemas/               # Zod 数据校验 Schema
-│   ├── scripts/               # 客户端 TypeScript/JavaScript
-│   │   ├── chart-renderer.ts  # Chart.js 渲染
-│   │   ├── markmap-renderer.ts # Markmap 思维导图渲染
-│   │   ├── reveal-renderer.ts # Reveal.js 幻灯片渲染
-│   │   ├── fancybox-*.ts      # Fancybox 灯箱处理
-│   │   ├── search-template.js # Pagefind 搜索模板
-│   │   ├── tabs.ts            # 标签页交互
-│   │   ├── share.ts           # 分享交互（微信弹层 / 复制链接 / 系统分享）
-│   │   ├── heatmap.ts         # 热力图
-│   │   └── redirect-handler.ts # 重定向处理
-│   ├── styles/                # CSS 样式（~22 个文件）
-│   │   ├── variables.css      # 设计变量（字体、颜色、间距、阴影）
-│   │   ├── fonts.css          # 自托管字体（DM Sans / DM Serif Display）
-│   │   ├── global.css         # 全局样式入口
-│   │   ├── base.css           # 基础样式
+│ ├── assets/ # Source assets (fonts, QR codes, cover images)
+│ ├── components/ # Astro components
+│ │ ├── Article/ # Article components (PostCard, Toc, Breadcrumb, PostMeta, PostShare, etc.)
+│ │ ├── Bangumi/ # Anime tracking UI
+│ │ ├── BaseHead/ # SEO Head component
+│ │ ├── Douban/ # Douban book/movie/game
+│ │ ├── Gallery/ # Gallery component (Fancybox lightbox)
+│ │ ├── Icons/ # Custom icons
+│ │ ├── Index/ # Home components (Hero, RecentArticles, etc.)
+│ │ ├── Layout/ # Layout components (Header, Footer, Nav, etc.)
+│ │ ├── Pages/ # Standalone page components (HomeContent, ArchiveContent, etc.)
+│ │ └── UI/ # Common UI (Author, Donate, WalineComment, Notice, Watermark, etc.)
+│ ├── config/ # Centralized configuration
+│ │ ├── index.ts # Unified export
+│ │ ├── site.ts # Site metadata, author, image hosting, page config
+│ │ ├── feature.ts # Feature flags (comments, search, analytics, donation, watermark, notice bar, share)
+│ │ └── ui.ts # Navigation, social links, footer config
+│ ├── content/ # Astro content collections
+│ │ ├── article/ # Articles Markdown/MDX (local dev copy, currently 87)
+│ │ └── pages/ # Standalone pages (cookies, copyright, privacy-policy)
+│ ├── content.config.ts # Content collections Zod schema definition
+│ ├── data/ # JSON data sources
+│ │ ├── albums.json # Album data
+│ │ ├── bangumi.json # Bangumi tracking data
+│ │ ├── douban.json # Douban book/movie/music data
+│ │ ├── friends.json # Friend links list
+│ │ ├── friends-articles.json # Friend links article aggregation
+│ │ ├── talks.json # Notes (Blinko)
+│ │ ├── donators.json # Donors list
+│ │ ├── typewriter.json # Typewriter effect text
+│ │ └── i18n/ # i18n translations (zh.json, en.json)
+│ ├── integrations/ # Custom Astro integrations
+│ │ ├── redirect.ts # External link redirect integration
+│ │ ├── pagefind.ts # Pagefind search index integration
+│ │ ├── og-image.ts # OG image generation integration
+│ │ └── og-image-route.ts # OG image route handler
+│ ├── layouts/ # Page layouts
+│ │ ├── BaseLayout.astro # Base HTML structure (Header, Footer, Notice)
+│ │ ├── MarkdownLayout.astro # Article layout (ToC, related content, comments, donation)
+│ │ └── PostLayout.astro # Lightweight article wrapper
+│ ├── pages/ # Astro route pages
+│ │ ├── index.astro # Home page
+│ │ ├── 404.astro # 404 page
+│ │ ├── 500.astro # 500 page
+│ │ ├── robots.txt.ts # Dynamic robots.txt
+│ │ ├── rss.xml.ts # RSS feed
+│ │ ├── redirect.astro # External link redirect intermediate page
+│ │ ├── [...custom].astro # Standalone page wildcard route
+│ │ ├── article/ # Article detail page
+│ │ ├── blog/ # Paginated blog list
+│ │ ├── tags/ # Tags page
+│ │ ├── archives/ # Archives page
+│ │ ├── albums/ # Albums page
+│ │ ├── bangumi/ # Bangumi page
+│ │ ├── talks/ # Notes page
+│ │ ├── friends/ # Friends page
+│ │ ├── donate/ # Donate page
+│ │ ├── douban/ # Douban page
+│ │ └── en/ # English mirror pages
+│ ├── remark-plugin/ # Custom Remark/Rehype plugins
+│ │ ├── remark-align.ts # Content alignment
+│ │ ├── remark-asides.ts # Custom admonitions
+│ │ ├── remark-code-blocks.ts # Code block enhancements
+│ │ ├── remark-encrypted.ts # Content encryption (remark stage)
+│ │ ├── remark-github-card.ts # GitHub repo cards
+│ │ ├── remark-image-grid.ts # Image grid layout
+│ │ ├── remark-include.ts # File inclusion
+│ │ ├── remark-inline-syntax.ts # Inline syntax extensions
+│ │ ├── remark-tabs.ts # Tabs component
+│ │ └── rehype-encrypted.ts # Content encryption (rehype stage, AES-256-GCM)
+│ ├── schemas/ # Zod data validation schemas
+│ ├── scripts/ # Client-side TypeScript/JavaScript
+│ │ ├── chart-renderer.ts # Chart.js rendering
+│ │ ├── markmap-renderer.ts # Markmap mind map rendering
+│ │ ├── reveal-renderer.ts # Reveal.js slides rendering
+│ │ ├── fancybox-*.ts # Fancybox lightbox handling
+│ │ ├── search-template.js # Pagefind search template
+│ │ ├── tabs.ts # tabs interaction
+│ │ ├── share.ts # share interaction (WeChat popup / copy link / system share)
+│ │ ├── heatmap.ts # heatmap
+│ │ └── redirect-handler.ts # redirect handling
+│ ├── styles/ # CSS styles (~22 files)
+│ │ ├── variables.css # design tokens (fonts, colors, spacing, shadows)
+│ │ ├── fonts.css # self-hosted fonts (DM Sans / DM Serif Display)
+│ │ ├── global.css # global styles entry
+│ │ ├── base.css # base styles
 │   │   ├── reset.css          # CSS Reset
-│   │   ├── typography.css     # 排版样式
-│   │   ├── components.css     # 组件样式
-│   │   ├── home.css           # 首页样式
-│   │   ├── toc.css            # 目录样式
-│   │   ├── markdown-extend.css # 文章扩展样式（mermaid/plantuml/chart 等）
-│   │   ├── remark-aside.css   # 提示框（callout）双主题样式
-│   │   └── ...                # 其他覆盖/扩展样式
-│   ├── types/                 # TypeScript 类型定义
-│   └── utils/                 # 工具函数（23 个文件）
-│       ├── article-stats.ts   # 文章统计
-│       ├── adjacent-posts.ts  # 相邻文章
-│       ├── date-utils.ts      # 日期处理
-│       ├── git-date.ts        # Git 日期
-│       ├── image-utils.ts     # 图片处理
-│       ├── i18n.ts            # 国际化
-│       ├── encrypt.ts         # 加密解密
-│       ├── fancybox.ts        # Fancybox 初始化
-│       └── post-meta/         # 阅读时间等元数据
-├── e2e/                       # Playwright E2E 测试
-│   ├── smoke.spec.ts          # 冒烟测试
-│   ├── navigation.spec.ts     # 导航测试
-│   ├── theme.spec.ts          # 主题切换测试
-│   ├── i18n.spec.ts           # 国际化测试
-│   ├── article.spec.ts        # 文章页测试
-│   ├── search.spec.ts         # 搜索功能测试
-│   └── interactions.spec.ts   # 交互测试
-├── astro.config.mjs           # Astro 框架配置
-├── content.config.ts          # 内容集合 Schema
-├── package.json               # 项目依赖与脚本
-├── tsconfig.json              # TypeScript 配置
-├── vitest.config.ts           # Vitest 单元测试配置
-├── playwright.config.ts       # Playwright E2E 测试配置
-├── vercel.json                # Vercel 部署配置
-├── .prettierrc.mjs            # Prettier 格式化配置
-├── .editorconfig              # 编辑器配置
-└── .env.example               # 环境变量示例
+│ │ ├── typography.css # typography styles
+│ │ ├── components.css # component styles
+│ │ ├── home.css # home page styles
+│ │ ├── toc.css # TOC styles
+│ │ ├── markdown-extend.css # article extension styles (mermaid/plantuml/chart etc.)
+│ │ ├── remark-aside.css # callout dual-theme styles
+│ │ └──... # other overlay/extension styles
+│ ├── types/ # TypeScript type definitions
+│ └── utils/ # utility functions (23 files)
+│ ├── article-stats.ts # post stats
+│ ├── adjacent-posts.ts # adjacent posts
+│ ├── date-utils.ts # date handling
+│ ├── git-date.ts # Git date
+│ ├── image-utils.ts # image handling
+│ ├── i18n.ts # i18n
+│ ├── encrypt.ts # encryption/decryption
+│ ├── fancybox.ts # Fancybox initialization
+│ └── post-meta/ # metadata such as reading time
+├── e2e/ # Playwright E2E tests
+│ ├── smoke.spec.ts # smoke test
+│ ├── navigation.spec.ts # navigation test
+│ ├── theme.spec.ts # theme toggle test
+│ ├── i18n.spec.ts # i18n test
+│ ├── article.spec.ts # article page test
+│ ├── search.spec.ts # search feature test
+│ └── interactions.spec.ts # interaction tests
+├── astro.config.mjs # Astro framework configuration
+├── content.config.ts # Content collection schema
+├── package.json # Project dependencies and scripts
+├── tsconfig.json # TypeScript configuration
+├── vitest.config.ts # Vitest unit test configuration
+├── playwright.config.ts # Playwright E2E test configuration
+├── vercel.json # Vercel deployment configuration
+├──.prettierrc.mjs # Prettier formatting configuration
+├──.editorconfig # Editor configuration
+└──.env.example # Environment variable example
 ```
 
-## 项目结构导览
+## Project Structure Overview
 
-上面那棵树回答「有什么文件」；这一节回答「我想改 X，该看哪份文档」。README 是消费者视角，**真源在 `AGENTS.md` + `rules/` + `docs/`**——说法冲突时以它们为准。
+The tree above answers "what files exist"; this section answers "if I want to modify X, which document should I read?". The README is from a consumer perspective; **the source of truth is `AGENTS.md` + `rules/` + `docs/`** – in case of conflicts, rely on them.
 
-### 想知道 X 该看哪
+### Want to know where to look for X?
 
-| 我想… | 看这里 |
+| I want to... | Look here |
 | ---- | ---- |
-| 改视觉 / 配色 / 字号 | [`docs/DESIGN.md`](docs/DESIGN.md) §3 Token 体系；[`rules/component-api.md`](rules/component-api.md) |
-| 加一个组件 | [`rules/component-api.md`](rules/component-api.md)；[`.agents/skills/zcblog-new-feature/SKILL.md`](.agents/skills/zcblog-new-feature/SKILL.md) |
-| 改一篇文章 | 私有内容仓 `Smart-Chou/zcblog-articles`——**不是本仓**（`src/content/article/` 只是构建缓存） |
-| 加 / 改 frontmatter 字段 | [`rules/content-contract.md`](rules/content-contract.md)；契约本体 `src/content.config.ts` |
-| 门禁红了 | [`rules/ci-gates.md`](rules/ci-gates.md)（逐个脚本的判据 + 能不能只跑本地） |
-| 改部署 / 换平台 | [`docs/deploy-matrix.md`](docs/deploy-matrix.md)；[`rules/ci-gates.md`](rules/ci-gates.md) |
-| 改视觉基线（截图回归） | [`rules/visual-regression.md`](rules/visual-regression.md) |
-| 加 / 改 e2e 用例 | `e2e/*.spec.ts`；视觉相关的另见 [`rules/visual-regression.md`](rules/visual-regression.md) |
-| 改数据源抓取（随笔 / 豆瓣 / 番剧） | `scripts/fetch-*.mjs`；坑见 [`rules/pitfalls.md`](rules/pitfalls.md) |
-| 发 npm 包 / 动版本号 | [`docs/release.md`](docs/release.md)；`pnpm verify:versions` |
-| 把主题升级到别人的站点 | [`docs/overlay-contract.md`](docs/overlay-contract.md)、[`docs/upgrade.md`](docs/upgrade.md) |
-| 用 AI 工具改这个仓 | [`AGENTS.md`](AGENTS.md) 先读；任务化入口在 [`.agents/skills/`](.agents/skills/README.md) |
-| 踩过的坑 | [`rules/pitfalls.md`](rules/pitfalls.md)（缓存、假红、平台差异） |
+| Modify visuals / color scheme / font size | [`docs/DESIGN.md`](docs/DESIGN.md) §3 Token System; [`rules/component-api.md`](rules/component-api.md) |
+| Add a component | [`rules/component-api.md`](rules/component-api.md)；[`.agents/skills/zcblog-new-feature/SKILL.md`](.agents/skills/zcblog-new-feature/SKILL.md) |
+| Modify an article | Private content repository `Smart-Chou/zcblog-articles` – **not this repo** (`src/content/article/` is only a build cache) |
+| Add / modify frontmatter fields | [`rules/content-contract.md`](rules/content-contract.md); the contract itself is `src/content.config.ts` |
+| Gate check failed | [`rules/ci-gates.md`](rules/ci-gates.md) (criteria for each script + whether it can be run locally only) |
+| Modify deployment / switch platform | [`docs/deploy-matrix.md`](docs/deploy-matrix.md)；[`rules/ci-gates.md`](rules/ci-gates.md) |
+| Modify visual baseline (screenshot regression) | [`rules/visual-regression.md`](rules/visual-regression.md) |
+| Add / modify e2e tests | `e2e/*.spec.ts`; see also [`rules/visual-regression.md`](rules/visual-regression.md) for visual-related items |
+| Modify data source fetching (essays / Douban / anime) | `scripts/fetch-*.mjs`; pitfalls at [`rules/pitfalls.md`](rules/pitfalls.md) |
+| Publish npm package / update version number | [`docs/release.md`](docs/release.md)；`pnpm verify:versions` |
+| Upgrade the theme to another site | [`docs/overlay-contract.md`](docs/overlay-contract.md)、[`docs/upgrade.md`](docs/upgrade.md) |
+| Use AI tools to modify this repo | Read [`AGENTS.md`](AGENTS.md) first; task-oriented entry points are at [`.agents/skills/`](.agents/skills/README.md) |
+| Pitfalls encountered | [`rules/pitfalls.md`](rules/pitfalls.md) (cache, false positives, platform differences) |
 
-### 治理三层，按这个顺序读
+### Three layers of governance, read in this order
 
-1. [`AGENTS.md`](AGENTS.md) —— 总纲：必遵规则、必读文档清单、验证命令。AI 编码工具进仓先读这份。
-2. [`rules/`](rules/)（8 篇）+ [`docs/`](docs/)（8 篇）—— 硬约束与契约正文：组件分层、token、内容契约、门禁、视觉基线、部署矩阵。
-3. [`.agents/skills/`](.agents/skills/README.md)（4 篇）—— 任务化入口（`zcblog-dev-workflow` / `zcblog-new-feature` / `zcblog-content-ops` / `zcblog-orchestration`），只回答「这次任务该读什么、跑哪些命令」。
-4. 治理文档在 [`docs/governance/`](docs/governance/)（决策记录 `decision-log.md`，只增不改）；设计契约唯一真源是 [`docs/DESIGN.md`](docs/DESIGN.md)。
+1. [`AGENTS.md`](AGENTS.md) – Master guide: mandatory rules, required reading list, verification commands. AI coding tools must read this before entering the repo.
+2. [`rules/`](rules/) (8 articles) + [`docs/`](docs/) (8 articles) – Hard constraints and contract body: component hierarchy, tokens, content contracts, gates, visual baselines, deployment matrix.
+3. [`.agents/skills/`](.agents/skills/README.md) (4 articles) – Task-oriented entry points (`zcblog-dev-workflow` / `zcblog-new-feature` / `zcblog-content-ops` / `zcblog-orchestration`), answering only "what to read and what commands to run for this task".
+4. Governance documents are at [`docs/governance/`](docs/governance/) (decision log `decision-log.md`, append-only); the single source of truth for design contracts is [`docs/DESIGN.md`](docs/DESIGN.md).
 
-### 双仓 + 三站，别搞混
+### Dual repos + three sites, don't mix them up
 
-- **本仓** `Smart-Chou/zcblog-v2`：主题 + 站点源码，`push main` 自动部署。
-- **内容仓** `Smart-Chou/zcblog-articles`（私有）：文章与图片的唯一真源，推送后触发本仓重建。没有它的权限也能改主题，只是本地看不到文章。
-- **三个站**：生产 <https://zcblog-v2.pages.dev>；示例 overlay <https://demo.zcblog-v2.pages.dev>；第一个客户站 <https://marxchou.com>（代码冻结，只作参考）。
+- **This repo** `Smart-Chou/zcblog-v2`: Theme + site source code, auto-deployed via `push main`.
+- **Content repo** `Smart-Chou/zcblog-articles` (private): Single source of truth for articles and images; pushes trigger a rebuild of this repo. You can still modify the theme without access to it, but you won't see articles locally.
+- **Three sites**: Production <https://zcblog-v2.pages.dev>; Demo overlay <https://demo.zcblog-v2.pages.dev>; First client site <https://marxchou.com> (code frozen, reference only).
 
-### 还是找不到？
+### Still can't find it?
 
-- 先搜：`rg "关键词" rules/ docs/ src/`；组件计数只认 [`docs/component-inventory.json`](docs/component-inventory.json)，别在文档里手抄第二份。
-- 目录树里没列到的脚本，去 `package.json` 的 `scripts` 里找同名命令。
+- Search first: `rg "keyword" rules/ docs/ src/`; component counts only recognize [`docs/component-inventory.json`](docs/component-inventory.json), do not manually copy a second list into documentation.
+- For scripts not listed in the directory tree, look for commands with the same name in `scripts` of `package.json`.
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 安装依赖（仅支持 pnpm）
+# Install dependencies (pnpm only)
 pnpm install
 
-# 开发模式（启动开发服务器）
+# Development mode (start dev server)
 pnpm run dev
 
-# 拉取外部数据 + 构建生产版本
+# Fetch external data + build production version
 pnpm run build
 
-# 预览构建产物
+# Preview build artifacts
 pnpm run preview
 ```
 
-> 环境要求：Node.js 22+（CI 使用 22.x）、pnpm（`packageManager` 字段锁定 `pnpm@12`）。
+> Environment requirements: Node.js 22+ (CI uses 22.x), pnpm (version locked in `packageManager` field as `pnpm@12`).
 
-## 参与贡献
+## Contributing
 
-**这个项目欢迎 issue 和 PR** —— 报 bug、提功能、改文档、改代码都算贡献。文章内容不在本仓（真源是私有仓 `zcblog-articles`），但主题本身是开放的。
+**This project welcomes issues and PRs** – reporting bugs, requesting features, modifying docs, or changing code all count as contributions. Article content is not in this repo (source of truth is private repo `zcblog-articles`), but the theme itself is open.
 
-### 三种参与方式
+### Three ways to participate
 
-| 我想… | 入口 |
+| I want to... | Entry points |
 | ---- | ---- |
-| 报 bug | [新建 Bug 报告](https://github.com/Smart-Chou/zcblog-v2/issues/new?template=bug_report.yml)（`.github/ISSUE_TEMPLATE/bug_report.yml`），写清复现步骤、期望 / 实际结果、Node 与 pnpm 版本 |
-| 提功能 / 提设计改动 | [新建功能请求](https://github.com/Smart-Chou/zcblog-v2/issues/new?template=feature_request.yml)（`.github/ISSUE_TEMPLATE/feature_request.yml`），先说「要解决什么问题」和使用场景 |
-| 改代码 | 先读 [`CONTRIBUTING.md`](CONTRIBUTING.md)，再按下面三步跑起来 |
+| Report a bug | [Create Bug Report](https://github.com/Smart-Chou/zcblog-v2/issues/new?template=bug_report.yml) (`.github/ISSUE_TEMPLATE/bug_report.yml`), clearly describe reproduction steps, expected vs. actual results, Node and pnpm versions |
+| Request a feature / propose design changes | [Create Feature Request](https://github.com/Smart-Chou/zcblog-v2/issues/new?template=feature_request.yml) (`.github/ISSUE_TEMPLATE/feature_request.yml`), first state "what problem to solve" and use cases |
+| Modify code | Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first, then follow the three steps below to get started |
 
-### 重大改动先开 issue
+### Open an issue for major changes
 
-新功能、改设计、动 token 或组件分层、加依赖——**先开 issue 对齐方向，再写代码**。仓里的门禁很硬（颜色只走语义 token、组件分层单向、JS/CSS 预算、像素基线），方向没对齐的实现大概率在 `pnpm gates:all` 上整轮返工。issue 里写清要解决的问题，比直接贴 500 行 diff 有用。
+New features, design changes, token/component hierarchy modifications, adding dependencies – **open an issue to align direction first, then write code**. The repo's gates are strict (colors use semantic tokens only, unidirectional component hierarchy, JS/CSS budget, pixel-perfect baseline); misaligned implementations will likely require full rework during `pnpm gates:all`. Clearly stating the problem to solve in the issue is more useful than posting a 500-line diff directly.
 
-### 最短上手路径
+### Shortest path to get started
 
 ```bash
-corepack enable   # 只支持 pnpm（package.json 锁定 pnpm@12）
+corepack enable   # Only supports pnpm (package.json locks pnpm@12)
 pnpm install
 pnpm dev          # → http://localhost:4321
 ```
 
-**不需要配任何环境变量**就能起站：`.env` 不存在时所有外部数据源拉取都被跳过，页面照常渲染。两个如实的提醒：
+**No environment variables needed** to start the site: if `.env` does not exist, all external data fetches are skipped, and pages render normally. Two honest reminders:
 
-- `src/content/article/` 是 gitignored 的构建缓存，新 clone 里是**空的**；开发服务器会打一条 `[glob-loader] The base directory ... does not exist` 的 warn，不是坏了，是没内容。
-- 「随笔 / 豆瓣 / 番剧 / 热门」这些区块读的是仓里**已提交的 JSON 旧快照**（`src/data/*.json`），不是实时数据。
+- `src/content/article/` is a gitignored build cache, so it is **empty** in new clones; the dev server will emit a `[glob-loader] The base directory ... does not exist` warning, which is normal and indicates no content, not a failure.
+- Sections like "Essays / Douban / Anime / Trending" read from **committed JSON snapshots** (`src/data/*.json`) in the repo, not real-time data.
 
-改完提交前，至少跑这一串（新增文件先 `git add`，否则 overlay 门禁 O1 看不见未 tracked 文件）：
+Before committing, run at least this sequence (for new files, first `git add`; otherwise the overlay gate won't see untracked files):
 
 ```bash
 pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
 ```
 
-**用 `pnpm lint`（只读），不要用 `pnpm format`。** 后者是 `prettier -w .`，会把全库改成它喜欢的样子——你的 diff 里会混进几十个无关文件，review 的人看不出你到底改了什么。确实要统一格式时才跑 `format`，跑完逐项 review `git diff`。
+**Use `pnpm lint` (read-only), not `pnpm format`.** The latter is a `prettier -w .` that modifies the entire repo to its liking—your diff will be cluttered with dozens of unrelated files, making it impossible for reviewers to see what you actually changed. Only run `format` when you truly need to unify formatting, and review the `git diff` item by item afterward.
 
-### 改之前先读
+### Read before modifying:
 
-| 文档 | 什么时候读 |
+| Documentation | When to read |
 | ---- | ---- |
-| [`AGENTS.md`](AGENTS.md) | 用 AI 编码工具（Claude Code / Codex / Cursor）改这个仓——**先让它读这份** |
-| [`rules/`](rules/) | 硬约束：组件分层、token、内容契约、门禁、视觉基线、踩坑 |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | 视觉真源：§3 token / §4 分层 / §5 组件规格 / §6 禁止项 / §7 预算 |
+| [`AGENTS.md`](AGENTS.md) | When using AI coding tools (Claude Code / Codex / Cursor) to modify this repo—**have it read this first** |
+| [`rules/`](rules/) | Hard constraints: component layering, tokens, content contracts, gates, visual baselines, known pitfalls |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Visual source of truth: §3 tokens / §4 layering / §5 component specs / §6 prohibitions / §7 budget |
 
-### 不接受什么
+### What is not accepted
 
-- 引入 Tailwind、Svelte 或任何第二套设计系统（含 utility class、`@apply`、`@theme`）
-- 提交 `src/content/article/` 或任何文章内容——真源是私有仓 `zcblog-articles`
-- 改 `.github/workflows/deploy.yml` 的发布链路，或给门禁加 `|| true` 绕过
-- 把格式化噪音、无关重排混进功能 PR（一个 PR 只做一件事，见 `CONTRIBUTING.md`）
+- Introducing Tailwind, Svelte, or any second design system (including utility classes, `@apply`, `@theme`)
+- Committing `src/content/article/` or any article content—the source of truth is the private repo `zcblog-articles`
+- Modifying the release pipeline of `.github/workflows/deploy.yml`, or adding `|| true` bypasses to gates
+- Mixing formatting noise and unrelated reflows into feature PRs (one PR does one thing, see `CONTRIBUTING.md`)
 
-## 可用脚本
+## Available scripts
 
-### 开发
+### Development
 
-| 脚本 | 说明 |
+| Scripts | Description |
 | ---- | ---- |
-| `pnpm dev` | 启动 Astro 开发服务器 |
-| `pnpm dev:clean` | 清除 Vite 缓存后启动开发服务器 |
-| `pnpm start` | 同 `pnpm dev` |
-| `pnpm build` | 拉取外部数据 + 构建生产版本 |
-| `pnpm preview` | 预览构建产物 |
-| `pnpm type-check` | TypeScript 类型检查 |
-| `pnpm new-post` | 交互式创建新文章 |
+| `pnpm dev` | Start Astro dev server |
+| `pnpm dev:clean` | Clear Vite cache then start dev server |
+| `pnpm start` | Same as `pnpm dev` |
+| `pnpm build` | Fetch external data + build production version |
+| `pnpm preview` | Preview build artifacts |
+| `pnpm type-check` | TypeScript type checking |
+| `pnpm new-post` | Interactively create a new article |
 
-### 数据获取
+### Data fetching
 
-| 脚本 | 说明 |
+| Scripts | Description |
 | ---- | ---- |
-| `pnpm fetch:all` | 并行拉取所有外部数据（talks + douban + friends + bangumi + icons） |
-| `pnpm talks` | 从 Blinko API 拉取随笔数据 |
-| `pnpm douban` | 从豆瓣拉取书影音数据 |
-| `pnpm friends` | 从 Foreverblog RSS 拉取友链文章 |
-| `pnpm bangumi` | 从 Bangumi/MAL 拉取番剧追踪数据 |
-| `pnpm icons` | 生成 PWA 图标 |
-| `pnpm fetch:verify` | 验证所有抓取数据的完整性 |
-| `pnpm links` | 检查文章中的死链 |
+| `pnpm fetch:all` | Fetch all external data in parallel (talks + douban + friends + bangumi + icons) |
+| `pnpm talks` | Fetch essay data from Blinko API |
+| `pnpm douban` | Fetch book/movie/music data from Douban |
+| `pnpm friends` | Fetch friend link articles from Foreverblog RSS |
+| `pnpm bangumi` | Fetch anime tracking data from Bangumi/MAL |
+| `pnpm icons` | Generate PWA icons |
+| `pnpm fetch:verify` | Validate integrity of all fetched data |
+| `pnpm links` | Check for broken links in articles |
 
-### 代码质量
+### Code quality
 
-| 脚本 | 说明 |
+| Scripts | Description |
 | ---- | ---- |
-| `pnpm format` | Prettier 格式化所有文件 |
-| `pnpm format:check` | 检查格式是否合规 |
-| `pnpm lint` | 代码检查（等同于 format:check） |
+| `pnpm format` | Prettier format all files |
+| `pnpm format:check` | Check format compliance |
+| `pnpm lint` | Lint code (equivalent to format:check) |
 
-### 测试
+### Testing
 
-| 脚本 | 说明 |
+| Scripts | Description |
 | ---- | ---- |
-| `pnpm test:unit` | 运行 Vitest 单元测试 |
-| `pnpm test:unit:watch` | 以监听模式运行单元测试 |
-| `pnpm test:e2e` | 运行 Playwright E2E 测试 |
-| `pnpm test:e2e:ui` | 以 UI 模式运行 E2E 测试 |
-| `pnpm visual:build:pages` | 用固定内容构建视觉基线用的 `dist/`（页面级基线专用，见下） |
-| `pnpm test:visual:pages` | 跑 7 页 × 2 主题 × 3 视口的页面级视觉基线（42 条） |
-| `pnpm visual:build:states` | 构建 `/projects/` `/devices/` `/skills/` 的 empty / error 两态到 `.visual-states/` |
-| `pnpm test:visual:states` | 跑状态级视觉基线（3 页 × 2 态 × 2 主题 × 3 视口 = 36 条） |
+| `pnpm test:unit` | Run Vitest unit tests |
+| `pnpm test:unit:watch` | Run unit tests in watch mode |
+| `pnpm test:e2e` | Run Playwright E2E tests |
+| `pnpm test:e2e:ui` | Run E2E tests in UI mode |
+| `pnpm visual:build:pages` | Build the `dist/` (page-level baseline only, see below) with fixed content |
+| `pnpm test:visual:pages` | Run page-level visual baselines: 7 pages × 2 themes × 3 viewports = 42 snapshots |
+| `pnpm visual:build:states` | Build empty/error states for `/projects/` `/devices/` `/skills/` into `.visual-states/` |
+| `pnpm test:visual:states` | Run state-level visual baselines (3 pages × 2 states × 2 themes × 3 viewports = 36 snapshots) |
 
-#### 视觉基线（截图回归）
+#### Visual Baselines (Screenshot Regression)
 
-两套像素基线，**平台各自独立**（字体栈不同，跨平台比对无意义）：
+Two sets of pixel baselines, **platform-independent** (different font stacks make cross-platform comparison meaningless):
 
-| 套件 | 覆盖 | 基线目录（macOS / Linux） | 阈值 |
+| Suite | Coverage | Baseline directory (macOS / Linux) | Threshold |
 | ---- | ---- | ---- | ---- |
-| `/design/atoms` | 12 个原子 × 3 视口 × 2 主题 = 72 | `e2e/__screenshots__/design-atoms{,‑linux}/` | macOS 1% / Linux 0 px |
-| 页面级（V-0） | 7 页 × 3 视口（375/768/1280）× 2 主题 = 42 | `e2e/__screenshots__/pages{,‑linux}/` | macOS 0.1% / Linux 0 px |
-| 状态级（§7.2） | 3 页 × 2 态（empty/error）× 3 视口 × 2 主题 = 36 | `e2e/__screenshots__/pages-states{,‑linux}/` | macOS 0.1% / Linux 0 px |
+| `/design/atoms` | 12 atoms × 3 viewports × 2 themes = 72 | `e2e/__screenshots__/design-atoms{,‑linux}/` | macOS 1% / Linux 0 px |
+| Page-level (V-0) | 7 pages × 3 viewports (375/768/1280) × 2 themes = 42 | `e2e/__screenshots__/pages{,‑linux}/` | macOS 0.1% / Linux 0 px |
+| State-level (§7.2) | 3 pages × 2 states (empty/error) × 3 viewports × 2 themes = 36 | `e2e/__screenshots__/pages-states{,‑linux}/` | macOS 0.1% / Linux 0 px |
 
-页面级覆盖的 7 页：`/`、`/article/beszel-server-monitoring-guide/`、`/archives/`、`/albums/`、`/culture/`、`/projects/`、`/404/`。状态级覆盖 `/projects/`、`/devices/`、`/skills/` 的 empty 与 error 分支。Linux 集必须在 CI 用的同一个镜像里生成，与 macOS 集互不比较。
+The 7 pages covered at the page level: `/`, `/article/beszel-server-monitoring-guide/`, `/archives/`, `/albums/`, `/culture/`, `/projects/`, `/404/`. State-level covers empty and error branches for `/projects/`, `/devices/`, `/skills/`. The Linux set must be generated in the same image used by CI and must not be compared against the macOS set.
 
-**三套基线各自计数，不要把数字合并**：`ci.yml` 里 `pages 42` / `states 36` 有 `grep -qE` 条数硬断言；`atoms 72` 只靠退出码、没有条数断言。合成一个总数时，某一套整体被 skip 或少跑仍然会是绿的。
+**Count each baseline set separately; do not merge numbers**: In `ci.yml`, there are hard assertions on counts for `pages 42` / `states 36` totaling `grep -qE`; `atoms 72` relies solely on exit codes with no count assertions. When summing totals, if one set is skipped or runs fewer items, the overall result remains green.
 
-**为什么页面级基线要先单独构建**：页面内容来自私有内容仓，多加一篇文章就会让首页/归档/热门列表整体位移。所以页面级基线跑在 `e2e/fixtures/pages-visual/` 的固定文章上，由 `CONTENT_ARTICLE_BASE` 指向该目录构建（常规构建/部署不设置此变量，行为不变）。所有 fixture 文章必须带 `upDate`，否则构建时间会进入像素。
+**Why build page-level baselines separately**: Page content comes from a private content repo; adding one article shifts the homepage/archive/popular list globally. Thus, page-level baselines run on fixed articles in `e2e/fixtures/pages-visual/`, built via `CONTENT_ARTICLE_BASE` pointing to that directory (regular builds/deployments do not set this variable, behavior unchanged). All fixture articles must include `upDate`, otherwise build times will drift into pixels.
 
-生成/更新流程（**必须人工看 diff，CI 永不自动更新基线**）：
+Generation/Update Process (**Manual diff review required; CI never auto-updates baselines**):
 
 ```bash
-# 1. 用固定内容构建（会覆盖 dist/；完成后如需正常预览请重新 pnpm build）
+# 1. Build with fixed content (overwrites dist/; if normal preview is needed afterwards, restart pnpm build)
 pnpm visual:build:pages
 
-# 2. macOS 基线
+# 2. macOS baselines
 pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 
-# 3. Linux 基线（必须在这个镜像里跑，和 CI visual job 同一个 tag）
+# 3. Linux baseline (must run in this image, same tag as the CI visual job)
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
   mcr.microsoft.com/playwright:v1.66.0-noble \
@@ -432,29 +432,29 @@ docker run --rm --ipc=host -v "$PWD":/work -w /work \
             node scripts/visual/build-pages-baseline.mjs && \
             pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
 
-# 4. 复核：连跑两遍必须都过（Linux 集为 0 像素）
+# 4. Re-check: Both runs must pass (Linux set is 0 pixels).
 pnpm exec playwright test e2e/pages.visual.spec.ts
 ```
 
-**假红先排查服务器，不要急着 `--update-snapshots`**：`playwright.config.ts` 现在固定 `reuseExistingServer: false`，每次由 runner 自己起 `astro preview`——旧版本会复用残留 server，症状是 `net::ERR_CONNECTION_REFUSED` 或比对到旧 `dist`，不是像素 diff。再确认第 1 步的固定内容构建跑过。配置同时固定 `--host 127.0.0.1` / `baseURL=http://127.0.0.1:4321`：本机 `astro preview` 默认只监听 `[::1]`，靠 `localhost` 解析会在 IPv6/IPv4 之间飘，表现为随机 `ERR_CONNECTION_REFUSED`。
+**Investigate the server first for false positives, don't rush to `--update-snapshots`**: `playwright.config.ts` is now fixed at `reuseExistingServer: false`; each time the runner starts `astro preview` itself—the old version would reuse residual servers, with symptoms of `net::ERR_CONNECTION_REFUSED` or matching against an old `dist`, not a pixel diff. Confirm again that the fixed content build from Step 1 has passed. Fix both `--host 127.0.0.1` and `baseURL=http://127.0.0.1:4321` simultaneously: the local `astro preview` only listens on `[::1]` by default; relying on `localhost` resolution causes it to drift between IPv6/IPv4, manifesting as random `ERR_CONNECTION_REFUSED`.
 
-**preview 启动用 `--ignore-lock`，不是 `--force`**：astro 7.3.6 的 `preview` 没有 `--force`（那个 flag 只属于 `astro build`），写了会被静默忽略。只要 `.astro/preview.json` 里还留着**活着的** preview（兄弟卡并行跑、或被 SIGKILL 后 supervisor 拉起的实例），旧命令会以 exit 1 退出并报 `Another astro preview server is already running`，一条用例都不跑——整轮假红，而且报错文案自己推荐了这个不存在的 flag。`--ignore-lock` 既不读也不写 lock，多个 preview 可以在不同端口并存。要保留「一个 worktree 只留一个 preview」的纪律就手动 `astro preview stop` / `astro preview status`，别指望配置代劳：并行卡占着的 server 不该被别人的 runner 杀掉。
+**Use `--ignore-lock` for preview startup, not `--force`**: Astro 7.3.6's `preview` does not have `--force` (that flag belongs only to `astro build`), writing it will be silently ignored. As long as there are **live** previews in `.astro/preview.json` (instances running in parallel or started by supervisor after SIGKILL), the old command will exit with exit 1 and report `Another astro preview server is already running`, running none of the use cases—the whole round is a false positive, and the error message itself recommends this non-existent flag. `--ignore-lock` neither reads nor writes locks; multiple previews can coexist on different ports. To maintain the discipline of "only one preview per worktree", manually `astro preview stop` / `astro preview status`, do not rely on configuration to do it: servers occupied by parallel cards should not be killed by others' runners.
 
-**并发跑测请换端口，不要共享 4321 和 4401–4402**：同一个 worktree 里多张卡同时跑视觉门禁时，用 `PW_PREVIEW_PORT=4337 pnpm test:visual:pages` 与 `PW_STATES_PORT_BASE=4411 pnpm test:visual:states` 各自错开（或直接复制一份独立工作目录跑）。`pnpm test:visual:states` 自带 `PW_SKIP_PREVIEW=1`，因为它只服务 `.visual-states/` 下的静态目录，不读 `dist/`。
+**When running tests concurrently, switch ports; do not share 4321 and 4401–4402**: When multiple cards in the same worktree run visual gates simultaneously, use `PW_PREVIEW_PORT=4337 pnpm test:visual:pages` and `PW_STATES_PORT_BASE=4411 pnpm test:visual:states` to stagger them (or directly copy an independent working directory to run). `pnpm test:visual:states` comes with built-in `PW_SKIP_PREVIEW=1` because it only serves static directories under `.visual-states/` and does not read `dist/`.
 
 
-新增/删除基线页面时：改 `e2e/pages.visual.spec.ts` 的 `PAGES`，然后**两平台都重新生成一遍**，并在 PR 里贴 diff 截图。远端图片、CDN 脚本、Waline 评论、hitokoto 一律在 spec 里打桩或拦断（见 spec 头部注释），不要为了「看起来更真实」放开网络——那会让门禁随机红。
+When adding/deleting baseline pages: modify the `e2e/pages.visual.spec.ts` of `PAGES`, then **regenerate both platforms**, and paste diff screenshots in the PR. Remote images, CDN scripts, Waline comments, and hitokoto must all be stubbed or blocked in the spec (see spec header comments); do not open the network just to make it "look more realistic"—that will cause the gate to randomly fail.
 
-**状态级基线（§7.2）另走一套构建**：三页的 `empty` / `error` 分支只存在于 `PUBLIC_{PROJECTS,DEVICES,SKILLS}_STATE` 被设置的构建里，所以 `pnpm visual:build:states` 会按状态各构建一次整站到 `.visual-states/<state>/`（三页共用一次构建，成本 1/3）。状态 spec 自己起静态服务（`4401` 起），不读 `dist/`、不碰 `astro preview`。
+**State-level baselines (§7.2) follow a separate build process**: The `empty` / `error` branches for the three pages only exist in builds where `PUBLIC_{PROJECTS,DEVICES,SKILLS}_STATE` is set, so `pnpm visual:build:states` will build the entire site once per state to `.visual-states/<state>/` (the three pages share one build, costing 1/3). The state spec starts its own static service (`4401` starts it), does not read `dist/`, and does not touch `astro preview`.
 
 ```bash
-# 1. 构建两个状态的站点（← 会写 .visual-states/，不动 dist/）
+# 1. Build sites for two states (← writes to.visual-states/, leaves dist/ untouched)
 pnpm visual:build:states
 
-# 2. macOS 基线
+# 2. macOS baselines
 pnpm exec playwright test e2e/pages-states.visual.spec.ts --update-snapshots
 
-# 3. Linux 基线（同一个镜像）
+# 3. Linux baseline (same image)
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
   mcr.microsoft.com/playwright:v1.66.0-noble \
@@ -463,221 +463,221 @@ docker run --rm --ipc=host -v "$PWD":/work -w /work \
             PW_SKIP_PREVIEW=1 pnpm exec playwright test \
               e2e/pages-states.visual.spec.ts --update-snapshots'
 
-# 4. 复核：两遍都必须 36 passed
+# 4. Re-check: Both runs must show 36 passed
 pnpm test:visual:states
 ```
 
-`loading` 与 `filtered-empty` 两态**当前不在矩阵里**：`EntityStatus` 只有 `ok | empty | error`，三页模板没有 loading 分支，筛选 UI 也还没上 `main`（都在未合并的 `m8-wip-20261110` 上，见 decision-log D-0156「未决」）。对 `main` 生成那两态只会把 `ok` 版式录成假状态，所以宁缺勿假。该分支合入后：在 `scripts/visual/build-state-baseline.mjs` 与 spec 的 `STATES` 里各加一项，重新生成，「3 页 × 4 态 × 2 主题 × 3 视口 = 72」——矩阵是算出来的，不用手抄。
+`loading` and `filtered-empty` two states **are currently not in the matrix**: `EntityStatus` only has `ok | empty | error`; the three-page template lacks a loading branch, and the filtering UI hasn't been implemented yet on `main` (all on unmerged `m8-wip-20261110`, see decision-log D-0156 "deferred"). Generating these two states for `main` would only record the `ok` layout as fake states, so better to have none than fake ones. After merging this branch: add one item each in `scripts/visual/build-state-baseline.mjs` and the spec's `STATES`, regenerate, and you get "3 pages × 4 states × 2 themes × 3 viewports = 72"—the matrix is calculated, no need to hand-copy.
 
 
-### 发布
+### Release
 
-| 脚本 | 说明 |
+| Scripts | Description |
 | ---- | ---- |
-| `pnpm release` | 使用 standard-version 生成 changelog 并 bump 版本 |
-| `pnpm release:dry` | 预览版本 bump（不实际执行） |
-| `pnpm release:packages` | `changeset publish`（真实发布 npm 包，需 PO 批准） |
-| `pnpm verify:versions` | 校验四处版本 lockstep（根 + 三个包 + manifest） |
-| `pnpm verify:registry` | 只读复查 registry：版本 / dist-tag / tarball / integrity / provenance / 归属 |
-| `pnpm verify:consumer-matrix` | 消费者矩阵：Node 22/24 的安装 → 升级 → 回滚全生命周期（`--docker=true` 跑 Linux 格） |
-| `pnpm fixture:next-minor` | 把仓库里的包打成「下一 minor」本地预演 tarball（不发布、不改源码） |
-| `pnpm seo:indexnow` | 向 IndexNow 网络手动提交 URL（默认近 26 小时窗口内发布的文章；`--all` 全量、`--dry-run` 预览，见「部署」） |
+| `pnpm release` | Use standard-version to generate changelog and bump version |
+| `pnpm release:dry` | Preview version bump (not actually executed) |
+| `pnpm release:packages` | `changeset publish` (actual release of npm package, requires PO approval) |
+| `pnpm verify:versions` | Validate four places for version lockstep (root + three packages + manifest) |
+| `pnpm verify:registry` | Read-only review of registry: version / dist-tag / tarball / integrity / provenance / ownership |
+| `pnpm verify:consumer-matrix` | Consumer matrix: Node 22/24 installation → upgrade → rollback full lifecycle (`--docker=true` runs Linux grid) |
+| `pnpm fixture:next-minor` | Package the repo into a "next minor" local preview tarball (do not publish, do not change source code) |
+| `pnpm seo:indexnow` | Manually submit URLs to the IndexNow network (articles published within the default ~26-hour window; `--all` full, `--dry-run` preview, see "Deployment") |
 
-## 环境变量
+## Environment Variables
 
-复制 `.env.example` 为 `.env` 并填入对应值（数据源变量均为可选，未配置的源在构建时自动跳过）：
+Copy `.env.example` to `.env` and fill in corresponding values (data source variables are all optional; sources not configured are automatically skipped during build):
 
-| 变量 | 必需 | 说明 |
+| Variable | Required | Description |
 | ---- | ---- | ---- |
-| `BLINKO_API_URL` | 否 | Blinko 服务地址（配合 `BLINKO_API_TOKEN`；不设则跳过随笔拉取） |
-| `BLINKO_API_TOKEN` | 否 | Blinko API Token（不设则跳过随笔拉取） |
-| `DOUBAN_USER_ID` | 否 | 豆瓣用户 ID（不设则跳过书影音拉取） |
-| `BANGUMI_USER_ID` | 否 | Bangumi 用户 ID（不设则跳过追番拉取） |
-| `FOREVERBLOG_RSS_URL` | 否 | Foreverblog RSS 源地址（默认使用 rsshub.rssforever.com） |
-| `INDEXNOW_KEY` | 否 | IndexNow 密钥（36 位 hex；本地/CI 推送用；不设则本地脚本静默跳过） |
-| `BAIDU_TOKEN` | 否 | 百度普通收录 API Token（可选，用于同步提交百度） |
-| `ENCRYPTION_PASSWORD` | 否 | 文章加密密码（未设置且存在加密内容时构建报错） |
-| `BUILD_CONCURRENCY` | 否 | Astro 构建并发数（默认 = CPU 核心数；CI 部署时固定为 1） |
+| `BLINKO_API_URL` | No | Blinko service address (used with `BLINKO_API_TOKEN`; skip blog post fetching if not set) |
+| `BLINKO_API_TOKEN` | No | Blinko API Token (skip blog post fetching if not set) |
+| `DOUBAN_USER_ID` | No | Douban User ID (skip book/movie/music fetching if not set) |
+| `BANGUMI_USER_ID` | No | Bangumi User ID (skip anime tracking if not set) |
+| `FOREVERBLOG_RSS_URL` | No | Foreverblog RSS feed address (defaults to rsshub.rssforever.com) |
+| `INDEXNOW_KEY` | No | IndexNow Key (36-bit hex; used for local/CI push; local script silently skips if not set) |
+| `BAIDU_TOKEN` | No | Baidu Standard Inclusion API Token (optional, used for synchronous submission to Baidu) |
+| `ENCRYPTION_PASSWORD` | No | Article Encryption Password (build fails if not set but encrypted content exists) |
+| `BUILD_CONCURRENCY` | No | Astro Build Concurrency (default = CPU core count; fixed to 1 during CI deployment) |
 
-> 注：IndexNow 主动推送已内置（部署完成后自动提交新/更新文章到 IndexNow 网络：Bing / Yandex / Seznam / Naver / Yep）。仓库 Secrets 配置 `INDEXNOW_KEY` 即启用；验证文件位于 `public/<key>.txt`（内容 = key）。手工推送：`pnpm seo:indexnow`。
+> Note: IndexNow proactive push is built-in (automatically submits new/updated articles to the IndexNow network after deployment: Bing / Yandex / Seznam / Naver / Yep). Configure repository Secrets `INDEXNOW_KEY` to enable; verification file located at `public/<key>.txt` (content = key). Manual push: `pnpm seo:indexnow`.
 
-## 配置
+## Configuration
 
-网站的核心配置集中在 `src/config/` 目录：
+The core configuration for the site is concentrated in the `src/config/` directory:
 
-| 文件 | 说明 |
+| File | Description |
 | ---- | ---- |
-| [src/config/site.ts](src/config/site.ts) | 网站标题、描述、URL、域名、作者信息、图床服务、页面配置 |
-| [src/config/feature.ts](src/config/feature.ts) | 功能开关：评论（Waline）、搜索（Pagefind）、分析（Umami）、捐赠、公告栏、水印、文章分享 |
-| [src/config/ui.ts](src/config/ui.ts) | 导航链接、社交链接、页脚信息、友链页面文案 |
+| [src/config/site.ts](src/config/site.ts) | Site title, description, URL, domain, author info, image hosting service, page configuration |
+| [src/config/feature.ts](src/config/feature.ts) | Feature toggles: Comments (Waline), Search (Pagefind), Analytics (Umami), Donations, Notice board, Watermark, Article sharing |
+| [src/config/ui.ts](src/config/ui.ts) | Navigation links, social links, footer info, friend links page copy |
 
-其他重要配置文件：
+Other important configuration files:
 
-| 文件 | 说明 |
+| File | Description |
 | ---- | ---- |
-| [astro.config.mjs](astro.config.mjs) | Astro 框架配置（i18n、Markdown 插件、集成、PWA、构建优化） |
-| [src/content.config.ts](src/content.config.ts) | 内容集合 Zod Schema 定义 |
-| [vercel.json](vercel.json) | Vercel 备用部署配置（重定向 / 构建内存） |
+| [astro.config.mjs](astro.config.mjs) | Astro framework configuration (i18n, Markdown plugins, integrations, PWA, build optimization) |
+| [src/content.config.ts](src/content.config.ts) | Content Collection Zod Schema definitions |
+| [vercel.json](vercel.json) | Vercel fallback deployment configuration (redirects / build memory) |
 
-## 内容管理
+## Content Management
 
-### 文章
+### Articles
 
-文章存储在 `src/content/article/` 目录中，使用 Markdown（`.md`）或 MDX（`.mdx`）格式编写。
+Articles are stored in the `src/content/article/` directory, written in Markdown (`.md`) or MDX (`.mdx`) format.
 
-> ⚠️ 该目录是**本地开发副本**：CI 构建时会用私有仓库 `zcblog-articles` 的内容覆盖它（`cp _articles/*.md src/content/article/`）。线上文章的发布与修改请以 `zcblog-articles` 仓库为准。
+> ⚠️ This directory is a **local development copy**: CI builds will overwrite it with content from the private repository `zcblog-articles` (`cp _articles/*.md src/content/article/`). For online article publishing and modifications, please refer to the `zcblog-articles` repository.
 
-**中英文双语约定**：
+**Chinese-English bilingual convention**:
 
-- 中文文章：`<slug>.md`（`lang` 缺省即 zh）→ `/article/<slug>/`
-- 英文文章：`<slug>-en.md` + frontmatter `lang: en` → `/en/article/<slug>/`；与中文版同 base slug 时自动互为**翻译对**（hreflang 互标、语言切换器直达、sitemap 配对）
-- ⚠️ 不要用 `<slug>.en.md` 命名：Astro 内容层会吞掉文件名中的英文句点，导致 URL 变成 `xxxen`
-- 中英文内容**完全隔离**：列表 / 归档 / 标签 / 相关文章 / 相邻导航 / 订阅源 / 站内搜索均按语言区分
+- Chinese articles: `<slug>.md` (`lang` defaults to zh) → `/article/<slug>/`
+- English articles: `<slug>-en.md` + frontmatter `lang: en` → `/en/article/<slug>/`; when sharing the same base slug as the Chinese version, they automatically become **translation pairs** (mutual hreflang tags, direct language switcher access, sitemap pairing)
+- ⚠️ Do not name using `<slug>.en.md`: Astro's content layer will swallow English periods in filenames, causing URLs to become `xxxen`
+- Chinese and English content are **completely isolated**: lists / archives / tags / related articles / adjacent navigation / subscription feeds / site search are all distinguished by language
 
-文章 Frontmatter：
+Article Frontmatter:
 
 ```yaml
 ---
-title: 文章标题              # 必填
-description: 文章描述          # 可选，用于 SEO
-summary: 文章摘要              # 可选，用于列表展示
-pubDate: 2024-01-01           # 必填，发布日期
-upDate: 2024-06-01            # 可选，更新日期
-tags: [标签1, 标签2]           # 标签列表
-lang: zh                      # 语言：zh（默认）或 en（英文文章文件名用 <slug>-en.md）
-image:                        # 可选，封面图（默认随机图床图片）
+title: Article title # Required
+description: Article description # Optional, for SEO
+summary: Article summary # Optional, for list display
+pubDate: 2024-01-01           # Required, publication date
+upDate: 2024-06-01            # Optional, update date
+tags: [tag1, tag2] # Tag list
+lang: zh                      # Language: zh (default) or en (English article filenames use <slug>-en.md)
+image:                        # Optional cover image (defaults to a random image from the image host)
   url: cover.jpg
-  alt: 封面描述
-sticky: 0                     # 置顶优先级（数字越大越靠前，0 为不置顶）
-draft: false                  # 是否为草稿（草稿不会出现在生产构建中）
-toc: true                     # 是否显示目录
-waline: true                  # 是否启用评论
-donate: true                  # 是否显示捐赠区域
-author: true                  # 是否显示作者信息
-mathjax: false                # 启用 MathJax 数学公式
-mermaid: false                # 启用 Mermaid 图表
-plantuml: false               # 启用 PlantUML 图表
-katex: false                  # 启用 KaTeX 数学公式
-chart: false                  # 启用 Chart.js 图表
-markmap: false                # 启用 Markmap 思维导图
-reveal: false                 # 启用 Reveal.js 幻灯片
-fancybox: true                # 启用 Fancybox 图片灯箱
-tabs: true                    # 启用标签页组件
+  alt: Cover description
+sticky: 0                     # Pin priority (higher numbers appear first; 0 means unpinned)
+draft: false                  # Whether it is a draft (drafts are excluded from production builds)
+toc: true                     # Show table of contents
+waline: true                  # Enable comments
+donate: true                  # Show donation section
+author: true                  # Show author information
+mathjax: false                # Enable MathJax for math formulas
+mermaid: false                # Enable Mermaid diagrams
+plantuml: false               # Enable PlantUML diagrams
+katex: false                  # Enable KaTeX for math formulas
+chart: false                  # Enable Chart.js diagrams
+markmap: false                # Enable Markmind mind maps
+reveal: false                 # Enable Reveal.js slideshows
+fancybox: true                # Enable Fancybox image lightbox
+tabs: true                    # Enable tabs component
 ---
 ```
 
-### 独立页面
+### Standalone page
 
-独立页面存储在 `src/content/pages/` 中，通过通配路由 `[...custom].astro` 渲染。当前包含：Cookies 政策、版权声明、隐私政策。
+Standalone pages are stored in `src/content/pages/` and rendered via wildcard route `[...custom].astro`. Currently includes: Cookies Policy, Copyright Notice, Privacy Policy.
 
 Frontmatter：
 
 ```yaml
 ---
-title: 页面标题
-description: 页面描述（可选）
+title: Page title
+description: Page description (optional)
 ---
 ```
 
-## 数据源
+## Data sources
 
-项目依赖多个外部数据源，通过构建脚本在构建前拉取：
+The project relies on multiple external data sources, pulled by build scripts before building:
 
-| 数据 | 来源 | 输出文件 | 拉取脚本 |
+| Data | Source | Output files | Pull scripts |
 | ---- | ---- | ---- | ---- |
-| 随笔 | Blinko API | `src/data/talks.json` | `scripts/fetch-talks.mjs` |
-| 书影音 | 豆瓣 | `src/data/douban.json` | `scripts/fetch-douban.mjs` |
-| 友链文章 | Foreverblog RSS | `src/data/friends-articles.json` | `scripts/fetch-friends.mjs` |
-| 番剧追踪 | Bangumi/MAL | `src/data/bangumi.json` | `scripts/fetch-bangumi.mjs` |
+| Essays | Blinko API | `src/data/talks.json` | `scripts/fetch-talks.mjs` |
+| Books, Movies & Music | Douban | `src/data/douban.json` | `scripts/fetch-douban.mjs` |
+| Friend links articles | Foreverblog RSS | `src/data/friends-articles.json` | `scripts/fetch-friends.mjs` |
+| Anime tracking | Bangumi/MAL | `src/data/bangumi.json` | `scripts/fetch-bangumi.mjs` |
 
-静态 JSON 数据（手动维护）：
+Static JSON data (manually maintained):
 
-| 数据 | 文件 |
+| Data | File |
 | ---- | ---- |
-| 相册 | `src/data/albums.json` |
-| 友链列表 | `src/data/friends.json` |
-| 捐赠者 | `src/data/donators.json` |
-| 打字机文本 | `src/data/typewriter.json` |
-| 多语言翻译 | `src/data/i18n/zh.json`、`src/data/i18n/en.json` |
+| Album | `src/data/albums.json` |
+| Friend links list | `src/data/friends.json` |
+| Donors | `src/data/donators.json` |
+| Typewriter text | `src/data/typewriter.json` |
+| Multilingual translations | `src/data/i18n/zh.json`、`src/data/i18n/en.json` |
 
-## 部署
+## Deployment
 
-> **现状（2026-11）**：生产站已迁到 **Cloudflare Pages**——`push main` 触发 `.github/workflows/deploy.yml`，用 wrangler 发布到 `zcblog-v2` 项目的 production 环境（<https://zcblog-v2.pages.dev>，D-0175）。下面「GitHub Pages」一节保留为历史流程与备用目标；三平台产物差异与适配层见 [`docs/deploy-matrix.md`](docs/deploy-matrix.md)。
+> **Current status (2026-11)**: The production site has migrated to **Cloudflare Pages**—`push main` triggers `.github/workflows/deploy.yml`, publishing to the production environment of the `zcblog-v2` project using wrangler (<https://zcblog-v2.pages.dev>, D-0175). The "GitHub Pages" section below is retained as a historical process and backup target; see [`docs/deploy-matrix.md`](docs/deploy-matrix.md) for differences and adaptation layers across the three platforms' artifacts.
 
-### GitHub Pages（历史流程 · 备用目标）
+### GitHub Pages (Historical Process · Backup Target)
 
-推送至 `main` 或 `theme` 分支时自动触发；`zcblog-articles` 推送后由其 `notify.yml` 触发 `repository_dispatch (articles-updated)`；亦支持手动触发：
+Automatically triggered when pushing to the `main` or `theme` branch; after `zcblog-articles` pushes, its `notify.yml` triggers `repository_dispatch (articles-updated)`; manual triggering is also supported:
 
-1. 从私有仓库 `Smart-Chou/zcblog-articles` 拉取文章与图片
-2. 安装系统依赖（libvips）
-3. 安装 pnpm + Node.js 22
-4. 安装依赖并构建
-5. 部署到 GitHub Pages
-6. IndexNow 主动推送（近 26h 窗口内新/更新文章，失败不阻断部署）
+1. Pull articles and images from private repository `Smart-Chou/zcblog-articles`
+2. Install system dependencies (libvips)
+3. Install pnpm + Node.js 22
+4. Install dependencies and build
+5. Deploy to GitHub Pages
+6. IndexNow proactive push (new/updated articles within the last 26 hours; failures do not block deployment)
 
-### Vercel（可选备用）
+### Vercel (Optional Backup)
 
-项目保留 `vercel.json`（含 `tag → tags` 等重定向与构建内存配置）作为备用部署方案；当前生产部署为 Cloudflare Pages（见本节顶部现状说明）。
+The project retains `vercel.json` (including `tag → tags` and other redirect and build memory configurations) as a backup deployment solution; current production deployment is Cloudflare Pages (see status note at the top of this section).
 
-### 构建流程
+### Build Process
 
 ```
 pnpm build
-  ├── pnpm fetch:all（并行）
-  │   ├── talks（Blinko 随笔）
-  │   ├── douban（豆瓣书影音）
-  │   ├── friends（友链文章 RSS）
-  │   ├── bangumi（番剧追踪）
-  │   └── icons（PWA 图标）
-  ├── pnpm fetch:verify（数据校验）
-  └── astro build（静态站点生成 + Pagefind 索引）
+  ├── pnpm fetch:all（ parallel)
+  | ├── talks (Blinko notes)
+  | ├── douban (Douban books/movies/music)
+  | ├── friends (Friends' articles RSS)
+  | ├── bangumi (Anime tracking)
+  | └── icons (PWA icons)
+  ├── pnpm fetch:verify（ data validation)
+  └── astro build (static site generation + Pagefind index)
 ```
 
 ## CI/CD
 
-| 工作流 | 触发条件 | 内容 |
+| Workflow | Trigger Conditions | Content |
 | ---- | ---- | ---- |
-| **CI** | 推送/PR 到 `main` 或 `theme` | Lint → TypeScript 类型检查 → 单元测试 |
-| **Deploy** | 推送到 `main`/`theme` / 文章更新 / 手动触发 | 拉取文章 → 安装依赖 → 构建 → 部署到 GitHub Pages → **IndexNow 主动推送**（窗口内新/更新文章，非阻塞） |
+| **CI** | Push/PR to `main` or `theme` | Lint → TypeScript type check → Unit tests |
+| **Deploy** | Push to `main`/`theme` / Article updates / Manual trigger | Pull articles → Install dependencies → Build → Deploy to GitHub Pages → **IndexNow proactive push** (new/updated articles within window, non-blocking) |
 
-## 内容加密
+## Content Encryption
 
-部分内容支持密码加密。在文章正文中使用容器指令标记：
+Some content supports password encryption. Use container directives in the article body to mark:
 
 ```md
-:::encrypted[提示语（如：我的生日）]
-需要加密的内容
+:::encrypted[Hint (e.g., my birthday)]
+Content to be encrypted
 :::
 ```
 
-- 密码优先级：指令属性 `:::encrypted{password="xxx"}` > 环境变量 `ENCRYPTION_PASSWORD`（站点默认密码）；`hint` 属性用于展示提示语。
-- 构建时 `remark-encrypted` + `rehype-encrypted` 使用 Node crypto（AES-256-GCM，密钥由密码 + 文章 slug 经 PBKDF2 派生）加密为 Base64；访问者输入密码后由客户端解密渲染。
+- Password priority: directive attribute `:::encrypted{password="xxx"}` > environment variable `ENCRYPTION_PASSWORD` (site default password); `hint` attribute is used to display prompt text.
+- During build, `remark-encrypted` + `rehype-encrypted` uses Node crypto (AES-256-GCM, key derived from password + article slug via PBKDF2) to encrypt into Base64; visitors decrypt and render on the client side after entering the password.
 
-## 多语言 (i18n)
+## Multilingual (i18n)
 
-**界面层**：
+**UI Layer**:
 
-- **中文**：默认语言，URL 无前缀（如 `/blog/1/`）
-- **英文**：URL 前缀 `/en/`（如 `/en/blog/1/`）
-- 翻译文本存储在 `src/data/i18n/` 中
-- 订阅源按语言拆分：RSS / Atom / JSON Feed 均各有中英两版
+- **Chinese**: Default language, URL has no prefix (e.g. `/blog/1/`)
+- **English**: URL prefix `/en/` (e.g. `/en/blog/1/`)
+- Translated text is stored in `src/data/i18n/`
+- Subscription feeds are split by language: RSS / Atom / JSON Feed each have separate Chinese and English versions
 
-**内容层（中英文完全隔离）**：
+**Content Layer (Chinese and English fully isolated)**:
 
-- **中文文章**：`<slug>.md` → `/article/<slug>/`；**英文文章**：`<slug>-en.md` + `lang: en` → `/en/article/<slug>/`
-- 同 base slug 的中英两篇自动互为**翻译对**：互相标注 `hreflang`（`x-default` → 中文）、语言切换器直达对照版、sitemap `xhtml:link` 配对；独立英文文章（无中文对照）切换器回退英文列表页，`hreflang` 仅含 en 与 x-default
-- 列表 / 归档 / 标签 / 相关文章 / 上下篇导航 / 订阅源 / 站内搜索（Pagefind 按 `lang` 分语言索引）均按语言隔离
-- 无英文文章时 en 列表显示空态（`/en/blog/1/` 页面保留，供切换器回退，勿令其 404）
+- **Chinese articles**: `<slug>.md` → `/article/<slug>/`; **English articles**: `<slug>-en.md` + `lang: en` → `/en/article/<slug>/`
+- Chinese and English articles with the same base slug automatically form a **translation pair**: they cross-reference each other via `hreflang` (`x-default` → Chinese), the language switcher links directly to the counterpart, and sitemap `xhtml:link` pairs them; for standalone English articles (no Chinese counterpart), the switcher falls back to the English list page, and `hreflang` contains only en and x-default
+- Lists / archives / tags / related articles / prev-next navigation / subscription feeds / site search (Pagefind indexes by language per `lang`) are all isolated by language
+- When there are no English articles, the en list shows an empty state (the `/en/blog/1/` page is retained as a fallback for the switcher and must not return 404)
 
-## 相关仓库与服务
+## Related repositories and services
 
-| 名称 | 作用 |
+| Name | Purpose |
 | ---- | ---- |
-| `Smart-Chou/zcblog`（本仓库） | 站点源码与构建配置 |
-| `Smart-Chou/zcblog-articles`（私有） | 文章与图片的唯一部署来源；推送后触发本站重建 |
-| `Smart-Chou/marxchou-waline` | 评论服务端（Vercel Serverless） |
-| Cloudflare R2 `blog-all` + `s3.marxchou.com` | 文章图片 CDN（发布时上传，边缘缓存） |
+| `Smart-Chou/zcblog` (this repository) | Site source code and build configuration |
+| `Smart-Chou/zcblog-articles` (private) | The sole deployment source for articles and images; pushes trigger a rebuild of this site |
+| `Smart-Chou/marxchou-waline` | Comments server (Vercel Serverless) |
+| Cloudflare R2 `blog-all` + `s3.marxchou.com` | Article image CDN (uploaded at release time, edge cached) |
 
-## 许可证
+## License
 
 MIT License

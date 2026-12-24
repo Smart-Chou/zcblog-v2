@@ -1,33 +1,33 @@
-# t_72873bbc · DESIGN.md 补丁规格（给 blog-design 执行）
+# t_72873bbc · DESIGN.md patch spec (for blog-design execution)
 
-**依据**：`docs/_reviews/t_72873bbc/evidence.md`、`docs/decision-log.md` D-0154 / D-0155
-**边界**：本文件只是**待执行规格**；`docs/DESIGN.md` / `tokens.json` 在本卡内**一字未改**。
+**Basis**: `docs/_reviews/t_72873bbc/evidence.md`, `docs/decision-log.md` D-0154 / D-0155
+**Scope**: this file is **execution spec only**; `docs/DESIGN.md` / `tokens.json` **unchanged** in this card.
 
 ---
 
-## 1. 变更清单
+## 1. Change list
 
-| # | 位置 | 动作 | 级别 |
+| # | Location | Action | Level |
 |---|---|---|---|
-| 1 | `docs/DESIGN.md` §3.4.7 表 | **替换 9 行数值**（见 §2 全表） | 文档勘误 |
-| 2 | `docs/DESIGN.md` §3.4.7 | 表后**新增 2 行契约 + 反例表 + 三条规则**（见 §3） | 文档补契约 |
-| 3 | `docs/DESIGN.md` §3.4.7 首段 | 「任一行 FAIL 就是 token 错」→ 改成三种来源（见 §3.1） | 表述修正 |
-| 4 | `docs/DESIGN.md` §3.4.1 / §3.4.2 / §3.4.3 | 用途列补一句（见 §4） | 文档 |
-| 5 | `docs/DESIGN.md` §3.8 | 新增第 3 条规则 Surface-Text Rule（见 §4） | 文档补契约 |
-| 6 | `docs/DESIGN.md` §3.13、§3.12.1 | 两处过期示例值（见 §5） | 文档勘误 |
-| 7 | `zcblog-v2/docs/DESIGN.md` + `docs/DESIGN.vendor.json` | 快照重同步（见 §6） | 同步 |
-| 8 | `tokens.json` | **不动**（键与值都不变） | — |
+| 1 | `docs/DESIGN.md` §3.4.7 table | **Replace 9 row values** (see §2 full table) | Doc errata |
+| 2 | `docs/DESIGN.md` §3.4.7 | After table **add 2 contract rows + counterexample table + three rules** (see §3) | Doc add contract |
+| 3 | `docs/DESIGN.md` §3.4.7 first paragraph | 'Any row FAIL = token error' → change to three sources (see §3.1) | Wording fix |
+| 4 | `docs/DESIGN.md` §3.4.1 / §3.4.2 / §3.4.3 | Add one sentence to usage column (see §4) | Documentation |
+| 5 | `docs/DESIGN.md` §3.8 | Add 3rd rule Surface-Text Rule (see §4) | Doc add contract |
+| 6 | `docs/DESIGN.md` §3.13、§3.12.1 | Two stale example values (see §5) | Doc errata |
+| 7 | `zcblog-v2/docs/DESIGN.md` + `docs/DESIGN.vendor.json` | Snapshot re-sync (see §6) | Sync |
+| 8 | `tokens.json` | **No-op** (keys and values unchanged) | — |
 
-**版本判定**：`DESIGN.md` 与 `tokens.json` 都**不升版**（保持 1.1.0），在 §3.4.7 记一行勘误（`2026-11-10 按附录 C 重算 9 行；规则增补见 §3.4.7-A/B`）。
-理由：§8.1 的 semver 按**契约破坏面**定义，本次没有任何键的新增/删除/改名，也没有任何色值变化；升版会误导消费者以为 `@marxchou/tokens` 的值变了、并逼着重发包重出全站基线。真正的值改动（下图 §7 的 palette 中间调）应一次性升 minor 并全量重算。
+**Version decision**: `DESIGN.md` and `tokens.json` both **no version bump** (stay 1.1.0), log one erratum in §3.4.7 (`2026-11-10 按附录 C 重算 9 行；规则增补见 §3.4.7-A/B`).
+Reason: §8.1 semver defined by **contract breaking surface**; this time no key add/delete/rename, no color value change; bump would mislead consumers into thinking `@marxchou/tokens` values changed and force republish full site baseline. Real value changes (middle palette tones in §7 below) should bump minor once and full recompute.
 
 ---
 
-## 2. §3.4.7 全表（可直接替换；**粗体** = 本次变动的 9 行）
+## 2. §3.4.7 full table (drop-in replacement; **bold** = 9 rows changed this time)
 
-> 数字来源：`python3 scripts/probe-surface-matrix.py` / DESIGN.md 附录 C 对 `tokens.json` 的实跑。25 行仍全部 PASS。
+> Numbers from: `python3 scripts/probe-surface-matrix.py` / DESIGN.md Appendix C run on `tokens.json`. All 25 rows still PASS.
 
-| 场景 | light | dark | 门槛 | 判定 |
+| Scenario | light | dark | Threshold | Result |
 |---|---|---|---|---|
 | fg-default / bg-canvas | 8.95 | 10.57 | ≥4.5 | PASS |
 | fg-default / bg-surface | 9.39 | 9.69 | ≥4.5 | PASS |
@@ -43,55 +43,55 @@
 | fg-on-accent / accent-solid-hover | **8.42** | 6.51 | ≥4.5 | PASS |
 | fg-default / bg-selected | **7.93** | 9.39 | ≥4.5 | PASS |
 | fg-inverse / bg-inverse | 16.29 | 15.89 | ≥4.5 | PASS |
-| ring-focus / bg-canvas | **6.43** | 5.15 | ≥3.0（非文本） | PASS |
-| border-default / bg-canvas | 3.04 | 3.32 | ≥3.0（非文本） | PASS |
-| border-default / bg-surface | 3.19 | 3.04 | ≥3.0（非文本） | PASS |
-| border-strong / bg-canvas | 4.64 | 5.14 | ≥3.0（非文本） | PASS |
+| ring-focus / bg-canvas | **6.43** | 5.15 | ≥3.0 (non-text) | PASS |
+| border-default / bg-canvas | 3.04 | 3.32 | ≥3.0 (non-text) | PASS |
+| border-default / bg-surface | 3.19 | 3.04 | ≥3.0 (non-text) | PASS |
+| border-strong / bg-canvas | 4.64 | 5.14 | ≥3.0 (non-text) | PASS |
 | status-success-fg / status-success-bg | 4.60 | 5.62 | ≥4.5 | PASS |
 | status-warning-fg / status-warning-bg | 4.58 | 4.97 | ≥4.5 | PASS |
 | status-danger-fg / status-danger-bg | **8.19** | 5.63 | ≥4.5 | PASS |
 | status-info-fg / status-info-bg | 8.49 | 8.73 | ≥4.5 | PASS |
-| status-success-solid / bg-canvas | 4.89 | 6.68 | ≥3.0（非文本） | PASS |
-| status-warning-solid / bg-canvas | 3.05 | 5.80 | ≥3.0（非文本） | PASS |
-| status-danger-solid / bg-canvas | **6.43** | 5.15 | ≥3.0（非文本） | PASS |
+| status-success-solid / bg-canvas | 4.89 | 6.68 | ≥3.0 (non-text) | PASS |
+| status-warning-solid / bg-canvas | 3.05 | 5.80 | ≥3.0 (non-text) | PASS |
+| status-danger-solid / bg-canvas | **6.43** | 5.15 | ≥3.0 (non-text) | PASS |
 
-**豁免项不变**：`fg-disabled` 2.59 / 2.71；`border-subtle` 1.20 / 1.37。
-**「三行值得记住的边界」可保留原文**：`border-default / bg-canvas` light 3.04、`status-warning-solid / bg-canvas` light 3.05、`fg-muted / bg-canvas` light 4.64 —— 三行都与 accent 无关，本次未动，仍是全表最紧的三处。
+**Exemptions unchanged**: `fg-disabled` 2.59 / 2.71; `border-subtle` 1.20 / 1.37.
+**"Three rows worth remembering as boundaries" can keep original**: `border-default / bg-canvas` light 3.04, `status-warning-solid / bg-canvas` light 3.05, `fg-muted / bg-canvas` light 4.64 — all three unrelated to accent, untouched this time, still tightest in table.
 
 ---
 
-## 3. §3.4.7 增补（B 段）
+## 3. §3.4.7 supplement (Section B)
 
-### 3.1 首段表述修正
+### 3.1 First paragraph wording fix
 
-原文：「**任一行 FAIL 就是 token 错，不是文档错。**」
-改为（三种来源，处置不同——本次 9 行过期正是因为没有这句话）：
+Original: "**Any row FAIL means token wrong, not doc wrong.**"
+Change to (three sources, different handling — these 9 stale rows exist because this sentence was missing):
 
-> 任一行 FAIL，先判它属于哪一种：
-> ① **token 错**——按本节口径重算仍 FAIL，说明色值本身不达标，改 `tokens.json`；
-> ② **文档数字过期**——表里的数与附录 C 实跑不一致，说明改过 token 没重算表，改本文（D-0154 就是这样）；
-> ③ **组合非法**——单个 token 都合法，但「这个表面 + 这个档位」本来就不该同时用，见下方 B 段反例表。
-> ②③ 都不许靠调 token 掩盖。
+> Any row FAIL, first classify which source:
+> ① **token error**—Recalculated per this section still FAILs, meaning the color value itself is non-compliant; change to `tokens.json`;
+> ② **Outdated documentation numbers**—Values in the table mismatch Appendix C actual runs, meaning tokens were updated without recalculating the table; update this text (this is what D-0154 does);
+> ③ **Invalid combination**—Individual tokens are valid, but "this surface + this level" should not be used together; see the counter-example table in Section B below.
+> ② and ③ must not be masked by adjusting tokens.
 
-### 3.2 新增契约行（加进 25 行主表，变成 27 行，仍 0 FAIL）
+### 3.2 Add new contract rows (add to the 25 main rows, becoming 27 rows, still 0 FAIL)
 
-| 场景 | light | dark | 门槛 | 判定 |
+| Scenario | light | dark | Threshold | Result |
 |---|---|---|---|---|
 | fg-subtle / bg-raised | 4.87 | 5.39 | ≥4.5 | PASS |
-| border-strong / bg-raised | 4.87 | 4.02 | ≥3.0（非文本） | PASS |
+| border-strong / bg-raised | 4.87 | 4.02 | ≥3.0 (non-text) | PASS |
 
-### 3.3 三条规则（B 段正文）
+### 3.3 Three rules (Section B body)
 
-> **B1 · 浮层文本与边界**：`bg-raised` 上的次级文本**一律 `fg-subtle`**，控件边界**一律 `border-strong`**。
-> 理由：`fg-muted` 与 `border-default` 在 dark 的 `bg-raised`（`ink-800`）上分别是 4.02 / 2.59，都低于自己的门槛；而 `fg-subtle`(5.39) / `border-strong`(4.02) 两主题都过。light 下 `fg-subtle` 与 `fg-muted` **同值**（`paper-600`），所以这条在浅色是零视觉变化。
+> **B1 · Overlay text and boundaries**: Secondary text on `bg-raised` **must be `fg-subtle`**, and control boundaries **must be `border-strong`**.
+> Reason: `fg-muted` and `border-default` on dark `bg-raised` (`ink-800`) are 4.02 / 2.59 respectively, both below their thresholds; whereas `fg-subtle`(5.39) / `border-strong`(4.02) pass in both themes. Under light, `fg-subtle` and `fg-muted` **have the same value** (`paper-600`), so this rule results in zero visual change in light mode.
 >
-> **B2 · `border-default` 的适用面**：只在 `bg-canvas` / `bg-surface` 上承担「识别控件」（3.04/3.32、3.19/3.04）。落在 `bg-raised` / `bg-hover` / `bg-sunken` / `bg-muted` 上一律改用 `border-strong`（4.18–4.87 全过）。`border-subtle` 始终是装饰性，不承担 3:1。
+> **B2 · Scope of `border-default`**: Only used on `bg-canvas` / `bg-surface` to "identify controls" (3.04/3.32, 3.19/3.04). For `bg-raised` / `bg-hover` / `bg-sunken` / `bg-muted`, always use `border-strong` (all 4.18–4.87 pass). `border-subtle` is always decorative and does not require 3:1.
 >
-> **B3 · 深色底纹不承载次级文本**：`bg-hover` / `bg-sunken` / `bg-muted` 上**不写 `fg-muted` 也不写 `fg-subtle`**（light 只有 4.41 / 4.41 / 4.18，没有合法档位）；这些表面上的文字升到 `fg-default`（8.05–8.49）。若产品必须要「底纹上的弱化说明」，走 §7 的 palette 中间调修正，不要就地违规。
+> **B3 · Dark backgrounds do not carry secondary text**: Do **not write `fg-muted` or `fg-subtle` on `bg-hover` / `bg-sunken` / `bg-muted`** (light only has 4.41 / 4.41 / 4.18, no valid levels); text on these surfaces must be promoted to `fg-default` (8.05–8.49). If the product requires "dimmed descriptions on backgrounds," use mid-tone corrections from the §7 palette instead of violating rules locally.
 
-### 3.4 反例表（不得使用；数值只作证据，**不计入 0 FAIL 集合**）
+### 3.4 Counter-example table (Do not use; values are for evidence only and **not included in the 0 FAIL set**)
 
-| 禁止组合 | light | dark | 违反 |
+| Prohibited combinations | light | dark | Violation |
 |---|---|---|---|
 | fg-muted / bg-raised | 4.87 | **4.02** | 4.5 |
 | border-default / bg-raised | 3.19 | **2.59** | 3.0 |
@@ -107,65 +107,65 @@
 
 ---
 
-## 4. §3.4.1 / §3.4.2 / §3.4.3 / §3.8 的补语
+## 4. Complement of §3.4.1 / §3.4.2 / §3.4.3 / §3.8
 
-| 位置 | 现用途列 | 改为 |
+| Location | Current usage | Change to |
 |---|---|---|
-| §3.4.1 `--color-bg-raised` | 浮层：下拉、弹窗、toast | 浮层：下拉、弹窗、toast —— **其上二级文本用 `fg-subtle`、控件边界用 `border-strong`（§3.4.7-B1）** |
-| §3.4.2 `--color-fg-subtle` | 三级文本：placeholder、脚注 | 三级文本：placeholder、脚注；**浮层（`bg-raised`）上的次级文本** |
-| §3.4.2 `--color-fg-muted` | 次级文本：日期、meta、说明 | 次级文本：日期、meta、说明 —— **只在 `bg-canvas` / `bg-surface` 上**（§3.4.7-B3） |
-| §3.4.3 `--color-border-default` | **UI 控件边界**（输入框、复选框、按钮描边）——≥3:1 | **仅 `bg-canvas` / `bg-surface` 上的** UI 控件边界 ——≥3:1（其它表面见 §3.4.7-B2） |
-| §3.4.3 `--color-border-strong` | 控件 hover / 已聚焦边界 | 控件 hover / 已聚焦边界；**以及 `bg-raised` / `bg-hover` / `bg-sunken` / `bg-muted` 上的默认控件边界** |
+| §3.4.1 `--color-bg-raised` | Floating layers: dropdowns, popups, toasts | Overlay: dropdowns, modals, toasts — **secondary text uses `fg-subtle`, control boundaries use `border-strong` (§3.4.7-B1)** |
+| §3.4.2 `--color-fg-subtle` | Tertiary text: placeholders, footnotes | Tertiary text: placeholder, footnote; **secondary text on overlays (`bg-raised`)** |
+| §3.4.2 `--color-fg-muted` | Secondary text: dates, meta, descriptions | Secondary text: date, meta, description — **only on `bg-canvas` / `bg-surface`** (§3.4.7-B3) |
+| §3.4.3 `--color-border-default` | **UI control borders** (input fields, checkboxes, button outlines) - ≥3:1 | **Only on `bg-canvas` / `bg-surface`** UI control boundaries — ≥3:1 (other surfaces see §3.4.7-B2) |
+| §3.4.3 `--color-border-strong` | Control hover / focused borders | Control hover / focused boundaries; **and default control boundaries on `bg-raised` / `bg-hover` / `bg-sunken` / `bg-muted`** |
 
-§3.8 在「两条规则」后追加第 3 条：
+Append a 3rd rule to §3.8 after the "two rules":
 
-> 3. **Surface-Text Rule**：文本/边框档位由**所在表面**决定，不由「看起来够不够灰」决定。合法组合见 §3.4.7-B 的三条规则与反例表；浮层一律 `fg-subtle` + `border-strong`。
+> 3. **Surface-Text Rule**: Text/border levels are determined by the **surface they reside on**, not by "looking gray enough." Valid combinations are in the three rules and counter-example table in §3.4.7-B; overlays must always be `fg-subtle` + `border-strong`.
 
 ---
 
-## 5. 两处过期示例值（顺手改，各自一行）
+## 5. Two outdated example values (quick fix, one line each)
 
 1. §3.13：`| --color-text-secondary | --color-fg-muted | 2 | \`#78716c\` → \`#635d59\`（略深，视觉无感） |`
-   → 箭头值改为 `#866b66`（`paper-600` 现值，`§3.3.1` 与 `tokens.json` 一致）。
-2. §3.12.1 示例 JSON：`"accent": { "300": …, "500": …, "700": … }`
-   → 补 400/600 或加 `/* … 5 档 */` 省略号（实际 palette 有 300/400/500/600/700）。
+   → Change arrow value to `#866b66` (`paper-600` current value, `§3.3.1` and `tokens.json` are consistent).
+2. §3.12.1 example JSON: `"accent": { "300": …, "500": …, "700": … }`
+   → Add 400/600 or add `/* … 5 档 */` ellipsis (actual palette has 300/400/500/600/700).
 
 ---
 
-## 6. 快照同步（同一 PR 内）
+## 6. Snapshot sync (same PR)
 
 ```bash
 cp ../../hermes-desktop-files/blog2.0/docs/DESIGN.md docs/DESIGN.md
-md5 docs/DESIGN.md                                    # 填进 DESIGN.vendor.json 的 md5
-wc -c docs/DESIGN.md; wc -l docs/DESIGN.md            # bytes / lines 同步
-# 更新 syncedAt / syncedBy / previousMd5，然后：
-node scripts/gates/check-tokens.mjs                   # G-T1..G-T4 + G-S6 全绿才算完成
+md5 docs/DESIGN.md                                    # Write into DESIGN.vendor.json md5
+wc -c docs/DESIGN.md; wc -l docs/DESIGN.md            # bytes / lines sync
+# Update syncedAt / syncedBy / previousMd5, then:
+node scripts/gates/check-tokens.mjs                   # G-T1..G-T4 + G-S6 all green to count as done
 ```
 
-`DESIGN.vendor.json` 的 `resyncWhen` 要补一句：**§3.4.7 的数值或行集合变动后也必须重同步**（原文说「只改数值不需要重同步」，那是就 G-T3 只认键名而言；快照被下游当证据引用时这句话会误导）。
+`DESIGN.vendor.json`'s `resyncWhen` must add: **§3.4.7 value or row set changes also require re-sync** (original said "value-only change no re-sync needed", that was only for G-T3 key-name check; when snapshot cited downstream as evidence this sentence misleads).
 
 ---
 
-## 7. 不在本补丁内、需要单独决策的一项
+## 7. Not in this patch, needs separate decision
 
-`bg-muted` / `bg-sunken` / `bg-hover` 在 **light** 下没有任何合法的次级文本档（4.18 / 4.41 / 4.41）。两条路：
+`bg-muted` / `bg-sunken` / `bg-hover` in **light** have no legal secondary text tier (4.18 / 4.41 / 4.41). Two paths:
 
-| 方案 | 做法 | 代价（实测） |
+| Solution | Approach | Cost (measured) |
 |---|---|---|
-| 保持 B3 禁令（本补丁的默认） | 这三类表面上的文字一律 `fg-default` | 视觉上弱化文本变「正常正文」，层级少一档 |
-| palette 中间调修正 | `paper-600` `#866b66` → 约 `#816661`（需留余量，4.49 就是不够）；dark 的 `ink-300` `#8c867a` → `#958f83` | patch 级值改动，但 `paper-600`/`ink-300` 同时是 `border-strong` 与 `status-info-solid`，25 行要重算、双平台视觉基线全量重出、`@marxchou/tokens` 发包 |
+| Keep B3 prohibition (this patch default) | Text on these three surfaces all `fg-default` | Visually weaken text to "normal body", one level down |
+| Palette middle-tone correction | `paper-600` `#866b66` → approx `#816661` (need headroom, 4.49 not enough); dark `ink-300` `#8c867a` → `#958f83` | Patch-level value change, but `paper-600`/`ink-300` are also `border-strong` and `status-info-solid`, 25 rows must recompute, dual-platform visual baselines full re-export, `@marxchou/tokens` publish |
 
-已另立卡给 **blog-design**（决策）→ **blog-platform**（落值）执行。
+Separate card created for **blog-design** (decision) → **blog-platform** (implement).
 
 ---
 
-## 8. 建议补的机器门禁（给 blog-platform）
+## 8. Suggested machine gates (for blog-platform)
 
-`check-tokens.mjs` 现在只有 G-T3「键集合相等」，所以 D-0148 改 accent 后 §3.4.7 静默过期了 9 行。建议加 **G-T7 · 对比度表数值一致**：
+`check-tokens.mjs` Now only G-T3 "key set equality" exists, so after D-0148 changes accent, §3.4.7 silently expired 9 lines. Suggest adding **G-T7 · Contrast Table Value Consistency**:
 
-1. 解析 `docs/DESIGN.md` §3.4.7 主表（`| <a> / <b> | light | dark | …`）；
-2. 用与附录 C 同口径的实算（`check-tokens.mjs` 里已有 tokens 解析，补 lum/ratio 即可）；
-3. 任一 |Δ| > 0.01 或行集合不等 → CI 红，报「文档数字过期（改表）」而不是「token 错（改 JSON）」。
-4. 反例表（§3.4.7-B4）同样解析，但反向断言：这些组合**不得**出现在 `src/` 的同一 CSS 块里（初版可用白名单 + 人工复核）。
+1. Parse `docs/DESIGN.md` §3.4.7 main table (`| <a> / <b> | light | dark | …`);
+2. Compute with same caliber as Appendix C (`check-tokens.mjs` already has token parsing, just add lum/ratio);
+3. If any |Δ| > 0.01 or row sets differ → CI red, report "doc numbers stale (fix table)" not "token wrong (fix JSON)".
+4. Counterexample table (§3.4.7-B4) parsed similarly, but reverse assertion: these combos **must not** appear in same CSS block of `src/` (v1 can use allowlist + manual review).
 
-这道门禁的价值在本卡已经证明：9 行过期在 4 个既有门禁下全部「绿」。
+This gate's value proven in this card: 9 stale lines all "green" under 4 existing gates.

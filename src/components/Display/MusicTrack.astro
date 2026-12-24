@@ -1,27 +1,27 @@
 ---
 /**
- * MusicTrack — 展示层（M2-8b）歌单里的单条作品
+ * MusicTrack — presentation layer (M2-8b) single work in playlist
  *
- * 契约：只吃 `MusicTrack`（src/types/entities.ts）+ locale，0 数据、0 站点私有文案。
- * 结构：序号 → 封面 → 作品名 · 表演者/形态/年份 → 一句话说明 → 试听 / 外链。
- * 样式在 `src/styles/pages/music.css`（`.music-track*`），本组件不带 <style>：
- * 与 ProjectCard / GameCard 同一判据 —— 列表靠行高与轨道对齐，样式散进组件会让行距漂。
+ * Contract: consumes only `MusicTrack` (src/types/entities.ts) + locale, zero data, zero site-private copy.
+ * Structure: index → cover → work name · performer/type/year → one-liner → preview / external link.
+ * Styles in `src/styles/pages/music.css` (`.music-track*`); this component carries no <style>.
+ * Same criterion as ProjectCard / GameCard — list aligns via line-height and tracks; scattering styles into components drifts row spacing.
  *
- * 「试听」按钮**始终渲染**，但它不携带任何音频：真正的播放器模块由页面脚本在第一次点击后
- * 才 `import()`，`<audio>` 也是那一刻才创建。条目没有 `audio` 时按钮只会让播放器给出
- * 「这一条没有试听源」的说明 —— 本站不自托管音频（M2 边界），没有源就不假装能放。
- * 覆盖层由 `~/scripts/music-player.ts` 负责，本组件只提供数据属性：
+ * "Preview" button **always rendered**, but carries no audio: real player module loaded by page script on first click
+ * then `import()`, `<audio>` also created at that moment. When entry lacks `audio` button only makes player show
+ * "This track has no preview source" — site does not self-host audio (M2 boundary), no source means no pretend playback.
+ * Overlay handled by `~/scripts/music-player.ts`, this component only supplies data attributes:
  *   data-music-track / data-music-id / data-music-title / data-music-artist / data-music-audio
  *
- * a11y：序号与封面是装饰（aria-hidden / alt=""，标题就在旁边）；
- * 「无试听源」写在可视文本里，不只靠按钮置灰表达；外链一律 target=_blank + rel。
+ * a11y: index and cover are decorative (aria-hidden / alt="", title right next to it);
+ * "No preview source" in visible text, not just disabled button; external links always target=_blank + rel.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import { musicFormatLabel, pick, type EntityLocale, type MusicTrack } from "~/types/entities";
 
 interface Props {
     track: MusicTrack;
-    /** 列表序号（从 1 起），只做视觉编号。 */
+    /** List index (1-based), visual numbering only. */
     index: number;
     locale: EntityLocale;
 }

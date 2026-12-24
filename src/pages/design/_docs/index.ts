@@ -1,8 +1,8 @@
 /**
- * 15 份组件文档的注册表（M1-6 的 12 份 + M8-6-0 的 3 份）。
+ * Registry of 15 component documents (12 for M1-6 + 3 for M8-6-0).
  *
- * 数据是 JSON（`./data/<slug>.json`），由 Astro 构建与 `scripts/gates/verify-atom-docs.mjs`
- * 共用同一份文件；顺序即文档页的 prev / next 顺序，也是 /design/atoms 的 specimen 顺序。
+ * Data is JSON (`./data/<slug>.json`), built by Astro and `scripts/gates/verify-atom-docs.mjs`
+ * Share the same file; order determines the prev / next order of document pages and the specimen order of /design/atoms.
  */
 import type { DocEntry, DocKind } from "./types";
 
@@ -22,8 +22,8 @@ import pagehero from "./data/pagehero.json";
 import sectionhead from "./data/sectionhead.json";
 import datastate from "./data/datastate.json";
 
-// JSON 的字符串字面量被推断为 string，而 DocEntry 的 layer 是联合类型；
-// 形状由 scripts/gates/verify-atom-docs.mjs 做字段级校验，这里只做一次类型收敛。
+// JSON string literals are inferred as string, while DocEntry's layer is a union type;
+// shape is validated at the field level by scripts/gates/verify-atom-docs.mjs; this only performs type convergence.
 export const DOCS: DocEntry[] = [
     button,
     link,
@@ -48,42 +48,42 @@ export function bySlug(slug: string): DocEntry {
     return found;
 }
 
-/* ───────────────────────── 种类与 slug 冲突规则（M2-1 / D-0108 §9.1-3） ───────────────────────── */
+/* ───────────────────────── Type and slug conflict rules (M2-1 / D-0108 §9.1-3) ───────────────────────── */
 
 /**
- * legacy UI 组件与 atom/molecule 同名时的前缀。
+ * Prefix for legacy UI components with the same name as atom/molecule.
  *
- * 规则：atom 保持短名（`button` / `card` / `pagination`），legacy UI 用 `ui-` 前缀
- * （`ui-button` / `ui-card`）。路由分别是 `/design/atoms/<slug>/`
- * 与 `/design/components/<slug>/`，M3 合并后再加 301。
- * 门禁：`scripts/gates/verify-component-inventory.mjs` 按同一条规则核对清单。
+ * Rule: atoms keep short names (`button` / `card` / `pagination`), legacy UI uses `ui-` prefix
+ * (`ui-button` / `ui-card`). Routes are `/design/atoms/<slug>/`
+ * Merge with `/design/components/<slug>/` and M3, then add 301.
+ * Gate: `scripts/gates/verify-component-inventory.mjs` follows the same checklist rule.
  */
 export const LEGACY_UI_SLUG_PREFIX = "ui-";
 
-/** 15 份 atom/molecule 文档的 kind 由 layer 派生（数据文件不改）。 */
+/** The kind of 15 atom/molecule documents is derived from layer (data files remain unchanged). */
 export function kindOf(entry: DocEntry): DocKind {
     return entry.kind ?? entry.layer;
 }
 
-/** atom/molecule 的 slug 集合（按 layer 过滤；M2-10 加入 legacy UI 后依然只含 15 条）；legacy UI 取名时用它判断是否要加 `ui-` 前缀。 */
+/** The slug collection of atom/molecule (filtered by layer; still only 15 items after M2-10 adds legacy UI); legacy UI uses it to decide whether to add the `ui-` prefix when naming. */
 export const ATOM_SLUGS: ReadonlySet<string> = new Set(
     DOCS.filter((entry) => entry.layer === "atom" || entry.layer === "molecule").map(
         (entry) => entry.slug,
     ),
 );
 
-/** 名字 → 文档 slug。与 atom 同名时加 `ui-` 前缀，其余原样小写。 */
+/** Name → document slug. Add `ui-` prefix if it matches an atom name, otherwise lowercase as is. */
 export function legacyUiSlug(name: string): string {
     const base = name.trim().toLowerCase();
     return ATOM_SLUGS.has(base) ? `${LEGACY_UI_SLUG_PREFIX}${base}` : base;
 }
 
 /**
- * registry 自检（构建期执行；`verify-component-inventory.mjs` 的 I1/I5 是同一条判据）。
+ * Registry self-check (executed during build; `verify-component-inventory.mjs`'s I1/I5 is the same criterion).
  *
- * 1. slug 唯一；
- * 2. slug = name 小写（legacy UI 允许且仅允许在 atom 同名时加 `ui-` 前缀）；
- * 3. atom/molecule 的 slug 保持短名、全小写（路由 `/design/atoms/<slug>/` 不被 legacy 抢走）。
+ * 1. slug is unique;
+ * 2. slug = lowercase name (legacy UI is allowed and only allowed to add `ui-` prefix when matching an atom name);
+ * 3. atom/molecule slugs remain short and lowercase (routes `/design/atoms/<slug>/` cannot be hijacked by legacy).
  */
 export function assertRegistry(): void {
     const seen = new Set<string>();
@@ -91,16 +91,18 @@ export function assertRegistry(): void {
         const prefixed = entry.slug.startsWith(LEGACY_UI_SLUG_PREFIX);
         const base = prefixed ? entry.slug.slice(LEGACY_UI_SLUG_PREFIX.length) : entry.slug;
         if (base !== entry.name.toLowerCase()) {
-            throw new Error(`Registry slug 与 name 不一致：${entry.slug} / ${entry.name}`);
+            throw new Error(`Registry slug does not match the name:${entry.slug} / ${entry.name}`);
         }
         if (prefixed && !ATOM_SLUGS.has(base)) {
-            throw new Error(`只有与 atom 同名的 legacy UI 才加 ui- 前缀：${entry.slug}`);
+            throw new Error(
+                `Only legacy UI sharing a name with an atom gets the ui- prefix:${entry.slug}`,
+            );
         }
-        if (seen.has(entry.slug)) throw new Error(`Registry slug 重复：${entry.slug}`);
+        if (seen.has(entry.slug)) throw new Error(`Registry slug is duplicated:${entry.slug}`);
         seen.add(entry.slug);
     }
     for (const slug of ATOM_SLUGS) {
-        if (slug !== slug.toLowerCase()) throw new Error(`Atom slug 必须小写：${slug}`);
+        if (slug !== slug.toLowerCase()) throw new Error(`Atom slug must be lowercase:${slug}`);
     }
 }
 

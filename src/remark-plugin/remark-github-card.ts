@@ -1,12 +1,12 @@
 /**
- * remark-github-card — 将 :::github[owner/repo] 容器指令转换为
- * rehype-components 可识别的 github 组件。
+ * remark-github-card — converts:::github[owner/repo] container directives into
+ * github components recognizable by rehype-components.
  *
- * 语法:
+ * Syntax:
  * :::github[owner/repo]
  * :::
  *
- * 兼容旧语法: ::github{repo="owner/repo"}
+ * Legacy syntax compatibility:::github{repo="owner/repo"}
  */
 import { remove } from "unist-util-remove";
 import { visit } from "unist-util-visit";

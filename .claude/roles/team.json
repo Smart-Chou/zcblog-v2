@@ -7,7 +7,7 @@
             "worktree": "current",
             "deps": [],
             "spec": "specs/planner.md",
-            "title": "拆卡规划 / 写规格 / 排调度"
+            "title": "Card splitting planning / spec writing / scheduling"
         },
         "builder": {
             "agent": "codex",
@@ -16,7 +16,7 @@
             "worktree": "new-child",
             "deps": ["planner"],
             "spec": "specs/builder.md",
-            "title": "实现一张卡"
+            "title": "Implement one card"
         },
         "content-ops": {
             "agent": "claude",
@@ -25,7 +25,7 @@
             "worktree": "current",
             "deps": [],
             "spec": "specs/content-ops.md",
-            "title": "内容运营（文章 / frontmatter / 内容仓）"
+            "title": "Content operations (articles / frontmatter / content repository)"
         },
         "reviewer": {
             "agent": "codex",
@@ -34,7 +34,7 @@
             "worktree": "builder-worktree",
             "deps": ["builder"],
             "spec": "specs/reviewer.md",
-            "title": "独立评审（diff 对照规格与硬规则）"
+            "title": "Independent review (diff against specs and hard rules)"
         },
         "gate-runner": {
             "agent": "codex",
@@ -43,7 +43,7 @@
             "worktree": "builder-worktree",
             "deps": ["builder"],
             "spec": "specs/gate-runner.md",
-            "title": "门禁复跑 / 验证（命令 → exit code）"
+            "title": "Gate re-run / verification (command → exit code)"
         }
     }
 }

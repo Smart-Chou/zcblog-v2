@@ -1,11 +1,11 @@
 ---
 /**
- * /design/components/ui-button/ — Button 文档页（M2-10a）
- * 数据：src/pages/design/_docs/data/components/ui-button.json
- * 示例链接指到站内真实路由（/donate/ 与 /blog/），保证是可点路径而不是死链。
- * 契约：以实现为准（`packages/ui/src/Button.astro`，M3-3b 迁入 packages/ui）。
- * 站点侧的 src/components/UI/Button.astro 是 git 符号链接（与包内同一份文件），
- * 下方 import 走该路径是因为 verify-component-docs D3 的口径仍校验站点路径。
+ * /design/components/ui-button/ — Button doc page (M2-10a)
+ * Data: src/pages/design/_docs/data/components/ui-button.json
+ * Example links point to real internal routes (/donate/ and /blog/), ensuring they are clickable paths rather than dead links.
+ * Contract: implementation is source of truth (`packages/ui/src/Button.astro`, M3-3b migrated to packages/ui).
+ * Site-side src/components/UI/Button.astro is git symlink (same file as in package),
+ * import below uses that path because verify-component-docs D3 still validates site path.
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -18,18 +18,24 @@ const doc = byComponentSlug("ui-button");
 <ComponentDoc doc={doc}>
     <DemoFrame
         layout="row"
-        caption="primary：白字 + `btn-primary-bg`（旧键缺失 → 底色透明，light 主题下几乎看不见）"
+        caption="primary: white text + `btn-primary-bg` (legacy key missing → bg transparent, nearly invisible in light theme)"
     >
-        <Button href="/donate/" variant="primary">请我喝杯咖啡</Button>
+        <Button href="/donate/" variant="primary">Please get me a coffee.</Button>
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="secondary：描边 + accent 字（两个旧键同样缺失 → 描边不可见）">
-        <Button href="/blog/" variant="secondary">看全部文章</Button>
+    <DemoFrame
+        layout="row"
+        caption="secondary: outline + accent text (both legacy keys missing → outline invisible)"
+    >
+        <Button href="/blog/" variant="secondary">View all articles.</Button>
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="外链用法：target + rel 由调用方给，组件不猜">
+    <DemoFrame
+        layout="row"
+        caption="External link usage: target + rel provided by caller, component does not guess"
+    >
         <Button href="/friends/" variant="secondary" target="_blank" rel="noopener noreferrer">
-            友情链接
+            Friend Links
         </Button>
     </DemoFrame>
 </ComponentDoc>

@@ -21,7 +21,7 @@ async function openWithTheme(page: Page, url: string, theme: "light" | "dark"): 
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
     });
-    // 主题切换的颜色过渡最长 350ms；过渡中 computed 颜色是插值中间色，axe 会按中间色算对比度
+    // Theme switch color transitions last at most 350ms; during a transition, the computed color is an interpolated intermediate color, and axe computes contrast using the intermediate color.
     await page.waitForTimeout(420);
 }
 
@@ -56,18 +56,18 @@ async function runHeaderAxe(page: Page): Promise<{ violations: string[]; incompl
     });
 }
 
-test("桌面端导航菜单存在", async ({ page }) => {
+test("Desktop navigation menu is present.", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#nav-dropdown")).toBeAttached();
 });
 
-test("移动端汉堡按钮存在", async ({ page }) => {
+test("Mobile hamburger button is present", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
     await expect(page.locator("#nav-menu-btn")).toBeVisible();
 });
 
-test("移动端点击汉堡按钮展开菜单", async ({ page }) => {
+test("On mobile, clicking the hamburger button opens the menu", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
     const menuBtn = page.locator("#nav-menu-btn");
@@ -79,7 +79,7 @@ test("移动端点击汉堡按钮展开菜单", async ({ page }) => {
     await expect(dropdown).toHaveClass(/nav-dropdown--open/);
 });
 
-test("移动端再次点击关闭菜单", async ({ page }) => {
+test("Tap again on mobile to close the menu", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
     const menuBtn = page.locator("#nav-menu-btn");
@@ -88,7 +88,7 @@ test("移动端再次点击关闭菜单", async ({ page }) => {
     await expect(menuBtn).toHaveAttribute("aria-expanded", "false");
 });
 
-test("移动端点击 Escape 关闭菜单", async ({ page }) => {
+test("On mobile, pressing Escape closes the menu", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
     const menuBtn = page.locator("#nav-menu-btn");
@@ -97,14 +97,14 @@ test("移动端点击 Escape 关闭菜单", async ({ page }) => {
     await expect(menuBtn).toHaveAttribute("aria-expanded", "false");
 });
 
-test("导航链接跳转到归档页", async ({ page }) => {
+test("Navigation link navigates to the archive page", async ({ page }) => {
     await page.goto("/archives/");
     const res = await page.goto("/archives/");
     expect(res?.status()).toBe(200);
     await expect(page.locator("body")).not.toBeEmpty();
 });
 
-/** SPA 换页辅助：优先用 swup 实例，取不到则点站内导航链接 */
+/** SPA page-transition helper: prefer the swup instance; if unavailable, click an internal navigation link */
 async function spaNav(page: Page, path: string) {
     const hasSwup = await page.evaluate(() => typeof (window as any).swup?.navigate === "function");
     if (hasSwup) {
@@ -127,28 +127,35 @@ async function spaNav(page: Page, path: string) {
     await page.waitForTimeout(150);
 }
 
-test("多次 SPA 换页后语言下拉仍单次开合（F-11）", async ({ page }) => {
+test("After multiple SPA page transitions, the language dropdown still opens and closes once (F-11)", async ({
+    page,
+}) => {
     await page.goto("/");
     for (const p of ["/archives/", "/tags/", "/"]) await spaNav(page, p);
 
     const btn = page.locator(".language-switcher-button");
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     await btn.click();
-    await expect(btn, "换页后 click 应只取反一次").toHaveAttribute("aria-expanded", "true");
+    await expect(btn, "Click after page change should toggle only once").toHaveAttribute(
+        "aria-expanded",
+        "true",
+    );
     await btn.click();
     await expect(btn).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Header 滚动监听只挂一次（F-03）", async ({ page }) => {
+test("Header scroll listener attached only once (F-03)", async ({ page }) => {
     await page.goto("/");
     for (const p of ["/archives/", "/tags/"]) await spaNav(page, p);
     expect(await page.evaluate(() => (window as any).__headerNavBound)).toBe(true);
-    // 功能仍在：滚到底后 nav-shell 带 scrolled
+    // Functionality remains: nav-shell gets scrolled after scrolling to bottom
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.locator(".nav-shell")).toHaveClass(/scrolled/);
 });
 
-test("英文页 Header 副标题与桌面导航 aria 走英文（F-01/F-02）", async ({ page }) => {
+test("English page header subtitle and desktop nav aria use English (F-01/F-02)", async ({
+    page,
+}) => {
     await page.goto("/en/");
     await expect(page.locator(".header-brand-sub")).toHaveText(
         "No answers here, just fellow travelers.",
@@ -156,7 +163,7 @@ test("英文页 Header 副标题与桌面导航 aria 走英文（F-01/F-02）", 
     await expect(page.locator(".header-nav")).toHaveAttribute("aria-label", "Primary navigation");
 });
 
-test("英文页 Footer 统计 aria/标签/链接走英文（F-05）", async ({ page }) => {
+test("English page footer stats aria/labels/links use English (F-05)", async ({ page }) => {
     await page.goto("/en/");
     await expect(page.locator(".footer-stats")).toHaveAttribute("aria-label", "Site statistics");
     await expect(
@@ -170,7 +177,9 @@ test("英文页 Footer 统计 aria/标签/链接走英文（F-05）", async ({ p
     await expect(page.locator('.footer-stats a[href="/en/rss.xml"]')).toHaveCount(1);
 });
 
-test("中文页导航 aria 与 Footer 统计标签保持中文（回退回归）", async ({ page }) => {
+test("Chinese page nav aria and footer stats labels remain Chinese (fallback regression)", async ({
+    page,
+}) => {
     await page.goto("/");
     await expect(page.locator(".header-nav")).toHaveAttribute("aria-label", "主要导航");
     await expect(page.locator(".footer-stats")).toHaveAttribute("aria-label", "站点统计");
@@ -179,7 +188,9 @@ test("中文页导航 aria 与 Footer 统计标签保持中文（回退回归）
     ).toHaveText(["文章", "标签", "字数"]);
 });
 
-test("页头 light 对比度：header 范围 axe 0 violation 0 incomplete，dark 不变", async ({ page }) => {
+test("Header light contrast: header scope axe 0 violations 0 incomplete, dark unchanged", async ({
+    page,
+}) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -202,7 +213,7 @@ test("页头 light 对比度：header 范围 axe 0 violation 0 incomplete，dark
             let expanded = null;
             if (navBtn) {
                 navBtn.setAttribute("aria-expanded", "true");
-                // 颜色过渡 150ms；过渡中 computed 色是插值色，等过渡结束再读展开态
+                // Color transition 150ms; computed color during transition is interpolated, read expanded state after transition ends
                 await new Promise((resolve) => setTimeout(resolve, 300));
                 const style = getComputedStyle(navBtn);
                 expanded = { color: style.color, background: style.backgroundColor };
@@ -219,18 +230,20 @@ test("页头 light 对比度：header 范围 axe 0 violation 0 incomplete，dark
         });
 
         const expected = theme === "light" ? "rgb(88, 65, 60)" : "rgb(163, 157, 145)";
-        expect(colors.triggerText, `${theme} .pf-trigger-text 颜色`).toBe(expected);
-        expect(colors.modKey, `${theme} [data-mod-key] 颜色`).toBe(expected);
-        expect(colors.secondKey, `${theme} K 键颜色`).toBe(expected);
-        expect(colors.navLabel, `${theme} .nav-menu-btn-label 颜色`).toBe(expected);
+        expect(colors.triggerText, `${theme} .pf-trigger-text color`).toBe(expected);
+        expect(colors.modKey, `${theme} [data-mod-key] color`).toBe(expected);
+        expect(colors.secondKey, `${theme} K key color`).toBe(expected);
+        expect(colors.navLabel, `${theme} .nav-menu-btn-label color`).toBe(expected);
 
         if (theme === "light") {
-            expect(colors.expanded?.color, "light 展开态文字色保持 --shell-accent-fg").toBe(
-                "rgb(255, 255, 255)",
-            );
-            expect(colors.expanded?.background, "light 展开态底色保持 --shell-accent").toBe(
-                "rgb(166, 51, 27)",
-            );
+            expect(
+                colors.expanded?.color,
+                "Light expanded text color remains --shell-accent-fg",
+            ).toBe("rgb(255, 255, 255)");
+            expect(
+                colors.expanded?.background,
+                "Light expanded background remains --shell-accent",
+            ).toBe("rgb(166, 51, 27)");
         }
     }
 });

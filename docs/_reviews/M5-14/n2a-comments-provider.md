@@ -1,34 +1,34 @@
-# N-2a · 评论 provider 契约（`none` / `waline`）
+# N-2a · Comment provider contract (`none` / `waline`)
 
-- **日期**：2026-11-18
-- **卡**：M5-9 候选 N-2 的最小可验收切片
-- **结论**：**PASS**（原卡 4 人日的 1/4 落地；`twikoo` / `giscus` 按 CSP 铁律挂起，见 H-12）
+- **Date**: 2026-11-18
+- **Card**: M5-9 candidate N-2 minimum verifiable slice
+- **Conclusion**: **PASS** (original card 4 person-days 1/4 delivered; `twikoo` / `giscus` deferred per CSP iron law, see H-12)
 
-## 1. 为什么拆
+## 1. Why split
 
-M5-9 `options.md` 里的 N-2 原文是 **4 人日**，范围含三个 provider 适配组件、
-CSP `script-src` / `connect-src` 按 provider 生成、空态/错误态、无 JS 回退。
-按 **D-0149**（一卡 = 一个组件族 + 一条 e2e，源文件 ≤4、净新增 ≤300 行），
-这必须拆。
+M5-9 `options.md`'s N-2 original text is **4 person-days**, scope includes three provider adapter components,
+CSP `script-src` / `connect-src` generated per provider, empty/error states, no-JS fallback.
+Per **D-0149** (one card = one component family + one e2e, source files ≤4, net new lines ≤300),
+This must be split.
 
-拆法不是按「平均切 4 份」，而是按**是否存在外部依赖**切：
+Split not by "average 4 ways", but by **whether external dependencies exist**:
 
-| 切片 | 内容 | 前置条件 | 状态 |
+| Slice | Content | Prerequisites | state |
 |---|---|---|---|
-| **N-2a**（本卡） | provider 契约 + `none` / `waline` | 无 | **完成** |
-| N-2b | `twikoo` | 仅需 `connect-src` 加用户自己的域名 | 可开工 |
-| N-2c | `giscus` | **需 PO 批准放开 `frame-src`** + GitHub OAuth 前置 | **挂起（H-12）** |
-| N-2d | 空态 / 错误态 / 无 JS 回退 | 三个 provider 都在 | 未开始 |
+| **N-2a** (this card) | provider contract + `none` / `waline` | none | **Done** |
+| N-2b | `twikoo` | Only needs `connect-src` plus user's own domain | Can start |
+| N-2c | `giscus` | **Requires PO approval to open `frame-src`** + GitHub OAuth prerequisite | **Deferred (H-12)** |
+| N-2d | Empty state / error state / no-JS fallback | All three providers present | Not started |
 
-N-2b / N-2c 之所以不能顺手做完，是因为 `ContentSecurityPolicy.astro:29` 写着
-「新增 origin 必须走 PO 单独批准，禁止 `*` 与宽泛 `https:`」。CSP 是安全面，
-我不能自己签字。
+N-2b / N-2c cannot be completed incidentally because `ContentSecurityPolicy.astro:29` states
+"New origin must go through separate PO approval, prohibit `*` and broad `https:`". CSP is a security concern,
+I cannot self-approve.
 
-## 2. 改了什么（3 源文件 + 1 spec）
+## 2. What changed (3 source files + 1 spec)
 
 ### `src/config/feature.ts`
 
-新增两个类型和一个常量：
+Add two types and one constant:
 
 ```ts
 export type CommentProvider = "none" | "waline";
@@ -42,62 +42,62 @@ export const comments: CommentsConfig = {
 };
 
 export const waline: WalineConfig = {
-    enable: comments.provider === "waline",   // ← 由 provider 派生
+    enable: comments.provider === "waline",   // ← derived from provider
     ...
 };
 ```
 
-**为什么 provider 不塞进 `WalineConfig`**：三个 provider 的配置形状完全不同
-（Waline/Twikoo 要 `serverUrl`、Giscus 要 `repo` + `category`），塞进去会让
-「provider=giscus 时 serverUrl 该填什么」变成无解的必填项。provider 是**选路**，
-具体配置留在各自的块里。
+**Why provider not in `WalineConfig`**: three providers have completely different config shapes
+(Waline/Twikoo needs `serverUrl`, Giscus needs `repo` + `category`), putting it in would make
+`provider=giscus` makes `serverUrl` an unsolvable required field. provider is **routing**, 
+Specific config stays in their own blocks.
 
-**为什么 `waline.enable` 改成派生**：存量代码有 4 处读它
+**Why `waline.enable` changed to derived**: existing code reads it in 4 places
 （`MarkdownLayout:253`、`FriendsContent:378`、`TalksContent:227`、`DonateContent:413`），
-直接改成读 provider 等于给每处都加一次解引用。派生之后
-「provider=none 却忘关 waline.enable」这种自相矛盾的配置**在结构上不可能存在**。
+Changing to read provider directly adds a dereference at each place. After derivation
+Self-contradictory configs like `provider=none` but forgetting to disable `waline.enable` become **structurally impossible**.
 
-**为什么接 `PUBLIC_COMMENTS_PROVIDER`**：沿用 `PUBLIC_DONATE_STATE` /
-`PUBLIC_TALKS_STATE` 的既有约定。没有它就无法产出「provider=none 的产物」，
-也就无法验证「零请求」——只能测开着的一侧。
+**Why accept `PUBLIC_COMMENTS_PROVIDER`**: continue `PUBLIC_DONATE_STATE` /
+`PUBLIC_TALKS_STATE` existing convention. Without it cannot produce `provider=none` artifact,
+Thus cannot verify `zero requests` — only test the enabled side.
 
 ### `src/config/index.ts`
-加 `comments` 到 feature 重导出。
+Add `comments` to feature re-export.
 
 ### `apps/demo/src/config/feature.ts`
 
-门禁 O7 拦下来的：
+Gate O7 caught:
 
 ```
-- apps/demo：src/config/feature.ts 缺导出 CommentProvider, CommentsConfig, comments
-  （主题仍会 import 它们）
+- apps/demo: missing export for src/config/feature.ts (CommentProvider, CommentsConfig, comments)
+  (the theme still imports them)
 ```
 
-`apps/demo` 是主题下发给消费者的 overlay 副本，有意保留差异
-（`donate.enable: false`、`ga: false`）。补上同样的类型，但 **`provider` 写死 `"none"`**，
-与「示例站外部服务全部关闭」一致；不接 env 是因为 `apps/demo` 的 tsconfig 没有
-`vite/client` 类型（LSP 当场报 `Property 'env' does not exist on type 'ImportMeta'`）。
+`apps/demo` is the overlay copy the theme passes to consumers, intentionally preserving differences
+(`donate.enable: false`, `ga: false`). Add same types, but **`provider` hard-coded to `"none"`**, 
+Consistent with `demo site all external services off`; not using env because `apps/demo` tsconfig lacks
+`vite/client` type (LSP immediately reports `Property 'env' does not exist on type 'ImportMeta'`).
 
-### `e2e/comments-provider.spec.ts`（新，3 条用例）
+### `e2e/comments-provider.spec.ts` (new, 3 test cases)
 
-- `provider=none`：零评论请求、零评论 DOM
-- `provider=waline`：按钮在，折叠态不加载运行时（N-7 的懒加载不能被改坏）
-- 契约自洽：DOM 与 provider 一致（两种产物都会执行）
+- `provider=none`: zero comment requests, zero comment DOM
+- `provider=waline`: button present, collapsed state does not load runtime (N-7 lazy load must not break)
+- Contract self-consistent: DOM matches provider (both artifacts execute)
 
-## 3. 实测数据
+## 3. Measured data
 
-### `provider=none` 产物
+### `provider=none` artifact
 
 ```bash
 $ PUBLIC_COMMENTS_PROVIDER=none SITE_URL=https://zcblog-v2.pages.dev pnpm run build:ci
 $ grep -c 'comment-wrapper' dist/article/bitwarden/index.html
-0                          # ← 构建期就不生成 DOM，比运行时隐藏更强
+0                          # ← No DOM generated at build time, stronger than runtime hiding
 
 $ playwright test e2e/comments-provider.spec.ts
 2 passed · 1 skipped (6.2s)
 ```
 
-### 默认（waline）产物
+### Default (waline) artifact
 
 ```bash
 $ SITE_URL=https://zcblog-v2.pages.dev pnpm run build:ci
@@ -108,53 +108,53 @@ $ playwright test e2e/comments-provider.spec.ts
 2 passed · 1 skipped (7.0s)
 ```
 
-两半各 2 passed / 1 skipped —— **互斥**（一个产物只能是一个 provider），
-第 3 条「契约自洽」在两种产物下都执行。
+2 passed / 1 skipped each half — **mutually exclusive** (one artifact can only be one provider),
+Rule 3 "contract self-consistency" executes under both artifacts.
 
-### 门禁 / 预算
+### Gate / Budget
 
-| 项 | 结果 |
+| Item | Results |
 |---|---|
 | `tsc --noEmit` | 0 |
-| `prettier --check .` | 全绿 |
+| `prettier --check .` | All green |
 | `gates:all` | 18/18 · 10/10 · 14/14 · O7 PASS · `unclassified=0` |
 | `vitest` | **182 passed / 4 skipped** |
-| `perf-budget` | `pages=766 over=0`；article JS p95 **31.1KB**（门禁 40，N-7 后为 31.0，本卡 +0.1 = 新增的 provider 常量） |
+| `perf-budget` | `pages=766 over=0`; article JS p95 **31.1KB** (gate 40, N-7 is 31.0, this card +0.1 = new provider constant) |
 
-`O7` 首次跑是 **FAIL**（`apps/demo` 缺导出），补齐后转 PASS。这条门禁很有价值：
-它专门拦「主题加了导出但示例 overlay 没跟上」。
+`O7` first run was **FAIL** (missing export in `apps/demo`), changed to PASS after fixing. This gate is valuable:
+It specifically catches "theme added an export but the demo site overlay did not follow."
 
-## 4. 走过的弯路
+## 4. Lessons Learned
 
-### 4.1 拦截器把「浏览量」误判成「评论区加载了」
+### 4.1 Interceptor misidentified "view count" as "comment section loaded"
 
-第一次跑 waline 用例时红在：
+The first waline test case failed because:
 
 ```
-折叠态不该加载 Waline 运行时：https://waline.marxchou.com/api/article?lang=en-US
+Folded state should not load Waline runtime (https://waline.marxchou.com/api/article?lang=en-US)
 ```
 
-这不是评论区。`@waline/client/pageview` 在算**文章阅读量**（头部的「阅读 N」），
-由 `src/scripts/pageview.ts` 常驻初始化，与评论开关无关。我的 `isCommentTraffic`
-只排除了含 `pageview` 字样，漏了实际接口 `/api/article`。
+This is not the comment section. `@waline/client/pageview` is calculating **article view count** (the "Read N" at the top),
+which is initialized by `src/scripts/pageview.ts` and is independent of the comment toggle. My `isCommentTraffic`
+only excluded strings containing `pageview`, missing the actual `/api/article` interface.
 
-`pages-comments.spec.ts:39` 早就在排除它，照抄即可。真正要盯的是 `/api/comment`。
+`pages-comments.spec.ts:39` already excludes it; just copy it. The real target to watch is `/api/comment`.
 
-**教训**：断言「零请求」时，排除清单必须按**实际接口**写，不能按模块名猜。
+**Lesson**: When asserting "zero requests," the exclusion list must use **actual interfaces**, not guessed module names.
 
-### 4.2 「跑错产物就断言红」这个设计是错的
+### 4.2 The design "assertion fails if the wrong artifact is run" was incorrect
 
-最初两条用例都断言「当前产物必须是 X」。实测必然有一条红——
-因为**同一棵源码树在一次构建里只能产出一个 provider**。这等于要求
-`pnpm build` 同时产出两种 HTML。
+Initially, both test cases asserted "current artifact must be X." Testing proved one would always fail — 
+because **a single source tree can only produce one provider per build**. This is equivalent to requiring
+`pnpm build` to produce two different HTML files simultaneously.
 
-改成 `test.skip(provider !== expected)` 后两半各自 2 passed / 1 skipped。
-代价是「单次运行只覆盖一半」，所以第 3 条「契约自洽」必须两种产物都执行，
-且验收要求**贴出两次运行的条数**（本报告 §3 就是）。
+Changed to `test.skip(provider !== expected)`, resulting in 2 passed / 1 skipped for each half.
+The trade-off is "single run only covers half," so Rule 3 "contract self-consistency" must execute for both artifacts,
+and acceptance requires **listing the counts for both runs** (this §3 report does exactly this).
 
-### 4.3 我一度在注释里写「由 CI 覆盖两半」——那是假的
+### 4.3 I once wrote in the comments "covered by CI" — that was false
 
-写完后去核实，发现 **51 个 e2e spec 里只有 6 个进 CI**：
+After writing, I verified that **only 6 out of 51 e2e specs enter CI**:
 
 ```
 design-atoms.visual / design-atoms.a11y / design-atom-docs.a11y
@@ -162,16 +162,16 @@ pages.visual / pages-states.visual / pages-radio(.visual)
 export-audit
 ```
 
-`pages-comments` / `pages-article` / `lazy-load-n7` / 本 spec **全都不在 CI 里**。
-已改成如实描述并登记 **H-13**。这条借款也意味着 N-7 的 `lazy-load-n7.spec.ts`
-目前只有本地执行路径。
+`pages-comments` / `pages-article` / `lazy-load-n7` / This spec is **not in CI**.
+Updated to factual description and registered **H-13**. This debt also implies N-7's `lazy-load-n7.spec.ts`
+Currently local execution path only.
 
-## 5. 没做的事
+## 5. Deferred items
 
-- **`twikoo` / `giscus`**：见 H-12。Giscus 的 `frame-src` 从 `'self'` 放开是本次唯一
-  真正削弱隔离面的改动，需 PO 签字。
-- **空态 / 错误态 / 无 JS 回退**（原卡要求）：要在三个 provider 都在之后才有意义，
-  归 N-2d。
-- **CSP 一行没动**：本卡不碰 `ContentSecurityPolicy.astro`。
-- **`pages-comments.spec.ts`（503 行，M7-2a）未跑**：它依赖真实 waline 服务器，
-  需求外部网络；本卡不改变抽屉行为（`WalineComment.astro` 未改），风险为零。
+- **`twikoo` / `giscus`**: See H-12. Opening Giscus's `frame-src` from `'self'` is the only
+  change that truly weakens isolation; requires PO signature.
+- **Empty state / Error state / No JS fallback** (original card requirement): Only meaningful after all three providers are present,
+  Return N-2d.
+- **CSP untouched**: This card does not touch `ContentSecurityPolicy.astro`.
+- **`pages-comments.spec.ts` (503 lines, M7-2a) not run**: It depends on a real waline server,
+  requiring external network; this card does not change drawer behavior (`WalineComment.astro` unchanged), zero risk.

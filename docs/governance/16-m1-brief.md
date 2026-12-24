@@ -1,177 +1,177 @@
-# 16 · M1 Brief：设计系统骨架
+# 16 · M1 Brief: Design System Skeleton
 
-> 状态：M1 开工说明 · 2026-11-02
-> 上游：`12-product-charter.md`（M0 PASS）、`04-architecture.md`、`06-performance-budget.md`、`13-package-boundaries.md`
-> 原则：**M1 只做骨架，不做全站改版**。目标是让后面的 64 atoms、C 层页面、i18n 有统一的 token 和组件契约可依。
-
----
-
-## 1. 目标
-
-用 3 周建立一套**可编译、可检查、可回归**的设计系统骨架：
-
-1. `DESIGN.md` 成为设计唯一真源（视觉叙事 + token + 组件规则 + 禁止项）。
-2. Token 从 JSON 编译到 CSS variables，支持 light/dark，组件不再硬编码颜色/间距/圆角。
-3. 12 个核心 atom 落地，带 props/slots/states/a11y 说明。
-4. 一个设计实验页 `/design/atoms` 展示全部 atom 的所有状态。
-5. Playwright 视觉基线 + axe 可访问性检查进入门禁。
-
-**不做**：64 atoms 全量、页面改版、C 层展示页、10 locale、npm 打包。
+> Status: M1 Kickoff Note · 2026-11-02
+> Upstream: `12-product-charter.md` (M0 PASS), `04-architecture.md`, `06-performance-budget.md`, `13-package-boundaries.md`
+> Principle: **M1 only does skeleton, no full-site redesign**. Goal: let subsequent 64 atoms, C-layer pages, i18n have unified tokens and component contracts to rely on.
 
 ---
 
-## 2. 输入与约束
+## 1. Goal
 
-| 输入 | 用途 |
+Use 3 weeks to establish a **compilable, checkable, regressible** design system skeleton:
+
+1. `DESIGN.md` becomes single source of truth for design (visual narrative + tokens + component rules + prohibitions).
+2. Tokens compile from JSON to CSS variables, support light/dark, components no longer hard-code colors/spacing/radius.
+3. 12 core atoms implemented, with props/slots/states/a11y docs.
+4. One design experiment page `/design/atoms` shows all states of all atoms.
+5. Playwright visual baseline + axe accessibility checks enter gate.
+
+**Not doing**: full 64 atoms, page redesign, C-layer showcase pages, 10 locales, npm packaging.
+
+---
+
+## 2. Inputs and Constraints
+
+| Input | Purpose |
 |---|---|
-| `docs/04-architecture.md` | 分层与依赖方向 |
-| `docs/06-performance-budget.md` | JS/CSS/LCP/CLS 预算 |
-| `docs/13-package-boundaries.md` | 组件层级与包边界 |
-| `docs/14-feature-parity.md` | M3E / 组件范围 |
-| 现有 `src/styles/`、`src/components/UI/` | 现状与可复用件 |
-| `_design/stitch-baseline/`（Stitch 33 screens + CSS manual v1.2.0） | **M1 视觉基本线**；palette / Newsreader / 1200·780 / 4–16px radius |
-| Shirone 的 `DESIGN.md` / `atomic-structure.md` | 只借机制，不复制皮肤/文案 |
+| `docs/04-architecture.md` | Layering and Dependency Direction |
+| `docs/06-performance-budget.md` | JS/CSS/LCP/CLS Budget |
+| `docs/13-package-boundaries.md` | Component Hierarchy and Package Boundaries |
+| `docs/14-feature-parity.md` | M3E / component scope |
+| Existing `src/styles/`, `src/components/UI/` | Current state & reusable pieces |
+| `_design/stitch-baseline/`（Stitch 33 screens + CSS manual v1.2.0） | **M1 visual baseline**; palette / Newsreader / 1200·780 / 4–16px radius |
+| Shirone's `DESIGN.md` / `atomic-structure.md` | Borrow mechanisms only, not skins or copy |
 
-约束：
+Constraints:
 
-- Astro + 原生 CSS（CSS variables + `src/styles/` 分模块）；**不使用 Tailwind**；不引入 Svelte 5。
-- 不新增运行时依赖；视觉回归用已有 Playwright。
-- 文章页 JS gzip p95 保持 ≤ 40KB。
-- 所有组件只消费语义 token，不直接写 palette/hex。
-- 设计判断最终由 PO（用户）拍板；`blog-design` 给方案与证据。
+- Astro + native CSS (CSS variables + `src/styles/` split by module); **no Tailwind**; no Svelte 5.
+- No new runtime dependencies; use existing Playwright for visual regression.
+- Keep article page JS gzip p95 ≤ 40KB.
+- All components consume semantic tokens only; never write palette/hex directly.
+- Final design calls rest with the PO (user); `blog-design` provides proposals and evidence.
 
 ---
 
-## 3. 交付物
+## 3. Artifacts
 
 ### 3.1 `DESIGN.md`（v1.0）
 
-至少包含：
+Must include at least:
 
-1. **视觉叙事**：这套设计是什么气质、服务什么内容、拒绝什么（二次元皮肤、玻璃拟态堆叠、无意义渐变）。
-2. **原则**：内容优先、克制、可读性 > 装饰、深浅一致、动效服务于理解。
-3. **Token 表**：颜色、字体、字号、行高、字重、间距、圆角、阴影、动效、断点、层级。
-4. **组件层级**：atom → molecule → organism → page；允许的依赖方向。
-5. **组件规格模板**：用途、props、slots、states、a11y、使用 token、禁止项。
-6. **禁止项**：硬编码颜色、随意圆角、无标签图标按钮、只靠颜色表达状态、无限动画。
-7. **变更流程**：token 改动 → 影响组件清单 → 截图基线 → QA。
+1. **Visual narrative**: what temperament this design has, what content it serves, what it rejects (anime-style skins, stacked glassmorphism, meaningless gradients).
+2. **Principles**: content first, restraint, readability > decoration, consistent light/dark, motion serves comprehension.
+3. **Token table**: color, font, font size, line height, font weight, spacing, radius, shadow, motion, breakpoints, z-index.
+4. **Component hierarchy**: atom → molecule → organism → page; allowed dependency directions.
+5. **Component spec template**: purpose, props, slots, states, a11y, tokens used, prohibitions.
+6. **Prohibitions**: hard-coded colors, arbitrary radii, unlabeled icon buttons, color-only state signaling, infinite animations.
+7. **Change process**: token change → affected component list → screenshot baseline → QA.
 
 ### 3.2 Token schema
 
-目录建议：
+Suggested directory structure:
 
 ```
 src/styles/tokens/
-├── tokens.json          # 单一真源（palette + semantic）
+├── tokens.json # single source of truth (palette + semantic)
 ├── build-tokens.mjs     # JSON → CSS variables
-└── tokens.css           # 生成物，不手改
+└── tokens.css # generated artifacts, do not edit manually
 ```
 
-命名约定：
+Naming conventions:
 
-- 原始 palette：`--palette-neutral-900`、`--palette-accent-500`（只允许 tokens.css 使用）。
-- 语义 token：`--color-bg-canvas`、`--color-fg-default`、`--color-border-subtle`、`--color-accent-solid`。
-- 尺寸：`--space-1` … `--space-12`（4px 基准）、`--radius-sm/md/lg`、`--shadow-1/2`。
-- 字体：`--font-sans`、`--font-serif`、`--text-xs/sm/base/lg/xl/2xl`、`--leading-tight/normal/relaxed`。
-- 动效：`--duration-fast/base/slow`、`--ease-standard/emphasized`。
-- 断点：`--bp-sm/md/lg/xl`（CSS 里仍用 media query，token 只做文档与 JS 读取）。
+- Raw palette: `--palette-neutral-900`, `--palette-accent-500` (only tokens.css allowed).
+- Semantic tokens: `--color-bg-canvas`, `--color-fg-default`, `--color-border-subtle`, `--color-accent-solid`.
+- Sizes: `--space-1`... `--space-12` (4px base), `--radius-sm/md/lg`, `--shadow-1/2`.
+- Fonts: `--font-sans`, `--font-serif`, `--text-xs/sm/base/lg/xl/2xl`, `--leading-tight/normal/relaxed`.
+- Motion: `--duration-fast/base/slow`, `--ease-standard/emphasized`.
+- Breakpoints: `--bp-sm/md/lg/xl` (CSS still uses media queries; tokens only for documentation and JS consumption).
 
-规则：
+Rules:
 
-- 组件只能用语义 token；palette 只在 tokens.css 里出现。
-- 深浅色通过 `[data-theme="dark"]` 覆盖语义 token，不复制组件样式。
-- 生成物 `tokens.css` 进 git；构建时校验「tokens.json 改过但 tokens.css 没更新」即失败。
+- Components may only use semantic tokens; palette appears only in tokens.css.
+- Light/dark modes override semantic tokens via `[data-theme="dark"]`, without duplicating component styles.
+- Generated artifact `tokens.css` committed to git; build fails if tokens.json changed but tokens.css not updated.
 
-### 3.3 12 个核心 atom
+### 3.3 12 core atoms
 
-| # | Atom | 最小规格 |
+| # | Atom | Minimal spec |
 |---|---|---|
-| 1 | Button | primary / secondary / ghost / danger；sm/md/lg；hover/active/disabled/loading；`aria-busy`；焦点环 |
-| 2 | Link | inline / nav / external；focus-visible；外链标识不只靠颜色 |
-| 3 | Tag | 静态/可移除；selected 状态；键盘可操作（可移除时） |
-| 4 | Input | text/email/search；label、hint、error；disabled/readonly；错误用 `aria-describedby` |
-| 5 | Card | header/body/footer slots；interactive 变体；整卡可点时键盘可达 |
-| 6 | Icon | size/tone；装饰性默认 `aria-hidden`；有语义时必须给 label |
-| 7 | Avatar | 图片/首字母回退；尺寸；alt 规则 |
-| 8 | Divider | horizontal/vertical；装饰性 `role="presentation"` |
-| 9 | Breadcrumb | `nav aria-label`；当前页 `aria-current="page"`；分隔符装饰化 |
-| 10 | Pagination | prev/next/page；当前页 `aria-current`；disabled 状态 |
-| 11 | Alert / Callout | info/success/warning/danger；`role="status"` 或 `alert`；不自动消失 |
-| 12 | Skeleton | text/block/circle；`aria-hidden`；reduced-motion 下不闪 |
+| 1 | Button | primary / secondary / ghost / danger; sm/md/lg; hover/active/disabled/loading; `aria-busy`; focus ring |
+| 2 | Link | inline / nav / external; focus-visible; external link indicator not color-only |
+| 3 | Tag | static / removable; selected state; keyboard operable (when removable) |
+| 4 | Input | text/email/search; label, hint, error; disabled/readonly; error uses `aria-describedby` |
+| 5 | Card | header/body/footer slots; interactive variant; keyboard accessible when whole card clickable |
+| 6 | Icon | size/tone; decorative default `aria-hidden`; label required when semantic |
+| 7 | Avatar | Image/initial fallback; sizes; alt rules |
+| 8 | Divider | horizontal/vertical; decorative `role="presentation"` |
+| 9 | Breadcrumb | `nav aria-label`; current page `aria-current="page"`; separators decorative |
+| 10 | Pagination | prev/next/page; current page `aria-current`; disabled state |
+| 11 | Alert / Callout | info/success/warning/danger; `role="status"` or `alert`; does not auto-dismiss |
+| 12 | Skeleton | text/block/circle; `aria-hidden`; no flash under reduced-motion |
 
-每个 atom 必须有：
+Each atom must have:
 
-- `.astro` 实现 + 类型化 props；
-- 设计实验页示例（全部状态）；
-- 文档段落（用途 / props / slots / states / a11y / 使用 token / 禁止项）；
-- 至少一个视觉基线截图；
-- 无客户端 JS（除非交互必需，如可移除 Tag）。
+- `.astro` implementation + typed props;
+- Design experiment page example (all states);
+- Doc sections (purpose / props / slots / states / a11y / tokens used / prohibitions);
+- At least one visual baseline screenshot;
+- No client-side JS (unless interaction requires it, e.g., removable Tag).
 
-### 3.4 设计实验页
+### 3.4 Design experiment page
 
-- 路由：`/design/atoms`（仅预览/开发构建；生产可 `noindex`）。
-- 内容：12 atoms × 全部状态 × light/dark × 桌面/移动。
-- 用途：视觉回归的稳定 fixture；评审时一页看全。
-- 不放进主导航；不参与 sitemap。
+- Route: `/design/atoms` (preview/dev builds only; production may `noindex`).
+- Content: 12 atoms × all states × light/dark × desktop/mobile.
+- Purpose: stable fixtures for visual regression; one-page overview during review.
+- Not in main nav; not in sitemap.
 
-### 3.5 视觉回归基线
+### 3.5 Visual regression baseline
 
 - Playwright `toHaveScreenshot`。
-- 视口：390×844、768×1024、1440×900。
-- 主题：light + dark；动效：`prefers-reduced-motion: reduce`。
-- 动态内容（时间、随机）用 mask；字体加载完成后再截图。
-- 基线目录：`e2e/__screenshots__/design-atoms/`。
-- 更新基线必须 `--update-snapshots` + 人工看 diff，不能 CI 自动更新。
+- Viewports: 390×844, 768×1024, 1440×900.
+- Themes: light + dark; motion: `prefers-reduced-motion: reduce`.
+- Dynamic content (time, random) masked; screenshot after fonts load.
+- Baseline dir: `e2e/__screenshots__/design-atoms/`.
+- Baseline updates require `--update-snapshots` + manual diff review; no CI auto-update.
 
-### 3.6 a11y 与性能门禁
+### 3.6 a11y & performance gates
 
-- `@axe-core/playwright` 扫描 `/design/atoms`：0 critical / 0 serious。
-- 键盘走查：Tab 顺序、焦点可见、Esc 关闭（如有弹层）。
-- 对比度：正文 ≥ 4.5:1，大字 ≥ 3:1。
-- `prefers-reduced-motion` 下无位移动画。
-- 新增 JS：每个 atom 默认 0；有交互的 atom 单独记录 gzip 体积。
-- 文章页 JS p95 仍 ≤ 40KB。
+- `@axe-core/playwright` scans `/design/atoms`: 0 critical / 0 serious.
+- Keyboard walkthrough: Tab order, focus visible, Esc to close (if overlay).
+- Contrast: body ≥ 4.5:1, large text ≥ 3:1.
+- No layout-shift animation under `prefers-reduced-motion`.
+- New JS: 0 per atom by default; interactive atoms track gzip size separately.
+- Article page JS p95 still ≤ 40KB.
 
 ---
 
-## 4. 卡片拆分（`blog2` 板）
+## 4. Card breakdown (`blog2` board)
 
-| 卡 | 标题 | Owner | 依赖 | 交付 |
+| Card | Title | Owner | Dependency | Delivery |
 |---|---|---|---|---|
-| M1-1 | DESIGN.md + token schema | `blog-design` | — | DESIGN.md v1.0、tokens.json 草案 |
-| M1-2 | token 编译 + 深浅色 | `blog-design` / `blog-platform` | M1-1 | build-tokens.mjs、tokens.css、校验脚本 |
-| M1-3 | 12 atoms 实现 + `/design/atoms` | `blog-fe` | M1-2 | 12 个 .astro + 实验页 |
-| M1-4 | atom 文档 + 视觉基线 | `blog-fe` / `blog-design` | M1-3 | 文档页、截图基线 |
-| M1-5 | a11y/性能/视觉门禁 + M1 评审 | `blog-qa` | M1-4 | PASS/REQUEST_CHANGES/ABORT + 证据 |
+| M1-1 | DESIGN.md + token schema | `blog-design` | — | DESIGN.md v1.0, tokens.json draft |
+| M1-2 | Token compile + light/dark | `blog-design` / `blog-platform` | M1-1 | build-tokens.mjs, tokens.css, validation script |
+| M1-3 | 12 atoms implemented + `/design/atoms` | `blog-fe` | M1-2 | 12.astro files + experiment page |
+| M1-4 | atom documentation + visual baseline | `blog-fe` / `blog-design` | M1-3 | documentation pages, screenshot baseline |
+| M1-5 | a11y/performance/visual gate + M1 review | `blog-qa` | M1-4 | PASS/REQUEST_CHANGES/ABORT + evidence |
 
-规则：
+Rules:
 
-- 实现者 ≠ 验收者；M1-5 只读源码。
-- 每张卡带「影响目录 / 验收命令 / 回滚点」。
-- token 改动跨卡时，先改 M1-1 的 schema，再改组件，不允许组件里先写死再回填。
-
----
-
-## 5. 出口判据（M1 PASS）— 状态 2026-11-03
-
-- [x] `DESIGN.md` 落盘并升 v1.1.0，含 token 表、组件规则、禁止项、变更流程。
-- [x] `tokens.json` → `tokens.css` 可重复构建；G-T1/G-T3 通过（10/10）。
-- [x] 12 个 atom 全部实现，`/design/atoms` 展示全部状态（408 页构建通过）。
-- [x] `src/components/` 内硬编码颜色/间距/圆角 = 0（verify-atoms A2/A7，18/18）。
-- [x] 12 个 atom 文档页完成（props/slots/states/a11y/示例）→ `t_469dd831`（M1-6，commit `f00a70c`）
-- [x] 视觉基线覆盖 3 视口 × light/dark（72 张，D-0104 接受 local-only）。
-- [x] axe 0 critical / 0 serious；键盘走查通过（55/55）。
-- [x] 文章页 JS p95 34.5KB gz ≤ 40KB；新增运行时依赖 0。
-- [x] PO 对视觉方向签字（D-0104）；QA 出 PASS（`_reviews/M1-5-gate.md`）。
-
-> **M1 状态：✅ PASS（2026-11-03）。** 9/9 出口判据达标；第 5 项由 `t_469dd831` 补齐，PM reviewer worker 两次崩溃后由编排者独立复核 PASS（D-0107）。
+- Implementer ≠ Acceptor; M1-5 is read-only source code.
+- Each card includes "impact directory / acceptance command / rollback point".
+- When token changes span multiple cards, update M1-1 schema first, then components; hard-coding in components before backfilling is prohibited.
 
 ---
 
-## 6. 开放问题（M1 内解决）
+## 5. Exit criteria (M1 PASS) — Status 2026-11-03
 
-1. 正文字体最终选型：Newsreader（Stitch 基线）自托管子集 vs 现有 DM Serif Display；必须量 LCP 与 CLS。
-2. 强调色：M3E 的 accent 是否沿用，还是一套更克制的单色 + 一个强调色。
-3. 深色模式默认跟随系统还是默认浅色。
-4. Atom 的 props 命名约定（`variant` / `tone` / `size` 的统一语义）。
-5. `/design/atoms` 是否随生产构建发布（建议发布但 `noindex`，方便线上验收）。
+- [x] `DESIGN.md` persisted and upgraded to v1.1.0, including token tables, component rules, prohibitions, and change processes.
+- [x] `tokens.json` → `tokens.css` reproducible build; G-T1/G-T3 passed (10/10).
+- [x] All 12 atoms implemented, `/design/atoms` shows all states (408 pages build passed).
+- [x] Hard-coded colors/spacing/radius in `src/components/` = 0 (verify-atoms A2/A7, 18/18).
+- [x] 12 atom documentation pages completed (props/slots/states/a11y/example) → `t_469dd831` (M1-6, commit `f00a70c`)
+- [x] Visual baseline covers 3 viewports × light/dark (72 images, D-0104 accepts local-only).
+- [x] axe 0 critical / 0 serious; keyboard audit passed (55/55).
+- [x] Article page JS p95 34.5KB gz ≤ 40KB; 0 new runtime dependencies.
+- [x] PO signed off on visual direction (D-0104); QA issued PASS (`_reviews/M1-5-gate.md`).
+
+> **M1 Status: ✅ PASS (2026-11-03).** 9/9 exit criteria met; item 5 supplemented by `t_469dd831`; after two crashes of the PM reviewer worker, the orchestrator independently verified PASS (D-0107).
+
+---
+
+## 6. Open issues (to be resolved within M1)
+
+1. Final body font selection: self-hosted subset of Newsreader (Stitch baseline) vs existing DM Serif Display; must measure LCP and CLS.
+2. Accent color: whether to reuse M3E accent or use a more restrained single color + one accent color.
+3. Whether dark mode follows system default or defaults to light mode.
+4. Atom props naming convention (unified semantics for `variant` / `tone` / `size`).
+5. Whether `/design/atoms` ships with production build (recommended but `noindex` for online acceptance).

@@ -1,10 +1,10 @@
 /**
- * 包 `dogeared-og-image` 的公开入口。
+ * Package `dogeared-og-image` public entry.
  *
- * 唯一的运行期出口是 `createOgImageRoute(options)`（§3.3 冻结）。
+ * The sole runtime export is `createOgImageRoute(options)` (§3.3 frozen).
  *
- * 相对导入带 `.js` 扩展名（ESM 规范）：`tsc` 产出 dist 后，裸 Node 能直接解析产物；
- * 源码侧 bundler（Vite/Astro/rolldown）会把 `.js` 映射回同名的 `.ts`。
+ * Relative imports with `.js` extension (ESM spec): after `tsc` outputs dist, bare Node resolves artifacts directly;
+ * Source-side bundler (Vite/Astro/rolldown) maps `.js` back to same-named `.ts`.
  */
 export { createOgImageRoute } from "./route.js";
 export type {

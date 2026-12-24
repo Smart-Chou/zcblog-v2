@@ -6,26 +6,26 @@ import { buildEncryptedFixture, rehypeEncrypted } from "../src/remark-plugin/reh
 import { encryptContent } from "../src/utils/encrypt";
 
 /**
- * M7-5b · 加密文本解锁 modal（视觉 / a11y 收口）
+ * M7-5b · encrypted text unlock modal (visual / a11y acceptance)
  *
- * v2 的加密文本是**构建期**能力（`:::encrypted` → remark → rehype 加密成 blob），
- * 站点内容里目前没有加密块，所以本 spec 用「生产同一套标记 + CSS + 内联脚本」的
- * 夹具注入到真实文章页（拿到真 token / 真主题 / 真字体），再由夹具里的真脚本解密。
+ * v2 encrypted text is a **build-time** capability (`:::encrypted` → remark → rehype encrypted into blob),
+ * site content currently has no encrypted blocks, so this spec uses "generate identical markup + CSS + inline script"
+ * fixture injected into real article page (obtain real tokens / real theme / real fonts), then decrypted by real script in fixture.
  *
- * 判据：
- *   A. 门禁态：只看到入口按钮，`<dialog>` 未打开，**0 请求**（900ms 静默窗口）；
- *   B. 打开态：`role=dialog` / `aria-modal=true` / `aria-labelledby` 指向标题 / 焦点进输入框；
- *      Esc、关闭键、点遮罩都能关，关后焦点回触发按钮；
- *   C. Tab 在 dialog 内循环（末位 → 首位，首位 Shift+Tab → 末位）；
- *   D. 错误态：可读文案 + `role=alert` + `aria-invalid`，焦点留在输入框；
- *   E. 成功态：解密内容出现、门禁卡消失、dialog 关闭、焦点落在解密内容上；
- *   F. 视觉：桌面居中、390 贴底；reduced-motion 下 0 动画；
- *   G. axe：打开态 + 错误态 serious/critical = 0（light/dark）；
- *   H. 不泄密：夹具标记里没有明文密码，控制台没有密码输出；测试只用假密码。
+ * Criteria:
+ *  A. Gate state: only entry button visible, `<dialog>` not open, **0 requests** (900ms silent window);
+ *  B. Open state: `role=dialog` / `aria-modal=true` / `aria-labelledby` point to title / focus moves to input;
+ *  Esc, close button, click overlay all close; focus returns to trigger button after close;
+ *  C. Tab cycles within dialog (last → first, first Shift+Tab → last);
+ *  D. Error state: readable copy + `role=alert` + `aria-invalid`, focus stays in input;
+ *  E. Success state: decrypted content appears, gate card disappears, dialog closes, focus lands on decrypted content;
+ *  F. Visual: desktop centered, 390 bottom-aligned; 0 animation under reduced-motion;
+ *  G. axe: open state + error state serious/critical = 0 (light/dark);
+ *  H. No leaks: fixture markup has no plaintext password, console has no password output; tests only use fake password.
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
-const PASSWORD = "fixture-pass"; // 假密码：只在本 spec 里用
+const PASSWORD = "fixture-pass"; // fake password: only used in this spec
 const WRONG = "wrong-pass";
 const HINT = "测试提示文案";
 const CONTEXT = "ctx-fixture1";
@@ -59,7 +59,7 @@ const fixture = buildEncryptedFixture({
     hint: HINT,
 });
 
-/* 第二个加密块：文章级标识不同，用来验缓存键与 AAD 没有混用 */
+/* second encrypted block: different article-level identifier, used to verify cache key and AAD not conflated */
 const CONTEXT2 = "ctx-fixture2";
 const PLAIN2 = '<p id="fx2-plain">第二篇的正文。</p>';
 const fixture2 = buildEncryptedFixture({
@@ -78,20 +78,23 @@ async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
     );
 }
 
-/** 把夹具（真标记 / 真 CSS / 真脚本）挂进真实文章页 */
+/** mount fixture (real markup / real CSS / real script) into real article page */
 async function mountFixture(
     page: Page,
     data: { html: string; css: string; script: string },
     openBtn: string,
 ): Promise<void> {
     const res = await page.goto(ARTICLE);
-    // 宿主页必须是真文章页：曾经因为 4326 上残留的 http.server 拿到 404 页 → 全套用例假绿
-    expect(res?.status(), "宿主文章页应 200").toBe(200);
+    // host page must be real article page: previously got 404 page due to leftover http.server on 4326 → full suite false green
+    expect(res?.status(), "Host article page should be 200.").toBe(200);
     await expect(page.locator("article").first()).toBeVisible();
     const tokens = await page.evaluate(() =>
         getComputedStyle(document.documentElement).getPropertyValue("--color-bg-surface").trim(),
     );
-    expect(tokens, "宿主页必须带真 token（否则视觉断言无意义）").not.toBe("");
+    expect(
+        tokens,
+        "Host page must include a genuine token (otherwise visual assertions are meaningless).",
+    ).not.toBe("");
     await page.evaluate(
         ({
             html,
@@ -151,7 +154,7 @@ const isOpen = (page: Page) =>
         DIALOG,
     );
 
-/** 等 dialog 的入场动画跑完：axe 在 opacity 中途扫描会把整棵树误判成 color-contrast 失败 */
+/** wait for dialog entrance animation to finish: axe scanning mid-opacity misjudges entire tree as color-contrast failure */
 async function settle(page: Page): Promise<void> {
     await page
         .locator(`${DIALOG} .enc-dialog__panel`)
@@ -161,18 +164,21 @@ async function settle(page: Page): Promise<void> {
         .catch(() => undefined);
 }
 
-test.describe("加密文本解锁 · a11y / 视觉", () => {
-    test("A. 门禁态：只有入口按钮，dialog 未打开，0 请求", async ({ page, context }) => {
-        // 口径：与「同一页面不挂夹具」的基线对比 —— 夹具（解锁入口）不得新增任何资源请求。
-        // 直接数绝对值会误伤宿主页自己的 swup 预取 / umami 埋点 / fancybox 懒加载 chunk；
-        // 基线用**独立 page**，否则第二次导航会命中上一次加载出来的懒加载 chunk（假阳性）。
+test.describe("encrypted text unlock · a11y / visual", () => {
+    test("A. Gate state: only entry button, dialog not open, 0 requests", async ({
+        page,
+        context,
+    }) => {
+        // Definition: compare with baseline of "same page without fixture" — fixture (unlock entry) must not add any resource requests.
+        // directly counting absolute values would falsely flag host page's own swup prefetch / umami tracking / fancybox lazy-load chunk;
+        // The baseline uses a **separate page**; otherwise the second navigation hits the lazy-loaded chunk from the previous load (false positive).
         //
-        // ⚠️ 2026-11-20 修竞态：原先两侧都是「导航完成 → 立刻 armed → 固定等 1200ms」。
-        // 但两侧的「导航完成」时刻不同，懒加载 chunk 若落在基线窗口内、夹具窗口外，
-        // 就会被算成「夹具新增」→ 偶发红（实测在 CI `--retries=1` 下偶现）。
-        // 修法不是把 1200 调大（那只是把边界推远，仍会偶发），而是**把两侧同起点**：
-        // 先各自等网络空闲（quiescent），再从空闲时刻开始计时测量。
-        // 判据没变：仍然要求测量窗口内新增请求为 0。
+        // But the two sides' "navigation done" moments differ; if lazy chunk falls inside baseline window but outside fixture window,
+        // But "navigation complete" timing differs between the two sides; if a lazy-loaded chunk falls inside the baseline window but outside the fixture window,
+        // it is counted as "fixture-added" → intermittent red (observed in CI `--retries=1`).
+        // The fix is not to raise 1200 (that only pushes the boundary out; it still fails intermittently), but to **align both sides to the same start**:
+        // Criteria unchanged: still require zero new requests in measurement window.
+        // Normalized start: both sides wait for network quiescent before counting "new".
         const collect = async (target: Page, withFixture: boolean): Promise<string[]> => {
             const seen: string[] = [];
             let armed = false;
@@ -185,8 +191,8 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
                 expect(res?.status()).toBe(200);
                 await expect(target.locator("article").first()).toBeVisible();
             }
-            // 归一化起点：两侧都等到网络空闲再开始算「新增」。
-            // 超时不判错（长轮询/埋点可能一直有零星请求），只是为了对齐起跑线。
+            // Timeout not an error (long-polling/telemetry may have sporadic requests), only to align starting line.
+            // Telemetry is host page's own third-party requests (sent every navigation), unrelated to unlock entry
             await target.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => undefined);
             target.on("request", onReq);
             armed = true;
@@ -203,10 +209,10 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         const extra = withFixture.filter(
             (url) =>
                 !baseline.includes(url) &&
-                // 埋点是宿主页自己的第三方请求（每次导航都会发），与解锁入口无关
+                // Markers contain no plaintext passwords / plaintext body
                 !url.startsWith("https://umami."),
         );
-        expect(extra, `夹具新增请求：${extra.join("\n")}`).toHaveLength(0);
+        expect(extra, `Fixture add request:${extra.join("\n")}`).toHaveLength(0);
 
         await setTheme(page, "dark");
         await expect(page.locator(GATE)).toBeVisible();
@@ -214,12 +220,12 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         await expect(page.locator(OUTPUT)).toBeHidden();
         expect(await isOpen(page)).toBe(false);
 
-        // 标记里没有任何明文密码 / 明文正文
+        // B. Open state semantics + Esc / close key / overlay three ways to close + focus restore
         expect(fixture.html).not.toContain(PASSWORD);
         expect(fixture.html).not.toContain("这是解密后的正文");
     });
 
-    test("B. 打开态语义 + Esc / 关闭键 / 遮罩三种关法 + 焦点回填", async ({ page }) => {
+    test("Close key", async ({ page }) => {
         await mount(page);
         await page.click(OPEN_BTN);
 
@@ -239,35 +245,35 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         expect(await isOpen(page)).toBe(false);
         await expect(page.locator(OPEN_BTN)).toBeFocused();
 
-        // 关闭键
+        // Overlay (click dialog's own blank/backdrop area)
         await page.click(OPEN_BTN);
         await page.click(CLOSE_BTN);
         expect(await isOpen(page)).toBe(false);
         await expect(page.locator(OPEN_BTN)).toBeFocused();
 
-        // 遮罩（点 dialog 自身的空白/backdrop 区域）
+        // C. Tab focus trap loops inside dialog
         await page.click(OPEN_BTN);
         await page.mouse.click(4, 4);
         expect(await isOpen(page)).toBe(false);
         await expect(page.locator(OPEN_BTN)).toBeFocused();
     });
 
-    test("C. Tab 焦点陷阱在 dialog 内循环", async ({ page }) => {
+    test("From last focusable element forward → back to first (close key)", async ({ page }) => {
         await mount(page);
         await page.click(OPEN_BTN);
         await expect(page.locator(INPUT)).toBeFocused();
 
-        // 从最后一个可聚焦元素往后 → 回到第一个（关闭键）
+        // From first backward → back to last
         await page.locator(SUBMIT).focus();
         await page.keyboard.press("Tab");
         await expect(page.locator(CLOSE_BTN)).toBeFocused();
 
-        // 第一个往前 → 回到最后一个
+        // First item, previous → wraps to last item
         await page.keyboard.press("Shift+Tab");
         await expect(page.locator(SUBMIT)).toBeFocused();
     });
 
-    test("D. 错误态：可读文案 + alert + aria-invalid，焦点留在输入框", async ({ page }) => {
+    test("Re-typing clears error state", async ({ page }) => {
         await mount(page);
         await page.click(OPEN_BTN);
         await page.fill(INPUT, WRONG);
@@ -278,21 +284,21 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         await expect(page.locator(ERROR)).toHaveAttribute("role", "alert");
         await expect(page.locator(INPUT)).toHaveAttribute("aria-invalid", "true");
         await expect(page.locator(INPUT)).toBeFocused();
-        expect(await isOpen(page), "错误后 dialog 仍开着").toBe(true);
+        expect(await isOpen(page), "Dialog remains open after error").toBe(true);
         await expect(page.locator(OUTPUT)).toBeHidden();
 
-        // 重新输入即清错误态
+        // Empty submit has dedicated copy
         await page.fill(INPUT, "x");
         await expect(page.locator(ERROR)).toBeHidden();
         await expect(page.locator(INPUT)).not.toHaveAttribute("aria-invalid", "true");
 
-        // 空提交有独立文案
+        // Empty commit has dedicated copy
         await page.fill(INPUT, "");
         await page.click(SUBMIT);
         await expect(page.locator(ERROR)).toHaveText("请输入密码");
     });
 
-    test("E. 成功态：解密内容出现、dialog 关闭、焦点回到内容", async ({ page }) => {
+    test("Cache channel: auto-unlock on refresh (sessionStorage, tab scope)", async ({ page }) => {
         await mount(page);
         await page.click(OPEN_BTN);
         await page.fill(INPUT, PASSWORD);
@@ -309,13 +315,13 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
             ),
         ).toBe(true);
 
-        // 缓存通道：刷新后自动解锁（sessionStorage，tab 作用域）
+        // E2. Cache key unrelated to article: unlock one article and another in same tab auto-unlocks, AAD still validates per article
         await page.reload();
         await mount(page);
         await expect(page.locator(OUTPUT)).toBeVisible({ timeout: 5000 });
     });
 
-    test("E2. 缓存键与文章无关：解锁一篇后同 tab 的另一篇自动解锁，AAD 仍按文章校验", async ({
+    test("E2. Cache key is independent of the article: after unlocking one article, another article in the same tab auto-unlocks, and AAD is still validated per article", async ({
         page,
     }) => {
         await mount(page);
@@ -324,15 +330,17 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         await page.click(SUBMIT);
         await expect(page.locator(OUTPUT)).toBeVisible();
 
-        // 第二块用不同 slug 加密（AAD 不同、密文不同），同口令：缓存键若跟着 slug 走，
-        // 这里会退回门禁态；缓存键与文章无关时直接命中，解密仍用各自的 slug 作 AAD。
+        // The second block is encrypted with a different slug (different AAD, different ciphertext) under the same passphrase: if the cache key tracks the slug,
+        // it falls back to the gate state here; when the cache key is independent of the post, it hits directly, and decryption still uses the respective slug as AAD.
         await mountFixture(page, fixture2, OPEN_BTN2);
         await expect(page.locator(OUTPUT2)).toBeVisible({ timeout: 5000 });
         await expect(page.locator(OUTPUT2)).toContainText("第二篇的正文。");
         await expect(page.locator("#encrypted-gate-fx2")).toBeHidden();
     });
 
-    test("F. 视觉：桌面居中 / 390 贴底 / reduced-motion 无动画", async ({ page }) => {
+    test("F. Visual: centered on desktop / bottom-aligned at 390 / no animation under reduced-motion", async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await mount(page);
         await page.click(OPEN_BTN);
@@ -343,8 +351,8 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         const vh = await page.evaluate(() => window.innerHeight);
         expect(desktop).not.toBeNull();
         const cx = desktop!.x + desktop!.width / 2;
-        // 容差 10px：macOS 经典滚动条会从 ICB 里吃掉 15px（dialog 在 top layer 里居中，
-        // 中心因此偏向滚动条一侧 7.5px），这不是布局 bug
+        // Tolerance 10px: classic macOS scrollbars take 15px from the ICB (dialog is centered in the top layer,
+        // so the center shifts 7.5px toward the scrollbar side). This is not a layout bug
         expect(Math.abs(cx - vw / 2)).toBeLessThan(10);
         expect(Math.abs(desktop!.y + desktop!.height / 2 - vh / 2)).toBeLessThan(vh * 0.15);
 
@@ -361,7 +369,7 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         const mw = await page.evaluate(() => window.innerWidth);
         const mh = await page.evaluate(() => window.innerHeight);
         expect(mobile).not.toBeNull();
-        // 贴底全宽：宽度≈可用视口宽（macOS 经典滚动条会吃掉 15px，容差 16），底边压视口底（±2px）
+        // Bottom full-width: width ≈ available viewport width (macOS classic scrollbar consumes 15px, tolerance 16), bottom edge flush with viewport bottom (±2px)
         expect(mobile!.width).toBeGreaterThanOrEqual(mw - 16);
         const bottom = mobile!.y + mobile!.height;
         expect(Math.abs(bottom - mh)).toBeLessThan(2);
@@ -370,7 +378,7 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
             await page.screenshot({ path: path.join(SHOT_DIR, "unlock-mobile-390.png") });
         }
 
-        // reduced motion：面板 0 动画
+        // reduced motion: panel 0 animation
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.keyboard.press("Escape");
         await page.click(OPEN_BTN);
@@ -386,7 +394,9 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         expect(animations.dialog).toBe("none");
     });
 
-    test("G. axe：打开态 / 错误态 serious critical = 0（light + dark）", async ({ page }) => {
+    test("G. axe: open state / error state serious critical = 0 (light + dark)", async ({
+        page,
+    }) => {
         await mount(page);
         for (const theme of ["light", "dark"] as const) {
             await setTheme(page, theme);
@@ -408,7 +418,7 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
         }
     });
 
-    test("H. 不泄密：控制台无密码、页面源码无密码", async ({ page }) => {
+    test("H. No secrets: console no passwords, page source no passwords", async ({ page }) => {
         const logs: string[] = [];
         page.on("console", (msg) => logs.push(msg.text()));
         await mount(page);
@@ -423,7 +433,7 @@ test.describe("加密文本解锁 · a11y / 视觉", () => {
     });
 });
 
-test("unlock next 拒绝反斜杠出站路径", async ({ page }) => {
+test("unlock next rejects backslash outbound paths", async ({ page }) => {
     let redeemCount = 0;
     let externalNavigationAttempted = false;
     await page.route("**/api/pay/redeem", async (route) => {
@@ -470,15 +480,15 @@ test("unlock next 拒绝反斜杠出站路径", async ({ page }) => {
     expect(new URL(page.url()).hostname).not.toBe("evil.com");
 });
 
-test("M7-5b 夹具自检：插件仍能编译加密块（buildEncryptedFixture 与 rehype 插件同源）", () => {
+test("M7-5b fixture self-test: plugin still compiles encrypted blocks (buildEncryptedFixture co-located with rehype plugin)", () => {
     expect(typeof rehypeEncrypted).toBe("function");
     expect(fixture.css).toContain(".enc-dialog");
     expect(fixture.html).toContain('role="dialog"');
     expect(fixture.html).toContain('aria-modal="true"');
 });
 
-test("M7-5b 插件端到端：::encrypted wrapper → 输出含样式 + dialog + 内联脚本，且不含明文", () => {
-    // 红光在「真实 hast 树 → 插件」这一层：夹具只覆盖块本身，不覆盖树级样式注入与 raw script
+test("M7-5b plugin e2e:::encrypted wrapper → output contains styles + dialog + inline script, and no plaintext", () => {
+    // Red light at "real hast tree → plugin" layer: fixture only covers block itself, not tree-level style injection and raw script
     const tree = {
         type: "root",
         children: [
@@ -525,13 +535,13 @@ test("M7-5b 插件端到端：::encrypted wrapper → 输出含样式 + dialog +
     );
     const html = toHtml(tree as never, { allowDangerousHtml: true });
 
-    // 两块都编译，样式只注入一次（per-tree）
+    // Both blocks compile, styles injected only once (per-tree)
     expect(html.match(/data-encrypted-styles/g) ?? []).toHaveLength(1);
     expect(html.match(/role="dialog"/g) ?? []).toHaveLength(2);
     expect(html).toContain(".enc-dialog");
     expect(html).toContain("<script>");
     expect(html).toContain("PBKDF2");
-    // 明文密码与明文正文都不出现在产物里
+    // Plaintext password and plaintext body do not appear in artifacts
     expect(html).not.toContain(PASSWORD);
     expect(html).not.toContain("密文正文");
 });

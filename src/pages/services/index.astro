@@ -5,7 +5,7 @@ import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import ServicesContent from "~/components/Pages/ServicesContent.astro";
 
 const locale = getLocale(Astro.currentLocale || "zh");
-// 服务内容只有 zh/en 两套文案：新语言按 contentLocaleOf 吃中文兜底
+// Service content only has zh/en two copy sets: new languages fall back to Chinese via contentLocaleOf
 const contentLocale = contentLocaleOf(locale);
 ---
 

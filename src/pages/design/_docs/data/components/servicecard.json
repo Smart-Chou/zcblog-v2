@@ -2,105 +2,105 @@
     "slug": "servicecard",
     "kind": "ui",
     "name": "ServiceCard",
-    "cn": "服务卡片",
+    "cn": "Service card",
     "layer": "ui",
-    "spec": "src/components/UI/ServiceCard.astro（以实现为准 · M2-10b）",
+    "spec": "src/components/UI/ServiceCard.astro (per implementation · M2-10b)",
     "source": "src/components/UI/ServiceCard.astro",
-    "purpose": "服务/委托列表里的一张卡：左上图标、右上两枚 Badge（交付方式 + 计费方式）、下方标题与描述。整张卡是静态展示，不带链接——入口由宿主页面决定。",
+    "purpose": "A card in a service/commission list: top-left icon, two Badge components at top right (delivery method + billing method), title and description below. The card is static display only, with no link—the host page determines the entry point.",
     "notFor": [
-        "可点击的服务卡（跳到详情页）→ 组件不输出 `<a>`，要在外面包一层并处理焦点与命中区。",
-        "价格表 / 套餐对比：它只显示一个价格标签，没有表格语义。",
-        "带 CTA 的营销卡：没有按钮区，也没有强调色块。",
-        "服务条目超过 6 个的长列表：卡片没有折叠或密度变体。",
-        "需要按语言切换的服务内容：入参是已经选好语言的数据对象。"
+        "Clickable service card (navigates to the detail page) → component does not render `<a>`; wrap it in an outer element and handle focus and hit area.",
+        "Pricing table / plan comparison: it only displays a single price label, with no table semantics.",
+        "Marketing card with CTA: no button area or accent color block.",
+        "Long list with more than 6 service items: card has no collapse or density variants.",
+        "Service content requiring language switching: input is a data object with the language already selected."
     ],
     "props": [
         {
             "name": "service",
             "type": "`ServiceItem`",
-            "default": "—（必填）",
+            "default": "— (required)",
             "values": "`{ id, title, icon, description, deliveryMode, deliveryLabel, pricing, priceLabel }`",
-            "notes": "`icon` 是 iconify 名称，经 `DynamicIcon` 渲染；`pricing === \"fixed\"` 时第二枚 Badge 取 `success`，否则取 `note`。`deliveryMode` 只进数据、当前模板不展示。"
+            "notes": "`icon` is an iconify name, rendered via `DynamicIcon`; when `pricing === \"fixed\"`, the second Badge uses `success`, otherwise `note`. `deliveryMode` only goes into data; the current template does not display it."
         }
     ],
     "slots": [
         {
-            "name": "（无 slot）",
-            "required": "否",
-            "notes": "三段结构固定（图标 + 双 Badge / 标题 / 描述）。要加「了解更多」之类的尾巴，请换组件。"
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Fixed three-part structure (icon + two Badge components / title / description). To add a tail such as \"Learn more\", use a different component."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "白卡：`color-bg-surface` 底 + 1px `color-border` 边 + `radius-xl` 圆角 + `shadow-sm`；图标框 48×48 取 `color-surface-secondary`，图标 24×24 取 `color-accent`",
-            "aria": "`<div>` 容器 + `<h3>` 标题 + `<p>` 描述；两枚 Badge 是 `<span>`"
+            "visual": "White card: `color-bg-surface` background + 1px `color-border` border + `radius-xl` radius + `shadow-sm`; 48×48 icon box uses `color-surface-secondary`, 24×24 icon uses `color-accent`",
+            "aria": "`<div>` container + `<h3>` title + `<p>` description; the two Badge components are `<span>`"
         },
         {
             "state": "hover",
-            "trigger": "指针悬停在卡片上",
-            "visual": "`translateY(-4px)` + `shadow-lg` + 边框变 `color-accent`，过渡 `duration-slow` + `ease-out`",
-            "aria": "无变化（卡片不可点击，却给了可点击的反馈）"
+            "trigger": "Pointer hovering over the card",
+            "visual": "`translateY(-4px)` + `shadow-lg` + border changes to `color-accent`, transition `duration-slow` + `ease-out`",
+            "aria": "No change (card is not clickable, yet provides clickable feedback)"
         },
         {
             "state": "focus-visible",
             "trigger": "—",
-            "visual": "不适用：卡内没有可聚焦元素",
+            "visual": "N/A: No focusable elements within the card",
             "aria": "—"
         },
         {
             "state": "disabled",
             "trigger": "—",
-            "visual": "不适用：没有禁用态；下架的服务应从数据里移除",
+            "visual": "N/A: No disabled state; removed services should be deleted from data",
             "aria": "—"
         },
         {
             "state": "selected",
             "trigger": "—",
-            "visual": "不适用：没有选中态",
+            "visual": "N/A: No selected state",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<div class=\"service-card\">` 包 `h3` 与 `p`：标题层级正确（服务列表里每项一个三级标题），描述是同级段落。图标是装饰（`DynamicIcon` 默认 `aria-hidden`）。",
-        "keyboard": "完全不可达：卡片与其中元素都不可聚焦。若宿主页面把整卡包成链接，命中区与焦点环要另外处理。",
-        "aria": "没有 ARIA。两张 Badge 的可读文本就是「代搭建」「¥500 起」，读屏会按顺序念出来——文案本身可读，但没有把「交付方式 / 价格」的语义说出来（纯视觉分区）。",
+        "semantics": "`<div class=\"service-card\">` wraps `h3` and `p`: Heading hierarchy is correct (one H3 per item in service list), description is a sibling paragraph. Icon is decorative (`DynamicIcon` defaults to `aria-hidden`).",
+        "keyboard": "Completely unreachable: Neither the card nor its elements are focusable. If the host page wraps the entire card in a link, the hit area and focus ring must be handled separately.",
+        "aria": "No ARIA. The readable text for the two Badges is \"Setup Service\" and \"From ¥500\"—screen readers will read them in order. The copy is readable, but the semantic meaning of \"Delivery Method / Price\" is missing (purely visual partitioning).",
         "contrast": [
             {
-                "pair": "标题（声明 `color-text-heading` 缺失 → 继承正文色）/ 卡片底 `color-bg-surface`",
+                "pair": "Heading (declares `color-text-heading` missing → inherits body color) / Card background `color-bg-surface`",
                 "light": "9.39",
                 "dark": "9.69",
-                "threshold": "≥ 4.5（标题）"
+                "threshold": "≥ 4.5 (heading)"
             },
             {
-                "pair": "描述（声明 `color-text-muted` 缺失 → 继承正文色）/ 卡片底",
+                "pair": "Description (declares `color-text-muted` missing → inherits body color) / Card background",
                 "light": "9.39",
                 "dark": "9.69",
-                "threshold": "≥ 4.5（正文）"
+                "threshold": "≥ 4.5 (body)"
             },
             {
-                "pair": "交付 Badge 文字（`color-text-muted` 缺失 → 继承）/ 徽标底 `color-surface-secondary`（缺失 → 透明 → 卡片底）",
+                "pair": "Delivery Badge text (`color-text-muted` missing → inherits) / Badge background `color-surface-secondary` (missing → transparent → card background)",
                 "light": "9.39",
                 "dark": "9.69",
-                "threshold": "≥ 4.5（小字）"
+                "threshold": "≥ 4.5 (small text)"
             },
             {
-                "pair": "价格 Badge（`fixed`：`color-accent` 字 / `color-selection` 底，两键均缺失 → 继承字 / 透明底）",
+                "pair": "Price Badge (`fixed`: `color-accent` font / `color-selection` background; both missing → inherits font / transparent background)",
                 "light": "9.39",
                 "dark": "9.69",
-                "threshold": "≥ 4.5（小字）"
+                "threshold": "≥ 4.5 (small text)"
             }
         ],
-        "focusRing": "不适用（没有可聚焦元素）。若宿主把卡片包成链接，必须自己补 `outline`——卡片自身没有。",
-        "target": "不适用（卡片不可点击）。若宿主包成链接，命中区就是整卡，远大于 24×24。",
-        "reducedMotion": "**没有** reduced-motion 分支：`translateY(-4px)` 的上浮对减少动效的读者同样生效。列为债。",
+        "focusRing": "N/A (no focusable elements). If the host wraps the card in a link, `outline` must be manually added—the card itself lacks it.",
+        "target": "N/A (card is not clickable). If wrapped in a link, the hit area is the entire card, much larger than 24×24.",
+        "reducedMotion": "**No** reduced-motion branch: The `translateY(-4px)` lift effect still applies to users with reduced motion. This is technical debt.",
         "notes": [
-            "实测口径：四条声明全部落在 tokens.json 缺失的旧键上（`color-text-heading` / `color-text-muted` / `color-surface-secondary` / `color-selection` / `color-accent`），声明失效后颜色继承文档正文色、徽标底退回透明——所以四行读数完全相同（light 9.39 / dark 9.69），这个「四行同值」本身就是声明集体失效的指纹。按 WCAG 公式计算，2 位小数。",
-            "**22 个 token 引用里 14 个解析不到**：`space-md` / `space-sm` / `space-xl` / `space-xs` 四个间距键全缺（卡片内边距实际为 0），`shadow-sm` / `shadow-lg` / `ease-out` / `radius-full` 也不存在。整张卡的留白与层次在生产页面上都没有生效。",
-            "**样式里还留着一段没人用的旧徽标规则**（`.badge` / `.badge-delivery` / `.badge-pricefixed` / `.badge-pricenegotiable`）：模板早就改用 `<Badge>` 组件了，这四段是死代码（`radius-full` 也缺）。",
-            "**悬停反馈与不可点击矛盾**：卡片上浮 4px + 阴影加深 + 边框变色，是「可以点」的视觉承诺，但整卡没有任何链接。读者会点空。",
-            "`<h3>` 的语义依赖宿主页面：服务区必须是某个 `<h2>` 区块的子项，否则标题层级会跳。"
+            "Measured metric: All four declarations fall on old keys where tokens.json is missing (`color-text-heading` / `color-text-muted` / `color-surface-secondary` / `color-selection` / `color-accent`). Once declarations fail, colors inherit body text color and badge background reverts to transparent—resulting in identical readings across four lines (light 9.39 / dark 9.69). This \"four-line identical value\" is a fingerprint of collective declaration failure. Calculated via WCAG formula, 2 decimal places.",
+            "**14 of 22 token references cannot be resolved**: `space-md` / `space-sm` / `space-xl` / `space-xs` spacing keys are all missing (card padding is effectively 0), and `shadow-sm` / `shadow-lg` / `ease-out` / `radius-full` do not exist. The card's whitespace and hierarchy do not take effect on the production page.",
+            "**Legacy badge rules remain in styles** (`.badge` / `.badge-delivery` / `.badge-pricefixed` / `.badge-pricenegotiable`): The template has long since switched to the `<Badge>` component; these four blocks are dead code (`radius-full` is also missing).",
+            "**Hover feedback contradicts non-clickability**: The 4px lift + deepened shadow + border color change is a visual promise of clickability, but the card contains no link. Users will click on nothing.",
+            "The semantics of `<h3>` depend on the host page: the service area must be a child of a `<h2>` block, otherwise the heading hierarchy will skip levels."
         ]
     },
     "tokens": {
@@ -114,26 +114,31 @@
             "--text-xl",
             "--text-xs"
         ],
-        "none": "颜色 7 个引用里只有 `color-bg-surface` 解析成功；`color-border` / `color-accent` / `color-surface-secondary` / `color-selection` / `color-text-heading` / `color-text-muted` 在 tokens.json 里都不存在（现键是 `color-border-default`、`color-accent-solid`、`color-bg-subtle` 一类）。度量 15 个里 7 个解析成功，缺的是 `space-md` / `space-sm` / `space-xl` / `space-xs` / `radius-full` / `shadow-sm` / `shadow-lg` / `ease-out`。"
+        "none": "Of 7 color references, only `color-bg-surface` resolves; `color-border` / `color-accent` / `color-surface-secondary` / `color-selection` / `color-text-heading` / `color-text-muted` do not exist in tokens.json (current keys are `color-border-default`, `color-accent-solid`, `color-bg-subtle` type). Of 15 measurements, 7 resolve; missing are `space-md` / `space-sm` / `space-xl` / `space-xs` / `radius-full` / `shadow-sm` / `shadow-lg` / `ease-out`."
     },
     "sizes": {
-        "title": "尺寸（组件内声明值）",
-        "columns": ["部位", "尺寸", "是否生效", "来源"],
+        "title": "Sizes (values declared in component)",
+        "columns": ["Part", "size", "Effective", "Source"],
         "rows": [
-            ["卡片内边距", "`space-xl`", "否（键不存在 → 0）", "`.service-card`"],
-            ["卡片圆角", "`radius-xl`", "是", "`.service-card`"],
-            ["图标框", "48×48", "是（字面量）", "`.card-icon`"],
-            ["图标", "24×24", "是（字面量）", "`.card-icon svg`"],
-            ["悬停位移", "-4px", "是（但无 reduced-motion 分支）", "`.service-card:hover`"],
-            ["旧徽标内边距", "4px 10px", "否（规则未被模板使用）", "`.badge`"]
+            ["Card padding", "`space-xl`", "No (key does not exist → 0)", "`.service-card`"],
+            ["Card radius", "`radius-xl`", "Yes", "`.service-card`"],
+            ["Icon box", "48×48", "Yes (literal)", "`.card-icon`"],
+            ["Icon", "24×24", "Yes (literal)", "`.card-icon svg`"],
+            [
+                "Hover translation",
+                "-4px",
+                "Yes (but no reduced-motion branch)",
+                "`.service-card:hover`"
+            ],
+            ["Legacy badge padding", "4px 10px", "No (rule not used by template)", "`.badge`"]
         ]
     },
     "forbidden": [
-        "把整卡包成 `<a>` 而不处理焦点环：卡片自己没有任何 `:focus-visible` 规则。",
-        "在页面里用 `class` 覆盖卡片间距（§6.1 N3）：间距本来就因为缺键没生效，再覆盖只会更难查。",
-        "新增第三个 Badge：右上角是「交付 + 价格」两枚的固定位置，第三枚会换行。",
-        "依赖悬停反馈表达可点击性：卡片不可点击。",
-        "删掉那段死掉的 `.badge` 规则之外还顺手改视觉：它属于另一套旧样式，改它不影响当前渲染。"
+        "Wrapping the entire card in `<a>` without handling the focus ring: the card itself has no `:focus-visible` rules.",
+        "Using `class` to override card spacing in the page (§6.1 N3): spacing already fails due to missing keys; overriding it only makes debugging harder.",
+        "Adding a third Badge: The top-right position is fixed for \"Delivery + Price\" badges; a third badge will wrap to a new line.",
+        "Relies on hover feedback to express clickability: the card is not clickable.",
+        "Clean up the dead `.badge` rule and update visuals: it belongs to another legacy style set; changing it won't affect current rendering."
     ],
     "related": ["badge", "card"]
 }

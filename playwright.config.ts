@@ -43,18 +43,18 @@ const BASELINE_PROJECTS = {
             // would silently allow a whole card to move. 0.1% ≈ the macOS font-AA drift
             // measured on these pages while still red on any layout shift.
             //
-            // ⚠️ CI-ONLY（H-11，2026-11-20 决定）：**不要指望在本机跑绿。**
-            // macOS 本地跑这个 project 稳定 18 failed（home / archives / 404 ×
-            // 3 视口 × 2 主题），diff 实测 **1%–17%**，而阈值是 0.1%。
+            // ⚠️ CI-ONLY (H-11, 2026-11-20 decision): **do not expect it to pass locally.**
+            // macOS local run of this project consistently 18 failed (home / archives / 404 ×
+            // 3 viewports × 2 themes), measured diff **1%–17%**, while threshold is 0.1%.
             //
-            // 根因不是抗锯齿：CI 容器（`…/playwright:v1.66.0-noble`）没装
-            // PingFang SC / Microsoft YaHei，中文全部 fallback 到 Noto Serif CJK，
-            // 整页高度实测 expected 3270px vs actual 3296px（差 26px），
-            // 内容流整体位移。**两边渲染的是不同字体，不是同一字体的不同栅格化。**
+            // Root cause is not anti-aliasing: CI container (`…/playwright:v1.66.0-noble`) lacks
+            // PingFang SC / Microsoft YaHei, all Chinese falls back to Noto Serif CJK,
+            // full-page height measured expected 3270px vs actual 3296px (diff 26px),
+            // overall content flow shift. **Both sides render different fonts, not different rasterizations of the same font.**
             //
-            // 因此**不要放宽下面的 maxDiffPixelRatio** —— 要全绿得放宽到 0.17，
-            // 那已不是门禁。若需本地预判页面级视觉，唯一正确的路是在 Linux 容器里跑
-            // （与 CI 同栈），见 docs/_reviews/M5-15/h11-ci-only-visual.md。
+            // Therefore **do not relax maxDiffPixelRatio below** — to get all green you would need to relax to 0.17,
+            // that is no longer a gate. If local prediction of page-level visuals is needed, the only correct way is to run in a Linux container
+            // (same stack as CI), see docs/_reviews/M5-15/h11-ci-only-visual.md.
             expect: {
                 toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: "disabled" as const },
             },
@@ -63,7 +63,7 @@ const BASELINE_PROJECTS = {
             name: "chromium-pages-states",
             dir: "pages-states",
             match: /pages-states\.visual\.spec\.ts$/,
-            // Same page-sized shots, same rationale as `pages` —— 同样 **CI-only**（H-11）。
+            // Same page-sized shots, same rationale as `pages` — also **CI-only** (H-11).
             expect: {
                 toHaveScreenshot: { maxDiffPixelRatio: 0.001, animations: "disabled" as const },
             },
@@ -206,23 +206,23 @@ export default defineConfig({
         process.env.PW_SKIP_PREVIEW === "1"
             ? undefined
             : {
-                  // 用本地 bin 而不是 `pnpm exec`：webServer 由 /bin/sh 拉起，PATH 里不一定有 pnpm
-                  // （本机走 corepack、CI 走 corepack shim）。这条命令在 macOS 与 Linux 镜像里都能跑。
+                  // Use local bin instead of `pnpm exec`: webServer launched by /bin/sh, PATH may not have pnpm
+                  // (local uses corepack, CI uses corepack shim). This command runs in both macOS and Linux images.
                   //
-                  // `--ignore-lock`（**不是 `--force`**）：astro 7.3.6 的 `preview` 只有
-                  // `--background/--port/--host/--open/--ignore-lock/--allowed-hosts`，**没有 `--force`** ——
-                  // 那个 flag 只存在于 `astro build`。写成 `--force` 会被静默忽略，于是只要
-                  // `.astro/preview.json` 里还留着兄弟卡/被 SIGKILL 的 run 的 preview（活着的），
-                  // preview 就以 exit 1 退出：「Another astro preview server is already running」——
-                  // 一句用例都不跑，整轮假红（astro 的报错文案还会自己推荐这个不存在的 flag）。
-                  // `--ignore-lock` 不读也不写 lock：不同端口上的多个 preview 可以并存，runner 也不会
-                  // 抢占别人的 server。worktree 级的「只留一个 preview」改为手动
-                  // `astro preview stop` / `status` 管理（`--ignore-lock` 实例不受这两条管辖）。
+                  // `--ignore-lock` (**not `--force`**): astro 7.3.6's `preview` only has
+                  // `--background/--port/--host/--open/--ignore-lock/--allowed-hosts`, **no `--force`** —
+                  // That flag exists only in `astro build`. Writing `--force` gets silently ignored, so as long as
+                  // `.astro/preview.json` still has sibling card/SIGKILL'd run's preview (alive),
+                  // preview exits with 1: "Another astro preview server is already running" —
+                  // no test cases run, resulting in a false positive (astro's error message even recommends this non-existent flag).
+                  // `--ignore-lock` neither reads nor writes lock: multiple previews on different ports can coexist, and the runner won't
+                  // preempt others' servers. Worktree-level "only one preview" is changed to manual
+                  // `astro preview stop` / `status` management (`--ignore-lock` instances are not governed by these two).
                   //
-                  // `PW_PREVIEW_PORT` 是并发跑测的逃生口：同一 worktree 里多张卡同时跑视觉门禁时，
-                  // 各自换端口即可，不必 fork 出一份 config。
+                  // `PW_PREVIEW_PORT` is an escape hatch for concurrent testing: when multiple cards in the same worktree run visual baseline checks,
+                  // they can simply use different ports without needing to fork a config.
                   command: `./node_modules/.bin/astro preview --host 127.0.0.1 --port ${PORT} --ignore-lock`,
                   url: BASE_URL,
-                  reuseExistingServer: false, // 本机残留 preview 会被误复用；一律由本次 runner 起新 server
+                  reuseExistingServer: false, // Residual local previews might be mistakenly reused; always have the current runner start a new server.
               },
 });

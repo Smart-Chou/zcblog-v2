@@ -1,5 +1,5 @@
 /**
- * 初始化页面中的 Chart.js 图表
+ * Initialize Chart.js charts on page.
  */
 import { onPageReady } from "../utils/page-lifecycle";
 import { b64ToUtf8 } from "~/scripts/b64-utf8";
@@ -45,7 +45,7 @@ function initCharts() {
     });
 }
 
-// 确保 View Transitions 跨页面导航时只注册一次监听器
+// Ensure View Transitions cross-page navigation registers listener only once.
 let _chartRegistered = false;
 if (!_chartRegistered) {
     onPageReady(initCharts);

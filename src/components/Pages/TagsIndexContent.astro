@@ -1,16 +1,16 @@
 ---
 /**
- * P-03 · 标签索引（M6-4 / marx_s_blog_archives_tags_1 右栏 + archives_tags_2 Matrix）
+ * P-03 · Tag index (M6-4 / marx_s_blog_archives_tags_1 sidebar + archives_tags_2 Matrix)
  *
- * Stitch 没有给独立的标签页：本页 = 把桌面归档稿右栏的「热门标签云」按整页重排，
- * 并把移动稿的 Matrix 视图作为移动形态 —— 0 新设计、0 新截图依赖，数据口径不变。
+ * Stitch has no standalone tag page: this page = full-page rearrangement of desktop archive draft's right-rail "Popular tag cloud",
+ * and mobile draft's Matrix view as mobile form — 0 new design, 0 new screenshot deps, data scope unchanged.
  *
- * - 272+ 标签**纯 CSS 分列**（`columns` + `break-inside: avoid`），不引入 JS 图谱 / d3；
- *   首屏无脚本即可读（本组件没有 `<script>`，也不写 `<style>`：样式在 tags.css，
- *   否则 272 个元素各带一份 data-astro-cid-* 会把 HTML 撑出列表页预算）。
- * - `.tag-cloud__item[data-weight]`（3 = 前 12 / 2 = 前 48 / 1 = 长尾）是既有 e2e 与
- *   视觉分级的公共契约，保留；`.tags-meta` 的第一个数字仍是标签总数（e2e 断言）。
- * - 移动端「编年时空 / 标签图谱」胶囊与 /archives/ 同一套（两条既有路由，非新路由）。
+ * - 272+ tags **pure CSS multi-column** (`columns` + `break-inside: avoid`), no JS graph / d3;
+ *  first paint readable without scripts (this component has no `<script>`, nor writes `<style>`: styles in tags.css,
+ *  otherwise 272 elements each carrying data-astro-cid-* would blow list page budget).
+ * - `.tag-cloud__item[data-weight]` (3 = top 12 / 2 = top 48 / 1 = long tail) is existing e2e and
+ *  visual tiering public contract, retained; first number of `.tags-meta` remains total tag count (e2e assertion).
+ * - Mobile "Chrono-space / Tag map" chips same as /archives/ (two existing routes, not new routes).
  */
 import { getAllTags, getAllArticles, normalizeTag } from "~/utils/article-stats";
 import { filterByLang } from "~/utils/article-url";
@@ -29,7 +29,7 @@ const { locale = "zh" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 
-// 仅统计当前语言文章的标签（双语完整化，2026-10；M2-11a：新语言回退 zh 文章）
+// Count only current-language articles (bilingual completion, 2026-10; M2-11a: new language falls back to zh articles)
 const allPosts = filterByLang(await getAllArticles(), contentLocaleOf(loc));
 
 const allTags = getAllTags(allPosts);
@@ -49,14 +49,14 @@ const references = sortedTags.reduce((sum, tag) => sum + tag.count, 0);
 const singleUse = sortedTags.filter((tag) => tag.count === 1).length;
 const topCount = sortedTags[0]?.count ?? 0;
 
-// 标签详情路由只有 zh/en；`hasLocaleRoute("/tags/")` 只覆盖索引，模板语言没有
-// `[locale]/tags/[tag].astro`。详情链接宁可语言不一致也不送 404，与 nav.ts 一致。
+// tag detail route only zh/en; `hasLocaleRoute("/tags/")` only covers index, template language has none.
+// `[locale]/tags/[tag].astro`. detail link prefers language mismatch over 404, consistent with nav.ts.
 const tagPrefix = loc === "en" ? "/en/tags" : "/tags";
 const allPostsHref = navHref("/blog/1/", loc);
 const archivesHref = navHref("/archives/", loc);
 const tagsHref = navHref("/tags/", loc);
 
-/** 权重分级：featured 行 = 前 12 高，长尾里前 36 个中号、其余小号（纯展示，不改排序）。 */
+/** Weight tiers: featured row = top 12 large, next 36 in long tail medium, rest small (display only, no reorder). */
 const viewSwitchLabel = isEn ? "Archives and tags views" : "归档与标签视图";
 
 const stats = [

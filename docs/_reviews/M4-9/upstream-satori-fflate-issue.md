@@ -1,8 +1,8 @@
 # Upstream issue draft — vercel/satori: bump `fflate` from `0.7.3` to `^0.7.5`
 
-- 目标仓库：<https://github.com/vercel/satori>
-- 状态：**不提交（PO 决定，2026-11-06）**；保留草稿仅作记录，不再开 issue
-- 关联：`GHSA-px8p-9vwx-vf98` / `CVE-2026-45820`；M4-9、M4-10、A+ 决策
+- Target repo: <https://github.com/vercel/satori>
+- Status: **Not submitted (PO decision, 2026-11-06)**; draft kept for record only, no issue will be opened
+- Related: `GHSA-px8p-9vwx-vf98` / `CVE-2026-45820`; M4-9, M4-10, A+ decision
 
 ## Title
 
@@ -42,9 +42,9 @@ decide whether to add the override themselves.
 
 Thanks!
 
-## 提交前检查
+## Pre-submission checks
 
-- [ ] 确认 `vercel/satori` 尚无相同 issue（搜索 `fflate` / `GHSA-px8p-9vwx-vf98`）
-- [ ] PO 确认由哪个 GitHub 账号提交
-- [ ] issue 建好后把 URL 回填到 `docs/_reviews/M4-9/report.md` §8 与 `docs/release.md`
-- [ ] 上游发版后：移除本仓 `pnpm-workspace.yaml` 的 `fflate` override，重跑 `pnpm audit` + `gates:all` + OG golden，再更新 README
+- [] Confirm `vercel/satori` has no duplicate issue (search `fflate` / `GHSA-px8p-9vwx-vf98`)
+- [] PO confirms which GitHub account submits
+- [] After issue created, backfill URL to `docs/_reviews/M4-9/report.md` §8 and `docs/release.md`
+- [] After upstream release: remove `fflate` override from local `pnpm-workspace.yaml`, rerun `pnpm audit` + `gates:all` + OG golden, then update README

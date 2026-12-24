@@ -1,45 +1,45 @@
-# M7-4c · 批注 HUD 列表 + 跳转/删除（收口）
+# M7-4c · Annotation HUD list + jump/delete (wrap-up)
 
-- 卡：`t_2fa7aa19`（blog2 板）
-- 结论：**完成**；`annotations-hud.spec.ts` + `annotations-article.spec.ts` **17 passed / 0 failed**；type-check PASS，`gates:all` **8/8 PASS**，Perf **over=0**。
+- Card: `t_2fa7aa19` (blog2 board)
+- Conclusion: **done**; `annotations-hud.spec.ts` + `annotations-article.spec.ts` **17 passed / 0 failed**; type-check PASS, `gates:all` **8/8 PASS**, Perf **over=0**.
 
-## 实现
+## Implementation
 
 - `src/components/Article/AnnotationHud.astro`
-  - 常驻入口按钮 + 桌面右侧浮层（≥1100px）/ 移动贴底抽屉（≤1099px）+ 空态。
-  - 列表条目由脚本从版本化 localStorage 读取，服务端不预渲染假数据。
+  - Persistent entry button + desktop right-side overlay (≥1100px) / mobile bottom drawer (≤1099px) + empty state.
+  - List items are read from versioned localStorage by script; server does not pre-render fake data.
 - `src/scripts/annotation-hud.ts`
-  - 读取 `getAnnotationStore()`、跳转到 `mark[data-annotation-id]` 并短暂强调。
-  - 删除先走 `store.remove(id)`，再把 DOM `<mark>` 摊平回文本并同步计数；列表与高亮一起消失。
-  - 焦点陷阱、Esc/关闭键/点遮罩、关闭后焦点回填；移动端滚动锁/恢复。
-- `src/components/Article/AnnotationLayer.astro` 只挂载 HUD 并传 slug/locale；不改高亮算法。
-- `e2e/annotations-hud.spec.ts` — 17 条（含 1440/390、键盘、空态、删除同步、axe light/dark）。
+  - Read `getAnnotationStore()`, navigate to `mark[data-annotation-id]`, and briefly emphasize.
+  - Remove `store.remove(id)` first, then flatten DOM `<mark>` back to text and sync count; list and highlight disappear together.
+  - Focus trap, Esc/close key/click overlay, focus restoration after closing; mobile scroll lock/restore.
+- `src/components/Article/AnnotationLayer.astro` only mounts HUD and passes slug/locale; does not modify highlight algorithm.
+- `e2e/annotations-hud.spec.ts` — 17 cases (incl. 1440/390, keyboard, empty state, delete sync, axe light/dark).
 
-## 性能收口
+## Performance wrap-up
 
-HUD 的内联 bootstrap 会随每个文章页首屏加载（约 0.6 KB gzip），把两篇长文推到 40.4 KB。
-本轮把 HUD 改为**跟随高亮层按需加载**：`annotation-layer.ts` 在初始化/换页时
-`import("~/scripts/annotation-hud")`；无批注的文章页仍只加载高亮层，HUD 模块零请求。
-同时把 HUD 强调态的 4 处 palette 直引改成语义 token，过 G-T4。
+The HUD's inline bootstrap loads with each article page's first screen (approx. 0.6 KB gzip), pushing two long articles to 40.4 KB.
+This round changes HUD to **lazy-load with the highlight layer**: `annotation-layer.ts` on init/page navigation
+`import("~/scripts/annotation-hud")`; article pages without annotations still load only the highlight layer, zero HUD module requests.
+Also change 4 direct palette references in HUD emphasis state to semantic tokens, passing G-T4.
 
 ```text
-扫描 751 页 | 超预算 0 页
+Scan 751 pages | over budget 0 pages
 article  JS p95 39.3  CSS p95 41.7
-page     JS p95 24.6  JS 最大 29.3
+page JS p95 24.6 JS max 29.3
 ```
 
-## 验收
+## Acceptance
 
-- 有批注：入口显示数量，打开列出摘要/时间；跳转滚动并强调；删除后刷新不复现；全删显示空态。
-- 1440 浮层不遮正文主栏；390 贴底抽屉、滚动锁/恢复、Esc/关闭键/遮罩、焦点回填。
-- 关闭态 0 HUD 请求；axe serious 0。
-- 回归：`annotations-article.spec.ts` 10/10 未受影响。
+- With annotations: entry shows count, open lists summary/time; jump scrolls and highlights; delete then refresh no recurrence; delete all shows empty state.
+- 1440 overlay does not cover main content column; 390 bottom drawer, scroll lock/restore, Esc/close key/overlay, focus restoration.
+- Closed state: 0 HUD requests; axe serious 0.
+- Regression: `annotations-article.spec.ts` 10/10 unaffected.
 
-## 证据
+## Evidence
 
-- 截图：`docs/_reviews/M7-4c/screens/{panel-1440-light,panel-1440-dark,panel-after-delete-1440-light,empty-state-1440-light,jump-emphasis-1440-light,drawer-390-light}.png`
-- 说明：e2e 控制台仍有 `getRangeAt: 0 is not a valid index` 的 pageerror 噪音（无断言失败），属选区被清空后的调试日志，后续可清理。
+- Screenshots: `docs/_reviews/M7-4c/screens/{panel-1440-light,panel-1440-dark,panel-after-delete-1440-light,empty-state-1440-light,jump-emphasis-1440-light,drawer-390-light}.png`
+- Note: e2e console still has `getRangeAt: 0 is not a valid index` pageerror noise (no assertion failures), debug log after selection cleared, can clean up later.
 
-## 边界
+## Boundaries
 
-M8 并行改动未进入 main；M8-2 技能页提交已从 main revert，保留在 `m8-wip-20261110`。
+M8 parallel changes not merged into main; M8-2 skill page commit reverted from main, retained in `m8-wip-20261110`.

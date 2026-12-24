@@ -1,10 +1,10 @@
 ---
 /**
- * /design/components/donatorslist/ — DonatorsList 文档页（M2-10a）
- * 数据：src/pages/design/_docs/data/components/donatorslist.json
+ * /design/components/donatorslist/ — DonatorsList doc page (M2-10a)
+ * Data: src/pages/design/_docs/data/components/donatorslist.json
  *
- * 数据按 adapter 归一化后的形状给（`src/data/adapters/donate.ts` 的 `Donator`）：
- * 日期是 `YYYY-MM-DD`，金额是数字，留言与头像可选。
+ * Data fed in adapter-normalized shape (`src/data/adapters/donate.ts`'s `Donator`):
+ * Date is `YYYY-MM-DD`, amount is number, message and avatar optional.
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -15,10 +15,10 @@ const doc = byComponentSlug("donatorslist");
 
 const DONATORS = [
     {
-        name: "一位不愿具名的读者",
+        name: "An anonymous reader",
         amount: 50,
         date: "2026-10-31",
-        message: "喜欢归档页那条时间线，继续写。",
+        message: "likes the timeline on the archive page, keep writing.",
     },
     { name: "K", amount: 0, date: "2026-10-20" },
     {
@@ -32,15 +32,21 @@ const DONATORS = [
 ---
 
 <ComponentDoc doc={doc}>
-    <DemoFrame layout="stack" caption="三条数据：金额为 0 时不渲染金额；留言与日期「有才渲染」">
+    <DemoFrame
+        layout="stack"
+        caption="Three data items: amount not rendered when 0; message and date rendered only if present"
+    >
         <DonatorsList donators={DONATORS} />
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="英文日期：locale=en 走 en-US 的 Intl 格式">
+    <DemoFrame layout="stack" caption="English date: locale=en uses en-US Intl format">
         <DonatorsList donators={DONATORS.slice(0, 2)} locale="en" currency="$" />
     </DemoFrame>
 
-    <DemoFrame layout="stack" caption="空名单：渲染空 ul（0 高度），空态文案由页面负责">
+    <DemoFrame
+        layout="stack"
+        caption="Empty list: render empty ul (0 height), empty state copy handled by page"
+    >
         <DonatorsList donators={[]} />
     </DemoFrame>
 </ComponentDoc>

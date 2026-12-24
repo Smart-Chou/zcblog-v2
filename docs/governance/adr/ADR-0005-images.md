@@ -1,35 +1,35 @@
-# ADR-0005 · 图片引用：V1 保留相对路径，新增内容一律用绝对 URL
+# ADR-0005 · Image References: V1 retains relative paths; all new content must use absolute URLs
 
-- 状态：**已接受**（2026-10-30）
-- 门：G3
-- 关联：D-0029、A3
+- Status: **Accepted** (2026-10-30)
+- Gate: G3
+- Related: D-0029, A3
 
-## 背景
+## Context
 
-89 篇里有 **22 处相对路径**（封面 16 + 正文 6），从 `src/content/article/` 解析到 `src/assets/`；另有 59 张正文图走 `s3.marxchou.com`（R2 自定义域，`cache-control: immutable`）。
+Out of 89 posts, there are **22 relative paths** (16 covers + 6 body), parsed from `src/content/article/` to `src/assets/`; another 59 body images use `s3.marxchou.com` (R2 custom domain, `cache-control: immutable`).
 
-相对路径的问题：换目录结构即断图；换来的是「本地可预览、不依赖网络」。
+Relative path issue: changing directory structure breaks images; benefit is "local previewable, no network dependency."
 
-## 备选
+## Alternative
 
-| 方案 | 迁移成本 | 断图风险 | 可迁移性 |
+| Solution | Migration cost | Broken image risk | Portability |
 |---|---|---|---|
-| **A. 保留相对路径 + 构建断言（D-0029）** | 0 | 低（解析不到即红构建） | 中（依赖目录约定） |
-| B. 全部转 `s3.marxchou.com` 绝对 URL | 22 处改动 + 22 张图上传 R2 | 低 | 高（但锁定 R2 域名） |
-| C. 构建期把本地图转存 R2 | 要写上传逻辑 + 处理增量 | 中（构建依赖网络） | 高 |
+| **A. Retain relative paths + build assertions (D-0029)** | 0 | Low (build fails if unresolvable) | Medium (depends on directory conventions) |
+| B. Convert all to `s3.marxchou.com` absolute URLs | 22 changes + 22 images uploaded to R2 | Low | High (but locks R2 domain) |
+| C. Move local images to R2 during build | Requires writing upload logic + handling incremental updates | Medium (build depends on network) | High |
 
-## 决策
+## Decision
 
-**A + 一条新规则**：
+**A + one new rule**:
 
-- 存量 22 处**不动**（A3 = 22/22 可解析，已实测）
-- **新增图片一律用 `s3.marxchou.com` 绝对 URL**，禁止再引入相对路径；A3 的 `--expect 22` 会因此变成 `--expect 22` 不变（新增相对图 → 处数不符 → 红）
+- Existing 22 occurrences **unchanged** (A3 = 22/22 parsable, verified)
+- **New images must use `s3.marxchou.com` absolute URLs**, relative paths prohibited; A3's `--expect 22` therefore becomes `--expect 22` unchanged (new relative image → count mismatch → red)
 
-## 后果
+## Consequences
 
-- 只要不换目录结构，相对路径就不会断；换了必须同步改 A3 的解析基准
-- R2 域名成为事实标准，需保证该域名长期有效（威胁模型 T-07）
+- Relative paths won't break as long as directory structure stays the same; if changed, must sync A3's parse base
+- R2 domain becomes de facto standard, must ensure domain remains valid long-term (threat model T-07)
 
-## 可逆性
+## Reversibility
 
-**高**。22 处随时可以批量转绝对 URL（一条正则 + 上传脚本）。
+**High**. 22 occurrences can be batch-converted to absolute URLs anytime (one regex + upload script).

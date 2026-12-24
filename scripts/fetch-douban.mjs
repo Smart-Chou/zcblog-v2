@@ -1,9 +1,9 @@
 /**
  * fetch-douban.mjs
- * 从豆瓣 RSS Feed (RSS 2.0) 抓取书影音动态，解析后生成本地 JSON 数据文件。
+ * Fetch book/movie/music updates from Douban RSS Feed (RSS 2.0), parse, and generate local JSON data files.
  *
- * 环境变量: DOUBAN_USER_ID  (豆瓣用户 ID，见 .env)
- * 用法:      node scripts/fetch-douban.mjs
+ * Env var: DOUBAN_USER_ID (Douban user ID, see.env)
+ * Usage: node scripts/fetch-douban.mjs
  */
 
 import { writeFile, mkdir, readdir, unlink, access } from "node:fs/promises";
@@ -20,7 +20,7 @@ const COVER_WIDTH = 300;
 const FETCH_TIMEOUT = 10000;
 const UA = "zcblog/1.0";
 
-// ── 状态前缀 → status 映射 ──
+// Status prefix → status mapping
 
 const STATUS_PREFIXES = [
     { prefix: "想读", status: "wish", type: "book" },
@@ -37,7 +37,7 @@ const STATUS_PREFIXES = [
     { prefix: "最近在听", status: "listening", type: "music" },
 ];
 
-/** 豆瓣评分文案 → 星级 */
+/** Douban rating text → star rating */
 const RATING_MAP = {
     力荐: 5,
     推荐: 4,
@@ -46,7 +46,7 @@ const RATING_MAP = {
     很差: 1,
 };
 
-// ── 工具函数 ──
+// ── Utility Functions ──
 
 function extractSubjectId(url) {
     const m = url?.match(/\/subject\/(\d+)/);
@@ -60,7 +60,7 @@ function getType(url) {
     return "unknown";
 }
 
-/** 从标题中提取状态和纯标题 */
+/** Extract status and clean title from title */
 function parseTitle(rawTitle, linkType) {
     for (const { prefix, status, type } of STATUS_PREFIXES) {
         if (rawTitle.startsWith(prefix) && type === linkType) {
@@ -70,24 +70,24 @@ function parseTitle(rawTitle, linkType) {
             };
         }
     }
-    // fallback: 按链接类型给默认状态
+    // Fallback: assign default status by link type
     return { status: "", title: rawTitle };
 }
 
-/** 从 description HTML 中提取评分、短评、封面图 */
+/** Extract rating, short review, cover image from description HTML */
 function parseDescription(descHtml) {
-    // CDATA 内容已经是 HTML 片段
+    // CDATA content is already an HTML fragment
     const imgMatch = descHtml.match(/<img[^>]+src="([^"]+)"/);
     const coverUrl = imgMatch?.[1] ?? "";
 
-    // 评分: "推荐: 推荐"
+    // Rating: "Recommend: Recommend"
     const ratingMatch = descHtml.match(/推荐:\s*([^<\s]+)/);
     let rating = 0;
     if (ratingMatch) {
         rating = RATING_MAP[ratingMatch[1]] ?? 0;
     }
 
-    // 短评: "备注: xxx"
+    // Short review: "Note: xxx"
     const commentMatch = descHtml.match(/备注:\s*([\s\S]+?)(?:<\/p>|$)/);
     let comment = "";
     if (commentMatch) {
@@ -97,7 +97,7 @@ function parseDescription(descHtml) {
     return { coverUrl, rating, comment };
 }
 
-/** 解析 RSS <item> */
+/** Parse RSS <item> */
 function parseItem(itemXml) {
     try {
         const linkMatch = itemXml.match(/<link>([^<]+)<\/link>/);
@@ -144,19 +144,19 @@ function parseItem(itemXml) {
     }
 }
 
-// ── 封面下载 ──
+// Cover download
 
 async function downloadCover(imageUrl, subjectId) {
     await mkdir(COVER_DIR, { recursive: true });
     const filePath = `${COVER_DIR}/${subjectId}.webp`;
     const publicPath = `/images/douban/${subjectId}.webp`;
 
-    // 已存在则跳过
+    // Skip if already exists
     try {
         await access(filePath);
         return publicPath;
     } catch {
-        /* 文件不存在，继续下载 */
+        /* File missing, continue download */
     }
 
     try {
@@ -175,7 +175,7 @@ async function downloadCover(imageUrl, subjectId) {
     }
 }
 
-// ── 清理孤儿封面 ──
+// ── Clean up orphaned covers ──
 
 async function cleanOrphanCovers(validSubjectIds) {
     const idSet = new Set(validSubjectIds);
@@ -188,28 +188,28 @@ async function cleanOrphanCovers(validSubjectIds) {
             }
         }
     } catch {
-        /* 目录不存在则忽略 */
+        /* Ignore if directory does not exist */
     }
 }
 
-// ── 写 JSON ──
+// Write JSON
 
 async function writeJson(filename, data) {
     await mkdir(OUTPUT_DIR, { recursive: true });
     await writeFile(`${OUTPUT_DIR}/${filename}`, JSON.stringify(data, null, 2) + "\n", "utf-8");
 }
 
-// ── 主逻辑 ──
+// ── Main Logic ──
 
 async function main() {
     loadEnvFile();
 
     const userId = process.env.DOUBAN_USER_ID;
     if (!userId) {
-        skipFetch(DATA_FILE, "未设置 DOUBAN_USER_ID 环境变量");
+        skipFetch(DATA_FILE, "DOUBAN_USER_ID is not set");
     }
 
-    // 1. 拉取 RSS
+    // 1. Fetch RSS
     const rssUrl = RSS_URL(userId);
     let xml;
     try {
@@ -220,14 +220,14 @@ async function main() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         xml = await res.text();
     } catch (err) {
-        failFetch(DATA_FILE, `RSS 获取失败: ${err.message}`);
+        failFetch(DATA_FILE, `RSS fetch failed: ${err.message}`);
         process.exit(0);
     }
 
-    // 2. 解析 items（RSS 2.0 用 <item>，不是 Atom <entry>）
+    // 2. Parse items (RSS 2.0 uses <item>, not Atom <entry>)
     const itemCount = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].length;
     if (itemCount === 0) {
-        emptyFetch(DATA_FILE, "RSS 返回 0 条条目（上游暂无新内容）");
+        emptyFetch(DATA_FILE, "RSS returned 0 items (no new upstream content)");
         process.exit(0);
     }
 
@@ -238,16 +238,19 @@ async function main() {
     }
 
     if (raw.length === 0) {
-        failFetch(DATA_FILE, `RSS 返回 ${itemCount} 条，但未解析到有效条目`);
+        failFetch(
+            DATA_FILE,
+            `RSS returned ${itemCount} items but no valid entries could be parsed`,
+        );
         process.exit(0);
     }
 
-    // 3. 按类型分桶
+    // 3. Bucket by type
     const movies = raw.filter((e) => e.type === "movie");
     const books = raw.filter((e) => e.type === "book");
     const music = raw.filter((e) => e.type === "music");
 
-    // 4. 下载封面（已有则跳过）
+    // 4. Download covers (skip existing)
     let downloaded = 0;
     for (const e of raw) {
         if (e.rawCoverUrl) {
@@ -256,10 +259,10 @@ async function main() {
         }
     }
 
-    // 5. 清理孤儿封面
+    // 5. Clean up orphan covers
     await cleanOrphanCovers(raw.map((e) => e.subjectId));
 
-    // 6. 去除内部字段后合并为单一文件
+    // 6. Merge into single file after removing internal fields
     const clean = (arr) => arr.map(({ subjectId, rawCoverUrl, ...rest }) => rest);
 
     const sortByDate = (arr) => arr.sort((a, b) => (b.date > a.date ? 1 : -1));
@@ -267,11 +270,11 @@ async function main() {
     const all = sortByDate([...clean(books), ...clean(movies), ...clean(music)]);
 
     await writeJson("douban.json", all);
-    okFetch(DATA_FILE, `书:${books.length} 影:${movies.length} 音:${music.length}`);
+    okFetch(DATA_FILE, `books:${books.length} movies:${movies.length} music:${music.length}`);
 
-    // 7. 统计
+    // 7. Statistics
     console.log(
-        `✅ 豆瓣数据已更新 (书:${books.length} 影:${movies.length} 音:${music.length} | 封面:${downloaded}/${raw.length})`,
+        `✅ Douban data updated (books:${books.length} movies:${movies.length} music:${music.length} | covers:${downloaded}/${raw.length})`,
     );
 }
 

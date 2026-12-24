@@ -1,40 +1,40 @@
 ---
 /**
- * PageHero — DESIGN.md §5.6.13（molecule，M8-6-0）
+ * PageHero — DESIGN.md §5.6.13 (molecule, M8-6-0)
  *
- * 6 页内容的统一页头：kicker（mono 大写 + accent 短尺）+ h1 + lede + meta 行 + 可选分隔线。
- * 只出结构，不出页面专属视觉（chip 的语义、区块间距归页卡）。
+ * Unified page header for 6 content pages: kicker (mono uppercase + accent short rule) + h1 + lede + meta row + optional divider.
+ * Structure only; no page-specific visuals (chip semantics, section spacing belong to page card).
  *
- * 断点契约（@media 只允许 450 / 768 / 1024）：
- *   ≥768  h1 = --text-4xl(44)，lede 保持 --text-base
- *   ≤768  h1 降 --text-3xl(32)，lede 不降（正文可读性优先）
- *   ≤450  底部 padding --space-6 → --space-4，chip 行 gap --space-3 → --space-2
- * h1 禁止 clamp() / vw（D-0149 / D1）。
+ * Breakpoint contract (@media only 450 / 768 / 1024):
+ *  ≥768 h1 = --text-4xl(44), lede stays --text-base
+ *  ≤768 h1 drops to --text-3xl(32), lede unchanged (body readability first)
+ *  ≤450 bottom padding --space-6 → --space-4, chip row gap --space-3 → --space-2
+ * h1 forbids clamp() / vw (D-0149 / D1).
  *
- * 空值：kicker 空 → 短尺一起不渲染；lede 空 → 不留空 div；meta 空 → 整行不渲染。
- * 依赖白名单：Icon。JS 0 字节。
+ * Empty values: kicker empty → short rule also not rendered; lede empty → no empty div; meta empty → entire row not rendered.
+ * Dependency allowlist: Icon. JS 0 bytes.
  */
 import Icon from "../atom/Icon.astro";
 
 export interface Props {
-    /** mono 大写标签，前置 accent 短尺（装饰）；空则不渲染整行。 */
+    /** Mono uppercase label, leading accent short rule (decorative); empty → entire row not rendered. */
     kicker?: string;
-    /** h1 文本。 */
+    /** h1 text. */
     title: string;
-    /** 副文案，单段；空则不渲染。 */
+    /** Sub copy, single paragraph; empty → not rendered. */
     lede?: string;
-    /** 页头统计/状态行；`quiet` = fg-muted 弱化档。 */
+    /** Page header stats/status row; `quiet` = fg-muted weakened tier. */
     meta?: Array<{ icon?: string; label: string; quiet?: boolean }>;
-    /** 底部 1px 分隔线，默认 true（系列页传 false）。 */
+    /** Bottom 1px divider, default true (series page passes false). */
     divider?: boolean;
-    /** h1 的 id（供 `aria-labelledby`）；与 `slug` 至少给一个。 */
+    /** h1 id (for `aria-labelledby`); at least one of `slug` required. */
     id?: string;
-    /** 未给 `id` 时的兜底：h1 id = `${slug}-title`。 */
+    /** Fallback when `id` is not provided: h1 id = `${slug}-title`. */
     slug?: string;
     /**
-     * h1 的额外语义类（附加在 `.page-hero__title` 之后，不替换）。
-     * 只用于页面的既有契约选择器（如赞赏 `donations-title`、随笔 `talks-title`），
-     * 不改任何视觉：`.page-hero__title` 的排版规则仍然生效。
+     * Extra semantic class for h1 (appended after `.page-hero__title`, not replacing).
+     * Only for existing contract selectors on the page (e.g., appreciation `donations-title`, notes `talks-title`).
+     * No visual changes: `.page-hero__title` typography rules still apply.
      */
     titleClass?: string;
     class?: string;
@@ -123,7 +123,7 @@ const hasActions = Astro.slots.has("default");
         text-transform: uppercase;
     }
 
-    /* 短尺长度取 --space-12（48），源码不出现尺寸字面量。 */
+    /* Short length takes --space-12 (48); no size literals in source. */
     .page-hero__rule {
         flex: none;
         inline-size: var(--space-12);

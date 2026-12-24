@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
-    <!-- Dogeared 占位 logo：折角纸页徽标（用于头像位） -->
+    <!-- Dogeared placeholder logo: folded-paper mark for avatar slots -->
     <rect width="600" height="600" rx="132" fill="#efe7da" />
     <path d="M186 118 h164 l74 74 v290 H186 Z" fill="#fbf8f4" />
     <path d="M350 118 l74 74 h-74 Z" fill="#c2413b" />

@@ -1,17 +1,17 @@
 ---
 /**
- * M7-5a：全站键盘 / 手势速查（dialog 模式）
+ * M7-5a: site-wide keyboard / gesture quick-access (dialog mode).
  *
- * 与 M2-5 的「速查 sheet」（overlay-sheets.ts，点导航菜单里的入口）并存：
- * 本组件只负责 `?` / `Ctrl-Cmd + /` 这条键盘通道，外壳是原生 `<dialog>`，
- * 因此 Esc、Tab 循环、`::backdrop`、关闭后焦点归还全部由浏览器 + overlay 基座（passive）提供。
+ * coexists with M2-5 "quick-access sheet" (overlay-sheets.ts, entry in navigation menu):
+ * this component only handles `?` / `Ctrl-Cmd + /` keyboard channel, shell is native `<dialog>`,
+ * thus Esc, Tab cycle, `::backdrop`, focus return after close all provided by browser + overlay base (passive).
  *
- * 关闭态成本 = 0：`<dialog>` 未打开时 UA 就是 `display: none`，不占布局、不请求任何 chunk。
- * 文案表在 `~/scripts/shortcuts` 的 chunk 里吗？不 —— 键位表在这里是静态标记（零 JS），
- * chunk 只装开合逻辑（首次按键才下载）。
+ * closed-state cost = 0: `<dialog>` not opened means UA is `display: none`, no layout, no chunk requests.
+ * copy table in `~/scripts/shortcuts` chunk? No — key map here is static markup (zero JS),
+ * chunk only holds open/close logic (downloaded on first keypress).
  *
- * 沿用 overlays.css 的 `.ovl__*` 基元（面板 / 标题 / 关闭键 / 键帽），本卡不新增浮层基座样式。
- * overlays.css 平时由 Search / PostShare 引入；splash 模板没有 Header，这里显式 import 兜底。
+ * reuse overlays.css's `.ovl__*` primitives (panel / title / close key / keycap), this card adds no overlay base styles.
+ * overlays.css usually imported by Search / PostShare; splash template has no Header, here explicit import as fallback.
  */
 import "~/styles/pages/overlays.css";
 
@@ -22,7 +22,7 @@ interface Props {
 const { locale = "zh" } = Astro.props;
 const isEn = locale === "en";
 
-/** 组合键写成一个字符串（空格分键）：拆多个 <kbd> 会触发 axe 短文本 color-contrast incomplete */
+/** combo key written as single string (space-separated); splitting multiple <kbd> triggers axe short-text color-contrast incomplete. */
 const KEYS = {
     search: isEn ? "⌘ K" : "⌘ K",
     help: "?",
@@ -73,7 +73,7 @@ const t = isEn
           hint: "在输入框里打字时，快捷键不会抢键。",
       };
 
-/** 关闭图标用 SVG（可见文本「×」会让 axe 的 label-content-name-mismatch 变 incomplete） */
+/** close icon uses SVG (visible text "×" causes axe label-content-name-mismatch incomplete). */
 const CLOSE_ICON =
     '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5 5 15M5 5l10 10"></path></svg>';
 ---
@@ -122,7 +122,7 @@ const CLOSE_ICON =
 </script>
 
 <style>
-    /* 原生 dialog：去掉 UA 内边距/边框，让面板自己决定尺寸；点面板外的遮罩区（命中 dialog 本身）即关闭 */
+    /* native dialog: remove UA padding/border, let panel decide size; click backdrop (hits dialog itself) closes. */
     .shortcut-help {
         max-width: min(30rem, calc(100% - var(--space-4) * 2));
         max-height: 100dvh;
@@ -165,7 +165,7 @@ const CLOSE_ICON =
         color: var(--color-fg-muted);
     }
 
-    /* 移动断点：贴底的全宽 sheet（overlays.css 的 .ovl__panel 规则在这个断点也是全宽 + 上圆角） */
+    /* mobile breakpoint: full-width bottom sheet (overlays.css's.ovl__panel rules also full-width + top radius at this breakpoint). */
     @media screen and (max-width: 768px) {
         .shortcut-help {
             width: 100%;

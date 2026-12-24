@@ -1,15 +1,15 @@
-/** 按 pubDate 降序排列（最新在前）。支持 Date 和 string 类型的 pubDate。 */
+/** Sort by pubDate descending (newest first). Supports Date and string pubDate types. */
 export function sortByPubDate<T extends { data: { pubDate: Date | string } }>(posts: T[]): T[] {
     return [...posts].sort(compareByPubDate);
 }
 
-/** 字节序比较（不用 localeCompare：后者依赖运行环境的 LANG，跨平台会换位）。 */
+/** Byte-order comparison (no localeCompare: it depends on runtime LANG and reorders across platforms). */
 function compareCodeUnit(a: string, b: string): number {
     if (a === b) return 0;
     return a < b ? -1 : 1;
 }
 
-/** pubDate 降序比较器，用于自定义排序中作为回退。支持 Date 和 string 类型。 */
+/** pubDate descending comparator, used as fallback in custom sorts. Supports Date and string types. */
 export function compareByPubDate<T extends { data: { pubDate: Date | string }; id?: string }>(
     a: T,
     b: T,
@@ -23,8 +23,8 @@ export function compareByPubDate<T extends { data: { pubDate: Date | string }; i
             ? new Date(b.data.pubDate).getTime()
             : b.data.pubDate.getTime();
     const byTime = bTime - aTime;
-    // 同日期必须唯一确定顺序：否则两次构建里同一天的文章会换位，截图与 e2e 都不可复现。
-    // 先例：src/types/entities.ts 的 groupTimeline（「同一天按 id 升序兜底」）。
+    // Same date must have deterministic order: otherwise posts on the same day swap between builds, breaking screenshot and e2e reproducibility.
+    // Precedent: src/types/entities.ts groupTimeline ("same-day fallback by id ascending").
     if (byTime !== 0) return byTime;
     if (typeof a.id !== "string" || typeof b.id !== "string") return 0;
     return compareCodeUnit(a.id, b.id);
@@ -34,7 +34,7 @@ export function formatDateToYYYYMMDD(date: Date): string {
     return date.toISOString().substring(0, 10);
 }
 
-/** locale（注册表语言或 Intl 标签）→ Intl 格式化用的 BCP-47 标签。 */
+/** locale (registry language or Intl tag) → BCP-47 tag for Intl formatting. */
 const localeMap: Record<string, string> = {
     zh: "zh-CN",
     zh_cn: "zh-CN",

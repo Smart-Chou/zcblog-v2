@@ -3,18 +3,18 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-3d-2 · 文章选中文字 → 金句卡弹层
+ * M7-3d-2 · Article text selection → quote card overlay
  *
- * 判据分五组：
- *   1. 选中态：正文里选一段 → 工具条出现在选区附近且不越出视口；
- *      导航 / 标题 / 分享条里的选区、空选区一律不出工具条；
- *   2. 打开态：点「做成金句卡」→ `[data-overlay="quote"]` 打开、canvas 固有 1080×1440、
- *      CSS 比例 3:4、下载链接是 blob 且点下去拿到真 PNG；
- *   3. 关闭态：Esc / 遮罩 / 关闭键三条路径 → overlay 清空、焦点回正文、selection 清空；
- *   4. 懒加载：选中前 0 个 quote-* 请求；打开前不请求 quote-card；0 个第三方请求；
- *   5. axe：工具条态与弹层打开态 serious/critical = 0（light/dark）。
+ * Criteria grouped into five:
+ *  1. Selected state: select a passage in body → toolbar appears near selection and does not exceed viewport;
+ *  Selections in nav / title / share bar, empty selections never show toolbar;
+ *  2. Open state: click "Make Quote Card" → `[data-overlay="quote"]` opens, canvas intrinsic 1080×1440,
+ *  CSS ratio 3:4, download link is blob and click yields real PNG;
+ *  3. Close state: Esc / overlay / close key three paths → overlay cleared, focus returns to body, selection cleared;
+ *  4. Lazy load: 0 quote-* requests before selection; no quote-card request before open; 0 third-party requests;
+ *  5. axe: toolbar state and overlay open state serious/critical = 0 (light/dark).
  *
- * 截图（docs/_reviews/quote-selection/screens）默认跳过，`QUOTE_SELECTION_SHOTS=1` 才落盘。
+ * Screenshots (docs/_reviews/quote-selection/screens) are skipped by default; only `QUOTE_SELECTION_SHOTS=1` is persisted.
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
@@ -49,13 +49,13 @@ async function settle(page: Page): Promise<void> {
     });
 }
 
-/** 在正文第一段里选中 30 个字（程序化选区同样会触发 selectionchange）。 */
+/** Select 30 characters in first paragraph of body (programmatic selection also triggers selectionchange). */
 async function selectBodyText(page: Page): Promise<string> {
     await page.locator("#post-content .article-content").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(120); // 让 scroll 监听把上一次的工具条收掉
+    await page.waitForTimeout(120); // Let scroll listener dismiss previous toolbar
     const text = await page.evaluate(() => {
         const host = document.querySelector("#post-content .article-content");
-        if (!host) throw new Error("找不到正文容器");
+        if (!host) throw new Error("article body container not found");
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
         let node: Text | null = null;
         while (walker.nextNode()) {
@@ -65,7 +65,7 @@ async function selectBodyText(page: Page): Promise<string> {
                 break;
             }
         }
-        if (!node) throw new Error("正文里找不到够长的文本节点");
+        if (!node) throw new Error("no long enough text node in the body");
         const start = node.data.search(/\S/u);
         const range = document.createRange();
         range.setStart(node, start);
@@ -73,8 +73,8 @@ async function selectBodyText(page: Page): Promise<string> {
         const selection = window.getSelection()!;
         selection.removeAllRanges();
         selection.addRange(range);
-        // 程序化选区在 Playwright 下偶尔不合帧触发 selectionchange；显式补一次，
-        // 只影响测试稳定性，不改变浏览器真实交互。
+        // Programmatic selection occasionally fails to trigger selectionchange in Playwright; explicitly fire once,
+        // Only affects test stability, does not change real browser interaction.
         document.dispatchEvent(new Event("selectionchange"));
         return selection.toString();
     });
@@ -83,11 +83,11 @@ async function selectBodyText(page: Page): Promise<string> {
     return text;
 }
 
-/** 选中任意元素里的文字（用于判「非正文不出工具条」）。 */
+/** Select text inside any element (used to determine "no toolbar outside body"). */
 async function selectIn(page: Page, selector: string): Promise<void> {
     await page.evaluate((sel) => {
         const host = document.querySelector(sel);
-        if (!host) throw new Error(`找不到 ${sel}`);
+        if (!host) throw new Error(`${sel} not found`);
         const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
         let node: Text | null = null;
         while (walker.nextNode()) {
@@ -97,7 +97,7 @@ async function selectIn(page: Page, selector: string): Promise<void> {
                 break;
             }
         }
-        if (!node) throw new Error(`${sel} 里没有文本`);
+        if (!node) throw new Error(`no text inside ${sel}`);
         const range = document.createRange();
         range.setStart(node, 0);
         range.setEnd(node, Math.min(2, node.data.length));
@@ -119,15 +119,15 @@ async function openCard(page: Page): Promise<void> {
 
 async function axeIn(page: Page, selector: string) {
     await page.addScriptTag({ content: AXE_SOURCE });
-    // 等入场动画结束再采样：`.ovl__panel` 的 ovl-rise 与工具条的 quote-toolbar-in
-    // 都是 fill-mode: both 的有限动画，动画中途 opacity < 1 会让 axe 把文字和遮罩
-    // 混色，偶发误报 color-contrast（本机实测 axe @dark 弹层约 1/10）。settle()
-    // 只等字体与两帧，等不到 CSS 动画。
+    // Wait for entrance animation to finish before sampling: `.ovl__panel`'s ovl-rise and toolbar's quote-toolbar-in
+    // Both are fill-mode: both finite animations; mid-animation opacity < 1 causes axe to blend text and overlay
+    // colors, occasional false positive color-contrast (local test axe @dark overlay approx 1/10). settle()
+    // Only waits for fonts and two frames, does not wait for CSS animations.
     await page.evaluate(async (sel) => {
         const root = document.querySelector(sel);
-        if (!root) throw new Error(`axeIn: 找不到 ${sel}`);
-        // 过滤无限 / 暂停动画：当前两处都是有限入场动画，但弹层将来若加 loading
-        // 微光，`finished` 永不 resolve，会挂满 120s 的 test timeout。
+        if (!root) throw new Error(`axeIn: ${sel} not found`);
+        // Filter infinite / paused animations: both current are finite entrance animations, but if overlay adds loading
+        // shimmer, `finished` never resolves, will hang 120s test timeout.
         await Promise.all(
             root
                 .getAnimations({ subtree: true })
@@ -164,17 +164,19 @@ async function axeIn(page: Page, selector: string) {
     );
 }
 
-/* ───────────── 1. 选中态：工具条贴着选区，且不越界 ───────────── */
+/* ───────────── 1. Selected state: toolbar hugs selection, no viewport overflow ───────────── */
 
 for (const viewport of [
     { width: 1440, height: 900, tag: "1440" },
     { width: 390, height: 844, tag: "390" },
 ]) {
-    test(`${viewport.tag}：选中正文 → 工具条落在选区附近且不越出视口`, async ({ page }) => {
-        // Waline 浏览量在加载约 1s 后从「—」回填为数字，390 宽下 .post-meta 换行变高，
-        // 滚动锚定触发 scroll，quote-selection 的 onViewportChange 随即收起工具条
-        // （rect 归零 → vertical 变成选区 y，或 toBeVisible 超时）。路由层屏蔽该 API，
-        // 让断言期间版面保持稳定。
+    test(`${viewport.tag}: Select body text → toolbar lands near selection and stays inside viewport`, async ({
+        page,
+    }) => {
+        // Waline view count backfills from "—" to number after ~1s load, at 390 width.post-meta wraps and grows taller,
+        // scroll anchoring triggers scroll, quote-selection's onViewportChange immediately hides toolbar
+        // (rect zeroed → vertical becomes selection y, or toBeVisible times out). Route layer blocks that API,
+        // keeping layout stable during assertions.
         await page.route("https://waline.marxchou.com/**", (route) => route.abort());
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto(ARTICLE, { waitUntil: "load" });
@@ -208,29 +210,31 @@ for (const viewport of [
             };
         });
 
-        /* 不越出视口 */
+        /* No viewport overflow */
         expect(geo.toolbar.x).toBeGreaterThanOrEqual(0);
         expect(geo.toolbar.y).toBeGreaterThanOrEqual(0);
         expect(geo.toolbar.right).toBeLessThanOrEqual(geo.viewport.w + 1);
         expect(geo.toolbar.bottom).toBeLessThanOrEqual(geo.viewport.h + 1);
 
-        /* 贴着选区：垂直距离 < 120px，水平与最后一行的右缘相接 */
+        /* Hugs selection: vertical distance < 120px, horizontal aligns with last line's right edge */
         const vertical = Math.min(
             Math.abs(geo.toolbar.y - geo.lastLine.bottom),
             Math.abs(geo.toolbar.bottom - geo.selection.y),
         );
-        expect(vertical, `工具条离选区 ${vertical}px`).toBeLessThan(120);
+        expect(vertical, `Toolbar from selection ${vertical}px`).toBeLessThan(120);
         expect(geo.toolbar.right).toBeGreaterThan(geo.selection.x + 1);
         expect(geo.toolbar.x).toBeLessThan(geo.selection.x + geo.selection.w);
 
-        /* 工具条只有一条：不许在页面别处长出第二个 */
+        /* Only one toolbar: must not spawn a second elsewhere on page */
         await expect(page.locator(TOOLBAR)).toHaveCount(1);
     });
 }
 
-/* ───────────── 2. 打开态 → 1080×1440 + 下载 PNG ───────────── */
+/* ───────────── 2. Open state → 1080×1440 + download PNG ───────────── */
 
-test("点亮工具条 → 弹层打开、canvas 1080×1440、下载是真 PNG", async ({ page }) => {
+test("Activate toolbar → overlay opens, canvas 1080×1440, download is real PNG", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
@@ -255,17 +259,19 @@ test("点亮工具条 → 弹层打开、canvas 1080×1440、下载是真 PNG", 
     expect(box.role).toBe("dialog");
     expect(box.modal).toBe("true");
     expect(box.labelled).toBe("quote-dialog-title");
-    expect(box.overflow, "打开弹层不允许横向滚动").toBe(false);
+    expect(box.overflow, "Opening overlay must not cause horizontal scroll").toBe(false);
 
-    /* 引文来自用户选中的那段正文，不是文章标题 */
+    /* Quote comes from user-selected body text, not article title */
     const label = await page.locator(CANVAS).getAttribute("aria-label");
     expect(label).toContain("1080×1440");
     await expect(page.locator("[data-quote-status]")).toContainText("1080 × 1440");
 
-    /* 下载：blob + 文件名 + 真 PNG 字节 */
+    /* Download: blob + filename + real PNG bytes */
     const link = page.locator(DOWNLOAD);
     const href = await link.getAttribute("href");
-    expect(href?.startsWith("blob:"), `下载链接必须指向 blob（实际 ${href}）`).toBe(true);
+    expect(href?.startsWith("blob:"), `Download link must point to blob (actual ${href})`).toBe(
+        true,
+    );
     expect(await link.getAttribute("download")).toMatch(/quote.*\.png$/);
 
     const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
@@ -277,10 +283,12 @@ test("点亮工具条 → 弹层打开、canvas 1080×1440、下载是真 PNG", 
     expect(download.suggestedFilename()).toContain("quote");
 });
 
-/* ───────────── 3. 三条关闭路径 ───────────── */
+/* ───────────── 3. Three close paths ───────────── */
 
 for (const how of ["esc", "scrim", "button"] as const) {
-    test(`关闭（${how}）：overlay 清空、焦点回正文、selection 清空`, async ({ page }) => {
+    test(`Close (${how}): overlay cleared, focus returns to body, selection cleared`, async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(ARTICLE, { waitUntil: "load" });
         await settle(page);
@@ -307,15 +315,15 @@ for (const how of ["esc", "scrim", "button"] as const) {
                 htmlOverflow: document.documentElement.style.overflow,
             };
         });
-        expect(after.selection, "关闭后选区必须清空").toBe("");
-        expect(after.inBody, "焦点要回到选区所在的正文段落").toBe(true);
-        expect(after.htmlOverflow, "遮罩锁滚要释放").toBe("");
+        expect(after.selection, "Selection must be cleared on close").toBe("");
+        expect(after.inBody, "Focus returns to body paragraph containing selection").toBe(true);
+        expect(after.htmlOverflow, "Overlay scroll lock must be released").toBe("");
     });
 }
 
-/* ───────────── 4. 非正文选区 / 空选区 → 不出工具条 ───────────── */
+/* ───────────── 4. Non-body selection / empty selection → no toolbar ───────────── */
 
-test("标题 / 分享条里的选区、空选区 → 不出现工具条", async ({ page }) => {
+test("Title/share bar selection, empty selection → toolbar does not appear", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
@@ -330,23 +338,25 @@ test("标题 / 分享条里的选区、空选区 → 不出现工具条", async 
     await page.waitForTimeout(150);
     await expect(page.locator(TOOLBAR)).toBeHidden();
 
-    /* 再回到正文：工具条还能正常出现，说明不是被永久关死 */
+    /* Back to body: toolbar appears normally, not permanently disabled */
     await selectBodyText(page);
 });
 
-/* ───────────── 5. 懒加载 + 0 第三方请求 ───────────── */
+/* ───────────── 5. Lazy load + 0 third-party requests ───────────── */
 
-test("懒加载：选中前 0 请求、打开前不拉 quote-card、0 第三方资源", async ({ page }) => {
+test("Lazy load: 0 requests before selection, no quote-card fetch before open, 0 third-party resources", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const requests: string[] = [];
     const errors: string[] = [];
     page.on("request", (req) => requests.push(req.url()));
-    // 只收本页脚本的 error：第三方 CDN / 统计端点的网络失败（mermaid CDN、
-    // umami /api/share 的 CORS）与金句卡边界无关；请求侧已由下面的 foreignOf /
-    // baseline 排除，console 侧保持同一口径。CORS 报错的 location 是页面本身，
-    // 靠文本里的域名兜住。
+    // Capture only page script errors: third-party CDN/analytics endpoint failures (mermaid CDN,
+    // umami /api/share CORS) unrelated to quote card boundaries; request side excluded by foreignOf /
+    // baseline, console side consistent. CORS errors' location is the page itself,
+    // handled by domain in text.
     const thirdPartyNoise = (text: string, url: string) => {
-        // 无来源 URL 的 console 消息无法归因，宁可保留，避免静默漏报。
+        // Console messages without source URL cannot be attributed, retained to avoid silent misses.
         if (!url) return false;
         return (
             /umami|mermaid|bootcdn/u.test(text) ||
@@ -364,36 +374,36 @@ test("懒加载：选中前 0 请求、打开前不拉 quote-card、0 第三方�
 
     await page.goto(ARTICLE, { waitUntil: "load" });
     await settle(page);
-    // gtag / umami 是文章页存量脚本，首屏后才陆续发；等它们发完再取基线，
-    // 否则「新增第三方请求」这条会误判成金句卡带来的。
+    // gtag / umami are existing article page scripts, sent after first screen; wait for completion before baseline,
+    // otherwise "new third-party requests" may falsely attributed to quote card.
     await page.waitForTimeout(1500);
 
     const foreignOf = (urls: string[]) =>
         urls.filter(
             (url) =>
                 !/^(http:\/\/127\.0\.0\.1|http:\/\/localhost|blob:|data:)/u.test(url) &&
-                // 文章页存量分析脚本（gtag/umami）会在 load 后延迟发请求，
-                // 不属于金句卡的网络边界，统一排除，避免时序误判。
+                // Existing article page analytics scripts (gtag/umami) send delayed requests after load,
+                // excluded from quote card network boundaries to avoid timing misjudgment.
                 !/(googletagmanager|google-analytics|umami)/u.test(url),
         );
-    /** 文章页本来就有 umami / waline / gtag；金句卡只许多出同源 chunk，不许多出任何域 */
+    /** Article page already has umami / waline / gtag; quote card may only add same-origin chunks, no new domains */
     const baseline = new Set(foreignOf(requests));
-    // 存量 error（字体、分析脚本等）同样不属于金句卡边界；从基线起只记新增。
+    // Existing errors (fonts, analytics scripts) not in quote card boundaries; count only new ones from baseline.
     errors.length = 0;
 
     const quoteRequests = () => requests.filter((url) => /quote-(selection|card)[.-]/u.test(url));
-    expect(quoteRequests(), "没选过字之前不许请求金句卡相关脚本").toEqual([]);
+    expect(quoteRequests(), "No quote-card scripts before any text selection").toEqual([]);
     expect(page.url()).toContain("127.0.0.1");
     await expect(page.locator("[data-overlay]")).toHaveCount(0);
 
     await selectBodyText(page);
     expect(
         quoteRequests().some((url) => /quote-selection[.-]/u.test(url)),
-        "选中后才拉交互模块",
+        "Load interaction module only after selection",
     ).toBe(true);
     expect(
         quoteRequests().some((url) => /quote-card[.-]/u.test(url)),
-        "打开弹层之前不许拉渲染器",
+        "No renderer fetch before opening overlay",
     ).toBe(false);
 
     await page.locator(TRIGGER).click();
@@ -402,24 +412,24 @@ test("懒加载：选中前 0 请求、打开前不拉 quote-card、0 第三方�
     });
     expect(
         quoteRequests().some((url) => /quote-card[.-]/u.test(url)),
-        "打开弹层后才拉渲染器",
+        "Fetch renderer only after opening overlay",
     ).toBe(true);
 
-    /* 金句卡自己的请求必须全部同源（渲染器不引第三方字体/服务） */
+    /* Quote card requests must be same-origin (renderer does not use third-party fonts/services) */
     expect(
         quoteRequests().filter((url) => !/^http:\/\/127\.0\.0\.1/u.test(url)),
-        "金句卡的请求必须全部同源",
+        "All quote-card requests must be same-origin",
     ).toEqual([]);
 
     const added = foreignOf(requests).filter((url) => !baseline.has(url));
-    expect(added, "金句卡不许带来任何新的第三方请求").toEqual([]);
-    expect(errors, "金句卡交互不应新增 console error").toEqual([]);
+    expect(added, "Quote card must not introduce new third-party requests").toEqual([]);
+    expect(errors, "Quote-card interaction must not add console errors").toEqual([]);
 });
 
-/* ───────────── 6. axe：工具条态 + 打开态 ───────────── */
+/* ───────────── 6. axe: toolbar state + open state ───────────── */
 
 for (const theme of THEMES) {
-    test(`axe @${theme}：工具条态 / 弹层打开态 serious-critical = 0`, async ({ page }) => {
+    test(`axe @${theme}: toolbar state / open state serious-critical = 0`, async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(ARTICLE, { waitUntil: "load" });
         await setTheme(page, theme);
@@ -428,7 +438,7 @@ for (const theme of THEMES) {
         await selectBodyText(page);
         const toolbar = await axeIn(page, "[data-quote-selection]");
         console.log(`[axe] quote-selection toolbar @${theme} ${JSON.stringify(toolbar)}`);
-        expect(toolbar.serious, `工具条 axe: ${JSON.stringify(toolbar.detail)}`).toBe(0);
+        expect(toolbar.serious, `Toolbar axe: ${JSON.stringify(toolbar.detail)}`).toBe(0);
 
         await page.locator(TRIGGER).click();
         await expect(page.locator(DIALOG)).toHaveAttribute("data-quote-state", "ready", {
@@ -436,15 +446,15 @@ for (const theme of THEMES) {
         });
         const open = await axeIn(page, "[data-quote-dialog]");
         console.log(`[axe] quote-selection dialog @${theme} ${JSON.stringify(open)}`);
-        expect(open.serious, `弹层 axe: ${JSON.stringify(open.detail)}`).toBe(0);
+        expect(open.serious, `Overlay axe: ${JSON.stringify(open.detail)}`).toBe(0);
     });
 }
 
-/* ───────────── 7. 证据截图（QUOTE_SELECTION_SHOTS=1 才跑） ───────────── */
+/* ───────────── 7. Evidence screenshots (QUOTE_SELECTION_SHOTS=1 to run) ───────────── */
 
 const SHOT_DIR = path.resolve(process.cwd(), "docs/_reviews/quote-selection/screens");
 
-test.describe("金句卡弹层证据截图", () => {
+test.describe("Quote card popup evidence screenshots", () => {
     test.skip(process.env.QUOTE_SELECTION_SHOTS !== "1", "set QUOTE_SELECTION_SHOTS=1 to capture");
 
     for (const theme of THEMES) {
@@ -452,7 +462,7 @@ test.describe("金句卡弹层证据截图", () => {
             { width: 1440, height: 900, tag: "1440" },
             { width: 390, height: 844, tag: "390" },
         ]) {
-            test(`${theme}：${viewport.tag} 工具条 + 打开态`, async ({ page }) => {
+            test(`${theme}: ${viewport.tag} toolbar + open state`, async ({ page }) => {
                 if (!existsSync(SHOT_DIR)) mkdirSync(SHOT_DIR, { recursive: true });
                 await page.setViewportSize({ width: viewport.width, height: viewport.height });
                 await page.goto(ARTICLE, { waitUntil: "load" });

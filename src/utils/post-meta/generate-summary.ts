@@ -1,4 +1,4 @@
-/** 纯文本摘要生成（不依赖 JSDOM/marked） */
+/** Plain-text summary generation (no JSDOM/marked dependency) */
 export function generateSummary(markdownContent: string): string {
     const excerptLength = 160;
     const separators = ["。", "，", ".", ",", "：", ":", ")", "）", "!", "！", "?", "？"];
@@ -37,7 +37,7 @@ export function generateSummary(markdownContent: string): string {
         return finalExcerpt;
     }
 
-    // 纯文本/正则清理，避免 JSDOM + marked 的构造开销
+    // Plain-text/regex cleanup to avoid JSDOM + marked instantiation overhead.
     const cleanedText = markdownContent
         .replace(/```[\s\S]*?```/g, "")
         .replace(/^\s*\|.*\|?\s*$/gm, "")

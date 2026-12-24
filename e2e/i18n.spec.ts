@@ -1,22 +1,27 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * i18n e2e（M2-11a 建 · M2-11b 收口 8 门模板语言）
+ * i18n e2e (M2-11a build · M2-11b closeout 8 gate template languages)
  *
- * 两种运行形态，同一份断言：
- * - 默认构建（只有 zh/en）：新语言的用例 `test.skip`，前 5 条照旧跑；
- * - `I18N_LOCALES=all` 构建后再 `astro preview`：8 个新语言的 5 条模板路由
- *   逐条断言（/、/blog/1/、/archives/、/tags/、/culture/）。
+ * Two run modes, same assertions:
+ * - Default build (only zh/en): new language tests `test.skip`, first 5 still run;
+ * - `I18N_LOCALES=all` build then `astro preview`: 8 new languages' 5 template routes
+ *  assert each (/, /blog/1/, /archives/, /tags/, /culture/).
  *
- * 判据全部落在**用户能感知的信号**上：`<html lang>`、页面标题、canonical /
- * hreflang、导航链接指向、切换器当前项 —— 不断言构建期内部实现。
+ * Criteria all land on **user-perceivable signals**: `<html lang>`, page title, canonical /
+ * hreflang, nav link targets, switcher current item — no assertions on build-time internals.
  *
- * M2-11b 追加：de / ru 在 390 宽下的横向溢出断言（德语长复合词与西里尔长词
- * 是最容易把标题/导航撑破的两门语言，短标签语言看不出来的问题它们先炸）。
+ * M2-11b addendum: de / ru horizontal overflow assertions at 390 width (German long compounds and Cyrillic long words
+ * are the two languages most likely to break titles/nav, short-label languages won't reveal the issue they blow up first).
  */
 
 const LOCALES = [
-    { code: "zh-TW", htmlLang: "zh-Hant-TW", label: "繁中", archivesTitle: "歸檔" },
+    {
+        code: "zh-TW",
+        htmlLang: "zh-Hant-TW",
+        label: "繁中",
+        archivesTitle: "歸檔",
+    },
     { code: "ja", htmlLang: "ja", label: "日本語", archivesTitle: "アーカイブ" },
     { code: "ko", htmlLang: "ko", label: "한국어", archivesTitle: "아카이브" },
     { code: "fr", htmlLang: "fr", label: "FR", archivesTitle: "Archives" },
@@ -26,7 +31,7 @@ const LOCALES = [
     { code: "ru", htmlLang: "ru", label: "RU", archivesTitle: "Архив" },
 ];
 
-/** 该语言是否已经落盘（默认构建里没有 → 整组用例跳过，而不是假红） */
+/** Whether the language has landed on disk (default build does not → skip entire test group instead of false red) */
 async function localeBuilt(page: Page, code: string): Promise<boolean> {
     const res = await page.request.get(`/${code}/`);
     return res.ok();
@@ -34,7 +39,7 @@ async function localeBuilt(page: Page, code: string): Promise<boolean> {
 
 function absolute(path: string): string {
     const baseURL = test.info().project.use.baseURL;
-    if (!baseURL) throw new Error("Playwright baseURL 未配置");
+    if (!baseURL) throw new Error("Playwright baseURL is not configured");
     return new URL(path, baseURL).href;
 }
 
@@ -53,45 +58,45 @@ async function expectShellLocale(page: Page, locale: "zh" | "en"): Promise<void>
     );
 }
 
-test("中文首页使用默认语言", async ({ page }) => {
+test("Chinese homepage uses default language", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
-test("英文首页有 lang=en", async ({ page }) => {
+test("English homepage has lang=en", async ({ page }) => {
     await page.goto("/en/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
-test("中文首页输出英文 hreflang alternate", async ({ page }) => {
+test("Chinese homepage outputs English hreflang alternate", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
 });
 
-test("talks 页面输出英文 hreflang alternate", async ({ page }) => {
+test("Talks page outputs English hreflang alternate", async ({ page }) => {
     await page.goto("/talks/");
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
 });
 
-test("超出英文分页范围时不输出英文 hreflang alternate", async ({ page }) => {
+test("No English hreflang alternate when exceeding English pagination range", async ({ page }) => {
     await page.goto("/blog/2/", { waitUntil: "domcontentloaded" });
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
 });
 
-test("仅中文存在的标签页不输出英文 hreflang alternate", async ({ page }) => {
+test("No English hreflang alternate for tags that exist only in Chinese", async ({ page }) => {
     await page.goto("/tags/DOCKER/");
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
 });
 
-test("语言切换器存在", async ({ page }) => {
+test("Language switcher exists", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".language-switcher-button")).toBeVisible();
 });
 
-test("切换到英文后跳转到 /en/", async ({ page }) => {
+test("Switching to English navigates to /en/", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto("/");
-    // hover 展开下拉
+    // Hover expands dropdown
     await page.locator(".language-switcher").hover();
     const enLink = page.locator('.language-switcher-link[hreflang="en"]');
     await expect(enLink).toBeVisible();
@@ -103,7 +108,7 @@ test("切换到英文后跳转到 /en/", async ({ page }) => {
     await expectShellLocale(page, "en");
 });
 
-test("英文页面切换到中文", async ({ page }) => {
+test("English page switches to Chinese", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto("/en/");
     await page.locator(".language-switcher").hover();
@@ -117,7 +122,7 @@ test("英文页面切换到中文", async ({ page }) => {
     await expectShellLocale(page, "zh");
 });
 
-test("同语言页面导航仍通过 SPA 保留页面壳", async ({ page }) => {
+test("Same-language page navigation still retains page shell via SPA", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
     await page.goto("/en/");
     await page
@@ -132,30 +137,42 @@ test("同语言页面导航仍通过 SPA 保留页面壳", async ({ page }) => {
 for (const locale of LOCALES) {
     const { code, htmlLang, label, archivesTitle } = locale;
 
-    test(`[${code}] 首页 lang / 标题走该语言`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] Homepage lang / title uses that language`, async ({ page }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/`);
         await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
         await expect(page.locator(".language-switcher-button .language-label")).toHaveText(label);
     });
 
-    test(`[${code}] 5 条模板路由都可访问`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] All 5 template routes accessible`, async ({ page }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         for (const path of ["/", "/blog/1/", "/archives/", "/tags/", "/culture/"]) {
             const res = await page.request.get(`/${code}${path}`);
             expect(res.status(), `/${code}${path}`).toBe(200);
         }
     });
 
-    test(`[${code}] 归档页标题是该语言`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] Archive page title is that language`, async ({ page }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/archives/`);
         await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
         await expect(page).toHaveTitle(new RegExp(archivesTitle));
     });
 
-    test(`[${code}] 切换器列出全部语言且当前项高亮`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] Switcher lists all languages and highlights current item`, async ({ page }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/`);
         const links = page.locator(".language-switcher-link");
         await expect(links).toHaveCount(LOCALES.length + 2); // zh + en + 4
@@ -164,20 +181,30 @@ for (const locale of LOCALES) {
         await expect(active).toHaveAttribute("hreflang", code);
     });
 
-    test(`[${code}] 导航只指向该语言真的有页面的路由`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] Navigation only points to routes that actually have pages in that language`, async ({
+        page,
+    }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/`);
         const nav = page.locator("#nav-dropdown");
-        // 模板建过的路由 → 带语言前缀
+        // Template-created routes → with language prefix
         await expect(nav.locator(`a[href="/${code}/archives/"]`)).toHaveCount(1);
         await expect(nav.locator(`a[href="/${code}/blog/1/"]`)).toHaveCount(1);
-        // 没有建的语言页 → 留在中文路由（不造 /ja/talks/ 这种 404）
+        // Uncreated language pages → stay on Chinese route (no fabricating /ja/talks/ 404s)
         await expect(nav.locator(`a[href="/${code}/talks/"]`)).toHaveCount(0);
         await expect(nav.locator('a[href="/talks/"]')).toHaveCount(1);
     });
 
-    test(`[${code}] canonical 指回中文页（回退正文不重复收录）`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] Canonical points back to Chinese page (fallback content not duplicated in index)`, async ({
+        page,
+    }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         await page.goto(`/${code}/archives/`);
         const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
         expect(canonical).toContain("/archives/");
@@ -185,15 +212,17 @@ for (const locale of LOCALES) {
     });
 }
 
-test("回退正文的语言不进 hreflang，canonical 指回中文页", async ({ page }) => {
-    test.skip(!(await localeBuilt(page, "ja")), "ja 未构建（需 I18N_LOCALES=all）");
+test("Fallback content language not in hreflang, canonical points back to Chinese page", async ({
+    page,
+}) => {
+    test.skip(!(await localeBuilt(page, "ja")), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/");
-    // 回退正文的语言页 canonical 指回中文页 → 按 hreflang 规范不能再被标注
+    // Fallback content language page canonical points back to Chinese page → per hreflang spec cannot be annotated
     await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveCount(0);
     await expect(page.locator('link[rel="alternate"][hreflang="ko"]')).toHaveCount(0);
     const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
     expect(canonical).not.toContain("/ja/");
-    // 中文页也不反过来指向这些回退页
+    // Chinese page also does not point back to these fallback pages
     await page.goto("/");
     const zhHref = await page.locator('link[rel="alternate"][hreflang="zh"]').getAttribute("href");
     expect(zhHref).not.toContain("/ja/");
@@ -201,8 +230,8 @@ test("回退正文的语言不进 hreflang，canonical 指回中文页", async (
     await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
 });
 
-test("从新语言切回中文", async ({ page }) => {
-    test.skip(!(await localeBuilt(page, "ja")), "ja 未构建（需 I18N_LOCALES=all）");
+test("Switch from new language back to Chinese", async ({ page }) => {
+    test.skip(!(await localeBuilt(page, "ja")), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/archives/");
     await page.locator(".language-switcher").hover();
     await page.locator('.language-switcher-link[hreflang="zh"]').click();
@@ -210,8 +239,8 @@ test("从新语言切回中文", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
 });
 
-test("从新语言切到另一门新语言", async ({ page }) => {
-    test.skip(!(await localeBuilt(page, "ja")), "ja 未构建（需 I18N_LOCALES=all）");
+test("Switch from new language to another new language", async ({ page }) => {
+    test.skip(!(await localeBuilt(page, "ja")), "ja not built (requires I18N_LOCALES=all)");
     await page.goto("/ja/archives/");
     await page.locator(".language-switcher").hover();
     await page.locator('.language-switcher-link[hreflang="ko"]').click();
@@ -219,17 +248,20 @@ test("从新语言切到另一门新语言", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ko");
 });
 
-/* ───────────────── de / ru：390 宽下不许横向溢出 ───────────────── */
+/* ───────────────── de / ru: no horizontal overflow at 390 width ───────────────── */
 
 /**
- * 德语靠复合词、俄语靠长西里尔词，两者在 390 宽（iPhone 12/13/14 竖屏）
- * 最容易把 h1 / 统计数字 / 导航撑出视口 —— 这是模板复用同一套 CSS、只换文案
- * 时唯一真正会「看得见」的回归。判据与 pages-culture 的溢出用例同口径：
- * 越界元素（未被祖先 overflow 裁剪）+ documentElement.scrollWidth。
+ * German via compound words, Russian via long Cyrillic words, both at 390 width (iPhone 12/13/14 portrait)
+ * Most likely to push h1 / stats numbers / navigation out of viewport — this is template reusing same CSS, only swapping copy
+ * when the only truly visible regression occurs. Criteria same as pages-culture overflow use cases:
+ * Out-of-bounds elements (not clipped by ancestor overflow) + documentElement.scrollWidth.
  */
 for (const code of ["de", "ru"]) {
-    test(`[${code}] 390 宽无横向溢出`, async ({ page }) => {
-        test.skip(!(await localeBuilt(page, code)), `${code} 未构建（需 I18N_LOCALES=all）`);
+    test(`[${code}] 390 width no horizontal overflow`, async ({ page }) => {
+        test.skip(
+            !(await localeBuilt(page, code)),
+            `${code} not built (requires I18N_LOCALES=all)`,
+        );
         for (const theme of ["light", "dark"]) {
             for (const path of ["/", "/archives/", "/tags/"]) {
                 await page.setViewportSize({ width: 390, height: 844 });
@@ -272,7 +304,10 @@ for (const code of ["de", "ru"]) {
                         offenders,
                     };
                 });
-                expect(result.offenders, `${code}${path}@390 (${theme}): 越界元素`).toEqual([]);
+                expect(
+                    result.offenders,
+                    `${code}${path}@390 (${theme}): out-of-bounds element`,
+                ).toEqual([]);
                 expect(
                     result.scrollWidth,
                     `${code}${path}@390 (${theme}): scrollWidth ${result.scrollWidth} > clientWidth ${result.clientWidth}`,
@@ -283,12 +318,14 @@ for (const code of ["de", "ru"]) {
 }
 
 /**
- * 栏目页（Bangumi / Douban）i18n（P1 #2 + #7）：
- * 这两个页面的 SectionPage 曾漏传 locale，导致 `/en/bangumi/`、`/en/douban/`
- * 整页 `<html lang>`、skip-link、Header 导航落回中文。修好后中英各断一次，
- * 并堵住 `douban.status.` 空值泄漏成徽标文字。
+ * Section pages (Bangumi / Douban) i18n (P1 #2 + #7):
+ * These two pages' SectionPage previously omitted locale, causing `/en/bangumi/`, `/en/douban/`
+ * Entire page `<html lang>`, skip-link, Header navigation fell back to Chinese. After fix, both Chinese and English each tested once,
+ * And plugged `douban.status.` null leak into badge text.
  */
-test("英文栏目页 /en/bangumi/ /en/douban/ 整页语言与导航走英文", async ({ page }) => {
+test("English section pages /en/bangumi/ /en/douban/ entire page language and navigation in English", async ({
+    page,
+}) => {
     for (const path of ["/en/bangumi/", "/en/douban/"]) {
         await page.goto(path);
         await expect(page.locator("html"), path).toHaveAttribute("lang", "en");
@@ -296,19 +333,21 @@ test("英文栏目页 /en/bangumi/ /en/douban/ 整页语言与导航走英文", 
     }
 });
 
-test("中文栏目页 /douban/ 语言与导航保持中文（回归）", async ({ page }) => {
+test("Chinese section page /douban/ language and navigation remain Chinese (regression)", async ({
+    page,
+}) => {
     await page.goto("/douban/");
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
     await expectShellLocale(page, "zh");
 });
 
-test("douban 页不泄漏 douban.status. 字面量（空值兜底）", async ({ page }) => {
+test("douban page does not leak douban.status. literal (null fallback)", async ({ page }) => {
     await page.goto("/douban/");
     await expect(page.locator("body")).not.toContainText("douban.status.");
 });
 
-test.describe("英文页转发后语言一致", () => {
-    test("/en/services/ 标题与 CTA 为英文", async ({ page }) => {
+test.describe("English page language consistent after forwarding", () => {
+    test("/en/services/ title and CTA in English", async ({ page }) => {
         await page.goto("/en/services/", { waitUntil: "load" });
         expect(await page.locator("html").getAttribute("lang")).toBe("en");
         await expectShellLocale(page, "en");
@@ -316,7 +355,7 @@ test.describe("英文页转发后语言一致", () => {
         await expect(page.locator(".contact-cta")).toHaveText("Interested? Contact me");
     });
 
-    test("/en/radio/ 标题与描述为英文", async ({ page }) => {
+    test("/en/radio/ title and description in English", async ({ page }) => {
         await page.goto("/en/radio/", { waitUntil: "load" });
         expect(await page.locator("html").getAttribute("lang")).toBe("en");
         await expectShellLocale(page, "en");
@@ -325,7 +364,7 @@ test.describe("英文页转发后语言一致", () => {
         expect(desc ?? "").toContain("A live signal for the desk");
     });
 
-    test("/en/friends/ 标题为 Friends", async ({ page }) => {
+    test("/en/friends/ title is Friends", async ({ page }) => {
         await page.goto("/en/friends/", { waitUntil: "load" });
         expect(await page.locator("html").getAttribute("lang")).toBe("en");
         await expectShellLocale(page, "en");

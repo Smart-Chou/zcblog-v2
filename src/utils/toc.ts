@@ -1,10 +1,10 @@
 /**
- * 目录树（M6-3）
+ * TOC tree (M6-3)
  *
- * markdown 的 `headings` 是一维序列，这里折成「h2 一级 + h3 挂在上一节下」的两级树。
- * 为什么要单独一个模块：桌面目录卡（`Toc.astro`）和移动端「目录 N」触发按钮
- * （`MarkdownLayout.astro`）必须显示**同一个数**，否则两处各算一份，数字一对不上
- * 就会被当成内容错误（M6-3 复核时已踩到：条款 29 vs 目录卡 11）。
+ * Markdown `headings` is a flat sequence; here folded into a two-level tree of "h2 top-level + h3 nested under previous section".
+ * Why a separate module: desktop TOC card (`Toc.astro`) and mobile "TOC N" trigger button
+ * (`MarkdownLayout.astro`) must show the **same number**, otherwise each computes its own and the numbers diverge
+ * and get flagged as content error (M6-3 caught during review: clause 29 vs TOC card 11).
  */
 
 export interface TocHeading {
@@ -19,7 +19,7 @@ export interface TocNode {
     children: TocNode[];
 }
 
-/** 只认 h2 / h3；h3 归到最近的 h2 下，没有前置 h2 时自己当一级 */
+/** Only h2/h3 recognized; h3 attaches to nearest preceding h2, becomes top-level if no prior h2. */
 export function tocNodes(headings: TocHeading[] = []): TocNode[] {
     const nodes: TocNode[] = [];
     for (const h of headings) {
@@ -33,7 +33,7 @@ export function tocNodes(headings: TocHeading[] = []): TocNode[] {
     return nodes;
 }
 
-/** 目录卡与移动触发按钮共用的节数（= 一级条目数） */
+/** Section count shared by TOC card and mobile trigger (= top-level item count). */
 export function tocCount(headings: TocHeading[] = []): number {
     return tocNodes(headings).length;
 }

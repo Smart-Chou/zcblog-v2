@@ -1,14 +1,14 @@
 ---
 /**
- * P-05 系列（中文）· `/series/` + `/series/<slug>/` —— M5-12 · N-1a · D-0145
+ * P-05 series (Chinese) · `/series/` + `/series/<slug>/` — M5-12 · N-1a · D-0145
  *
- * **为什么是 `[...slug].astro` 而不是 `index.astro` + `[slug].astro`**：
- * 静态 `index.astro` 无论有没有系列都会产出一页 HTML，那就等于给「没写 series 的站点」
- * 塞一个空壳路由（demo/主题基线 118 页也会跟着 +1）。rest 参数路由可以在
- * `getStaticPaths` 里返回 `[]` —— 零系列 = 零路由，这是验收 1 的实现方式。
+ * **Why `[...slug].astro` not `index.astro` + `[slug].astro`**:
+ * Static `index.astro` emits an HTML page regardless of series, so it gives "sites without series"
+ * an empty-shell route (demo/theme baseline 118 pages also +1). Rest param route can
+ * return `[]` inside `getStaticPaths` — zero series = zero routes, this is acceptance 1's implementation.
  *
- * 路由与数据层分层：聚合/排序在 `~/utils/series`，渲染在 `~/components/Series/*`，
- * 本文件只做「取集合 → 生成路由 → 交给 BaseLayout」。
+ * Routing and data layer separation: aggregate/sort in `~/utils/series`, render in `~/components/Series/*`,
+ * this file only does "get collection → generate routes → hand to BaseLayout".
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/series.css";
@@ -37,10 +37,10 @@ export async function getStaticPaths() {
     const articles = await getCollection("article", ({ data }) => !data.draft);
     const groups = collectSeriesByLang(articles, "zh");
 
-    // 零系列：不产出任何 /series/ 路由（连索引页也不生成）
+    // Zero series: emit no /series/ routes (not even index page)
     if (groups.length === 0) return [];
 
-    // 英文系列集合只用来决定 hreflang：zh 有、en 没有的系列不输出 /en/series/<slug> 的 alternate
+    // English series collection only decides hreflang: series present in zh but not en do not output /en/series/<slug> alternate
     const enSlugs = new Set(collectSeriesByLang(articles, "en").map((group) => group.slug));
 
     return [

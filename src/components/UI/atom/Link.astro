@@ -1,18 +1,18 @@
 ---
 /**
- * Link — DESIGN.md §5.6.2（atom）
+ * Link — DESIGN.md §5.6.2 (atom)
  *
- * 导航到另一个 URL 或当前页锚点，不承载动作；Link 没有 disabled。
- * JS 0 字节。依赖白名单：无；图标由调用方通过 icon-end slot 注入。
+ * Navigate to another URL or same-page anchor, no action; Link has no disabled.
+ * 0 bytes JS. Dependency allowlist: none; icon injected by caller via icon-end slot.
  */
 export interface Props {
     href: string;
     variant?: "inline" | "nav" | "standalone";
-    /** 缺省按 href 是否跨源推导；显式传入可覆盖。 */
+    /** Defaults to cross-origin inference from href; explicit value overrides. */
     external?: boolean;
-    /** 当前页 / 当前语言 → aria-current="page"。 */
+    /** Current page / current language => aria-current="page". */
     current?: boolean;
-    /** 仅 icon-only 或可见文字不足时。 */
+    /** Only for icon-only or when visible text insufficient. */
     label?: string;
     class?: string;
 }

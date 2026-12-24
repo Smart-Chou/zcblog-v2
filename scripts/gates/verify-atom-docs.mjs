@@ -1,24 +1,24 @@
 #!/usr/bin/env node
 /**
- * verify-atom-docs.mjs — M1-6 组件文档门禁
+ * verify-atom-docs.mjs — M1-6 component documentation gate
  *
- * 判定 16-m1-brief §5 第 5 项（15 个 atom 文档页：props/slots/states/a11y/示例）
- * 与 M1-6 卡片的验收条款。纯 node + 仓库内文件，不需要浏览器：
+ * Determine 16-m1-brief §5 item 5 (15 atom documentation pages: props/slots/states/a11y/example)
+ * Acceptance terms for M1-6 card. Pure node + repository files, no browser needed:
  *
- *   D1  15 份文档数据都在（src/pages/design/_docs/data/<slug>.json）
- *   D2  七项字段齐全且非空：用途/何时不用、Props、Slots、States、a11y、token 白名单、示例
- *   D3  15 个文档页都在（src/pages/design/atoms/<slug>.astro），且都用 <AtomDoc> + <DemoFrame>
- *   D4  token 名全部能在 tokens.json 解析（数据 + 文档页 + _docs 版式）
- *   D5  文档层没有 hex / rgb() / hsl() 字面颜色
- *   D6  文档层没有 Tailwind / @apply / @theme
- *   D7  文档层尺寸字面量只允许 0 / 1px / 2px / 百分比 / auto
- *   D8  若存在 dist（构建产物）：每个文档页都渲染了 7 个 section，且没有空表
+ * D1 15 document data points are in (src/pages/design/_docs/data/<slug>.json)
+ *  D2 All seven fields present and non-empty: purpose/when not to use, Props, Slots, States, a11y, token allowlist, example
+ *  D3 All 15 doc pages present (src/pages/design/atoms/<slug>.astro), and all use <AtomDoc> + <DemoFrame>
+ *  D4 All token names resolvable in tokens.json (data + doc pages + _docs layout)
+ *  D5 No hex / rgb() / hsl() literal colors in doc layer
+ *  D6 No Tailwind / @apply / @theme in doc layer
+ *  D7 Doc layer size literals only allow 0 / 1px / 2px / percentage / auto
+ *  D8 If dist exists (build artifacts): every doc page rendered 7 sections, and no empty tables
  *
- * 用法：
- *   node scripts/gates/verify-atom-docs.mjs            # 源码门禁（CI test job 也用这条）
- *   node scripts/gates/verify-atom-docs.mjs --dist     # 额外校验构建产物（需先 astro build）
+ * Usage:
+ *  node scripts/gates/verify-atom-docs.mjs # source gate (CI test job also uses this)
+ *  node scripts/gates/verify-atom-docs.mjs --dist # extra verification of build artifacts (requires astro build first)
  *
- * 退出码：0 = 全 PASS；1 = 有 FAIL
+ * Exit codes: 0 = all PASS; 1 = any FAIL
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -71,7 +71,7 @@ const rowsComplete = (rows, columns) =>
     rows.length > 0 &&
     rows.every((row) => columns.every((column) => nonEmpty(row?.[column])));
 
-/* ───────────────────────── token 集合 ───────────────────────── */
+/* ───────────────────────── token set ───────────────────────── */
 
 const tokens = JSON.parse(readFileSync(path.join(repoRoot, TOKENS_REL), "utf8"));
 const tokenKeys = new Set([
@@ -81,7 +81,7 @@ const tokenKeys = new Set([
     ...Object.keys(tokens.responsive ?? {}),
 ]);
 
-/** 与 verify-atoms.mjs 同口径：展开 `--space-2 / 3 / 4` 紧凑写法，跳过 `--color-*` 通配。 */
+/** Same scope as verify-atoms.mjs: expand `--space-2 / 3 / 4` compact form, skip `--color-*` wildcard. */
 function extractTokens(text) {
     const out = new Set();
     for (const line of text.split(/\r?\n/)) {
@@ -107,7 +107,7 @@ function extractTokens(text) {
     return out;
 }
 
-/* ───────────────────────── 读取文档数据 ───────────────────────── */
+/* ───────────────────────── Read doc data ───────────────────────── */
 
 const docs = [];
 const dataProblems = [];
@@ -115,14 +115,14 @@ const dataProblems = [];
 for (const slug of SLUGS) {
     const file = path.join(DATA_DIR, `${slug}.json`);
     if (!existsSync(file)) {
-        dataProblems.push(`缺数据文件：${rel(file)}`);
+        dataProblems.push(`missing data files:${rel(file)}`);
         continue;
     }
     try {
         const data = JSON.parse(readFileSync(file, "utf8"));
         docs.push({ slug, file, data });
     } catch (error) {
-        dataProblems.push(`${rel(file)} 不是合法 JSON：${error.message}`);
+        dataProblems.push(`${rel(file)} not valid JSON:${error.message}`);
     }
 }
 
@@ -132,18 +132,20 @@ const extraFiles = existsSync(DATA_DIR)
       )
     : [];
 if (extraFiles.length > 0) {
-    dataProblems.push(`data/ 下有多余 JSON（未注册到 15 份文档）：${extraFiles.join(", ")}`);
+    dataProblems.push(
+        `data/ contains extra JSON (not registered in 15 docs):${extraFiles.join(", ")}`,
+    );
 }
 
 add(
     "D1",
-    "15 份文档数据都在",
+    "All 15 doc data present",
     dataProblems.length === 0,
-    `src/pages/design/_docs/data/*.json 找到 ${docs.length}/15`,
+    `src/pages/design/_docs/data/*.json found ${docs.length}/15`,
     dataProblems,
 );
 
-/* ───────────────────────── D2 字段齐全性 ───────────────────────── */
+/* ───────────────────────── D2 Field completeness ───────────────────────── */
 
 const fieldProblems = [];
 const fieldRows = [];
@@ -152,12 +154,12 @@ for (const { slug, data } of docs) {
     const before = fieldProblems.length;
 
     if (data.slug !== slug)
-        fieldProblems.push(`${slug}: slug 字段是 "${data.slug}"，应为 "${slug}"`);
+        fieldProblems.push(`${slug}: slug field is "${data.slug}", expected "${slug}"`);
     for (const key of ["name", "cn", "spec", "source", "purpose"]) {
-        if (!nonEmpty(data[key])) fieldProblems.push(`${slug}: ${key} 为空`);
+        if (!nonEmpty(data[key])) fieldProblems.push(`${slug}: ${key} is empty`);
     }
     if (!["atom", "molecule"].includes(data.layer)) {
-        fieldProblems.push(`${slug}: layer 必须是 atom / molecule，实际 "${data.layer}"`);
+        fieldProblems.push(`${slug}: layer must be atom / molecule, actual "${data.layer}"`);
     }
     if (
         !rowsComplete(
@@ -165,34 +167,42 @@ for (const { slug, data } of docs) {
             ["item"],
         )
     ) {
-        fieldProblems.push(`${slug}: 用途/何时不用 至少 1 条`);
+        fieldProblems.push(`${slug}: Purpose/When not to use at least 1 item`);
     }
     if (!rowsComplete(data.props, ["name", "type", "default", "values", "notes"])) {
-        fieldProblems.push(`${slug}: Props 表为空或缺列（名称/类型/默认/取值/说明）`);
+        fieldProblems.push(
+            `${slug}: Props table empty or missing columns (name/type/default/values/description)`,
+        );
     }
     if (!rowsComplete(data.slots, ["name", "required", "notes"])) {
-        fieldProblems.push(`${slug}: Slots 表为空或缺列（名称/必需/说明）`);
+        fieldProblems.push(
+            `${slug}: Slots table empty or missing columns (name/required/description)`,
+        );
     }
     if (!rowsComplete(data.states, ["state", "trigger", "visual", "aria"])) {
-        fieldProblems.push(`${slug}: States 表为空或缺列（状态/触发/视觉/ARIA）`);
+        fieldProblems.push(
+            `${slug}: States table empty or missing columns (state/trigger/visual/ARIA)`,
+        );
     }
     const a11y = data.a11y ?? {};
     for (const key of ["semantics", "keyboard", "aria", "focusRing", "target", "reducedMotion"]) {
-        if (!nonEmpty(a11y[key])) fieldProblems.push(`${slug}: a11y.${key} 为空`);
+        if (!nonEmpty(a11y[key])) fieldProblems.push(`${slug}: a11y.${key} is empty`);
     }
     if (!rowsComplete(a11y.contrast, ["pair", "light", "dark", "threshold"])) {
-        fieldProblems.push(`${slug}: 对比度表为空或缺列（色对/light/dark/门槛）`);
+        fieldProblems.push(
+            `${slug}: Contrast table empty or missing columns (color pair/light/dark/threshold)`,
+        );
     }
     const tokenDoc = data.tokens ?? {};
     const hasColor = Array.isArray(tokenDoc.color) && tokenDoc.color.length > 0;
     if (!hasColor && !nonEmpty(tokenDoc.none)) {
-        fieldProblems.push(`${slug}: token 颜色白名单为空且没有 tokens.none 说明`);
+        fieldProblems.push(`${slug}: token color allowlist empty and no tokens.none note`);
     }
     if (!Array.isArray(tokenDoc.metric) || tokenDoc.metric.length === 0) {
-        fieldProblems.push(`${slug}: token 度量白名单为空`);
+        fieldProblems.push(`${slug}: token measure allowlist empty`);
     }
     if (data.forbidden && (!Array.isArray(data.forbidden) || data.forbidden.length === 0)) {
-        fieldProblems.push(`${slug}: forbidden 存在但是空数组`);
+        fieldProblems.push(`${slug}: forbidden exists but is empty array`);
     }
 
     fieldRows.push(
@@ -210,13 +220,13 @@ for (const { slug, data } of docs) {
 
 add(
     "D2",
-    "七项字段齐全且非空",
+    "All 7 fields present and non-empty",
     fieldProblems.length === 0 && docs.length === 15,
     fieldRows.join(" | "),
     fieldProblems,
 );
 
-/* ───────────────────────── D3 文档页存在且可交互 ───────────────────────── */
+/* ───────────────────────── D3 Doc page exists and interactive ───────────────────────── */
 
 const pageProblems = [];
 const pageRows = [];
@@ -224,37 +234,38 @@ const pageRows = [];
 for (const { slug, data } of docs) {
     const file = path.join(DOCS_DIR, `${slug}.astro`);
     if (!existsSync(file)) {
-        pageProblems.push(`缺文档页：${rel(file)}`);
+        pageProblems.push(`Missing doc pages:${rel(file)}`);
         continue;
     }
     const source = readFileSync(file, "utf8");
-    if (!source.includes("<AtomDoc")) pageProblems.push(`${slug}: 没有用 <AtomDoc> 版式`);
-    if (!source.includes("<DemoFrame")) pageProblems.push(`${slug}: 没有 <DemoFrame> 示例区`);
+    if (!source.includes("<AtomDoc")) pageProblems.push(`${slug}: does not use <AtomDoc> layout`);
+    if (!source.includes("<DemoFrame"))
+        pageProblems.push(`${slug}: missing <DemoFrame> example section`);
     if (!source.includes(`bySlug("${slug}")`)) {
-        pageProblems.push(`${slug}: 没有通过 bySlug("${slug}") 读取文档数据`);
+        pageProblems.push(`${slug}: not read via bySlug("${slug}") for doc data`);
     }
     const componentFile = data.source
         .split("/")
         .pop()
         ?.replace(/\.astro$/, "");
     if (componentFile && !new RegExp(`/${componentFile}\\.astro`).test(source)) {
-        pageProblems.push(`${slug}: 示例没有引用真实组件 ${data.source}`);
+        pageProblems.push(`${slug}: example does not reference real component ${data.source}`);
     }
     pageRows.push(`${slug}: ${rel(file)}`);
 }
 
 const layoutMissing = LAYOUT_FILES.filter((file) => !existsSync(path.join(repoRoot, file)));
-if (layoutMissing.length > 0) pageProblems.push(`缺版式文件：${layoutMissing.join(", ")}`);
+if (layoutMissing.length > 0) pageProblems.push(`Missing layout files:${layoutMissing.join(", ")}`);
 
 add(
     "D3",
-    "15 个文档页都在且用真实组件",
+    "All 15 doc pages present and use real components",
     pageProblems.length === 0 && pageRows.length === 15,
-    `src/pages/design/atoms/*.astro 找到 ${pageRows.length}/15`,
+    `src/pages/design/atoms/*.astro found ${pageRows.length}/15`,
     pageProblems,
 );
 
-/* ───────────────────────── D4–D7 文本层扫描 ───────────────────────── */
+/* ───────────────────────── D4–D7 Text layer scan ───────────────────────── */
 
 const scanTargets = [
     ...docs.map(({ file }) => file),
@@ -272,7 +283,7 @@ for (const file of scanTargets) {
     const text = readFileSync(file, "utf8");
     for (const token of extractTokens(text)) {
         tokenHits.add(token);
-        if (!tokenKeys.has(token)) tokenProblems.push(`${rel(file)}: tokens.json 里没有 ${token}`);
+        if (!tokenKeys.has(token)) tokenProblems.push(`${rel(file)}: tokens.json missing ${token}`);
     }
     text.split(/\r?\n/).forEach((line, i) => {
         if (/#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/.test(line)) {
@@ -291,34 +302,34 @@ for (const file of scanTargets) {
 
 add(
     "D4",
-    "token 名都能在 tokens.json 解析",
+    "token names all resolvable in tokens.json",
     tokenProblems.length === 0,
-    `扫描 ${scanTargets.length} 个文件 · 去重 token ${tokenHits.size} 个 · 未解析 ${tokenProblems.length}`,
+    `scan ${scanTargets.length} files · deduped tokens ${tokenHits.size}  · unresolved ${tokenProblems.length}`,
     tokenProblems,
 );
 add(
     "D5",
-    "没有 hex / rgb() / hsl()",
+    "no hex / rgb() / hsl()",
     colorProblems.length === 0,
-    `字面颜色命中 ${colorProblems.length}`,
+    `literal color hits ${colorProblems.length}`,
     colorProblems,
 );
 add(
     "D6",
-    "没有 Tailwind / @apply / @theme",
+    "no Tailwind / @apply / @theme",
     tailwindProblems.length === 0,
-    `语法命中 ${tailwindProblems.length}`,
+    `syntax hits ${tailwindProblems.length}`,
     tailwindProblems,
 );
 add(
     "D7",
-    "尺寸字面量只剩 1px / 2px",
+    "Size literals only 1px / 2px remain",
     sizeProblems.length === 0,
-    `白名单外命中 ${sizeProblems.length}`,
+    `hits outside allowlist ${sizeProblems.length}`,
     sizeProblems,
 );
 
-/* ───────────────────────── D8 构建产物（可选） ───────────────────────── */
+/* ───────────────────────── D8 Build artifacts (optional) ───────────────────────── */
 
 const wantDist = process.argv.includes("--dist") || existsSync(path.join(repoRoot, "dist"));
 const distDir = path.join(repoRoot, "dist");
@@ -329,31 +340,37 @@ if (wantDist && existsSync(distDir)) {
     for (const slug of SLUGS) {
         const htmlFile = path.join(distDir, "design/atoms", slug, "index.html");
         if (!existsSync(htmlFile)) {
-            distProblems.push(`缺构建产物：${rel(htmlFile)}`);
+            distProblems.push(`Missing build artifacts:${rel(htmlFile)}`);
             continue;
         }
         const html = readFileSync(htmlFile, "utf8");
         const missing = SECTION_IDS.filter((id) => !html.includes(`id="${id}"`));
-        if (missing.length > 0) distProblems.push(`${slug}: 缺 section ${missing.join(", ")}`);
+        if (missing.length > 0) distProblems.push(`${slug}: missing section ${missing.join(", ")}`);
         const tables = html.match(/<table\b[\s\S]*?<\/table>/g) ?? [];
         const empty = tables.filter((table) => (table.match(/<tr\b/g) ?? []).length < 2).length;
-        if (empty > 0) distProblems.push(`${slug}: 有 ${empty} 个空表`);
+        if (empty > 0) distProblems.push(`${slug}: has ${empty} empty tables`);
         distRows.push(
             `${slug}(sections=${SECTION_IDS.length - missing.length}/7, tables=${tables.length})`,
         );
     }
     add(
         "D8",
-        "构建产物：7 个 section + 无空表",
+        "Build artifacts: 7 sections + no empty tables",
         distProblems.length === 0,
         distRows.join(" "),
         distProblems,
     );
 } else {
-    add("D8", "构建产物检查", true, "跳过（没有 dist；先 astro build 或传 --dist）", []);
+    add(
+        "D8",
+        "Build artifact check",
+        true,
+        "Skipped (no dist; run astro build first or pass --dist)",
+        [],
+    );
 }
 
-/* ───────────────────────── 输出 ───────────────────────── */
+/* ───────────────────────── Output ───────────────────────── */
 
 let failed = 0;
 console.log("\nComponent docs gate (M1-6 · 16-m1-brief §5 #5)\n");
@@ -364,7 +381,7 @@ for (const result of results) {
     console.log(`      ${result.detail}`);
     for (const problem of result.problems.slice(0, 20)) console.log(`      - ${problem}`);
     if (result.problems.length > 20) {
-        console.log(`      … 另有 ${result.problems.length - 20} 条`);
+        console.log(`      ... plus ${result.problems.length - 20} items`);
     }
 }
 console.log(`\n${results.length - failed}/${results.length} PASS\n`);

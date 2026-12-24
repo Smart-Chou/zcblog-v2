@@ -2,140 +2,140 @@
     "slug": "notice",
     "kind": "ui",
     "name": "Notice",
-    "cn": "公告条",
+    "cn": "Announcement bar",
     "layer": "ui",
-    "spec": "src/components/UI/Notice.astro（以实现为准 · M2-10b）",
+    "spec": "src/components/UI/Notice.astro (per implementation · M2-10b)",
     "source": "src/components/UI/Notice.astro",
-    "purpose": "全站顶部的粘性公告条：一条「本站须知」性质的声明，带一个可以记一辈子（localStorage）或一辈子内（sessionStorage）不再打扰的关闭动作。它读的是配置，不是 props——站点级声明不该由每个页面各写一遍。",
+    "purpose": "Site-wide sticky top bar: a \"site notice\" statement with a dismiss action that can persist for a lifetime (localStorage) or a session (sessionStorage). It reads config, not props — site-level notices shouldn't be written on every page.",
     "notFor": [
-        "页面内的临时提示（表单校验、操作结果）→ 用 `Alert`（atom），公告条是站点级的、粘在顶部的。",
-        "需要用户做选择才能继续的打断 → 那是 `<dialog>` 的活，公告条不抢焦点、不锁滚动。",
-        "多语言之外的营销文案轮播：公告条一次只读一条 `notice.content`，没有队列。",
-        "需要区分频次的提示（每次访问都弹 / 只弹一次）→ 本组件只有 `showOnce` 两档，不做频次策略。",
-        "读者必须看到的合规信息：关闭后永久不再出现，合规信息要用页面永久区块承载。"
+        "In-page transient hints (form validation, action results) → use `Alert` (atom); announcement bar is site-level, stuck at top.",
+        "Interruptions requiring user choice to proceed → that's `<dialog>`'s job; announcement bar doesn't steal focus or lock scroll.",
+        "Marketing copy carousel beyond i18n: announcement bar reads one `notice.content` at a time, no queue.",
+        "Hints needing frequency distinction (every visit / once only) → this component only has `showOnce` two tiers, no frequency strategy.",
+        "Compliance info readers must see: dismissed permanently never reappears; compliance info must live in permanent page block."
     ],
     "props": [
         {
-            "name": "（无 props）",
+            "name": "(no props)",
             "type": "—",
             "default": "—",
             "values": "—",
-            "notes": "全部行为来自 `src/config/feature.ts` 的 `notice` 对象：`enable` / `title` / `content` / `path` / `key` / `showOnce` / `confirm` / `confirmText`。组件在 `enable` 为假或 `path` 不匹配当前路径时整块返回 `null`。"
+            "notes": "All behavior from `src/config/feature.ts`'s `notice` object: `enable` / `title` / `content` / `path` / `key` / `showOnce` / `confirm` / `confirmText`. Component returns `null` entirely when `enable` is false or `path` doesn't match current path."
         }
     ],
     "slots": [
         {
-            "name": "（无 slot）",
-            "required": "否",
-            "notes": "标题与正文来自 i18n 词条（`notice.title` / `notice.content` / `notice.confirmText`），不接受外部内容；要换文案改配置与词条。"
+            "name": "(no slot)",
+            "required": "No",
+            "notes": "Title and body from i18n entries (`notice.title` / `notice.content` / `notice.confirmText`), no external content; change copy by editing config and entries."
         }
     ],
     "states": [
         {
             "state": "default",
-            "trigger": "存储里没有对应 key：公告条随 SSR 直接入流，同步内联脚本在首绘前写入 `notice-height`",
-            "visual": "公告条底色 shell-sunken、正文 shell-fg、底边 shell-border；徽标 shell-accent 实底 + shell-accent-fg 字色",
-            "aria": "容器 `role=\"status\"` + `aria-live=\"polite\"`"
+            "trigger": "No matching key in storage: announcement bar streams in with SSR, sync inline script writes `notice-height` before first paint",
+            "visual": "Bar background shell-sunken, body shell-fg, bottom border shell-border; badge shell-accent solid + shell-accent-fg text",
+            "aria": "Container `role=\"status\"` + `aria-live=\"polite\"`"
         },
         {
             "state": "hover",
-            "trigger": "指针悬停在关闭 / 确认按钮上（仅 `hover: hover` 设备）",
-            "visual": "关闭 / 确认按钮底色 shell-accent-subtle、字色 shell-accent（仅 `hover: hover` 设备）",
-            "aria": "无变化"
+            "trigger": "Pointer hover on close / confirm button (`hover: hover` devices only)",
+            "visual": "Close / confirm button background shell-accent-subtle, text shell-accent (`hover: hover` devices only)",
+            "aria": "No change"
         },
         {
             "state": "focus-visible",
-            "trigger": "Tab 到关闭 / 确认按钮",
-            "visual": "G4 焦点环 `outline: 2px solid` shell-ring，`outline-offset: 2px`",
-            "aria": "原生 `<button>`，无需补 ARIA"
+            "trigger": "Tab to close / confirm button",
+            "visual": "G4 focus ring `outline: 2px solid` shell-ring, `outline-offset: 2px`",
+            "aria": "Native `<button>`, no ARIA needed"
         },
         {
             "state": "dismissed",
-            "trigger": "点关闭图标或「知道了」",
-            "visual": "`display: none`，同时把 `notice-height` 置 0（页面其余粘性元素靠它让位）",
-            "aria": "下一次访问由同步内联脚本在首绘前隐藏（存储命中），不渲染可见状态"
+            "trigger": "Click close icon or \"Got it\"",
+            "visual": "`display: none`, and set `notice-height` to 0 (other sticky elements rely on it for spacing)",
+            "aria": "Next visit hidden by sync inline script before first paint (storage hit), no visible render"
         },
         {
             "state": "disabled",
-            "trigger": "`notice.enable` 为 false，或配置了 `notice.path` 而当前路径不匹配",
-            "visual": "整块不渲染（连存储判断都不发生）",
+            "trigger": "`notice.enable` is false, or `notice.path` configured but current path doesn't match",
+            "visual": "Entire block not rendered (storage check doesn't even run)",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<aside>` 作为页面级补充内容；内部是一个标题（可选 `<strong>`）+ 正文 + 一个动作按钮。语义上不是 `alert`——它不打断读屏。",
-        "keyboard": "Tab 可达的只有那一个按钮（关闭图标或「知道了」，二选一渲染）。没有快捷键，也没有 Esc 关闭——公告条不是对话框，不接管键盘。",
-        "aria": "`role=\"status\"` + `aria-live=\"polite\"`：出现时不打断当前朗读。关闭图标按钮带 `aria-label=\"关闭公告\"`（写死中文，不跟 locale 走）。确认按钮的可读名称就是文案「知道了」。",
+        "semantics": "`<aside>` as page-level supplementary content; internally a title (optional `<strong>`) + body + one action button. Semantically not a `alert` — it doesn't interrupt screen readers.",
+        "keyboard": "Only Tab-reachable element is that one button (close icon or \"Got it\", rendered exclusively). No shortcuts, no Esc to close — announcement bar is not a dialog, doesn't capture keyboard.",
+        "aria": "`role=\"status\"` + `aria-live=\"polite\"`: appearance doesn't interrupt current speech. Close icon button has `aria-label=\"关闭公告\"` (hard-coded Chinese, not locale-driven). Confirm button accessible name is the label \"Got it\".",
         "contrast": [
             {
-                "pair": "正文 fg-default / 公告条底色 bg-sunken",
+                "pair": "Body fg-default / bar background bg-sunken",
                 "light": "8.49",
                 "dark": "8.73",
-                "threshold": "≥ 4.5（正文）"
+                "threshold": "≥ 4.5 (body)"
             },
             {
-                "pair": "徽标 fg-on-accent / accent-solid",
+                "pair": "Badge fg-on-accent / accent-solid",
                 "light": "6.75",
                 "dark": "5.15",
-                "threshold": "≥ 4.5（正文）"
+                "threshold": "≥ 4.5 (body)"
             },
             {
-                "pair": "按钮 hover 字 accent-solid / accent-subtle",
+                "pair": "Button hover text accent-solid / accent-subtle",
                 "light": "5.99",
                 "dark": "3.53",
-                "threshold": "≥ 4.5（按钮文字）"
+                "threshold": "≥ 4.5 (button text)"
             }
         ],
-        "focusRing": "G4 已接：按钮使用 2px solid shell-ring 焦点环，offset 2px。",
-        "target": "关闭按钮图标 16×16 + 每侧 4px 内边距 = 24×24，达到 WCAG 2.2 的 24×24 最低值；确认按钮高度约 23.6px（文字行高 15.6px + 上下内边距 8px），未达到 24×24，属于实现侧待修债务，不符合最低值。",
-        "reducedMotion": "只过渡 color / background-color；`prefers-reduced-motion` 未参与，列为债。",
+        "focusRing": "G4 accepted: button uses 2px solid shell-ring focus ring, offset 2px.",
+        "target": "Close button icon 16x16 + 4px padding each side = 24x24, meets WCAG 2.2 24x24 minimum; confirm button height ~23.6px (text line-height 15.6px + vertical padding 8px), does not meet 24x24, implementation debt, non-compliant.",
+        "reducedMotion": "Only transition color / background-color; `prefers-reduced-motion` not involved, listed as debt.",
         "notes": [
-            "颜色统一走外壳别名（shell-sunken / shell-fg / shell-fg-strong / shell-border / shell-accent / shell-accent-fg / shell-accent-subtle / shell-ring），由 base.css 落到 color-* 语义层。",
-            "按钮 hover 在深色主题下对比度为 3.53:1，未达到正文 4.5:1；这是实现侧对比度债，本卡只如实记录。",
-            "`notice-height` 由脚本写到 `<html>` 上，供顶部导航让位；文档页没有导航，所以这里只观察到值被写入，看不到布局效果。"
+            "Colors unified via shell aliases (shell-sunken / shell-fg / shell-fg-strong / shell-border / shell-accent / shell-accent-fg / shell-accent-subtle / shell-ring), mapped to color-* semantic layer by base.css.",
+            "Button hover contrast in dark theme is 3.53:1, below body text 4.5:1; implementation contrast debt, recorded as-is.",
+            "`notice-height` written by script to `<html>` for top nav offset; doc page has no nav, so only value write observed, no layout effect visible."
         ]
     },
     "tokens": {
         "color": [],
         "metric": ["--radius-sm", "--duration-fast"],
-        "none": "颜色不直接声明 color-* 变量，统一读取 shell-sunken、shell-fg、shell-border、shell-accent、shell-accent-fg、shell-accent-subtle、shell-ring 等外壳别名，由 base.css 映射到 color-* 语义层；度量仍使用 radius-sm 与 duration-fast。"
+        "none": "Colors do not declare color-* variables directly; uniformly read shell-sunken, shell-fg, shell-border, shell-accent, shell-accent-fg, shell-accent-subtle, shell-ring shell aliases, mapped to color-* semantic layer by base.css; metrics still use radius-sm and duration-fast."
     },
     "sizes": {
-        "title": "尺寸（实现实测）",
-        "columns": ["部位", "字号", "内边距", "其它"],
+        "title": "Dimensions (implementation measured)",
+        "columns": ["Part", "Font size", "Padding", "others"],
         "rows": [
             [
-                "公告条本体",
-                "text-sm（fallback 0.875rem）",
+                "Announcement bar body",
+                "text-sm (fallback 0.875rem)",
                 "space-2 / shell-gutter",
-                "sticky top 0，z-index 101"
+                "sticky top 0, z-index 101"
             ],
             [
-                "徽标 AI NOTICE",
-                "text-xs（fallback 0.75rem）",
-                "2px + space-2（fallback 8px）",
-                "radius pill，mono，tracking-wide"
+                "Badge AI NOTICE",
+                "text-xs (fallback 0.75rem)",
+                "2px + space-2 (fallback 8px)",
+                "radius pill, mono, tracking-wide"
             ],
             [
-                "关闭按钮",
-                "text-xs（fallback 0.75rem）",
-                "space-1（fallback 4px）",
-                "SVG 16×16，stroke-width 2"
+                "Close button",
+                "text-xs (fallback 0.75rem)",
+                "space-1 (fallback 4px)",
+                "SVG 16×16, stroke-width 2"
             ],
             [
-                "确认按钮",
-                "text-xs（fallback 0.75rem）",
-                "space-1 / space-2（fallback 4px / 8px）",
-                "SVG 14×14，radius-sm"
+                "Confirm button",
+                "text-xs (fallback 0.75rem)",
+                "space-1 / space-2 (fallback 4px / 8px)",
+                "SVG 14×14, radius-sm"
             ]
         ]
     },
     "forbidden": [
-        "在页面里再写一条同样的公告条（站点级声明只应有一处，重复会让关闭状态各自为政）。",
-        "把公告条当 `Alert` 用：它不会随表单状态变化，也没有 tone。",
-        "把 `notice.key` 写死成空字符串——那会让存储 key 退化成内容哈希，改一个字就等于重新弹一次。",
-        "给公告条加自动消失的定时器：读者可能正在读，消失时机不可预测。",
-        "用公告条承载法律必需信息（它可以被永久关闭）。"
+        "Add another identical announcement bar in page (site-level declaration should appear once; duplicates cause independent close states).",
+        "Use announcement bar as `Alert`: it does not change with form state and has no tone.",
+        "Hard-code `notice.key` to empty string — causes storage key to degrade to content hash; changing one char triggers re-prompt.",
+        "Add auto-dismiss timer to announcement bar: reader may be reading, disappearance timing unpredictable.",
+        "Use announcement bar for legally required info (it can be permanently dismissed)."
     ],
     "related": ["alert", "banner"]
 }

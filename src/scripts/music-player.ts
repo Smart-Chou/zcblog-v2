@@ -1,29 +1,29 @@
 /**
- * 音乐页播放器（M2-8b）—— 按需加载的那一半
+ * Music page player (M2-8b) — the lazy-loaded half
  * ------------------------------------------------------------------
- * 这个模块**不在首屏**：页面脚本只在第一次点「试听」时 `import("./music-player")`，
- * 所以打开 `/music/` 时既没有播放器代码，也没有 `<audio>`，更没有音频请求。
+ * This module is **not above the fold**: the page script `import("./music-player")` only on the first "Preview" click,
+ * So when opening `/music/` there is no player code, no `<audio>`, and no audio requests
  *
- * 三条硬约束（对应 14 §6 的「关闭时零请求」）：
- *   1. 模块里的所有 DOM 都是点击之后才建的：关闭态页面上 `document.querySelector("audio")` = null；
- *   2. `<audio>` 只在条目**真的带 http(s) 源**时才创建，`preload="none"`，源一到就 `play()`
- *      —— 请求由用户手势触发，不由页面加载触发；
- *   3. 关闭时 `pause()` + 去掉 `src` + `load()`，把缓冲和后续请求一起断掉，然后移出 DOM。
+ * Three hard constraints (matching 14 §6 "zero requests when closed"):
+ *  1. All DOM in the module is created only after click: in closed state `document.querySelector("audio")` = null
+ * 2. `<audio>` only created when the entry **actually contains an http(s) source**; `preload="none"`, once the source arrives, `play()`
+ *  — request triggered by user gesture, not by page load
+ *  3. On close: `pause()` + remove `src` + `load()`, cut buffer and subsequent requests together, then remove from DOM
  *
- * 文案不写死在这个模块里：语言由页面决定，模块从挂载点的 `data-copy-*` 上读
- * （关闭 / 正在播放 / 无试听源 / 加载失败 / 外链文案）。这样播放器本身与语种无关，
- * 也不用把一个 i18n 字典塞进懒加载 chunk。
+ * Copy is not hard-coded in this module: language is decided by the page; module reads from mount point's `data-copy-*`
+ * (close / playing / no preview source / load failed / external link copy). This keeps the player language-agnostic,
+ * and avoids stuffing an i18n dictionary into the lazy chunk
  *
- * 无 JS 时页面照样可读：列表、外链、说明都是 SSR 出来的，播放器只是增强。
+ * Page remains readable without JS: list, external links, descriptions are SSR; player is progressive enhancement
  */
 
 export interface PlayerTrack {
     id: string;
     title: string;
     artist: string;
-    /** http(s) 试听源；空串 = 这条没有源，面板只给说明 + 外链。 */
+    /** http(s) preview source; empty string = this entry has no source; panel shows only description + external link */
     audio: string;
-    /** 外链（通常是豆瓣条目），没有就传空串。 */
+    /** External link (usually Douban entry); pass empty string if none */
     href: string;
 }
 
@@ -48,7 +48,7 @@ interface PlayerInstance {
 
 let instance: PlayerInstance | null = null;
 
-/** 从挂载点的 data-copy-* 取文案；缺字段时退回英文，不抛。 */
+/** Read copy from mount point's data-copy-*; fall back to English on missing fields, no throw */
 function readCopy(mount: HTMLElement): PlayerCopy {
     const data = mount.dataset;
     return {
@@ -104,12 +104,12 @@ function teardownAudio(target: PlayerInstance): void {
     if (!target.audio) return;
     try {
         target.audio.pause();
-        // 先断源再 load()：只 pause 的话浏览器可能继续把已排队的 range 请求发完，
-        // 关闭态就不再是「0 请求」。
+        // Revoke source then load(): pause alone may let browser finish queued range requests,
+        // so closed state would not be "0 requests"
         target.audio.removeAttribute("src");
         target.audio.load();
     } catch {
-        // 元素已从 DOM 摘掉时 load() 在个别浏览器会抛，忽略即可
+        // load() may throw in some browsers when element is already detached from DOM; ignore
     }
     target.audioWrap?.remove();
     target.audio = null;
@@ -142,7 +142,7 @@ function create(mount: HTMLElement, copy: PlayerCopy): PlayerInstance {
     return self;
 }
 
-/** 把「当前这一条」贴到面板上：有源才建 <audio>，无源只说明 + 外链。 */
+/** Attach "current entry" to panel: create <audio> only if source exists; no source → description + external link only */
 function show(target: PlayerInstance, track: PlayerTrack, copy: PlayerCopy): void {
     const title = target.body.querySelector<HTMLElement>("[data-music-now-title]");
     if (title) title.textContent = track.artist ? `${track.title} · ${track.artist}` : track.title;
@@ -155,7 +155,7 @@ function show(target: PlayerInstance, track: PlayerTrack, copy: PlayerCopy): voi
     teardownAudio(target);
 
     if (!track.audio) {
-        // 没有源：不建 <audio>、不发请求，只把「为什么放不了 + 去哪儿听」说清楚
+        // No source: do not create <audio>, do not request; just explain why it cannot play and where to listen
         target.mount.dataset.musicPlayerState = "no-source";
         target.notice.hidden = false;
         target.notice.dataset.musicPlayerNotice = "no-source";
@@ -178,9 +178,9 @@ function show(target: PlayerInstance, track: PlayerTrack, copy: PlayerCopy): voi
 
     const audio = document.createElement("audio");
     audio.controls = true;
-    // preload="metadata" + 显式 load()：请求由「打开条目」这一个用户动作触发，
-    // 而不是页面加载触发；用 "none" 的话 play() 被自动播放策略拒绝时连锁定元数据都不发，
-    // 看上去就像播放器根本没接上。
+    // preload="metadata" + explicit load(): request triggered by "open entry" user action,
+    // not by page load; with "none" play() rejected by autoplay policy would not even fetch metadata,
+    // looks like the player never connected
     audio.preload = "metadata";
     audio.className = "music-player__element";
     audio.dataset.musicAudioElement = "";
@@ -200,9 +200,9 @@ function show(target: PlayerInstance, track: PlayerTrack, copy: PlayerCopy): voi
     target.mount.dataset.musicPlayerState = "open";
     audio.src = track.audio;
     audio.load();
-    // 点击就是手势：这里 play() 才算「用户要求播放」，页面加载时永远不会走到
+    // Click is a gesture: here play() counts as "user requested playback"; page load never reaches this
     void audio.play().catch(() => {
-        // 自动播放被策略拒绝 / 源不可解码：状态交给 error 事件，面板不假装在放
+        // Autoplay rejected by policy / source undecodable: state delegated to error event; panel does not pretend to play
         if (target.mount.dataset.musicPlayerState === "open") {
             target.mount.dataset.musicPlayerState = "error";
             target.notice.hidden = false;
@@ -227,10 +227,10 @@ function closePlayer(target: PlayerInstance, _copy: PlayerCopy): void {
 }
 
 /**
- * 页面脚本的入口：点某一条的「试听」时调用。
+ * Page script entry point: called when a "Preview" button is clicked
  *
- * 同一个挂载点复用同一个实例（换条目 = 换源，不重建面板），换页后旧挂载点已脱离文档
- * 则直接丢弃 —— swup 换页时模块不会重新执行，模块级单例必须自己判断存活。
+ * Same mount point reuses same instance (change entry = change source, not rebuild panel); after page transition old mount point is detached
+ * then discard directly — module does not re-run on swup transition; module-level singleton must self-check liveness
  */
 export function openTrack(mount: HTMLElement, trigger: HTMLElement, track: PlayerTrack): void {
     if (typeof document === "undefined" || !mount.isConnected) return;

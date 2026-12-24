@@ -3,25 +3,25 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + 结构门禁 for the 22 legacy UI docs pages — M2-10a（11 页）+ M2-10b（11 页）。
+ * a11y + structure gate for the 22 legacy UI docs pages — M2-10a (11 pages) + M2-10b (11 pages).
  *
- * 与 `design-atom-docs.a11y.spec.ts` 同一套判据，但**示例区例外**：
+ * Same criteria as `design-atom-docs.a11y.spec.ts`, but **example area exception**:
  *
- *   1. 7 个必填 section 都在（purpose/props/slots/states/a11y/tokens/example）
- *   2. 没有空表（`<tr>` < 2 视为空），且每页 5 张表（props/slots/states/对比度/尺寸）
- *   3. 示例区至少有一个画框（真实组件实例）
- *   4. 文档版式 0 运行时 JS：没有 hydration island；内联 `<script>` 只允许来自被展示的组件
- *      （22 个里有 7 个自带脚本：TypewriterText / Notice / Watermark / WalineComment /
- *      Search / Hitokoto / Donate 中实际产出脚本的那些，见 COMPONENTS_WITH_SCRIPT）
- *   5. light + dark 两个主题各跑一次 axe：
- *      · **`#example` 之外**（文档版式本身）＝ 0 serious/critical，且 0 条 color-contrast incomplete
- *      · **`#example` 之内**（旧组件实物）＝ 允许 color-contrast 违规（本组组件的对比度债就写在这里，
- *        文档正文的对比度表已逐条记账），但结构/标签/ARIA 类违规照样不许有
- *   6. 390px 宽度下页面没有横向溢出（宽表自己滚动）
+ *  1. All 7 required sections are present (purpose/props/slots/states/a11y/tokens/example)
+ *  2. No empty tables (`<tr>` < 2 treated as empty), and 5 tables per page (props/slots/states/contrast/size)
+ *  3. The example area has at least one bounding box (real component instance)
+ *  4. Docs layout 0 runtime JS: no hydration island; inline `<script>` allowed only from displayed components
+ *  (7 out of 22 have built-in scripts: TypewriterText / Notice / Watermark / WalineComment /
+ *  Search / Hitokoto / Donate that actually produce scripts, see COMPONENTS_WITH_SCRIPT)
+ *  5. Run axe once for each of the light and dark themes:
+ *  · **Outside `#example`** (document layout itself) = 0 serious/critical, and 0 color-contrast incomplete
+ *  · **Inside `#example`** (legacy component artifacts) = allow color-contrast violations (this group's contrast debt is recorded here,
+ *  contrast table in doc body already itemized), but structural/tag/ARIA violations still not allowed
+ *  6. No horizontal overflow at 390px width (wide tables scroll themselves)
  *
- * 另有 `/design/` 首页与 3 篇教程的结构 + axe 断言（同一份 spec，避免再开一条用例文件）。
+ * Also `/design/` home page and 3 tutorials have structural + axe assertions (same spec, avoids another test file).
  *
- * 每页的 axe 报告落 `test-results/axe-component-docs/<slug>-<theme>.json`，示例区的债也在里面。
+ * Each page's axe report goes to `test-results/axe-component-docs/<slug>-<theme>.json`, example zone debt also inside.
  */
 
 const DOCS = [
@@ -50,11 +50,11 @@ const DOCS = [
 ] as const;
 
 /**
- * 自带 `<script>` 的组件（其余页面必须 0 内联脚本）。
+ * Components with built-in `<script>` (other pages must have 0 inline scripts).
  *
- * 值是「该页最多允许几段内联脚本」：Astro 会把组件脚本内联成一段 module，
- * Search 另有一段 `is:inline` 的分词补丁，所以它单独给 2。
- * Watermark 在 `enable: false` 时 frontmatter 直接 return，脚本可能不产出 —— 允许 0–1。
+ * Value is "max allowed inline script blocks per page": Astro inlines component scripts into one module,
+ * Search has an additional `is:inline` segmentation patch, so it gets 2 separately.
+ * Watermark at `enable: false` frontmatter returns directly, script may not emit — allow 0–1.
  */
 const COMPONENTS_WITH_SCRIPT = new Map<string, number>([
     ["typewritertext", 1],
@@ -67,11 +67,11 @@ const COMPONENTS_WITH_SCRIPT = new Map<string, number>([
 ]);
 
 /**
- * 示例区例外登记表（对应 DESIGN.md §6.2 的「只许登记后违规，不许默默违规」）。
+ * Example zone exception registry (corresponds to DESIGN.md §6.2 "only allow violations after registration, no silent violations").
  *
- * 只登记**在文档页这个环境里修不掉**的违规，并写清原因与修法；数量是精确值——
- * 组件修好之后这里必须同步收紧（多了红，少了也红）。对比度债不在此列：那是本组组件的
- * 真实债务，逐条写在文档正文的对比度表里，`#example` 内一律放行。
+ * Only register violations **unfixable in this doc page environment**, with reason and fix; count is exact—
+ * After component fixed, must tighten here (extra = red, fewer = red). Contrast debt not listed here: that's this group's components'
+ * real debt, itemized in doc body contrast table, `#example` inside all allowed.
  */
 const DEMO_EXCEPTIONS: Record<string, Record<string, { count: number; why: string }>> = {};
 
@@ -110,8 +110,8 @@ type AxeViolation = {
 };
 
 /**
- * `context` 采用 axe 的 include / exclude 语法：
- *   严格面 = `{ exclude: [["#example"]] }`；示例面 = `["#example"]`。
+ * `context` uses axe's include / exclude syntax:
+ *  Strict side = `{ exclude: [["#example"]] }`; Example side = `["#example"]`.
  */
 async function runAxe(
     page: Page,
@@ -180,41 +180,41 @@ test.describe("legacy UI docs · structure", () => {
 
             expect(
                 structure.tableCount,
-                "至少 4 张表（props/slots/states/contrast）",
+                "At least 4 tables (props/slots/states/contrast)",
             ).toBeGreaterThanOrEqual(4);
-            expect(structure.emptyTables, "空表数量").toBe(0);
+            expect(structure.emptyTables, "Empty table count").toBe(0);
             expect(
                 structure.tableCount,
-                "每页 5 张表（props/slots/states/对比度/尺寸）",
+                "5 tables per page (props/slots/states/contrast/size)",
             ).toBeGreaterThanOrEqual(5);
-            expect(structure.exampleFrames, "示例画框数量").toBeGreaterThan(0);
-            expect(structure.islands, "文档页没有 hydration island").toBe(0);
-            expect(structure.indexLinks, "页脚索引列出全部 22 个文档").toBe(DOCS.length);
+            expect(structure.exampleFrames, "Example frame count").toBeGreaterThan(0);
+            expect(structure.islands, "Doc page has no hydration islands").toBe(0);
+            expect(structure.indexLinks, "Footer index lists all 22 docs").toBe(DOCS.length);
             for (const heading of structure.headings) {
-                expect(heading, "每个 section 都有 h2").not.toBe("");
+                expect(heading, "Every section has an h2").not.toBe("");
             }
 
             const allowedScripts = COMPONENTS_WITH_SCRIPT.get(slug) ?? 0;
             expect(
                 structure.inlineScripts.length,
                 allowedScripts > 0
-                    ? `${slug} 的内联脚本不超过组件自带的 ${allowedScripts} 段`
-                    : `${slug} 文档页没有内联脚本`,
+                    ? `${slug} inline scripts must not exceed the ${allowedScripts} the component ships`
+                    : `${slug} docs page has no inline script`,
             ).toBeLessThanOrEqual(allowedScripts);
             if (slug === "typewritertext") {
                 for (const script of structure.inlineScripts) {
-                    // Astro 会压缩内联脚本（类名被改成单字母），所以断言标记而不是类名：
-                    // `__typewriterInstance` 是组件脚本独有的接管标记。
-                    expect(script, "内联脚本必须属于 TypewriterText").toContain(
+                    // Astro minifies inline scripts (class names renamed to single letters), so assert markers not class names:
+                    // `__typewriterInstance` is the component script's unique takeover marker.
+                    expect(script, "Inline scripts must belong to TypewriterText").toContain(
                         "__typewriterInstance",
                     );
                 }
             }
             if (slug === "search") {
-                // is:inline 的分词补丁是这一段独有的：覆写 Intl.Segmenter
+                // is:inline's segmentation patch is unique to this block: overrides Intl.Segmenter
                 expect(
                     structure.inlineScripts.some((script) => script.includes("Intl.Segmenter")),
-                    "Search 必须带上 CJK 分词补丁",
+                    "Search must include CJK tokenization patch",
                 ).toBe(true);
             }
         });
@@ -234,9 +234,9 @@ test.describe("legacy UI docs · axe (WCAG 2.x A/AA)", () => {
             for (const theme of THEMES) {
                 await openDoc(page, slug, theme);
 
-                // ① 文档版式（#example 之外）：严格。
+                // ① Document layout (outside #example): strict.
                 const shell = await runAxe(page, { exclude: [["#example"]] });
-                // ② 示例区：结构类违规照样不许，对比度债允许（正文已逐条记账）。
+                // ② Example zone: structural violations still not allowed, contrast debt allowed (body already itemized).
                 const demo = await runAxe(page, ["#example"]);
 
                 writeFileSync(
@@ -256,20 +256,20 @@ test.describe("legacy UI docs · axe (WCAG 2.x A/AA)", () => {
                     const registered = allowed[violation.id];
                     if (!registered) {
                         demoProblems.push(
-                            `${violation.id} (${violation.nodes.length} node(s)) —— 未登记的示例区违规`,
+                            `${violation.id} (${violation.nodes.length} node(s)) — unregistered violation in the example zone`,
                         );
                         continue;
                     }
                     if (registered.count !== violation.nodes.length) {
                         demoProblems.push(
-                            `${violation.id} 数量变了：登记 ${registered.count}，实测 ${violation.nodes.length} —— 收紧后请同步登记表`,
+                            `${violation.id} count changed: registered ${registered.count}, measured ${violation.nodes.length} — update the registry when you tighten it`,
                         );
                     }
                 }
                 for (const rule of Object.keys(allowed)) {
                     if (!demo.violations.some((violation) => violation.id === rule)) {
                         demoProblems.push(
-                            `登记表里的 ${rule} 已不再违规 —— 从 DEMO_EXCEPTIONS 删掉`,
+                            `${rule} in the registry no longer violates — remove it from DEMO_EXCEPTIONS`,
                         );
                     }
                 }
@@ -291,7 +291,7 @@ test.describe("legacy UI docs · axe (WCAG 2.x A/AA)", () => {
                 ).toEqual([]);
                 expect(
                     demoProblems,
-                    `示例区只有对比度债与登记过的例外（${slug} ${theme}）`,
+                    `Example zone only has contrast debt and registered exceptions (${slug} ${theme})`,
                 ).toEqual([]);
             }
         });
@@ -302,7 +302,7 @@ test.describe("legacy UI docs · 390px", () => {
     test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 
     for (const slug of DOCS) {
-        test(`${slug} · 无横向溢出`, async ({ page }) => {
+        test(`${slug} · No horizontal overflow`, async ({ page }) => {
             await openDoc(page, slug, "light");
             const overflow = await page.evaluate(() => ({
                 scrollWidth: document.documentElement.scrollWidth,
@@ -316,10 +316,13 @@ test.describe("legacy UI docs · 390px", () => {
     }
 });
 
-test.describe("legacy UI docs · 互链", () => {
+test.describe("legacy UI docs · cross-links", () => {
     test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
-    test("22 页的页脚索引 + prev/next + 返回链接全部指向已存在页面", async ({ page, request }) => {
+    test("Footer index of 22 pages + prev/next + back links all point to existing pages", async ({
+        page,
+        request,
+    }) => {
         const seen = new Set<string>();
         for (const slug of DOCS) {
             await page.goto(`/design/components/${slug}/`, { waitUntil: "load" });
@@ -329,32 +332,32 @@ test.describe("legacy UI docs · 互链", () => {
                 ),
             ]);
             for (const href of hrefs) {
-                expect(href, `${slug} 的导航链接不能为空`).not.toBe("");
+                expect(href, `${slug} nav links must not be empty`).not.toBe("");
                 if (seen.has(href)) continue;
                 seen.add(href);
                 const response = await request.get(href, { maxRedirects: 0 });
-                expect(response.status(), `GET ${href}（来自 ${slug}）`).toBe(200);
+                expect(response.status(), `GET ${href}(from ${slug})`).toBe(200);
             }
         }
-        // 22 个同级文档 + 1 个「← atom 文档」返回链接。
-        expect(seen.size, "去重后的导航目标数").toBe(DOCS.length + 1);
+        // 22 sibling docs + 1 '← atom doc' return link.
+        expect(seen.size, "deduped nav target count").toBe(DOCS.length + 1);
     });
 });
 
-/* ───────────────────── /design/ 首页与 3 篇教程（M2-10b） ───────────────────── */
+/* ───────────────────── /design/ home page and 3 tutorials (M2-10b) ───────────────────── */
 
 const DOC_ENTRIES = [
-    { path: "/design/", name: "文档站首页" },
-    { path: "/design/guides/getting-started/", name: "教程 · 从零开始" },
-    { path: "/design/guides/writing-content/", name: "教程 · 写内容" },
-    { path: "/design/guides/deploy/", name: "教程 · 部署" },
+    { path: "/design/", name: "docs home" },
+    { path: "/design/guides/getting-started/", name: "tutorial · getting started" },
+    { path: "/design/guides/writing-content/", name: "tutorial · writing content" },
+    { path: "/design/guides/deploy/", name: "tutorial · deploy" },
 ] as const;
 
-test.describe("design docs · 首页与教程结构", () => {
+test.describe("design docs · home page and tutorial structure", () => {
     test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 
     for (const entry of DOC_ENTRIES) {
-        test(`${entry.name} · 结构 + 无 hydration island`, async ({ page }) => {
+        test(`${entry.name} · Structure + no hydration islands`, async ({ page }) => {
             const response = await page.goto(entry.path, { waitUntil: "load" });
             expect(response?.status(), `GET ${entry.path}`).toBe(200);
 
@@ -371,15 +374,18 @@ test.describe("design docs · 首页与教程结构", () => {
                     .filter((href) => href === "" || href === "#").length,
             }));
 
-            expect(structure.h1, "每页一个 h1").toBe(1);
-            expect(structure.islands, "文档页没有 hydration island").toBe(0);
-            expect(structure.emptyTables, "空表数量").toBe(0);
-            expect(structure.links, "页面上有内链").toBeGreaterThan(0);
-            expect(structure.broken, "没有空 href").toBe(0);
+            expect(structure.h1, "One h1 per page").toBe(1);
+            expect(structure.islands, "Doc page has no hydration islands").toBe(0);
+            expect(structure.emptyTables, "Empty table count").toBe(0);
+            expect(structure.links, "Page has internal links").toBeGreaterThan(0);
+            expect(structure.broken, "No empty href.").toBe(0);
         });
     }
 
-    test("首页索引覆盖 37 份组件文档 + 3 篇教程，且每条内链都 200", async ({ page, request }) => {
+    test("Homepage index covers 37 component docs + 3 tutorials, and every internal link returns 200", async ({
+        page,
+        request,
+    }) => {
         await page.goto("/design/", { waitUntil: "load" });
         const counts = await page.evaluate(() => ({
             rows: document.querySelectorAll("tbody tr[data-kind]").length,
@@ -388,18 +394,20 @@ test.describe("design docs · 首页与教程结构", () => {
                 (anchor) => anchor.getAttribute("href") ?? "",
             ),
         }));
-        // 15 atom/molecule + 22 legacy UI = 37 行；3 张教程卡
-        expect(counts.rows, "索引行数（37 份组件文档）").toBe(37);
-        expect(counts.cards, "教程卡数量").toBe(3);
+        // 15 atom/molecule + 22 legacy UI = 37 rows; 3 tutorial cards
+        expect(counts.rows, "Index row count (37 component documents).").toBe(37);
+        expect(counts.cards, "Tutorial card count.").toBe(3);
 
         const unique = [...new Set(counts.hrefs)].filter((href) => href !== "/design/");
         for (const href of unique) {
             const response = await request.get(href, { maxRedirects: 0 });
-            expect(response.status(), `GET ${href}（来自 /design/ 首页）`).toBe(200);
+            expect(response.status(), `GET ${href}From /design/homepage.`).toBe(200);
         }
     });
 
-    test("首页筛选按钮是 aria-pressed 的开关，点一下能把行藏起来", async ({ page }) => {
+    test("22 legacy UI entries (table rows) visible, atom rows and tutorial cards hidden", async ({
+        page,
+    }) => {
         await page.goto("/design/", { waitUntil: "load" });
         const buttons = page.locator(".filter__btn");
         expect(await buttons.count()).toBe(4);
@@ -415,12 +423,14 @@ test.describe("design docs · 首页与教程结构", () => {
                     (row) => !(row as HTMLElement).hidden,
                 ).length,
         );
-        // 22 个 legacy UI 条目（表格行）可见，atom 行与教程卡被隐藏
+        // When filter hides cards, computed style is display:none (no!important)
         expect(visible).toBe(22);
         await expect(page.locator("#filter-status")).toContainText("22");
     });
 
-    test("筛选隐藏卡片时计算样式为 display:none（不依赖 !important）", async ({ page }) => {
+    test("When filtering hides cards, their computed style is display:none (does not rely on!important)", async ({
+        page,
+    }) => {
         await page.goto("/design/", { waitUntil: "load" });
         const guide = page.locator('.card[data-kind="guide"]').first();
         await expect(guide).toBeVisible();
@@ -448,13 +458,13 @@ test.describe("design docs · 首页与教程结构", () => {
                 }
             });
         });
-        expect(hasExplicitCardHiddenRule, "存在 .card[hidden] 显式隐藏规则").toBe(true);
+        expect(hasExplicitCardHiddenRule, ".card[hidden] has an explicit hidden rule.").toBe(true);
         await page.locator('[data-filter="all"]').click();
         await expect(guide).toBeVisible();
     });
 });
 
-test.describe("design docs · 首页与教程 axe (WCAG 2.x A/AA)", () => {
+test.describe("design docs · home and tutorial axe (WCAG 2.x A/AA)", () => {
     test.use({
         viewport: { width: 1440, height: 900 },
         deviceScaleFactor: 1,
@@ -502,11 +512,11 @@ test.describe("design docs · 首页与教程 axe (WCAG 2.x A/AA)", () => {
     }
 });
 
-test.describe("design docs · 首页与教程 390px", () => {
+test.describe("design docs · home and tutorial 390px", () => {
     test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 
     for (const entry of DOC_ENTRIES) {
-        test(`${entry.name} · 无横向溢出`, async ({ page }) => {
+        test(`${entry.name} · No horizontal overflow`, async ({ page }) => {
             const response = await page.goto(entry.path, { waitUntil: "load" });
             expect(response?.status(), `GET ${entry.path}`).toBe(200);
             const overflow = await page.evaluate(() => ({

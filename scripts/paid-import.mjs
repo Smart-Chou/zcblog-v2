@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 把 paid-codes.mjs 生成的 CSV 导入本地 dev KV（workers/paid-gateway/dev-kv.json）。
- * 只用于本地联调；上线时改用 Cloudflare KV bulk API（后续再接）。
+ * Import paid-codes.mjs-generated CSV into local dev KV (workers/paid-gateway/dev-kv.json).
+ * Local dev only; switch to Cloudflare KV bulk API for production (later).
  *
  *   node scripts/paid-import.mjs --file paid-keys/demo.csv
  */
@@ -15,7 +15,7 @@ function arg(name, fallback = "") {
 
 const file = arg("file");
 if (!file) {
-    console.error("用法：node scripts/paid-import.mjs --file paid-keys/<batch>.csv");
+    console.error("Usage: node scripts/paid-import.mjs --file paid-keys/<batch>.csv");
     process.exit(1);
 }
 
@@ -23,7 +23,7 @@ const kvPath = path.resolve("workers/paid-gateway/dev-kv.json");
 const csv = fs.readFileSync(path.resolve(file), "utf8").trim().split(/\r?\n/);
 const header = csv.shift();
 if (!header || !header.startsWith("code,hash,slugs,max,batch")) {
-    console.error("CSV 表头不符合预期");
+    console.error("CSV header does not match expected");
     process.exit(1);
 }
 
@@ -35,7 +35,7 @@ for (const line of csv) {
     // code,hash,"slug1 slug2",max,batch
     const m = line.match(/^([^,]+),([0-9a-f]{64}),"([^"]*)",(\d+),(.+)$/);
     if (!m) {
-        console.warn(`跳过无法解析的行：${line.slice(0, 40)}…`);
+        console.warn(`Skipping unparsable row:${line.slice(0, 40)}…`);
         continue;
     }
     const [, , hash, slugsRaw, maxRaw, batch] = m;
@@ -52,4 +52,4 @@ for (const line of csv) {
 }
 
 fs.writeFileSync(kvPath, JSON.stringify(kv, null, 2) + "\n");
-console.log(`已导入 ${imported} 条到 ${path.relative(process.cwd(), kvPath)}`);
+console.log(`Imported ${imported} records into ${path.relative(process.cwd(), kvPath)}`);

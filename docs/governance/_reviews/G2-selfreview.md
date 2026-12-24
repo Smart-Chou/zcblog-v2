@@ -1,52 +1,52 @@
-# Gate Review · G2 契约门（自评）
+# Gate Review · G2 Contract Gate (Self-assessment)
 
-- 日期：2026-10-30
-- 评审人：产出方自评（按 README §4：先自评，再交红队）
-- 被审产出物：`02-ia-and-urls.md`、`03-migration-plan.md`、`docs/redirects.csv`、`docs/schema/article.schema.ts`（v4）、`scripts/migrate-frontmatter.py`、`scripts/build-url-manifest.py`、`docs/_data/url-manifest.txt`
+- Date: 2026-10-30
+- Reviewer: Producer self-assessment (per README §4: self-assess first, then hand to red team)
+- Artifacts under review: `02-ia-and-urls.md`, `03-migration-plan.md`, `docs/redirects.csv`, `docs/schema/article.schema.ts` (v4), `scripts/migrate-frontmatter.py`, `scripts/build-url-manifest.py`, `docs/_data/url-manifest.txt`
 
-## 1. 判据核对
+## 1. Criteria verification
 
-| 判据（README §2） | 证据 | 结论 |
+| Criteria (README §2) | Evidence | Conclusion |
 |---|---|---|
-| 三个不可逆契约签字 | 02 §3 三栏均有签字日期与决策号 | PASS |
-| 契约 A 可验证 | 399 条清单已入库、可重跑、逐条可探活（判定只看 HTTP 非 200） | PASS |
-| 契约 B 可验证 | schema v4 + `.strict()`；86 篇在 v4 硬约束下零违规 | PASS |
-| 契约 C 可验证 | `/en/`、`/en/blog/`、`/en/tags/` 实测 200；0 篇英文内容 | PASS |
-| 迁移影响面有数字 | 78/86 篇、sticky 77、render 73（其中 3 篇产 features）、category 1、desc 12、summary 5、图片 22 | PASS |
-| 301 矩阵 | `redirects.csv` 只有表头（V1 不改 URL） | PASS |
+| Three irreversible contract sign-offs | 02 §3: all three columns have sign-off dates and decision numbers | PASS |
+| Contract A verifiable | 399 checklist items stored, re-runnable, each probeable (verdict: only HTTP non-200) | PASS |
+| Contract B verifiable | schema v4 + `.strict()`; 86 posts zero violations under v4 hard constraints | PASS |
+| Contract C verifiable | `/en/`, `/en/blog/`, `/en/tags/` measured 200; 0 English content posts | PASS |
+| Migration impact scope quantified | 78/86 posts, sticky 77, render 73 (3 produce features), category 1, desc 12, summary 5, images 22 | PASS |
+| 301 matrix | `redirects.csv` only has header (V1 does not change URLs) | PASS |
 
-## 2. 未覆盖项（明确知道但没做）
+## 2. Uncovered items (known but not done)
 
-| 项 | 原因 | 归属 |
+| Item | Reason | Owner |
 |---|---|---|
-| 12 篇过短 description 未改写 | 需要人工写作，不属于契约设计 | G2 尾 / G4 |
-| C-01（`article/` 下 2 个 0 字节空文件）未删 | 属内容仓操作，G2 执行前必须清理（03 §3 第 0 步） | G2 执行前 |
-| 构建期图片断言未实现 | 需要动 `content.config.ts`，属 G4 | G4 |
-| 生产性能基线（LCP/CLS/JS 体积）未抓 | 需要跑 Lighthouse | G2 尾 |
-| 内容单源 loader 方案未验证 | 需技术验证，属架构决策 | G3 |
-| 7 个外部抓取脚本未解耦 | 同上 | G3 |
+| 12 posts with too-short descriptions not rewritten | Requires manual writing, not part of contract design | G2 tail / G4 |
+| C-01 (2 zero-byte empty files under `article/`) not deleted | Content repo operation; G2 must clean up before execution (03 §3 step 0) | Before G2 execution |
+| Build-time image assertions not implemented | Need to modify `content.config.ts`, belongs to G4 | G4 |
+| Production performance baseline (LCP/CLS/JS size) not captured | Need to run Lighthouse | G2 tail |
+| Single-source content loader solution not verified | Requires technical verification, architectural decision | G3 |
+| 7 external fetch scripts not decoupled | Same as above | G3 |
 
-## 3. 如果我是评审，我最可能拒的理由
+## 3. If I were reviewer, most likely reasons for rejection
 
-1. **「契约 A 的验证手段不可稳定复现」**——生产慢页实测最坏 59s（`/en/blog/`），8 并发下有约 10% 超时。已改为「HTTP 非 200 才算失败，网络错误单列复测」，超时提到 90s；但这条差别很细，容易再被咬。399 条全量探活产物见 `docs/_data/probe-20261030.txt`。
-2. **「迁移脚本的边界情况没被测试覆盖」**——BOM / CRLF / 行内注释 / 已有 features 四类我都会拒绝执行而不是修复，语料里 0 命中，但「拒绝执行」本身也是一种失败模式（迁移会卡住）。
-3. **「78/86 这个数字依赖 pubDate 过滤」**——如果某篇将来被标成 draft，数字会变；文档没写这个前提。
+1. **"Contract A verification cannot be stably reproduced"** — production slow page measured worst 59s (`/en/blog/`), ~10% timeout under 8 concurrency. Changed to "only HTTP non-200 counts as failure, network errors listed separately for retest", timeout raised to 90s; but distinction is subtle, easy to get bitten again. 399 full liveness artifacts see `docs/_data/probe-20261030.txt`.
+2. **"Migration script edge cases not covered by tests"** — BOM / CRLF / inline comments / existing features: I would reject execution rather than fix, zero hits in corpus, but "reject execution" itself is a failure mode (migration stalls).
+3. **"78/86 this number depends on pubDate filter"** — if an article is later marked draft, number changes; docs don't state this precondition.
 
-## 4. 结论
+## 4. Conclusion
 
-`PASS`（自评）。等红队复核，预期第一轮会 `REQUEST_CHANGES`。
+`PASS` (self-assessment). Awaiting red-team review, expected first round will `REQUEST_CHANGES`.
 
-已知在上轮红队后修掉的高危项：
-- 02 §7 / D-0030 的「CI 只拷 md」事实错误（实际 48–50 行也拷资产）
-- schema 迁移表里描述「脚本删 url 键 / 转稳定引用」——脚本根本不碰 image
-- `--apply` 无目标保护（现在会拒绝代码仓副本、脏工作树、非 git 目录）
-- 脚本 5 个静默失败模式（现在预检直接拒绝执行）
+Known high-risk items fixed after last red-team round:
+- 02 §7 / D-0030 'CI only copies md' factual error (actually lines 48–50 also copy assets)
+- Schema migration table describes 'script deletes url key / converts to stable reference' — script doesn't touch image at all
+- `--apply` lacks target protection (now rejects code repo copy, dirty worktree, non-git directory)
+- Script 5 silent failure modes (now pre-check rejects execution directly)
 
-## 5. 风险登记册变化
+## 5. Risk register changes
 
-| 风险 | 变化 |
+| Risks | Change |
 |---|---|
-| R-07 全量重写 frontmatter | 从「中/高」降为「已缓解」：78 篇脚本化、幂等、单篇 ≤8 行 |
-| R-16 迁移破坏 YAML 格式 | 已缓解：预检拒绝 BOM/CRLF/注释/重复 features；写过回读校验 |
-| R-18 内容副本过期 | 保持开放，并因 B-01 更正而更明确（资产也走内容仓） |
-| 新增 R-19 | 「生产站慢页导致 A4 探活误报」→ 已写入 risks.md，脚本已区分 HTTP 与网络错误 |
+| R-07 full rewrite of frontmatter | Downgraded from 'medium/high' to 'mitigated': 78 articles scripted, idempotent, ≤8 lines each |
+| R-16 migration breaks YAML format | Mitigated: pre-check rejects BOM/CRLF/comments/duplicate features; wrote read-back verification |
+| R-18 content copy expired | Keep open, clarified further by B-01 correction (assets also via content repo) |
+| Added R-19 | "Production slow page causes A4 probe false positive" → written into risks.md; script now distinguishes HTTP vs network errors |

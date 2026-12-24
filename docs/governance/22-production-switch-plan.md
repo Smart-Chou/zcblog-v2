@@ -1,56 +1,56 @@
-# 生产切换计划：v2.1.0 预览先行
+# Production cutover plan: v2.1.0 preview first
 
-- 状态：预览已上线（2026-11-06）；**生产站不切换（PO 决定，2026-11-06）**；本阶段及后续均**不碰生产**
-- 日期：2026-11-06
-- 主题版本：`v2.1.0`（发布点 `7c57b92`，代码 HEAD `7b19ca6`）
-- 适用仓：开发 `Smart-Chou/zcblog-v2`；内容 `Smart-Chou/zcblog-articles`；生产 `Smart-Chou/zcblog`（**只读，保持现状**）
+- Status: preview live (2026-11-06); **production site not switching (PO decision, 2026-11-06)**; this phase and subsequent **do not touch production**
+- Date: 2026-11-06
+- Theme version: `v2.1.0` (release point `7c57b92`, code HEAD `7b19ca6`)
+- Applicable repos: dev `Smart-Chou/zcblog-v2`; content `Smart-Chou/zcblog-articles`; prod `Smart-Chou/zcblog` (**read-only, keep as-is**)
 
-## 0. 本阶段不做
+## 0. Not in this phase
 
-- 不 push `Smart-Chou/zcblog` 的 `main` / `v2-merge`；
-- 不改 `marxchou.com` DNS、GitHub Pages、Cloudflare 生产缓存规则；
-- 不部署 Cloudflare Pages 的 **production branch**，只发 preview branch；
-- 不合并 M4 npm 发布。
+- No push `Smart-Chou/zcblog` of `main` / `v2-merge`;
+- No changes to `marxchou.com` DNS, GitHub Pages, Cloudflare production cache rules;
+- No deployment of Cloudflare Pages **production branch**, only preview branch;
+- No merge of M4 npm release.
 
-## 1. 起点事实（已实测）
+## 1. Starting facts (verified)
 
-| 项 | 事实 |
+| Item | Fact |
 | --- | --- |
-| 生产仓 `zcblog/main` | `1d6843b`（灯箱修复，旧 v2 基线） |
-| 开发仓 `zcblog-v2/main` | `7b19ca6`，tag `v2.1.0` 指向 `7c57b92` |
-| 代码差距 | `git rev-list --count main..v2/main` = **95**；`git diff --stat` = **533 files / +61,867 / −3,284** |
-| 内容冲突 | `src/content` / `src/assets` 变更 **0**（内容由 `zcblog-articles` 在构建期灌入） |
-| 预览站 | `https://zcblog-v2.pages.dev` 可访问（Cloudflare Pages 项目 `zcblog-v2`） |
-| 生产站 | `https://marxchou.com` 正常（GitHub Pages + CF 边缘缓存） |
+| Production repo `zcblog/main` | `1d6843b` (lightbox fix, legacy v2 baseline) |
+| Dev repo `zcblog-v2/main` | `7b19ca6`, tag `v2.1.0` points to `7c57b92` |
+| Code gap | `git rev-list --count main..v2/main` = **95**；`git diff --stat` = **533 files / +61,867 / −3,284** |
+| Content conflict | `src/content` / `src/assets` changes **0** (content injected by `zcblog-articles` at build time) |
+| Preview site | `https://zcblog-v2.pages.dev` accessible (Cloudflare Pages project `zcblog-v2`) |
+| Production Site | `https://marxchou.com` normal (GitHub Pages + CF edge cache) |
 
-## 2. 预览策略
+## 2. Preview policy
 
-**不在 `zcblog` 仓做合并**。预览阶段只从开发仓的 `v2.1.0` 构建，内容用生产内容仓，产物直传 Cloudflare Pages 的 preview branch：
+**No merge in `zcblog` repo**. Preview builds only from dev repo `v2.1.0`, using production content repo, artifacts pushed directly to Cloudflare Pages preview branch:
 
 ```text
 zcblog-v2 @ v2.1.0
-  + zcblog-articles（只读 checkout，构建期拷贝）
+  + zcblog-articles (read-only checkout, copied at build time)
   + SITE_URL=https://<preview-branch>.zcblog-v2.pages.dev
   → pnpm build:ci
   → wrangler pages deploy dist --project-name zcblog-v2 --branch preview/v2.1.0
 ```
 
-- preview branch 部署不会替换 `zcblog-v2.pages.dev` 的 production 版本；
-- 生产仓、生产域名、GH Pages 均不变；
-- 预览 URL 作为唯一审核入口，验收通过后才讨论生产合并。
+- Preview branch deployment does not replace `zcblog-v2.pages.dev` production version;
+- Production repo, production domain, GH Pages unchanged;
+- Preview URL as sole review entry; production merge discussed only after acceptance.
 
-### 2.1 凭据前置
+### 2.1 Credential Prerequisites
 
-直传需要以下之一：
+Direct upload requires one of the following:
 
-1. `CLOUDFLARE_API_TOKEN`（Pages:Edit，最小作用域 `Cloudflare Pages:Edit`）；或
-2. 交互式 `npx wrangler login`（OAuth，当前 `~/.wrangler/config/default.toml` 的 token 已过期）。
+1. `CLOUDFLARE_API_TOKEN` (Pages:Edit, minimum scope `Cloudflare Pages:Edit`); or
+2. Interactive `npx wrangler login` (OAuth, current `~/.wrangler/config/default.toml` token expired).
 
-本机当前只有 DNS/Cache 权限的 CF token，**不能**用于 Pages 部署；执行前需补 Pages:Edit token 或完成一次 OAuth。不得把 token 写进仓、聊天或 `.env` 提交。
+Local machine currently only has CF token with DNS/Cache permissions, which **cannot** be used for Pages deployment; must supplement with Pages:Edit token or complete one OAuth before execution. Do not commit tokens to repositories, chats, or `.env` commits.
 
-## 3. 执行步骤
+## 3. Execution Steps
 
-### P0 · 预检（只读）
+### P0 · Pre-check (Read-only)
 
 ```bash
 cd ~/Documents/WebSiteCode/zcblog-v2
@@ -60,23 +60,23 @@ git rev-parse v2.1.0^{}
 git show -s --format='%H %s' v2.1.0
 ```
 
-- 工作树必须干净；`v2.1.0^{}` 应为 `7c57b92`；
-- 若 main 已前进，记录新 HEAD，但预览仍以 tag 为准。
+- Working tree must be clean; `v2.1.0^{}` should be `7c57b92`;
+- If main has advanced, record the new HEAD, but preview still follows the tag.
 
-### P1 · 装配生产内容
+### P1 · Assemble Production Content
 
 ```bash
-# 在 scratch 目录，不污染开发仓
+# In scratch directory to avoid polluting the development repo
 git clone --depth 1 --branch v2.1.0 https://github.com/Smart-Chou/zcblog-v2.git /tmp/zcblog-preview
 cd /tmp/zcblog-preview
-# 按生产 deploy.yml 的方式拿内容：
+# Fetch content following production deploy.yml methods:
 #   zcblog-articles checkout → src/content/article/*.md + src/assets
-# 注意：src/content/article 与 src/assets 的本地副本不提交
+# Note: Do not commit local copies of src/content/article and src/assets
 ```
 
-内容拷贝必须与 `.github/workflows/deploy.yml` 的步骤一致；构建前确认文章数为生产数量（当前约 89 篇），不是 0。
+Content copying must align with `.github/workflows/deploy.yml` steps; confirm article count matches production (currently ~89), not 0, before build.
 
-### P2 · 构建 + 本地门禁
+### P2 · Build + Local Gatekeeping
 
 ```bash
 SITE_URL="https://preview-v2-1-0.zcblog-v2.pages.dev" \
@@ -90,9 +90,9 @@ node scripts/gates/check-tokens.mjs
 node scripts/gates/verify-overlay.mjs
 ```
 
-门禁必须全绿；`verify-deploy-artifacts` 的 `RESULT PASS` 行留档。
+Gatekeeping must be all green; archive the `RESULT PASS` line of `verify-deploy-artifacts`.
 
-### P3 · 部署 preview branch
+### P3 · Deploy Preview Branch
 
 ```bash
 npx wrangler pages deploy dist \
@@ -101,72 +101,72 @@ npx wrangler pages deploy dist \
   --commit-dirty=true
 ```
 
-- 只允许 `--branch preview/...`；**禁止**不带 branch 直接发 production；
-- 记录 wrangler 输出的 preview URL 与 deployment id；
-- 若项目被 Git 集成接管、CLI 直传被拒，改用 Git push preview branch，等待 Pages 构建，仍不得推 `main`。
+- Only `--branch preview/...` is allowed; **prohibited** to deploy to production without a branch;
+- Record the preview URL and deployment id from wrangler output;
+- If the project is managed by Git integration and CLI direct upload is rejected, use Git push sh preview branch and wait for Pages build; still prohibited from pushing `main`.
 
-### P4 · 预览验收
+### P4 · Preview Acceptance
 
-至少覆盖：
+Must cover at least:
 
-| 类别 | 检查 |
+| Category | Check |
 | --- | --- |
-| 首页 | `/`、`/en/` 200；标题/导航/主题切换正常 |
-| 文章 | 随机 5 篇中文 + 2 篇英文，正文、TOC、代码块、图片、评论占位 |
-| 列表 | `/blog/1/`、`/archives/`、`/tags/`、`/culture/` |
-| 路由 | `/tag/<tag>/` → `/tags/<tag>/`，`/blog`、`/en/blog` 跳转 |
-| 移动端 | 375px 首页、文章、导航无横向滚动 |
-| 质量 | `AUDIT_ROUTES` 11 条 axe strict；`perf-budget` 0 超支；72 张视觉基线 |
+| Homepage | `/`, `/en/` 200; title/navigation/theme switching working normally |
+| Articles | Random 5 Chinese + 2 English articles; verify body, TOC, code blocks, images, and comment placeholders |
+| List | `/blog/1/`、`/archives/`、`/tags/`、`/culture/` |
+| Routing | `/tag/<tag>/` → `/tags/<tag>/`, `/blog`, `/en/blog` redirect |
+| Mobile | 375px home, article, nav no horizontal scroll |
+| Quality | `AUDIT_ROUTES` 11 axe strict; `perf-budget` 0 over budget; 72 visual baselines |
 | SEO | canonical、sitemap origin、RSS/Atom、404 |
 
-验收证据：截图、axe 输出、perf 表、curl 头、preview URL。
+Acceptance evidence: screenshots, axe output, perf table, curl headers, preview URL.
 
-### P5 · 回滚 / 清理
+### P5 · Rollback / Cleanup
 
-- 预览失败：删除 preview deployment 或在 CF Pages 控制台回滚该 preview；不影响 production；
-- 不改生产，无需生产回滚；
-- scratch clone 与临时内容在验收后清理。
+- Preview failed: delete preview deployment or rollback that preview in CF Pages console; no production impact;
+- Production untouched, no production rollback needed;
+- Scratch clone and temp content cleaned up after acceptance.
 
-## 4. 生产阶段（已取消）
+## 4. Production phase (cancelled)
 
-> 2026-11-06 PO 决定：**生产站不切换**。以下步骤仅作为历史预案保留，不再执行；
-> 生产仓、DNS、GitHub Pages、Cloudflare 生产缓存均保持现状。
+> 2026-11-06 PO decision: **Do not switch production site**. Retain the following steps as historical contingency only, no longer execute;
+> Production repo, DNS, GitHub Pages, and Cloudflare production cache remain unchanged.
 
-只有将来 PO 重新立项并明确说「上线」才进入：
+Only proceed if PO re-initiates the project and explicitly states "go live":
 
-1. 在 `zcblog` 的 `v2-merge` worktree 合并 v2.1.0（按 `references/release-v2-merge.md`，不直接改主工作树）；
-2. 构建前打 `prod-pre-2.1.0` 回滚 tag；
-3. `git push origin v2-merge:main`，盯 GitHub Pages deploy + CF purge；
-4. 线上抽查 + 监控 24h；异常回滚到 `prod-pre-2.1.0`。
+1. Merge v2.1.0 into `zcblog`'s `v2-merge` worktree (per `references/release-v2-merge.md`, without modifying the main working tree);
+2. Tag `prod-pre-2.1.0` for rollback before building;
+3. `git push origin v2-merge:main`, monitor GitHub Pages deploy + CF purge;
+4. Spot-check live site + monitor for 24h; rollback to `prod-pre-2.1.0` on anomalies.
 
-## 5. 风险
+## 5. Risks
 
-| 风险 | 缓解 |
+| Risks | Mitigation |
 | --- | --- |
-| 533 文件大 diff 带入生产仓冲突 | 预览阶段不合并；生产阶段单独 worktree + 冲突清单 |
-| CF Pages 项目被 Git 集成自动构建 production | 只用 preview branch；核对 deployment environment |
-| 内容仓私有，预览构建缺文章 | 按 deploy.yml 的 checkout 步骤，构建前断言文章数 |
-| 预览 URL 被缓存/旧版本 | 用 deployment id 对应 URL；必要时 purge preview |
-| 生产缓存未清导致「上线没生效」 | 生产阶段按 release runbook 执行 CF purge |
+| 533 large file diff causes merge conflicts in production repo | Do not merge during preview; use separate worktree + conflict list for production |
+| CF Pages project auto-builds production via Git integration | Use preview branch only; verify deployment environment |
+| Content repo is private, preview builds lack articles | Follow deploy.yml checkout steps, assert article count before building |
+| Preview URL cached/old version | Use deployment ID for URL; purge preview if needed |
+| Unpurged production cache causes "deploy not live" | Execute CF purge per release runbook during production phase |
 
-## 6. 出口判据
+## 6. Exit criteria
 
-- [ ] preview URL 可访问，文章数 = 生产数量；
+- [] Preview URL accessible, article count matches production;
 - [ ] `verify-deploy-artifacts` PASS（cloudflare）；
-- [ ] axe 11 路由 strict 0 违规；
-- [ ] perf 0 超支，移动端无横向滚动；
-- [ ] 预览截图与验收记录归档；
-- [ ] 生产仓 `git ls-remote origin main` 未变化。
+- [] axe 11 routes strict 0 violations;
+- [] Perf 0 overspend, no horizontal scroll on mobile;
+- [] Preview screenshots + acceptance records archived;
+- [] Production repo `git ls-remote origin main` unchanged.
 
-## 7. 预览执行记录（2026-11-06）
+## 7. Preview execution log (2026-11-06)
 
-- 源码：`zcblog-v2` `main` `7b19ca6`（内容与 `v2.1.0` 一致），本地 89 篇文章
-- 构建：`SITE_URL=https://preview-m3.zcblog-v2.pages.dev corepack pnpm build:ci` → **748 HTML**，exit 0
-- 产物门禁：`verify-deploy-artifacts.mjs --target cloudflare` → `RESULT PASS ... stubs=272/272 fails=0`；`verify-package-boundary` PASS；`check-tokens` 10/10；`verify-overlay` PASS
-- 部署：`npx wrangler pages deploy dist --project-name zcblog-v2 --branch preview-m3` → deployment `3092cd1f`
-- 预览 URL：<https://preview-m3.zcblog-v2.pages.dev>
-- 线上抽查：`/`、`/blog/1/`、`/culture/` 200；`/tag/docker/` → 301 `/tags/docker/`；canonical 指向 preview 域
-- 生产未动：`Smart-Chou/zcblog` `origin/main` 仍为 `1d6843b`
-- 凭据：本次使用 `wrangler login` OAuth（未写入任何文件）；后续 CI 直传需 Pages:Edit token
+- Source: `zcblog-v2` `main` `7b19ca6` (content matches `v2.1.0`), 89 local articles
+- Build: `SITE_URL=https://preview-m3.zcblog-v2.pages.dev corepack pnpm build:ci` → **748 HTML**, exit 0
+- Artifact gate: `verify-deploy-artifacts.mjs --target cloudflare` → `RESULT PASS ... stubs=272/272 fails=0`; `verify-package-boundary` PASS; `check-tokens` 10/10; `verify-overlay` PASS
+- Deploy: `npx wrangler pages deploy dist --project-name zcblog-v2 --branch preview-m3` → deployment `3092cd1f`
+- Preview URL: <https://preview-m3.zcblog-v2.pages.dev>
+- Live spot-check: `/`, `/blog/1/`, `/culture/` 200; `/tag/docker/` → 301 `/tags/docker/`; canonical points to preview domain
+- Production unchanged: `Smart-Chou/zcblog` `origin/main` still `1d6843b`
+- Credentials: used `wrangler login` OAuth (written to no files); subsequent CI push needs Pages:Edit token
 
-**结论**：预览站点已可用；**生产站不切换（PO 2026-11-06 决定）**，生产仓与域名保持现状。v2 作为独立预览/产品主题继续维护。
+**Conclusion**: Preview site ready; **production site not switching (PO 2026-11-06 decision)**, production repo and domain remain as-is. v2 continues as independent preview/product theme.

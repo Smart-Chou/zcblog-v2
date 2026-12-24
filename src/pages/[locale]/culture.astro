@@ -1,10 +1,10 @@
 ---
 /**
- * C-2 文化聚合（[locale] 模板路由，M2-11a）
+ * C-2 culture aggregate ([locale] template route, M2-11a)
  *
- * 与 `/en/culture/` 同一判据：**不复制 markup**，直接复用中文页组件。
- * 语言由 `Astro.currentLocale` 从 `/ja/culture/` 推出（astro.config 的
- * i18n.locales 里已经有这些语言），文案走 t() 的 fallback 链。
+ * Same criterion as `/en/culture/`: **do not copy markup**, reuse Chinese page components directly.
+ * Language derived by `Astro.currentLocale` from `/ja/culture/` (already present in
+ * astro.config i18n.locales), copy via t() fallback chain.
  */
 import CulturePage from "~/pages/culture/index.astro";
 import { templateLocales } from "~/utils/i18n";

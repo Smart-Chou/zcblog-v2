@@ -1,58 +1,58 @@
-// 功能开关配置（模板默认：全部外部服务关闭，开箱即用零配置）
+// Feature flags (template defaults: all external services off, zero-config out of the box)
 
 /**
- * 网站功能配置
+ * Website Feature Configuration
  */
 export interface FeaturesConfig {
-    lang: string; // 默认网站语言 en | zh-CN
-    PageSize: number; // 文章页面上的文章数
-    codeFoldingStartLines: number; // 代码折叠起始行数
-    ga: string | false; // 与Google Analytics集成：填入GA-ID即可启用；false = 关闭
-    redirect: boolean; // 是否开启链接重定向
-    redirectIncludeClass: string[]; // 链接重定向包含的类
-    redirectExcludeClass: string[]; // 链接重定向排除的类
+    lang: string; // Default website language en | zh-CN
+    PageSize: number; // Number of articles on the article page
+    codeFoldingStartLines: number; // Starting line number for code folding
+    ga: string | false; // Google Analytics integration: provide a GA-ID to enable; false = disabled
+    redirect: boolean; // Whether to enable link redirection
+    redirectIncludeClass: string[]; // Classes included in link redirection
+    redirectExcludeClass: string[]; // Classes excluded from link redirection
 }
 
 /**
- * 页面视图配置
+ * Page View Configuration
  */
 export interface ViewConfig {
-    backtotop: boolean; // 返回顶部
-    author: boolean; // 显示作者
+    backtotop: boolean; // Back to Top
+    author: boolean; // Show Author
 }
 
 /**
- * 捐赠配置
+ * Donation Configuration
  */
 export interface DonateConfig {
-    enable: boolean; // 是否启用捐赠功能
-    tip: string; // 捐赠提示
-    wechatQRCode: string; // 微信二维码图片地址, 图片地址应该放在 public 目录下
-    alipayQRCode: string; // 支付宝二维码图片地址, 图片地址应该放在 public 目录下
-    paypalQRCode: string; // PayPal二维码图片地址, 图片地址应该放在 public 目录下
-    paypalUrl: string; // PayPal 捐赠地址（留空则不显示 PayPal 卡片）
+    enable: boolean; // Whether to enable donation feature
+    tip: string; // Donation prompt
+    wechatQRCode: string; // WeChat QR code image URL, image URL should be placed in the public directory
+    alipayQRCode: string; // Alipay QR code image URL, image URL should be placed in the public directory
+    paypalQRCode: string; // PayPal QR code image URL, image URL should be placed in the public directory
+    paypalUrl: string; // PayPal donation URL (leave empty to hide the PayPal card)
 }
 
 /**
- * Waline评论功能配置
+ * Waline comment feature configuration
  */
 export interface WalineConfig {
-    enable: boolean; // 是否启用
-    serverUrl: string; // 评论服务器地址（启用时必填，如 https://waline.your-domain.com）
-    lang: string; // 评论语言
-    pageSize: number; // 评论分页大小
-    reaction: string[]; // 是否开启表情
-    search: boolean; // 是否开启搜索
-    whiteList: string[]; // 白名单 总是开启
+    enable: boolean; // Enable
+    serverUrl: string; // Comment server URL (required when enabled, e.g. https://waline.your-domain.com）)
+    lang: string; // Comment language
+    pageSize: number; // Comment page size
+    reaction: string[]; // Enable emoji
+    search: boolean; // Enable search
+    whiteList: string[]; // Whitelist always enabled
 }
 
 /**
- * 评论 provider 标识
+ * Comment provider identifier
  */
 export type CommentProvider = "none" | "waline" | "twikoo";
 
 /**
- * Twikoo 配置
+ * Twikoo configuration
  */
 export interface TwikooConfig {
     enable: boolean;
@@ -61,53 +61,53 @@ export interface TwikooConfig {
 }
 
 /**
- * 评论系统选路配置
+ * Comment system routing configuration
  */
 export interface CommentsConfig {
     provider: CommentProvider;
 }
 
 /**
- * 搜索功能配置
+ * Search feature configuration
  */
 export interface SearchConfig {
-    enable: boolean; // pagefind 是否启用
+    enable: boolean; // pagefind enable
 }
 
 /**
- * Umami统计配置
+ * Umami statistics configuration
  */
 export interface UmamiConfig {
-    enable: boolean; // 是否启用
-    umamiBaseUrl: string; // Umami服务器地址
-    umamiId: string; // Umami网站ID
-    shareSlug: string; // 公开 Share 链接 slug（页脚计数与统计入口；留空则页脚不显示）
+    enable: boolean; // Enable
+    umamiBaseUrl: string; // Umami server address
+    umamiId: string; // Umami website ID
+    shareSlug: string; // Public Share link slug (footer count and statistics entry; leave empty to hide footer)
 }
 
 /**
- * 热门文章配置（数据由 scripts/fetch-popular.mjs 从 Umami 拉取，构建期同步）
+ * Popular articles configuration (data fetched from scripts/fetch-popular.mjs by Umami, synced during build)
  */
 export interface PopularConfig {
-    enable: boolean; // 是否启用（数据缺失或为空时区块自动隐藏）
-    limit: number; // 首页展示条数
+    enable: boolean; // Enable status (block automatically hides if data is missing or empty)
+    limit: number; // Number of articles to display on the homepage
 }
 
 /**
- * 公告栏配置
+ * Notice board configuration
  */
 export interface NoticeConfig {
     enable: boolean;
     title: string;
     content: string;
-    path?: string; // 只在匹配路径显示，为空则全局显示
-    key?: string; // localStorage 键名，用于关闭后不再显示
-    showOnce?: boolean; // true: localStorage 持久关闭, false: sessionStorage 仅本次
-    confirm?: boolean; // 是否需要确认按钮
-    confirmText?: string; // 确认按钮文案
+    path?: string; // Only display on matching paths, empty means global display
+    key?: string; // localStorage key name, used to prevent re-display after closing
+    showOnce?: boolean; // true: localStorage persistent close, false: sessionStorage for current session only
+    confirm?: boolean; // Require confirmation button
+    confirmText?: string; // Confirmation button text
 }
 
 /**
- * 水印配置
+ * Watermark configuration
  */
 export interface WatermarkConfig {
     enable: boolean;
@@ -121,15 +121,15 @@ export interface WatermarkConfig {
 }
 
 /**
- * 文章分享配置
+ * Article sharing configuration
  */
 export interface ShareConfig {
-    enable: boolean; // 是否启用文章分享
-    sites: string[]; // 显示的平台与顺序：wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
+    enable: boolean; // Enable article sharing
+    sites: string[]; // Platforms and order to display: wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
 }
 
 /**
- * 网站功能配置
+ * Website Feature Configuration
  */
 export const config: FeaturesConfig = {
     lang: "zh-CN",
@@ -142,7 +142,7 @@ export const config: FeaturesConfig = {
 };
 
 /**
- * 博客视图配置
+ * Blog view configuration
  */
 export const pageView: ViewConfig = {
     backtotop: true,
@@ -150,7 +150,7 @@ export const pageView: ViewConfig = {
 };
 
 /**
- * 文章页视图配置
+ * Article page view configuration
  */
 export const postView: ViewConfig = {
     backtotop: true,
@@ -158,7 +158,7 @@ export const postView: ViewConfig = {
 };
 
 /**
- * 捐赠配置
+ * Donation Configuration
  */
 export const donate: DonateConfig = {
     enable: false,
@@ -170,18 +170,18 @@ export const donate: DonateConfig = {
 };
 
 /**
- * 评论系统配置
+ * Comment system config
  */
 export const comments: CommentsConfig = {
     provider: "none",
 };
 
 /**
- * 评论系统配置
+ * Comment system config
  */
 export const waline: WalineConfig = {
     enable: comments.provider === "waline",
-    serverUrl: "", // 例如 "https://waline.your-domain.com"
+    serverUrl: "", // Example: "https://waline.your-domain.com"
     lang: "zh-CN",
     pageSize: 16,
     reaction: [],
@@ -190,7 +190,7 @@ export const waline: WalineConfig = {
 };
 
 /**
- * Twikoo 配置
+ * Twikoo configuration
  */
 export const twikoo: TwikooConfig = {
     enable: comments.provider === "twikoo",
@@ -199,14 +199,14 @@ export const twikoo: TwikooConfig = {
 };
 
 /**
- * 搜索功能配置
+ * Search feature configuration
  */
 export const search: SearchConfig = {
     enable: true,
 };
 
 /**
- * 统计配置
+ * Statistics configuration
  */
 export const umami: UmamiConfig = {
     enable: false,
@@ -216,8 +216,8 @@ export const umami: UmamiConfig = {
 };
 
 /**
- * 热门文章配置（可选：配置 UMAMI_* 环境变量后由 fetch 脚本生成数据，
- * 并把 enable 改为 true 即可在首页显示「近期热门」区块）
+ * Popular posts configuration (optional: after configuring UMAMI_* env vars, the fetch script generates data,
+ * and setting enable to true shows the "Recent Popular" section on the homepage)
  */
 export const popular: PopularConfig = {
     enable: false,
@@ -225,7 +225,7 @@ export const popular: PopularConfig = {
 };
 
 /**
- * 公告栏配置
+ * Notice board configuration
  */
 export const notice: NoticeConfig = {
     enable: false,
@@ -250,7 +250,7 @@ export const watermark: WatermarkConfig = {
 };
 
 /**
- * 文章分享配置
+ * Article sharing configuration
  */
 export const share: ShareConfig = {
     enable: true,

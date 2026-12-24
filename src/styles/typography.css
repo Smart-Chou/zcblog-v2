@@ -238,7 +238,7 @@ sup {
     }
 
     & a {
-        /* 保持行内流，避免长链接无法换行；下划线用低饱和 accent，hover 时加深 */
+        /* Kept inline to allow long links to wrap; underline uses low-saturation accent, deepens on hover */
         display: inline;
         text-decoration-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
         transition: text-decoration-color var(--duration-fast) var(--ease-out);
@@ -250,15 +250,15 @@ sup {
         }
     }
 
-    /* 外链（redirect 处理过的链接）：整体作为原子单元换行——文字和图标不拆行，
-       行尾放不下时整体移到下一行；超长链接仍可在 max-width 内折行 */
+    /* External links (redirect-handled): wrap as an atomic unit — text and icon stay on the same line,
+       if it does not fit at the end of a line, the whole unit moves to the next line; very long links can still wrap within max-width */
     & a[target="_blank"] {
         display: inline-block;
         max-width: 100%;
     }
 
-    /* 外链图标：默认被 Tailwind preflight 设为 display:block（会另起一行），
-       这里改回 inline 与文字同行；垂直基线微调，左侧留一字距 */
+    /* External link icon: Tailwind preflight sets display:block by default (forces a new line),
+       reset to inline here to sit on the same line as text; vertical baseline fine-tuned, one character-width of left spacing */
     & a[target="_blank"] > svg {
         display: inline;
         vertical-align: -0.125em;
@@ -269,7 +269,7 @@ sup {
         display: block;
         max-width: 100%;
         height: auto;
-        /* 长图限高：超过 60vh（约 3/5 屏高）的图片折叠显示，点击（fancybox）查看完整版 */
+        /* Tall image height cap: images exceeding 60vh (≈ 3/5 of viewport height) are collapsed; click (fancybox) to view full size */
         max-height: 60vh;
         margin: 0 auto;
         border-radius: var(--radius);
@@ -277,12 +277,12 @@ sup {
         object-position: top center;
     }
 
-    /* 暗色模式下轻微柔化高亮图片，降低眩光 */
+    /* Dark mode: slightly soften highlighted images to reduce glare */
     html[data-theme="dark"] & img {
         filter: brightness(0.93);
     }
 
-    /* 长图折叠：块级容器 + 底部渐隐 + "点击查看完整图片"提示（fancybox 打开全图） */
+    /* Tall image collapse: block container + bottom fade + "Click to view full image" hint (fancybox opens full image) */
     & a.img-link {
         display: block;
         width: fit-content;

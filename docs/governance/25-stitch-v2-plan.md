@@ -1,272 +1,272 @@
-# 25 · Stitch v2 视觉改版与功能补齐计划（v0.1 草案）
+# 25 · Stitch v2 visual revamp and feature completion plan (v0.1 draft)
 
-> **输入**：Google Stitch 新稿 `~/Downloads/stitch_blog_ui_ux_redesign/`（53 个 `screen.png` + 53 份 `code.html` + `craft_editorial_indie/DESIGN.md` + `marx_s_blog_json.md` + `marx_s_blog_vanilla_css_v1.2.0.md`）
-> **代码基线**：`zcblog-v2` `main` @ `d36f3e8`；M5 已完成（M5-8a 仍等 npm 封禁解除）
-> **状态**：**只做计划，不改代码、不建卡**。先解决 §8 的选择题，再拆实施卡。
-> **原则**：53 张图不是 53 个页面；按页面模式 / 弹层组拆，不按 screen 文件拆。生产站仍不切换（D-0125）。
-
----
-
-## 0. 先看结论
-
-1. 53 张 screen 归并为 **26 个页面/弹层目标**：约 17 个已有路由或组件，9 个是新增状态/能力。大部分工作是**视觉重构和交互补齐**，不是从零建站。
-2. 新稿与现有设计契约有 **3 处硬冲突**（底色、强调色、内容宽度）。不先拍板，直接开工会让全站 token、对比度和 M5-11 视觉基线一起返工。
-3. 真正的新功能集中在阅读层：**分享海报、金句卡、划线批注、阅读 HUD、手势/键盘速查、TOC 抽屉、评论抽屉、全局悬浮播放器、友链 RSS 聚合、GitHub 友链申请弹层**。
-4. Shirone 的“功能数量”大部分已经补齐；真正还剩的实质缺口是 **categories 分类页、单/双栏可配置、背景/纹理偏好、HCT 动态取色、评论 provider 抽象**。其中 HCT 与多评论 provider 不建议进第一版。
-5. 推荐分三期：**M6 视觉地基与核心页 → M7 阅读体验与弹层 → M8 内容页、数据契约与 Shirone parity**。M6+M7 约 **28–29 人日**；再加 M8 的内容页与数据契约约 **48–50 人日**；HCT、双栏、纹理、多评论 provider 另加约 **9–12 人日**。按现有 WIP=1 节奏约 8–10 周（并行 QA 可压缩）。
+> **Input**: Google Stitch new draft `~/Downloads/stitch_blog_ui_ux_redesign/` (53 `screen.png` + 53 `code.html` + `craft_editorial_indie/DESIGN.md` + `marx_s_blog_json.md` + `marx_s_blog_vanilla_css_v1.2.0.md`)
+> **Code baseline**: `zcblog-v2` `main` @ `d36f3e8`; M5 done (M5-8a still waiting for npm ban lift)
+> **Status**: **Plan only, no code changes, no new cards**. Resolve §8 multiple-choice first, then split implementation cards.
+> **Principle**: 53 images ≠ 53 pages; split by page pattern / overlay group, not by screen file. Production site still not switching (D-0125).
 
 ---
 
-## 1. 输入拆解
+## 0. Conclusion first
 
-### 1.1 设计稿分组
+1. 53 screens consolidate into **26 page/overlay targets**: ~17 existing routes or components; 9 new states/capabilities. Most work is **visual refactoring and interaction gap-filling**, not building the site from scratch.
+2. The new draft and the existing design contract have **3 hard conflicts** (background color, accent color, content width). Without sign-off first, starting work will force rework across site-wide tokens, contrast, and the M5-11 visual baseline.
+3. Genuinely new features focus on the reading layer: **share poster, quote card, highlight annotations, reading HUD, gesture/keyboard quick reference, TOC drawer, comment drawer, global floating player, blogroll RSS aggregation, GitHub blogroll request overlay**.
+4. Most of Shirone's "feature count" is already covered; the substantive gaps that actually remain are **categories category pages, configurable single/dual-column layout, background/texture preferences, HCT dynamic color extraction, comment provider abstraction**. HCT and multiple comment providers are not recommended for v1.
+5. Recommended in three phases: **M6 visual foundation and core pages → M7 reading experience and overlays → M8 content pages, data contract, and Shirone parity**. M6+M7 about **28–29 person-days**; plus the content pages and data contract in M8, about **48–50 person-days**; HCT, dual-column, texture, and multiple comment providers add roughly another **9–12 person-days**. At the current WIP=1 cadence, about 8–10 weeks (parallel QA can compress it).
 
-| 组 | 代表 screen | 页面目标 |
+---
+
+## 1. Input breakdown
+
+### 1.1 Design mockup grouping
+
+| Group | Representative screens | Page goals |
 |---|---|---|
-| 首页 | `marx_s_blog_2`、`mobile_home` | `/` |
-| 文章详情 | `marx_s_blog_1`、`mobile_article_detail`、`toc`、`slide_over_toc_sheet` | `/article/*` |
-| 归档 / 标签 | `archives_tags_1/2` | `/archives/`、`/tags/` |
-| 相册 / 灯箱 | `albums`、`mobile_albums_gallery`、`fancybox` | `/albums/` |
-| 书影音 | `marx_s_blog_3`、`mobile_culture_hub` | `/culture/` |
-| 项目 | `projects_showcase_1/2` | `/projects/` |
-| 技能 | `skills_matrix`、`skills_tech_stack_matrix` | `/skills/` |
-| 设备 | `devices_gear_setup_1/2` | `/devices/` |
-| 游戏 | `gaming_hub_1/2` | `/games/` |
-| 音乐 | `floating_music_player_1/2/3` | `/music/` + 全站悬浮播放器 |
-| 友链 | `friends_rss_hub_1/2`、`github_friend_link_*` | `/friends/` |
-| 随笔 | `talks_blinko_1/2` | `/talks/` |
-| 赞助 | `donate_supporters_1/2` | `/donate/` |
-| 系列 | `series_collections_1/2` | `/series/`、`/series/<slug>/` |
+| Homepage | `marx_s_blog_2`、`mobile_home` | `/` |
+| Article detail | `marx_s_blog_1`、`mobile_article_detail`、`toc`、`slide_over_toc_sheet` | `/article/*` |
+| Archive / Tags | `archives_tags_1/2` | `/archives/`、`/tags/` |
+| Gallery / Lightbox | `albums`、`mobile_albums_gallery`、`fancybox` | `/albums/` |
+| Books, Movies & Music | `marx_s_blog_3`、`mobile_culture_hub` | `/culture/` |
+| Projects | `projects_showcase_1/2` | `/projects/` |
+| Skill | `skills_matrix`、`skills_tech_stack_matrix` | `/skills/` |
+| Devices | `devices_gear_setup_1/2` | `/devices/` |
+| Games | `gaming_hub_1/2` | `/games/` |
+| Music | `floating_music_player_1/2/3` | `/music/` + site-wide floating player |
+| Blogroll | `friends_rss_hub_1/2`、`github_friend_link_*` | `/friends/` |
+| Essays | `talks_blinko_1/2` | `/talks/` |
+| Sponsorship | `donate_supporters_1/2` | `/donate/` |
+| Series | `series_collections_1/2` | `/series/`、`/series/<slug>/` |
 | 404 | `404_1/2` | `/404` |
-| 分享 / 海报 | `article_share_satori_poster_modal`、`share_satori_sheet` | 文章页弹层 |
-| 金句卡 | `quote_card_drawer` | 文章页抽屉 |
-| 划线批注 | `highlight_annotation` | 文章页阅读模式 |
-| 阅读手势 / HUD | `reading_gestures_hud`、`gesture_cheatsheet_sheet` | 移动文章页 |
-| 键盘速查 | `keyboard_cheatsheet_modal` | 全站弹层 |
-| 搜索 | `pagefind_k_spotlight_1/2` | 全站搜索 |
-| 评论 | `waline_comments_drawer` | 文章页抽屉 |
-| 加密解锁 | `encrypted_post_unlock_modal/sheet` | 文章内加密块 |
-| 跳转守卫 | `redirect_guard`、`redirect_guard_modal` | `/redirect/` + 外链拦截 |
-| 暗色规范 | `dark_mode` | 全站 token 对照 |
+| Share / poster | `article_share_satori_poster_modal`、`share_satori_sheet` | Post page overlay |
+| Quote card | `quote_card_drawer` | Post page drawer |
+| Highlight annotations | `highlight_annotation` | Post page reading mode |
+| Reading gestures / HUD | `reading_gestures_hud`、`gesture_cheatsheet_sheet` | Mobile post page |
+| Keyboard cheat sheet | `keyboard_cheatsheet_modal` | Site-wide overlay |
+| Search | `pagefind_k_spotlight_1/2` | Site-wide search |
+| Comments | `waline_comments_drawer` | Post page drawer |
+| Encrypted unlock | `encrypted_post_unlock_modal/sheet` | In-post encrypted blocks |
+| Navigation Guard | `redirect_guard`、`redirect_guard_modal` | `/redirect/` + external link interception |
+| Dark mode spec | `dark_mode` | Site-wide token comparison |
 
-### 1.2 设计值冲突（必须先解决）
+### 1.2 design value conflicts (must resolve first)
 
-| 项 | 新 `DESIGN.md` | `vanilla_css_v1.2.0.md` / 现行 token | 影响 |
+| Item | New `DESIGN.md` | `vanilla_css_v1.2.0.md` / current tokens | Impact |
 |---|---|---|---|
-| 页面底色 | `#FBF7F0`（正文叙述） | `#FDF9F2`（token 值） | 全站底色、视觉基线、对比度 |
-| 主强调色 | `#A6331B` / `primary-container #C84B31` | `#C84B31`；暗色 `#E05D43` | 按钮、链接、标签、焦点环 |
-| 内容宽度 | 文章 880 / 仪表盘 1140 | 文章 780 / 容器 1200 | 阅读行长、首页栅格、所有截图 |
-| 字体 | Newsreader + DM Sans + JetBrains Mono | 已是同一组 | 无冲突，仅需确认字体子集 |
+| Page background | `#FBF7F0` (prose narrative) | `#FDF9F2` (token values) | Site-wide background, visual baseline, contrast |
+| Primary accent color | `#A6331B` / `primary-container #C84B31` | `#C84B31`; dark `#E05D43` | Buttons, links, tags, focus rings |
+| Content width | Article 880 / dashboard 1140 | Article 780 / container 1200 | Reading line length, homepage grid, all screenshots |
+| font | Newsreader + DM Sans + JetBrains Mono | Already the same set | No conflict; only need to confirm the font subset |
 
-**建议**：把 `#FDF9F2` / `#C84B31` / `780` 视为**现行品牌值**，新稿的 `#A6331B` / `#FBF7F0` / `880` 作为 A/B 实验值；先做一页 token 对照截图，PO 选定后再全站铺开。不要在同一个 PR 里边改颜色边改布局。
+**Recommendation**: treat `#FDF9F2` / `#C84B31` / `780` as **current brand values**, and `#A6331B` / `#FBF7F0` / `880` from the new draft as A/B experimental values; start with a one-page token comparison screenshot, then roll out site-wide after PO selects. Don't mix color and layout changes in the same PR.
 
 ---
 
-## 2. 现状与差距
+## 2. Current state and gaps
 
-### 2.1 已有，不重做
+### 2.1 Already exists; no rework
 
-- 设计 token / tokens.css / 原生 CSS 分层；Newsreader + DM Sans + JetBrains Mono
-- Astro + swup 导航、Pagefind 搜索、RSS / sitemap、暗色模式
-- 文章 TOC（当前是页内目录，不是抽屉）、相关文章、分享链接与微信二维码、版权、面包屑
-- 加密文章块（当前是内联表单，不是 modal/sheet）
-- Fancybox 灯箱（当前已有，缺缩略图导航条与相邻预加载）
-- `/archives/` 创作热力图 + 年份归档、`/tags/` 标签云与标签详情
-- `/projects/`、`/skills/`、`/devices/`、`/games/`、`/timeline/`、`/music/`、`/culture/`、`/friends/`、`/talks/`、`/donate/`、`/series/` 路由与数据文件
-- Waline 评论（懒加载）、公告、热门、作者卡、Umami 统计
-- 10 个 UI locale 的模板路由；正文仍按 zh/en 内容双语管理（这是产品边界，不是缺口）
+- Design tokens / tokens.css / native CSS layers; Newsreader + DM Sans + JetBrains Mono
+- Astro + swup navigation, Pagefind search, RSS / sitemap, dark mode
+- Article TOC (currently in-page, not a drawer), related articles, share links and WeChat QR code, copyright, breadcrumbs
+- Encrypted post block (currently an inline form, not modal/sheet)
+- Fancybox lightbox (already present; missing thumbnail nav bar and adjacent preloading)
+- `/archives/` creation heatmap + year archive, `/tags/` tag cloud and tag details
+- `/projects/`, `/skills/`, `/devices/`, `/games/`, `/timeline/`, `/music/`, `/culture/`, `/friends/`, `/talks/`, `/donate/`, `/series/` routes and data files
+- Waline comments (lazy-loaded), announcements, popular posts, author card, Umami analytics
+- Template routes for 10 UI locales; body content remains bilingual via zh/en content management (this is a product boundary, not a gap)
 
-### 2.2 需要重构外观，不新增业务
+### 2.2 requires a visual refactor, no new functionality
 
-| 目标 | 现状 | 新稿要求 |
+| Goal | Current | New draft requirements |
 |---|---|---|
-| 首页 | 单栏 editorial + 最近文章 / 照片 / 随笔 / 热门 / 友链 | 双栏编辑台 + 作者状态 + Memos / Media widgets + 更明确的区块层级 |
-| 文章详情 | 页内 TOC、分享链接、Waline 折叠 | 更宽的阅读版式、抽屉式 TOC / 评论、阅读 HUD、海报入口 |
-| 归档 / 标签 | 热力图 + 年份 + 标签云 | 保留数据，重做 KPI 行、标签图谱、双栏时间轴 |
-| 相册 | 网格 + Fancybox | 3 列 flush 网格、移动瀑布流、缩略图导航、相邻图预加载 |
-| 项目 / 设备 / 技能 / 游戏 / 文化 / 随笔 / 赞助 / 系列 | 已有页面和真实数据 | 重做卡片、KPI、筛选、空态与移动布局 |
-| 404 / 跳转 | 现有 404 与 `/redirect/` 页面 | 两套 404 叙事、外链守卫 modal |
+| Homepage | Single-column editorial + Recent posts / Photos / Essays / Popular / Blogroll | Two-column editorial desk + Author status + Memos / Media widgets + Clearer section hierarchy |
+| Article detail | In-page TOC, share links, collapsible Waline | Wider reading layout, drawer TOC / comments, reading HUD, poster entry point |
+| Archive / Tags | Heatmap + year + tag cloud | Preserve data; rebuild KPI row, tag graph, two-column timeline |
+| Album | Grid + Fancybox | 3-column flush grid, mobile masonry, thumbnail navigation, adjacent image preloading |
+| Projects / Devices / Skills / Games / Culture / Essays / Sponsorship / Series | Existing pages and real data | Redo cards, KPIs, filters, empty state, and mobile layout |
+| 404 / Redirects | Existing 404 and `/redirect/` pages | Two 404 narratives, external-link guard modal |
 
-### 2.3 真正的新增能力
+### 2.3 Genuinely new capabilities
 
-| 能力 | 设计稿 | 当前 | 建议优先级 |
+| Capability | Design files | Current | Recommended priority |
 |---|---|---|---|
-| 分享海报（Satori） | `article_share_satori_poster_modal` / `share_satori_sheet` | 仅平台链接 + 微信二维码 | P0 |
-| 金句卡 | `quote_card_drawer` | 无 | P1 |
-| 划线批注 / 精读模式 | `highlight_annotation` | 无 | P1（先本地） |
-| 阅读 HUD / 手势 | `reading_gestures_hud`、`gesture_cheatsheet_sheet` | 无 | P1 |
-| 键盘速查 | `keyboard_cheatsheet_modal` | 无 | P1 |
-| TOC 抽屉 | `slide_over_toc_sheet` | 页内 TOC | P1 |
-| 评论抽屉 | `waline_comments_drawer` | 页内折叠 | P1 |
-| 友链 RSS 聚合 | `friends_rss_hub_1/2` | 友链卡片，无聚合 | P1 |
-| GitHub 友链申请弹层 | `github_friend_link_*` | 外链 issue 模板 | P1 |
-| 全局悬浮音乐播放器 | `floating_music_player_1/2/3` | `/music/` 页内播放器，无音频源 | P2（依赖音频与 CSP） |
-| 搜索 spotlight 2 版 | `pagefind_k_spotlight_1/2` | 已有 Pagefind 弹层 | P1（只做视觉/键盘） |
-| 外链跳转守卫 | `redirect_guard_modal` | `/redirect/` 页面 | P1 |
-| 加密解锁 modal/sheet | `encrypted_post_unlock_*` | 内联表单 | P1（壳层重做） |
-| 移动端专属版式 | 4 个 mobile screen | 响应式已存在 | P1（逐页验收） |
+| Share poster (Satori) | `article_share_satori_poster_modal` / `share_satori_sheet` | Only platform links + WeChat QR code | P0 |
+| Quote card | `quote_card_drawer` | none | P1 |
+| Highlights and annotations / close-reading mode | `highlight_annotation` | none | P1 (local first) |
+| Reading HUD / gestures | `reading_gestures_hud`、`gesture_cheatsheet_sheet` | none | P1 |
+| Keyboard cheat sheet | `keyboard_cheatsheet_modal` | none | P1 |
+| TOC drawer | `slide_over_toc_sheet` | In-page TOC | P1 |
+| Comments drawer | `waline_comments_drawer` | in-page collapse | P1 |
+| friend links RSS aggregation | `friends_rss_hub_1/2` | friend link card, no aggregation | P1 |
+| GitHub friend link request popup | `github_friend_link_*` | External-link issue template | P1 |
+| Global floating music player | `floating_music_player_1/2/3` | `/music/` in-page player, no audio source | P2 (depends on audio and CSP) |
+| Search spotlight v2 | `pagefind_k_spotlight_1/2` | Existing Pagefind overlay | P1 (visual/keyboard only) |
+| External link navigation guard | `redirect_guard_modal` | `/redirect/` page | P1 |
+| Encrypted unlock modal/sheet | `encrypted_post_unlock_*` | Inline form | P1 (shell rework) |
+| Mobile-only layout | 4 mobile screens | Responsive support already exists | P1 (per-page acceptance) |
 
-### 2.4 Shirone parity 剩余缺口
+### 2.4 Remaining Shirone parity gaps
 
-| Shirone 能力 | 现状 | 结论 |
+| Shirone capabilities | Current | Conclusion |
 |---|---|---|
-| 动态 HCT 调色 / 访客显示偏好 | 无；只有亮/暗 | P2，先不做；会把 CSS 变量与视觉基线全部复杂化 |
-| 单栏 / 双栏可配置 | 单栏 + 可选文档侧栏 | P2；需要 BaseLayout 结构改造 |
-| banner / solid 背景 / 纹理 | 无 | P2；可作为主题配置，先不做 |
-| categories 分类页 | 只有 tags；内容 schema 无 category | P1；新增**可选** `category`，不破坏 400+ 篇文章 |
-| 评论多 provider（Twikoo / Giscus） | 仅 Waline | P2；用户当前只用 Waline，抽象收益低 |
-| 10 语言 | UI 模板已有；正文 zh/en | 已满足产品边界，不做机器翻译 |
-| MDX / 数学 / Mermaid / callout / 增强代码 / 图库 | 已有 | 不重做 |
-| 加密 / 系列 / 相册 / 搜索 / RSS | 已有 | 只重做外观与交互 |
-| npm 包模式 / AI skills | 有包与文档，非完整主题 npm | 不在本轮范围；产品化另立里程碑 |
+| Dynamic HCT color tuning / visitor display preferences | None; light/dark only | P2; defer for now; would complicate all CSS variables and visual baselines |
+| Configurable single-column / two-column | Single-column + optional docs sidebar | P2; requires BaseLayout structural refactor |
+| banner / solid background / texture | none | P2; can be theme config, defer for now |
+| categories page | Tags only; content schema lacks category | P1; added **optional** `category` without breaking 400+ posts |
+| Multi-provider comments (Twikoo / Giscus) | Waline only | P2; users currently only use Waline; low abstraction benefit |
+| 10 languages | UI template exists; body zh/en | Product boundaries met; no machine translation |
+| MDX / Math / Mermaid / callout / enhanced code / gallery | Existing | Do not rewrite |
+| Encryption / series / album / search / RSS | Existing | Only rewrite appearance and interaction |
+| npm package mode / AI skills | Package and docs exist, not a full theme npm | Out of scope for this round; productization requires a separate milestone |
 
 ---
 
-## 3. 里程碑与卡链（建议）
+## 3. Milestones and card chains (recommended)
 
-> 以下只是计划，**尚未创建看板卡**。每张卡按 **一个路由/组件族 = 一张卡** 的垂直切片拆分：源文件 ≤4 个、净新增 ≤300 行、一条 e2e spec；共享文件先做“地基卡”，叶卡再并行。worker 只跑 targeted build + 本卡 spec + 截图，全量门禁/双平台基线由 operator/CI 批量跑（D-0149）。
+> The following is a plan; **no kanban cards created yet**. Each card is split vertically by **one route/component family = one card**: source files ≤4, net new lines ≤300, one e2e spec; shared files are handled via "foundation cards" before leaf cards run in parallel. Workers only run targeted build + this card's spec + screenshots; full gatekeeping/dual-platform baseline is run in batch by operator/CI (D-0149).
 
-### M6 · 视觉地基与核心页（约 14–15 人日）
+### M6 · Visual foundation and core pages (approx. 14–15 person-days)
 
-| 卡 | 内容 | Owner | 预算 | 依赖 | 出口 |
+| Card | Content | Owner | Budget | Dependency | Exit |
 |---|---|---|---:|---|---|
-| **M6-0** | 设计契约对齐与方案选型 | blog-design / PO | 0.5 | 本文件 | 选定 token 值、每页主方案、移动版；产出 `25a-design-contract.md` |
-| **M6-1** | token / 字体 / 卡片 / 外壳 / 浮动导航 | blog-fe | 3 | M6-0 | 全站 shell 与 atoms 视觉升级；亮暗 token 对比度全 PASS |
-| **M6-2** | 首页编辑台 | blog-fe | 2.5 | M6-1 | 桌面 + 移动；6 区块不空壳；JS +0 |
-| **M6-3** | 文章详情 + TOC 抽屉 | blog-fe | 3 | M6-1 | 正文、TOC、相关、版权、移动版；无 JS 可读 |
-| **M6-4** | 归档 / 标签图谱 | blog-fe | 2 | M6-1 | 热力图/年份/标签云保留数据；移动折叠正确 |
-| **M6-5a** | 404 单页视觉（404_1/404_2 二选一） | blog-fe | 0.5 | M6-1 | `/404.html` 无 JS；1440/1024/390 截图；≤3 源文件（D-0149） |
-| **M6-5b** | 跳转守卫单页视觉 | blog-fe | 0.5 | M6-5a（仅串行排序） | `/redirect/` 协议不变；倒计时/黑名单/降级路径通过；≤3 源文件 |
-| **M6-6a** | 核心页视觉基线（macOS） | blog-qa | 0.5 | M6-2–M6-5b | home / article / archives / 404 各 2 主题 × 3 视口 |
-| **M6-6b** | 404 Linux 基线 + CI visual 42 条 | blog-qa | 0.5 | M6-6a | 官方镜像 6 张；`pages.visual` 42 passed 两遍；`ci.yml` 36→42（D-0150 同批） |
-| **M6-6c** | 内容页视觉基线（albums / culture / projects） | blog-qa | 0.5 | M6-2–M6-5b | 仅在对应页面有视觉改动时建卡；当前 18 张基线仍逐像素通过，暂不重刷 |
+| **M6-0** | Design contract alignment and solution selection | blog-design / PO | 0.5 | This file | Selected token values, main solution per page, mobile version; output `25a-design-contract.md` |
+| **M6-1** | token / font / card / shell / floating nav | blog-fe | 3 | M6-0 | Site-wide shell and atom visual upgrade; light/dark token contrast PASS |
+| **M6-2** | Homepage editor | blog-fe | 2.5 | M6-1 | Desktop + mobile; 6 blocks non-empty; JS +0 |
+| **M6-3** | Post details + TOC drawer | blog-fe | 3 | M6-1 | body, TOC, related, copyright, mobile; readable without JS |
+| **M6-4** | archive / tag graph | blog-fe | 2 | M6-1 | Heatmap/years/tag cloud data retained; mobile collapse works |
+| **M6-5a** | 404 page visual (404_1/404_2 choose one of two) | blog-fe | 0.5 | M6-1 | `/404.html` no JS; 1440/1024/390 screenshot; ≤3 source files (D-0149) |
+| **M6-5b** | Redirect guard page visual | blog-fe | 0.5 | M6-5a (serial sorting only) | `/redirect/` protocol unchanged; countdown/blacklist/fallback paths pass; ≤3 source files |
+| **M6-6a** | Visual baseline for core pages (macOS) | blog-qa | 0.5 | M6-2–M6-5b | home / article / archives / 404: 2 themes × 3 viewports each |
+| **M6-6b** | 404 Linux baseline + CI visual 42 | blog-qa | 0.5 | M6-6a | 6 official images; `pages.visual` 42 passed twice; `ci.yml` 36→42 (D-0150 same batch) |
+| **M6-6c** | Content page visual baseline (albums / culture / projects) | blog-qa | 0.5 | M6-2–M6-5b | Create card only when visual changes occur on corresponding page; current 18 baseline images still pass pixel-by-pixel, no need to refresh |
 
-**M6 出口**：核心页 + `/404/` 视觉验收通过；`pages.visual` 矩阵为 7 页 × 2 主题 × 3 视口 = 42 张/平台；性能与 a11y 不回退。
+**M6 Exit**: Core pages + `/404/` visual acceptance passed; `pages.visual` matrix: 7 pages × 2 themes × 3 viewports = 42 images/platform; no performance or a11y regression.
 
-### M7 · 阅读体验与弹层（约 14 人日）
+### M7 · Reading experience and pop-up layers (approx. 14 person-days)
 
-| 卡 | 内容 | Owner | 预算 | 依赖 | 出口 |
+| Card | Content | Owner | Budget | Dependency | Exit |
 |---|---|---|---:|---|---|
-| **M7-1a** | 搜索 spotlight 视觉（Pagefind 行为保持） | blog-fe | 0.5 | M6 出口 | 桌面命令面板 / 移动窄版；首次交互加载；≤4 源文件（D-0149） |
-| **M7-1b** | 搜索键盘/结果分组增强（仅当 1a 验收发现缺口） | blog-fe | 0.25 | M7-1a | ↑↓/Enter/Esc；结果标题可读；不另起弹层 |
-| **M7-2a** | 移动评论抽屉（桌面保持内联） | blog-fe | 0.5 | M6-3 | Waline 懒加载；打开才请求；关闭恢复滚动；≤3 源文件 |
-| **M7-2b** | 桌面 Waline 皮肤 a11y 收口（9 serious） | blog-fe | 0.5 | M7-2a | 全断点 token 覆盖 + 死上传隐藏；不碰抽屉结构 |
-| **M7-3a** | 分享入口 + 微信 QR 弹层视觉（不接海报生成） | blog-fe | 0.5 | M6-3 | 保留 share.ts 行为；≤3 源文件；30 min 硬上限 |
-| **M7-3b-1** | og-image 包 3:4 海报渲染变体（不接 UI） | blog-platform | 0.5 | M7-3a | 1200×1600；默认 OG 1200×630 不变；不发布 |
-| **M7-3b-2** | 文章海报静态资产 + 构建接入 | blog-platform | 0.5 | M7-3b-1 | 生成每篇海报；不改浏览器 JS |
-| **M7-3c** | 海报预览/下载 + 短链降级 | blog-fe | 0.5 | M7-3b-2 | 弹层接入生成图；复制失败有文案 |
-| **M7-3d-1** | 金句卡 Canvas 渲染器 + 内部演示页（不接文章） | blog-fe | 0.5 | M7-3a | 1080×1440；分词断行；0 外部请求；3 源文件；30 min 硬上限 |
-| **M7-3d-2** | 文章选中文字 → 金句卡弹层 | blog-fe | 0.5 | M7-3d-1 | 选区工具条 + dialog/sheet；动态加载渲染器；4 源文件；30 min 硬上限 |
-| **M7-4a** | 批注数据层 + 高亮渲染基础（不接文章） | blog-fe | 0.5 | M7-3d-2 | 版本化 localStorage；偏移/重叠/损坏数据；演示页；4 源文件 |
-| **M7-4b** | 文章选区高亮 + 批注工具条 | blog-fe | 0.5 | M7-4a | 选中→高亮→刷新恢复；不改文本；文章 JS ≤40 KB |
-| **M7-4c** | 批注 HUD 列表 + 跳转/删除 | blog-fe | 0.5 | M7-4b | 桌面浮层/移动抽屉；删除同步；焦点回填 |
-| **M7-5a** | 全站快捷键速查 dialog（? / Ctrl+/） | blog-fe | 0.5 | M7-4c | dialog 语义；输入框不抢键；reduced-motion；4 源文件 |
-| **M7-5b** | 加密文本解锁 modal 视觉/a11y 收口 | blog-fe | 0.5 | M7-5a | 先探查现有 AES；无入口则 block，不新造 crypto |
+| **M7-1a** | Search spotlight visual (Pagefind behavior remains unchanged) | blog-fe | 0.5 | M6 Exit | Desktop command panel / mobile narrow version; first interaction load; ≤4 source files (D-0149) |
+| **M7-1b** | Search keyboard/result grouping enhancement (only if gap found during 1a acceptance) | blog-fe | 0.25 | M7-1a | ↑↓/Enter/Esc; result titles readable; no separate pop-up layer |
+| **M7-2a** | Mobile comment drawer (desktop remains inline) | blog-fe | 0.5 | M6-3 | Waline lazy load; request only when opened; restore scroll on close; ≤3 source files |
+| **M7-2b** | Desktop Waline skin a11y refinement (9 serious issues) | blog-fe | 0.5 | M7-2a | Token overlay across all breakpoints + dead upload hidden; do not modify drawer structure |
+| **M7-3a** | Share entry + WeChat QR pop-up visual (does not include poster generation) | blog-fe | 0.5 | M6-3 | Retain share.ts behavior; ≤3 source files; 30 min hard limit |
+| **M7-3b-1** | og-image package 3:4 poster rendering variant (does not include UI) | blog-platform | 0.5 | M7-3a | 1200×1600; default OG 1200×630 unchanged; not published |
+| **M7-3b-2** | Article poster static assets + build integration | blog-platform | 0.5 | M7-3b-1 | Generate poster for each article; do not modify browser JS |
+| **M7-3c** | Poster preview/download + short link fallback | blog-fe | 0.5 | M7-3b-2 | Pop-up integrates generated image; copy failure has copy |
+| **M7-3d-1** | Golden quote card Canvas renderer + internal demo page (does not include articles) | blog-fe | 0.5 | M7-3a | 1080×1440; word-break line wrap; 0 external requests; 3 source files; 30 min hard limit |
+| **M7-3d-2** | Select text in article → quote card overlay | blog-fe | 0.5 | M7-3d-1 | Selection toolbar + dialog/sheet; dynamic renderer load; 4 source files; 30 min hard cap |
+| **M7-4a** | Annotation data layer + highlight render base (not wired to article) | blog-fe | 0.5 | M7-3d-2 | Versioned localStorage; offset/overlap/corrupt data; demo page; 4 source files |
+| **M7-4b** | Article selection highlight + annotation toolbar | blog-fe | 0.5 | M7-4a | Select → highlight → persist on refresh; no text mutation; article JS ≤40 KB |
+| **M7-4c** | Annotation HUD list + jump/delete | blog-fe | 0.5 | M7-4b | Desktop overlay / mobile drawer; delete sync; focus restore |
+| **M7-5a** | Site-wide shortcut cheatsheet dialog (? / Ctrl+/) | blog-fe | 0.5 | M7-4c | Dialog semantics; input must not steal keys; reduced-motion; 4 source files |
+| **M7-5b** | Encrypted text unlock modal visual/a11y polish | blog-fe | 0.5 | M7-5a | Probe existing AES first; if no entry point then block, do not invent new crypto |
 
-**M7 出口**：所有新弹层关闭时零请求、零 DOM、零布局偏移；文章 JS 不突破 40KB；`dialog` 键盘与 reduced-motion 全过。
+**M7 Exit**: zero requests, zero DOM, zero layout shift when all new overlays close; article JS ≤ 40 KB; `dialog` keyboard and reduced-motion fully pass.
 
-### M8 · 内容页、数据契约与 Shirone parity（约 19–21 人日）
+### M8 · Content pages, data contracts, and Shirone parity (≈ 19–21 person-days)
 
-| 卡 | 内容 | Owner | 预算 | 依赖 | 出口 |
+| Card | Content | Owner | Budget | Dependency | Exit |
 |---|---|---|---:|---|---|
-| **M8-0** | M8 契约对齐 + 拆卡（前置，不写视觉代码） | blog-platform | 0.5 | M7 出口 | 叶卡 ≤4 源文件/≤300 行/30 min；音频/CSP 前置确认 |
-| **M8-1** | 实体 schema v2 + 迁移 | blog-platform | 2 | M8-0 | projects/devices/skills 增加可选字段；旧数据 0 丢失；门禁升级 |
-| **M8-2** | 项目 / 设备 / 技能页 | blog-fe | 5 | M8-1 | 3 页重做；KPI、筛选、空态；真实数据不回退 |
-| **M8-3** | 相册 / 灯箱升级 | blog-fe | 2 | M6-1 | 3 列 / 移动瀑布流；缩略图导航；相邻预加载 |
-| **M8-4** | 全局悬浮音乐播放器 | blog-fe | 3–5 | 音频源 + CSP 批准 | 播放器在 `main` 外，swup 不中断；无源时整块隐藏 |
-| **M8-5** | 友链 RSS + GitHub 申请 | blog-fe / platform | 3 | M8-1 | 构建期 RSS 快照、失败保留 last-known-good；申请走 issue 模板 |
-| **M8-6** | 游戏 / 文化 / 随笔 / 赞助 / 系列 / 移动页 | blog-fe | 4 | M8-1 | 6 页视觉重做；移动 4 页验收 |
-| **M8-7** | categories 分类（可选） | blog-platform | 2 | M8-1 | `category?` 可选字段；`/categories/` 有内容才生成 |
+| **M8-0** | M8 Contract alignment + card split (pre-work, no visual code) | blog-platform | 0.5 | M7 Exit | Leaf cards ≤ 4 source files / ≤ 300 lines / 30 min; audio / CSP pre-confirmed |
+| **M8-1** | Entity schema v2 + migration | blog-platform | 2 | M8-0 | projects/devices/skills Add optional fields; zero legacy data loss; gate upgrade |
+| **M8-2** | Project / Device / Skill pages | blog-fe | 5 | M8-1 | 3 pages rebuilt; KPI, filter, empty state; real data no fallback |
+| **M8-3** | Gallery / Lightbox upgrade | blog-fe | 2 | M6-1 | 3-col / mobile masonry; thumbnail navigation; adjacent preload |
+| **M8-4** | Global floating music player | blog-fe | 3–5 | Audio source + CSP approval | Player outside `main`, swup uninterrupted; entire block hidden when no source |
+| **M8-5** | Friend links RSS + GitHub application | blog-fe / platform | 3 | M8-1 | Build-time RSS snapshot, retain last-known-good on failure; application via issue template |
+| **M8-6** | Games / Culture / Essays / Sponsors / Series / Mobile pages | blog-fe | 4 | M8-1 | 6 pages visual rebuild; 4 mobile pages acceptance |
+| **M8-7** | categories taxonomy (optional) | blog-platform | 2 | M8-1 | `category?` Optional field; `/categories/` Generate only when content exists |
 
-**M8 出口**：C 层 11 页视觉统一；数据契约 v2 门禁 PASS；demo 118 页不回归；新页面全部有 e2e/截图证据。
+**M8 Exit**: C-layer 11 pages visual unification; data contract v2 gate PASS; demo 118 pages no regression; all new pages have e2e / screenshot evidence.
 
-**M8 拆卡记录（M8-0 出口 · D-0160 · 详见 `28-m8-card-split.md`）**
+**M8 Card split log (M8-0 Exit · D-0160 · Details `28-m8-card-split.md`)**
 
-- **叶卡 20 张**：M8-1 ×3（契约类型 / 门禁 E9–E11 / 真实回填）、M8-3 ×3（索引网格 / 详情网格 / 灯箱导航）、M8-5 ×3（友链页 / 快照渲染 / 申请弹层）、M8-6 ×7（D-0154 冻结，不重拆）、M8-7 ×4（`category?` / 索引 / 单页 / 徽章）。
-- **M8-2 = 0 张新卡**（`t_bedb46d0` / `t_ac163da2` / `t_0edb8cfb` 已 done）；**M8-4 = 0 张新卡**（音频源=0、授权=0，D-0153 仍 BLOCKED；`default-src 'self'` 已覆盖 `media-src`，同源零 CSP 改动）。
-- **数据契约 v2 = 只加可选字段**（Project 4 / Device 7 / Skill 6 + `EntityLink.kind?`，共 18 个键），两处减法：不加 `Device.yearPurchased`（与 `since` 重复）、不换 `links` 形状；`ENTITY_CONTRACT_VERSION` 1 → 2，旧数据 `dropped=0` 为硬断言。
-- **M8 计价 16.5–18.5 人日**（M8-4 计 0）：M8-1 −1.0、M8-3 −0.5、M8-5 −1.5（platform 半已建成）、M8-7 −0.25、M8-6 +3.75（需 PO 追加批二）。
-- **视觉基线增量 +18 张/平台**（`/devices/` `/skills/` `/friends/`），`pages.visual` 42 → 60，`ci.yml` 同批改；`/categories/` 无内容不产基线；`/music/` `/games/` `/talks/` `/donate/` `/series/` 不入矩阵。
-- **收口前需 operator 决定**：`m8-wip-20261110` 分支是否合入 `main`（技能页已在 `main` 被 revert，三页现状 ≠ M8-2 最终形态）。
+- **Leaf cards 20**: M8-1 ×3 (contract types / gates E9–E11 / real backfill), M8-3 ×3 (index grid / detail grid / lightbox nav), M8-5 ×3 (friend links page / snapshot render / application modal), M8-6 ×7 (D-0154 frozen, no re-split), M8-7 ×4 (`category?` / index / single / badge).
+- **M8-2 = 0 new cards** (`t_bedb46d0` / `t_ac163da2` / `t_0edb8cfb` already done); **M8-4 = 0 new cards** (audio source = 0, auth = 0, D-0153 still BLOCKED; `default-src 'self'` already covers `media-src`, same-origin zero CSP changes).
+- **Data contract v2 = only add optional fields** (Project 4 / Device 7 / Skill 6 + `EntityLink.kind?`, 18 keys total), two subtractions: no `Device.yearPurchased` (duplicate of `since`), no `links` shape change; `ENTITY_CONTRACT_VERSION` 1 → 2, legacy data `dropped=0` hard assertion.
+- **M8 Estimate 16.5–18.5 person-days** (M8-4 counted as 0): M8-1 −1.0, M8-3 −0.5, M8-5 −1.5 (platform half built), M8-7 −0.25, M8-6 +3.75 (needs PO extra approval round two).
+- **Visual baseline increment +18 screens/platform** (`/devices/` `/skills/` `/friends/`), `pages.visual` 42 → 60, `ci.yml` same batch fix; `/categories/` no content no baseline; `/music/` `/games/` `/talks/` `/donate/` `/series/` not in matrix.
+- **Operator decision required before close**: whether `m8-wip-20261110` branch merges into `main` (skill page already reverted in `main`, three pages current state ≠ M8-2 final form).
 
-### M9 · 后续 parity（不进第一版也可）
+### M9 · Follow-up parity (can skip first release)
 
-| 项 | 预算 | 建议 |
+| Item | Budget | Recommendation |
 |---|---:|---|
-| 双栏 / banner / 纹理偏好 | 4 | 等 M8 稳定后再做 |
-| HCT 动态取色 | 5–6 | 不建议第一版；会把 token 和视觉基线复杂度翻倍 |
-| Twikoo / Giscus provider | 2–3 | 当前只用 Waline，除非要做通用主题 |
-| 生产切换 | 需 PO 单独批准 | 仍按 D-0125 不切换 |
+| Two-column / banner / texture preference | 4 | Do after M8 stabilizes |
+| HCT dynamic color extraction | 5–6 | Not recommended for v1; it would double token and visual baseline complexity |
+| Twikoo / Giscus provider | 2–3 | Currently only Waline, unless we build a generic theme |
+| Production switch | Requires separate PO approval | Still no switch per D-0125 |
 
 ---
 
-## 4. 数据契约方案（关键）
+## 4. Data contract plan (key)
 
-新稿的 `marx_s_blog_json.md` 是**富展示 schema 示例**，但现站已有真实 typed 数据、双语字段和门禁。建议**加法迁移**，不整体替换：
+The `marx_s_blog_json.md` in the new draft is a **rich display schema example**, but the current site already has real typed data, bilingual fields, and gates. Recommend **additive migration**, not wholesale replacement:
 
-| 实体 | 现有 | 新增可选字段 | 迁移策略 |
+| Entities | Existing | New optional fields | Migration strategy |
 |---|---|---|---|
-| Project | `id/title/summary/status/started/stack/highlights/links/updated` | `category?`、`featured?`、`coverImage?`、`metrics?`、`links.github/demo/docs` | 现有条目保留；缺字段走旧版布局；新条目可用新字段 |
-| Device | `id/name/category/status/specs[]/note/since/until/links/updated` | `model?`、`rating?`、`yearPurchased?`、`image?`、`affiliateLink?`、`featured?`、`specPairs?` | `specs[]` 保持兼容；`specPairs` 用于新键值表 |
-| Skill | `name/level(四档)/since/note` | `percent?`、`years?`、`icon?`、`highlight?`、`relatedProjects?`、`relatedArticles?` | 四档不换成百分比；percent 仅作为展示辅助 |
+| Project | `id/title/summary/status/started/stack/highlights/links/updated` | `category?`、`featured?`、`coverImage?`、`metrics?`、`links.github/demo/docs` | Existing entries stay; entries missing fields fall back to the old layout; new entries can use the new fields |
+| Device | `id/name/category/status/specs[]/note/since/until/links/updated` | `model?`、`rating?`、`yearPurchased?`、`image?`、`affiliateLink?`、`featured?`、`specPairs?` | `specs[]` stays compatible; `specPairs` is for the new key-value table |
+| Skill | `name/level(四档)/since/note` | `percent?`、`years?`、`icon?`、`highlight?`、`relatedProjects?`、`relatedArticles?` | The four tiers are not converted to percentages; percent is display-only |
 
-- `ENTITY_CONTRACT_VERSION` 1 → 2；`scripts/gates/verify-entities.mjs` 同步；
-- 旧数据全部通过；新增字段不填不报错；`dropped` 仍为 0；
-- 若 PO 坚持采用 JSON 示例的字段名/结构，另开一次性迁移卡 + 映射层，不在视觉卡里做；
-- 所有外部数据（RSS/音乐）都走“构建期快照 + 失败保留 last-known-good”，不在浏览器直连第三方。
-
----
-
-## 5. 技术边界（先定，避免返工）
-
-1. **分享海报**：复用 `@marxchou/dogeared-og-image` / Satori，在构建期生成；浏览器只加载生成好的图片。不要把 Satori 打进客户端 bundle。
-2. **金句卡**：用户选中的文字是动态的，走 Canvas 2D 本地绘制；不依赖服务端，不新增第三方海报服务。
-3. **划线批注**：第一版本地 `localStorage`（按文章 slug + 文本 fingerprint），支持导出 JSON；不做公开“精读流”，避免引入新的后端和审核面。
-4. **TOC / 评论 / 搜索**：优先原生 `<dialog>` + 渐进增强；关闭时零请求；Waline 仍只在打开评论时加载。
-5. **音乐播放器**：`<audio>` 放在 `BaseLayout`、swup `main` 容器之外，换页不断播；无 `audio` 数据时整个播放器不渲染。当前 CSP `default-src 'self'` 没有 `media-src`，接跨域音频前必须单独批准 CSP 变更。
-6. **友链 RSS**：构建期抓取，写入 `src/data/friends-rss.json`，超时/失败使用上次快照；只渲染纯文本摘要，渲染前 sanitize。
-7. **GitHub 友链申请**：弹层只做步骤与复制/打开 issue 模板；不在前端持有 GitHub token，不做自动合并。
-8. **加密解锁**：复用现有 `remark-encrypted` / AES 逻辑，只换成 modal/sheet 壳；不把密码写进 URL、localStorage 或日志。
+- `ENTITY_CONTRACT_VERSION` 1 → 2; `scripts/gates/verify-entities.mjs` synced;
+- All old data passes; missing new fields raise no errors; `dropped` stays at 0;
+- If the PO insists on the JSON example's field names/structure, open a separate one-off migration card + mapping layer; do not do it in the visual card;
+- All external data (RSS/music) uses "build-time snapshot + keep last-known-good on failure"; no direct browser connection to third parties.
 
 ---
 
-## 6. 质量门
+## 5. Technical boundaries (decide first to avoid rework)
 
-- **视觉**：沿用 M5-11 的 6 页基线并扩到核心页 + 文章 + 4 个移动页；macOS 与 Linux 各自生成，不互相冒充；`maxDiffPixels: 0`（同平台）。
-- **性能**：文章 JS ≤ 40KB、列表 ≤ 28KB、HTML p95 ≤ 150KB（以当前门禁为准）；新交互按需 `import()`；关闭态 0 请求。
-- **a11y**：dialog 焦点陷阱/恢复、Esc、键盘可达、`aria-current`、reduced-motion；axe 0 critical/serious。
-- **e2e**：每张卡至少一条真实浏览器路径；分享/评论/TOC 必须测“首页 → swup 进文章”和直接打开两种入口。
-- **数据**：`gates:all`、`type-check`、`verify-entities`、demo 118 页装配全绿。
-- **发布**：只发 demo / preview，生产站不切换；任何 registry/生产写操作仍需 PO 单独签字。
-
----
-
-## 7. 明确不做 / 后置
-
-- 不实现 53 个 screen 的所有变体；每页选 1 个主方案 + 移动版，其余作为设计参考。
-- 不做 10 语言正文机器翻译；只保留现有 zh/en 内容与 10 locale UI 模板。
-- 不做公开批注社区、评论审核后台、GitHub 自动合并服务。
-- 不把 HCT 动态取色、双栏、纹理放进第一版；它们会改变 token 与全站布局，等 M8 稳定后单独立项。
-- 不把 `/music/` 变成音乐平台；没有合法音频源与 CSP 批准前只做播放器壳。
-- 不切换 `marxchou.com` 生产站（D-0125）。
+1. **Share poster**: reuse `@marxchou/dogeared-og-image` / Satori and generate at build time; the browser only loads the generated image. Do not bundle Satori into the client bundle.
+2. **Quote card**: the user-selected text is dynamic, drawn locally with Canvas 2D; no server dependency, no new third-party poster service.
+3. **Highlight annotations**: v1 uses local `localStorage` (keyed by article slug + text fingerprint) with JSON export; no public "close-reading stream", to avoid new backend and moderation surfaces.
+4. **TOC / comments / search**: prefer native `<dialog>` + progressive enhancement; zero requests when closed; Waline still loads only when comments are opened.
+5. **Music player**: `<audio>` sits outside the `BaseLayout` and swup `main` containers so playback continues across page changes; the whole player does not render without `audio` data. The current CSP `default-src 'self'` lacks `media-src`; connecting cross-origin audio requires separate approval of a CSP change.
+6. **Friend links RSS**: build-time fetch, write to `src/data/friends-rss.json`, timeout/failure uses last snapshot; render plain-text summary only, sanitize before render.
+7. **GitHub friend link application**: modal only does steps + copy/open issue template; no GitHub token held in frontend, no auto-merge.
+8. **Encrypted unlock**: reuse existing `remark-encrypted` / AES logic, just swap to modal/sheet shell; never write password to URL, localStorage, or logs.
 
 ---
 
-## 8. 需要 PO 拍板的 6 件事（按推荐默认）
+## 6. Quality Gate
 
-1. **设计值**：保留现行 `#FDF9F2` / `#C84B31` / 780 文章宽，还是采用新稿 `#A6331B` / `#FBF7F0` / 880？  
-   **推荐**：保留现行品牌值，新稿只取布局与组件；先做一页 A/B 截图再决定。
-2. **多方案**：每页选 1 个主方案（推荐），还是桌面/移动都按两套都上？
-3. **数据 schema**：按 §4 做**加法字段**（推荐），还是整体替换成 `marx_s_blog_json.md` 的 JSON 结构？
-4. **批注**：第一版本地保存（推荐），还是必须做公开精读流（需要后端与审核）？
-5. **音乐**：先做“无音频源也安全隐藏”的播放器壳（推荐），还是等有音频源/CSP 批准后再做？
-6. **Shirone parity**：第一版是否只做 categories，把 HCT / 双栏 / 纹理 / 多评论 provider 放到 M9？
+- **Visual**: Extend the 6-page M5-11 baseline to core pages + articles + 4 mobile pages; generate macOS and Linux separately without spoofing; `maxDiffPixels: 0` (same platform).
+- **Performance**: Article JS ≤ 40KB, list ≤ 28KB, HTML p95 ≤ 150KB (per current gate); new interactions follow `import()` on demand; 0 requests in closed state.
+- **a11y**: dialog focus trap/restore, Esc, keyboard accessibility, `aria-current`, reduced-motion; axe 0 critical/serious.
+- **e2e**: At least one real browser path per card; share/comment/TOC must test both "Home → swup to article" and direct entry.
+- **Data**: `gates:all`, `type-check`, `verify-entities`, and 118-page demo assembly must all be green.
+- **Release**: Deploy demo/preview only; do not switch production site; any registry/production write operations still require PO signature.
 
 ---
 
-## 9. 批准后的第一步
+## 7. Explicitly not doing / deferred
 
-1. 把本文件 §8 的选择写成 decision-log（建议 D-0147 起）；
-2. 建 **M6-0 设计契约对齐** 一张卡，不直接建 20 张；
-3. 把 Stitch 设计稿复制到 `blog2.0/_design/stitch-v2/`（18MB，含 53 screen + code.html + 3 份规范），作为后续卡片的冻结输入；
-4. M6-0 产出每页主方案截图对照 + token 对照页，PO 看过“气质对不对”后再开 M6-1。
+- Do not implement all 53 screen variants; select 1 main solution + mobile version per page, others as design reference.
+- No machine translation for 10-language body text; retain existing zh/en content and 10 locale UI templates only.
+- No public annotation community, comment moderation backend, or GitHub auto-merge service.
+- Exclude HCT dynamic coloring, two-column layout, and textures from v1; these change tokens and site-wide layout and will be separate projects once M8 stabilizes.
+- Do not turn `/music/` into a music platform; build only the player shell until legal audio sources and CSP approval are obtained.
+- Do not switch `marxchou.com` production site (D-0125).
+
+---
+
+## 8. 6 items requiring PO decision (recommended defaults)
+
+1. **Design values**: Retain current `#FDF9F2` / `#C84B31` / 780 article width, or adopt new draft `#A6331B` / `#FBF7F0` / 880?  
+   **Recommended**: Retain current brand values, take only layout and components from new draft; take a A/B screenshot of one page before deciding.
+2. **Multi-solution**: Select 1 main solution per page (recommended), or deploy two sets for both desktop and mobile?
+3. **Data schema**: Add **additive fields** to §4 (recommended), or replace entirely with `marx_s_blog_json.md` JSON structure?
+4. **Annotations**: Local storage for v1 (recommended), or must implement public reading flow (requires backend and moderation)?
+5. **Music**: Build player shell that "hides safely without audio sources" first (recommended), or wait for audio sources/CSP approval?
+6. **Shirone parity**: For v1, implement only categories and move HCT / two-column / textures / multi-comment provider to M9?
+
+---
+
+## 9. First steps after approval
+
+1. Write choices from this document §8 into a decision-log (suggest starting from D-0147);
+2. Create one card for **M6-0 design contract alignment**, do not create 20 cards directly;
+3. Copy Stitch design files to `blog2.0/_design/stitch-v2/` (18MB, including 53 screens + code.html + 3 specs) as frozen input for subsequent cards;
+4. M6-0 Produce per-page main design screenshots + token comparison page; PO reviews "vibe check" before opening M6-1.

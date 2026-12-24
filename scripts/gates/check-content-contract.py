@@ -1,48 +1,48 @@
 #!/usr/bin/env python3
-"""A2b 判据：frontmatter 里的每个键，内容契约是否认识。
+"""Criterion A2b: for each key in frontmatter, does the content contract recognize it?
 
-A2（check-legacy-keys.py）答的是「有没有**已知**的旧字段」——它手里是一份手抄的
-LEGACY 清单，所以对「从没见过的新字段」天生失明。2026-11-10 起的定时部署连续失败
-就是这么漏过去的：内容仓开始写 `series` / `seriesOrder`，生产 schema 是 `.strict()`，
-astro 抛 `InvalidContentEntryDataError: Unrecognized keys`，A2 的清单里没有这两个词，
-CI 一路绿灯，站点内容冻结（D-0166）。
+A2 (check-legacy-keys.py) answers "are there any **known** legacy fields" — it holds a hand-copied
+LEGACY list, so it is blind to "never-before-seen new fields". Scheduled deploys from 2026-11-10 failed continuously
+because of this leak: content repo started writing `series` / `seriesOrder`, production schema is `.strict()`,
+astro threw `InvalidContentEntryDataError: Unrecognized keys`, A2's list lacked those two terms,
+CI stayed green, site content frozen (D-0166).
 
-所以这个门禁反过来算：**先算出现在认识的键，再看内容里有没有不认识的**。
-认识的键 = content.config.ts 里 article schema 声明的键
-         ∪ normalize-frontmatter.mjs 会吃掉的键
-（后者在构建前就把六个 v1 布尔开关删了，那几个键根本进不了 astro，不该算未知。）
+So this gate works in reverse: **compute the currently recognized keys first, then check whether content has any unrecognized ones**.
+Recognized keys = keys declared in article schema in content.config.ts
+         ∪ normalize-frontmatter.mjs keys consumed
+(the latter removes six v1 boolean switches before build; those keys never reach astro and must not count as unknown.)
 
-三条实现约束，都是实测踩出来的：
+Three implementation constraints, all learned from hands-on testing:
 
-  1. 两份清单都必须**从源文件解析**，不能抄。抄的那份一定会忘更新，
-     就变成下一颗雷 —— A2 的 LEGACY 就是这么过期的。
-  2. 键不能靠「数花括号」或「找首个 z.object(」来认。实测这份 config：
-     - 不按缩进过滤，外层对象会连带捞出 `image` 内层的 url/alt 和 regex 选项里的
-       message，22 个键里有 4 个是假的（url、alt、message×2）；
-     - `z.object(` 的字面量在 prettier 换行（`z` 换行 `.object(`）后全文只剩
-       `pages` 那一处，落到它上面只能得到 title/description 两个键。
-  3. 必须先剥 JS 注释再找键：块注释里被注释掉的字段行（每行不带 `*` 前缀时就是这样）
-     长得和真键一模一样，不剥就等于门禁自己把放行名单放宽一格。
-     实测这份 config 现在每行都有 `* ` 前缀，剥不剥都是 18 个键 —— 那是运气，不是保证。
-     （「注释尾巴的 `/` 会顶在键前导致漏键」这个说法只对「按逗号切键」的写法成立，
-     对本文按行首匹配的写法不成立：实测不剥注释也是 18 个键。）
+  1. Both lists must **be parsed from source files**, not copied. The copied one will inevitably miss updates,
+     and become the next landmine — that's how A2's LEGACY went stale.
+  2. Keys cannot be identified by "counting braces" or "finding the first z.object(". Tested on this config:
+     - Without indentation filtering, the outer object also pulls in the inner url/alt in `image` and the regex option's
+       message; 4 of the 22 keys are false positives (url, alt, message×2);
+     - For the `z.object(` literal, after prettier line wrapping (`z` wraps to `.object(`), only
+       the `pages` occurrence remains in the whole text, and matching it yields only the two keys in title/description.
+  3. Must strip JS comments before finding keys: field lines commented out in block comments (each line lacks the `*` prefix)
+     They look identical to real keys; not stripping them means the gate itself widens the allowlist by one entry.
+     Tested: this config now has a `* ` prefix on every line; stripping it or not still yields 18 keys — that's luck, not a guarantee.
+     (The claim that "a trailing-comment `/` lands before the key and causes a missing key" only holds for the "split keys by comma" approach,
+     does not hold for the line-start matching approach used here: tested without stripping comments, it also yields 18 keys.)
 
-提取算法：剥注释 → 空掉字符串内容（防止字符串里的 `{` 破坏配平）→
-从 `export const article` 的 schema 里定位**外层** z.object 的开括号 →
-花括号配平取出对象体 → 取第一个非结构性键（跳过 loader/schema）的缩进作基准 →
-只收同级缩进的键，遇更小缩进即止。prettier 不会改变同级缩进，所以基准稳定；
-嵌套的 image.url/alt、regex 选项里的 message 缩进更深，自然被排除。
+Extraction algorithm: strip comments → blank out string contents (so `{` inside strings doesn't break balance) →
+In the `export const article` schema, locate the **outer** z.object opening paren →
+Balance braces to extract the object body → take the indentation of the first non-structural key (skip loader/schema) as the baseline →
+Collect only same-level keys; stop when indentation decreases. prettier does not change same-level indentation, so the baseline is stable;
+Nested image.url/alt and message in regex options are indented deeper and naturally excluded.
 
-用法: python3 scripts/gates/check-content-contract.py [内容目录]
+Usage: python3 scripts/gates/check-content-contract.py [content directory]
       [--config PATH] [--normalizer PATH] [--show-keys] [--allow-empty]
-      内容目录缺省为 <repo>/src/content/article。
-退出码: 0 = 全部认识；1 = 有未知键（部署应中断）；2 = 门禁自身故障
-        （前置文件缺失 / 解析失败 / 内容目录不存在）。分三档是为了让排查方向不跑偏：
-        看见 2 先修门禁，看见 1 才去修内容。
+      Content directory defaults to <repo>/src/content/article.
+Exit codes: 0 = all known; 1 = unknown keys (deployment should halt); 2 = gate failure
+        (missing pre-file / parse failure / content directory missing). Three tiers so triage direction stays on track:
+        See 2 -> fix gate first; see 1 -> then fix content.
 
-只看顶层键，理由和 astro 一致：`.strict()` 只加在最外层 z.object 上，
-`image` 内层是普通 z.object，多写的键被 zod 静默 strip，不会炸构建。
-那种情况该拦，但不该由这个门禁拦（它拦了就是假红）。
+Only check top-level keys, same rationale as Astro: `.strict()` only added on outermost z.object,
+`image` inner layers are plain z.object, extra keys silently stripped by zod, won't break build.
+That case should be caught, but not by this gate (catching it here would be a false red).
 """
 import argparse
 import difflib
@@ -53,36 +53,36 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from content_inventory import parse_frontmatter  # noqa: E402
 
-# scripts/gates/check-content-contract.py → 仓库根
+# scripts/gates/check-content-contract.py -> repo root
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DEFAULT_CONFIG = os.path.join(REPO_ROOT, "src", "content.config.ts")
 DEFAULT_NORMALIZER = os.path.join(REPO_ROOT, "scripts", "normalize-frontmatter.mjs")
 DEFAULT_CONTENT = os.path.join(REPO_ROOT, "src", "content", "article")
 
-# defineCollection 的参数，不是 frontmatter 字段
+# defineCollection parameter, not frontmatter field
 STRUCTURAL = {"loader", "schema"}
 
-# 同级缩进上「键: ...」的行（字符串内容已被清空，所以只认裸标识符键）
+# Same-indent lines with "key:..." (string content already cleared, so only bare identifier keys recognized)
 KEY_LINE = re.compile(r"[ \t]*([A-Za-z_$][\w$]*)[ \t]*:")
-# prettier 只出空格，但手写时可能有 tab；按 4 列展开后再比缩进
+# Prettier emits spaces, but hand-written files may contain tabs; expand tabs to 4 columns before comparing indentation.
 TAB = 4
 
 
 class ContractError(Exception):
-    """门禁自己读不懂前置文件 —— 这种失败必须报 2，不能伪装成绿或红。"""
+    """The gate itself cannot parse the prerequisite file — such failure must exit 2, and must not masquerade as green or red."""
 
 
 def strip_comments(js):
-    """把 // 与 /* */ 注释替换成等长空白（保留换行），其余原样。
+    """Replace // and /* */ comments with equal-length whitespace (preserve newlines), leave rest intact.
 
-    不能简单 re.sub(r"//.*", ...)：会把 `"https://..."` 里的 `//` 也当注释。
-    所以按字符走一遍状态机，字符串/模板串/正则字面量里的斜杠不算注释开头。
+    Can't just re.sub(r"//.*",...): would treat `//` inside `"https://..."` as comment.
+    So walk char-by-char state machine; slashes inside strings/template literals/regex literals don't start comments.
     """
     out = list(js)
     n = len(js)
     i = 0
-    prev = ""  # 上一个有效源码字符：用来判断 `/` 是正则开头还是除号
-    last_word = ""  # 上一个标识符：`return /re/` 这类正则只在关键字之后出现
+    prev = ""  # Previous valid source char: used to decide if `/` is regex start or division.
+    last_word = ""  # Previous identifier: `return /re/` such regex only appears after keywords.
     word = ""
     while i < n:
         ch = js[i]
@@ -148,11 +148,11 @@ def strip_comments(js):
 
 
 def blank_strings(js):
-    """把字符串**内容**换成空格，保留引号与换行。
+    """Replace string **content** with spaces, keep quotes and newlines.
 
-    这样字符串里的 `{` / `}` / `:` 不会干扰花括号配平和键匹配。
-    代价：`"带引号的键": x` 这类 YAML 键识别不到 —— 但 content_inventory 的
-    frontmatter 解析器同样只认裸标识符键，A2 与 A2b 保持同一个盲区，口径一致。
+    So `{` / `}` / `:` inside strings won't interfere with brace balancing and key matching.
+    Trade-off: quoted YAML keys like `"quoted-key": x` are not recognized -- but content_inventory's
+    frontmatter parser also only recognizes bare identifier keys, A2 and A2b share same blind spot, consistent scope.
     """
     out = list(js)
     n = len(js)
@@ -181,7 +181,7 @@ def blank_strings(js):
 
 
 def match_brace(js, start, what):
-    """返回从 js[start] 这个 '{' 开始，配平后的 '}' 下标。"""
+    """Return index of '}' that balances from js[start] this '{'."""
     depth = 0
     for i in range(start, len(js)):
         if js[i] == "{":
@@ -191,64 +191,64 @@ def match_brace(js, start, what):
             if depth == 0:
                 return i
     line = js.count("\n", 0, start) + 1
-    raise ContractError(f"花括号不配平：{what}（第 {line} 行起）")
+    raise ContractError(f"Unbalanced braces in {what} starting at line {line}")
 
 
 def article_schema_body(js):
-    """返回 article 集合里**外层** z.object 的对象体文本。
+    """Returns the object body text of the **outer** z.object in the article collection.
 
-    不用「找首个 z.object(」：prettier 会把 `z` 和 `.object(` 拆成两行，
-    全文的字面量 `z.object(` 只剩 pages 集合那一处（实测），落到那儿只有 2 个键。
-    改成从 article 的 collection 体里找 `schema:` 之后的 `.object(`，再配平取体。
+    Do not use "find first z.object(": prettier splits `z` and `.object(` into two lines,
+    the literal `z.object(` in the entire file only remains at the pages collection (tested), which contains only 2 keys.
+    Instead, search for `.object(` after `schema:` within the article collection body, then balance and extract the body.
     """
     m = re.search(r"export\s+const\s+article\s*=\s*defineCollection\s*\(\s*\{", js)
     if not m:
-        raise ContractError("content.config.ts 里找不到 `export const article = defineCollection({`")
+        raise ContractError("content.config.ts missing `export const article = defineCollection({`")
     col_start = js.index("{", m.start())
     col_end = match_brace(js, col_start, "article collection")
     block = js[col_start:col_end]
 
     sm = re.search(r"\bschema\s*:", block)
     if not sm:
-        raise ContractError("article collection 里没有 `schema:`")
+        raise ContractError("article collection missing `schema:`")
     om = re.search(r"\.\s*object\s*\(\s*\{", block[sm.end():])
     if not om:
-        raise ContractError("article 的 schema 里找不到 `z.object({`（契约写法变了？）")
+        raise ContractError("article schema missing `z.object({` (contract syntax changed?)")
 
     obj_start = col_start + sm.end() + om.end() - 1
-    obj_end = match_brace(js, obj_start, "article schema 外层对象")
+    obj_end = match_brace(js, obj_start, "article schema outer object")
     return js[obj_start + 1:obj_end]
 
 
 def keys_by_indent(body):
-    """按缩进基准收键：只认同级缩进的键，遇更小缩进即止。
+    """Indent-based key pruning: only keys at the same indentation level are kept; stop at smaller indentation.
 
-    为什么不能数花括号全收：`image: z.object({ url, alt })` 是嵌套对象，
-    内层 url/alt 会被当成 frontmatter 键；regex 的 `{ message: "..." }` 选项
-    同样会漏出一个 message。实测这样捞出 22 个键，其中 4 个是假的。
+    Why not collect all keys within curly braces: `image: z.object({ url, alt })` is a nested object,
+    the inner url/alt would be treated as a frontmatter key; the regex `{ message: "..." }` option
+    This also leaks one message. In practice, this extracts 22 keys, 4 of which are false positives.
     """
     keys = []
     base = None
     for raw in body.split("\n"):
         line = raw.expandtabs(TAB)
         if not line.strip():
-            continue  # 空行 / 被清空的注释行
+            continue  # Empty lines / cleared comment lines
         indent = len(line) - len(line.lstrip())
         m = KEY_LINE.match(line)
         if base is None:
-            # 基准 = 第一个非结构性键（如 title）的缩进
+            # Baseline = indentation of the first non-structural key (e.g., title)
             if m and m.group(1) not in STRUCTURAL:
                 base = indent
                 keys.append(m.group(1))
             continue
         if indent < base:
-            break  # 退到外层对象了，schema 到头
+            break  # Returned to the outer object; schema end reached
         if indent > base:
-            continue  # 嵌套对象 / 多行调用的续行，不是 frontmatter 键
+            continue  # Nested objects / continuation lines of multi-line calls, not frontmatter keys
         if m:
             keys.append(m.group(1))
     if not keys:
-        raise ContractError("按缩进基准一个 schema 键也没提取到（契约写法变了？）")
+        raise ContractError("no schema key extracted even by indent baseline (contract syntax changed?)")
     return keys
 
 
@@ -257,41 +257,41 @@ def schema_keys(js):
 
 
 def normalizer_keys(js):
-    """normalize-frontmatter.mjs 会吃掉的键。
+    """Keys that normalize-frontmatter.mjs would consume.
 
-    两种写法都要认：
-      - `const FEATURE_KEYS = [...]` 数组（六个 v1 布尔开关）
-      - 行首键名分支 `/^category:/`、`/^features:/` 这类正则锚点
+    Both patterns must be recognized:
+      - `const FEATURE_KEYS = [...]` array (six v1 boolean switches)
+      - Line-start key branches like `/^category:/` or `/^features:/` regex anchors
     """
     m = re.search(r"const\s+FEATURE_KEYS\s*=\s*\[([^\]]*)\]", js)
     if not m:
-        raise ContractError("normalize-frontmatter.mjs 里找不到 `const FEATURE_KEYS = [...]`")
+        raise ContractError("normalize-frontmatter.mjs missing `const FEATURE_KEYS = [...]`")
     keys = set(re.findall(r"""["']([A-Za-z][\w-]*)["']""", m.group(1)))
     if not keys:
-        raise ContractError("normalize-frontmatter.mjs 的 FEATURE_KEYS 是空的")
+        raise ContractError("normalize-frontmatter.mjs FEATURE_KEYS is empty")
     cleaned = blank_strings(strip_comments(js))
-    # 只收 `/^某个字面键名:/`；`/^[A-Za-z0-9_-]+:/` 这种通用模式第一个字符是 `[`，不会命中
+    # Only collects literal anchored keys like `/^some-key:/`; generic patterns beginning with `[` do not match.
     keys |= set(re.findall(r"\^\s*([A-Za-z][\w]*)\s*:", cleaned))
     return keys
 
 
 def read(path, what):
     if not os.path.isfile(path):
-        raise ContractError(f"{what} 不存在：{path}")
+        raise ContractError(f"{what} does not exist: {path}")
     try:
         with open(path, encoding="utf-8") as f:
             return f.read()
     except OSError as e:
-        raise ContractError(f"读不了{what} {path}：{e}")
+        raise ContractError(f"Cannot read {what} {path}: {e}")
 
 
 def load_allowed(config_path, normalizer_path):
-    """返回 (允许键集合, 来源说明)。"""
+    """Returns (allowed key set, source description)."""
     from_schema = schema_keys(read(config_path, "content.config.ts"))
     from_norm = normalizer_keys(read(normalizer_path, "normalize-frontmatter.mjs"))
     allowed = set(from_schema) | from_norm
     if not allowed:
-        raise ContractError("允许键集合是空的")
+        raise ContractError("allowed key set is empty")
     return allowed, (from_schema, sorted(from_norm - set(from_schema)))
 
 
@@ -300,8 +300,8 @@ def main():
     ap.add_argument("content_dir", nargs="?", default=DEFAULT_CONTENT)
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--normalizer", default=DEFAULT_NORMALIZER)
-    ap.add_argument("--show-keys", action="store_true", help="打印允许键及来源")
-    ap.add_argument("--allow-empty", action="store_true", help="内容目录 0 篇也判绿")
+    ap.add_argument("--show-keys", action="store_true", help="print allowed keys and sources")
+    ap.add_argument("--allow-empty", action="store_true", help="content dir 0 articles also passes")
     if "-h" in sys.argv or "--help" in sys.argv:
         print(__doc__)
         return 0
@@ -317,11 +317,11 @@ def main():
             os.path.expanduser(args.config), os.path.expanduser(args.normalizer)
         )
     except ContractError as e:
-        print(f"[A2b] 门禁故障：{e}", file=sys.stderr)
+        print(f"[A2b] Gate error: {e}", file=sys.stderr)
         return 2
 
     if not os.path.isdir(root):
-        print(f"[A2b] 门禁故障：内容目录不存在 {root}", file=sys.stderr)
+        print(f"[A2b] Gate error: content directory does not exist: {root}", file=sys.stderr)
         return 2
 
     hits = []
@@ -338,7 +338,7 @@ def main():
             with open(p, encoding="utf-8", errors="replace") as f:
                 fm, _body = parse_frontmatter(f.read())
             if not fm:
-                continue  # 无 frontmatter 的文件由别的门禁管（缺 title 会自己报错）
+                continue  # Files without frontmatter are handled by other gatekeepers (missing title triggers an error)
             scanned += 1
             bad = sorted(k for k in fm if k not in allowed)
             if bad:
@@ -347,26 +347,29 @@ def main():
                     unknown[k] = unknown.get(k, 0) + 1
 
     if args.show_keys:
-        print(f"schema 键({len(from_schema)}): {', '.join(from_schema)}")
-        print(f"normalize 额外放行({len(norm_only)}): {', '.join(norm_only) or '(无)'}")
-        print(f"允许键合计({len(allowed)}): {', '.join(sorted(allowed))}\n")
+        print(f"schema keys ({len(from_schema)}): {', '.join(from_schema)}")
+        print(f"normalize extras ({len(norm_only)}): {', '.join(norm_only) or '(none)'}")
+        print(f"allowed keys ({len(allowed)}): {', '.join(sorted(allowed))}\n")
 
     for rel, bad in hits:
         print(f"{rel}\t{','.join(bad)}")
-    print(f"\n扫描文章: {scanned} | 含未知键: {len(hits)}")
+    print(f"\nScanned articles: {scanned} | with unknown keys: {len(hits)}")
 
     if scanned == 0 and not args.allow_empty:
-        # 内容同步断了也常表现为「0 篇」，这种假绿正是 D-0166 的同类坑
-        print(f"[A2b] 门禁故障：{root} 下一篇文章都没扫到（内容没同步？）", file=sys.stderr)
+        # Content sync failures often appear as "0 articles"; this false positive is a similar pitfall to D-0166
+        print(
+            f"[A2b] Gate error: no articles found under {root} (content not synced?)",
+            file=sys.stderr,
+        )
         return 2
 
     if hits:
-        print(f"允许键({len(allowed)}): {', '.join(sorted(allowed))}")
+        print(f"Allowed keys ({len(allowed)}): {', '.join(sorted(allowed))}")
         for k in sorted(unknown):
             near = difflib.get_close_matches(k, sorted(allowed), n=2, cutoff=0.7)
             if near:
-                print(f"  疑似拼写: {k} → {' / '.join(near)}")
-        print("未知键会被 .strict() 的 zod schema 判为 Unrecognized keys，构建直接失败。")
+                print(f"  Possible typo: {k} → {' / '.join(near)}")
+        print("unknown keys flagged by.strict() zod schema as Unrecognized keys, build fails immediately.")
         return 1
     return 0
 

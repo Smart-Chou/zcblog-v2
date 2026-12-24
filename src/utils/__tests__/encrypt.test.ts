@@ -22,10 +22,10 @@ describe("encryptContent", () => {
 
     it("produces different output for same inputs", () => {
         /*
-         * 这条原本断言 `a === b`（"确定性输出"），是 2026-11-16 之前的错误预期：
-         * 确定性意味着同一 (password, slug) 永远用同一个 IV，即 AES-GCM 的
-         * nonce 重用 —— 两份密文异或即可还原明文、并伪造认证标签。
-         * 现在应当相反：随机 IV + 随机 salt，每次输出都不同。
+         * This originally asserted `a === b` ("deterministic output"), the erroneous expectation before 2026-11-16:
+         * Deterministic means the same (password, slug) always uses the same IV, i.e., AES-GCM's
+         * nonce reuse — XOR two ciphertexts to recover plaintext and forge authentication tag.
+         * Now it should be the opposite: random IV + random salt, different output every time.
          */
         const a = encryptContent("<p>hello</p>", "password", "my-slug");
         const b = encryptContent("<p>hello</p>", "password", "my-slug");

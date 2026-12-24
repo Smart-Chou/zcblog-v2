@@ -10,27 +10,27 @@ import {
 import path from "node:path";
 
 /**
- * M2-12b · 出口审计（V-01 暗色逐页 / P-09 移动 / axe 全站）
+ * M2-12b · Exit audit (V-01 dark per-page / P-09 mobile / axe site-wide)
  *
- * 判据来源：`docs/governance/19-m2-plan.md` §3 M2-12 ②③、§4 出口映射（V-01 / P-09 行）、
- * `20-m2-resplit.md` §3 第 14 卡验收：
- *   1. 全站页面 dark 逐一检查（主题真的生效 + 暗色面上不是亮的 + 1440 无横向溢出）
- *   2. axe（WCAG 2.x A/AA）逐页：serious/critical = 0；incomplete 只记录不计红
- *   3. 4 页 × 2 主题 × 3 视口 移动矩阵：390/768/1440 无横向溢出
+ * Criteria sources: `docs/governance/19-m2-plan.md` §3 M2-12 ②③, §4 exit mapping (V-01 / P-09 line),
+ * `20-m2-resplit.md` §3 Card 14 acceptance:
+ *  1. Site-wide pages dark per-page check (theme actually effective + dark surfaces not light + 1440 no horizontal overflow)
+ *  2. axe (WCAG 2.x A/AA) per-page: serious/critical = 0; incomplete only recorded not counted as red
+ *  3. 4 pages × 2 themes × 3 viewports mobile matrix: 390/768/1440 no horizontal overflow
  *
- * 页面分母来自构建产物 `dist/`（不是手写路由表）：任何一个页面只要进了 dist 就必须被审到，
- * 新增页面不会因为「忘了加到清单」而漏审。`pagefind/`（搜索索引分片）与 `_*` 目录不是页面，跳过。
+ * Page denominator from build artifacts `dist/` (not handwritten route table): any page that enters dist must be audited,
+ * new pages will not slip through due to "forgot to add to manifest". `pagefind/` (search index shards) and `_*` catalog are not pages, skip.
  *
- * 输出（全部可复跑）：
- *   docs/_reviews/a11y-audit/audit-data/dark-pages.jsonl   每页一行：主题 / 亮度 / 溢出 / axe 计数
- *   docs/_reviews/a11y-audit/audit-data/axe.jsonl          每页 axe 明细（含 incomplete 节点）
- *   docs/_reviews/a11y-audit/audit-data/mobile.jsonl       P-09 24 组合
- *   docs/_reviews/a11y-audit/screenshots/**                截图（AUDIT_SHOTS=1 才写，CI 不写盘）
+ * Output (all rerunnable):
+ *  docs/_reviews/a11y-audit/audit-data/dark-pages.jsonl One line per page: theme / brightness / overflow / axe count
+ *  docs/_reviews/a11y-audit/audit-data/axe.jsonl Per-page axe details (including incomplete nodes)
+ *  docs/_reviews/a11y-audit/audit-data/mobile.jsonl P-09 24 combos
+ *  docs/_reviews/a11y-audit/screenshots/** Screenshots (written only when AUDIT_SHOTS=1, CI does not write to disk)
  *
- * 常用跑法：
- *   npx playwright test e2e/export-audit.spec.ts                       # 全量（约 30–40 分钟，单 worker）
- *   AUDIT_ROUTES='/ /blog/1/ /culture/' npx playwright test e2e/export-audit.spec.ts   # 只跑指定路由
- *   AUDIT_SHOTS=1 npx playwright test e2e/export-audit.spec.ts -g 'v01-shots'          # 只出截图
+ * Common runs:
+ *  npx playwright test e2e/export-audit.spec.ts # Full (approx 30–40 min, single worker)
+ *  AUDIT_ROUTES='/ /blog/1/ /culture/' npx playwright test e2e/export-audit.spec.ts # Run only specified routes
+ *  AUDIT_SHOTS=1 npx playwright test e2e/export-audit.spec.ts -g 'v01-shots' # Screenshots only
  */
 
 const AXE_SOURCE = readFileSync(
@@ -52,9 +52,9 @@ const MOBILE_JSONL = path.join(AUDIT_DIR, "mobile.jsonl");
 const KNOWN_FILE = path.join(AUDIT_DIR, "axe-known.json");
 
 /**
- * 存量 serious/critical 基线（棘轮）。验收口径是「0 serious/critical」；
- * 本卡不改页面源码，所以先落一份基线把存量登记清楚，门禁只对**新增**判红。
- * `AUDIT_BASELINE=0` 可强制回严格零容忍——修完之后就该这么跑。
+ * Existing serious/critical baseline (ratchet). Acceptance criterion is "0 serious/critical";
+ * This card does not modify page source, so first establish a baseline to register existing issues; gate only flags **new** ones.
+ * `AUDIT_BASELINE=0` can enforce strict zero tolerance — run this way after fixes.
  */
 type KnownIssue = { rule: string; route?: string; selector?: string; note: string };
 const USE_BASELINE = process.env.AUDIT_BASELINE !== "0" && existsSync(KNOWN_FILE);
@@ -62,7 +62,7 @@ const KNOWN: KnownIssue[] = USE_BASELINE
     ? (JSON.parse(readFileSync(KNOWN_FILE, "utf8")) as KnownIssue[])
     : [];
 
-/** 逐节点比对基线：返回「不在存量清单里」的节点（空 = 整条 finding 都是存量）。 */
+/** Per-node baseline diff: returns nodes "not in existing inventory" (empty = entire finding is existing). */
 function freshNodes(finding: AxeFinding, route: string): AxeNode[] {
     return finding.nodes.filter(
         (n) =>
@@ -75,12 +75,12 @@ function freshNodes(finding: AxeFinding, route: string): AxeNode[] {
     );
 }
 
-/* ───────────────────────── 页面分母 ───────────────────────── */
+/* ───────────────────────── Page Denominator ───────────────────────── */
 
-/** meta refresh 跳转桩（`/blog/` → `/blog/1/`）不是页面：单独记账，不进分母。 */
+/** meta refresh redirect stub (`/blog/` → `/blog/1/`) is not a page: accounted separately, not in denominator. */
 const REDIRECT_STUBS: string[] = [];
 
-/** dist 里所有 HTML 文件 → URL（index.html 收敛成目录路由）。 */
+/** All HTML files in dist → URL (index.html converges to directory route). */
 function listDistPages(): string[] {
     if (!existsSync(DIST)) return [];
     const routes: string[] = [];
@@ -88,7 +88,7 @@ function listDistPages(): string[] {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
             const full = path.join(dir, entry.name);
             if (entry.isDirectory()) {
-                // pagefind = 搜索索引分片；`_astro` / `_headers` 等以 _ 开头的是资源，不是页面
+                // pagefind = search index shards; `_astro` / `_headers` etc starting with _ are assets, not pages
                 if (entry.name === "pagefind" || entry.name.startsWith("_")) continue;
                 walk(full);
             } else if (entry.name.endsWith(".html")) {
@@ -96,9 +96,9 @@ function listDistPages(): string[] {
                 let route: string;
                 if (rel.endsWith("/index.html")) route = "/" + rel.slice(0, -"index.html".length);
                 else if (rel === "index.html") route = "/";
-                else route = "/" + rel; // 404.html / 500.html 这类独立文件
-                // Astro 的 redirect 页只有一张 meta refresh + noindex，导航会立刻跳走，
-                // 拿它当页面审会得到 "Execution context destroyed" 假红。
+                else route = "/" + rel; // Standalone files like 404.html / 500.html
+                // Astro redirect page has only a meta refresh + noindex; navigation jumps immediately,
+                // Auditing it as a page yields "Execution context destroyed" false positives.
                 const head = readFileSync(full, "utf8").slice(0, 600);
                 if (/http-equiv=["']?refresh/i.test(head)) {
                     REDIRECT_STUBS.push(route);
@@ -120,7 +120,7 @@ const ONLY = (process.env.AUDIT_ROUTES ?? "")
 const LIMIT = Number(process.env.AUDIT_LIMIT ?? "0");
 const PAGES = (ONLY.length ? ONLY : ALL_PAGES).slice(0, LIMIT > 0 ? LIMIT : undefined);
 
-/** V-01 截图取「每个页面族至少一张」：模板覆盖优先于页数覆盖。 */
+/** V-01 screenshots: at least one per page family; template coverage over page count coverage. */
 const SHOT_ROUTES = [
     "/",
     "/en/",
@@ -145,21 +145,21 @@ const SHOT_ROUTES = [
     "/404.html",
 ].filter((r) => ALL_PAGES.includes(r));
 
-/** P-09 移动矩阵：4 个页面族（首页 / 文章 / 归档 / 聚合页）。 */
+/** P-09 mobile matrix: 4 page families (home / post / archive / aggregation). */
 const MOBILE_ROUTES = ["/", "/blog/1/", "/archives/", "/culture/"].filter((r) =>
     ALL_PAGES.includes(r),
 );
 
-/* ───────────────────────── 工具 ───────────────────────── */
+/* ───────────────────────── Tools ───────────────────────── */
 
 const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 /**
- * 全站逐页扫描的主题。默认 dark（V-01 是暗色验收）；
- * `AUDIT_THEME=light` 可把同一套清单跑到浅色上（用来判断某条问题是「暗色专属」还是「两模式都在」）。
- * light 不是本次验收项，只作归因证据。
+ * Theme for full-site per-page scan. Default dark (V-01 is dark-mode acceptance);
+ * `AUDIT_THEME=light` can run the same checklist against light mode (to determine if an issue is "dark-only" or "both modes").
+ * light not in scope for this acceptance, only as attribution evidence.
  */
 const AUDIT_THEME: Theme = process.env.AUDIT_THEME === "light" ? "light" : "dark";
 
@@ -172,24 +172,24 @@ function record(file: string, row: unknown) {
     appendFileSync(file, JSON.stringify(row) + "\n");
 }
 
-/** 以真实访客身份打开：localStorage 预置主题（等价于用户选过暗色），再等字体与两帧。 */
+/** Open as real visitor: localStorage pre-set theme (equivalent to user having chosen dark), then wait for fonts and two frames. */
 async function openAs(page: Page, route: string, theme: Theme, width: number, height: number) {
     await page.setViewportSize({ width, height });
     await page.addInitScript((value: string) => {
         try {
             localStorage.setItem("preferredTheme", value);
         } catch {
-            /* localStorage 不可用时主题仍靠 data-theme 注入，见下 */
+            /* When localStorage unavailable theme still injected via data-theme, see below */
         }
     }, theme);
-    // 一言接口会把 #hitokoto-* 设为 opacity:0 再 crossfade 320ms；axe 撞进窗口会
-    // 把透明文字算成低对比度（CI 上的假红）。审计测的是稳态 markup/CSS/a11y，
-    // 不依赖外部内容源，所以直接拦掉这个请求：组件走 catch，元素保持可见。
+    // Hitokoto API sets #hitokoto-* to opacity:0 then crossfade 320ms; axe hits window and
+    // counts transparent text as low contrast (CI false red). Audit measures steady state markup/CSS/a11y,
+    // does not depend on external content source, so directly block this request: component takes catch, element stays visible.
     await page.route("https://v1.hitokoto.cn/**", (route) => route.abort());
     const response = await page.goto(route, { waitUntil: "load" });
     await page.evaluate(
         async ({ value }) => {
-            // 兜底：即便有页面在 load 后重置了主题，也按被测主题渲染
+            // Fallback: even if a page resets theme after load, still render by tested theme
             document.documentElement.classList.toggle("dark", value === "dark");
             document.documentElement.setAttribute("data-theme", value);
             document.documentElement.style.colorScheme = value;
@@ -237,7 +237,7 @@ function measure(page: Page): Promise<PageMetrics> {
             };
             return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
         };
-        /** 元素自身没有不透明背景时向上找，直到 <html>（真实看到的底色）。 */
+        /** When element itself has no opaque background, traverse up until <html> (actual visible background color). */
         const effectiveBg = (el: Element | null): string => {
             let node: Element | null = el;
             while (node) {
@@ -333,17 +333,17 @@ function slug(route: string) {
         .replace(/[^\w.-]+/g, "_");
 }
 
-/* ───────────────────────── 1. V-01 暗色逐页 + axe 全站 ───────────────────────── */
+/* ───────────────────────── 1. V-01 Dark per-page + axe site-wide ───────────────────────── */
 
 test.describe("v01-all-pages", () => {
     test.beforeAll(() => ensureDir(AUDIT_DIR));
     test.skip(
         ALL_PAGES.length === 0,
-        "dist 不存在：先跑 `npx astro build`（本 spec 审构建产物，不审源码）",
+        "dist does not exist: run `npx astro build` first (this spec audits build output, not sources)",
     );
 
     test("denominator", () => {
-        // 分母与跳转桩的自证：报告 §2 的 588 = 586 页 + 2 个 meta refresh 桩，由这条落盘
+        // Denominator and redirect stub self-proof: report §2 588 = 586 pages + 2 meta refresh stubs, persisted by this line
         ensureDir(AUDIT_DIR);
         writeFileSync(
             path.join(AUDIT_DIR, "denominator.json"),
@@ -354,7 +354,7 @@ test.describe("v01-all-pages", () => {
             ) + "\n",
         );
         console.log(
-            `[audit] 分母 ${ALL_PAGES.length} 页 · 跳转桩 ${REDIRECT_STUBS.length} 个：${REDIRECT_STUBS.join(" ")}`,
+            `[audit] denominator ${ALL_PAGES.length} pages · ${REDIRECT_STUBS.length} redirect stubs: ${REDIRECT_STUBS.join(" ")}`,
         );
         expect(ALL_PAGES.length).toBeGreaterThan(0);
     });
@@ -370,7 +370,7 @@ test.describe("v01-all-pages", () => {
                 (v) => v.impact === "serious" || v.impact === "critical",
             );
             const seriousNodes = serious.reduce((n, v) => n + v.nodes.length, 0);
-            // 逐节点判：整条 finding 的所有节点都在基线里才算存量
+            // Per-node judgment: all nodes of a finding must be in baseline to count as existing
             const fresh = serious
                 .map((v) => ({ v, nodes: freshNodes(v, route) }))
                 .filter((p) => p.nodes.length > 0);
@@ -418,31 +418,38 @@ test.describe("v01-all-pages", () => {
                 );
 
             const label = `${AUDIT_THEME} ${route}`;
-            expect(status, `${label}: HTTP 状态`).toBeLessThan(400);
-            expect(m.theme, `${label}: data-theme 未生效`).toBe(AUDIT_THEME);
-            expect(m.hasDarkClass, `${label}: html.dark 与主题不一致`).toBe(AUDIT_THEME === "dark");
+            expect(status, `${label}: HTTP status`).toBeLessThan(400);
+            expect(m.theme, `${label}: data-theme not applied`).toBe(AUDIT_THEME);
+            expect(m.hasDarkClass, `${label}: html.dark inconsistent with theme`).toBe(
+                AUDIT_THEME === "dark",
+            );
             if (AUDIT_THEME === "dark")
-                expect(m.bgLuminance, `${label}: 暗色页底色仍然偏亮 (${m.bgColor})`).toBeLessThan(
-                    0.25,
-                );
+                expect(
+                    m.bgLuminance,
+                    `${label}: dark page background still too light (${m.bgColor})`,
+                ).toBeLessThan(0.25);
             else
-                expect(m.bgLuminance, `${label}: 浅色页底色偏暗 (${m.bgColor})`).toBeGreaterThan(
-                    0.75,
-                );
-            expect(m.overflowX, `${label}: 1440 横向溢出 ${m.overflowX}px`).toBeLessThanOrEqual(1);
+                expect(
+                    m.bgLuminance,
+                    `${label}: light page background too dark (${m.bgColor})`,
+                ).toBeGreaterThan(0.75);
+            expect(
+                m.overflowX,
+                `${label}: 1440 horizontal overflow ${m.overflowX}px`,
+            ).toBeLessThanOrEqual(1);
             expect(
                 fresh.map((p) => ({
                     id: p.v.id,
                     impact: p.v.impact,
                     nodes: p.nodes.map((n) => n.target),
                 })),
-                `${label}: axe serious/critical 出现**新增**（存量 ${KNOWN.length} 条规则项已登记在 axe-known.json）`,
+                `${label}: axe serious/critical shows **new** (existing ${KNOWN.length} rules registered in axe-known.json)`,
             ).toEqual([]);
         });
     }
 });
 
-/* ───────────────────────── 2. P-09 移动矩阵 ───────────────────────── */
+/* ───────────────────────── 2. P-09 Mobile matrix ───────────────────────── */
 
 test.describe("p09-mobile-matrix", () => {
     test.beforeAll(() => ensureDir(AUDIT_DIR));
@@ -469,7 +476,7 @@ test.describe("p09-mobile-matrix", () => {
                     expect(response?.status() ?? 0, `${route} ${theme}@${width}`).toBeLessThan(400);
                     expect(
                         m.overflowX,
-                        `${route} ${theme}@${width}: 横向溢出 ${m.overflowX}px`,
+                        `${route} ${theme}@${width}: horizontal overflow ${m.overflowX}px`,
                     ).toBeLessThanOrEqual(1);
                 });
             }
@@ -477,11 +484,14 @@ test.describe("p09-mobile-matrix", () => {
     }
 });
 
-/* ───────────────────────── 3. V-01 证据截图（AUDIT_SHOTS=1） ───────────────────────── */
+/* ───────────────────────── 3. V-01 Evidence screenshots (AUDIT_SHOTS=1) ───────────────────────── */
 
 test.describe("v01-shots", () => {
-    test.skip(process.env.AUDIT_SHOTS !== "1", "证据截图默认不写盘（AUDIT_SHOTS=1 打开）");
-    test.skip(ALL_PAGES.length === 0, "dist 不存在");
+    test.skip(
+        process.env.AUDIT_SHOTS !== "1",
+        "evidence screenshots are not written by default (set AUDIT_SHOTS=1)",
+    );
+    test.skip(ALL_PAGES.length === 0, "dist does not exist");
 
     test("dark-desktop", async ({ page }) => {
         test.setTimeout(15 * 60_000);

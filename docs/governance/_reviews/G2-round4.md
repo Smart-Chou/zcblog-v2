@@ -1,36 +1,36 @@
-# G2 门评审记录 · 第 4 轮
+# G2 gate review record · Round 4
 
-- 日期：2026-10-30（**补写于第 5 轮 PASS 之后**——同一类问题第三次犯）
-- 评审角色：红队（独立会话）
-- **结论：`REQUEST_CHANGES`**
+- Date: 2026-10-30 (**written after Round 5 PASS** — same class of issue third time)
+- Reviewer role: Red Team (independent session)
+- **Conclusion: `REQUEST_CHANGES`**
 
 ## Blocking
 
-**「转稳定引用」这句执行指令没清干净。**
+**"Switch to stable refs" execution instruction not cleaned up.**
 
-`content-inventory.md` §5 仍写「G2 迁移**必须先把它们转成稳定引用**」，`schema` 注释仍写「相对路径违反迁移规范，**由 lint 报 error**」。而 C-04 表、D-0029、03 都写「不改」。
+`content-inventory.md` §5 still say "G2 migration **must first convert them to stable refs**", `schema` comment still says "relative paths violate migration spec, **lint errors**". Yet C-04 table, D-0029, 03 all say "no change".
 
-同一文件里 §5 结论和 C-04 表打自己脸。上一轮我改的是表，漏的是结论段——**改文档要按「所有提到同一事实的地方」扫，而不是按「我记得的那几处」改**。
+Same file: §5 conclusion and C-04 table contradict each other. Last round I fixed the table but missed the conclusion paragraph — **edit docs by scanning "all places mentioning the same fact", not "the few I remember".**
 
 ## Important
 
-**`scripts/lint-frontmatter.mjs` 根本不存在**，但 schema 写着「在 CI 里以 warning 执行」。
+**`scripts/lint-frontmatter.mjs` does not exist at all**, but schema writes "execute as warning in CI".
 
-D-0014 的「代价」栏自己写着「需要写一个 lint 脚本」——决策记录诚实，schema 注释虚构。「硬约束保命 + 软规范走 lint」的分层，软的那半边一直是空的，12 篇过短 description 没有任何机器闸门。
+D-0014 "cost" column itself says "need to write a lint script" — decision record honest, schema comment fictional. "Hard constraint saves life + soft spec via lint" layering; the soft half has always been empty; 12 short descriptions have no machine gate.
 
-本轮把它写出来了，实跑 86 篇 / 12 条 warning，与台账的「12 篇 description <60」对上。
+This round documented it; actual run 86 posts / 12 warnings, matches ledger "12 posts description <60".
 
 ## Minor
 
-自评里仍有一套 391 口径、D-0032「7 步」与实际 9 块不符、[素材] waline 写成 73 true（实为 72 true + 1 false）、契约 C 指向不存在的 A4b、03 第 0 步的 `git add` 选项不算清理。
+Self-assessment still has a 391 scope, D-0032 "7 steps" vs actual 9 blocks mismatch, [material] waline written as 73 true (actual 72 true + 1 false), contract C points to non-existent A4b, 03 step 0 `git add` option doesn't count as cleanup.
 
-## 整改
+## Remediation
 
-- inventory §5 与 schema 注释改为「不改」
-- 新增 `scripts/lint-frontmatter.mjs`（实跑 86 篇 / 12 warning）
-- 自评、D-0032、waline 计数、契约 C 指针、03 第 0 步逐条修正
+- Change inventory §5 and schema comments to "no change"
+- Added `scripts/lint-frontmatter.mjs` (actual run 86 posts / 12 warnings)
+- Self-assessment, D-0032, Waline count, Contract C pointer, Step 0 of 03 item-by-item correction
 
-## 这一轮学到的
+## Lessons learned this round
 
-**「文档说做了」必须能被一条命令证伪。**
-如果一句陈述无法用命令验证真伪，它就不该以完成时写进契约——要么写成「计划」并登记归属，要么立刻做出来。`lint-frontmatter.mjs` 是后一种：写它花了十分钟，比在五轮评审里反复解释「为什么还没做」便宜得多。
+**"Documentation says done" must be falsifiable by a single command.**
+If a statement cannot be verified true/false by a command, it should not be written in past tense in the contract—either write as a "plan" with ownership, or do it immediately. `lint-frontmatter.mjs` is the latter: writing it took ten minutes, far cheaper than repeatedly explaining "why not done yet" across five review rounds.

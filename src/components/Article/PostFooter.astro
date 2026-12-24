@@ -1,9 +1,9 @@
 ---
 /**
- * 文章页脚：标签 + 版权（M2-3 / P-02）
+ * Article footer: tags + copyright (M2-3 / P-02)
  *
- * 标签改用 M1 的 Tag atom（与首页/归档同一套 chip 语言）；`.post-tags-link`
- * 类保留在链接上 —— e2e/article.spec 的「文章页标签存在」按它计数。
+ * Tags now use M1's Tag atom (same chip language as home/archive); `.post-tags-link`
+ * class retained on link — e2e/article.spec's "article page tag exists" counts by it.
  */
 import { normalizeTag } from "~/utils/article-stats";
 import Tag from "~/components/UI/atom/Tag.astro";
@@ -41,4 +41,4 @@ const tagPrefix = isEn ? "/en" : "";
     </div>
 </div>
 
-<!-- 样式已移到 src/styles/pages/article.css（M2-3：文章页自己的页面级样式表） -->
+<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->

@@ -1,10 +1,10 @@
 /**
- * Pagefind 搜索结果 — 自定义模板 + 点击增强
+ * Pagefind search results — custom template + click enhancement
  *
- * 模板走官方 buildTemplateData() 数据流（保证 meta/url 结构一致），
- * 同时兜底处理部分 fragment 缺少 meta.title 的情况。
+ * The template uses the official buildTemplateData() data flow (keeps meta/url structure consistent),
+ * and falls back when a fragment lacks meta.title.
  *
- * 点击：整行可点（包括空白区域），中键新标签页打开。
+ * Click: the whole row is clickable (including empty areas); middle-click opens in a new tab.
  */
 
 function esc(str) {
@@ -17,7 +17,7 @@ function esc(str) {
 }
 
 function createResultTemplate(r, resultsEl) {
-    // 走官方 buildTemplateData 获取一致的数据结构 + 子结果过滤
+    // Use official buildTemplateData for a consistent data structure + sub-result filtering
     var opts = {
         showSubResults: !resultsEl.hideSubResults,
         maxSubResults: resultsEl.maxSubResults || 3,
@@ -29,14 +29,14 @@ function createResultTemplate(r, resultsEl) {
         : null;
 
     var meta = (data && data.meta) || r.meta || {};
-    // 部分 fragment meta 为空，兜底从 anchors[0].text 取标题
+    // Some fragments have empty meta; fall back to anchors[0].text for the title
     var title = meta.title || (r.anchors && r.anchors[0] && r.anchors[0].text) || "";
     var url = (data && data.url) || r.url || meta.url || "";
-    // 子结果：优先用官方过滤后的，回退到原始
+    // Sub-results: prefer the officially filtered list, fall back to raw
     var subs = (data && data.sub_results) || (r.sub_results || []).slice(0, 6);
 
-    // 按文档位置排序：thinSubResults 按 locations.length 排序对中文不稳定，
-    // 改用 anchor 的 byte offset 保证子结果顺序与文章结构一致。
+    // Sort by document position: sorting thinSubResults by locations.length is unstable for Chinese;
+    // use each anchor's byte offset to keep sub-result order consistent with the article structure.
     if (subs.length > 1 && Array.isArray(r.anchors)) {
         var _anchorPos = {};
         for (var _ai = 0; _ai < r.anchors.length; _ai++) {
@@ -58,7 +58,7 @@ function createResultTemplate(r, resultsEl) {
 
     h += '<li class="custom-result-item" data-url="' + esc(url) + '">';
 
-    // ── 主标题行：图标 + 链接 ──
+    // ── Main Title Row: Icon + Link ──
     h += '<div class="custom-header">';
     h += '  <span class="custom-icon">';
     h +=
@@ -73,7 +73,7 @@ function createResultTemplate(r, resultsEl) {
     h += '  <a class="custom-link" href="' + esc(url) + '">' + esc(title) + "</a>";
     h += "</div>";
 
-    // ── 主摘要 + 子结果树（wrapper 保证竖线不断）──
+    // ── Main summary + sub-result tree (wrapper keeps the vertical line continuous) ──
     var hasExcerpt = !!((data && data.excerpt) || r.excerpt);
     if (hasExcerpt || subs.length > 0) {
         h += '<div class="custom-tree-body">';
@@ -109,7 +109,7 @@ function createResultTemplate(r, resultsEl) {
     return h;
 }
 
-/** 将模板应用到当前的 <pagefind-results> 元素 */
+/** Apply the template to the current <pagefind-results> element */
 function applyResultTemplate() {
     var resultsEl = document.querySelector("pagefind-results");
     if (!resultsEl) return;
@@ -120,7 +120,7 @@ function applyResultTemplate() {
 
 customElements.whenDefined("pagefind-modal").then(applyResultTemplate);
 
-// ── 点击事件委托 ──
+// ── Click event delegation ──
 
 function handleResultClick(e) {
     if (e.target.closest("a")) return;

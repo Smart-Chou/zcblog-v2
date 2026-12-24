@@ -1,6 +1,6 @@
-/* Markmap 思维导图主题适配
- * 容器为 <svg class="markmap-container">（remark 端直接输出 SVG 元素）
- * Markmap.create() 渲染后会追加 markmap 类及 SVG 内容。 */
+/* Markmap mind map theme adaptation
+ * Container is <svg class="markmap-container"> (remark outputs SVG elements directly)
+ * After Markmap.create() renders, it appends the markmap class and SVG content. */
 
 .markmap-container {
     display: block;
@@ -11,7 +11,7 @@
     background: var(--color-bg);
 }
 
-/* 浅色主题 */
+/* Light theme */
 .markmap {
     --markmap-text-color: var(--color-body, #333);
     --markmap-circle-open-bg: var(--color-bg, #fff);
@@ -21,7 +21,7 @@
     --markmap-a-hover-color: var(--color-accent);
 }
 
-/* 暗色主题 */
+/* Dark theme */
 [data-theme="dark"] .markmap {
     --markmap-text-color: var(--color-body, #eee);
     --markmap-circle-open-bg: var(--color-bg, #444);
@@ -31,7 +31,7 @@
     --markmap-a-hover-color: var(--color-accent);
 }
 
-/* 响应式 */
+/* Responsive */
 @media (max-width: 768px) {
     .markmap-container {
         margin: 1rem 0;

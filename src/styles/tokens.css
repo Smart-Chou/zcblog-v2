@@ -7,11 +7,11 @@
    It provides semantic aliases so components never reference
    raw color values directly — only semantic token names.
 
-   M6-1（2026-11-08）：本文件只保留「仍在被消费」的别名。
-   旧 --content-width-max 桥接到 tokens 包的 --layout-wide（带字面兜底：
-   部分路由尚未引入 `styles/tokens/tokens.css`，见该阶段的文件边界），
-   并删掉实测 0 引用的死别名（灰阶整块、--color-hover-accent、--color-backdrop、
-   --toc-width、--content-width-wide、--leading-headings、--z-toast）。
+   M6-1 (2026-11-08): this file retains only aliases that are still consumed.
+   Old --content-width-max bridges to the tokens package's --layout-wide (with literal fallback:
+   some routes have not yet imported `styles/tokens/tokens.css`; see the file boundary for that phase),
+   and removes dead aliases with 0 measured references (entire grayscale block, --color-hover-accent, --color-backdrop,
+ --toc-width, --content-width-wide, --leading-headings, --z-toast). 
    ========================================= */
 
 /* =========================================
@@ -45,9 +45,9 @@
      cycle and resolves to empty. */
     /* --font-mono is already in variables.css — pass-through */
 
-    /* 统一标题字体到 --font-serif（Newsreader 优先、DM Serif Display 兜底），
-       避免 --font-heading 与 --font-serif 两套栈分裂。Newsreader 尚未自托管时渲染不变；
-       未引入 tokens 包的路由由字面兜底接管。 */
+    /* Unifies heading font to --font-serif (Newsreader preferred, DM Serif Display as fallback),
+       avoiding a split between --font-heading and --font-serif stacks. Rendering is unchanged until Newsreader is self-hosted;
+       routes without the tokens package are covered by the literal fallback. */
     --font-heading: var(
         --font-serif,
         "DM Serif Display",
@@ -80,17 +80,17 @@
 }
 
 /* =========================================
-   3. Layout — 旧键 → tokens 包度量（M6-1 桥接）
+   3. Layout — old keys → tokens package metrics (M6-1 bridge)
    ========================================= */
 :root {
-    /* 字面兜底不是「第二套值」：`--layout-wide` / `--layout-sidebar` 只有引入
-       `styles/tokens/tokens.css` 的路由才有（tokens 包按页 import，M6-1 边界不碰
-       `src/pages/**`）。没有兜底时这些路由会把 max-width 算成 `auto`。 */
+    /* The literal fallback is not a "second set of values": `--layout-wide` / `--layout-sidebar` exist only on routes that import
+       `styles/tokens/tokens.css` (the tokens package is imported per-page; the M6-1 boundary does not touch
+       `src/pages/**`). Without the fallback, these routes would compute max-width as `auto`. */
     --content-width-max: var(--layout-wide, 1440px);
     --sidebar-width: var(--layout-sidebar, 280px);
 
-    /* --content-width / --header-height 由 variables.css 提供，数值与 tokens 包一致，
-       继续 pass-through（消费面太广，M6-1 不在此处迁移）。 */
+    /* --content-width / --header-height are provided by variables.css; values match the tokens package,
+       and continue as pass-through (consumption surface too broad; M6-1 is not migrated here). */
 }
 
 /* =========================================

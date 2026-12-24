@@ -1,7 +1,7 @@
 /**
- * Link Checker — 构建后检查所有外部链接的死链
+ * Link Checker — check all external links for dead links after build
  *
- * 用法: node scripts/link-check.mjs [dist目录] [--verbose]
+ * Usage: node scripts/link-check.mjs [dist dir] [--verbose]
  */
 import { readFileSync, readdirSync, existsSync } from "fs";
 import { resolve, join } from "path";

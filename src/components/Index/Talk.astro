@@ -1,9 +1,9 @@
 ---
 /**
- * Talk — 首页「最新随笔」ticker
+ * Talk — Homepage "Latest Notes" ticker
  *
- * M2-2（D-0110）：包一层 section-header（标题由页面注入），卡片样式在 pages/home.css。
- * reduced-motion：只渲染第一条，不启动轮换（§3.0-6）。
+ * M2-2 (D-0110): wrap section-header (title injected by page), card styles in pages/home.css
+ * reduced-motion: render only first item, no rotation start (§3.0-6)
  */
 import { t, defaultLocale, getLocale, type Locale } from "~/utils/i18n";
 import { loadSiteTalks } from "~/data/adapters/talks";
@@ -35,8 +35,8 @@ const items = feed.items.map((item) => ({
     content: item.text || item.time,
 }));
 const itemsJson = JSON.stringify(items);
-/** M6-2：首条随笔在构建期就渲染出来 —— 卡片不再依赖 ticker 脚本才有内容
- *  （无 JS / 脚本未到位时是空白卡），轮换仍由下面的模块脚本接管并整体替换。 */
+/** M6-2: First entry rendered during build — card no longer depends on ticker script for content
+ * (Empty card when no JS/script is present); rotation is still managed and replaced by the module script below. */
 const firstTalk = items[0];
 ---
 
@@ -105,9 +105,9 @@ const firstTalk = items[0];
     });
 
     /**
-     * 暂停只停 interval，**不要**清在途的 timeoutId。
-     * tick 会先把列表置 opacity:0，250ms 后才 render + 复原；若在这 250ms 内把
-     * timeout 一并清掉，列表就永久停在不可见的空白态（Reviewer 发现，v2 修正）。
+     * Pause only stops the interval; **do not** clear the pending timeoutId.
+     * tick sets opacity:0 on the list, then renders + restores after 250ms; if the
+     * timeout is cleared within this 250ms, the list remains stuck in an invisible empty state (Reviewer found, fixed in v2).
      */
     function stopRotation() {
         if (state.intervalId != null) {
@@ -116,7 +116,7 @@ const firstTalk = items[0];
         }
     }
 
-    /** 在途淡出落地：换内容 + 复原透明度/位移，与 timeout 回调共用。 */
+    /** Pending fade-out: content swap + opacity/transform restoration, shared with timeout callback. */
     function settleFade() {
         const list = state.list;
         render();
@@ -126,7 +126,7 @@ const firstTalk = items[0];
         }
     }
 
-    /** 换页 / 重建前彻底清空：在途淡出先落地再清，否则列表留在不可见状态。 */
+    /** Complete clear before page change / rebuild: allow pending fade-out to finish before clearing, otherwise the list stays invisible. */
     function clearTimers() {
         stopRotation();
         if (state.timeoutId != null) {
@@ -185,7 +185,7 @@ const firstTalk = items[0];
 
         render();
 
-        // 减弱动效：只显示最新一条，不启动轮换（按钮仍渲染，但点了也无变化）
+        // Reduced motion: show only the latest entry, disable rotation (button still renders but does nothing).
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
         start();
@@ -202,18 +202,18 @@ const firstTalk = items[0];
         };
         sync();
 
-        // 按钮节点随 <main> 每次换页重建 → 每次 initTalk 绑一次即可；
-        // dataset 标记只防「同一节点被重复 init」这一极端情形。
+        // Button node is rebuilt with <main> on every page change → bind once per initTalk;
+        // dataset flag only prevents the extreme case of duplicate init on the same node.
         if (btn.dataset.bound !== "1") {
             btn.dataset.bound = "1";
             btn.addEventListener("click", () => {
                 state.paused = !state.paused;
-                // 暂停只停 interval，在途淡出让它落地（见 stopRotation 注释）
+                // Pause only stops interval; let pending fade-out finish (see stopRotation comment).
                 if (state.paused) stopRotation();
                 else start();
                 sync();
             });
-            // hover / focus 软暂停：只停表，不改 paused，移开即恢复
+            // hover / focus soft pause: stops the tick but does not change paused state; resumes on mouseleave.
             const softPause = () => {
                 if (!state.paused) stopRotation();
             };
@@ -228,8 +228,8 @@ const firstTalk = items[0];
         }
     }
 
-    // document 监听只挂一次；由于全部状态在 window.__talk，用哪个模块实例的
-    // initTalk 都一样（都读写同一份 state），不会出现旧闭包错位。
+    // Document listen only once; since all state is in window.__talk, which module instance's
+    // initTalk are the same (all read/write the same state), no old closure misalignment.
     if (!state.bound) {
         state.bound = true;
         document.addEventListener("astro:before-swap", clearTimers);

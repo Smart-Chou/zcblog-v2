@@ -1,15 +1,15 @@
 name: Deploy
 
 on:
-    # D-0175（2026-11-13）：本仓成为生产站，部署目标 = Cloudflare Pages `zcblog-v2`
-    # 的 production 环境（https://zcblog-v2.pages.dev）。此前 S6 的「本仓不发生产」
-    # 已被 PO 覆盖。
+    # D-0175 (2026-11-13): This repo becomes the production site; deployment target = Cloudflare Pages `zcblog-v2`
+    # production environment (https://zcblog-v2.pages.dev). The earlier S6 rule "this repo does not deploy to production"
+    # has been overridden by PO.
     #
-    # 三种触发：
-    #   - push main：代码/主题变更即发版（这是「所有更新同步」的主链路）
-    #   - repository_dispatch(articles-updated)：文章仓 Smart-Chou/zcblog-articles
-    #     推送后自动重建，让新文章进站
-    #   - workflow_dispatch：手动补发
+    # Three triggers:
+    #   - push main: Release upon code/theme changes (this is the main chain for 'syncing all updates')
+    #   - repository_dispatch(articles-updated): Automatically rebuild after articles repo Smart-Chou/zcblog-articles
+    #     pushes, allowing new articles to enter the site
+    #   - workflow_dispatch: Manual re-release
     push:
         branches: [main]
     repository_dispatch:
@@ -20,22 +20,22 @@ permissions:
     contents: read
 
 concurrency:
-    # 生产部署串行：新提交取消旧的在跑部署，避免旧产物最后落地。
+    # Production deployment is serial: New commits cancel old running deployments to prevent old artifacts from landing last.
     group: deploy-production
     cancel-in-progress: true
 
 jobs:
-    # ---- 系列路由 e2e：独立 job ----
-    # 为什么必须独立：`series:build:e2e` 跑 `astro build` 会**覆盖 dist/**，产出只有
-    # 5 篇夹具。若放进 build-and-deploy，`wrangler pages deploy dist` 就会把夹具
-    # 推上生产。独立 job 有自己的 workspace，dist 与部署产物物理隔离。
+    # ---- Series routing e2e: standalone job ----
+    # Why it must be standalone: `series:build:e2e` running `astro build` would **overwrite dist/**, producing only
+    # 5 fixture posts. If placed in build-and-deploy, `wrangler pages deploy dist` would push fixtures
+    # to production. A standalone job has its own workspace, physically isolating dist and deployment artifacts.
     #
-    # 为什么 series 必须用夹具：spec 断言 `self-hosted` / `astro-notes` / `content`
-    # 三个系列，而真实内容仓只有 sing-box / hermes-agent（各 3 篇）——那三个 slug
-    # 从来只存在于 `e2e/fixtures/series/`。构建脚本头部注释写明：「生产内容仓当前
-    # 0 篇写 series，真实构建里根本没这个路由，e2e 断言永远无从下手」。
+    # Why series must use fixtures: spec asserts `self-hosted` / `astro-notes` / `content`
+    # three series, while the real content repo only contains sing-box / hermes-agent (3 posts each) — those three slugs
+    # only exist in `e2e/fixtures/series/`. The build script header comment states: "The production content repo currently
+    # has 0 series posts; this route doesn't exist in real builds, so e2e assertions have nothing to test.".
     #
-    # 实测：15 passed · 17.3s · 零失败。
+    # Actual results: 15 passed · 17.3s · zero failures.
     e2e-series:
         runs-on: ubuntu-latest
         steps:
@@ -61,8 +61,8 @@ jobs:
               run: pnpm exec playwright install --with-deps chromium
 
             # `pnpm series:e2e` = `node scripts/series/build-e2e-fixture.mjs && playwright test e2e/series.spec.ts`
-            # 构建脚本内部强制两个环境变量（固定夹具 + 不存在的 ARTICLE_REPO_PATH），
-            # 否则同一份源码在不同机器上会渲染出不同结果（git-date.ts 会去读内容仓 git log）。
+            # The build script enforces two environment variables (fixed fixtures + non-existent ARTICLE_REPO_PATH);
+            # otherwise, the same source code renders different results on different machines (git-date.ts reads content repo git log).
             - name: E2E (series, fixture build)
               env:
                   PW_PREVIEW_PORT: "4397"
@@ -82,8 +82,8 @@ jobs:
               with:
                   fetch-depth: 0
 
-            # 外部 fork 的 PR 拿不到 secrets，无 PAT 时跳过（否则 Authentication failed 让 CI 全红）。
-            # 内容落空由下面 Copy 步骤的 fixture 兜底。secrets 不能直接进 if，经 env 中转。
+            # PRs from external forks cannot access secrets; skip if no PAT (otherwise Authentication failed turns CI entirely red).
+            # Content fallback is handled by the fixture in the Copy step below. Secrets cannot go directly into if statements; they pass through env.
             - name: Checkout articles (private)
               if: ${{ env.ARTICLES_PAT != '' }}
               uses: actions/checkout@v7
@@ -100,40 +100,40 @@ jobs:
                   mkdir -p src/content/article
                   cp _articles/*.md src/content/article/ 2>/dev/null || true
                   cp _articles/*.mdx src/content/article/ 2>/dev/null || true
-                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) 篇文章"
+                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
 
                   mkdir -p src/assets
                   cp -r _articles/assets/* src/assets/ 2>/dev/null || true
 
-                  # 生产部署（本 workflow 只由 push main / repository_dispatch /
-                  # workflow_dispatch 触发，**从不**由外部 PR 触发）必须拿到真实文章。
-                  # 这里以前用 e2e/fixtures 静默兜底，会构建出「部署成功但内容是
-                  # 测试数据」的站；虽然 build 之后的 verify-build.mjs 有
-                  # A13_REQUIRE_ALL=1 能拦住（fixture 缺 expressive-code /
-                  # blog-feature-demo），但那是 5 分钟构建之后、报错还指向
-                  # 「产物缺失」而非「内容没拿到」。改为在此 fail fast。
+                  # A production deployment (triggered only by push main / repository_dispatch /
+                  # workflow_dispatch, **never** by an external PR) must receive real articles.
+                  # This step used to fall back silently to e2e/fixtures and could build a site that
+                  # "deployed successfully but contained test data"; verify-build.mjs could catch it later
+                  # with A13_REQUIRE_ALL=1 (the fixture lacks expressive-code / blog-feature-demo), but only
+                  # after a five-minute build and with an error pointing at missing artifacts rather than the
+                  # unavailable content. Fail fast here instead.
                   count=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
                   if [ "$count" -eq 0 ]; then
-                    echo "::error::未拿到任何文章 —— ARTICLES_PAT 可能已失效或无 zcblog-articles 权限。"
-                    echo "::error::拒绝用 fixture 兜底构建生产站（会产出内容是测试数据的假成功）。"
+                    echo "::error::No articles were copied; ARTICLES_PAT may be expired or lack permission to zcblog-articles."
+                    echo "::error::Refusing to build a production site from the fixture fallback; that would create a false success with test content."
                     exit 1
                   fi
-                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) 张图片"
+                  echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"
 
-            - name: Content contract (A2b 未知字段)
-              # 必须在 Normalize 之前跑：normalize 会删掉 v1 的 6 个布尔键，
-              # 之后跑就看不见「内容仓写了 v1 旧键」这一类（D-0179）。
-              # 判据从 content.config.ts + normalize-frontmatter.mjs 解析，不手抄。
+            - name: Content contract (A2b unknown fields)
+              # Must run before Normalize: normalize deletes v1's 6 boolean keys;
+              # running after that hides issues like "content repo wrote v1 legacy keys" (D-0179).
+              # Criteria are parsed from content.config.ts + normalize-frontmatter.mjs, not hardcoded.
               run: python3 scripts/gates/check-content-contract.py src/content/article
 
-            - name: Normalize frontmatter (v1 布尔键 → v2 features)
+            - name: Normalize frontmatter (v1 boolean keys → v2 features)
               run: node scripts/normalize-frontmatter.mjs src/content/article
 
             - name: Set expected counts from content
               run: |
                   content=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
                   drafts=$(grep -l '^draft: *true' src/content/article/*.md 2>/dev/null | wc -l | tr -d ' ')
-                  echo "内容 ${content} 篇，draft ${drafts} 篇 → 期望产出 $((content - drafts)) 篇"
+                  echo "Content: ${content} articles, drafts: ${drafts} → expected output: $((content - drafts)) articles."
                   echo "EXPECT_CONTENT=$content" >> "$GITHUB_ENV"
                   echo "EXPECT_ARTICLES=$((content - drafts))" >> "$GITHUB_ENV"
 
@@ -152,8 +152,8 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            # ---- 源码级门禁：build 之前跑（不读 dist，失败即中断部署）----
-            # 与 ci.yml test job 同三条命令；deploy 是手动触发，等于发版前再兜一次。
+            # ---- Source-level gate: run before build (no dist read, failure halts deployment) ----
+            # Same three commands as ci.yml test job; deploy is manual, acting as a final fallback before release.
             - name: Token contract gates (§3.12)
               run: node scripts/gates/check-tokens.mjs
 
@@ -169,9 +169,9 @@ jobs:
             - name: Build
               env:
                   CI: true
-                  # 生产站是 pages.dev：canonical / sitemap / OG 全靠这个变量，
-                  # 不设就会用 src/config/site.ts 的默认值 marxchou.com，
-                  # 等于让新站替旧站做 SEO（D-0175 补记）。
+                  # The production site is pages.dev: canonical / sitemap / OG tags rely entirely on this variable;
+                  # if unset, it defaults to src/config/site.ts's default value marxchou.com,
+                  # effectively letting the new site handle SEO for the old one (D-0175 note added).
                   SITE_URL: https://zcblog-v2.pages.dev
                   ARTICLE_REPO_PATH: _articles
                   BLINKO_API_URL: https://memos.marxchou.com
@@ -188,15 +188,15 @@ jobs:
                   BUILD_CONCURRENCY: 1
               run: pnpm run build
 
-            # ---- S4 门禁：把验收标准变成机器（失败即中断部署）----
+            # ---- S4 Gate: turning acceptance criteria into machines (failure halts deployment) ----
             - name: Verify build (A1 / A11 / A13 + pagefind)
-              # 生产构建要求 A13 三篇抽样全在：真实内容仓本来都有，缺任何一篇说明
-              # 内容链路出问题，不能被「跳过」掩盖（外部 PR 的 fixture 场景才允许跳过）。
+              # Production build requires all three A13 sampled posts: they should all exist in the real content repo; missing any indicates
+              # a content pipeline issue and cannot be masked by "skipping" (skipping is only allowed for external PR fixture scenarios).
               env:
                   A13_REQUIRE_ALL: "1"
               run: node scripts/verify-build.mjs
 
-            - name: Content checks (A2 遗留字段 / A3 相对图)
+            - name: Content checks (legacy A2 fields / A3 relative images)
               run: |
                   python3 scripts/gates/check-legacy-keys.py src/content/article
                   python3 scripts/gates/check-relative-assets.py src/content/article --verify . --expect 22
@@ -204,62 +204,62 @@ jobs:
             - name: Performance budget (A6)
               run: python3 scripts/gates/perf-budget.py dist
 
-            - name: Data freshness (只报告，不阻断)
-              # D-0180：fetch-*.mjs 缺变量时静默 exit 0，导致数据陈旧 6 个月无人发现。
-              # 本步只把「跳过 / 失败 / 静态 / 陈旧」四类摊开写进 job summary，退出码恒 0。
-              # 以 git 提交时间为基准 —— mtime 在 CI 里被 checkout 刷成"刚刚"，不可用。
+            - name: Data freshness (report only, no blocking)
+              # D-0180: fetch-*.mjs silently exits 0 when variables are missing, allowing stale data to persist for 6 months undetected.
+              # This step merely categorizes "skip / fail / static / stale" into the job summary, always exiting with code 0.
+              # Using git commit time as baseline — mtime is reset to "just now" by checkout in CI, making it unusable.
               if: always()
               run: node scripts/report-data-freshness.mjs
 
             - name: Lint (prettier --check)
               run: pnpm run lint
 
-            # ---- e2e 内容级回归（部署前跑，红则不发版）----
-            # H-13 第一步：此前 51 个 e2e spec 只有 6 个进 CI，且都在 fixture 内容上跑。
-            # 后果是实测过的：N-7 把 PostShare 改成视口懒加载后，overlays.spec.ts 红了两条
-            # （分享按钮在未滚动时点了没反应），而 CI 全绿、生产照样发版 —— 因为
-            # overlays / pages-article 这类依赖**真实文章**的 spec 根本不在任何 workflow 里。
+            # ---- e2e Content Regression (run before deployment, red means no release) ----
+            # H-13 Step 1: Previously, only 6 of 51 e2e specs ran in CI, all on fixture content.
+            # The consequence was proven: after N-7 changed PostShare to viewport lazy loading, overlays.spec.ts showed two red tests
+            # (share button unresponsive when clicked without scrolling), yet CI was green and production released — because
+            # specs relying on **real articles** like overlays / pages-article were never in any workflow.
             #
-            # 为什么挂在 deploy 而不是 ci.yml：ci.yml 的 visual job 跑在 fixture（6 篇）
-            # 上，实测 dist/article/ 只有 6 篇、/article/bitwarden/ 直接 404，而这批 spec
-            # 全依赖真实文章 slug。ci.yml 的 gates job 虽也构建真实内容，但不跑这批
-            # spec —— deploy 是唯一在完整内容构建上跑它们的地方。
+            # Why attached to deploy instead of ci.yml: ci.yml's visual job runs on fixtures (6 posts);
+            # actual testing shows dist/article/ only has 6 posts, /article/bitwarden/ returns 404 directly, and these specs
+            # all depend on real article slugs. Although ci.yml's gates job also builds real content, it doesn't run these
+            # specs — deploy is the only place running them on full content builds.
             #
-            # 为什么在 Deploy 之前：坏产物一旦推上 pages.dev 就已经是「已发布」，
-            # 靠事后告警补救等于把回归交给用户发现。
+            # Why before Deploy: once bad artifacts are pushed to pages.dev, they are "published";
+            # relying on post-hoc alerts to fix regressions effectively shifts discovery to users.
             #
-            # 耗时实测（本机 86 篇产物，26 spec / 439 用例，`--retries=0`）：
-            # 2026-12-21 两次实跑：run1 8.4 分钟 / 506 秒，run2 7.8 分钟 / 469 秒；
-            # 两次均为 351 passed / 88 skipped / 0 flaky / 0 failed（已加条数硬断言
-            # D-0220 / D-0246）。
-            # 历史（上一批 24 份 / 377 条，2026-12-21 两次实跑）：7.4 分钟 / 445 秒、
-            # 7.8 分钟 / 466 秒；均为 295 通过 / 82 跳过 / 0 flaky / 0 failed。
-            # 历史（19 份 / 277 条，2026-12-20 两次实跑）：3.1 分钟 / 184 秒、
-            # 3.2 分钟 / 190 秒；均为 195 passed / 82 skipped / 0 flaky / 0 failed。
-            # 历史：2026-12-18 实测 3.6 分钟 / 214 秒（158 passed / 23 skipped / 0 flaky /
-            # 0 failed；skipped 为既有证据截图与平台用例）。
-            # 历史：2026-12-07（143 条）实测 120 passed / 23 skipped，零失败；CI run
-            # 47630028278（139 条，116 passed / 23 skipped）也是 2.2 分钟。
+            # Actual time measurement (local machine, 86 posts, 26 specs / 439 cases, `--retries=0`):
+            # Two actual runs on 2026-12-21: run1 8.4 min / 506 sec, run2 7.8 min / 469 sec;
+            # Both had 351 passed / 88 skipped / 0 flaky / 0 failed (hard assertion added to count)
+            # D-0220 / D-0246).
+            # History (previous batch 24 sets / 377 cases, two actual runs on 2026-12-21): 7.4 min / 445 sec,
+            # 7.8 min / 466 sec; both had 295 passed / 82 skipped / 0 flaky / 0 failed.
+            # History (19 sets / 277 cases, two actual runs on 2026-12-20): 3.1 min / 184 sec,
+            # 3.2 min / 190 sec; both had 195 passed / 82 skipped / 0 flaky / 0 failed.
+            # History: 2026-12-18 actual test 3.6 min / 214 sec (158 passed / 23 skipped / 0 flaky /
+            # 0 failed; skipped includes existing evidence screenshots and platform cases).
+            # History: 2026-12-07 (143 cases) actual test 120 passed / 23 skipped, zero failures; CI run
+            # 47630028278 (139 cases, 116 passed / 23 skipped) also took 2.2 minutes.
             #
-            # 2026-12-06 补 lazy-load-toc（4 用例；本机 86 篇产物单跑 29.1 秒）：目录高亮
-            # 懒加载与分享按钮可用性此前不在任何 workflow，退化只能靠人工发现。它也读
-            # dist/article/…/index.html 做静态 JS 图棘轮，只能挂在有完整内容仓的这里。
+            # 2026-12-06 added lazy-load-toc (4 cases; local machine 86 posts single run 29.1 sec): TOC highlight
+            # lazy loading and share button availability were previously not in any workflow, regressions could only be found manually. It also reads
+            # dist/article/.../index.html for static JS ratchet, so it must be attached here where the full content repo exists.
             - name: Install Playwright Chromium
               run: pnpm exec playwright install --with-deps chromium
 
             - name: E2E (content-backed regression)
-              # 显式列 spec：`--project=chromium*` 会吸入 1562 个测试（含全部视觉基线，
-              # 那是 ci.yml visual job 的职责，且基线是 linux 专用）。
-              # `PW_PREVIEW_PORT` 换端口，避免与任何残留 preview 抢 4321。
-              # `pages-music` 的空态真实构建隔离到 test-results/，用 4403 端口起本地静态
-              # 服务（`MUSIC_EMPTY_PORT`），不覆盖部署用 dist/（D-0175）。
-              # 新 5 份在测试内用 `--outDir test-results/...` 做条件/空态构建（静态服务
-              # 端口 4426/4427/4429/4430/4431），不覆盖部署用 dist/（D-0175）；
-              # `pages-culture` 与 `pages-timeline` 仍读常规构建的 dist/。
-              # 后 4 份只能在真实内容上跑：`pages-404` 的热门链路取 popular.json ∩ 在库
-              # 文章、`i18n` 打 `/blog/2/` `/tags/DOCKER/` 等真实路由、`unlock-redirect`
-              # 跳 `/blog/2/`、`poster-assets` 读真实构建的 `dist/poster/*.png` 与
-              # `/og/blog-as-a-product.png`。
+              # Explicitly list specs: `--project=chromium*` would ingest 1562 tests (including all visual baselines,
+              # which is the responsibility of ci.yml visual job, and baselines are Linux-specific).
+              # `PW_PREVIEW_PORT` changes port to avoid conflict with any lingering preview on 4321.
+              # `pages-music`'s empty state real build is isolated to test-results/, starting local static
+              # service on port 4403 (`MUSIC_EMPTY_PORT`), not overwriting deployment dist/ (D-0175).
+              # New 5 sets use `--outDir test-results/...` inside tests for conditional/empty state builds (static service
+              # port 4426/4427/4429/4430/4431), not overwriting deployment dist/ (D-0175);
+              # `pages-culture` and `pages-timeline` still read the regular build's dist/.
+              # The last 4 runs must execute on real content: `pages-404`'s hot path takes popular.json ∩ in-repo
+              # Articles, `i18n` with `/blog/2/` `/tags/DOCKER/` and other real routes, `unlock-redirect`
+              # Skip `/blog/2/`, `poster-assets` read the real-built `dist/poster/*.png` and
+              # `/og/blog-as-a-product.png`.
               env:
                   PW_PREVIEW_PORT: "4399"
               run: |
@@ -293,18 +293,18 @@ jobs:
                     e2e/pages-tags.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/content-e2e.log"
                   if ! grep -qE "^ +351 passed" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::内容级 e2e passed 数不是 351"
+                    echo "::error::content-level e2e passed count is not 351."
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi
                   if ! grep -qE "^ +88 skipped" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::内容级 e2e skipped 数不是 88"
+                    echo "::error::content-level e2e skipped count is not 88."
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi
 
-            # D-0246：Mermaid 单例（F-32）之前只在本地跑；它读真实文章页，只能挂在
-            # 有完整内容仓的这里。条数硬断言同 D-0220。
+            # D-0246: Mermaid singleton (F-32) previously ran only locally; it reads real article pages and can only be attached to
+            # the location with a complete content repository. The count has a hard assertion same as D-0220.
             - name: E2E · Mermaid singleton (spa-singletons · 2)
               env:
                   PW_PREVIEW_PORT: "4399"
@@ -313,21 +313,21 @@ jobs:
                   pnpm exec playwright test e2e/spa-singletons.spec.ts \
                     --reporter=list --retries=1 | tee "$RUNNER_TEMP/spa-singletons.log"
                   if ! grep -qE "^ +2 passed" "$RUNNER_TEMP/spa-singletons.log"; then
-                    echo "::error::spa-singletons 用例数不是 2"
+                    echo "::error::spa-singletons count is not 2."
                     tail -40 "$RUNNER_TEMP/spa-singletons.log"
                     exit 1
                   fi
 
-            # ---- 系列路由 e2e：**不在此 job 内跑** ----
-            # `series:build:e2e` 会跑 `astro build` 并**覆盖 dist/**（5 篇夹具）。
-            # 本 job 的 `wrangler pages deploy dist` 部署的就是这个目录 —— 一旦插在
-            # 这里，生产站会变成「部署成功但内容是测试数据」，正是上面 Copy articles
-            # 那段 fail-fast 要防的事故。靠步骤顺序规避太脆（将来有人挪一步就中招），
-            # 所以放到独立的 `e2e-series` job（自有 checker + 自有构建），物理隔离。
+            # ---- Series route e2e: **Not run in this job** ----
+            # `series:build:e2e` will run `astro build` and **overwrite dist/** (5 fixture files).
+            # This job's `wrangler pages deploy dist` deploys exactly this directory — if inserted here,
+            # the production site would become 'deployment successful but content is test data', which is precisely the incident that the fail-fast logic in the Copy articles
+            # section above aims to prevent. Relying on step order to avoid this is too fragile (someone moving a step later would trigger it),
+            # so it is placed in an independent `e2e-series` job (with its own checker + build) for physical isolation.
 
-            # 部署到 Cloudflare Pages production（D-0175）
-            # `--branch main` = 更新 production 环境（zcblog-v2.pages.dev）；
-            # 其它分支名是 preview。与 demo.yml 的 `--branch demo` 互不干扰。
+            # Deploy to Cloudflare Pages production (D-0175)
+            # `--branch main` = Update production environment (zcblog-v2.pages.dev);
+            # Other branch names are previews. It does not interfere with demo.yml's `--branch demo`.
             - name: Deploy to Cloudflare Pages (production)
               id: pages_deploy
               env:
@@ -335,13 +335,13 @@ jobs:
                   CLOUDFLARE_ACCOUNT_ID: 06096af32bcdfc655f5076b224b32c00
               run: |
                   if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-                    echo "::error::未配置 secrets.CF_PAGES_TOKEN，无法部署生产"
+                    echo "::error::secrets.CF_PAGES_TOKEN is not configured; production deployment is unavailable."
                     exit 1
                   fi
-                  # 必须 pipefail：否则 `... | tee` 的退出码是 tee 的（恒 0），
-                  # wrangler 报错时这一步照样绿——本项目已因此假绿数日：
+                  # pipefail is mandatory: otherwise the exit status of `... | tee` is tee's status (always 0),
+                  # and this step stays green when wrangler fails. That produced false green runs for days:
                   #   ✘ ERROR: The Pages project "zcblog-v2" does not exist.
-                  # 实际项目名是 dogeared（wrangler pages project list 可查）。
+                  # The actual project name is dogeared (check with `wrangler pages project list`).
                   set -o pipefail
                   npx --yes wrangler@4.158.0 pages deploy dist \
                     --project-name dogeared --branch main --commit-dirty=true \
@@ -349,30 +349,30 @@ jobs:
                   url=$(grep -oE 'https://[a-z0-9]+\.zcblog-v2\.pages\.dev' "$RUNNER_TEMP/pages-deploy.log" | tail -1)
                   echo "deployment_url=$url" >> "$GITHUB_OUTPUT"
 
-            # SEO 主动推送（IndexNow + 可选百度）：部署完成后提交新/更新文章 URL；
-            # 未配置 INDEXNOW_KEY / BAIDU_TOKEN 时脚本自动跳过；失败不影响部署
+            # SEO proactive push (IndexNow + optional Baidu): Submit new/updated article URLs after deployment;
+            # If INDEXNOW_KEY / BAIDU_TOKEN are not configured, the script automatically skips; failure does not affect deployment
             - name: Submit to IndexNow
               env:
                   INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
                   BAIDU_TOKEN: ${{ secrets.BAIDU_TOKEN }}
                   SITE_URL: https://zcblog-v2.pages.dev
-              run: node scripts/indexnow-submit.mjs || echo "⚠️ IndexNow 提交失败（不影响部署）"
+              run: node scripts/indexnow-submit.mjs || echo "⚠️ IndexNow submission failed (does not affect deployment)"
 
-            # 注意：这里**不**做 Cloudflare cache purge。CF_ZONE_ID 指向的是
-            # marxchou.com 那个 zone，purge 它与 pages.dev 无关（pages.dev 每个部署
-            # 都是独立指针，切换即生效）。marxchou.com 自己那条流水线仍会 purge。
+            # Note: Cloudflare cache purge is **not** performed here. CF_ZONE_ID points to the
+            # marxchou.com zone; purging it has nothing to do with pages.dev (each pages.dev deployment
+            # is an independent pointer, taking effect immediately upon switch). marxchou.com's own pipeline still handles purge.
 
             - name: Deployment summary
               if: always()
               env:
-                  DEPLOYMENT_URL: ${{ steps.pages_deploy.outputs.deployment_url || '（未产生 URL，见日志）' }}
+                  DEPLOYMENT_URL: ${{ steps.pages_deploy.outputs.deployment_url || '(no URL produced; see logs)' }}
                   EVENT_NAME: ${{ github.event_name }}
                   EVENT_ACTION: ${{ github.event.action }}
               run: |
                   {
                     echo "### Production deploy"
                     echo ""
-                    echo "- 站点：https://zcblog-v2.pages.dev"
-                    echo "- 部署：${DEPLOYMENT_URL}"
-                    echo "- 触发：${EVENT_NAME}${EVENT_ACTION:+ (${EVENT_ACTION})}"
+                    echo "- Site: https://zcblog-v2.pages.dev"
+                    echo "- Deployment: ${DEPLOYMENT_URL}"
+                    echo "- Trigger: ${EVENT_NAME}${EVENT_ACTION:+ (${EVENT_ACTION})}"
                   } >> "$GITHUB_STEP_SUMMARY"

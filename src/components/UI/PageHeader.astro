@@ -59,8 +59,8 @@ const { title, subtitle, buildTime, showIcon = false } = Astro.props;
 
     .build-time {
         font-size: 0.8rem;
-        /* M2-13a：原来 --color-text + opacity .6，在暗色面上混成 0x82807c 灰 = 4.32:1（差 0.18）。
-           改为实色 muted（暗色 6.68:1 / 浅色 6.1:1），不靠透明度。 */
+        /* M2-13a: Originally --color-text + opacity.6, blends on dark surface to 0x82807c gray = 4.32:1 (short 0.18).
+           Changed to solid muted (dark 6.68:1 / light 6.1:1), no opacity reliance. */
         color: var(--color-muted);
         opacity: 1;
         margin-top: 0.25rem;

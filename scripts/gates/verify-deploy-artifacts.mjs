@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * M3-7 三部署产物断言（T 路径，纯 node，不联网、不部署）
+ * M3-7 Three deployment artifact assertions (T paths, pure Node, no network, no deploy)
  *
- * 断言「同一份源码 × 三套环境变量」的产物真的按平台契约落地：
- *   · 规范域名注入（canonical / sitemap 与 SITE_URL 一致）
- *   · /tag/:tag → /tags/:tag/ 三目标各自的能力：GH Pages 桩、CF _redirects、Vercel redirects
- *   · 两套平台跳转配置与构建期桩互为镜像（逐条对齐，单跳、不链式）
- *   · 缓存头：CF _headers、Vercel headers
- *   · root-only 部署前提（产物里不得出现 <base href>）
+ * Assert that "same source × three env sets" produces artifacts that actually honor the platform contract:
+ *  · Canonical domain injection (canonical / sitemap consistent with SITE_URL)
+ *  · /tag/:tag → /tags/:tag/ three targets' capabilities: GH Pages stub, CF _redirects, Vercel redirects
+ *  · Two platform redirect configs and build-time stubs are mirrors of each other (one-to-one alignment, single hop, no chaining)
+ *  · Cache headers: CF _headers, Vercel headers
+ *  · Root-only deployment prerequisite (artifact must not contain <base href>)
  *
- * 用法: node scripts/gates/verify-deploy-artifacts.mjs <dist> [--target gh-pages|cloudflare|vercel]
+ * Usage: node scripts/gates/verify-deploy-artifacts.mjs <dist> [--target gh-pages|cloudflare|vercel]
  *                                    [--expect-site https://host] [--repo .]
- * 退出码: 0 = 全过；1 = 有失败项
+ * Exit codes: 0 = all pass; 1 = failures present
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -21,10 +21,10 @@ const opt = (name, fallback = undefined) => {
     const i = argv.indexOf(`--${name}`);
     if (i === -1) return fallback;
     const v = argv[i + 1];
-    if (!v || v.startsWith("--")) throw new Error(`--${name} 需要参数`);
+    if (!v || v.startsWith("--")) throw new Error(`--${name} requires argument`);
     return v;
 };
-// 位置参数：跳过所有 `--opt value` 对
+// Positional args: skip all `--opt value` pairs
 const positional = [];
 for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -43,7 +43,7 @@ const REPO = resolve(opt("repo", process.cwd()));
 
 const TARGETS = ["gh-pages", "cloudflare", "vercel"];
 if (TARGET && !TARGETS.includes(TARGET)) {
-    console.error(`✗ 未知 target：${TARGET}（可选 ${TARGETS.join(" / ")}）`);
+    console.error(`✗ unknown target:${TARGET}(optional ${TARGETS.join(" / ")})`);
     process.exit(2);
 }
 
@@ -58,7 +58,7 @@ const section = (msg) => console.log(`\n${msg}`);
 const read = (p) => readFileSync(p, "utf-8");
 const distFile = (rel) => join(DIST, rel);
 
-/** 去掉尾部斜杠（根路径除外），用于跨平台规则比对 */
+/** Strip trailing slash (except root) for cross-platform rule comparison */
 const normPath = (p) => {
     let s = String(p ?? "").trim();
     if (!s.startsWith("/")) s = `/${s}`;
@@ -72,19 +72,19 @@ const patternToRegex = (pattern) =>
             .replace(/:[A-Za-z0-9_]+/g, "[^/]+")}$`,
     );
 
-// ────────────────────────────────────────────────────── 0. 产物基本面
-section("A0 产物基本面");
+// ────────────────────────────────────────────────────── 0. Artifact basics
+section("A0 artifact basics");
 if (!existsSync(DIST) || !statSync(DIST).isDirectory()) {
-    bad(`dist 不存在：${DIST}`);
+    bad(`dist missing:${DIST}`);
     console.log(`\nRESULT FAIL target=${TARGET ?? "all"} checks=1`);
     process.exit(1);
 }
 const homeHtml = existsSync(distFile("index.html")) ? read(distFile("index.html")) : null;
-if (homeHtml) ok(`dist/index.html 存在（${homeHtml.length} B）`);
-else bad("dist/index.html 不存在");
+if (homeHtml) ok(`dist/index.html exists (${homeHtml.length} B)`);
+else bad("dist/index.html does not exist");
 
-// ────────────────────────────────────────────────────── 1. 规范域名注入
-section("A1 规范域名注入（SITE_URL）");
+// ────────────────────────────────────────────────────── 1. Canonical domain injection
+section("A1 spec domain injection (SITE_URL)");
 let siteOrigin = null;
 if (homeHtml) {
     const m =
@@ -95,58 +95,58 @@ if (homeHtml) {
         siteOrigin = new URL(href).origin;
         ok(`canonical origin = ${siteOrigin}`);
     } else {
-        bad("首页找不到 canonical href");
+        bad("homepage missing canonical href");
     }
-    // og:url 是第二个独立注入点（与 canonical 由不同组件产出），两边一致才算真注入
+    // og:url is a second independent injection point (produced by a different component than canonical); both must match to count as true injection
     const ogTag = homeHtml.match(/<meta[^>]+og:url[^>]*>/);
     const ogUrl = ogTag ? (ogTag[0].match(/content=("?)([^"\s>]+)\1/) ?? [])[2] : null;
     if (!ogUrl) {
-        bad("首页找不到 og:url");
+        bad("homepage missing og:url");
     } else if (siteOrigin && new URL(ogUrl).origin !== siteOrigin) {
-        bad(`og:url origin=${new URL(ogUrl).origin} 与 canonical=${siteOrigin} 不一致`);
+        bad(`og:url origin=${new URL(ogUrl).origin} vs canonical=${siteOrigin} mismatch`);
     } else {
-        ok(`og:url 与 canonical 同 origin（${new URL(ogUrl).origin}）`);
+        ok(`og:url same origin as canonical (${new URL(ogUrl).origin})`);
     }
 }
 if (siteOrigin && EXPECT_SITE) {
     const expected = new URL(EXPECT_SITE).origin;
     siteOrigin === expected
-        ? ok(`canonical 与注入的 SITE_URL 一致（${expected}）`)
-        : bad(`canonical origin=${siteOrigin}，期望 ${expected}`);
+        ? ok(`canonical matches injected SITE_URL (${expected})`)
+        : bad(`canonical origin=${siteOrigin}, expected ${expected}`);
 }
 const sitemapIdx = existsSync(distFile("sitemap-index.xml"))
     ? read(distFile("sitemap-index.xml"))
     : "";
 if (siteOrigin && sitemapIdx) {
     sitemapIdx.includes(`${siteOrigin}/`)
-        ? ok(`sitemap-index.xml 用同一 origin`)
-        : bad("sitemap-index.xml 的 origin 与 canonical 不一致");
+        ? ok(`sitemap-index.xml uses same origin`)
+        : bad("sitemap-index.xml origin differs from canonical");
 } else if (!sitemapIdx) {
-    bad("dist/sitemap-index.xml 不存在");
+    bad("dist/sitemap-index.xml does not exist");
 }
 if (EXPECT_SITE) {
-    // 只断言本层负责的注入点，不做全站域名扫描：
-    //   · <link rel="sitemap"> 目前硬编码在布局组件里（src 层，不在本卡边界）
-    //   · 文章/相册里的 https://marxchou.com/cdn-cgi/image/... 是内容侧 CDN 资源
-    // 两者都不受 SITE_URL 影响，见 docs/deploy-matrix.md §7。
+    // Only assert injection points owned by this layer; no full-site domain scan:
+    //   · <link rel="sitemap"> currently hard-coded in layout component (src layer, outside this card boundary)
+    //   · https://marxchou.com/cdn-cgi/image/... in posts/galleries are content-side CDN assets
+    // Neither is affected by SITE_URL; see docs/deploy-matrix.md §7.
     const expected = new URL(EXPECT_SITE).origin;
     siteOrigin === expected
-        ? ok("产物域名注入生效（canonical / sitemap / og:url 三处一致）")
-        : bad(`域名注入未生效：${siteOrigin} != ${expected}`);
+        ? ok("Artifact domain injection effective (canonical / sitemap / og:url all consistent)")
+        : bad(`Domain injection not effective:${siteOrigin} != ${expected}`);
 }
 
-// ────────────────────────────────────────────────────── 2. 平台配置 ↔ 跳转能力
-section("A2 跳转规则（三套适配层互为镜像）");
+// ────────────────────────────────────────────────────── 2. Platform config ↔ redirect capability
+section("A2 redirect rules (three adaptation layers mirror each other)");
 const vercelPath = join(REPO, "vercel.json");
 let vercel = null;
 if (!existsSync(vercelPath)) {
-    bad(`找不到 ${vercelPath}`);
+    bad(`Not found ${vercelPath}`);
 } else {
     try {
         vercel = JSON.parse(read(vercelPath));
-        ok("vercel.json 是合法 JSON");
+        ok("vercel.json is valid JSON");
     } catch (e) {
-        bad(`vercel.json 解析失败：${e.message}`);
+        bad(`vercel.json parse failed:${e.message}`);
     }
 }
 const vercelRules = (vercel?.redirects ?? []).map((r) => ({
@@ -158,7 +158,7 @@ const vercelRules = (vercel?.redirects ?? []).map((r) => ({
 const cfPath = distFile("_redirects");
 let cfRules = [];
 if (!existsSync(cfPath)) {
-    bad("dist/_redirects 不存在（public/_redirects 未被带进产物）");
+    bad("dist/_redirects does not exist (public/_redirects not included in artifact)");
 } else {
     cfRules = read(cfPath)
         .split("\n")
@@ -172,41 +172,45 @@ if (!existsSync(cfPath)) {
             status: Number(parts[2] ?? 301),
         }));
     cfRules.length > 0
-        ? ok(`dist/_redirects 解析出 ${cfRules.length} 条规则`)
-        : bad("dist/_redirects 没有可解析的规则");
+        ? ok(`dist/_redirects parsed ${cfRules.length} rules`)
+        : bad("dist/_redirects No parseable rules");
     const catchAll = cfRules.filter((r) => /^\/(\*|:splat)$/.test(normPath(r.source)));
     catchAll.length === 0
-        ? ok("_redirects 无 /* 兜底行（不会盖住真实资源）")
-        : bad(`_redirects 含兜底行：${catchAll.map((r) => r.source).join(", ")}`);
+        ? ok("_redirects missing /* fallback line (won't cover real assets)")
+        : bad(`_redirects contains fallback line:${catchAll.map((r) => r.source).join(", ")}`);
 }
 const non301 = [...cfRules, ...vercelRules].filter((r) => Number(r.status) !== 301);
 non301.length === 0
-    ? ok("两套平台规则的状态码全为 301")
-    : bad(`存在非 301 规则：${non301.map((r) => `${r.source}(${r.status})`).join(", ")}`);
+    ? ok("Both platform rule sets have 301 status codes only")
+    : bad(`Non-301 rules present:${non301.map((r) => `${r.source}(${r.status})`).join(", ")}`);
 
 if (cfRules.length && vercelRules.length) {
-    // 用多重集比较（不去重）：`/tag/:tag` 与 `/tag/:tag/` 归一化后是同一个 key，
-    // 若用 Set 比较，两套规则各漏掉「带尾斜杠」的那一条也会被判定为「一致」。
+    // Use multiset comparison (no dedup): `/tag/:tag` and `/tag/:tag/` normalize to the same key,
+    // If using Set comparison, both rule sets missing the "trailing-slash" variant would still be judged "consistent".
     const a = cfRules.map(ruleKey).sort();
     const b = vercelRules.map(ruleKey).sort();
     const same = a.length === b.length && a.every((k, i) => k === b[i]);
     same
-        ? ok(`_redirects 与 vercel.json 规则逐条一致（${a.length} 条，含尾斜杠变体）`)
-        : bad(`两套规则不一致：CF=[${a.join(" | ")}] vs Vercel=[${b.join(" | ")}]`);
+        ? ok(
+              `_redirects matches vercel.json rules one-to-one (${a.length}  rules, including trailing-slash variants)`,
+          )
+        : bad(`Rule sets differ: CF=[${a.join(" | ")}] vs Vercel=[${b.join(" | ")}]`);
 }
 
-// 单跳：任一规则的 destination 不得再被任何规则命中，否则浏览器吃两次 301
+// Single hop: no rule's destination may be matched by any other rule, else browser takes two 301s
 const allRules = [...cfRules, ...vercelRules];
 const chained = allRules.filter((rule) => {
     const dest = normPath(rule.destination);
     return allRules.some((other) => patternToRegex(other.source).test(dest));
 });
 chained.length === 0
-    ? ok("无链式跳转（destination 不会再被任何 source 命中）")
-    : bad(`存在链式跳转（双跳）：${chained.map((r) => `${r.source}→${r.destination}`).join(", ")}`);
+    ? ok("No chained redirects (destination not hit by any source)")
+    : bad(
+          `Chained redirects present (double hop):${chained.map((r) => `${r.source}→${r.destination}`).join(", ")}`,
+      );
 
-// ────────────────────────────────────────────────────── 3. GH Pages 桩
-section("A3 /tag/* 静态桩（GH Pages 的跳转替代品）");
+// ────────────────────────────────────────────────────── 3. GH Pages stub
+section("A3 /tag/* static stubs (GH Pages redirect substitute)");
 const tagsDir = distFile("tags");
 const tagDirs = existsSync(tagsDir)
     ? readdirSync(tagsDir, { withFileTypes: true })
@@ -218,7 +222,7 @@ const stubBad = [];
 for (const tag of tagDirs) {
     const stub = distFile(join("tag", tag, "index.html"));
     if (!existsSync(stub)) {
-        stubBad.push(`${tag}（缺桩）`);
+        stubBad.push(`${tag}(missing stub)`);
         continue;
     }
     const html = read(stub);
@@ -227,27 +231,29 @@ for (const tag of tagDirs) {
         html.includes(`url=${target}`) &&
         html.includes("noindex") &&
         (siteOrigin ? html.includes(`${siteOrigin}${target}`) : true);
-    good ? stubOk++ : stubBad.push(`${tag}（桩内容不符）`);
+    good ? stubOk++ : stubBad.push(`${tag}(stub content mismatch)`);
 }
 if (tagDirs.length === 0) {
-    bad("dist/tags 下没有任何标签页，桩无从校验");
+    bad("No tag pages under dist/tags, stubs not verifiable");
 } else if (stubBad.length === 0) {
-    ok(`/tag/*/ 桩 ${stubOk}/${tagDirs.length} 全命中（url=/tags/<tag>/ + noindex + canonical）`);
+    ok(`/tag/*/ stub ${stubOk}/${tagDirs.length} All hit (url=/tags/<tag>/ + noindex + canonical)`);
 } else {
-    bad(`/tag/*/ 桩异常 ${stubBad.length}/${tagDirs.length}：${stubBad.slice(0, 5).join(", ")}`);
+    bad(
+        `/tag/*/ stub anomaly ${stubBad.length}/${tagDirs.length}: ${stubBad.slice(0, 5).join(", ")}`,
+    );
 }
 
-// 标签规则的目标地址必须真实存在（避免桩指到 404）
+// Tag rule targets must exist (avoid stub pointing to 404)
 if (tagDirs.length) {
     const sampled = tagDirs.slice(0, 20);
     const missing = sampled.filter((tag) => !existsSync(distFile(join("tags", tag, "index.html"))));
     missing.length === 0
-        ? ok(`规则目标抽样 ${sampled.length} 条均落盘（/tags/<tag>/index.html）`)
-        : bad(`规则目标缺失：${missing.join(", ")}`);
+        ? ok(`Rule target sampling ${sampled.length}  all on disk (/tags/<tag>/index.html)`)
+        : bad(`Rule targets missing:${missing.join(", ")}`);
 }
 
-// ────────────────────────────────────────────────────── 4. 静态 redirects（astro.config.redirects）
-section("A4 astro.config.redirects 的 meta-refresh 桩");
+// ────────────────────────────────────────────────────── 4. Static redirects (astro.config.redirects)
+section("A4 astro.config.redirects meta-refresh stub");
 for (const [file, target] of [
     ["blog/index.html", "/blog/1/"],
     ["en/blog/index.html", "/en/blog/1/"],
@@ -256,7 +262,7 @@ for (const [file, target] of [
     const targetFile = distFile(join(target.slice(1), "index.html"));
     const targetExists = existsSync(targetFile);
     if (!existsSync(distFile(file))) {
-        bad(`缺少 ${file}`);
+        bad(`missing ${file}`);
     } else {
         const html = read(distFile(file));
         const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(([tag]) => tag);
@@ -282,83 +288,91 @@ for (const [file, target] of [
         const canonicalOk = canonicalHref?.endsWith(target);
         let stubOk = true;
         if (!refreshOk) {
-            bad(`${file} 未指向 ${target}`);
+            bad(`${file} not pointing to ${target}`);
             stubOk = false;
         }
         if (!robotsOk) {
-            bad(`${file} 缺少 robots noindex`);
+            bad(`${file} missing robots noindex`);
             stubOk = false;
         }
         if (!canonicalOk) {
-            bad(`${file} canonical 未以 ${target} 结尾`);
+            bad(`${file} canonical does not end with ${target} `);
             stubOk = false;
         }
         if (stubOk) ok(`${file} → ${target}`);
     }
-    if (!targetExists) bad(`规则目标不存在：${target}index.html`);
+    if (!targetExists) bad(`Rule target does not exist:${target}index.html`);
 }
 
-// ────────────────────────────────────────────────────── 5. 缓存头
-section("A5 缓存头");
+// ────────────────────────────────────────────────────── 5. Cache Headers
+section("A5 Cache headers");
 const headersTxt = existsSync(distFile("_headers")) ? read(distFile("_headers")) : "";
 if (!headersTxt) {
-    bad("dist/_headers 不存在（public/_headers 未被带进产物）");
+    bad("dist/_headers does not exist (public/_headers not included in artifact)");
 } else {
     const blocks = headersTxt.split(/\n(?=[^\s#])/);
     const find = (pattern) => blocks.find((b) => b.trim().startsWith(pattern));
     const assets = find("/assets/*");
     const astro = find("/_astro/*");
     const html = find("/*.html");
-    assets && /immutable/.test(assets) ? ok("/assets/* immutable") : bad("/assets/* 缺 immutable");
-    astro && /immutable/.test(astro) ? ok("/_astro/* immutable") : bad("/_astro/* 缺 immutable");
+    assets && /immutable/.test(assets)
+        ? ok("/assets/* immutable")
+        : bad("/assets/* missing immutable");
+    astro && /immutable/.test(astro)
+        ? ok("/_astro/* immutable")
+        : bad("/_astro/* missing immutable");
     html && /must-revalidate/.test(html)
         ? ok("HTML must-revalidate")
-        : bad("HTML 缺 must-revalidate");
+        : bad("HTML missing must-revalidate");
 }
 
-// ────────────────────────────────────────────────────── 6. root-only 前提
-section("A6 root-only 部署前提");
+// ────────────────────────────────────────────────────── 6. root-only Premise
+section("A6 root-only deploy prerequisite");
 homeHtml && /<base\s/i.test(homeHtml)
-    ? bad("产物含 <base href>：root-only 前提被破坏")
-    : ok("无 <base href>（子路径部署本就不支持，见 docs/deploy-matrix.md）");
+    ? bad("Artifact contains <base href>: root-only prerequisite broken")
+    : ok("No <base href> (subpath deploy unsupported anyway, see docs/deploy-matrix.md)");
 
-// ────────────────────────────────────────────────────── 7. 目标专属契约
+// ────────────────────────────────────────────────────── 7. Target-Exclusive Contract
 const platformChecks = (target) => {
-    section(`A7 平台契约：${target}`);
+    section(`A7 Platform contract:${target}`);
     if (target === "gh-pages") {
         existsSync(distFile("404.html"))
-            ? ok("dist/404.html 存在（GH Pages 自定义 404）")
-            : bad("dist/404.html 不存在");
+            ? ok("dist/404.html exists (GH Pages custom 404)")
+            : bad("dist/404.html does not exist");
         tagDirs.length > 0 && stubOk === tagDirs.length
-            ? ok("GH Pages 的 301 能力由 /tag/* 桩全量覆盖")
-            : bad("GH Pages 的 /tag/* 桩覆盖不完整（GH Pages 无服务端 301）");
-        // _headers / _redirects 会被原样发布，GH Pages 不解释它们——只断言「产物里带着」，并靠文档说明
+            ? ok("GH Pages 301 capability fully covered by /tag/* stubs")
+            : bad("GH Pages /tag/* stub coverage incomplete (GH Pages lacks server-side 301)");
+        // _headers / _redirects are published as-is; GH Pages does not interpret them — only assert "artifact contains them" and rely on documentation
         existsSync(distFile("_redirects"))
-            ? ok("dist/_redirects 随产物发布（GH Pages 不解释，文档已声明）")
-            : bad("dist/_redirects 缺失");
+            ? ok("dist/_redirects ships with artifact (GH Pages ignores, docs declare)")
+            : bad("dist/_redirects missing");
     }
     if (target === "cloudflare") {
         existsSync(distFile("_redirects"))
-            ? ok("dist/_redirects 存在（Pages 会解释它）")
-            : bad("dist/_redirects 不存在");
+            ? ok("dist/_redirects exists (Pages interprets it)")
+            : bad("dist/_redirects does not exist");
         cfRules.length === 4
-            ? ok(`_redirects 规则数 = 4`)
-            : bad(`_redirects 规则数 = ${cfRules.length}，期望 4`);
-        headersTxt ? ok("dist/_headers 存在（Pages 缓存层）") : bad("dist/_headers 不存在");
+            ? ok(`_redirects rule count = 4`)
+            : bad(`_redirects rule count = ${cfRules.length}, expected 4`);
+        headersTxt
+            ? ok("dist/_headers exists (Pages cache layer)")
+            : bad("dist/_headers does not exist");
     }
     if (target === "vercel") {
         if (!vercel) {
-            bad("vercel.json 不可用");
+            bad("vercel.json unavailable");
         } else {
             vercel.buildCommand === "pnpm build:ci"
-                ? ok("buildCommand = pnpm build:ci（不靠自动检测）")
-                : bad(`buildCommand = ${vercel.buildCommand ?? "(缺失)"}，期望 pnpm build:ci`);
+                ? ok("buildCommand = pnpm build:ci (not relying on auto-detection)")
+                : bad(
+                      `buildCommand = ${vercel.buildCommand ?? "(missing)"}, expected pnpm build:ci`,
+                  );
             vercel.outputDirectory === "dist"
                 ? ok("outputDirectory = dist")
-                : bad(`outputDirectory = ${vercel.outputDirectory ?? "(缺失)"}`);
+                : bad(`outputDirectory = ${vercel.outputDirectory ?? "(missing)"}`);
             /max-old-space-size=4096/.test(vercel?.build?.env?.NODE_OPTIONS ?? "")
-                ? ok("build.env.NODE_OPTIONS 含 4GB 堆上限")
-                : bad("build.env.NODE_OPTIONS 缺 --max-old-space-size=4096");
+                ? ok("build.env.NODE_OPTIONS contains 4GB heap limit")
+                : bad("build.env.NODE_OPTIONS missing --max-old-space-size=4096");
             const headerRules = vercel.headers ?? [];
             const htmlRule = headerRules.find((r) =>
                 (r.headers ?? []).some(
@@ -366,11 +380,11 @@ const platformChecks = (target) => {
                 ),
             );
             htmlRule
-                ? ok(`headers 命中 HTML must-revalidate（source=${htmlRule.source}）`)
-                : bad("headers 缺 HTML must-revalidate");
+                ? ok(`headers hit HTML must-revalidate (source=${htmlRule.source})`)
+                : bad("headers missing HTML must-revalidate");
             vercelRules.length === 4
-                ? ok("redirects 规则数 = 4")
-                : bad(`redirects 规则数 = ${vercelRules.length}，期望 4`);
+                ? ok("redirects rule count = 4")
+                : bad(`redirects rule count = ${vercelRules.length}, expected 4`);
         }
     }
 };
@@ -378,7 +392,7 @@ const platformChecks = (target) => {
 const targetsToRun = TARGET ? [TARGET] : TARGETS;
 for (const t of targetsToRun) platformChecks(t);
 
-// ────────────────────────────────────────────────────── 汇总
+// ────────────────────────────────────────────────────── Summary
 const checks = failed;
 console.log(
     `\nRESULT ${failed === 0 ? "PASS" : "FAIL"} target=${TARGET ?? "all"} site=${siteOrigin ?? "?"} stubs=${stubOk}/${tagDirs.length} fails=${checks}`,

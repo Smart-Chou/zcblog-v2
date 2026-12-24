@@ -1,5 +1,5 @@
 /**
- * View Transitions API — 页面过渡动画
+ * View Transitions API — page transition animations
  * Ref: https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API
  */
 
@@ -7,7 +7,7 @@
     navigation: auto;
 }
 
-/* ---- 过渡期间冻结页面动画/过渡，防止抖动 ---- */
+/* ---- Freeze page animations/transitions during the transition to prevent jitter ---- */
 html.vt-freeze *,
 html.vt-freeze *::before,
 html.vt-freeze *::after {

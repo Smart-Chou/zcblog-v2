@@ -1,13 +1,13 @@
 ---
 /**
- * FriendPill — 友链页的站点卡片（P-05 起归设计系统）
+ * FriendPill — site card for the friend links page (part of the design system from P-05 onward)
  *
- * 语义：整张卡是一个外链（`<a>`），名字是链接文本，简介/host 是副行；
- * 头像纯装饰（`alt=""` + 首字母兜底），避免屏幕阅读器把站点名念两遍。
+ * Semantics: the whole card is an external link (`<a>`), with the name as link text and description/host as the secondary line;
+ * Avatar is decorative only (`alt=""` + initial fallback), so screen readers do not announce the site name twice.
  *
- * 约束：0 颜色字面量、尺寸全部 token（与 verify-surface-tokens C1 同口径）；
- * JS 0 字节 —— 头像加载失败时由 CSS 背景兜底，不做 onerror。
- * 数据形状来自 `src/data/adapters/friends.ts`，本组件不自己判空/判重复。
+ * Constraints: 0 color literals, all sizing uses tokens (consistent with verify-surface-tokens C1);
+ * JS 0 bytes — avatar load failure handled by CSS background fallback, no onerror.
+ * Data shape comes from `src/data/adapters/friends.ts`; this component does not do its own empty/duplicate checks.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import { getLocalImage } from "~/utils/image-map";
@@ -16,15 +16,15 @@ interface Props {
     name: string;
     url: string;
     avatar?: string;
-    /** 一句话简介；缺省时副行显示站点 host。 */
+    /** One-line description; fallback shows site host on sub-line. */
     description?: string;
 }
 
 const { name, url, avatar, description } = Astro.props;
 
 /**
- * M8-5a：头像只许「本站内 / data: URI」两种来源 —— 外链头像（avatars.githubusercontent.com
- * 等）不再直出，避免好友页打开就产生第三方请求；命中不到本地图时走首字母兜底。
+ * M8-5a: Avatars allowed only from "local site / data: URI" — external avatars (avatars.githubusercontent.com
+ * etc.) no longer rendered directly, avoiding third-party requests on friend page open; fallback to initial when no local image.
  */
 const localAvatar = avatar ? getLocalImage(avatar)?.src : undefined;
 const inlineAvatar = avatar && /^data:image\//i.test(avatar) ? avatar : undefined;
@@ -141,8 +141,8 @@ const caption = description ?? host;
         font-size: var(--text-lg);
         font-weight: var(--font-weight-semibold);
         line-height: var(--leading-none);
-        /* M8-5a：首字母是可见文本，必须过 4.5:1 —— --color-fg-muted 在 bg-muted 上只有
-           ~3.4（light）/ 3.3（dark），改用 heading 前景色（≈13:1 / 11:1）。 */
+        /* M8-5a: Initial is visible text, must meet 4.5:1 — --color-fg-muted on bg-muted only
+           ~3.4 (light) / 3.3 (dark), switched to heading foreground (≈13:1 / 11:1). */
         color: var(--color-fg-heading);
     }
 
@@ -179,13 +179,13 @@ const caption = description ?? host;
         font-family: var(--font-mono);
         font-size: var(--text-xs);
         line-height: var(--leading-snug);
-        /* 暗色下 --color-fg-muted 在卡片底（bg-raised）只有 4.01:1 → 小字用默认前景色 */
+        /* Dark mode --color-fg-muted at card bottom (bg-raised) only 4.01:1 → small text uses default foreground */
         color: var(--color-fg-default);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    /* 系统级 reduced-motion：卡片不做位移，只保留颜色变化 */
+    /* System reduced-motion: card does no transform, only color change. */
     @media (prefers-reduced-motion: reduce) {
         .friend-card,
         .friend-card__arrow {

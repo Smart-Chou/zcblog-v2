@@ -1,9 +1,9 @@
 /**
- * 项目实体数据（M2-7a）
+ * Project entity data (M2-7a)
  * ------------------------------------------------------------------
- * 手写 typed 数据，schema 见 `src/types/entities.ts`（projectSpec）。
- * 新增一条 = 复制一个对象改字段；id 是稳定键，页面锚点与去重都靠它，不要随标题改。
- * `updated` 是这条事实的「最后核对日」，超过 180 天门禁只 warning 不拦。
+ * Handwritten typed data; schema at `src/types/entities.ts` (projectSpec).
+ * Add one = copy an object and edit fields; id is a stable key, page anchors and deduplication rely on it; do not change with title.
+ * `updated` is the "last verified date" for this fact; gate only warns (not blocks) after 180 days.
  */
 import type { EntityMeta, Project } from "~/types/entities";
 

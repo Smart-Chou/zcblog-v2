@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-    <!-- Dogeared 占位图标：折角纸页（亮暗双色自适应） -->
+    <!-- Dogeared placeholder icon: folded paper page, adaptive light/dark colors -->
     <path class="page" d="M30 18 h50 l20 20 v72 H30 Z" />
     <path class="fold" d="M80 18 l20 20 h-20 Z" />
     <path class="lines" d="M44 62 h40 M44 78 h40 M44 94 h26" fill="none" stroke-width="7" stroke-linecap="round" />

@@ -1,19 +1,19 @@
 /**
- * 加密文本解锁（M7-5b）
+ * Encrypted text unlock (M7-5b)
  *
- * 渲染两态：**门禁卡**（未解锁时的入口按钮）与**解锁 dialog**（原生 `<dialog>`）。
- * 结构由构建期 `src/remark-plugin/rehype-encrypted.ts` 产出，本文件只管外观。
+ * Render two states: **gate card** (entry button when locked) and **unlock dialog** (native `<dialog>`).
+ * Structure is generated at build time by `src/remark-plugin/rehype-encrypted.ts`; this file only handles appearance.
  *
- * 三条硬约束：
- *   1. 0 颜色字面量 —— 全部走 semantic token（`--color-*` / `--color-status-danger-*`），
- *      light/dark 自动跟随 `[data-theme]`，不新增主题分支。
- *   2. 不碰全局：不改 tokens、不改 `overlays.css` 既有规则；只给 `.enc-*` 命名空间上样式。
- *   3. 动效可关：`prefers-reduced-motion: reduce` 下 dialog 与面板 0 动画 / 0 过渡。
+ * Three hard constraints:
+ *   1. 0 color literals — everything goes through semantic tokens (`--color-*` / `--color-status-danger-*`),
+ *      light/dark follows `[data-theme]` automatically, no new theme branches.
+ *  2. Don't touch globals: don't change tokens or existing `overlays.css` rules; only style the `.enc-*` namespace.
+ *   3. Motion can be disabled: under `prefers-reduced-motion: reduce`, dialog and panels have 0 animations / 0 transitions.
  *
- * 布局：桌面居中（原生 dialog 的 `margin: auto`），≤768px 贴底全宽（底部 sheet）。
+ * Layout: centered on desktop (native dialog `margin: auto`), bottom-aligned full-width at ≤768px (bottom sheet).
  */
 
-/* ---------- 门禁卡（入口） ---------- */
+/* ---------- Gate card (entry) ---------- */
 
 .enc-block {
     margin-block: var(--space-6, 1.5rem);
@@ -29,7 +29,7 @@
     border-radius: var(--radius-xl, 16px);
 }
 
-/* `hidden` 属性要压过 `.enc-gate { display: flex }`（否则解锁后门禁卡还在） */
+/* `hidden` attribute must override `.enc-gate { display: flex }` (otherwise the gate card remains after unlocking). */
 .enc-gate[hidden] {
     display: none;
 }
@@ -60,7 +60,7 @@
 }
 
 .enc-gate__hint {
-    /* 提示语是「作者给的线索」，压一档字号但不降到不可读 */
+    /* The hint is a "clue from the author"; one font size step down but still readable */
     font-size: var(--text-xs, 0.75rem);
 }
 
@@ -84,7 +84,7 @@
     }
 }
 
-/* ---------- 解锁 dialog ---------- */
+/* ---------- Unlock dialog ---------- */
 
 .enc-dialog {
     width: min(26rem, calc(100% - var(--space-4, 1rem) * 2));
@@ -159,8 +159,8 @@
     }
 }
 
-/* 关闭键的可读文本（视觉隐藏，保留给屏幕阅读器；不用 aria-label 是因为
-   图标 aria-hidden 后 axe 会报 label-content-name-mismatch） */
+/* Readable text for the close button (visually hidden, kept for screen readers; aria-label is not used because
+   After setting aria-hidden on the icon, axe flags label-content-name-mismatch) */
 .enc-dialog__close-text {
     position: absolute;
     width: 1px;
@@ -227,7 +227,7 @@
     border-radius: var(--radius-md, 8px);
 }
 
-/* `hidden` 必须压过上面的 `display: flex`（否则错误态永远可见） */
+/* `hidden` must override the `display: flex` above (otherwise the error state is always visible) */
 .enc-dialog__error[hidden] {
     display: none;
 }
@@ -244,7 +244,7 @@
     cursor: pointer;
 }
 
-/* 键盘焦点：统一 2px 外描边（输入框除外：它自己有 outline 位移） */
+/* Keyboard focus: consistent 2px outer outline (except inputs: they have their own outline offset) */
 .enc-gate__open:focus-visible,
 .enc-dialog__close:focus-visible,
 .enc-dialog__submit:focus-visible,
@@ -254,18 +254,18 @@
     outline-offset: 2px;
 }
 
-/* ---------- 解密后内容 ---------- */
+/* ---------- Decrypted Content ---------- */
 
 .enc-content[hidden] {
     display: none;
 }
 
-/* 成功后焦点落在这里（`tabindex="-1"`）：不要给整块内容画焦点环 */
+/* Focus lands here after success (`tabindex="-1"`): do not draw a focus ring around the entire block */
 .enc-content:focus {
     outline: none;
 }
 
-/* ---------- 移动断点：贴底 sheet ---------- */
+/* ---------- Mobile Breakpoint: Bottom Sheet ---------- */
 
 @media screen and (max-width: 768px) {
     .enc-dialog {

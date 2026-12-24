@@ -1,7 +1,7 @@
 ---
 /**
- * /design/atoms/tag/ — Tag 文档页（M1-6）
- * 数据：src/pages/design/_docs/data/tag.json · 契约：DESIGN.md §5.6.3
+ * /design/atoms/tag/ — Tag documentation page (M1-6)
+ * Data: src/pages/design/_docs/data/tag.json · Contract: DESIGN.md §5.6.3
  */
 import AtomDoc from "../_docs/AtomDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";
@@ -13,7 +13,7 @@ const tones = ["neutral", "accent", "success", "warning", "danger", "info"] as c
 ---
 
 <AtomDoc doc={doc}>
-    <DemoFrame layout="row" caption="tone × size（sm）">
+    <DemoFrame layout="row" caption="tone × size (sm)">
         {
             tones.map((tone) => (
                 <Tag tone={tone} size="sm">
@@ -23,7 +23,7 @@ const tones = ["neutral", "accent", "success", "warning", "danger", "info"] as c
         }
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="tone × size（md）">
+    <DemoFrame layout="row" caption="tone × size (md)">
         {
             tones.map((tone) => (
                 <Tag tone={tone} size="md">
@@ -33,16 +33,19 @@ const tones = ["neutral", "accent", "success", "warning", "danger", "info"] as c
         }
     </DemoFrame>
 
-    <DemoFrame layout="row" caption="states：selected / removable / 筛选项链接 / 链接 + 移除">
+    <DemoFrame
+        layout="row"
+        caption="states: selected / removable / filter item link / link + remove"
+    >
         <Tag tone="accent" size="md" selected>selected</Tag>
-        <Tag tone="neutral" size="md" removable removeLabel="移除 neutral">removable</Tag>
+        <Tag tone="neutral" size="md" removable removeLabel="remove neutral">removable</Tag>
         <Tag tone="info" size="md" href="/design/atoms/tag/">filter link</Tag>
         <Tag
             tone="warning"
             size="md"
             href="/design/atoms/tag/"
             removable
-            removeLabel="移除 warning"
+            removeLabel="remove warning"
         >
             link + remove
         </Tag>

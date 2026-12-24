@@ -1,20 +1,20 @@
 /* ============================================================
-   P-06 · 随笔（M2-6b 初版；M8-6-3 视觉重做 talks_blinko_1 / _2）
+   P-06 · Essays (M2-6b v1; M8-6-3 visual redo talks_blinko_1 / _2)
    ------------------------------------------------------------
-   版式：PageHero（kicker + h1 + lede + 统计行）
-        → 两栏（左 sticky 筛选 / 右时间流：日期列 + 轨道 + 卡片）
-        → 空/错态由 DataState 承担。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px。
-   - 断点只允许 450 / 768 / 1024（DESIGN.md §5.6；移动优先，1024 起升级两栏）。
-   - 全部规则收在 `.talks` 作用域内（另加两条 :has() 收口页面宽度）。
-   - 0 客户端 JS：sticky 与「顶部横滑」都是纯 CSS。
+   Layout: PageHero (kicker + h1 + lede + stats row)
+        Two-column (left sticky filter / right timeline: date column + rail + cards)
+        Empty/error states handled by DataState.
+   Constraints:
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px.
+   Breakpoints allowed: 450 / 768 / 1024 only (DESIGN.md §5.6; mobile-first, two-column upgrade at 1024).
+   - All rules are scoped to `.talks` (plus two:has() rules to cap page width).
+   Zero client JS: sticky and top horizontal scroll are pure CSS.
    ============================================================ */
 
-/* 默认 .content 是文章正文宽度；随笔页要 1200 的外框 + 更窄的阅读轨道。
-   `.main` 带 margin-inline:auto（auto 外边距吃掉 stretch），宽度会退成 fit-content，
-   页面卡必须显式撑满，否则 1440 下只有 849px。 */
+/* Default.content is article body width; essays page needs 1200 outer frame + narrower reading rail.
+   `.main` uses margin-inline:auto (auto margins consume stretch), causing width to revert to fit-content,
+   page cards must explicitly fill the width, otherwise they only reach 849px at 1440px. */
 .main:has(> .content > .talks) {
     width: 100%;
 }
@@ -24,8 +24,8 @@
 }
 
 .talks {
-    /* 日期列宽 8rem 不在 token 集（D7）：用 --space-* 组合登记为页内变量，
-       轨道与栅格读同一个值，避免两处各写一个魔数。 */
+    /* Date column width 8rem not in token set (D7): register as page-scoped var via --space-* combo,
+       rail and grid read same value to avoid two magic numbers. */
     --talks-date-col: calc(var(--space-16) * 2);
 
     display: flex;
@@ -34,12 +34,12 @@
     padding-block: var(--space-6) var(--space-16);
 }
 
-/* 列向 flex 的子项默认 min-width:auto，长正文/长 URL 会把整页撑宽 */
+/* Column flex children default min-width:auto, long body/URL can stretch full page width */
 .talks > * {
     min-inline-size: 0;
 }
 
-/* ── 页头（PageHero 提供版式，这里只补页面级元素） ─────────── */
+/* ── Header (PageHero provides layout; this only supplements page-level elements) ─────────── */
 
 .talks-source {
     display: inline-flex;
@@ -68,7 +68,7 @@
     outline-offset: 2px;
 }
 
-/* ── 两栏骨架 ─────────────────────────────────────────────── */
+/* ── Two-column layout ─────────────────────────────────────────────── */
 
 .talks-layout {
     display: grid;
@@ -92,8 +92,8 @@
     min-inline-size: 0;
 }
 
-/* 1024 起才升级两栏：3.5 栅 : 8.5 栅（12 栅制近似）。
-   768–1023 不升级 → 筛选留在正文上方做横滑，不挤压时间线（P3-06）。 */
+/* Two-column upgrade at 1024: 3.5 grid: 8.5 grid (12-grid approx).
+   768–1023 no upgrade → filter stays above content as horizontal scroll, does not squeeze timeline (P3-06). */
 @media (min-width: 1024px) {
     .talks-layout--two-col {
         grid-template-columns: minmax(0, 3.5fr) minmax(0, 8.5fr);
@@ -106,14 +106,14 @@
     }
 }
 
-/* ── 话题云（Tag atom，neutral / sm） ─────────────────────── */
+/* ── Tag atom (neutral / sm) ─────────────────────── */
 
 .talks-topics {
     display: flex;
     flex-wrap: nowrap;
     gap: var(--space-2);
     margin: 0;
-    /* <1024：一行横滑（纯 CSS，无 JS；不与页面纵向滚动打架） */
+    /* <1024: single-row horizontal scroll (pure CSS, no JS; no conflict with page vertical scroll) */
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
@@ -126,16 +126,16 @@
     flex: none;
 }
 
-/* 横滑区在 <1024 是滚动容器（Chrome 起可被 Tab 聚焦）：给统一焦点环。
-   必须写在 :focus-visible 全局规则之后 —— 这里靠 0,2,0 的类+伪类胜出。 */
+/* Scroll container is focusable via Tab (Chrome+): add unified focus ring.
+   Must come after global:focus-visible rule — wins here via 0,2,0 class+pseudo specificity. */
 .talks-topics:focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
 }
 
-/* ≥1024：话题云改成换行排布，不再有滚动容器（axe 的 scrollable-region-focusable
-   与「不可见滚动区」一并消失）。这条必须在上面 overflow-x:auto 之后，否则被覆盖。 */
+/* ≥1024: topic cloud wraps, no scroll container (axe scrollable-region-focusable
+   and invisible scroll region both disappear). Must follow overflow-x:auto above, otherwise overridden. */
 @media (min-width: 1024px) {
     .talks-topics {
         flex-wrap: wrap;
@@ -148,12 +148,12 @@
     margin-inline-start: var(--space-1);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-    /* Tag 的底色是 --color-bg-muted：小字用 fg-muted 只有 4.17 < 4.5，走默认前景色 */
+    /* The tag's background color is --color-bg-muted: For small text using fg-muted, the contrast is only 4.17 < 4.5, so use the default foreground color. */
     color: var(--color-fg-default);
     font-variant-numeric: tabular-nums;
 }
 
-/* ── 时间流 ───────────────────────────────────────────────── */
+/* ── Timeline ───────────────────────────────────────────────── */
 
 .talks-track {
     position: relative;
@@ -172,9 +172,9 @@
     list-style: none;
 }
 
-/* 日期轨道：一条 1px 竖线落在日期列右缘（列间沟槽里，不压任何文字）。
-   用真实元素而不是伪元素：axe 遇到绝对定位伪元素会判定「背景色无法确定」，
-   整条时间线的对比度检查都会降级成 incomplete。 */
+/* Date track: a 1px vertical line falls on the right edge of the date column (in the column inter-groove, not pressing any text).
+   Use real elements instead of pseudo-elements: axe encounters absolutely positioned pseudo-elements and determines that 'background color cannot be determined'.
+   The contrast check for the entire timeline will be downgraded to incomplete. */
 .talks-rail {
     position: absolute;
     inset-block: var(--space-2);
@@ -202,9 +202,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* EssayItem 统一到 Card atom 的纸面 / 悬停语言（卡片组件本身不动：
-   /design/components/essayitem/ 文档页仍走旧口径）。三选择器压过 Astro 的
-   scoped 属性选择器（.essay-card[data-astro-cid-*] = 0,2,0）。 */
+/* EssayItem unified to Card atom paper/hover language (card component unchanged:
+   /design/components/essayitem/ doc pages still use old spec). Three selectors override Astro
+   scoped attribute selectors (.essay-card[data-astro-cid-*] = 0,2,0). */
 .talks .talks-entry .essay-card {
     min-inline-size: 0;
     border-color: var(--color-border-subtle);
@@ -216,7 +216,7 @@
         box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-/* 外链命中区：桌面 32，移动 ≥44（验收「外链可点区 ≥44」只对 375/390 生效） */
+/* External link hit area: desktop 32, mobile ≥44 (acceptance "external link hit area ≥44" only for 375/390) */
 .talks .talks-entry .essay-card .essay-card__source {
     inline-size: var(--space-8);
     block-size: var(--space-8);
@@ -229,13 +229,13 @@
     }
 }
 
-/* ── 空态 / 错误态（DataState 出结构，这里只留页面级落位） ── */
+/* ── DataState: empty / error states (only page-level layout here) ── */
 
 .talks-state {
     min-inline-size: 0;
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
     .talks-layout {
@@ -260,7 +260,7 @@
         text-align: start;
     }
 
-    /* 移动：外链命中区 ≥44×44（P3 移动项） */
+    /* Mobile: external link hit area ≥44×44 (P3 mobile item) */
     .talks-source,
     .talks .talks-entry .essay-card .essay-card__source {
         min-block-size: var(--space-11);
@@ -278,7 +278,7 @@
     }
 }
 
-/* G-18：本站自己的过渡全部归零（组件内建的归零不重复写）。 */
+/* G-18: all site transitions zeroed (component-built-in zeroing not repeated). */
 @media (prefers-reduced-motion: reduce) {
     .talks-source,
     .talks .talks-entry .essay-card {

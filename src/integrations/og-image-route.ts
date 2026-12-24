@@ -1,15 +1,15 @@
 /**
- * `/og/[...og].png` 的站点侧路由壳（渲染逻辑在 `packages/og-image`）。
+ * `/og/[...og].png`'s site-side route shell (render logic in `packages/og-image`).
  *
- * 本文件承担三件主题侧的事（21-m3-plan.md §3.3「由主题侧组装 options 注入」）：
- *   1. 调色板：`OG_IMAGE_THEME` —— 原路由里的字面量，逐字搬出，出图逐字节不变；
- *   2. `buildOgImageOptions()` —— 读站点身份（`~/config`）与文章集合
- *      （`~/utils/article-stats`），组装成 `createOgImageRoute()` 的入参，
- *      包内因此不再有 `~/` 依赖；
- *   3. `getStaticPaths()` —— 枚举要预渲染的 slug（站点知识，包不该知道）。
+ * This file handles three theme-side responsibilities (21-m3-plan.md §3.3 "assembled by theme injecting options"):
+ *  1. Palette: `OG_IMAGE_THEME` — literals from original route, moved out verbatim, pixel-for-pixel identical output;
+ *  2. `buildOgImageOptions()` — reads site identity (`~/config`) and article collection
+ *  (`~/utils/article-stats`), assembles into `createOgImageRoute()`'s input params,
+ *  so package no longer has `~/` dependency;
+ *  3. `getStaticPaths()` — enumerates slugs to pre-render (site knowledge; package shouldn't know).
  *
- * options 只组装一次（模块级 Promise），`getStaticPaths` 与 `GET` 共享，
- * 避免每张图都重新读一遍文章集合。
+ * options are assembled once (module-level Promise), shared by `getStaticPaths` and `GET`,
+ * avoid rereading the post collection for every image.
  */
 import type { APIRoute } from "astro";
 import { createOgImageRoute } from "../../packages/og-image/src/index";
@@ -17,7 +17,7 @@ import type { OgImageOptions, OgImageTheme } from "../../packages/og-image/src/t
 import { author, site } from "~/config";
 import { getAllArticles } from "~/utils/article-stats";
 
-/** OG 图版式调色板。包不得依赖 `@marxchou/dogeared-tokens`（§3.4），颜色只能以值注入。 */
+/** OG image layout palette. The package must not depend on `@marxchou/dogeared-tokens` (§3.4); colors can only be injected as values. */
 export const OG_IMAGE_THEME: OgImageTheme = {
     background: "#0d1117",
     foreground: "#f0f0f0",
@@ -29,8 +29,8 @@ export const OG_IMAGE_THEME: OgImageTheme = {
 };
 
 /**
- * 组装包所需的 options。字体不传 —— 用包默认的 CDN 地址 + `.astro/fonts` 缓存；
- * 受限网络（或 CI）下在这里补 `fonts: { regular, bold }` 指向本地文件即可覆盖。
+ * options needed to assemble the package. Do not pass fonts — use the package default CDN URL + `.astro/fonts` cache;
+ * On restricted networks (or in CI), set `fonts: { regular, bold }` here to a local file to override.
  */
 export async function buildOgImageOptions(): Promise<OgImageOptions> {
     const articles = await getAllArticles();

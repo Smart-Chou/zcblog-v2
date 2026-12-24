@@ -1,23 +1,23 @@
 ---
 /**
- * Icon — DESIGN.md §5.6.6（atom）
+ * Icon — DESIGN.md §5.6.6 (atom)
  *
- * 依赖白名单：Icons/DynamicIcon。
- * 颜色：本组件不消费任何 --color-*；fill/stroke 由图标数据里的 currentColor 继承父级。
- * 尺寸：--space-*（用 font-size 驱动 DynamicIcon 的字号基准画布）。
+ * Dependency whitelist: Icons/DynamicIcon.
+ * Color: this component consumes no --color-*; fill/stroke inherits from parent via currentColor in icon data.
+ * Size: --space-* (drives DynamicIcon font-size baseline canvas).
  *
- * 语义：DynamicIcon 产出的是不可注入属性的 <svg>，因此 aria 语义由外层 span 承担
- * （aria-hidden 对整棵子树生效；role="img" + aria-label 表达有语义图标）。
- * SVG 的 focusable="false" 无法注入（DynamicIcon 不透传属性）；现代浏览器里 <svg>
- * 默认不进 Tab 序列（该属性只对 IE / 旧 Edge 有意义）。
+ * Semantics: DynamicIcon outputs a non-attribute-injectable <svg>, so aria semantics are carried by the outer span.
+ * (aria-hidden applies to entire subtree; role="img" + aria-label expresses meaningful icon).
+ * SVG focusable="false" cannot be injected (DynamicIcon does not pass through attributes); in modern browsers <svg>.
+ * Default not in tab sequence (attribute only mattered for IE / legacy Edge).
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 
 export interface Props {
-    /** Icons/ 闭集里的图标名；不存在时构建期即无图形（不做运行时兜底）。 */
+    /** Icon names from the closed Icons/ set; missing at build time yields no glyph (no runtime fallback). */
     name: string;
     size?: "xs" | "sm" | "md" | "lg";
-    /** 传入即变有语义（role="img" + aria-label）；不传一律装饰性。 */
+    /** Passed => becomes semantic (role="img" + aria-label); omitted => always decorative. */
     label?: string;
     class?: string;
 }

@@ -3,25 +3,25 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * P-03 / P-04 归档 · 标签 · 404 验收（M2-4）—— `19-m2-plan.md` §3.0 的 8 条页面级判据。
+ * P-03 / P-04 Archive · Tag · 404 Acceptance (M2-4) — `19-m2-plan.md` §3.0 8 page-level criteria.
  *
- * 覆盖：
- *  1. 路由 200（zh / en 同步；未知路径 404）；404 页内容断言走 `/404/`
- *     （Astro preview 对未知路径返回的是它自带的 404，线上 Cloudflare Pages 才回退 dist/404.html）
- *  2. 恰好 1 个 <h1>；标题层级不跳级
- *  3. light/dark × 390/768/1440：无横向溢出
- *  4. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：页面主体 serious=0 critical=0 incomplete=0（双主题）
- *  5. 键盘：Tab 顺序与 DOM 一致；页面内可聚焦元素焦点环 ≥2px 且颜色 = --color-ring-focus
- *  6. prefers-reduced-motion：运行中动画 0、区块位移 <0.5px
- *  7. 页面级 CLS（load 后 2s）≤ 0.05（归档页 1440 + 390）
- *  8. 本卡新增交互：标签图谱/时间轴都是纯静态链接，关闭态不产生额外请求（见 network 断言）
+ * Coverage:
+ *  1. Route 200 (zh/en sync; unknown path 404); 404 page content assertion uses `/404/`
+ *  (Astro preview returns its built-in 404 for unknown paths; production Cloudflare Pages falls back to dist/404.html)
+ *  2. Exactly 1 <h1>; heading hierarchy does not skip levels
+ *  3. light/dark × 390/768/1440: no horizontal overflow
+ *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
+ *  5. Keyboard: Tab order matches DOM; focusable elements in page have focus ring ≥2px and color = --color-ring-focus
+ *  6. prefers-reduced-motion: 0 running animations, block displacement <0.5px
+ *  7. Page-level CLS (2s after load) ≤ 0.05 (archive page 1440 + 390)
+ *  8. New interactions in this card: tag map/timeline are pure static links, closed state generates no extra requests (see network assertions)
  *
- * 专项（本卡证据）：
- *  · `/archives/` 热力图 DOM：容器 3 个子节点、节点数 ≤ 420、outerHTML ≤ 24KB（M1 基线 3 / 21KB）
- *  · 标签图谱 390 宽不溢出，胶囊数量与页面统计一致
- *  · 标签详情卡片全部指向 /article/*
- *  · 404 零 JS 可读（javaScriptEnabled:false 下终端文案与航标仍在）
- *  · swup：首页 → 归档（站内点击）后页面样式已就位（width 1200）
+ * Specialized (evidence for this card):
+ *  · `/archives/` Heatmap DOM: container has 3 child nodes, node count ≤ 420, outerHTML ≤ 24KB (M1 baseline 3 / 21KB)
+ *  · Tag graph does not overflow at 390px width; pill count matches page statistics
+ *  · All tag detail cards point to /article/*
+ *  · 404 page is readable with zero JS (terminal copy and beacons remain with javaScriptEnabled:false)
+ *  · swup: Home → Archive (internal click) then page styles settled (width 1200)
  */
 
 const AXE_SOURCE = readFileSync(
@@ -34,10 +34,10 @@ const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 /**
- * 热力图基线：结构（3 子节点 / 400 个格子）由 `Heatmap.astro` + `src/scripts/heatmap.ts`
- * 决定，本卡三文件 diff 为空 → 与 M1 逐字节同源。
- * 体积口径：容器 outerHTML 实测 33.2KB（其中 data-posts 的 85 篇 JSON 占 13.9KB）；
- * 计划里写的 21KB 是更早内容量下的读数，这里按当前数据量设回归上限并打印实测值。
+ * Heatmap baseline: structure (3 child nodes / 400 cells) determined by `Heatmap.astro` + `src/scripts/heatmap.ts`
+ * Decision: this card three-file diff empty → byte-for-byte identical to M1.
+ * Size scope: container outerHTML measured 33.2KB (of which data-posts 85 entries JSON 13.9KB);
+ * Planned 21KB was reading under earlier content volume; here regression ceiling set per current data volume and measured value printed.
  */
 const HEATMAP_BASELINE = { children: 3, nodes: 420, htmlBytes: 34_000 };
 
@@ -67,7 +67,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 test.describe("routes", () => {
     for (const item of PAGES) {
@@ -83,7 +83,7 @@ test.describe("routes", () => {
             const response = await page.goto(url, { waitUntil: "load" });
             expect(response?.status(), `GET ${url}`).toBe(200);
         }
-        // 内容仓目前 0 篇 lang: en 的文章：EN 归档/标签是空态，但路由必须 200 且壳在
+        // Content repo currently 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
         await page.goto("/en/archives/", { waitUntil: "load" });
         await expect(page.locator(".archives")).toHaveCount(1);
         await expect(page.locator(".archives-kpis .archives-kpi")).toHaveCount(4);
@@ -91,13 +91,13 @@ test.describe("routes", () => {
         await expect(page.locator(".tags-hub")).toHaveCount(1);
     });
 
-    test("未知路径返回 404", async ({ page }) => {
+    test("Unknown path returns 404", async ({ page }) => {
         const response = await page.goto("/definitely-not-a-page/", { waitUntil: "load" });
         expect(response?.status()).toBe(404);
     });
 });
 
-test("同日期文章在归档页的顺序跨两次加载一致", async ({ page }) => {
+test("Same-date posts order on archive page consistent across two loads", async ({ page }) => {
     const read = async () => {
         await page.goto("/archives/", { waitUntil: "load" });
         return page.locator(".archive-title").allTextContents();
@@ -109,9 +109,9 @@ test("同日期文章在归档页的顺序跨两次加载一致", async ({ page 
     expect(second).toEqual(first);
 });
 
-/* ───────────────────────── 2. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 2. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（四页）", async ({ page }) => {
+test("Exactly 1 h1, heading hierarchy does not skip levels (four pages)", async ({ page }) => {
     for (const item of PAGES) {
         await page.goto(item.url, { waitUntil: "load" });
         const headings = await page.evaluate(() => {
@@ -136,11 +136,11 @@ test("恰好 1 个 h1，标题层级不跳级（四页）", async ({ page }) => 
             previous = level;
         }
         expect(skips, `${item.key}: heading levels must not skip`).toEqual([]);
-        console.log(`[h1] ${item.key}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        console.log(`[h1] ${item.key}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
-/* ───────────────────────── 3. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 test.describe("no horizontal overflow", () => {
     for (const item of PAGES) {
@@ -252,7 +252,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 const serious = (r: { violations: AxeViolation[] }) =>
                     r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
                 console.log(
-                    `[axe] ${item.key} ${theme}@1440 页面主体: serious=${serious(shell).length} incomplete=${shell.incomplete.length} ｜ document: serious=${serious(doc).length} incomplete=${doc.incomplete.length}（共享 chrome 存量只记录）`,
+                    `[axe] ${item.key} ${theme}@1440 page body: serious=${serious(shell).length} incomplete=${shell.incomplete.length} | document: serious=${serious(doc).length} incomplete=${doc.incomplete.length} (shared chrome backlog is record-only)`,
                 );
                 for (const v of [...shell.violations, ...shell.incomplete]) {
                     console.log(`[axe]   ${v.impact} ${v.id} × ${v.nodes.length} — ${v.help}`);
@@ -271,11 +271,11 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
     }
 });
 
-/* ───────────────────────── 5. 键盘 / 焦点环 ───────────────────────── */
+/* ───────────────────────── 5. Keyboard / Focus Ring ───────────────────────── */
 
 test.describe("keyboard", () => {
     for (const item of PAGES) {
-        test(`Tab 顺序 + 焦点环 ${item.key}`, async ({ page }) => {
+        test(`Tab order + focus ring ${item.key}`, async ({ page }) => {
             test.setTimeout(120_000);
             await page.setViewportSize({ width: 1440, height: 900 });
             await openPage(page, item.url, "light");
@@ -335,7 +335,7 @@ test.describe("keyboard", () => {
                 `${item.key}: focusable elements in page shell`,
             ).toBeGreaterThan(3);
 
-            // Tab 到页面壳内，再逐个检查环；最多 40 个（标签图谱 272 个胶囊不逐个 Tab，抽样足够）
+            // Tab into page shell, then check rings individually; max 40 (tag map 272 capsules not tabbed individually, sampling sufficient)
             const visited: string[] = [];
             const problems: string[] = [];
             let entered = false;
@@ -358,23 +358,24 @@ test.describe("keyboard", () => {
                 }, shellSelector);
                 if (!probe) break;
                 if (!probe.inShell) {
-                    if (entered) break; // 已走出页面壳（Header/Footer 之后）
+                    if (entered) break; // Already exited page shell (after Header/Footer)
                     continue;
                 }
                 entered = true;
                 visited.push(probe.text);
-                if (!probe.hasRing) problems.push(`${probe.tag} "${probe.text}" 没有 ≥2px 焦点环`);
+                if (!probe.hasRing)
+                    problems.push(`${probe.tag} "${probe.text}" has no ≥2px focus ring`);
                 else if (probe.color !== ringToken)
                     problems.push(
-                        `${probe.tag} "${probe.text}" 焦点环 ${probe.color} ≠ ${ringToken}`,
+                        `${probe.tag} "${probe.text}" focus ring ${probe.color} ≠ ${ringToken}`,
                     );
             }
 
             console.log(
-                `[kbd] ${item.key}: 壳内可聚焦 ${focusables.length} 个，逐个 Tab 检查 ${visited.length} 个`,
+                `[kbd] ${item.key}: ${focusables.length} focusable elements in the shell, ${visited.length} checked one Tab at a time`,
             );
-            expect(entered, `${item.key}: Tab 必须能进入页面主体`).toBe(true);
-            expect(problems, `${item.key}: 焦点环`).toEqual([]);
+            expect(entered, `${item.key}: Tab must reach main content`).toBe(true);
+            expect(problems, `${item.key}: focus ring`).toEqual([]);
 
             await test.info().attach(`keyboard-${item.key}.json`, {
                 body: JSON.stringify(
@@ -393,7 +394,7 @@ test.describe("keyboard", () => {
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
-    test("0 动画 / 位移 <0.5px（四页）", async ({ page }) => {
+    test("0 animations / displacement <0.5px (four pages)", async ({ page }) => {
         for (const item of PAGES) {
             await page.goto(item.url, { waitUntil: "load" });
             await page.evaluate(async () => {
@@ -424,7 +425,7 @@ test.describe("prefers-reduced-motion", () => {
                     .filter((animation) => animation.playState === "running")
                     .map((animation) => animation.constructor.name),
             );
-            expect(running, `${item.key}: reduced-motion 下不能有运行中的动画`).toEqual([]);
+            expect(running, `${item.key}: no running animations under reduced-motion`).toEqual([]);
 
             const drift: string[] = [];
             before.forEach((entry, index) => {
@@ -435,8 +436,8 @@ test.describe("prefers-reduced-motion", () => {
                         drift.push(`${item.key} #${index}.${key} ${entry[key]} → ${now[key]}`);
                 }
             });
-            expect(drift, `${item.key}: 区块位移必须 <0.5px`).toEqual([]);
-            console.log(`[motion] ${item.key}: 探针 ${before.length} 个，0 动画，0 位移`);
+            expect(drift, `${item.key}: block displacement must be <0.5px`).toEqual([]);
+            console.log(`[motion] ${item.key}: ${before.length} probes, 0 animations, 0 movement`);
         }
     });
 });
@@ -444,7 +445,7 @@ test.describe("prefers-reduced-motion", () => {
 /* ───────────────────────── 7. CLS ───────────────────────── */
 
 for (const width of [1440, 390] as const) {
-    test(`/archives/ CLS ≤ 0.05 @${width}（load 后 2s）`, async ({ page }) => {
+    test(`/archives/ CLS ≤ 0.05 @${width} (2s after load)`, async ({ page }) => {
         await page.addInitScript(() => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (window as any).__cls = 0;
@@ -465,14 +466,14 @@ for (const width of [1440, 390] as const) {
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const cls = await page.evaluate(() => (window as any).__cls as number);
-        console.log(`[cls] /archives/ @${width} = ${cls.toFixed(4)}（D-0093: 0.168 → 0）`);
+        console.log(`[cls] /archives/ @${width} = ${cls.toFixed(4)} (D-0093: 0.168 → 0)`);
         expect(cls).toBeLessThanOrEqual(0.05);
     });
 }
 
-/* ───────────────────────── 专项：热力图 DOM ───────────────────────── */
+/* ───────────────────────── Special: Heatmap DOM ───────────────────────── */
 
-test("SPA 首页进入归档后热力图渲染", async ({ page }) => {
+test("SPA home enters archive then heatmap renders", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     await page.locator('a[href="/archives/"]').first().click();
     await expect(page).toHaveURL(/\/archives\/$/);
@@ -480,7 +481,7 @@ test("SPA 首页进入归档后热力图渲染", async ({ page }) => {
     await expect(page.locator("#heatmap-container .heatmap-day").first()).toBeAttached();
 });
 
-test("热力图 DOM 不恶化（3 子节点 / ≤420 节点 / ≤24KB）", async ({ page }) => {
+test("Heatmap DOM does not regress (3 child nodes / ≤420 nodes / ≤24KB)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/archives/", { waitUntil: "load" });
     await expect(page.locator("#heatmap-container .heatmap-grid")).toHaveCount(1);
@@ -499,16 +500,18 @@ test("热力图 DOM 不恶化（3 子节点 / ≤420 节点 / ≤24KB）", async
     console.log(
         `[heatmap] children=${dom.children} nodes=${dom.nodes} html=${(dom.htmlBytes / 1024).toFixed(1)}KB cells=${dom.cells} height=${dom.height}px posts=${dom.posts}`,
     );
-    expect(dom.children, "热力图容器子节点数（M1 基线 3）").toBe(HEATMAP_BASELINE.children);
-    expect(dom.nodes, "热力图 DOM 节点数").toBeLessThanOrEqual(HEATMAP_BASELINE.nodes);
-    expect(dom.htmlBytes, "热力图 DOM 体积").toBeLessThanOrEqual(HEATMAP_BASELINE.htmlBytes);
-    expect(dom.cells, "热力图格子数").toBeGreaterThan(300);
-    expect(dom.height, "热力图高度必须被占位（CLS）").toBeGreaterThanOrEqual(144);
+    expect(dom.children, "Heatmap container child node count (M1 baseline 3)").toBe(
+        HEATMAP_BASELINE.children,
+    );
+    expect(dom.nodes, "Heatmap DOM node count").toBeLessThanOrEqual(HEATMAP_BASELINE.nodes);
+    expect(dom.htmlBytes, "Heatmap DOM size").toBeLessThanOrEqual(HEATMAP_BASELINE.htmlBytes);
+    expect(dom.cells, "Heatmap cell count").toBeGreaterThan(300);
+    expect(dom.height, "Heatmap height must be reserved (CLS)").toBeGreaterThanOrEqual(144);
 });
 
-/* ───────────────────────── 专项：标签图谱 ───────────────────────── */
+/* ───────────────────────── Special: Tag Map ───────────────────────── */
 
-test("标签图谱：390 宽不溢出、胶囊与统计一致", async ({ page }) => {
+test("Tag map: 390 width no overflow, capsules consistent with stats", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/tags/", { waitUntil: "load" });
 
@@ -529,17 +532,19 @@ test("标签图谱：390 宽不溢出、胶囊与统计一致", async ({ page })
         };
     });
 
-    console.log(`[tags] 390 宽：${JSON.stringify(data)}`);
-    expect(data.count, "标签数应与统计行一致").toBe(Number((data.meta.match(/^(\d+)/) ?? [])[1]));
-    expect(data.badLinks, "每个胶囊都指向 /tags/<tag>/").toEqual([]);
-    expect(data.w3, "Top12 大号胶囊").toBe(12);
+    console.log(`[tags] 390 wide: ${JSON.stringify(data)}`);
+    expect(data.count, "Tag count must match stats row").toBe(
+        Number((data.meta.match(/^(\d+)/) ?? [])[1]),
+    );
+    expect(data.badLinks, "Each capsule must point to /tags/<tag>/").toEqual([]);
+    expect(data.w3, "Top12 large capsules").toBe(12);
     expect(data.w1 + data.w2 + data.w3).toBe(data.count);
     expect(data.scrollWidth).toBeLessThanOrEqual(data.clientWidth + 1);
 });
 
-/* ───────────────────────── 专项：标签详情 ───────────────────────── */
+/* ───────────────────────── Special: Tag Detail ───────────────────────── */
 
-test("标签详情：卡片全部指向站内文章", async ({ page }) => {
+test("Tag details: all cards point to internal articles", async ({ page }) => {
     await page.goto("/tags/DOCKER/", { waitUntil: "load" });
     await expect(page.locator(".tag-detail__title")).toContainText("DOCKER");
     const cards = page.locator(".tag-detail__posts .post-card");
@@ -550,17 +555,17 @@ test("标签详情：卡片全部指向站内文章", async ({ page }) => {
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href") ?? ""));
     expect(
         hrefs.every((href) => href.startsWith("/article/")),
-        "卡片链接必须是站内文章",
+        "Card links must be internal articles",
     ).toBe(true);
-    console.log(`[tag-detail] ${count} 张卡片，全部指向 /article/*`);
+    console.log(`[tag-detail] ${count} cards, all pointing at /article/*`);
 });
 
-/* ───────────────────────── 专项：404（零 JS） ───────────────────────── */
+/* ───────────────────────── Special: 404 (Zero JS) ───────────────────────── */
 
 test.describe("404 terminal edition", () => {
     test.use({ javaScriptEnabled: false });
 
-    test("零 JS 可读：终端文案 + 航标 + 按钮", async ({ page }) => {
+    test("Zero JS readability: terminal copy + wayfinding + buttons", async ({ page }) => {
         const response = await page.goto("/404/", { waitUntil: "load" });
         expect(response?.status()).toBe(200);
         await expect(page.locator(".not-found")).toHaveCount(1);
@@ -569,14 +574,14 @@ test.describe("404 terminal edition", () => {
         await expect(page.locator(".nf-beacons__item")).toHaveCount(3);
         await expect(page.locator(".nf-button--primary")).toHaveAttribute("href", "/");
         await expect(page.locator(".nf-button--secondary")).toHaveAttribute("href", "/archives/");
-        // 零位图：404 页不应有任何 <img>（终端版决策：不用编辑版的推荐配图）
+        // Zero bitmap: 404 page should have no <img> (terminal decision: do not use recommended images from editor version)
         await expect(page.locator(".not-found img")).toHaveCount(0);
     });
 });
 
-/* ───────────────────────── 专项：swup 换页后样式就位 ───────────────────────── */
+/* ───────────────────────── Special: swup styles applied after page transition ───────────────────────── */
 
-test("swup：首页 → 归档（站内点击）后页面样式就位", async ({ page }) => {
+test("swup: page styles are correct after Home → Archive (internal click)", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "load" });
     await page.waitForFunction(
@@ -591,7 +596,7 @@ test("swup：首页 → 归档（站内点击）后页面样式就位", async ({
         const link = [
             ...document.querySelectorAll('main a[href="/archives/"], header a[href="/archives/"]'),
         ].find((anchor) => !anchor.closest("[inert]")) as HTMLAnchorElement | undefined;
-        if (!link) throw new Error("找不到指向 /archives/ 的站内链接");
+        if (!link) throw new Error("no internal link pointing at /archives/");
         link.click();
     });
     await page.waitForURL("**/archives/");
@@ -601,14 +606,14 @@ test("swup：首页 → 归档（站内点击）后页面样式就位", async ({
         const el = document.querySelector(".archives") as HTMLElement;
         return Math.round(el.getBoundingClientRect().width);
     });
-    console.log(`[swup] 换页后 .archives 宽度 = ${width}（页面 CSS 已生效）`);
-    // M6-1 把 shell 收到 1140（1440 视口 − 15px 经典滚动条 − 2×24 gutter = 1077），
-    // 所以判据从「1200 时代的 >1100」改为「>1050」：仍然足以证明页面自己的 CSS 已加载
-    // （未加载时 .archives 是一条无宽度的 flex 列）。
+    console.log(`[swup] .archives width after navigation = ${width} (page CSS applied)`);
+    // M6-1 receives 1140 (1440 viewport − 15px classic scrollbar − 2×24 gutter = 1077),
+    // so the criterion changed from ">1100 in the 1200 era" to ">1050": still sufficient to prove page CSS is loaded
+    // (without loading,.archives is a zero-width flex column).
     expect(width).toBeGreaterThan(1050);
 });
 
-/* ───────────────────────── 证据截图（默认跳过） ───────────────────────── */
+/* ───────────────────────── Evidence screenshots (skipped by default) ───────────────────────── */
 
 test.describe("evidence screenshots", () => {
     test.skip(process.env.ARCHIVES_SHOTS !== "1", "set ARCHIVES_SHOTS=1 to capture");

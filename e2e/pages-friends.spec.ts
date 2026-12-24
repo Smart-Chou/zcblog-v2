@@ -4,25 +4,25 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 
 /**
- * P-05 友链页验收（M2-6a）—— `19-m2-plan.md` §3.0 的 8 条页面级判据 + 本卡专项。
+ * P-05 friend links page acceptance (M2-6a) — `19-m2-plan.md` §3.0 8 page-level criteria + this card special items.
  *
- * 覆盖：
- *  1. 路由 200：`/friends/`、`/en/friends/`（同一个 adapter、同一份数据）
- *  2. 恰好 1 个 <h1>；标题层级不跳级（三种页面状态共用一个模板，层级必须一致）
- *  3. light/dark × 390/768/1440：无横向溢出
- *  4. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：页面主体 serious=0 critical=0 incomplete=0（双主题）
- *  5. 键盘：Tab 顺序与 DOM 一致；页面内可聚焦元素焦点环 ≥2px 且颜色 = --color-ring-focus
- *  6. prefers-reduced-motion：运行中动画 0、区块位移 <0.5px
- *  7. 页面级 CLS（load 后 2s）≤ 0.05 @1440 / 390
- *  8. 本卡无新增 overlay：关闭态不产生额外请求（友链页 0 交互脚本，只有复制按钮的事件委托）
+ * Coverage:
+ * 1. Route 200: `/friends/`, `/en/friends/` (same adapter, same data).
+ * 2. Exactly 1 <h1>; heading levels do not skip (three page states share one template, levels must be consistent).
+ *  3. light/dark × 390/768/1440: no horizontal overflow
+ *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
+ *  5. Keyboard: Tab order matches DOM; focusable elements in page have focus ring ≥2px and color = --color-ring-focus
+ *  6. prefers-reduced-motion: 0 running animations, block displacement <0.5px
+ * 7. Page-level CLS (2s after load) ≤ 0.05 @1440 / 390.
+ * 8. This card adds no new overlay: closed state produces no extra requests (friend links page 0 interaction scripts, only copy button event delegation).
  *
- * 专项（本卡证据）：
- *  · 卡片契约：数量 = adapter total、全部 http(s)、target=_blank、rel 含 noopener、
- *    头像 alt="" （名字已是链接文本，不许念两遍）
- *  · 空态 / 错误态：用真实构建产出（`PUBLIC_FRIENDS_STATE=empty|error`）断言，
- *    证明「删掉站点数据 → 空态仍 200」不是 mock，而是同一条构建链
- *  · 复制按钮：无 JS 也能聚焦、有 aria-label；点击后 aria-label 切换成「已复制」
- *  · 3 张证据截图（light-1440 / dark-1440 / light-390）
+ * Specialized (evidence for this card):
+ *  · Card contract: count = adapter total, all http(s), target=_blank, rel includes noopener,
+ *  Avatar alt="" (name is already link text, must not be read twice)
+ *  · Empty / error states: asserted with real build output (`PUBLIC_FRIENDS_STATE=empty|error`),
+ *  Proves "delete site data → empty state still 200" is not a mock, but the same build chain
+ *  · Copy button: focusable without JS, has aria-label; aria-label switches to "Copied" on click
+ *  · 3 evidence screenshots (light-1440 / dark-1440 / light-390)
  */
 
 const ROOT = process.cwd();
@@ -56,7 +56,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/* ───────────────────────── 1. 路由 ───────────────────────── */
+/* ───────────────────────── 1. Routing ───────────────────────── */
 
 test.describe("routes", () => {
     for (const item of PAGES) {
@@ -69,22 +69,26 @@ test.describe("routes", () => {
         });
     }
 
-    test("英文页与中文页同源：卡片数与 adapter total 一致", async ({ page }) => {
+    test("English and Chinese pages share source: card count matches adapter total", async ({
+        page,
+    }) => {
         const totals: Record<string, string | null> = {};
         for (const item of PAGES) {
             await page.goto(item.url, { waitUntil: "load" });
             const total = await page.locator(SHELL).getAttribute("data-friends-total");
             const cards = await page.locator(`${SHELL} .friend-card`).count();
             totals[item.key] = total;
-            expect(cards, `${item.key}: 渲染卡片数 = data-friends-total`).toBe(Number(total));
+            expect(cards, `${item.key}: Rendered card count = data-friends-total`).toBe(
+                Number(total),
+            );
         }
-        expect(totals.zh, "zh/en 共用同一份站点数据").toBe(totals.en);
+        expect(totals.zh, "zh/en Share same site data").toBe(totals.en);
     });
 });
 
-/* ───────────────────────── 2. h1 / 标题层级 ───────────────────────── */
+/* ───────────────────────── 2. h1 / Heading Hierarchy ───────────────────────── */
 
-test("恰好 1 个 h1，标题层级不跳级（双语言）", async ({ page }) => {
+test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page }) => {
     for (const item of PAGES) {
         await page.goto(item.url, { waitUntil: "load" });
         const headings = await page.evaluate((sel) => {
@@ -98,8 +102,8 @@ test("恰好 1 个 h1，标题层级不跳级（双语言）", async ({ page }) 
             };
         }, SHELL);
 
-        expect(headings.total1, `${item.key}: 整页只能有 1 个 h1`).toBe(1);
-        expect(headings.h1, `${item.key}: h1 在页面主体内且非空`).toHaveLength(1);
+        expect(headings.total1, `${item.key}: Page must have exactly 1 h1`).toBe(1);
+        expect(headings.h1, `${item.key}: h1 in page main and non-empty`).toHaveLength(1);
         expect(headings.h1[0]).not.toBe("");
 
         let previous = 0;
@@ -108,12 +112,12 @@ test("恰好 1 个 h1，标题层级不跳级（双语言）", async ({ page }) 
             if (previous !== 0 && level > previous + 1) skips.push(`${previous} → ${level}`);
             previous = level;
         }
-        expect(skips, `${item.key}: 标题层级必须连续`).toEqual([]);
-        console.log(`[h1] ${item.key}: 1 个 h1，${headings.levels.length} 个标题，0 跳级`);
+        expect(skips, `${item.key}: Heading hierarchy must be continuous`).toEqual([]);
+        console.log(`[h1] ${item.key}: 1 h1, ${headings.levels.length} headings, 0 level skips`);
     }
 });
 
-/* ───────────────────────── 3. 横向溢出 ───────────────────────── */
+/* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 test.describe("no horizontal overflow", () => {
     for (const theme of THEMES) {
@@ -222,7 +226,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             const serious = (r: { violations: AxeViolation[] }) =>
                 r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
             console.log(
-                `[axe] friends ${theme}@1440 页面主体: serious=${serious(shell).length} incomplete=${shell.incomplete.length} ｜ document: serious=${serious(doc).length} incomplete=${doc.incomplete.length}（共享 chrome 存量只记录）`,
+                `[axe] friends ${theme}@1440 page body: serious=${serious(shell).length} incomplete=${shell.incomplete.length} | document: serious=${serious(doc).length} incomplete=${doc.incomplete.length} (shared chrome backlog is record-only)`,
             );
             for (const v of [...shell.violations, ...shell.incomplete]) {
                 console.log(`[axe]   ${v.impact} ${v.id} × ${v.nodes.length} — ${v.help}`);
@@ -240,9 +244,9 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
     }
 });
 
-/* ───────────────────────── 5. 键盘 / 焦点环 ───────────────────────── */
+/* ───────────────────────── 5. Keyboard / Focus Ring ───────────────────────── */
 
-test("Tab 顺序 + 焦点环 ≥2px & --color-ring-focus", async ({ page }) => {
+test("Tab order + focus ring ≥2px & --color-ring-focus", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await openPage(page, "/friends/", "light");
@@ -289,7 +293,7 @@ test("Tab 顺序 + 焦点环 ≥2px & --color-ring-focus", async ({ page }) => {
                 ),
         SHELL,
     );
-    expect(focusables.length, "页面主体的可聚焦元素").toBeGreaterThan(5);
+    expect(focusables.length, "Focusable elements in page main").toBeGreaterThan(5);
 
     const visited: string[] = [];
     const problems: string[] = [];
@@ -311,22 +315,22 @@ test("Tab 顺序 + 焦点环 ≥2px & --color-ring-focus", async ({ page }) => {
         }, SHELL);
         if (!probe) break;
         if (!probe.inShell) {
-            if (entered) break; // 已走出页面主体（Header/Footer/评论区之后）
+            if (entered) break; // Exited page main (Header/Footer/after comments)
             continue;
         }
         entered = true;
         visited.push(probe.text);
-        if (!probe.hasRing) problems.push(`${probe.tag} "${probe.text}" 没有 ≥2px 焦点环`);
+        if (!probe.hasRing) problems.push(`${probe.tag} "${probe.text}" has no ≥2px focus ring`);
         else if (probe.color !== ringToken)
-            problems.push(`${probe.tag} "${probe.text}" 焦点环 ${probe.color} ≠ ${ringToken}`);
+            problems.push(`${probe.tag} "${probe.text}" focus ring ${probe.color} ≠ ${ringToken}`);
     }
 
     console.log(
-        `[kbd] friends: 壳内可聚焦 ${focusables.length} 个，逐个 Tab 检查 ${visited.length} 个`,
+        `[kbd] friends: ${focusables.length} focusable elements in the shell, ${visited.length} checked one Tab at a time`,
     );
-    expect(entered, "Tab 必须能进入页面主体").toBe(true);
-    expect(visited.length, "至少走到卡片与复制按钮").toBeGreaterThanOrEqual(6);
-    expect(problems, "焦点环").toEqual([]);
+    expect(entered, "Tab must be able to enter page main").toBe(true);
+    expect(visited.length, "Must reach at least card and copy button").toBeGreaterThanOrEqual(6);
+    expect(problems, "focus ring").toEqual([]);
 });
 
 /* ───────────────────────── 6. reduced-motion ───────────────────────── */
@@ -334,7 +338,7 @@ test("Tab 顺序 + 焦点环 ≥2px & --color-ring-focus", async ({ page }) => {
 test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
-    test("0 运行中动画 / 位移 <0.5px", async ({ page }) => {
+    test("0 running animations / displacement <0.5px", async ({ page }) => {
         await page.goto("/friends/", { waitUntil: "load" });
         await page.evaluate(async () => {
             await document.fonts.ready;
@@ -364,7 +368,7 @@ test.describe("prefers-reduced-motion", () => {
                 .filter((animation) => animation.playState === "running")
                 .map((animation) => animation.constructor.name),
         );
-        expect(running, "reduced-motion 下不能有运行中的动画").toEqual([]);
+        expect(running, "no running animations under reduced-motion").toEqual([]);
 
         const drift: string[] = [];
         before.forEach((entry, index) => {
@@ -375,15 +379,15 @@ test.describe("prefers-reduced-motion", () => {
                     drift.push(`#${index}.${key} ${entry[key]} → ${now[key]}`);
             }
         });
-        expect(drift, "区块位移必须 <0.5px").toEqual([]);
-        console.log(`[motion] friends: 探针 ${before.length} 个，0 动画，0 位移`);
+        expect(drift, "block shift must be <0.5px").toEqual([]);
+        console.log(`[motion] friends: ${before.length} probes, 0 animations, 0 movement`);
     });
 });
 
 /* ───────────────────────── 7. CLS ───────────────────────── */
 
 for (const width of [1440, 390] as const) {
-    test(`/friends/ CLS ≤ 0.05 @${width}（load 后 2s）`, async ({ page }) => {
+    test(`/friends/ CLS ≤ 0.05 @${width} (2s after load)`, async ({ page }) => {
         await page.addInitScript(() => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (window as any).__cls = 0;
@@ -409,12 +413,14 @@ for (const width of [1440, 390] as const) {
     });
 }
 
-/* ───────────────────────── 8. 卡片契约 ───────────────────────── */
+/* ───────────────────────── 8. Card Contract ───────────────────────── */
 
-test("卡片契约：外链 http(s) / target=_blank / rel noopener / 头像装饰化", async ({ page }) => {
+test("Card contract: external links http(s) / target=_blank / rel noopener / avatar decorative", async ({
+    page,
+}) => {
     await page.goto("/friends/", { waitUntil: "load" });
     const total = Number(await page.locator(SHELL).getAttribute("data-friends-total"));
-    expect(total, "adapter 应读到站点友链").toBeGreaterThan(0);
+    expect(total, "adapter should read site friend links").toBeGreaterThan(0);
 
     const rows = await page.evaluate(
         (sel) =>
@@ -435,25 +441,28 @@ test("卡片契约：外链 http(s) / target=_blank / rel noopener / 头像装�
 
     expect(rows).toHaveLength(total);
     for (const row of rows) {
-        expect(row.href, "友链必须是绝对 http(s)").toMatch(/^https?:\/\//);
+        expect(row.href, "Friend links must be absolute http(s)").toMatch(/^https?:\/\//);
         expect(row.target).toBe("_blank");
         expect(row.rel).toContain("noopener");
-        expect(row.name, "卡片必须有站点名").not.toBe("");
-        expect(row.caption, "副行必须有 host 或简介").not.toBe("");
+        expect(row.name, "Card must have site name").not.toBe("");
+        expect(row.caption, "Subline must have host or description").not.toBe("");
         if (row.avatarAlt !== null) {
-            expect(row.avatarAlt, '头像紧邻站点名 → 必须 alt=""（不重复朗读）').toBe("");
-            expect(row.avatarSized, "头像必须带 48×48 防 CLS").toBe(true);
+            expect(
+                row.avatarAlt,
+                'Avatar adjacent to site name → must have alt="" (no duplicate reading)',
+            ).toBe("");
+            expect(row.avatarSized, "Avatar must have 48×48 to prevent CLS").toBe(true);
         }
     }
-    console.log(`[cards] ${rows.length} 张卡片，外链安全属性齐全`);
+    console.log(`[cards] ${rows.length} cards, external links carry all safety attributes`);
 });
 
-/* ───────────────────────── 9. 复制按钮 ───────────────────────── */
+/* ───────────────────────── 9. Copy Button ───────────────────────── */
 
 test.describe("copy buttons", () => {
     test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-    test("SPA 首页进入好友页后复制按钮生效", async ({ page }) => {
+    test("Copy button works after SPA home → friends navigation", async ({ page }) => {
         await page.goto("/", { waitUntil: "load" });
         await page.locator('a[href="/friends/"]').first().click();
         await expect(page).toHaveURL(/\/friends\/$/);
@@ -468,10 +477,10 @@ test.describe("copy buttons", () => {
         expect(clipboard.trim()).not.toBe("");
     });
 
-    test("5 个复制按钮：有 aria-label，点击后切换成「已复制」", async ({ page }) => {
+    test('5 copy buttons: have aria-label, switches to "Copied" on click', async ({ page }) => {
         await page.goto("/friends/", { waitUntil: "load" });
         const buttons = page.locator(`${SHELL} .friends-copy`);
-        await expect(buttons, "本站信息 4 个 + 模板 1 个").toHaveCount(5);
+        await expect(buttons, "Site info 4 + template 1").toHaveCount(5);
 
         const labels = await buttons.evaluateAll((nodes) =>
             nodes.map((node) => node.getAttribute("aria-label") ?? ""),
@@ -483,17 +492,19 @@ test.describe("copy buttons", () => {
         await first.click();
         await expect(first).toHaveClass(/is-copied/);
         const after = await first.getAttribute("aria-label");
-        expect(after, "点击后 aria-label 应变成「已复制」").not.toBe(before);
+        expect(after, 'After click aria-label should become "Copied"').not.toBe(before);
 
         const clipboard = await page.evaluate(() => navigator.clipboard.readText());
-        expect(clipboard.trim(), "剪贴板内容 = 站点信息字段").not.toBe("");
+        expect(clipboard.trim(), "Clipboard content = site info field").not.toBe("");
 
-        // 1.5s 后回滚，按钮可重复使用
+        // Reverts after 1.5s, button reusable
         await expect(first).not.toHaveClass(/is-copied/, { timeout: 4000 });
         await expect(first).toHaveAttribute("aria-label", before ?? "");
     });
 
-    test("模板展示文本为占位串，且与复制内容一致", async ({ page }) => {
+    test("Template display text is placeholder string and matches copy content", async ({
+        page,
+    }) => {
         await page.goto("/friends/", { waitUntil: "load" });
         const pre = page.locator(`${SHELL} .friends-template__code`);
         const shown = ((await pre.textContent()) ?? "").trim();
@@ -503,7 +514,7 @@ test.describe("copy buttons", () => {
         expect(copied.trim()).toBe(shown);
     });
 
-    test("英文模板展示文本使用英文占位串", async ({ page }) => {
+    test("English template display text uses English placeholder string", async ({ page }) => {
         await page.goto("/en/friends/", { waitUntil: "load" });
         const pre = page.locator(`${SHELL} .friends-template__code`);
         const shown = ((await pre.textContent()) ?? "").trim();
@@ -514,18 +525,18 @@ test.describe("copy buttons", () => {
     });
 });
 
-/* ───────────────────────── 10. 空态 / 错误态（真实构建） ───────────────────────── */
+/* ───────────────────────── 10. Empty / Error States (Real Build) ───────────────────────── */
 
 /**
- * 「删掉站点数据 → 空态仍 200」不能靠 mock：这里用同一条构建链，
- * 把 adapter 的构建期开关设成 empty / error，产出到 test-results/（gitignored），
- * 再直接读产物 HTML 断言。构建 1 次约 75s，两个状态各 1 次。
+ * "Delete site data → empty state still 200" cannot rely on mock: here we use the same build chain,
+ * Set adapter build-time switch to empty / error, output to test-results/ (gitignored),
+ * Directly assert against artifact HTML. One build takes ~75s; run once for each of the two states.
  */
 function buildFixture(state: "empty" | "error"): string {
     const outDir = path.join(ROOT, "test-results", `friends-${state}`);
     rmSync(outDir, { recursive: true, force: true });
-    // 单次构建实测 60~150s（图片走 sharp 缓存，pagefind 约 0.5s）；preview server 同时在跑，
-    // 挪到 420s 是为了「机器忙时宁可慢，也不要假红」。
+    // Measured single build time: 60-150s (images use sharp cache, pagefind ~0.5s); preview server runs concurrently.
+    // Increased to 420s to avoid "false reds" during high machine load.
     execFileSync(path.join(ROOT, "node_modules/.bin/astro"), ["build", "--outDir", outDir], {
         cwd: ROOT,
         env: { ...process.env, PUBLIC_FRIENDS_STATE: state },
@@ -537,44 +548,50 @@ function buildFixture(state: "empty" | "error"): string {
 
 function readBuilt(outDir: string, route: string): string {
     const file = path.join(outDir, route, "index.html");
-    expect(existsSync(file), `${route} 必须构建出来：${file}`).toBe(true);
+    expect(existsSync(file), `${route} Must build out:${file}`).toBe(true);
     return readFileSync(file, "utf8");
 }
 
 for (const state of ["empty", "error"] as const) {
-    test(`${state} 态：整页构建成功，页面主体仍在（zh + en）`, async () => {
+    test(`${state} state: Full page build successful; main content remains (zh + en).`, async () => {
         test.setTimeout(600_000);
         const outDir = buildFixture(state);
 
         for (const route of ["friends", "en/friends"]) {
             const html = readBuilt(outDir, route);
-            expect(html, `${route}: 状态必须是 ${state}`).toMatch(
+            expect(html, `${route}: Status must be ${state}`).toMatch(
                 new RegExp(`data-friends-status\\s*=\\s*"?${state}"?`),
             );
-            expect(html, `${route}: 一张友链卡片都不许渲染`).not.toContain('class="friend-card"');
-            expect(html, `${route}: h1 必须在`).toMatch(/<h1[^>]*class="friends-title"/);
-            expect(html, `${route}: 申请入口不受影响`).toContain('class="friends-apply"');
-            expect(html, `${route}: 复制按钮仍在`).toContain("friends-copy");
+            expect(html, `${route}: Not a single friend link card may render`).not.toContain(
+                'class="friend-card"',
+            );
+            expect(html, `${route}: h1 must be in`).toMatch(/<h1[^>]*class="friends-title"/);
+            expect(html, `${route}: Application entry unaffected`).toContain(
+                'class="friends-apply"',
+            );
+            expect(html, `${route}: Copy button still present`).toContain("friends-copy");
         }
 
         const zh = readBuilt(outDir, "friends");
         if (state === "empty") {
-            expect(zh, "空态块").toContain("data-friends-empty");
-            expect(zh, "空态文案").toContain("还没有友链");
-            expect(zh, "空态仍给出申请入口").toContain("friends-state__cta");
+            expect(zh, "Empty state block").toContain("data-friends-empty");
+            expect(zh, "Empty state copy").toContain("还没有友链");
+            expect(zh, "Empty state still shows apply entry").toContain("friends-state__cta");
         } else {
-            expect(zh, "错误态块").toContain("data-friends-error");
-            expect(zh, "错误态用 Alert（warning）").toContain("alert--warning");
-            expect(zh, "错误态给出原因代码").toContain("friends-state__hint");
-            expect(zh, "错误态不渲染空态块").not.toContain("data-friends-empty");
+            expect(zh, "Error state block").toContain("data-friends-error");
+            expect(zh, "Error state uses Alert (warning)").toContain("alert--warning");
+            expect(zh, "Error state provides reason code").toContain("friends-state__hint");
+            expect(zh, "Error state does not render empty state block").not.toContain(
+                "data-friends-empty",
+            );
         }
-        console.log(`[fixture] ${state}: dist 产出 ${outDir}，zh/en 双路由 200-ready`);
+        console.log(`[fixture] ${state}: dist written to ${outDir}, zh/en routes both 200-ready`);
     });
 }
 
-/* ───────────────────────── 11. 证据截图 ───────────────────────── */
+/* ───────────────────────── 11. Evidence Screenshots ───────────────────────── */
 
-test("证据截图：light/dark 1440 + light 390", async ({ page }) => {
+test("Evidence screenshots: light/dark 1440 + light 390", async ({ page }) => {
     test.setTimeout(90_000);
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
 

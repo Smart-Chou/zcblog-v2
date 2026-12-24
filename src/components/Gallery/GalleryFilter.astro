@@ -1,16 +1,16 @@
 ---
 /**
- * 相册地点筛选（Gallery 层；M2-8c 收紧）
+ * Album location filter (Gallery layer; M2-8c tightened)
  *
- * 只是按钮组 + 事件委托：点一个地点，把 `.album-card` 里 `data-tags` 不含它的隐藏掉。
- * 标签串由页面用 `albumPlaceLabel()` 算，与卡片 `data-tags` 同源，两边不会漂。
- * 筛选组有自己的 `filterLabel`，不再复用首个按钮「全部」的文案 —— 否则读屏会把
- * 组名和按钮名播报成同一句，听起来像重复。
+ * Button group + event delegation: clicking a location hides `data-tags` in `.album-card` that does not contain it.
+ * Tag strings are calculated by the page using `albumPlaceLabel()`, sharing the same source as card `data-tags` to prevent drift.
+ * Filter group has its own `filterLabel` and no longer reuses the 'All' button text — otherwise screen readers
+ * would announce the group name and button name as one sentence, sounding repetitive.
  *
- * M2-8c 的两处修正（都是实测出来的，不是审美偏好）：
- * - 选中态原本是 `var(--color-accent)` + `white`，深色主题下 axe 判 `color-contrast`
- *   serious；改成 design token 配套的 `--color-accent-solid` + `--color-fg-on-accent`。
- * - 按钮补 `type="button"` 与 `aria-pressed`：选中状态此前只有 class，读屏用户看不到。
+ * Two fixes for M2-8c (both based on testing, not aesthetic preference):
+ * - Selected state was originally `var(--color-accent)` + `white`; axe flagged `color-contrast`
+ * serious in dark theme; changed to `--color-accent-solid` + `--color-fg-on-accent` paired with design tokens.
+ * - Added `type="button"` and `aria-pressed` to buttons: previously only the class was present, making it invisible to screen readers.
  */
 interface Props {
     tags: string[];
@@ -35,9 +35,9 @@ const { tags, allLabel, filterLabel } = Astro.props;
 </div>
 
 <script is:inline>
-    // 内联脚本会随 <main> 一起被 swup 重新执行；直接 querySelectorAll 绑元素的话，
-    // 同一批按钮会被绑上第二份监听。改成"只绑一次 + 事件委托"，对后续换页的
-    // 新 DOM 同样生效。
+    // Inline scripts are re-executed by swup along with <main>; using direct querySelectorAll to bind elements
+    // would attach duplicate listeners to the same buttons. Switched to "bind once + event delegation" to ensure
+    // The same applies to the new DOM.
     if (!window.__galleryFilterBound) {
         window.__galleryFilterBound = true;
         document.addEventListener("click", function (event) {
@@ -60,9 +60,9 @@ const { tags, allLabel, filterLabel } = Astro.props;
 </script>
 
 <style>
-    /* 筛选条（M8-3a）：375 上按钮必须换行而不是把页面撑宽。
-       min-inline-size:0 解掉 flex 项默认 min-width:auto；单个超长地名
-       用 overflow-wrap:anywhere 兜住，否则一个地名就是一整条横向溢出。 */
+    /* Filter bar (M8-3a): buttons must wrap on 375px instead of expanding page width.
+       min-inline-size:0 overrides flex item default min-width:auto; single long location names
+       use overflow-wrap:anywhere as fallback to prevent horizontal overflow. */
     .gallery-filter {
         display: flex;
         flex-wrap: wrap;
@@ -97,7 +97,7 @@ const { tags, allLabel, filterLabel } = Astro.props;
         }
     }
 
-    /* 选中态 = 语义色对（底 + 其上文字），不是「accent 上放白字」的巧合组合 */
+    /* Selected state = semantic color pair (background + text), not a coincidental "white text on accent" combo */
     .filter-tag.active {
         background-color: var(--color-accent-solid);
         border-color: var(--color-accent-solid);

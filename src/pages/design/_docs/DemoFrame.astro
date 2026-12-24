@@ -1,10 +1,10 @@
 ---
 /**
- * DemoFrame — 文档页「示例」区的画框（M1-6）。
+ * DemoFrame — The frame for the "Example" section on doc pages (M1-6).
  *
- * 只做布局脚手架：边框 / 底色 / 间距全部走 token，不参与任何组件视觉。
- * slot 内容由文档页传入（真实组件实例），所以画框自己用 :global() 把 3 条
- * 演示用排版规则限定在 `.frame__stage` 之下——这不是组件样式，组件样式仍在组件里。
+ * Pure layout scaffolding: border / background / spacing all use tokens; does not participate in component visuals.
+ * Slot content is passed by the doc page (real component instance), so the frame itself uses :global() to restrict
+ * the 3 demo typography rules to `.frame__stage` — this is not component styling; component styling remains in the component.
  */
 interface Props {
     layout?: "row" | "stack" | "grid" | "runway";
@@ -57,14 +57,14 @@ const { layout = "row", caption } = Astro.props;
         align-items: start;
     }
 
-    /* 竖向 Divider 需要一条有高度的跑道：align-self: stretch 的竖线会撑满这一行。 */
+    /* Vertical Divider needs a tall track: a vertical line with align-self: stretch will fill this row. */
     .frame--runway .frame__stage {
         align-items: center;
         block-size: var(--space-10);
         gap: var(--space-4);
     }
 
-    /* 演示脚手架：卡片标题 / 正文 / 段落，仅作用于示例区。 */
+    /* Demo scaffolding: card title / body / paragraph, applies only to the example area. */
     .frame__stage :global(h3) {
         margin: 0;
         color: var(--color-fg-heading);
@@ -80,9 +80,9 @@ const { layout = "row", caption } = Astro.props;
         line-height: var(--leading-relaxed);
     }
 
-    /* 示例里图标链接的命中区下限（WCAG 2.2 2.5.8 / axe target-size，M2-13b）。
-       组件自身的尺寸来自全局 article.css（`.author-links a`），文档页不加载那张表，
-       示例区会退化成一个裸 <a>。这里只兜可点区域，不参与组件视觉。 */
+    /* Minimum hit area for icon links in examples (WCAG 2.2 2.5.8 / axe target-size, M2-13b).
+       Component dimensions come from global article.css (`.author-links a`); the doc page does not load that table,
+       so the example area degrades to a bare <a>. It only handles clickable areas, not component visuals. */
     .frame__stage :global(.author-links a) {
         display: inline-flex;
         align-items: center;

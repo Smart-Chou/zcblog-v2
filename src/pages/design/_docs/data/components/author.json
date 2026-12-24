@@ -2,105 +2,105 @@
     "slug": "author",
     "kind": "ui",
     "name": "Author",
-    "cn": "作者卡",
+    "cn": "Author card",
     "layer": "ui",
-    "spec": "src/components/UI/Author.astro（以实现为准 · M2-10a）",
+    "spec": "src/components/UI/Author.astro (per implementation · M2-10a)",
     "source": "src/components/UI/Author.astro",
     "styleSource": "src/styles/article.css",
-    "purpose": "文章页与关于页底部的作者区：圆形头像、站点标题、一句话简介，以及两排图标链接（分类入口 + 社交）。数据全部来自 `src/config`，不接受 props。",
+    "purpose": "Author section at bottom of article and about pages: circular avatar, site title, one-line bio, and two rows of icon links (category entries + social). All data comes from `src/config`, no props accepted.",
     "notFor": [
-        "需要传作者数据的场景（多作者、协作者）→ 本组件写死读 `~/config`，无法参数化。",
-        "侧栏/页脚的小作者署名 → 用一行 `<p>`。",
-        "社交链接需要可见文本（而不只是图标）→ 这里只有图标 + `aria-label`。",
-        "任何需要 i18n 的文案：简介取 `site.description` 的第 2 句，标题取 `author.type`，都不可覆盖。"
+        "Scenarios needing author data passed in (multi-author, co-authors) → this component hard-reads `~/config`, cannot be parameterized.",
+        "Sidebar/footer mini author byline → one line `<p>`.",
+        "Social links need visible text (not just icons) → here only icons + `aria-label`.",
+        "Any copy needing i18n: bio takes `site.description` sentence 2, title takes `author.type`, neither overridable."
     ],
     "props": [
         {
             "name": "—",
             "type": "`{}`",
             "default": "—",
-            "values": "无 props",
-            "notes": "组件自己 import `author` / `categories` / `socialLinks` / `site`。这是「配置驱动」而不是「props 驱动」，也是它无法被复用的根因。"
+            "values": "No props.",
+            "notes": "Component imports `author` / `categories` / `socialLinks` / `site` itself. This is \"config-driven\" not \"props-driven\", and the root cause it can't be reused."
         }
     ],
     "slots": [
         {
             "name": "—",
             "required": "—",
-            "notes": "无 slot。"
+            "notes": "No slots."
         }
     ],
     "states": [
         {
             "state": "default",
             "trigger": "—",
-            "visual": "头像 90×90、`border-radius: 100%`；标题取 `--color-fg-heading`、简介取 `--color-fg-muted`、链接默认取 `--color-fg-link`（多数链接由 `~/config` 的 inline `style` 覆盖成品牌色）",
+            "visual": "Avatar 90×90, `border-radius: 100%`; title from `--color-fg-heading`, bio from `--color-fg-muted`, links default from `--color-fg-link` (most links overridden to brand color by `~/config` inline `style`).",
             "aria": "—"
         },
         {
             "state": "hover",
-            "trigger": "`@media (hover: hover)` 悬停任一图标链接",
-            "visual": "底色取 `--color-bg-hover` + `translateY(-1px)`；`prefers-reduced-motion: reduce` 下保留底色、去掉位移与过渡",
-            "aria": "无"
+            "trigger": "`@media (hover: hover)` hover any icon link.",
+            "visual": "Background from `--color-bg-hover` + `translateY(-1px)`; under `prefers-reduced-motion: reduce` keep background, drop offset and transition.",
+            "aria": "none"
         },
         {
             "state": "active",
             "trigger": "—",
-            "visual": "不适用：没有按下态",
+            "visual": "N/A: no pressed state.",
             "aria": "—"
         },
         {
             "state": "focus-visible",
-            "trigger": "键盘聚焦图标链接",
-            "visual": "`outline: 2px solid var(--color-ring-focus)` + `outline-offset: 2px`（G4）",
-            "aria": "无（原生）"
+            "trigger": "Keyboard focus icon link.",
+            "visual": "`outline: 2px solid var(--color-ring-focus)` + `outline-offset: 2px` (G4)",
+            "aria": "None (native)"
         },
         {
             "state": "disabled",
             "trigger": "—",
-            "visual": "不适用：链接没有禁用态",
+            "visual": "N/A: links have no disabled state.",
             "aria": "—"
         },
         {
             "state": "loading",
-            "trigger": "头像加载",
-            "visual": "`<Image>` 走 `astro:assets`，`loading=\"eager\"` + `fetchpriority=\"high\"`（头像被当作 LCP 候选）",
+            "trigger": "Avatar loading.",
+            "visual": "`<Image>` goes through `astro:assets`, `loading=\"eager\"` + `fetchpriority=\"high\"` (avatar treated as LCP candidate).",
             "aria": "—"
         }
     ],
     "a11y": {
-        "semantics": "`<div>` + `<h2 class=\"author-site-title\">` + `<p>`（简介）+ 两排 `<p>` 里各若干 `<a>`。标题是 `<h2>`，接在页面唯一的 h1 之后，不再跳级。",
-        "keyboard": "每个图标链接各自进 Tab（分类 4 个 + 社交若干）；Enter 打开。",
-        "aria": "图标链接靠 `aria-label={title}` 给名字（图标本身没有文本）；头像 `alt=\"\"`（装饰性，作者名由相邻 `<h2>` 给出）。",
+        "semantics": "`<div>` + `<h2 class=\"author-site-title\">` + `<p>` (bio) + two rows of `<p>` each with several `<a>`. Title is `<h2>`, follows page's sole h1, no heading skip.",
+        "keyboard": "Each icon link enters Tab order (4 category + several social); Enter opens.",
+        "aria": "Icon links named via `aria-label={title}` (icons have no text); avatar `alt=\"\"` (decorative, author name from adjacent `<h2>`).",
         "contrast": [
             {
-                "pair": "站点标题（`--color-fg-heading`）/ 画布底",
+                "pair": "Site title (`--color-fg-heading`) / canvas base.",
                 "light": "16.29",
                 "dark": "15.89",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "简介（`--color-fg-muted`）/ 画布底",
+                "pair": "Bio (`--color-fg-muted`) / canvas base.",
                 "light": "4.64",
                 "dark": "5.14",
                 "threshold": "≥ 4.5"
             },
             {
-                "pair": "图标链接默认色（`--color-fg-link`；未设 inline style 的 tags）/ 画布底",
+                "pair": "Icon link default color (`--color-fg-link`; tags without inline style) / canvas base.",
                 "light": "8.02",
                 "dark": "5.15",
-                "threshold": "非文字图标 ≥ 3"
+                "threshold": "Non-text icons ≥ 3."
             }
         ],
-        "focusRing": "已接入 G4：`.author-links a:focus-visible` → `outline: 2px solid var(--color-ring-focus)`，`outline-offset: 2px`。",
-        "target": "图标链接 `min-width/min-height: 34px`（≥ 24px 达标，< 44px 触摸建议值）。",
-        "reducedMotion": "hover 位移只在 `prefers-reduced-motion: no-preference` 下生效；reduce 下 `transition: none`，底色反馈保留。",
+        "focusRing": "Integrated G4: `.author-links a:focus-visible` → `outline: 2px solid var(--color-ring-focus)`, `outline-offset: 2px`.",
+        "target": "Icon link `min-width/min-height: 34px` (≥ 24px passes, < 44px touch target suggestion).",
+        "reducedMotion": "Hover offset only under `prefers-reduced-motion: no-preference`; under reduce `transition: none`, background feedback retained.",
         "notes": [
-            "颜色原先消费 `variables.css` 的旧键（`color-title` / `color-text-muted` / `color-accent` / `color-hover`），现改为 tokens.json 的语义键；旧键仍由其它组件消费，本卡只收敛 `.author` 块。",
-            "`categories` / `socialLinks` 的多数条目在 `src/config/ui.ts` 里带 inline `style`（品牌色），会覆盖 `.author-links a` 的默认 `color`；默认色实际只作用于未设 style 的 tags 一条。",
-            "样式不在组件里：`Author.astro` 末尾只有一行注释「样式已移到 src/styles/article.css（D-0085）」。头像圆角规则也在那份表里，但文档页不加载它 → 示例区无圆角。",
-            "`categories` / `socialLinks` 的 URL 若以 `/` 开头，组件会自动加 `/en` 前缀（按当前路径判断）——这是全站唯一一处「组件自己猜语言」的逻辑。",
-            "文档页不加载 `article.css`，但 `DemoFrame` 给示例区的图标链接 24×24 命中区兜底，axe 的 `target-size` 已不再报违规；原先登记在 e2e `DEMO_EXCEPTIONS` 的条目已删除。生产页面仍由 `.author` 的 34px 命中区兜底。"
+            "Colors formerly consumed `variables.css` legacy keys (`color-title` / `color-text-muted` / `color-accent` / `color-hover`), now switched to tokens.json semantic keys; legacy keys still consumed by other components, this card only consolidates `.author` block.",
+            "Most entries in `categories` / `socialLinks` in `src/config/ui.ts` have inline `style` (brand color), overriding the default `color` of `.author-links a`; the default color actually only applies to the single tag without style set.",
+            "Styles not in component: `Author.astro` ends with single comment \"Styles moved to src/styles/article.css (D-0085)\". Avatar radius rule also in that sheet, but doc page doesn't load it → example area has no radius.",
+            "If `categories` / `socialLinks` URL starts with `/`, component auto-prefixes `/en` (by current path) — the only place in the site where a component \"guesses language\" itself.",
+            "Doc page doesn't load `article.css`, but `DemoFrame` gives example area icon links 24×24 hit-area fallback, axe `target-size` no longer reports violation; entry previously logged in e2e `DEMO_EXCEPTIONS` removed. Production pages still fallback via `.author` 34px hit-area."
         ]
     },
     "tokens": {
@@ -112,28 +112,28 @@
             "--color-ring-focus"
         ],
         "metric": ["--text-sm", "--space-8", "--space-10"],
-        "none": "颜色已全部走 tokens.json 语义 token。度量：头像 90px、`1.6em` / `1.2em` 字号、`34px` 命中区、`9px` 圆角仍是 `article.css` 字面量（无对应 token）。"
+        "none": "Colors all via tokens.json semantic tokens. Metrics: avatar 90px, `1.6em` / `1.2em` font sizes, `34px` hit-area, `9px` radius still `article.css` literals (no matching token)."
     },
     "sizes": {
-        "title": "尺寸（全部来自 article.css，不在组件里）",
-        "columns": ["元素", "值", "出处"],
+        "title": "Sizes (all from article.css, not in component).",
+        "columns": ["Element", "Value", "Source"],
         "rows": [
-            ["头像", "90×90 px · 圆形", "article.css（字面量）"],
+            ["Avatar", "90×90 px · circular.", "article.css (literal)."],
             [
-                "站点标题",
-                "`1.6em` / 字重 400 / `--font-serif` / `line-height: inherit`",
+                "Site title.",
+                "`1.6em` / weight 400 / `--font-serif` / `line-height: inherit`.",
                 "article.css"
             ],
-            ["简介", "`--text-sm` · `max-width: 36em` · `--color-fg-muted`", "token + 字面量"],
-            ["图标链接", "`min-width/min-height: 34px` · 圆角 9px", "article.css"]
+            ["Bio.", "`--text-sm` · `max-width: 36em` · `--color-fg-muted`", "Token + literal."],
+            ["Icon links.", "`min-width/min-height: 34px` · radius 9px.", "article.css"]
         ]
     },
     "forbidden": [
-        "在文章页之外指望它有样式（样式在 `article.css` 的 `.author` 作用下，D-0085）。",
-        "传 props 定制（组件不接 props，改它就得改 `~/config`）。",
-        "把头像 `alt` 当可访问名称（相邻标题已给出作者名，头像保持装饰性 `alt=\"\"`）。",
-        "在同一页放两个 Author（两排重复的社交链接）。",
-        "让这排图标链接承担唯一入口（它们没有可见文本，纯图标）。"
+        "Expecting styles outside article page (styles under `article.css` `.author` scope, D-0085).",
+        "Custom props (components do not accept props; changing it requires changing `~/config`).",
+        "Treat avatar `alt` as accessible name (adjacent heading already provides author name; keep avatar decorative `alt=\"\"`).",
+        "Two Author components on the same page (duplicate rows of social links).",
+        "Make this row of icon links the sole entry point (they have no visible text, icon-only)."
     ],
     "related": ["avatar", "friendpill"]
 }

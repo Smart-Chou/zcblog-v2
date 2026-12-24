@@ -1,15 +1,15 @@
 /* ============================================================
-   P-07 · 赞赏（M2-6b 初版；M8-6-4 视觉重做 = donate_supporters_2）
+   P-07 · Donations (M2-6b initial version; M8-6-4 visual redesign = donate_supporters_2)
 
-   版式：PageHero 页头 → 3 列支付卡 → 年度账本 → 芳名录 → 赞助答疑 → 致谢。
-   约束：
-   - 只消费 tokens.css 的语义 token；本文件 0 hex / rgb() / hsl()。
-   - 尺寸走 --space-* / --text-* / --radius-*；px 仅 1px / 2px 与断点。
-   - 全部规则收在 `.donations` 作用域内（另加两条 :has() 收口页面宽度）。
-     shell 名用 `.donations` 而不是 `.donate`：后者已是文章页赞赏弹窗
-     （src/styles/article.css），同名会把弹窗样式带进来。
-   - 页头 / 分区头 / 空错态的结构与排版归 PageHero / SectionHead / DataState；
-     本文件只保留页面级布局，不复制第二套视觉语言（G-05）。
+   Layout: PageHero header → 3-column payment cards → annual ledger → donor roster → sponsorship FAQ → acknowledgments.
+   Constraints:
+   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
+   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
+   - All rules are scoped to `.donations` (plus two:has() rules to cap page width).
+     Use `.donations` for the shell name, not `.donate`: the latter is already the post-page tip modal
+     (src/styles/article.css), so the same name would pull in the modal styles.
+   - Page header / section header / empty-error state structure and typography belong to PageHero / SectionHead / DataState;
+     This file only keeps page-level layout; do not duplicate a second visual language (G-05).
    ============================================================ */
 
 .main:has(> .content > .donations) {
@@ -31,7 +31,7 @@
     min-inline-size: 0;
 }
 
-/* ── 区块外壳 ─────────────────────────────────────────────── */
+/* ── Block wrapper ─────────────────────────────────────────────── */
 
 .donations-section {
     display: flex;
@@ -40,7 +40,7 @@
     min-inline-size: 0;
 }
 
-/* ── 收款方式（3 列 ≥1024 / 2 列 769–1023 / 1 列 ≤768） ────── */
+/* ── Payment methods (3 cols ≥1024 / 2 cols 769–1023 / 1 col ≤768) ────── */
 
 .donations-methods {
     display: grid;
@@ -56,20 +56,20 @@
     min-inline-size: 0;
 }
 
-/* 码图在窄列里等比收缩（QrCard 只调版式，不改组件契约） */
+/* QR image scales proportionally in narrow columns (QrCard only adjusts layout, not the component contract) */
 .donations-methods .qr-card .qr-card__image {
     inline-size: 10rem;
     block-size: 10rem;
     max-inline-size: 100%;
 }
 
-/* 「打开 PayPal」这类外链按钮是唯一可点元素 → 命中区补到 44×44（G-22） */
+/* External link buttons like "Open PayPal" are the only clickable elements → expand hit area to 44×44 (G-22) */
 .donations-methods .qr-card .qr-card__action {
     min-block-size: var(--space-11);
     padding-inline: var(--space-2);
 }
 
-/* ── 年度账本 ─────────────────────────────────────────────── */
+/* ── Annual ledger ─────────────────────────────────────────────── */
 
 .donations-ledger {
     display: flex;
@@ -92,8 +92,8 @@
     font-size: var(--text-sm);
     line-height: var(--leading-snug);
     text-align: start;
-    /* caption 继承表格的 white-space 计算值；显式声明折行，否则窄屏被表头规则带成 nowrap，
-       一行 caption 会把整张表撑出横向滚动。 */
+    /* caption inherits the table's computed white-space; declare wrapping explicitly, otherwise narrow screens get nowrap from the header rule,
+       and a single-line caption would push the whole table into horizontal scroll. */
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -133,7 +133,7 @@
     line-height: var(--leading-relaxed);
 }
 
-/* ── 赞助答疑 ─────────────────────────────────────────────── */
+/* ── Sponsorship FAQ ─────────────────────────────────────────────── */
 
 .donations-faq__list {
     display: grid;
@@ -194,7 +194,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── 致谢 ─────────────────────────────────────────────────── */
+/* ── Acknowledgements ─────────────────────────────────────────────────── */
 
 .donations-thanks {
     display: flex;
@@ -235,8 +235,8 @@
     color: var(--color-fg-default);
 }
 
-/* ── 空态 / 错误态 / 未开放 / 未配置的外壳 ───────────────────
-   内容排版归 DataState / Alert；这里只管外层流式布局。 */
+/* ── Shell for empty / error / not-yet-open / unconfigured states ───────────────────
+   Content typography belongs to DataState / Alert; this only handles the outer flow layout. */
 
 .donations-state {
     display: flex;
@@ -245,7 +245,7 @@
     min-inline-size: 0;
 }
 
-/* ── 动效：只在「支持 hover 且不要求减少动效」时启用 ────────── */
+/* ── Motion: enabled only when hover is supported and reduced motion is not requested ────────── */
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .donations-methods .qr-card {
@@ -270,7 +270,7 @@
     }
 }
 
-/* ── 响应式 ───────────────────────────────────────────────── */
+/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 1023px) {
     .donations-methods,
@@ -293,8 +293,8 @@
         padding: var(--space-8) var(--space-4);
     }
 
-    /* 账本：表格改卡片列表（不横向滚动）。
-       display 换掉后表格语义靠 role（table/rowgroup/row/rowheader/cell）保住。 */
+    /* Ledger: table to card list (no horizontal scrolling).
+       After replacing display, table semantics are preserved via role (table/rowgroup/row/rowheader/cell). */
     .donations-ledger__table,
     .donations-ledger__table caption,
     .donations-ledger__table thead,
@@ -340,7 +340,7 @@
     .donations-ledger__table tbody td {
         padding: 0;
         border: 0;
-        /* 表头走 nowrap 隐形化；单元格必须能折行，否则窄屏会被文字撑出横向滚动。 */
+        /* Table headers are visually hidden using nowrap; cells must be able to wrap, or text forces horizontal scrolling on narrow screens. */
         white-space: normal;
         overflow-wrap: anywhere;
     }

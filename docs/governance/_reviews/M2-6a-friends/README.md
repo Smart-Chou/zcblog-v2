@@ -1,138 +1,138 @@
-# M2-6a · P-05 友链页 验收记录
+# M2-6a · P-05 Friends page acceptance record
 
-卡 `t_cbb905a4` · 2026-11-04 · 父卡 M2-5 `t_3548e4a5`
+Card `t_cbb905a4` · 2026-11-04 · Parent card M2-5 `t_3548e4a5`
 
-## 1. 做了什么
+## 1. What was done
 
-| 层 | 文件 | 说明 |
+| Layer | File | Description |
 | --- | --- | --- |
-| 数据契约 | `src/data/adapters/friends.ts`（新，236 行） | 三态（ok / empty / error）+ 归一化 + 去重 + 永不抛异常 |
-| 数据注入 | `src/config/ui.ts` | `friendsPage.dataFile` 只放**槽位指针**，不放任何友链内容 |
-| 页面路由 | `src/pages/{,en/}friends/index.astro` | 只做「取数 → 交给组件」，两边同一份数据 |
-| 页面主体 | `src/components/Pages/FriendsContent.astro` | 761 → 353 行；hero / 三态 / 申请双栏 / 注意事项 |
-| 卡片 | `src/components/UI/FriendPill.astro` | 重做成设计系统卡片（0 颜色字面量、头像 `alt=""`、焦点环） |
-| 样式 | `src/styles/pages/friends.css`（新，590 行） | 0 hex/rgb/hsl；px 只有 1px/2px 与断点 |
-| 单测 | `src/data/adapters/friends.test.ts`（新，213 行） | 23 例：正常 / 空 / 错误 三组 fixture |
-| e2e | `e2e/pages-friends.spec.ts`（新，556 行） | 17 例 |
+| Data contract | `src/data/adapters/friends.ts` (new, 236 lines) | Three states (ok / empty / error) + normalization + deduplication + never throws |
+| Data injection | `src/config/ui.ts` | `friendsPage.dataFile` only holds **slot pointers**, no friend link content |
+| Page routing | `src/pages/{,en/}friends/index.astro` | Only does "fetch data → pass to component", same data both sides |
+| Page body | `src/components/Pages/FriendsContent.astro` | 761 → 353 lines; hero / three states / application two-column / notes |
+| Cards | `src/components/UI/FriendPill.astro` | Redesigned as design system card (0 color literals, avatar `alt=""`, focus ring) |
+| Styles | `src/styles/pages/friends.css` (new, 590 lines) | 0 hex/rgb/hsl; px only 1px/2px and breakpoints |
+| unit test | `src/data/adapters/friends.test.ts` (new, 213 lines) | 23 cases: normal / empty / error three fixture sets |
+| e2e | `e2e/pages-friends.spec.ts` (new, 556 lines) | 17 cases |
 
-`FriendCard.astro` **未改**：它服务于首页右栏「朋友连接」（`Index/Friends.astro`，样式在 `pages/home.css`），
-动它会越界改首页。友链页改用 `FriendPill`（重做后的卡片）。
+`FriendCard.astro` **unchanged**: it serves homepage right column "Friends Connect" (`Index/Friends.astro`, styles in `pages/home.css`),
+Changing it would cross boundary and modify homepage. Friends page now uses `FriendPill` (redesigned card).
 
-## 2. 三态语义（这张卡的核心）
+## 2. Three-state semantics (core of this card)
 
 ```
-undefined / null / [] / {} / {items: []}   → empty（空态）
-字符串 / 数字 / {items: "oops"} / 整批条目非法 → error（错误态）
-其余                                         → ok（卡片网格）
+undefined / null / [] / {} / {items: []} → empty (empty state)
+String / number / {items: "oops"} / entire batch invalid → error (error state)
+Remaining → ok (card grid)
 ```
 
-- 页面永远 200：空态与错误态都是**页面状态**，申请入口、模板、评论区照常渲染。
-- 槽位缺失（`dataFile` 空串 / 文件不存在）在构建期就被 glob 判成 `undefined` → 空态，构建不失败。
-- 错误态与空态视觉可分：错误态是 `Alert(tone=warning)` + 原因代码，空态是虚线框 + 申请 CTA。
-- 历史形状兼容：`{id, link, avatar, style}` → `{name, url, avatar}`；`style`（旧内联配色）**丢弃不读**，
-  否则每张卡自带 hex，绕开主题与对比度校验。
+- Page always 200: empty and error states are **page states**, application entry, template, comment area render as usual.
+- Missing slot (`dataFile` empty string / file not found) is detected by glob at build time as `undefined` → empty state, build does not fail.
+- Error state and empty state are visually distinct: error state is `Alert(tone=warning)` + reason code, empty state is dashed border + apply CTA.
+- Legacy shape compatibility: `{id, link, avatar, style}` → `{name, url, avatar}`; `style` (old inline colors) **discarded, not read**,
+  Otherwise each card carries its own hex, bypassing theme and contrast validation.
 
-## 3. 空态 / 错误态是「真实构建」验的，不是 mock
+## 3. Empty state / error state are verified via real build, not mock.
 
-adapter 支持构建期开关 `PUBLIC_FRIENDS_STATE=empty|error`（只影响页面状态，不改数据文件）。
-e2e 里两次真实 `astro build --outDir test-results/friends-<state>`，再直接读产物 HTML 断言：
+Adapter supports build-time toggle `PUBLIC_FRIENDS_STATE=empty|error` (only affects page state, does not modify data files).
+In e2e, two real `astro build --outDir test-results/friends-<state>` runs, then directly read artifact HTML to assert:
 
-| 断言 | empty | error |
+| Assertion | empty | error |
 | --- | --- | --- |
-| zh / en 双路由都构建出来 | ✅ | ✅ |
+| Both zh / en routes are built. | ✅ | ✅ |
 | `data-friends-status` | `empty` | `error` |
-| `class="friend-card"` 出现次数 | 0 | 0 |
-| h1 / 申请入口 / 复制按钮 | 在 | 在 |
-| 状态块 | `[data-friends-empty]` + CTA | `[data-friends-error]` + `.alert--warning` + 原因代码 |
+| `class="friend-card"` occurrence count | 0 | 0 |
+| h1 / apply entry / copy button | in | in |
+| status block | `[data-friends-empty]` + CTA | `[data-friends-error]` + `.alert--warning` + reason code |
 
-复跑：
+Re-run:
 
 ```bash
 PUBLIC_FRIENDS_STATE=empty npx astro build --outDir test-results/friends-empty
 PUBLIC_FRIENDS_STATE=error npx astro build --outDir test-results/friends-error
 ```
 
-> 构建耗时方差很大（实测 47s ~ 3.7min，图片走 sharp 缓存、preview server 同时在跑）；
-> e2e 把单次构建超时设为 420s、用例超时 600s —— 机器忙时宁可慢，也不要假红。
+> Build time variance is large (measured 47s ~ 3.7min, images use sharp cache, preview server running concurrently);
+> e2e sets single build timeout to 420s, test timeout to 600s — prefer slow over false red when machine busy.
 
-## 4. axe（scope = `.friends` 子树，双主题）
+## 4. axe (scope = `.friends` subtree, dual theme)
 
 ```
 friends @light  serious=0 critical=0 incomplete=0
 friends @dark   serious=0 critical=0 incomplete=0
 ```
 
-tags：wcag2a/aa + wcag21a/aa + wcag22aa。document 级仍有存量：light serious=0 / incomplete=2，
-dark serious=1 / incomplete=2（全部落在共享 Header/Footer 上，与 M2-5 记的是同一笔债，归 M2-12）。
+tags: wcag2a/aa + wcag21a/aa + wcag22aa. Document-level legacy issues: light serious=0 / incomplete=2,
+dark serious=1 / incomplete=2 (all fall on shared Header/Footer, same debt as M2-5, attributed to M2-12).
 
-本卡踩到并从源头修掉的三个 axe 判据：
+Three axe criteria addressed and fixed at the source in this card:
 
-1. **`--color-fg-muted` 在小字号 + 浅底上不达标**：`bg-muted` 4.17(light)/4.34(dark)、`bg-sunken`
-   4.41/4.24、暗色 `bg-raised` 4.01 —— 差 0.16~0.49，全部卡在 4.5。页面里 4 处 12~14px 小字改用
-   `--color-fg-default`（8.49/8.73），层级交给字号与字重。
-   → token 本身要不要调，属 M2-12 的 token 审查，本卡不改 `tokens.json`。
-2. **`aria-label` 挂在裸 `<span>`** → `aria-prohibited-attr`（incomplete）：计数徽章去掉 aria-label，
-   可见文本「7 位友人」已自解释。
-3. **1~2 个字符的文本节点** → color-contrast `incomplete`（"content is too short"）：步骤序号从
-   `<span aria-hidden>1</span>` 改成原生 `<ol>` 的 `::marker`，DOM 里不再有单字符文本，
-   语义反而更完整（屏幕阅读器读「列表 3 项」）。
+1. **`--color-fg-muted` fails on small font size + light background**: `bg-muted` 4.17(light)/4.34(dark), `bg-sunken`
+   4.41/4.24, dark `bg-raised` 4.01 — diff 0.16~0.49, all stuck at 4.5. Changed 4 instances of 12~14px small text to
+   `--color-fg-default` (8.49/8.73); hierarchy is handled by font size and weight.
+   → Whether to adjust the token itself belongs to M2-12 token review; this card does not modify `tokens.json`.
+2. **`aria-label` attached to bare `<span>`** → `aria-prohibited-attr` (incomplete): removed aria-label from count badge,
+   as visible text "7 Friends" is self-explanatory.
+3. **Text nodes with 1~2 characters** → color-contrast `incomplete` ("content is too short"): changed step numbers from
+   `<span aria-hidden>1</span>` to native `<ol>` `::marker`; no longer contains single-character text in DOM,
+   improving semantic completeness (screen reader reads "List, 3 items").
 
-## 5. 页面判据（§3.0 八条 + 本卡专项）
+## 5. Page criteria (§3.0 eight rules + this card's specific fixes)
 
-| 判据 | 实测 |
+| Criterion | Measured |
 | --- | --- |
-| 路由 200（zh/en） | ✅ `/friends/`、`/en/friends/` |
-| 恰好 1 个 h1、层级不跳级 | ✅ 1 h1 / 3 h2 / 4 h3，0 跳级（双语言） |
-| light/dark × 390/768/1440 无横向溢出 | ✅ 6 组合，越界元素 0 |
-| axe（双主题） | ✅ 见 §4 |
-| 键盘 Tab + 焦点环 ≥2px = `--color-ring-focus` | ✅ 壳内 14 个可聚焦元素逐个 Tab，全部带环 |
-| reduced-motion：0 运行中动画、位移 <0.5px | ✅ |
-| CLS（load 后 2s） | ✅ 0.0000 @1440 / 0.0000 @390 |
-| 关闭态 0 额外请求 | ✅ 页面无 overlay；复制按钮是内联事件委托，不额外拉 chunk |
-| 卡片契约 | ✅ 7 张：全部 http(s)、`target=_blank`、`rel` 含 `noopener`、头像 `alt=""` + 48×48 |
-| 复制按钮 | ✅ 5 个（4 字段 + 模板），有 aria-label，点击后切「已复制」并在 1.5s 回滚 |
+| Route 200 (zh/en) | ✅ `/friends/`、`/en/friends/` |
+| Exactly one h1, no heading level skipping | ✅ 1 h1 / 3 h2 / 4 h3, 0 skips (dual language) |
+| light/dark × 390/768/1440 no horizontal overflow | ✅ 6 combinations, 0 overflowing elements |
+| axe (dual theme) | ✅ See §4 |
+| Keyboard Tab + focus ring ≥2px = `--color-ring-focus` | ✅ Tabbed through all 14 focusable elements within the shell; all have rings |
+| reduced-motion: 0 active animations, displacement <0.5px | ✅ |
+| CLS (2s after load) | ✅ 0.0000 @1440 / 0.0000 @390 |
+| Closed state: 0 extra requests | ✅ No overlay on page; copy button uses inline event delegation, no extra chunk loaded |
+| Card contract | ✅ 7 cards: all http(s), `target=_blank`, `rel` includes `noopener`, avatar `alt=""` + 48×48 |
+| Copy button | ✅ 5 (4 fields + template), have aria-label, click toggles 'copied' and reverts in 1.5s |
 
-## 6. 体积
+## 6. Size
 
-| 产物 | 数值 |
+| Artifacts | Values |
 | --- | --- |
-| `dist/friends/index.html` | 65.8 KB raw / 16.4 KB gz（含内联 page CSS） |
-| `src/styles/pages/friends.css` | 3867 B gz，0 颜色字面量 |
-| 页面级 JS | 0 新增 chunk（复制逻辑内联在现有页面脚本里） |
-| perf-budget | 420 页 0 超预算；page p95 HTML 80.2KB（门禁 105）、JS 29.1KB（门禁 30） |
+| `dist/friends/index.html` | 65.8 KB raw / 16.4 KB gz (incl. inline page CSS) |
+| `src/styles/pages/friends.css` | 3867 B gz, 0 color literals |
+| page-level JS | 0 new chunks (copy logic inlined in existing page scripts) |
+| perf-budget | 420 pages, 0 over budget; page p95 HTML 80.2KB (gate 105), JS 29.1KB (gate 30) |
 
-## 7. 门禁
+## 7. Gate
 
 ```
 check-tokens        10/10 PASS
 verify-atoms        18/18 PASS
-verify-surface      PASS  pages_hits=7(legacy frozen, new=0) baseline=61/84（收紧前 74）
+verify-surface PASS pages_hits=7(legacy frozen, new=0) baseline=61/84 (tightened from 74)
 astro check         0 errors / 0 warnings / 6 hints
 astro build         420 page(s)
-perf-budget         0 页超预算
-vitest              23 passed（friends adapter 三态）
+perf-budget 0 pages over budget
+vitest 23 passed (friends adapter three states)
 e2e pages-friends   17 passed
 design-atoms.visual 72 passed
 ```
 
-`docs/surface-token-baseline.json` 被 `--update` 收紧过（74 → 61）：`FriendsContent.astro`（4 条）
-与 `FriendPill.astro`（2 条）里的 hex/rgba 全部清零，文件从基线里整条消失。棘轮只减不增，这是收紧不是放宽。
+`docs/surface-token-baseline.json` was tightened by `--update` (74 → 61): `FriendsContent.astro` (4 items)
+hex/rgba in `FriendPill.astro` (2 items): all zeroed out; the file disappeared from the baseline entirely. The ratchet only decreases, never increases; this is tightening, not loosening.
 
-## 8. 证据
+## 8. Evidence
 
-| 文件 | 说明 |
+| File | Description |
 | --- | --- |
-| `friends-light-1440.png` | 1440 亮色整页 |
-| `friends-dark-1440.png` | 1440 暗色整页 |
-| `friends-light-390.png` | 390 亮色整页 |
+| `friends-light-1440.png` | 1440 light full page |
+| `friends-dark-1440.png` | 1440 dark full page |
+| `friends-light-390.png` | 390 light full page |
 
-另有 `e2e` 运行时产出：`test-results/axe-friends/friends-{light,dark}.json`（axe 原始结果）。
+Additional `e2e` runtime artifact: `test-results/axe-friends/friends-{light,dark}.json` (raw axe result).
 
-## 9. 遗留（不在本卡范围）
+## 9. Legacy (out of scope for this card)
 
-- `scripts/fetch-friends.mjs` 仍按旧形状写 `src/data/friends.json`（卡里明确「不迁移抓取脚本」）；
-  adapter 已兼容旧形状，所以抓取脚本不用改也能用。
-- 4 列网格在「条目数 % 4 ≠ 0」时最后一行留空位（7 条 → 4+3）。改 `auto-fit` 还是居中末行属视觉决策，
-  留给 V-01 逐页验收一起看。
-- Waline「展开评论」按钮（`article.css`，共享）没有 ≥2px 焦点环；因为把它放在 `.friends` 之外，
-  本卡的焦点环判据不受影响，但它是全站共享债。
+- `scripts/fetch-friends.mjs` still writes `src/data/friends.json` in the old shape (the card explicitly states "do not migrate the scrape script");
+  adapter already supports the legacy shape, so the fetch script works without changes.
+- The 4-column grid leaves empty slots in the last row when "item count % 4 ≠ 0" (7 items → 4+3). Changing `auto-fit` or centering the last row is a visual decision,
+  left for joint review during V-01 page-by-page acceptance.
+- Waline "Expand comments" button (`article.css`, shared) lacks a ≥2px focus ring; because it is placed outside `.friends`,
+  This card's focus ring criterion is unaffected, but it is site-wide shared debt.

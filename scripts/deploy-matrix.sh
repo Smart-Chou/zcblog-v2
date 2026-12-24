@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# M3-7 三部署矩阵：同一份源码 × 三套环境变量 × 三次构建 + 产物断言（**不部署**）
+# M3-7 three-deployment matrix: same source × three env var sets × three builds + artifact assertions (**no deploy**)
 #
-# 为什么要有这个脚本：三个目标跑的是同一条 `pnpm build:ci`，构建期唯一的差异是
-# SITE_URL（canonical / og:url / sitemap 都从 `site` 派生）。三次构建各自断言产物，
-# 才能证明「3/3」不是同一份产物被检查三遍。平台配置（_redirects / vercel.json /
-# _headers）不在这里改，它们由各自的平台在部署时解释。
+# Why this script: three targets run the same `pnpm build:ci`, the only build-time difference is
+# SITE_URL (canonical / og:url / sitemap all derived from `site`). Each build asserts its own artifacts,
+# to prove "3/3" is not the same artifact checked three times. Platform config (_redirects / vercel.json /
+# _headers) is not modified here; each platform interprets them at deploy time.
 #
-# 用法：
-#   bash scripts/deploy-matrix.sh                  # 三个目标全跑，末尾打印 3/3 target PASS
-#   bash scripts/deploy-matrix.sh --target vercel  # 只跑一个（CI matrix 每个 job 用这个）
+# Usage:
+#   bash scripts/deploy-matrix.sh # run all three targets, print 3/3 target PASS at end
+#   bash scripts/deploy-matrix.sh --target vercel # run only one (used by each CI matrix job)
 #
-# 环境变量：
-#   GH_PAGES_HOST / CF_PAGES_HOST / VERCEL_HOST   规范域名（默认 example.* 占位）
-#   MATRIX_OUT_DIR                                保留产物的目录（默认 $TMPDIR/zcblog-deploy-matrix）
-#   NODE_OPTIONS                                  未设置时注入 --max-old-space-size=4096
+# Environment variables:
+#   GH_PAGES_HOST / CF_PAGES_HOST / VERCEL_HOST canonical domains (default example.* placeholders)
+#   MATRIX_OUT_DIR directory to retain artifacts (default $TMPDIR/zcblog-deploy-matrix)
+#   NODE_OPTIONS if unset, inject --max-old-space-size=4096
 #
-# 退出码：0 = 所有目标构建 + 断言通过；1 = 任一目标失败（不影响其它目标继续跑完）
+# Exit codes: 0 = all targets build + assertions pass; 1 = any target fails (other targets continue to completion)
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -37,7 +37,7 @@ while [ $# -gt 0 ]; do
             exit 0
             ;;
         *)
-            echo "未知参数：$1（用法：bash scripts/deploy-matrix.sh [--target gh-pages|cloudflare|vercel]）" >&2
+            echo "Unknown argument: $1 (usage: bash scripts/deploy-matrix.sh [--target gh-pages|cloudflare|vercel])" >&2
             exit 2
             ;;
     esac
@@ -47,7 +47,7 @@ if [ -n "$ONLY" ]; then
     case "$ONLY" in
         gh-pages | cloudflare | vercel) TARGETS=("$ONLY") ;;
         *)
-            echo "未知目标：$ONLY（可选 gh-pages / cloudflare / vercel）" >&2
+            echo "Unknown target: $ONLY (expected gh-pages / cloudflare / vercel)" >&2
             exit 2
             ;;
     esac
@@ -58,12 +58,12 @@ if command -v pnpm >/dev/null 2>&1; then
 elif command -v corepack >/dev/null 2>&1; then
     PNPM=(corepack pnpm)
 else
-    echo "需要 pnpm（或 corepack）才能构建；两者都没找到" >&2
+    echo "Build requires pnpm (or corepack); neither was found" >&2
     exit 1
 fi
 
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=4096}"
-# TMPDIR 常以 / 结尾，先削掉再拼，免得输出里出现 // 
+# TMPDIR often ends with /, strip then join to avoid // in output 
 OUT_ROOT="${MATRIX_OUT_DIR:-${TMPDIR:-/tmp}}"
 OUT_ROOT="${OUT_ROOT%/}/zcblog-deploy-matrix"
 
@@ -75,7 +75,7 @@ site_url_for() {
     esac
 }
 
-echo "部署矩阵：${#TARGETS[@]} 个目标 / NODE_OPTIONS=$NODE_OPTIONS / 产物保留于 $OUT_ROOT"
+echo "Deploy matrix: ${#TARGETS[@]} targets / NODE_OPTIONS=$NODE_OPTIONS / artifacts retained at $OUT_ROOT"
 
 passed=()
 failed=()
@@ -88,31 +88,31 @@ for target in "${TARGETS[@]}"; do
     echo "==== [$idx/${#TARGETS[@]}] target=$target site=$site ===="
 
     if ! SITE_URL="$site" "${PNPM[@]}" build:ci; then
-        echo "✗ target=$target 构建失败（$((SECONDS - started))s）"
+        echo "✗ target=$target build failed ($((SECONDS - started))s)"
         failed+=("$target")
         continue
     fi
 
     if ! node scripts/gates/verify-deploy-artifacts.mjs dist --target "$target" --expect-site "$site"; then
-        echo "✗ target=$target 产物断言失败"
+        echo "✗ target=$target artifact assertion failed"
         failed+=("$target")
         continue
     fi
 
-    # 三个目标共用 dist，下一次构建会覆盖它 —— 断言证据必须留档
+    # Three targets share dist; next build overwrites it — assertion evidence must be archived
     rm -rf "${OUT_ROOT:?}/$target"
     mkdir -p "$OUT_ROOT/$target"
     cp -R dist "$OUT_ROOT/$target/dist" || {
-        echo "✗ target=$target 产物留档失败"
+        echo "✗ target=$target artifact archive failed"
         failed+=("$target")
         continue
     }
-    echo "✓ target=$target 构建 + 断言通过（$((SECONDS - started))s），产物 → $OUT_ROOT/$target/dist"
+    echo "✓ target=$target build + assertions passed ($((SECONDS - started))s), artifact → $OUT_ROOT/$target/dist"
     passed+=("$target")
 done
 
 echo ""
-echo "==== 留档产物复检（对每个目标自己的 dist 再跑一次门禁） ===="
+echo "==== Recheck archived artifacts (rerun gates against each target's own dist) ===="
 contains() {
     local needle="$1"
     shift
@@ -124,7 +124,7 @@ contains() {
 }
 for target in "${TARGETS[@]}"; do
     if ! contains "$target" ${passed[@]+"${passed[@]}"}; then
-        echo "✗ target=$target 无留档产物（本目标此前已失败）"
+        echo "✗ target=$target has no archived artifact (this target failed earlier)"
         continue
     fi
     site="$(site_url_for "$target")"
@@ -143,5 +143,5 @@ if [ "$okcount" -eq "$total" ]; then
     echo "$okcount/$total target PASS"
     exit 0
 fi
-echo "FAIL：$okcount/$total target PASS（失败：${failed[*]-}）"
+echo "FAIL: $okcount/$total targets PASS (failed: ${failed[*]-})"
 exit 1

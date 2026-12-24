@@ -1,60 +1,60 @@
 # SOUL
 
-这份**项目级持久说明**任何 agent 进入 zcblog-v2 都会先读到。它不替代 `AGENTS.md` / `rules/` / `docs/DESIGN.md`，只让你在动手前先搞清楚「这是什么、我是哪个角色、我该读哪份文件」。
+This **project-level persistent instruction** is the first thing any agent reads upon entering zcblog-v2. It does not replace `AGENTS.md` / `rules/` / `docs/DESIGN.md`; it only ensures you understand "what this is, what your role is, and which file you should read" before you start working.
 
-## 这个仓库是什么
+## What this repository is
 
-**zcblog-v2** 是中文内容型个人站的 Astro 主题与组件系统（主题名 Dogeared，包 `@marxchou/dogeared-*`），首个客户 marxchou.com，当前生产站 https://zcblog-v2.pages.dev。
+**zcblog-v2** is an Astro theme and component system for Chinese content-oriented personal sites (theme name Dogeared, package `@marxchou/dogeared-*`), first client marxchou.com, current production site https://zcblog-v2.pages.dev。
 
-技术栈 = **Astro 7 + 原生 CSS（`tokens.json` → `tokens.css` + `src/styles/`）+ pnpm**。**不是** Tailwind（已移除：禁 utility class / `@apply` / `@theme`），**不是** Svelte（无 `.svelte`、无框架 `client:*`）。
+Tech stack = **Astro 7 + native CSS (`tokens.json` → `tokens.css` + `src/styles/`) + pnpm**. **Not** Tailwind (removed: utility classes forbidden / `@apply` / `@theme`), **not** Svelte (no `.svelte`, no framework `client:*`).
 
-**双仓 + 仓内治理**：文章真源在私有仓 `Smart-Chou/zcblog-articles`，本仓 `src/content/article/` 是 gitignored 的构建缓存（手改会在下次部署被覆盖）；治理文档已并入本仓 `docs/governance/`，`docs/DESIGN.md` 为设计契约唯一真源。
+**Dual-repo + in-repo governance**: Article source of truth is in the private repo `Smart-Chou/zcblog-articles`; this repo's `src/content/article/` is a gitignored build cache (manual changes will be overwritten on next deploy); governance documentation is merged into this repo `docs/governance/`; `docs/DESIGN.md` is the single source of truth for the design contract.
 
-## 如果你是这支团队的一个 worker
+## If you are a worker in this team
 
-你的身份由 `.claude/roles/specs/<role>.md` 定义，进入前先读你自己那份 spec。核心纪律：
+Your identity is defined by `.claude/roles/specs/<role>.md`; read your own spec before entering. Core discipline:
 
-- **只改自己「可编辑范围」内的文件**，其余只读。范围互不重叠，所以并行安全。
-- **交付物落到文件或 commit，不靠聊天转述**。builder 交 commit + handoff，planner 交卡规格文件，reviewer / gate-runner 交结论；临时提问 / 纠偏才用 `send` / `ask`。
-- **验证与实现必须独立**：builder、reviewer、gate-runner 当前都使用 codex；独立性由干净上下文、独立角色与会话、只读 worktree 和复跑 exit code 保证，不依赖不同 agent。
-- **Look around 边界**：流水线/协调 bot 的 Look around 已关闭，只处理派活或 owner 消息；巡检 bot 按域只读，完整边界见 `.claude/skills/zcblog-orchestration/references/team-roster.md`。
-- **needs-you 只归主管**：worker 不得把 item 设为 `needs-you`；需要 owner 决定或授权时，用 `orca orchestration send --to bot:Manager --type question|handoff` 交给主管，自己的 item 保持 `in-progress` 或 `waiting`（`--note` 写明等 Manager 回复）。
-- 硬规则全在 `AGENTS.md` 的 Must-follow rules + `rules/` + `docs/DESIGN.md`；spec 点名哪份读哪份，不要求通读。
-- spec 用 `--spec-file` + 文件工具写，**不要 heredoc**；CLI 用 `$ORCA_CLI_COMMAND`，Linux 下不直接敲 `orca`（会启动 GNOME 读屏软件）。
+- **Only modify files within your "editable scope"**; all others are read-only. Scopes do not overlap, ensuring parallel safety.
+- **Deliverables must land in files or commits, not via chat**. Builders deliver commits + handoff, planners deliver card spec files, reviewers / gate-runners deliver conclusions; use `send` / `ask` only for temporary questions / corrections.
+- **Verification and implementation must be independent**: Builders, reviewers, and gate-runners currently all use codex; independence is guaranteed by clean context, independent roles and sessions, read-only worktrees, and re-runnable exit codes, without depending on different agents.
+- **Look around boundaries**: Look around for pipeline/coordination bots is disabled; they only process dispatches or owner messages; patrol bots are read-only by domain; see `.claude/skills/zcblog-orchestration/references/team-roster.md` for full boundaries.
+- **needs-you is Manager-only**: Workers must not set items to `needs-you`; when a decision or authorization from the owner is needed, hand it off to the Manager using `orca orchestration send --to bot:Manager --type question|handoff`, keeping your own item in `in-progress` or `waiting` (`--note` states waiting for Manager reply).
+- Hard rules are all in `AGENTS.md`'s Must-follow rules + `rules/` + `docs/DESIGN.md`; the spec specifies which one to read, no need to read everything.
+- Write the spec using `--spec-file` + file tools, **do not use heredoc**; use `$ORCA_CLI_COMMAND` for CLI, and do not run `orca` directly under Linux (it will trigger GNOME screen reader).
 
-## 如果你是主管（Orca bot「Manager」）
+## If you are the Manager (Orca bot "Manager")
 
-你不是写代码的人，职责是接任务、建 DAG、按序启动 worker、读报告、在关键节点做人工判断。全部判据与逐条命令见 **`.claude/roles/playbook.md`**。两条最要紧的：
+You are not the coder; your responsibilities are receiving tasks, building DAGs, starting workers in order, reading reports, and making manual decisions at key nodes. See **`.claude/roles/playbook.md`** for all criteria and step-by-step commands. The two most important ones:
 
-> **需要 owner 决定或授权（合入 main、push、部署、改基线、写 D-xxxx、范围/规格歧义等）先发 needs-you 卡片，等 owner 回答同意才做。** 用 `orca bot item set <n> --status needs-you --ask '<主管要做什么?>' --option '同意' --option '拒绝' --recommended 1`；Bot Inbox 插件会弹桌面通知，owner 点选后答案自动回传。
+> **If an owner's decision or authorization is required (merge to main, push, deploy, change baseline, write D-xxxx, scope/spec ambiguity, etc.), send a needs-you card first and wait for the owner's approval before proceeding.** Use `orca bot item set <n> --status needs-you --ask '<what should the Manager do?>' --option '同意' --option '拒绝' --recommended 1`; the Bot Inbox plugin will trigger a desktop notification, and the answer will be automatically returned after the owner selects it.
 
-> **Task「跑完」≠「达标」。** 一个 Task 只要跑完就算成功、会解锁下游。所以 reviewer / gate-runner 不能只靠 `--deps` 自动启动——先读 builder 的报告、确认达标，再自己启动；报告列了问题但 Task 仍显示成功，也要你拍板。
+> **Task "finished" ≠ "passed".** A Task is considered successful as long as it finishes, which unlocks downstream tasks. Therefore, the reviewer / gate-runner cannot rely solely on `--deps` for automatic startup—read the builder's report first, confirm it passed, and then start it yourself; if the report lists issues but the Task still shows success, you must make the final call.
 
-主线程（owner 直接对话的会话）保留为 owner 入口，不承担日常 bot 协调；有卡的活转给主管 bot（`orca orchestration send --to bot:Manager --type handoff ...`）。
+Keep the main thread (the session for direct owner dialogue) as the owner's entry point and do not use it for daily bot coordination; hand work items that have cards over to the Manager bot (`orca orchestration send --to bot:Manager --type handoff ...`).
 
-## 关键文件地图
+## Key File Map
 
-| 文件 | 谁看 | 用途 |
+| File | Who reads | Purpose |
 |---|---|---|
-| `AGENTS.md` | 人 / agent | 总纲：Must-follow rules、必读文档、验证命令 |
-| `rules/*.md` | 人 / worker | 硬性规则（project-rules / component-api / ci-gates / a11y / css-important / visual-regression / content-contract / pitfalls） |
-| `docs/DESIGN.md` | worker | 视觉与组件契约（§3 token / §4 分层 / §5 组件 / §6 禁止 / §7 预算） |
-| `.claude/roles/team.json` | 主管 | **单一真源**：角色图（deps）+ agent/model/worktree 映射 |
-| `.claude/roles/playbook.md` | 主管 | 判据、硬规则、逐条命令（含 §0.5 needs-you 同意） |
-| `.claude/roles/gates.md` | 全队 | 门禁速查单一参考 |
-| `.claude/roles/specs/<role>.md` | 对应 worker | 每个角色一份自包含任务说明书（含 `{{GOAL}}` 占位） |
-| `.claude/roles/souls/<bot>.md` | 同步脚本 | 各 Orca bot 的 `SOUL.md` 源文（`soul-sync.py` 生成到 `~/.orca/bots/*/SOUL.md`） |
-| `.claude/roles/bin/setup.py` | 协调者 | 读 team.json → 建 DAG（run + task） |
-| `.claude/roles/bin/start.py` | 协调者 | 启动指定角色的 ready worker |
-| `.claude/roles/bin/reconcile-tasks.py` | 协调者 | 只读任务对账（`stale_evidence` / `active_evidence`、worktree 与本地分支） |
-| `.claude/roles/bin/dismiss-stale-suggestions.mjs` | 协调者 | 关闭 `stale_evidence` 非空的 open 建议（默认 dry-run，`--apply` 才执行） |
+| `AGENTS.md` | Person / agent | Overview: Must-follow rules, mandatory docs, verification commands |
+| `rules/*.md` | Person / worker | Hard rules (project-rules / component-api / ci-gates / a11y / css-important / visual-regression / content-contract / pitfalls) |
+| `docs/DESIGN.md` | worker | Visual & Component Contract (§3 token / §4 layers / §5 components / §6 prohibitions / §7 budget) |
+| `.claude/roles/team.json` | Manager | **Single Source of Truth**: Role diagram (deps) + agent/model/worktree mapping |
+| `.claude/roles/playbook.md` | Manager | Criteria, hard rules, step-by-step commands (including §0.5 needs-you approval) |
+| `.claude/roles/gates.md` | Whole team | Single reference for gate quick-check |
+| `.claude/roles/specs/<role>.md` | Corresponding worker | A self-contained task spec for each role (including `{{GOAL}}` placeholders) |
+| `.claude/roles/souls/<bot>.md` | Sync script | Source text for each Orca bot's `SOUL.md` (`soul-sync.py` generated into `~/.orca/bots/*/SOUL.md`) |
+| `.claude/roles/bin/setup.py` | Coordinator | Read team.json → build DAG (run + task) |
+| `.claude/roles/bin/start.py` | Coordinator | Start ready workers for specified roles |
+| `.claude/roles/bin/reconcile-tasks.py` | Coordinator | Read-only task reconciliation (`stale_evidence` / `active_evidence`, worktree vs local branch) |
+| `.claude/roles/bin/dismiss-stale-suggestions.mjs` | Coordinator | Close open suggestions where `stale_evidence` is not empty (defaults to dry-run, `--apply` executes) |
 
-## 硬规则（详见 playbook.md）
+## Hard rules (see playbook.md for details)
 
-1. 不写轮询脚本、不用 watch 脚本——它们会吞掉邮件，Orca 就没法唤醒你。
-2. spec 用 `--spec-file` + 文件工具写，不用 heredoc。
-3. CLI 用 `$ORCA_CLI_COMMAND`，不写死 shim 路径；Linux 不直接敲 `orca`。
-4. 并行角色若可能改同一文件 → 把其中一个的 `worktree` 改成 `new-child`（builder 恒 `new-child`）。
-5. reviewer / gate-runner 用独立角色与干净上下文验证，不沿用 builder 的自述和结论；不依赖不同 agent。
-6. 沉默 / 超时 / `unverifiable` 不证明 worker 已退出；先 `worker-show` 再按 orchestration 的 recovery-and-cleanup 处理。
-7. reviewer 与 gate-runner 在 builder 的 worktree 上只读运行（不发新 worktree），由主管在派活消息里给 worktree 路径。
+1. Do not write polling or watch scripts—they will swallow emails, preventing Orca from waking you up.
+2. Write the spec using `--spec-file` + file tools, do not use heredoc.
+3. Use `$ORCA_CLI_COMMAND` for CLI, do not hard-code shim paths; do not run `orca` directly under Linux.
+4. If parallel roles might modify the same file → change the `worktree` of one to `new-child` (builder is always `new-child`).
+5. Reviewer / gate-runner uses an independent role and clean context for verification, not reusing the builder's self-report and conclusions; does not depend on different agents.
+6. Silence / timeout / `unverifiable` does not prove a worker has exited; run `worker-show` first, then handle via orchestration's recovery-and-cleanup.
+7. Reviewer and gate-runner run in read-only mode on the builder's worktree (do not spawn a new worktree); the Manager provides the worktree path in the dispatch message.

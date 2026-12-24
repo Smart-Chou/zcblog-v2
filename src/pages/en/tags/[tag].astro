@@ -1,11 +1,11 @@
 ---
-/** P-03 标签详情（英文）—— M2-4，样式与中文页共用 pages/tags.css */
+/** P-03 tag detail (English) — M2-4, styles shared with Chinese page pages/tags.css */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/tags.css";
 import TagPostsContent from "~/components/Pages/TagPostsContent.astro";
 import { makeTagPostsGetStaticPaths } from "~/utils/tag-paths";
 
-// 英文标签页（仅英文文章）
+// English tag page (English articles only)
 export const getStaticPaths = makeTagPostsGetStaticPaths("en");
 
 const { articles } = Astro.props;

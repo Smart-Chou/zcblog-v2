@@ -1,85 +1,85 @@
-# M8-2 · 项目页视觉重做 — 变更说明（t_bedb46d0）
+# M8-2 · Project page visual rework — Change notes (t_bedb46d0)
 
-> 规格：`blog2.0/docs/26-m8-2-entities-design-spec.md` §1（共同基础）+ §2（项目页）
-> 卡：`t_bedb46d0`（三张叶卡之一；设备页 / 技能页由同期卡 t_ac163da2 / t_0edb8cfb 并行实现）
+> Spec: `blog2.0/docs/26-m8-2-entities-design-spec.md` §1 (shared base) + §2 (project page)
+> Card: `t_bedb46d0` (one of three leaf cards; devices page / skills page implemented in parallel by concurrent cards t_ac163da2 / t_0edb8cfb)
 
-## 1. 改了什么
+## 1. What changed
 
-### 新增文件
+### New files
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| `src/styles/pages/entities-projects.css` | 项目页专用样式：KPI / 筛选条 / 卡片内部排版 / 状态徽标 / 末页标记 / 骨架 / 密度档，全部收在 `.entities--projects` 与 `.entity-*` / `.status-pill` 作用域 |
-| `src/components/C/KpiRow.astro` | `<dl>` 语义的 4 块 KPI 行（4 列 / 2×2 响应式） |
-| `src/components/C/KpiTile.astro` | 单块 KPI：`dt` 标签在上 + `dd` 值/单位在下 + 可选 stale 徽标；不可聚焦 |
-| `src/components/C/FilterBar.astro` | 筛选条：`<details>` 一套结构同时承担桌面单行吸顶条与移动折叠面板；含 `aria-live` 计数、清除按钮、`<noscript>` 隐藏 |
-| `src/components/C/FilterChip.astro` | 筛选 chip：`aria-pressed` 驱动选中，选中态另有 check 图标（第二通道） |
-| `src/components/C/StatusPill.astro` | 状态徽标：4 tone（success / info / neutral / warning），文字 + 圆点，颜色只是第三通道 |
-| `src/scripts/entity-filter.ts` | 三页共用的筛选脚本（≤3KB min 目标）：只切 `aria-pressed` / `hidden`，不发请求、不改 URL、不排序 |
-| `e2e/projects-redesign.spec.ts` | 项目页 e2e：KPI 与真实数据对账、单选 / 多选 / AND / 清除 / 无结果、键盘、移动版、双主题溢出、axe、三态真实构建 |
+| `src/styles/pages/entities-projects.css` | Project page-specific styles: KPI / filter bar / card interior layout / status badge / end-of-list marker / skeleton / density tiers, all scoped within `.entities--projects` and `.entity-*` / `.status-pill` |
+| `src/components/C/KpiRow.astro` | 4-block KPI row using `<dl>` semantics (4 columns / 2×2 responsive) |
+| `src/components/C/KpiTile.astro` | Single KPI block: `dt` label on top + `dd` value/unit below + optional stale badge; not focusable |
+| `src/components/C/FilterBar.astro` | Filter bar: `<details>` single structure serving both the desktop single-row sticky bar and mobile collapsible panel; includes `aria-live` count, clear button, `<noscript>` hidden |
+| `src/components/C/FilterChip.astro` | Filter chip: `aria-pressed` drives selection; selected state also has a check icon (second channel) |
+| `src/components/C/StatusPill.astro` | Status badge: 4 tones (success / info / neutral / warning), text + dot; color is only the third channel |
+| `src/scripts/entity-filter.ts` | Filter script shared across three pages (≤3KB min target): only toggles `aria-pressed` / `hidden`; no requests, no URL changes, no sorting |
+| `e2e/projects-redesign.spec.ts` | Project page e2e: KPI vs real data reconciliation, single/multi/AND/clear/no results, keyboard, mobile, dual-theme overflow, axe, three-state real build |
 
-### 修改文件
+### Modified files
 
-| 文件 | 改动 |
+| File | Changes |
 |---|---|
-| `src/pages/projects/index.astro` | 按 §2 骨架重排：`hero → KPI(4) → 筛选 → 区块头 → 卡片 → 末页`；页头 `entities-chip` 元信息行整体删除（数字迁入 KPI，同一组数字不出现两次）；新增 `PUBLIC_PROJECTS_STATE=loading` 预览分支（不进入归一化）；新增 `data-entity` / `data-density` / `data-entity-list` / `data-projects-empty/error` 契约 |
-| `src/components/C/ProjectCard.astro` | 外壳改用 `Card variant="interactive" padding="md"`（不再自带边框/圆角/阴影）；状态改用 `StatusPill`（未知枚举 → 中性「未知」，B-4）；标题 2 行 / 摘要 3 行 / meta 1 行截断；要点最多 3 条；外链改用 `Link atom + external`（`EntityLink` 只接受 http(s)，同源链接也必须新开标签页，否则 `target/rel` 会掉） |
-| `src/layouts/BaseLayout.astro` | 常驻模块链新增 `import "~/scripts/entity-filter"`（页面级 `<script>` 在 swup 换页后不执行，见 D-0080） |
+| `src/pages/projects/index.astro` | Reorder per §2 skeleton: `hero → KPI(4) → 筛选 → 区块头 → 卡片 → 末页`; remove page header `entities-chip` meta line entirely (numbers migrated to KPI, same number group not shown twice); add `PUBLIC_PROJECTS_STATE=loading` preview branch (no normalization); add `data-entity` / `data-density` / `data-entity-list` / `data-projects-empty/error` contracts |
+| `src/components/C/ProjectCard.astro` | Shell switched to `Card variant="interactive" padding="md"` (no built-in border/radius/shadow); status switched to `StatusPill` (unknown enum → neutral 'unknown', B-4); title 2 lines / summary 3 lines / meta 1 line truncation; max 3 bullet points; external links switched to `Link atom + external` (`EntityLink` only accepts http(s), same-origin links must also open in new tab, otherwise `target/rel` drops) |
+| `src/layouts/BaseLayout.astro` | Persistent module chain added `import "~/scripts/entity-filter"` (page-level `<script>` does not run after swup navigation, see D-0080) |
 
-### DOM 契约落点（与规格 §2.7 略有调整，按原子组件实际能力）
+### DOM contract landing points (slightly adjusted vs spec §2.7, per atom component actual capabilities)
 
-- `data-projects-status / -total / -stale / -updated / -empty / -error` 全部挂在 `<article class="entities--projects">` 上（规格要求「容器」），状态块只保留 `data-state="empty|error"`。
-- `data-project-id` 挂在 `<li data-entity-item>` 上而不是 `.project-card` 上：`Card` atom 不透传未知属性（改 atom 会波及设备/技能两页，不在本卡范围）；既有契约用例同步改成从 `[data-entity-item]` 读 id。
+- `data-projects-status / -total / -stale / -updated / -empty / -error` all mounted on `<article class="entities--projects">` (spec requires 'container'), status block retains only `data-state="empty|error"`.
+- `data-project-id` mounted on `<li data-entity-item>` not `.project-card`: `Card` atom does not pass through unknown props (changing atom would affect device/skill pages, out of scope for this card); existing contract test cases updated to read id from `[data-entity-item]`.
 
-### 刻意没做（规格 K1–K5）
+### Intentionally not done (spec K1–K5)
 
-- 没有分页 / 加载更多：5 条真实数据全量静态渲染，末页用内联「共 N 个项目 · 已全部显示」表达。
-- 没有 URL / localStorage 筛选状态：刷新回「全部」是显式行为。
-- 没有新增 token（0 新增）；没有改 `tokens.json` / `DESIGN.md`；没有裸色值。
+- No pagination / load more: 5 real items fully static rendered, end page uses inline 'Total N projects · All displayed'.
+- No URL / localStorage filter state: refresh returns to 'All' as explicit behavior.
+- No new tokens (0 added); no changes to `tokens.json` / `DESIGN.md`; no raw color values.
 
-## 2. 状态覆盖
+## 2. State coverage
 
-| 类 | 触发 | 实现 | e2e |
+| Category | Trigger | Implementation | e2e |
 |---|---|---|---|
-| 正常 | 真实数据（5 个项目） | KPI 4 块 + 筛选 + 卡片 + 末页 | `真实数据：卡片数 = data-projects-total…` |
-| 无数据 | `PUBLIC_PROJECTS_STATE=empty`（真实 `source-empty` 同路径） | 页头 + 区块头 + `DataState` 形态空态；KPI / 筛选 / 末页都不渲染 | `三态：empty / error / loading…` |
-| 加载中 | `PUBLIC_PROJECTS_STATE=loading`（本轮新增预览值） | 4 KPI 骨架 + 1 筛选骨架 + 2 卡片骨架，`aria-busy`，零真实条目 | 同上 |
-| 失败可重试 | `PUBLIC_PROJECTS_STATE=error` | 页头 + 区块头 + Alert（warning，不是 danger）+ 原因代码 + 「重新加载本页」链接（导航即重试，不用 JS） | 同上 |
-| 筛选无结果 | 真实筛选组合命中 0 | `DataState` 形态空态「没有匹配的项目」+「清除筛选」按钮；列表与末页标记隐藏 | `筛选：无结果时…` |
-| 边界 B-1 超长文本 | 数据侧 | 标题 2 行、摘要 3 行、meta 1 行省略、技术栈不截断（换行） | 溢出用例（375/768/1280 双主题） |
-| 边界 B-4 未知枚举 | 数据侧越界（门禁会拦，渲染层防御） | 中性徽标「未知」，`data-status` 保留原值 | 组件内分支（`knownStatus`） |
-| 边界 B-6 数据 ≥24 | 数据侧 | `[data-density="compact"]`：卡片间距 24→16、摘要 3→2 行 | 构造数据口径见规格 §6（不写真数据） |
-| 边界 B-8 部分丢弃 | `dropped > 0` | 列表上方 warning notice（保持既有行为） | 既有契约 |
+| Normal | Real data (5 items) | 4 KPI blocks + filter + cards + end page | `真实数据：卡片数 = data-projects-total…` |
+| No data | `PUBLIC_PROJECTS_STATE=empty` (real `source-empty` same path) | Page header + section header + `DataState` empty state; KPI / filter / end page not rendered | `三态：empty / error / loading…` |
+| Loading | `PUBLIC_PROJECTS_STATE=loading` (preview value added this round) | 4 KPI skeletons + 1 filter skeleton + 2 card skeletons, `aria-busy`, zero real entries | Same as above |
+| Failure retryable | `PUBLIC_PROJECTS_STATE=error` | Page header + section header + Alert (warning, not danger) + reason code + 'Reload page' link (navigation triggers retry, no JS) | Same as above |
+| Filter no results | Real filter combo hits 0 | `DataState` empty state 'No matching projects' + 'Clear filter' button; list and end page markers hidden | `筛选：无结果时…` |
+| Boundary B-1 long text | Data side | Title 2 lines, summary 3 lines, meta 1 line ellipsized, tech stack not truncated (wraps) | Overflow cases (375/768/1280 both themes) |
+| Edge B-4 unknown enum | Data-side out-of-bounds (gate will block; render-layer defense) | Neutral badge "Unknown", `data-status` retains original value | In-component branch (`knownStatus`) |
+| Edge B-6 data ≥24 | Data side | `[data-density="compact"]`: card spacing 24→16, summary 3→2 lines | Constructed data criteria in spec §6 (no real data written) |
+| Edge B-8 partial discard | `dropped > 0` | Warning notice above list (preserve existing behavior) | Existing contract |
 
-`B-2`（计数 ≥1000 千分位）用 `Intl.NumberFormat` 实现，但当前真实数据 5 条无法触发，未写伪造用例（规格 §6 要求构造数据，不在真数据页造假）。
+`B-2` (count ≥1000 thousands separator) implemented with `Intl.NumberFormat`, but current real data 5 items cannot trigger, no fake test case written (spec §6 requires constructed data, no faking on real data page).
 
-## 3. 验收命令与结果
+## 3. Acceptance commands and results
 
 ```bash
-./node_modules/.bin/astro build          # 478 页（与基线一致）
+./node_modules/.bin/astro build          # 478 pages (consistent with baseline)
 ./node_modules/.bin/playwright test e2e/projects-redesign.spec.ts --project=chromium
-node scripts/gates/*                      # 见下
+node scripts/gates/*                      # See below
 ```
 
-结果见 `acceptance.md`（同目录）与卡末的 completion metadata。
+Results see `acceptance.md` (same directory) and card-end completion metadata.
 
-## 4. 与并行卡的边界（hotspot）
+## 4. Boundary with parallel card (hotspot)
 
-三张叶卡共用同一个工作树（`dir @ zcblog-v2`），并发改动集中在：
+Three leaf cards share same worktree (`dir @ zcblog-v2`), concurrent changes concentrated in:
 
-- `src/scripts/entity-filter.ts` — 三页共用；本卡写入基础实现，设备/技能卡追加了「空分组整组隐藏」「组内计数」分支（已合并，互不冲突）。末页标记用 `[data-entity-end]` 隐藏（筛选无结果时不叠标记）。
-- `src/layouts/BaseLayout.astro` — 三页各需一行常驻 import，本卡只加 `entity-filter` 一行。
-- `src/styles/pages/entities.css` — 本卡**未改动**该共享文件；项目页样式走独立文件 `entities-projects.css`，
-  旧 `.project-card*` 规则仍留在 `entities.css`（技能页也 import 该文件），被新文件以 `.entities--projects` 作用域覆盖。
-  待三页收口后可一次性删除旧规则（不在本卡范围内，避免与并行卡抢同一段 diff）。
+- `src/scripts/entity-filter.ts` — shared by three pages; this card writes base implementation, device/skill cards added "empty group hide entire group" "group-internal count" branches (merged, no conflicts). Last page marker uses `[data-entity-end]` to hide (no stacking marker when filter no results).
+- `src/layouts/BaseLayout.astro` — each of three pages needs one permanent import line, this card only adds `entity-filter` one line.
+- `src/styles/pages/entities.css` — this card **did not modify** that shared file; project page styles go to independent file `entities-projects.css`,
+  Old `.project-card*` rules remain in `entities.css` (skill page also imports that file), overridden by new file with `.entities--projects` scope.
+  After three-page closure can delete old rules in one go (not in this card scope, avoid contending for same diff with parallel card).
 - `src/components/C/{KpiRow,KpiTile,FilterBar,FilterChip}.astro` + `entities-projects.css` + `entity-filter.ts`
-  已被技能页卡（t_0edb8cfb）的提交 `ad463a1` 一并收录（内容与本卡一致，无分叉）。本卡剩余改动（项目页模板、
-  ProjectCard、BaseLayout 一行 import、e2e、视觉基线）仍在工作树中未提交，交给 operator / 收口卡落库。
-- `.gitignore` 追加 `dist-m8/`、`dist-m8-visual/`：三卡并行时各自构建目录，避免互踩 `dist/`（本机并发构建
-  会报 `ERR_MODULE_NOT_FOUND dist/.prerender/...`，已实测）。
+  Already included in skill page card (t_0edb8cfb) commit `ad463a1` (content consistent with this card, no divergence). This card remaining changes (project page template,
+  ProjectCard, BaseLayout one-line import, e2e, visual baseline) still in worktree uncommitted, handed to operator / closure card for commit.
+- `.gitignore` append `dist-m8/`, `dist-m8-visual/`: three cards parallel each own build dir, avoid stomping `dist/` (local concurrent build
+  reports `ERR_MODULE_NOT_FOUND dist/.prerender/...`, verified).
 
-## 5. 并行运行注意
+## 5. Parallel run notes
 
-三张叶卡同时跑 e2e 会抢 4321 端口与 `dist/`。本卡的做法：`astro build --outDir dist-m8`,
-再用静态服务 + 自定义端口跑 Playwright（临时配置用完即删）。验收命令为标准命令；
-CI 里仍是单卡串行，无需该绕行。
+Three leaf cards running e2e simultaneously contend for port 4321 and `dist/`. This card's approach: `astro build --outDir dist-m8`,
+then static server + custom port for Playwright (temp config deleted after use). Acceptance command is standard command;
+CI still single-card serial, no such workaround needed.

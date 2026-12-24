@@ -1,18 +1,18 @@
 /**
- * M7-4c · 批注 HUD（列表 / 跳转 / 删除）行为
+ * M7-4c · Annotation HUD (list / jump / delete) behavior
  *
- * 由 `AnnotationHud.astro` 的内联 bootstrap 按需 `import()`：无批注时永远不加载。
- * 数据层（`~/scripts/annotations.ts`）只被消费，API 一个字都不改；列表只是
- * `store.list(docId)` 的一层呈现。
+ * Lazy-loaded by `AnnotationHud.astro`'s inline bootstrap via on-demand `import()`: never loads when there are no annotations.
+ * The data layer (`~/scripts/annotations.ts`) is only consumed; its API is untouched; the list is just
+ * a presentation layer over `store.list(docId)`.
  *
- * 三条约束：
- *   · **删除必须「列表 + 高亮」同步消失**：先 `store.remove(id)`，再在 DOM 里把
- *     对应的 `<mark>` 摊平回文本并把 `[data-annotation-layer]` 的计数属性同步好
- *     —— 不依赖注释层重新 render（它没暴露，也不能改）。
- *   · **跳转不猜位置**：优先找 `mark[data-annotation-id]`；正文改过导致那条高亮
- *     没画出来时退回到段落（或只播报），绝不把高亮标到别的句子上。
- *   · **窄屏抽屉是可访问的**：遮罩、滚动锁、Tab 循环、Esc/关闭键/点遮罩、关闭后
- *     焦点回到入口（入口已隐藏时退回正文标题）。
+ * Three constraints:
+ *   · **Delete must remove "list + highlight" together**: first `store.remove(id)`, then flatten the
+ *     corresponding `<mark>` back to text in the DOM and sync `[data-annotation-layer]`'s count attribute
+ *     — without relying on the annotation layer to re-render (it's not exposed and cannot be changed).
+ *   · **No guesswork on jump target**: prefer `mark[data-annotation-id]`; if the body changed and that highlight
+ *     did not render, fall back to the paragraph (or announce only); never highlight a different sentence.
+ *   · **Narrow-screen drawer is accessible**: overlay, scroll lock, Tab trap, Esc/close key/click overlay, and on close
+ *     focus returns to the entry (or to the body heading if the entry is hidden).
  */
 
 import { getAnnotationStore, type AnnotationRecord } from "./annotations";
@@ -125,7 +125,7 @@ function announce(ui: Hud, text: string): void {
     if (ui.status) ui.status.textContent = text;
 }
 
-/* ───────────────────────── 列表 ───────────────────────── */
+/* ───────────────────────── List ───────────────────────── */
 
 function dateFormat(): Intl.DateTimeFormat {
     const locale = document.documentElement.lang || "zh-CN";
@@ -194,7 +194,7 @@ function render(ui: Hud): void {
     ui.root.dataset.annotationHudTotal = String(records.length);
 }
 
-/** 高亮数量在别处变了（工具条加/删）：列表跟着走。 */
+/** Highlight count changed elsewhere (toolbar add/delete): the list follows. */
 function observeLayer(ui: Hud): void {
     const layer = ui.root.closest<HTMLElement>(LAYER_SELECTOR);
     if (!layer || observedLayer === layer) return;
@@ -205,7 +205,7 @@ function observeLayer(ui: Hud): void {
     layerObserver.observe(layer, { attributes: true, attributeFilter: ["data-annotation-count"] });
 }
 
-/* ───────────────────────── 开关 ───────────────────────── */
+/* ───────────────────────── Toggle ───────────────────────── */
 
 function focusBack(ui: Hud): void {
     const target =
@@ -259,7 +259,7 @@ function closeHud(ui: Hud, restore = true): void {
     if (restore) focusBack(ui);
 }
 
-/* ───────────────────────── 跳转 / 删除 ───────────────────────── */
+/* ───────────────────────── Jump / Delete ───────────────────────── */
 
 function jump(ui: Hud, record: AnnotationRecord): void {
     closeHud(ui, false);
@@ -289,7 +289,7 @@ function jump(ui: Hud, record: AnnotationRecord): void {
 function remove(ui: Hud, id: string): void {
     if (!getAnnotationStore().remove(id)) return;
 
-    // DOM 同步：把这条 mark 摊平回文本（与 annotation-layer 的 unwrap 同一手法）。
+    // DOM sync: flatten this mark back to text (same technique as annotation-layer's unwrap).
     const mark = markOf(id);
     if (mark) {
         const block = mark.parentElement;
@@ -301,7 +301,7 @@ function remove(ui: Hud, id: string): void {
     render(ui);
     const records = getAnnotationStore().list(docIdOf(ui));
     if (records.length === 0) {
-        // 最后一条删完：保留面板（空态就在眼前），入口按钮自动隐藏。
+        // Last one deleted: keep the panel (the empty state stays visible); the trigger button auto-hides.
         announce(ui, copy(ui, "Removed"));
         if (!open) focusBack(ui);
         return;
@@ -313,7 +313,7 @@ function remove(ui: Hud, id: string): void {
     next?.focus({ preventScroll: true });
 }
 
-/** 让注释层的计数属性与真实存储/DOM 一致（它只在下一次 render 时才自己写）。 */
+/** Sync the annotation layer's count attributes with real storage/DOM (it only writes them on the next render). */
 function syncLayer(ui: Hud): void {
     const layer = ui.root.closest<HTMLElement>(LAYER_SELECTOR);
     if (!layer) return;
@@ -322,7 +322,7 @@ function syncLayer(ui: Hud): void {
     layer.dataset.annotationPainted = String(document.querySelectorAll(MARK_SELECTOR).length);
 }
 
-/* ───────────────────────── 事件 ───────────────────────── */
+/* ───────────────────────── Events ───────────────────────── */
 
 function onKeyDown(event: KeyboardEvent): void {
     if (!hud) return;
@@ -392,7 +392,7 @@ function onClick(event: Event): void {
         return;
     }
 
-    // 桌面浮层没有遮罩：点面板以外的地方就关（入口按钮由上面的分支接管）。
+    // Desktop popover has no overlay: clicking outside the panel closes it (the entry button is handled by the branch above).
     if (!drawer() && !ui.panel.contains(target)) closeHud(ui);
 }
 

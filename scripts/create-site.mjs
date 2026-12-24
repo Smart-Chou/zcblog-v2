@@ -1,29 +1,29 @@
 #!/usr/bin/env node
 /**
- * create-site.mjs — M3-6 站点装配器（主题 T + overlay O → 一个能构建的站点）
+ * create-site.mjs — M3-6 site assembler (theme T + overlay O → a buildable site)
  *
- * 依据 `docs/governance/21-m3-plan.md` §4.4（最小可运行目录树）+ §6.2（P1 可安装）+ D-E ①
- * （`theme-template/` 降级为「示例 overlay 基线」，由本工具取代 `snapshot-theme.mjs`）。
+ * Based on `docs/governance/21-m3-plan.md` §4.4 (minimal runnable directory tree) + §6.2 (P1 installable) + D-E ①
+ * (`theme-template/` downgraded to "example overlay baseline", replaced by this tool instead of `snapshot-theme.mjs`).
  *
- * 用法
+ * Usage
  *   node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build
  *   node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build --install
  *   node scripts/create-site.mjs --check-overlay apps/demo
  *
- * `--install` 会按 `pnpm` → `corepack pnpm` 探测包管理器；只有 corepack 的机器不需要手动 enable。
+ * `--install` detects package manager in order `pnpm` → `corepack pnpm`; only machines with corepack need no manual enable.
  *
- * 装配分层（自下而上，后者逐文件覆盖前者，全部按相对路径落盘）
- *   1 theme     `site.manifest.json` 分类为 T 的文件，跳过 NON_RUNTIME（文档 / e2e / CI / 基线快照）
- *   2 baseline  `theme-template/{src,public}` —— 占位 overlay 基线（35 文件，D-E ①）
- *   3 shim      `src/data/{adapters,entities}/**` —— 主题页面直接 import，清单归 O 但没有基线副本；
- *               缺了构建必挂，所以从仓库根取一份（偏差已在本卡评论登记）
- *   4 overlay   `--overlay <dir>`（apps/demo）：站点身份，优先级最高
+ * Assembly layers (bottom-up, later layers override earlier per file, all written by relative path)
+ *  1 theme `site.manifest.json` files classified as T, skipping NON_RUNTIME (docs / e2e / CI / baseline snapshots)
+ *  2 baseline `theme-template/{src,public}` — placeholder overlay baseline (35 files, D-E ①)
+ *  3 shim `src/data/{adapters,entities}/**` — imported directly by theme pages, manifest belongs to O but no baseline copy;
+ *  build fails if missing, so a copy is taken from repo root (divergence logged in this card comment)
+ *  4 overlay `--overlay <dir>` (apps/demo): site identity, highest priority
  *
- * 分类真值只有一份：T 文件列表来自 `scripts/gates/verify-overlay.mjs` 的分类器（与 theme-sync 同口径），
- * 本工具不重复实现通配语义（R-47）。overlay 字段完整性同样复用该模块的 `validateOverlay()`。
+ * Classification source of truth is unique: T file list comes from `scripts/gates/verify-overlay.mjs` classifier (consistent with theme-sync),
+ * this tool does not re-implement wildcard semantics (R-47). overlay field integrity also reuses `validateOverlay()` from this module.
  *
- * 退出码：0 = 装配（+ 构建）成功；1 = overlay 不合格 / 装配或构建失败；2 = 参数错误。
- * 汇总行：`RESULT PASS  out=<dir> html=<n> …`，供卡验收 / CI 直接 grep。
+ * Exit codes: 0 = assembly (+ build) success; 1 = overlay invalid / assembly or build failed; 2 = parameter error.
+ * Summary line: `RESULT PASS  out=<dir> html=<n> …`, for card acceptance / CI grep.
  */
 
 import { execFileSync } from "node:child_process";
@@ -61,9 +61,9 @@ const die = (code, lines) => {
     process.exit(code);
 };
 
-/* ───────────────────────── 装配策略（唯一一份，改这里就是改语义）───────────────────────── */
+/* ───────────────────────── Assembly Strategy (Unique; changes here affect semantics) ───────────────────────── */
 
-/** theme 层里不进站点运行时的路径：文档、e2e 基线、CI、主题分发快照。 */
+/** Paths in theme layer that do not enter site runtime: docs, e2e baseline, CI, theme distribution snapshots. */
 const NON_RUNTIME = [
     "e2e/",
     "theme-template/",
@@ -73,7 +73,7 @@ const NON_RUNTIME = [
     "vitest.config.ts",
 ];
 
-/** `theme-template/` 里属于分发说明、不属于站点树的文件（装配时丢弃）。 */
+/** Files in `theme-template/` that are distribution instructions and not part of the site tree (discarded during assembly). */
 const BASELINE_DROP = [
     "package.json",
     "README.md",
@@ -83,17 +83,17 @@ const BASELINE_DROP = [
     ".github/",
 ];
 
-/** overlay 目录里不装配的文件：README 是 overlay 的说明，不是站点文件。 */
+/** Files in overlay directory not assembled: README is overlay documentation, not a site file. */
 const OVERLAY_DROP = ["README.md"];
 
 /**
- * 主题页面直接 import、但清单归 O 的路径（形状实现 / 实体清单）。
- * 没有基线副本可用，必须从仓库根取一份，否则 `src/pages/{projects,skills,devices,games,music,timeline}`
- * 与 `src/config/ui.ts` 的 `~/data/adapters` 引用会在构建期解析失败。
+ * Paths directly imported by theme pages but belonging to O's manifest (shape implementation / entity manifest).
+ * No baseline copy available; must fetch from repo root, otherwise `src/pages/{projects,skills,devices,games,music,timeline}`
+ * references to `~/data/adapters` in `src/config/ui.ts` will fail to resolve during build.
  */
 const SHIM_RULES = [/^src\/data\/(?:adapters|entities)\//];
 
-/* ───────────────────────── 工具 ───────────────────────── */
+/* ───────────────────────── Tools ───────────────────────── */
 
 const toPosix = (value) => value.replaceAll(path.sep, "/");
 
@@ -117,17 +117,17 @@ function slugOf(dir) {
         .toLowerCase();
 }
 
-/* ───────────────────────── 分层 ───────────────────────── */
+/* ───────────────────────── Layers ───────────────────────── */
 
 function buildLayers({ overlayRel }) {
     const loaded = loadManifest(scriptRoot);
     if (!loaded.ok)
-        die(1, [`site.manifest.json 不可用：`, ...loaded.problems.map((p) => `  ${p}`)]);
+        die(1, [`site.manifest.json unavailable:`, ...loaded.problems.map((p) => `  ${p}`)]);
     const manifest = loaded.manifest;
     const compiled = compileManifest(manifest);
     if (compiled.overrideConflicts.length) die(1, compiled.overrideConflicts);
     const tracked = readTrackedFiles(scriptRoot);
-    if (!tracked.ok) die(1, `git ls-files 失败：${tracked.error}`);
+    if (!tracked.ok) die(1, `git ls-files failed:${tracked.error}`);
 
     const classOf = (file) => classifyWith(compiled, file).classes;
 
@@ -136,11 +136,11 @@ function buildLayers({ overlayRel }) {
     const baseline = [];
     for (const file of tracked.files) {
         const classes = classOf(file);
-        if (classes.length !== 1) continue; // 未分类 / 歧义由 verify-overlay 判红，这里只跳过
+        if (classes.length !== 1) continue; // Unclassified / ambiguous items are flagged red by verify-overlay; skipped here.
         const cls = classes[0];
         if (cls === "T") {
-            // `theme-template/**` 是「示例 overlay 基线」（D-E ①），不是站点运行时文件：
-            // 去掉前缀后作为 baseline 层落盘（只取 src/ 与 public/）。
+            // `theme-template/**` is the "example overlay baseline" (D-E ①), not a site runtime file:
+            // Saved to baseline layer after removing prefix (only src/ and public/ are taken).
             if (file.startsWith("theme-template/")) {
                 const rel = file.slice("theme-template/".length);
                 if (!rel.startsWith("src/") && !rel.startsWith("public/")) continue;
@@ -172,7 +172,7 @@ function buildLayers({ overlayRel }) {
     };
 }
 
-/* ───────────────────────── 装配 ───────────────────────── */
+/* ───────────────────────── Assembly ───────────────────────── */
 
 function prepareOut(outDir, force) {
     if (!existsSync(outDir)) {
@@ -183,8 +183,8 @@ function prepareOut(outDir, force) {
     const empty = readdirSync(outDir).length === 0;
     if (!force && !empty && !existsSync(marker)) {
         die(1, [
-            `输出目录已存在且不是 create-site 产物：${outDir}`,
-            "  拒绝删除（可能是别人的目录）。换一个 --out，或人工确认后加 --force。",
+            `Output directory exists and is not a create-site artifact:${outDir}`,
+            "  Refuse to delete (may be someone else's directory). Use a different --out, or manually confirm and add --force.",
         ]);
     }
     rmSync(outDir, { recursive: true, force: true });
@@ -193,7 +193,7 @@ function prepareOut(outDir, force) {
 }
 
 function assemble(outDir, layers) {
-    const written = new Map(); // 目标相对路径 → 层名（最后一次写入者）
+    const written = new Map(); // Target relative path → layer name (last writer)
     for (const layer of layers) {
         for (const entry of layer.entries) {
             const dest = path.join(outDir, entry.to);
@@ -218,7 +218,7 @@ function retagPackageJson(outDir, { overlayRel, overlayName, manifest }) {
         .pop();
     const base = overlayName ? slugOf(overlayName) : slugOf(overlayRel);
     pkg.name = `${themeBase}-${base}`;
-    pkg.description = `${overlayRel} 装配产物（theme ${manifest.theme?.name ?? "?"} ${manifest.theme?.version ?? "?"}）`;
+    pkg.description = `${overlayRel} Assembling artifact (theme ${manifest.theme?.name ?? "?"} ${manifest.theme?.version ?? "?"})`;
     writeFileSync(file, `${JSON.stringify(pkg, null, 4)}\n`);
     return pkg.name;
 }
@@ -239,11 +239,11 @@ function writeMarker(outDir, { overlayRel, manifest, stats }) {
     return marker;
 }
 
-/* ───────────────────────── 依赖 + 构建 ───────────────────────── */
+/* ───────────────────────── Dependency + Build ───────────────────────── */
 
 function pnpmInvocation() {
-    // 干净机器可能只有 corepack（pnpm 由 `corepack enable` 提供，或根本没 enable）。
-    // 直接 spawnSync("pnpm") 会 ENOENT；这里按 pnpm → corepack pnpm 顺序探测。
+    // Clean machines might only have corepack (provided by pnpm via `corepack enable`, or not enabled at all).
+    // Direct spawnSync("pnpm") will cause ENOENT; follows pnpm → corepack pnpm sequential probe.
     for (const [command, prefix] of [
         ["pnpm", []],
         ["corepack", ["pnpm"]],
@@ -252,10 +252,13 @@ function pnpmInvocation() {
             execFileSync(command, [...prefix, "--version"], { stdio: "ignore" });
             return { command, prefix };
         } catch {
-            // 继续探测下一候选
+            // Continue probing next candidate
         }
     }
-    die(1, "找不到 pnpm（也不是可用的 corepack）：先运行 `corepack enable`，或安装 pnpm 后重试。");
+    die(
+        1,
+        "pnpm not found (nor usable corepack): run `corepack enable` first, or install pnpm then retry.",
+    );
 }
 
 function ensureDeps(outDir, { install }) {
@@ -264,7 +267,7 @@ function ensureDeps(outDir, { install }) {
     const repoModules = path.join(scriptRoot, "node_modules");
     if (!install && existsSync(repoModules)) {
         symlinkSync(repoModules, outModules, "dir");
-        return "symlink → 仓库 node_modules（--install 可改为真装）";
+        return "symlink → repo node_modules (--install can switch to real install)";
     }
     const pnpm = pnpmInvocation();
     execFileSync(pnpm.command, [...pnpm.prefix, "install", "--frozen-lockfile"], {
@@ -276,7 +279,7 @@ function ensureDeps(outDir, { install }) {
 
 function runBuild(outDir) {
     const astro = path.join(outDir, "node_modules/astro/bin/astro.mjs");
-    if (!existsSync(astro)) die(1, `找不到 ${astro}（依赖未就绪）`);
+    if (!existsSync(astro)) die(1, `Not found ${astro}(deps not ready)`);
     execFileSync(process.execPath, [astro, "build"], { cwd: outDir, stdio: "inherit" });
     const collapse = path.join(outDir, "scripts/postbuild/collapse-html-whitespace.mjs");
     if (existsSync(collapse))
@@ -286,7 +289,7 @@ function runBuild(outDir) {
 const countHtml = (dir) =>
     existsSync(dir) ? walkFiles(dir).filter((file) => file.endsWith(".html")).length : 0;
 
-/** 从 overlay 的 site.ts 取标题（只用于「overlay 是否真的生效」的产物断言）。 */
+/** Get title from overlay's site.ts (used only for artifact assertion: "does overlay actually take effect"). */
 function overlayTitle(overlayRel) {
     const file = path.join(scriptRoot, overlayRel, "src/config/site.ts");
     if (!existsSync(file)) return null;
@@ -296,25 +299,25 @@ function overlayTitle(overlayRel) {
     return title?.[1] ?? null;
 }
 
-/* ───────────────────────── 主流程 ───────────────────────── */
+/* ───────────────────────── Main Flow ───────────────────────── */
 
 function main() {
     const overlayArg = argValue("--overlay") ?? argValue("--check-overlay");
-    if (!overlayArg) die(2, "缺 --overlay <dir>（例：--overlay apps/demo）");
+    if (!overlayArg) die(2, "Missing --overlay <dir> (e.g. --overlay apps/demo)");
 
     const overlayAbs = path.resolve(scriptRoot, overlayArg);
     const overlayRel = toPosix(path.relative(scriptRoot, overlayAbs));
-    if (!existsSync(overlayAbs)) die(2, `overlay 不存在：${overlayAbs}`);
+    if (!existsSync(overlayAbs)) die(2, `overlay does not exist:${overlayAbs}`);
 
-    /* 0. overlay 字段完整性（与 verify-overlay O7 同一份判据） */
+    /* 0. overlay field integrity (same criterion as verify-overlay O7) */
     const validated = validateOverlay(scriptRoot, overlayRel);
-    console.log("create-site · 装配器（主题 T + overlay O）");
+    console.log("create-site · assembler (theme T + overlay O)");
     console.log(`overlay: ${overlayRel}`);
     console.log("");
-    console.log(`overlay 字段校验：${validated.ok ? "PASS" : "FAIL"}`);
+    console.log(`overlay field validation:${validated.ok ? "PASS" : "FAIL"}`);
     for (const line of validated.info) console.log(`  · ${line}`);
     for (const problem of validated.problems) console.log(`  - ${problem}`);
-    if (!validated.ok) die(1, "RESULT FAIL  overlay 字段不完整（先修 overlay 再装配）");
+    if (!validated.ok) die(1, "RESULT FAIL overlay fields incomplete (fix overlay then assemble)");
     if (has("--check-overlay") && !has("--out")) {
         console.log("");
         console.log(
@@ -323,15 +326,15 @@ function main() {
         process.exit(0);
     }
 
-    /* 1. 分层 */
+    /* 1. Layers */
     const { manifest, layers } = buildLayers({ overlayRel });
     const outArg = argValue("--out");
-    if (!outArg) die(2, "缺 --out <dir>（例：--out /tmp/zcd）");
+    if (!outArg) die(2, "Missing --out <dir> (e.g. --out /tmp/zcd)");
     const outDir = path.resolve(outArg);
     if (outDir === scriptRoot || outDir === path.dirname(scriptRoot))
-        die(2, `--out 不能是仓库根或其父目录：${outDir}`);
+        die(2, `--out cannot be repo root or its parent:${outDir}`);
 
-    /* 2. 落盘 */
+    /* 2. Write to disk */
     const outState = prepareOut(outDir, has("--force"));
     const stats = assemble(outDir, layers);
     const overlayName = existsSync(path.join(overlayAbs, "package.json"))
@@ -341,13 +344,13 @@ function main() {
     writeMarker(outDir, { overlayRel, manifest, stats });
 
     console.log("");
-    console.log(`out: ${outDir}（${outState}）`);
+    console.log(`out: ${outDir} (${outState})`);
     for (const layer of layers)
-        console.log(`  ${layer.name.padEnd(9)} ${String(stats[layer.name]).padStart(4)} 文件`);
+        console.log(`  ${layer.name.padEnd(9)} ${String(stats[layer.name]).padStart(4)} File`);
     console.log(
-        `  ${"total".padEnd(9)} ${String(stats.unique).padStart(4)} 文件（覆盖 ${stats.overridden} 次）`,
+        `  ${"total".padEnd(9)} ${String(stats.unique).padStart(4)} files (overwritten ${stats.overridden} times)`,
     );
-    console.log(`  site name: ${siteName ?? "（无 package.json）"}`);
+    console.log(`  site name: ${siteName ?? "(no package.json)"}`);
 
     if (!has("--build")) {
         console.log("");
@@ -355,14 +358,14 @@ function main() {
         process.exit(0);
     }
 
-    /* 3. 依赖 + 构建 */
+    /* 3. Deps + build */
     const deps = ensureDeps(outDir, { install: has("--install") });
     console.log(`  node_modules: ${deps}`);
     const startedAt = Date.now();
     runBuild(outDir);
     const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
 
-    /* 4. 产物断言 */
+    /* 4. Artifact assertions */
     const dist = path.join(outDir, "dist");
     const html = countHtml(dist);
     const minHtml = Number(argValue("--min-html") ?? 8);
@@ -374,16 +377,16 @@ function main() {
             : 0;
 
     console.log("");
-    console.log("产物");
-    console.log(`  dist HTML: ${html}（阈值 ${minHtml}）`);
-    console.log(`  首页含 overlay 标题「${title ?? "?"}」：${hits} 次`);
-    console.log(`  构建耗时: ${elapsed}s`);
+    console.log("Artifacts");
+    console.log(` dist HTML: ${html}(threshold ${minHtml})`);
+    console.log(` Home page contains overlay title "${title ?? "?"}": ${hits} Run`);
+    console.log(`  Build time: ${elapsed}s`);
 
     const failures = [];
     if (html < minHtml) failures.push(`dist HTML=${html} < ${minHtml}`);
-    if (!existsSync(indexHtml)) failures.push("dist/index.html 不存在");
+    if (!existsSync(indexHtml)) failures.push("dist/index.html does not exist");
     if (title && hits < 1)
-        failures.push(`dist/index.html 未出现 overlay 标题「${title}」（overlay 没生效）`);
+        failures.push(`dist/index.html overlay title "${title}" not found (overlay not applied)`);
 
     console.log("");
     if (failures.length) {

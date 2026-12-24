@@ -1,12 +1,12 @@
 ---
 /**
- * 单个系列的目录页主体（M5-12 · N-1a · D-0145）
+ * Single series TOC page body (M5-12 · N-1a · D-0145)
  *
- * 按 `seriesOrder` 升序（缺省排最后，再按 pubDate 升序）展示本系列文章。
- * 卡片复用列表页的 `TagsPostCard`（`.post-card` 契约 + `.post-card-link` 整卡链接），
- * 左侧是两位 STEP 序号 —— 系列的核心信息是「第几篇」，不是日期倒序。
+ * Display series posts sorted by `seriesOrder` ascending (missing values last, then by pubDate ascending).
+ * Card reuses list page's `TagsPostCard` (`.post-card` contract + `.post-card-link` whole-card link),
+ * Left side shows two-digit STEP number — series core info is "which part", not reverse date.
  *
- * 空态不在这里处理：`collectSeries` 只产出有文章的组，路由也只按这些组生成页面。
+ * Empty state not handled here: `collectSeries` only emits groups with posts, routes generated only for those groups.
  */
 import type { SeriesGroup } from "~/utils/series";
 import { seriesStepLabel, seriesIndexHref } from "~/utils/series";

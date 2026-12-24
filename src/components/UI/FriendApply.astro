@@ -1,15 +1,15 @@
 ---
 /**
- * 友链申请弹层（M8-5c）
+ * Friend-link application dialog (M8-5c)
  *
- * 只做三件事：讲清申请步骤 / 复制本站信息 / 打开 GitHub issue 模板。
- * 边界（刻意保持）：前端不持 token、不调 GitHub API、不代提交、不自动合并 ——
- * CTA 就是一个指向仓库 `.github/ISSUE_TEMPLATE/friend-link.yml` 的普通外链。
+ * Does only three things: explain application steps / copy this site's info / open GitHub issue template.
+ * Boundaries (intentionally kept): frontend holds no token, calls no GitHub API, submits nothing, auto-merges nothing —
+ * CTA is just a regular external link pointing to the repo `.github/ISSUE_TEMPLATE/friend-link.yml`.
  *
- * 语义：原生 `<dialog>`（Esc / 焦点陷阱 / ::backdrop 由浏览器负责），
- * 关闭态带 `hidden`（friends.css 里显式 display:none）；行为在 ~/scripts/overlay-sheets.ts。
- * 触发入口：页面上既有的「通过 GitHub 申请」链接（a.friends-gh），脚本按 class 升级为
- * aria-haspopup=dialog —— 没有 JS 时它仍是直链，功能不降级。
+ * Semantics: native `<dialog>` (Esc / focus trap /::backdrop handled by browser),
+ * Closed state carries `hidden` (explicit display:none in friends.css); behavior in ~/scripts/overlay-sheets.ts.
+ * Trigger entry: existing "Apply via GitHub" link on the page (a.friends-gh), script upgrades by class to
+ * aria-haspopup=dialog — without JS it remains a direct link, no functional degradation.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import { site, author } from "~/config";
@@ -23,7 +23,7 @@ const { locale = "zh" } = Astro.props;
 const loc = getLocale(locale);
 const isEn = loc === "en";
 
-/** 固定到模板文件本身：改模板只需改仓库，不在前端留第二份字段定义 */
+/** Pinned to the template file itself: changing the template only requires a repo change, no second field definition left in the frontend */
 const REPO = "Smart-Chou/zcblog";
 const ISSUE_TEMPLATE = "friend-link.yml";
 const issueUrl = `https://github.com/${REPO}/issues/new?template=${ISSUE_TEMPLATE}`;
@@ -151,12 +151,12 @@ const fields = [
 
 <script>
     /*
-     * 行为按需加载（M8-9）：`overlay-sheets` 是「速查表 + 友链申请」共用的按需子树，
-     * 冷访客从不点「通过 GitHub 申请」时不该付这 2.2KB。
+     * Behavior loaded on demand (M8-9): `overlay-sheets` is the "cheatsheet + friend-link application" shared on-demand subtree,
+     * Cold visitors who never click "Apply via GitHub" shouldn't pay this 2.2KB.
      *
-     * 首屏只做两件便宜的事：给触发链接补 `aria-haspopup`、在 document 上挂一个捕获期
-     * click 委托（同步 preventDefault，否则浏览器会先跳转）。真正的弹层逻辑在第一次
-     * 点击时才 `import()`。没有 JS 时链接仍是直链，功能不降级 —— 与改动前一致。
+     * First paint does only two cheap things: add `aria-haspopup` to the trigger link, and attach a capture-phase
+     * click delegation (sync preventDefault, otherwise the browser navigates first). Real popover logic runs on the first
+     * Only `import()` on click. Without JS the link remains a direct link, no functional regression — same as before the change.
      */
     const OPENER = ".friends-gh";
 
@@ -174,10 +174,10 @@ const fields = [
             (event) => {
                 const node = event.target as HTMLElement | null;
                 const opener = node?.closest<HTMLElement>(OPENER);
-                // 弹层内部（关闭键 / 复制键 / 点 backdrop）由模块自己的委托处理，
-                // 这里只认「打开」这一个入口。
+                // Dialog internals (close button / copy button / backdrop click) handled by the module's own delegation,
+                // Only the "open" entry point is recognized here.
                 if (!opener || !document.querySelector("#friend-apply")) return;
-                // 模块已挂载：它自己的冒泡期委托会同步打开，这里不再重复 preventDefault / import
+                // Module mounted: its own bubbling-phase delegation opens synchronously; no repeat preventDefault / import here.
                 if (guarded.__faBound) return;
                 event.preventDefault();
                 void import("~/scripts/overlay-sheets").then((mod) => {
@@ -190,6 +190,6 @@ const fields = [
     }
 
     upgradeOpeners();
-    // swup 换页换了 DOM（含触发链接）：只补 aria，事件早已委托在 document 上
+    // swup page swap replaces DOM (including trigger links): only add aria; events already delegated on document.
     document.addEventListener("astro:page-load", upgradeOpeners);
 </script>

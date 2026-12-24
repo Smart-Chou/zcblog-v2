@@ -1,12 +1,12 @@
 ---
 /**
- * C-2 时间线（M2-8a，中文路由）
+ * C-2 timeline (M2-8a, Chinese route)
  * ------------------------------------------------------------------
- * 页面只做三件事：取数（实体契约归一化）→ 按年分组交给展示层条目 → 提供页面级状态。
- * 排序口径固定在 `groupTimeline()` 里（年份降序、同年日期降序、同日按 id 兜底），
- * 页面不自己 sort —— 否则 e2e 断言的和页面渲染的会是两套顺序。
- * 空态 / 错误态都是页面状态：路由永远 200，导航与评论区不受影响。
- * 构建期可用 `PUBLIC_TIMELINE_STATE=empty|error` 预览另两态（验收/截图用，不改数据）。
+ * Page does three things: fetch data (entity contract normalize) → group by year to display layer entries → provide page-level states.
+ * Sorting fixed in `groupTimeline()` (year desc, same-year date desc, same-day fallback by id),
+ * page must not sort itself — otherwise e2e assertions and page render would be two different orders.
+ * Empty/error states are page states: route always 200, navigation and comments unaffected.
+ * Build-time `PUBLIC_TIMELINE_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
