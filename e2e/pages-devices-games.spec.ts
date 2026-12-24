@@ -527,7 +527,7 @@ test("Contract: game card count/group count = data, rating scale and text self-c
 
 /* ───────────────────────── 7. Decorative elements aria-hidden ───────────────────────── */
 
-test("no cards means no index/scale to assert — but once cards exist, decorative pieces must be aria-hidden.", async ({
+test("decorative elements are all aria-hidden (index / status dot / rating scale)", async ({
     page,
 }) => {
     // `required: false` entries allowed 0 hits: M8-6-1 games page launches with real empty state,
