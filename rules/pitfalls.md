@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 10 chapters, 29 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
+> Full text: 10 chapters, 30 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -298,3 +298,13 @@
 
 Seen: 3 times (2026-12-21, 2026-12-22, 2026-12-24).
 Promoted → `rules/project-rules.md` §10 (2026-12-24).
+
+### 10.2 Bulk translation or comment cleanup rewrites append-only decision-log history entries
+
+**Phenomenon**: PR #76 (merge `9d56cb07`) rewrote `docs/governance/decision-log.md` history entries wholesale into English (+4252 / −4227 lines against its first parent `ff0c1c3f`), and `d1547ab4` also changed old entries (e.g. `:137`). Build, lint and every gate stay green because no gate compares old entries.
+
+**Root Cause**: The append-only rule lives only in the file header (`decision-log.md:3`); bulk translation and comment-cleanup passes treat the log as ordinary Markdown prose, and no gate detects edits to existing lines.
+
+**Solution**: Never translate, clean up or reword existing decision-log entries. Correct an old decision only by appending a new record that references the entry it overturns. When an English rendering is needed, add a new note or appendix instead of rewriting the original. Any bulk translation pass must exclude `docs/governance/decision-log.md` and check `git diff` for edits to existing lines before commit.
+
+Seen: 1 time (2026-12-24).
