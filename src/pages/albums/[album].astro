@@ -46,46 +46,33 @@ type Props = { album: Album };
 
 const { album } = Astro.props;
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
-const name = album.name[isEn ? "en" : "zh"];
-const place = albumPlaceLabel(album.place, isEn ? "en" : "zh");
+const name = album.name["en"];
+const place = albumPlaceLabel(album.place, "en");
 const span = albumSpan(album);
 const backHref = "/albums/";
-const updatedLabel = formatUpdated(album.updated, null, isEn ? "en" : "zh");
+const updatedLabel = formatUpdated(album.updated, null, "en");
 
-const copy = isEn
-    ? {
-          back: "Back to albums",
-          kicker: "ALBUM · FIELD NOTES",
-          photoOne: "photos",
-          listTitle: "Photographs",
-          listMeta: "Thumbnails here · originals open in the lightbox",
-          note: "Click any photo to open the lightbox: arrow keys page through, Esc closes it, and focus returns to the photo you clicked. Each thumbnail above is a width-limited render (640 wide); the lightbox loads the original from the image host.",
-          updatedPrefix: "album checked",
-      }
-    : {
-          back: "返回相册列表",
-          kicker: "ALBUM · 走走拍拍",
-          photoOne: "张照片",
-          listTitle: "照片",
-          listMeta: "这里只加载缩略图 · 原图交给灯箱",
-          note: "点任意照片打开灯箱：左右方向键翻页，Esc 关闭后焦点回到你点的那一张。上方每张都是按宽度压过的缩略图（640 宽），灯箱才去图床取原图。",
-          updatedPrefix: "相册核对于",
-      };
+const copy = {
+    back: "Back to albums",
+    kicker: "ALBUM · FIELD NOTES",
+    photoOne: "photos",
+    listTitle: "Photographs",
+    listMeta: "Thumbnails here · originals open in the lightbox",
+    note: "Click any photo to open the lightbox: arrow keys page through, Esc closes it, and focus returns to the photo you clicked. Each thumbnail above is a width-limited render (640 wide); the lightbox loads the original from the image host.",
+    updatedPrefix: "album checked",
+};
 
-const description = isEn
-    ? `${name} · ${place}${span ? ` · ${span}` : ""} · ${album.photos.length} photos`
-    : `${name} · ${place}${span ? ` · ${span}` : ""} · ${album.photos.length} 张照片`;
+const description = `${name} · ${place}${span ? ` · ${span}` : ""} · ${album.photos.length} photos`;
 ---
 
 <BaseLayout
     locale={loc}
-    title={`${name} - ${isEn ? "Album" : "相册"} - ${site.title}`}
+    title={`${name} - Album - ${site.title}`}
     description={description}
     image={getPicImageUrl(album.photos[0], 640)}
     imageAlt={name}
-    keywords={[name, isEn ? "Album" : "相册", isEn ? "Photos" : "照片", place]}
+    keywords={[name, "Album", "Photos", place]}
 >
     <article
         class="entities entities--albums"
