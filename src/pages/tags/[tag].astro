@@ -13,7 +13,7 @@ import { makeTagPostsGetStaticPaths } from "~/utils/tag-paths";
 export const getStaticPaths = makeTagPostsGetStaticPaths("zh");
 
 const { articles } = Astro.props;
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 ---
 
 <TagPostsContent articles={articles} locale={locale} />

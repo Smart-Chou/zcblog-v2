@@ -16,7 +16,7 @@
 - [] `pnpm test:unit` passed; the line for `Tests N passed (N)` is pasted.
 - [] `pnpm gates:all` passed; if there are known red items (e.g., O1 in `verify-overlay`), they are explained separately as not introduced by this change.
 - [] All files in `git diff --stat` are relevant to this purpose, with no formatting rewrites or unrelated files mixed in.
-- [] No artifacts such as `src/content/article/`, `dist/`, `packages/tokens/tokens.css`, `public/icons.svg` were committed.
+- [] Local articles under `src/content/article/` are committed with their related assets; no build artifacts such as `dist/`, `packages/tokens/tokens.css`, `public/icons.svg` were committed.
 - [] No second copy of counts (component count, test case count, screenshot count) was hand-copied into documentation, assertions, or gates. All counts reference command output.
 - [] UI changes: screenshots for both light and dark themes are attached, and it is stated whether the visual baseline was regenerated and which sets were re-rendered.
 - [] Token changes: explain the ratchet count change for `pnpm gates:surfaces` (why the new usage cannot reuse existing semantic tokens).

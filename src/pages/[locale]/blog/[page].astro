@@ -12,7 +12,7 @@
  */
 import BlogContent from "~/components/Pages/BlogContent.astro";
 import { makeBlogGetStaticPaths } from "~/utils/blog-paths";
-import { contentLocaleOf, templateLocales } from "~/utils/i18n";
+import { articleLangOf, templateLocales } from "~/utils/i18n";
 
 interface PageRoute {
     params: Record<string, string>;
@@ -27,7 +27,7 @@ type LocalePaginate = (
 export async function getStaticPaths({ paginate }: { paginate: LocalePaginate }) {
     const routes: PageRoute[] = [];
     for (const locale of templateLocales()) {
-        const build = makeBlogGetStaticPaths(contentLocaleOf(locale));
+        const build = makeBlogGetStaticPaths(articleLangOf(locale));
         // blog-paths PaginateFn only declares pageSize; we add locale and pass it back;
         // both sides' return shape ({params, props}[]) is guaranteed consistent by Astro's paginate.
         const pageRoutes = await (

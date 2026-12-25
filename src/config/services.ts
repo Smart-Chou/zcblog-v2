@@ -28,36 +28,36 @@ export interface ServiceItem {
 export const servicesZh: ServiceItem[] = [
     {
         id: "blog-setup",
-        title: "博客搭建",
+        title: "Blog build",
         icon: "tabler:brand-blogger",
         description:
-            "帮你从零搭建个人博客，使用 Astro、Hugo、Hexo 等主流框架，包含主题定制、评论系统、SEO 优化、RSS 订阅等完整功能。无需懂代码，你只需提供内容即可。",
+            "A personal blog built from scratch on Astro, Hugo or Hexo, with theming, comments, SEO and RSS included. You bring the writing; no code knowledge required.",
         deliveryMode: "hands-on",
-        deliveryLabel: "代搭建",
+        deliveryLabel: "Done for you",
         pricing: "fixed",
-        priceLabel: "¥500 起",
+        priceLabel: "from ¥500",
     },
     {
         id: "service-deploy",
-        title: "服务部署",
+        title: "Service deployment",
         icon: "tabler:server",
         description:
-            "帮你部署各类自托管服务：Affine、Bitwarden、Frigate、RustDesk、Syncthing、Meilisearch 等。包含 Docker 配置、反向代理、SSL 证书、自动备份等全套方案。",
+            "Self-hosted services deployed end to end — Affine, Bitwarden, Frigate, RustDesk, Syncthing, Meilisearch and more, with Docker, reverse proxy, TLS certificates and automated backups.",
         deliveryMode: "hands-on",
-        deliveryLabel: "代部署",
+        deliveryLabel: "Done for you",
         pricing: "fixed",
-        priceLabel: "¥300 起",
+        priceLabel: "from ¥300",
     },
     {
         id: "tech-consult",
-        title: "技术咨询",
+        title: "Technical consulting",
         icon: "tabler:message-chatbot",
         description:
-            "一对一技术咨询服务。涵盖独立开发、VPS 运维、自动化部署、工具选型等方向。帮你理清思路、避开常见坑点，给出可落地的技术方案。",
+            "One-to-one consulting on indie development, VPS operations, automated deployment and tool selection: clear the options, skip the usual traps, leave with a plan you can execute.",
         deliveryMode: "consult",
-        deliveryLabel: "远程咨询",
+        deliveryLabel: "Remote session",
         pricing: "negotiable",
-        priceLabel: "私聊议价",
+        priceLabel: "on request",
     },
 ];
 

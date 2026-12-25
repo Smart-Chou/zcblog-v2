@@ -22,7 +22,7 @@
  */
 import { share } from "~/config";
 import { iconMarkup } from "~/components/Icons/icon-markup";
-import { t, getLocale, contentLocaleOf } from "~/utils/i18n";
+import { defaultLocale, t, getLocale } from "~/utils/i18n";
 // M2-5: share sheet skin ([data-overlay="share"] rules in overlays.css).
 import "~/styles/pages/overlays.css";
 // M7-3a: bar + QR modal reskin styles (additive only, no changes to overlays.css / article.css).
@@ -36,8 +36,8 @@ interface Props {
     locale?: string;
 }
 
-const { title, description = "", image = "", slug = "", locale: rawLocale = "zh" } = Astro.props;
-const locale = getLocale(rawLocale);
+const { title, description = "", image = "", slug = "", locale: rawLocale } = Astro.props;
+const locale = getLocale(rawLocale ?? Astro.currentLocale ?? defaultLocale);
 
 interface Platform {
     zh: string;
@@ -152,7 +152,7 @@ const platformLinks = items.filter((item) => Boolean(item.href));
             </div>
             <div class="share-icons">
                 {items.map((item) => {
-                    const label = item[contentLocaleOf(locale)] ?? item.zh;
+                    const label = item.en ?? item.zh;
                     const aria = `${shareToLabel} ${label}`;
                     const icon = iconMarkup(item.icon);
                     if (item.action === "wechat") {
@@ -236,9 +236,7 @@ const platformLinks = items.filter((item) => Boolean(item.href));
                                                                         )}
                                                                     />
                                                                     <span>
-                                                                        {item[
-                                                                            contentLocaleOf(locale)
-                                                                        ] ?? item.zh}
+                                                                        {item.en ?? item.zh}
                                                                     </span>
                                                                 </a>
                                                             </li>

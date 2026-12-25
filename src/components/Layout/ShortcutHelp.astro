@@ -19,7 +19,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const isEn = locale === "en";
 
 /** combo key written as single string (space-separated); splitting multiple <kbd> triggers axe short-text color-contrast incomplete. */

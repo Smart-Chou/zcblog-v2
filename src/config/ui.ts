@@ -110,29 +110,29 @@ export interface FooterItem {
  * Main navigation links
  */
 export const navLinks: NavLink[] = [
-    { label: "首页", href: "/" },
-    { label: "博客", href: "/blog/1/" },
+    { label: "Home", href: "/" },
+    { label: "Blog", href: "/blog/1/" },
     // C-1 (M2-7a): Projects / Skills pages.
-    { label: "项目", href: "/projects/" },
-    { label: "技能", href: "/skills/" },
+    { label: "Projects", href: "/projects/" },
+    { label: "Skills", href: "/skills/" },
     // C-1 (M2-7b): Devices / Games pages.
-    { label: "设备", href: "/devices/" },
-    { label: "游戏", href: "/games/" },
+    { label: "Devices", href: "/devices/" },
+    { label: "Games", href: "/games/" },
     // C-2 (M2-8a): Timeline.
-    { label: "时间线", href: "/timeline/" },
+    { label: "Timeline", href: "/timeline/" },
     // C-2 (M2-8b): Music.
-    { label: "音乐", href: "/music/" },
+    { label: "Music", href: "/music/" },
     // D-0163: Radio (site-level SitePlayer entry page).
-    { label: "电台", href: "/radio/" },
+    { label: "Radio", href: "/radio/" },
     // C-2 (M2-9): Culture aggregation entry (Anime / Douban / Music).
-    { label: "文化", href: "/culture/" },
-    { label: "随笔", href: "/talks/" },
-    { label: "相册", href: "/albums/" },
-    { label: "番剧", href: "/bangumi/" },
-    { label: "友人", href: "/friends/" },
-    { label: "归档", href: "/archives/" },
-    { label: "标签", href: "/tags/" },
-    { label: "服务", href: "/services/" },
+    { label: "Culture", href: "/culture/" },
+    { label: "Talks", href: "/talks/" },
+    { label: "Albums", href: "/albums/" },
+    { label: "Bangumi", href: "/bangumi/" },
+    { label: "Friends", href: "/friends/" },
+    { label: "Archives", href: "/archives/" },
+    { label: "Tags", href: "/tags/" },
+    { label: "Services", href: "/services/" },
 ];
 
 /**
@@ -211,7 +211,7 @@ export const socialLinks: SocialLinkItem[] = [
  */
 export const friendsPage: FriendsPageConfig = {
     title: "Friends",
-    note: "欢迎申请友链，在评论区留下你的博客信息即可。",
+    note: "Friend links are open: leave your blog details in the comments.",
     friendLinkApplyUrl: "https://github.com/Smart-Chou/zcblog/issues/new?template=friend-link.yml",
     // Data slot pointer: Location of the site's friend links JSON (src/data/friends.json). Content not in config.
     dataFile: "friends.json",

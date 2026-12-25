@@ -140,7 +140,7 @@ async function openSearch(
     await page.locator("pagefind-modal-trigger").click();
     const input = page.locator("pagefind-modal input").first();
     await expect(input).toBeVisible({ timeout: 15000 });
-    await input.fill(opts.query ?? "服务器");
+    await input.fill(opts.query ?? "server");
     await expect(page.locator(".custom-result-item").first()).toBeVisible({ timeout: 20000 });
     await page.evaluate(
         () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),

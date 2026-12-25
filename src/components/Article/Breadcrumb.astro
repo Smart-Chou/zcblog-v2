@@ -17,7 +17,7 @@ interface Props {
 const { title, firstTag, isEn = false } = Astro.props;
 
 const homeLabel = isEn ? "Blog" : "博客";
-const homeUrl = isEn ? "/en/blog/1/" : "/blog/1/";
+const homeUrl = "/blog/1/";
 const normalizedTag = firstTag ? normalizeTag(firstTag) : "";
 const tagUrl = normalizedTag ? `${isEn ? "/en" : ""}/tags/${normalizedTag}/` : "";
 ---

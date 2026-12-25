@@ -5,7 +5,7 @@
  *
  * Input is adapter-normalized `TalkEntry`: time parsed, tags stripped, images filtered.
  * Example passes empty array for `images` — `astro:assets`'s `<Image>` only accepts local resources resolvable at build,
- * doc page doesn't import content repo images (would couple doc page to article assets).
+ * doc page doesn't import local article images (would couple doc page to article assets).
  */
 import ComponentDoc from "../_docs/ComponentDoc.astro";
 import DemoFrame from "../_docs/DemoFrame.astro";

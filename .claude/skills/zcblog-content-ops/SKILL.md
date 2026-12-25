@@ -1,21 +1,21 @@
 ---
 name: zcblog-content-ops
-description: Content operations for zcblog-v2 - editing articles in the private content repo, the strict frontmatter contract, normalize, the A2b contract gate, and build-time data freshness. Use when adding or editing articles, changing frontmatter, or diagnosing stale site data.
+description: Content operations for zcblog-v2 - editing local articles in src/content/article/, the strict frontmatter contract, normalize, the A2b contract gate, and build-time data freshness. Use when adding or editing articles, changing frontmatter, or diagnosing stale site data.
 ---
 
 # Content operations: articles, frontmatter, and build-time data
 
-This repository is the **code** repo; the source of truth for articles is in the private repo `Smart-Chou/zcblog-articles` (local checkout: `~/agent-workspace/code/own/zcblog-articles`, flat structure `*.md` + `article/` + `assets/`).
+Articles are part of this repository: Markdown/MDX lives in `src/content/article/` and images live in `src/assets/`. Both are tracked by git.
 
-**Deployment only recognizes `_articles` checkout**: `deploy.yml` (along with `deploy-matrix.yml`, `ci.yml`) uses `actions/checkout` to pull `Smart-Chou/zcblog-articles` into `_articles/` (token is `secrets.ARTICLES_PAT`), then `cp _articles/*.md src/content/article/`, `cp -r _articles/assets/* src/assets/`, and during build `ARTICLE_REPO_PATH: _articles`. This repository's `src/content/article/` is ignored by `.gitignore`; it serves only as a local build cache/preview copy, **deployment does not read it**; manual changes will be overwritten on the next deployment. If `deploy.yml` cannot fetch articles (0 articles), it fails directly without falling back to local cache or fixtures.
+**Deployment reads the local articles**: `deploy.yml` (along with `deploy-matrix.yml`, `ci.yml`, `perf.yml`, `a11y-*.yml`) checks out this repository, runs `Verify local articles`, and builds directly from `src/content/article/` without any external article checkout or `ARTICLES_PAT`. If `src/content/article/` has no `.md` / `.mdx` files, the workflow fails fast without falling back to fixtures.
 
 ## Correct path to modify an article
 
-1. Modify in the content repository (`git` commit + push to `main`).
-2. Local preview: Sync the content repository's `*.md` (and `assets/`) `cp` into this repository's `src/content/article/` (and `src/assets/`), then `pnpm dev` or `pnpm build`. The local copy is for verification only, not the source of truth.
-3. Site auto-rebuilds after article updates: After content repository push to `main`, its `notify.yml` simultaneously sends `repository_dispatch (articles-updated)` to the old site `marxchou.com` (`DISPATCH_PAT`) and `zcblog-v2` (`DISPATCH_PAT_V2`, fine-grained, only `zcblog-v2`'s Contents: Read and write); `deploy.yml` listens for this event to automatically build and deploy to `zcblog-v2.pages.dev`. The two steps are independent; if `DISPATCH_PAT_V2` is empty or dispatch fails, that step `exit 1` (no longer swallowing warnings). `DISPATCH_PAT_V2` has an expiration time; upon expiry, step 2 of `Notify sites` will fail, requiring the owner to renew it on the PAT page (secret value remains unchanged). Manual resends can still be executed by the Manager or owner via `gh workflow run deploy.yml -R Smart-Chou/zcblog-v2`; content-ops does not execute deployment commands in this repository.
+1. Modify `src/content/article/*.md` (or `.mdx`) and images under `src/assets/` in this repository.
+2. Run `python3 scripts/gates/check-content-contract.py src/content/article` **before** `pnpm normalize:content`, then `pnpm build` (or `pnpm dev` for preview).
+3. Commit the article changes in this repository; do not push or dispatch deployment unless the Manager requests it. When changes land on `main`, `push main` triggers `deploy.yml` to build and deploy to `zcblog-v2.pages.dev`. `repository_dispatch (articles-updated)` remains supported for compatibility, but no external repository is required. Manual runs use `gh workflow run deploy.yml -R Smart-Chou/zcblog-v2` (Manager/owner only).
 
-`pnpm new-post` unavailable: it points to a non-existent `scripts/new-post.js`. `scripts/new-post.sh` exists, but it writes files into `src/content/article/` (cache directory); create new articles in the content repository.
+`pnpm new-post` = `bash scripts/new-post.sh`, which writes into `src/content/article/` by default.
 
 ## Frontmatter contract v6 (`.strict()`)
 
@@ -41,9 +41,9 @@ This repository is the **code** repo; the source of truth for articles is in the
 
 `pnpm normalize:content` = `node scripts/normalize-frontmatter.mjs src/content/article`。
 
-- Purpose: Normalize legacy v1 boolean keys in the content repository (`mermaid` / `mathjax` / `katex` / `plantuml` / `chart` / `markmap`) `true` merge into `features[]`, then delete these six keys; `sticky` preserved.
+- Purpose: Normalize legacy v1 boolean keys in the local articles (`mermaid` / `mathjax` / `katex` / `plantuml` / `chart` / `markmap`) `true` merge into `features[]`, then delete these six keys; `sticky` preserved.
 - Idempotent: running twice yields the same result.
-- Only touch the passed-in directory (this repo's cache); **never modify the content repo**.
+- Only touch the passed-in directory (`src/content/article/`); do not modify files outside the article directory.
 - `--add-only`: only add `features`, do not delete legacy keys; used for the migration window where "the old site still reads these boolean keys".
 - Hand-writing `features[]` instead of running a script = bypassing the contract: after incremental sync of articles, you must re-run build once (`build` already includes normalize, and `build:ci` also includes it).
 

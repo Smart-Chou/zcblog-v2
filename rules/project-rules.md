@@ -51,8 +51,8 @@ infra src/components/BaseHead/ non-visual (meta/JSON-LD/CSP), must not render vi
 
 ## 4. Content and code separation
 
-- Articles and images source of truth in private repo `Smart-Chou/zcblog-articles`; this repo `src/content/article/` is gitignored build cache, **manual edits overwritten on next deploy**.
-- Content repo articles carry v1 loose fields, only convertible to `features[]` by `pnpm normalize:content`; manually writing v2 keys bypasses the contract. <!-- D-0167 · D-0174 addendum -->
+- Articles and images source of truth is this repo's `src/content/article/` and `src/assets/`; production deploy builds directly from these local files.
+- Local articles carry v1 loose fields, only convertible to `features[]` by `pnpm normalize:content`; manually writing v2 keys bypasses the contract. <!-- D-0167 · D-0174 addendum -->
 - Details see `rules/content-contract.md`.
 
 ## 5. Commit Conventions
@@ -61,7 +61,7 @@ infra src/components/BaseHead/ non-visual (meta/JSON-LD/CSP), must not render vi
 - **Clean up unnecessary comments before commit**: keep only explanations of Why, contract references, tool directives, and test anchors; scope per `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`.
 - **One commit does one verifiable thing** (CONTRIBUTING's "single purpose"); gate work must be split so "scripts and spec" and "baseline artifacts" can roll back independently. <!-- D-0173 -->
 - Don't `git add -A` bring in temporary artifacts; only add files you actually changed; **confirm with a person before commit**.
-- Changes to the article repo's `.yml` must also pass prettier—its workflow is constrained by downstream `prettier --check .`. <!-- D-0175 -->
+- Article changes committed here must also pass `pnpm lint` (`prettier --check .`). <!-- D-0175 -->
 
 ## 6. Formatting and lint
 

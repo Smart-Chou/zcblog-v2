@@ -18,7 +18,7 @@
     },
     "scopes": {
         "pages": {
-            "files": 116,
+            "files": 90,
             "literals": {
                 "px": ["src/pages/500.astro:44:600px", "src/pages/[...custom].astro:28:800px"],
                 "rem": [
@@ -103,7 +103,7 @@
                     "src/components/Article/QuoteSelection.astro:198:4px",
                     "src/components/Article/QuoteSelection.astro:269:5px",
                     "src/components/Article/QuoteSelection.astro:270:5px",
-                    "src/components/Article/Toc.astro:201:200px",
+                    "src/components/Article/Toc.astro:202:200px",
                     "src/components/Bangumi/BangumiSection.astro:96:180px",
                     "src/components/Bangumi/BangumiSection.astro:97:900px",
                     "src/components/Bangumi/Card.astro:113:8px",

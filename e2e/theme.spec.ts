@@ -39,7 +39,7 @@ test("Theme preference persists to localStorage", async ({ page }) => {
 });
 
 test("Theme switching works on English pages", async ({ page }) => {
-    await page.goto("/en/");
+    await page.goto("/");
     const btn = page.locator("#theme-btn");
     await expect(btn).toBeVisible();
     await btn.click();

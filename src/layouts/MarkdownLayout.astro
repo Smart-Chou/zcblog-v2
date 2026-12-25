@@ -1,8 +1,9 @@
 ---
 import { getAllArticles } from "~/utils/article-stats";
+import { articleLang } from "~/utils/article-url";
 import { sortByPubDate } from "~/utils/date-utils";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
-import { t } from "~/utils/i18n";
+import { articleLangOf, getLocale, t } from "~/utils/i18n";
 // Lightbox styles are injected on demand (see src/utils/fancybox.ts / D-0057)
 
 import BaseLayout from "~/layouts/BaseLayout.astro";
@@ -62,12 +63,12 @@ const {
     wordCount,
     noindex = false,
     noEnAlternate = false,
-    locale = "zh",
+    locale = "en",
     headings = [],
 } = Astro.props;
 
-const isEnPage = Astro.url.pathname.startsWith("/en/");
-const articlePrefix = isEnPage ? "/en/article" : "/article";
+const isEnPage = getLocale(Astro.currentLocale) === "en";
+const articlePrefix = "/article";
 
 /**
  * features[] → render switches (G4 / A13)
@@ -82,13 +83,17 @@ const hasMarkmap = features.includes("markmap");
 const hasChart = features.includes("chart");
 const hasReveal = features.includes("reveal");
 
-const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, isEnPage ? "en" : "zh");
+const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(
+    slug,
+    articleLangOf(getLocale(Astro.currentLocale)),
+);
 const toArticleUrl = (id: string) => `${articlePrefix}/${isEnPage ? id.replace(/-en$/, "") : id}/`;
 const prevUrl = prevSlug ? toArticleUrl(prevSlug) : null;
 const nextUrl = nextSlug ? toArticleUrl(nextSlug) : null;
 
-// Related articles calculation requires a sorted full article list (only articles in the same language participate)
-const allPosts = (await getAllArticles()).filter((post) => (post.data.lang === "en") === isEnPage);
+// Related articles and series context read the same content language as the article route
+const contentLang = articleLangOf(getLocale(Astro.currentLocale));
+const allPosts = (await getAllArticles()).filter((post) => articleLang(post) === contentLang);
 const sorted = sortByPubDate(allPosts);
 
 /**
@@ -124,7 +129,7 @@ const relatedPosts = sorted
     .slice(0, 3)
     .map(({ post }) => post);
 
-const isEn = Astro.url.pathname.startsWith("/en/");
+const isEn = getLocale(Astro.currentLocale) === "en";
 const firstTag = currentTags[0] || "";
 
 /**
@@ -248,7 +253,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
                         description={frontmatter.description}
                         image={ogImage}
                         slug={slug}
-                        locale={isEn ? "en" : "zh"}
+                        locale={locale}
                     />
                     <PostNavigation slug={slug} />
                     {

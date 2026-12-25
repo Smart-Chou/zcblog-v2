@@ -27,7 +27,7 @@ export const projects: Project[] = [
         category: "website",
         featured: true,
         role: { zh: "独立开发（设计 + 前端 + 部署）", en: "Solo build (design, frontend, deploy)" },
-        stack: ["Astro", "TypeScript", "设计 Token", "Cloudflare Pages", "Playwright"],
+        stack: ["Astro", "TypeScript", "Design tokens", "Cloudflare Pages", "Playwright"],
         highlights: [
             {
                 zh: "双层 token（调色板 → 语义）由脚本生成，手改产物即门禁红",
@@ -127,7 +127,7 @@ export const projects: Project[] = [
         ended: null,
         category: "tool",
         role: { zh: "独立开发", en: "Solo build" },
-        stack: ["Python", "标准库", "PWA", "Hermes 插件"],
+        stack: ["Python", "Standard library", "PWA", "Hermes plugins"],
         highlights: [
             {
                 zh: "单文件 + 0 依赖：先能跑起来，再谈换栈",
@@ -161,7 +161,7 @@ export const projects: Project[] = [
         ended: null,
         category: "infrastructure",
         role: { zh: "独立开发", en: "Solo build" },
-        stack: ["Arch Linux", "Bash", "1Panel", "镜像打包"],
+        stack: ["Arch Linux", "Bash", "1Panel", "Image builds"],
         highlights: [
             {
                 zh: "组件向导按需装：面板、反代、监控各自可选，不装也干净",

@@ -1,15 +1,17 @@
 import { execSync } from "child_process";
 import { existsSync, statSync } from "fs";
-import os from "os";
 import path from "path";
 
 /** Cache git commit date query results to avoid repeated shell commands */
 const cache = new Map<string, Date | null>();
 
-/** Article standalone repo local path: CI sets via ARTICLE_REPO_PATH; local default ~/Documents/WebSiteCode/zcblog-articles (only effective when directory exists) */
-const ARTICLE_REPO =
-    process.env.ARTICLE_REPO_PATH ||
-    path.join(os.homedir(), "Documents", "WebSiteCode", "zcblog-articles");
+/**
+ * Optional override for the article git history location.
+ * Unset: articles are resolved from the current repository (local articles are tracked here).
+ * Set to a non-existent path (visual/series fixtures): git history lookup is skipped so rendering
+ * only depends on frontmatter dates and filesystem mtime.
+ */
+const ARTICLE_REPO_OVERRIDE = process.env.ARTICLE_REPO_PATH;
 
 const isGitRepo = (dir: string) => existsSync(path.join(dir, ".git"));
 
@@ -30,7 +32,7 @@ function gitLogDate(repoPath: string, fileName: string): string | null {
  * Get file last commit date in git repo
  *
  * Strategy (by priority):
- * 1. Article files → private article repository git log (local applies to both dev / CI)
+ * 1. Article files → git log in the current repository (or ARTICLE_REPO_PATH when explicitly set)
  * 2. Other files → current repository git log
  * 3. All fail → filesystem mtime
  *
@@ -43,10 +45,12 @@ export function getGitCommitDate(relativePath: string): Date | null {
     }
 
     const isArticle = relativePath.startsWith("src/content/article/");
-    const fileName = isArticle ? path.basename(relativePath) : relativePath;
+    const currentRepo = process.cwd();
 
-    if (isArticle && isGitRepo(ARTICLE_REPO)) {
-        const isoDate = gitLogDate(ARTICLE_REPO, fileName);
+    if (isArticle) {
+        const repoPath = ARTICLE_REPO_OVERRIDE || currentRepo;
+        const fileName = ARTICLE_REPO_OVERRIDE ? path.basename(relativePath) : relativePath;
+        const isoDate = isGitRepo(repoPath) ? gitLogDate(repoPath, fileName) : null;
         if (isoDate) {
             const date = new Date(isoDate);
             if (!isNaN(date.getTime())) {
@@ -57,7 +61,7 @@ export function getGitCommitDate(relativePath: string): Date | null {
     }
 
     if (!isArticle) {
-        const isoDate = gitLogDate(process.cwd(), fileName);
+        const isoDate = gitLogDate(currentRepo, relativePath);
         if (isoDate) {
             const date = new Date(isoDate);
             if (!isNaN(date.getTime())) {
@@ -68,7 +72,7 @@ export function getGitCommitDate(relativePath: string): Date | null {
     }
 
     try {
-        const absPath = path.join(process.cwd(), relativePath);
+        const absPath = path.join(currentRepo, relativePath);
         const stats = statSync(absPath);
         cache.set(relativePath, stats.mtime);
         return stats.mtime;

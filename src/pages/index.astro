@@ -30,10 +30,10 @@ import { sortByPubDate } from "~/utils";
 import { enrichPost } from "~/utils/get-posts-with-meta";
 import { getAllTags, normalizeTag } from "~/utils/article-stats";
 import { filterByLang } from "~/utils/article-url";
-import { t, getLocale, contentLocaleOf, isFallbackContent, type Locale } from "~/utils/i18n";
+import { t, getLocale, articleLangOf, isFallbackContent, type Locale } from "~/utils/i18n";
 import { navHref } from "~/utils/nav";
 
-const loc: Locale = getLocale(Astro.currentLocale || "zh");
+const loc: Locale = getLocale(Astro.currentLocale);
 
 const toMediaItem = (item: (typeof doubanData)[number]) => ({
     url: item.cover || "",
@@ -49,7 +49,7 @@ const moviesItems = doubanData.filter((d) => d.type === "movie").map(toMediaItem
 // Only count/display current language articles (bilingual completion, 2026-10; M2-11a: new language no body → fallback zh)
 const allArticles = filterByLang(
     await getCollection("article", ({ data }) => !data.draft),
-    contentLocaleOf(loc),
+    articleLangOf(loc),
 );
 const sortedArticles = sortByPubDate(allArticles);
 const latestModified =

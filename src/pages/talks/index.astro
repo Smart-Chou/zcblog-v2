@@ -14,7 +14,7 @@ import { talksPage } from "~/config/ui";
 import { loadSiteTalks } from "~/data/adapters/talks";
 import TalksContent from "~/components/Pages/TalksContent.astro";
 
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 const feed = loadSiteTalks(talksPage.dataFile);
 ---
 

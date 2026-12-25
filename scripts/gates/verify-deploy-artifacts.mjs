@@ -256,7 +256,6 @@ if (tagDirs.length) {
 section("A4 astro.config.redirects meta-refresh stub");
 for (const [file, target] of [
     ["blog/index.html", "/blog/1/"],
-    ["en/blog/index.html", "/en/blog/1/"],
     ["design/components/ui-pagination/index.html", "/design/atoms/pagination/"],
 ]) {
     const targetFile = distFile(join(target.slice(1), "index.html"));

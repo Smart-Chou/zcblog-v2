@@ -240,7 +240,7 @@ export function mountFriendApply(): void {
                         const label = row.querySelector("dt")?.textContent?.trim() ?? "";
                         const value =
                             row.querySelector("[data-fa-value]")?.textContent?.trim() ?? "";
-                        return `${label}：${value}`;
+                        return `${label}: ${value}`;
                     })
                     .filter(Boolean);
                 if (!lines.length) return;

@@ -6,7 +6,7 @@ import path from "node:path";
  * P-02 Article details acceptance (M2-3) — 8 page-level criteria for `19-m2-plan.md` §3.0 + article page special checks.
  *
  * Coverage:
- *  1. Route 200 (`/article/bitwarden/` and `/en/article/blog-seo-practice/`)
+ *  1. Route 200 (`/article/bitwarden/` and `/article/blog-seo-practice/`)
  *  2. Exactly 1 <h1>; heading hierarchy does not skip levels
  * 3. light/dark × 390/768/1440 no horizontal overflow
  * 4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): `.post` and `.toc.post-toc`
@@ -30,7 +30,7 @@ const AXE_SOURCE = readFileSync(
 );
 
 const ARTICLE = "/article/bitwarden/";
-const ARTICLE_EN = "/en/article/blog-seo-practice/";
+const ARTICLE_EN = "/article/blog-seo-practice/";
 /** Same article in build artifacts (D-0082 static evidence) */
 const ARTICLE_FILE = path.join(process.cwd(), "dist", "article", "bitwarden", "index.html");
 
@@ -69,14 +69,14 @@ test.describe("routes", () => {
     });
 
     test("route-en 200", async ({ page }) => {
-        // Content repo currently has 0 `lang: en` articles (89 all-Chinese), /en/article/* routes are empty:
+        // Local articles currently have 0 `lang: en` articles, /en/article/* routes are empty:
         // No testable EN article pages → skip as "no content to verify", note reason in report.
         // Once added to an English article (lang: en), this will automatically become a true assertion.
         const enDir = path.join(process.cwd(), "dist", "en", "article");
         const hasEnArticles = existsSync(enDir);
         test.skip(
             !hasEnArticles,
-            "the content repo has no lang: en articles: /en/article/* routes are empty",
+            "local articles have no lang: en articles: /en/article/* routes are empty",
         );
 
         const response = await page.goto(ARTICLE_EN, { waitUntil: "load" });
@@ -452,7 +452,7 @@ test("Back to Top: native button, focusable, aria-label from i18n", async ({ pag
     }));
     expect(meta.tag).toBe("BUTTON");
     expect(meta.type).toBe("button");
-    expect(meta.label).toBe("返回顶部");
+    expect(meta.label).toBe("Back to top");
 
     await button.focus();
     await expect(button).toBeFocused();
@@ -482,7 +482,7 @@ test("Back to Top: keyboard Enter / Space triggers scroll to top", async ({ page
 test("Back to Top: aria-label is English on English pages", async ({ page }) => {
     // Content repository currently has no articles with lang: en, /en/article/* is empty; English blog list also renders BackToTop,
     // use /en/blog/1/ to verify path inference logic for the same component.
-    await page.goto("/en/blog/1/", { waitUntil: "load" });
+    await page.goto("/blog/1/", { waitUntil: "load" });
     const label = (await page.locator("#back-to-top").getAttribute("aria-label")) ?? "";
     expect(label).toBe("Back to top");
     expect(label).toMatch(/[A-Za-z]/);
@@ -702,7 +702,7 @@ test("D-0082: TOC is written into the build artifact", async () => {
     expect(missing, "TOC anchors missing corresponding heading ids in content").toEqual([]);
 
     // TOC title also at build time (no JS dependency)
-    expect(html).toMatch(/class="post-toc__title">(目录|Contents)</);
+    expect(html).toMatch(/class="post-toc__title">Contents/);
 
     const nested = (html.match(/class="toc-list-item is-collapsible"/g) ?? []).length;
     console.log(
@@ -762,7 +762,7 @@ test.describe("No JS: TOC still renders and navigable (D-0082)", () => {
 
         const toc = page.locator(".toc.post-toc");
         await expect(toc).toBeVisible();
-        await expect(page.locator(".toc.post-toc .post-toc__title")).toHaveText(/目录|Contents/);
+        await expect(page.locator(".toc.post-toc .post-toc__title")).toHaveText(/Contents/);
 
         const links = page.locator(".toc.post-toc .toc-link");
         const count = await links.count();
@@ -1054,7 +1054,7 @@ test("Regular article pages do not mount chart / markmap / reveal renderers (reg
 
 /**
  * Math resources loaded by feature: body has 0 formulas, pages declaring [mermaid, mathjax] in frontmatter
- * mathjax must not pull in KaTeX CSS. Precondition: content repo article still does not declare katex; if changed to declare, assertion invalid.
+ * mathjax must not pull in KaTeX CSS. Precondition: the sampled local article does not declare katex; if changed to declare, assertion invalid.
  */
 test("Math resources loaded by feature (expressive-code does not pull KaTeX CSS)", async ({
     page,
@@ -1076,7 +1076,7 @@ test('Expiration warning uses dictionary copy, no hard-coded "Expiration warning
         "utf8",
     );
     expect(html).toContain("post-stale");
-    expect(html).toContain("本页面距今已有");
-    expect(html).not.toContain("过期警告");
+    expect(html).toContain("may be outdated");
+    expect(html).not.toContain("Expiration warning");
     expect(html).not.toContain("article.staleWarning");
 });

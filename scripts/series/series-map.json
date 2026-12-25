@@ -1,5 +1,5 @@
 {
-    "$comment": "M5-13 (N-1b) series backfill plan. slug → content repo filename (without extension) → seriesOrder. Edit here, then run node scripts/series/backfill-series.mjs <content-dir> (dry-run by default; only --apply writes to disk).",
+    "$comment": "M5-13 (N-1b) series backfill plan. slug → local article filename (without extension) → seriesOrder. Edit here, then run node scripts/series/backfill-series.mjs <content-dir> (dry-run by default; only --apply writes to disk).",
     "series": [
         {
             "slug": "sing-box",

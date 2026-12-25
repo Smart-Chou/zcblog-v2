@@ -35,7 +35,8 @@ import ru from "~/data/i18n/ru.json";
  * keep them out of production artifacts, `dist` page count unchanged (this card does not change live page count).
  */
 
-export const defaultLocale = "zh";
+/** Site locale. English only until the i18n rework; Chinese copy is not served. */
+export const defaultLocale = "en";
 
 /** Language registry: order = display order in language switcher. */
 export const locales = ["zh", "en", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"] as const;
@@ -46,7 +47,7 @@ export const contentLocales = ["zh", "en"] as const;
 export type ContentLocale = (typeof contentLocales)[number];
 
 /** Route set built when I18N_LOCALES unset: identical to before this card was introduced. */
-const defaultBuildLocales = ["zh", "en"] as const;
+const defaultBuildLocales = ["en"] as const;
 
 interface LocaleMeta {
     /** Short labels in language switcher */
@@ -122,11 +123,11 @@ export function enabledLocales(): Locale[] {
 }
 
 /**
- * Languages taken over by `src/pages/[locale]/**`.
- * `en` already has independent static routes (src/pages/en/**), `zh` has no prefix; both excluded.
+ * Languages taken over by `src/pages/[locale]/**`: every enabled language except the default one,
+ * which is served at the root without a prefix.
  */
 export function templateLocales(): Locale[] {
-    return enabledLocales().filter((locale) => locale !== defaultLocale && locale !== "en");
+    return enabledLocales().filter((locale) => locale !== defaultLocale);
 }
 
 /* ─────────────────── Resolution / Fallback ─────────────────── */
@@ -156,6 +157,14 @@ export function contentLocaleOf(locale: Locale): ContentLocale {
 /** Whether a language's page has only fallback content (= duplicate page needing noindex). */
 export function isFallbackContent(locale: Locale): boolean {
     return contentLocaleOf(locale) !== locale;
+}
+
+/**
+ * Article content language for a UI locale.
+ * Articles are Chinese-only while the site is designed in English; per-locale mapping returns with translation.
+ */
+export function articleLangOf(_locale: Locale): ContentLocale {
+    return "zh";
 }
 
 /** `<html lang>`: the only BCP-47 export in the registry. */

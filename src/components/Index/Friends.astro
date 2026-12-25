@@ -22,7 +22,7 @@ interface Props {
 const { title, locale } = Astro.props;
 const MAX_FRIENDS = 5;
 const entries = loadSnapshotArticles({ limit: MAX_FRIENDS }).articles;
-const friendsUrl = locale === defaultLocale ? "/friends/" : "/en/friends/";
+const friendsUrl = "/friends/";
 ---
 
 {

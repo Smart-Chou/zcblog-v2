@@ -4,14 +4,13 @@ import { test, expect, type Page } from "@playwright/test";
  * N-1a series page acceptance (M5-12 · D-0145)
  *
  * Run: `pnpm series:e2e`
- *  (real content repo currently has 0 `scripts/series/build-e2e-fixture.mjs` articles, backfill belongs to `e2e/fixtures/series/`)
- *  (The real content repo currently has 0 posts written to `series`; backfill falls under M5-13)
+ *  (the local articles currently have 0 posts with `series`; series fixtures live in `e2e/fixtures/series/`, backfill falls under M5-13)
  *  2. Playwright's webServer starts via `astro preview`; this file asserts against 4321
  *
  * Acceptance checklist coverage:
  *  · Articles without `seriesOrder` do not appear in any series surface → "no series, no render"
  *  · Posts without `series` do not appear on any series page → "no series, no render"
- *  · Bilingual: `/en/series/` has English posts only; zh-only series do not emit `/en/series/<slug>/`
+ *  · Bilingual: `/series/` has English posts only; zh-only series do not emit `/series/<slug>/`
  *  · Reciprocal hreflang only when both locales have a same-name series; language switcher creates no dead links
  *  · Layout: exactly 1 h1, no horizontal overflow at 390px width (`.series-step` grid overflows most easily on narrow screens)
  *  · M5-13 (N-1b) post page series navigation: `.series-nav` progress, current post in the series TOC,
@@ -23,8 +22,6 @@ const FIXTURE = {
     hub: "/series/",
     selfHosted: "/series/self-hosted/",
     astroNotes: "/series/astro-notes/",
-    enHub: "/en/series/",
-    enSelfHosted: "/en/series/self-hosted/",
 } as const;
 
 /** Three fixture article titles (match M5-13/*.md one-to-one) */
@@ -33,7 +30,6 @@ const ARTICLE = {
     stepTwo: "/article/series-step-two/",
     astroNotes: "/article/series-astro-notes/",
     plain: "/article/series-less-article/",
-    enStepOne: "/en/article/series-step-one/",
 } as const;
 
 /** titles of the three fixture posts (one-to-one with e2e/fixtures/series/content/article/*.md) */
@@ -84,14 +80,14 @@ test.describe("Series index /series/", () => {
             "/series/self-hosted/",
         ]);
         // Counts from series member counts: self-hosted 2 posts, astro-notes 1 post
-        expect(rows[0].meta).toContain("共 1 篇文章");
-        expect(rows[1].meta).toContain("共 2 篇文章");
+        expect(rows[0].meta).toContain("1 posts");
+        expect(rows[1].meta).toContain("2 posts");
         // Index header stats (M8-6-5 structure: PageHero meta = total posts, SectionHead meta = series count)
         const heroMeta = (await page.locator(".series-hub .page-hero__meta").textContent()) ?? "";
-        expect(heroMeta.replace(/\s+/g, "")).toContain("共3篇文章");
+        expect(heroMeta.replace(/\s+/g, "")).toContain("3posts");
         const sectionMeta =
             (await page.locator(".series-hub .section-head__meta").textContent()) ?? "";
-        expect(sectionMeta.replace(/\s+/g, "")).toContain("共2个系列");
+        expect(sectionMeta.replace(/\s+/g, "")).toContain("2series");
         console.log(`[series] index ${rows.length} series: ${JSON.stringify(rows)}`);
     });
 });
@@ -114,7 +110,7 @@ test.describe("Series directory /series/<slug>/", () => {
             nodes.map((node) => ({
                 marker: (node.querySelector(".series-step__marker")?.textContent ?? "").trim(),
                 title: (node.querySelector(".post-card-link")?.getAttribute("aria-label") ?? "")
-                    .replace(/^(?:Read more|阅读全文): /, "")
+                    .replace(/^(?:Read more): /, "")
                     .trim(),
                 href: node.querySelector(".post-card-link")?.getAttribute("href") ?? "",
             })),
@@ -136,7 +132,7 @@ test.describe("Series directory /series/<slug>/", () => {
         await expect(page.locator(".series-step__marker")).toHaveText("01");
         await expect(page.locator(".post-card-link")).toHaveAttribute(
             "aria-label",
-            `阅读全文: ${TITLES.astroNotes}`,
+            `Read more: ${TITLES.astroNotes}`,
         );
     });
 });
@@ -154,13 +150,13 @@ test.describe("Posts without series produce zero empty shells", () => {
             expect(
                 body,
                 `${url} Lead paragraphs of posts without a series must not appear`,
-            ).not.toContain("本站有系列，但这篇不属于任何系列");
+            ).not.toContain("This site has series, but this post belongs to none");
         }
 
         // Index header stats already converge post count to 3 (= posts with series), excluding control post
         await open(page, FIXTURE.hub);
         const meta = (await page.locator(".series-hub .page-hero__meta").textContent()) ?? "";
-        expect(meta.replace(/\s+/g, "")).toContain("共3篇文章");
+        expect(meta.replace(/\s+/g, "")).toContain("3posts");
     });
 
     test("Non-existent series slug returns 404 (no placeholder empty page generated)", async ({
@@ -175,34 +171,28 @@ test.describe("Posts without series produce zero empty shells", () => {
 
 /* ─────────────────────── 4. i18n / hreflang ─────────────────── */
 
-test.describe("Bilingual", () => {
-    test("/en/series/ contains only English posts; zh-only series has no en route", async ({
-        page,
-    }) => {
-        await open(page, FIXTURE.enHub);
-        await expect(page.locator(".series-list .series-item")).toHaveCount(1);
-        await expect(page.locator(".series-list a")).toHaveAttribute(
-            "href",
-            "/en/series/self-hosted/",
+test.describe("Single-locale output", () => {
+    test("Series hub lists every series with posts; no /en tree is emitted", async ({ page }) => {
+        await open(page, FIXTURE.hub);
+        const rows = await page.locator(".series-list .series-item").evaluateAll((nodes) =>
+            nodes.map((node) => ({
+                href: node.querySelector("a")?.getAttribute("href") ?? "",
+                name: (node.querySelector("a")?.textContent ?? "").trim(),
+            })),
         );
+        expect(rows.map((row) => row.name)).toEqual(["Astro Notes", "Self Hosted"]);
+        expect(rows.map((row) => row.href)).toEqual([
+            "/series/astro-notes/",
+            "/series/self-hosted/",
+        ]);
 
-        await open(page, FIXTURE.enSelfHosted);
-        await expect(page.locator(".series-posts .series-step")).toHaveCount(1);
-        await expect(page.locator(".post-card-link")).toHaveAttribute(
-            "href",
-            "/en/article/series-step-one/",
-        );
-
-        // astro-notes exists only in Chinese (absent from English fixture), /en/series/astro-notes/ must 404
-        const missing = await page.goto("/en/series/astro-notes/", {
-            waitUntil: "domcontentloaded",
-        });
-        expect(missing?.status()).toBe(404);
+        const prefixed = await page.goto("/en/series/", { waitUntil: "domcontentloaded" });
+        expect(prefixed?.status()).toBe(404);
     });
 
-    test("hreflang only cross-links when both sides have same-named series", async ({ page }) => {
+    test("hreflang carries one self-referential locale plus x-default", async ({ page }) => {
         await open(page, FIXTURE.selfHosted);
-        const paired = await page
+        const alternates = await page
             .locator('head link[rel="alternate"][hreflang]')
             .evaluateAll((nodes) =>
                 nodes.map((node) => [
@@ -210,32 +200,15 @@ test.describe("Bilingual", () => {
                     node.getAttribute("href") ?? "",
                 ]),
             );
-        const pairedMap = Object.fromEntries(paired);
-        expect(pairedMap.en, "Series with English counterparts must output en alternate").toContain(
-            "/en/series/self-hosted/",
-        );
-
-        await open(page, FIXTURE.astroNotes);
-        const solo = await page
-            .locator('head link[rel="alternate"][hreflang]')
-            .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("hreflang") ?? ""));
-        expect(solo, "zh-only series must not output /en dead links").not.toContain("en");
-        expect(solo).toContain("x-default");
-        console.log(`[series] astro-notes hreflang=${JSON.stringify(solo)}`);
+        const map = Object.fromEntries(alternates);
+        expect(map.en, "canonical entry stays self-referential").toContain("/series/self-hosted/");
+        expect(map["x-default"]).toBe(map.en);
+        expect(Object.keys(map).sort()).toEqual(["en", "x-default"]);
     });
 
-    test("Language switcher avoids dead links: zh-only series -> /en/series/", async ({ page }) => {
+    test("No language switcher while a single locale is built", async ({ page }) => {
         await open(page, FIXTURE.astroNotes);
-        const enHref = await page
-            .locator('.language-switcher-dropdown a[hreflang="en"]')
-            .getAttribute("href");
-        expect(enHref).toBe("/en/series/");
-
-        await open(page, FIXTURE.enSelfHosted);
-        const zhHref = await page
-            .locator('.language-switcher-dropdown a[hreflang="zh"]')
-            .getAttribute("href");
-        expect(zhHref).toBe("/series/self-hosted/");
+        await expect(page.locator(".language-switcher")).toHaveCount(0);
     });
 });
 
@@ -255,7 +228,7 @@ test.describe("Series navigation on article pages", () => {
         const seriesLink = nav.locator(".series-nav__series-link");
         await expect(seriesLink).toHaveText("Self Hosted");
         await expect(seriesLink).toHaveAttribute("href", FIXTURE.selfHosted);
-        await expect(nav.locator(".series-nav__progress")).toHaveText("第 01 / 02 篇");
+        await expect(nav.locator(".series-nav__progress")).toHaveText("Part 01 of 02");
 
         const items = nav.locator(".series-nav__list .series-nav__item");
         await expect(items).toHaveCount(2);
@@ -302,7 +275,7 @@ test.describe("Series navigation on article pages", () => {
 
         const nav = page.locator(".series-nav[data-series='self-hosted']");
         await expect(nav).toHaveCount(1);
-        await expect(nav.locator(".series-nav__progress")).toHaveText("第 02 / 02 篇");
+        await expect(nav.locator(".series-nav__progress")).toHaveText("Part 02 of 02");
 
         const current = nav.locator(".series-nav__item.is-current");
         await expect(current).toHaveCount(1);
@@ -323,7 +296,7 @@ test.describe("Series navigation on article pages", () => {
 
         const nav = page.locator(".series-nav[data-series='astro-notes']");
         await expect(nav).toHaveCount(1);
-        await expect(nav.locator(".series-nav__progress")).toHaveText("第 01 / 01 篇");
+        await expect(nav.locator(".series-nav__progress")).toHaveText("Part 01 of 01");
         await expect(nav.locator(".series-nav__list .series-nav__item")).toHaveCount(1);
         await expect(nav.locator(".series-nav__item.is-current [aria-current='page']")).toHaveText(
             TITLES.astroNotes,
@@ -347,19 +320,6 @@ test.describe("Series navigation on article pages", () => {
         await expect(page.locator(".post-content .article-content h2").first()).toContainText(
             "没有 series 的文章",
         );
-    });
-
-    test("Use English labels for English article pages", async ({ page }) => {
-        await open(page, ARTICLE.enStepOne);
-
-        const nav = page.locator(".series-nav[data-series='self-hosted']");
-        await expect(nav).toHaveCount(1);
-        await expect(nav.locator(".series-nav__progress")).toHaveText("Part 01 of 01");
-        await expect(nav.locator(".series-nav__series-link")).toHaveAttribute(
-            "href",
-            FIXTURE.enSelfHosted,
-        );
-        await expect(nav.locator(".series-nav__pager")).toHaveCount(0);
     });
 });
 

@@ -56,7 +56,7 @@ export async function getStaticPaths() {
 }
 
 const props = Astro.props as IndexProps | SeriesProps;
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 
 const isIndex = props.kind === "index";
 const groups = isIndex ? props.groups : [props.group];

@@ -183,7 +183,7 @@ export const postView: ViewConfig = {
  */
 export const donate: DonateConfig = {
     enable: true,
-    tip: "赞赏金额将全部用于开源项目维护，以及服务器、域名及各类云服务的开销",
+    tip: "Donations cover open-source maintenance, servers, domains and cloud services.",
     wechatQRCode: "../assets/qr/wechat-pay.png",
     alipayQRCode: "../assets/qr/alipay.jpg",
     paypalQRCode: "../assets/qr/paypal.png",
@@ -257,13 +257,14 @@ export const popular: PopularConfig = {
 
 export const notice: NoticeConfig = {
     enable: true,
-    title: "AI 辅助写作声明",
-    content: "本博客部分内容采用 AI 辅助写作，请自行决定是否继续阅读。",
+    title: "AI-Assisted Writing Disclosure",
+    content:
+        "Some content on this blog is AI-assisted. Please decide for yourself whether to keep reading.",
     path: "",
     key: "notice-ai-writing",
     showOnce: true,
     confirm: true,
-    confirmText: "知道了",
+    confirmText: "Got it",
 };
 
 export const watermark: WatermarkConfig = {

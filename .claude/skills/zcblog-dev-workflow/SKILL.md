@@ -16,7 +16,7 @@ pnpm build          # Full build (normalize + fetch + astro build + HTML compres
 pnpm preview        # Preview dist/; e2e and visual comparisons use this.
 ```
 
-`pnpm dev` does not run normalize or fetch: to view real articles locally, first `cp` content repo articles into `src/content/article/` according to `zcblog-content-ops`, then run `pnpm normalize:content` once.
+`pnpm dev` does not run normalize or fetch: local articles are already in `src/content/article/`; run `pnpm normalize:content` once if frontmatter still uses v1 boolean keys.
 
 ## What Changed → Which Gates to Run
 
@@ -46,7 +46,7 @@ All below are in `.gitignore`; deleting them does not lose source code:
 - Conventional commits: `type(scope): subject`; `type` takes `feat` / `fix` / `test` / `docs` / `refactor` / `chore`; `subject` uses English; clean up unnecessary comments before committing.
 - `git add -u` + explicit `git add <new-file>`, **do not use `git add -A`**: although the `.scratch-*` / `dist-*` forensics directories at the repo root are gitignored, do not rely on them as a fallback.
 - Do not submit if gates are red; **do not commit/push without user confirmation**.
-- `src/content/article/` is never committed — it is the build cache for the content repo, see `zcblog-content-ops`.
+- `src/content/article/` is tracked and deployed with this repository; keep article changes within the card whitelist and follow `zcblog-content-ops`.
 
 ## Common False Reds
 

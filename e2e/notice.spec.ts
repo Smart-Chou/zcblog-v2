@@ -58,7 +58,7 @@ test("C01 first visit: announcement bar visible, header pushed down by --notice-
 
     const banner = page.locator("#global-notice");
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText("AI 辅助写作声明");
+    await expect(banner).toContainText("AI-Assisted Writing Disclosure");
 
     await page.evaluate(() => document.fonts.ready);
 
@@ -154,7 +154,7 @@ test('C01 close: click "Got it" to hide, stays hidden after refresh', async ({ p
     const banner = page.locator("#global-notice");
     await expect(banner).toBeVisible();
 
-    await page.getByRole("button", { name: "知道了" }).click();
+    await page.getByRole("button", { name: "Got it" }).click();
     await expect(banner).toBeHidden();
     expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe("1");
 

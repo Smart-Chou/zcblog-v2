@@ -36,7 +36,7 @@ interface Props {
     };
 }
 
-const { locale = "zh", page } = Astro.props;
+const { locale = "en", page } = Astro.props;
 const loc = getLocale(locale);
 const postsWithMeta = page.data;
 const latestModified = postsWithMeta[0]?.modifiedTime || new Date();

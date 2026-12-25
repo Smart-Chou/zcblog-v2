@@ -25,7 +25,7 @@
             "worktree": "current",
             "deps": [],
             "spec": "specs/content-ops.md",
-            "title": "Content operations (articles / frontmatter / content repository)"
+            "title": "Content operations (local articles / frontmatter)"
         },
         "reviewer": {
             "agent": "codex",

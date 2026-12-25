@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
     coverage,
+    defaultLocale,
     getLocale,
     getLocalePath,
     hasLocaleRoute,
@@ -39,30 +40,30 @@ describe("getLocale", () => {
     });
 
     it("returns defaultLocale for unknown locale", () => {
-        expect(getLocale("xx")).toBe("zh");
+        expect(getLocale("xx")).toBe(defaultLocale);
         expect(matchLocale("xx")).toBeNull();
     });
 
     it("returns defaultLocale for empty string", () => {
-        expect(getLocale("")).toBe("zh");
+        expect(getLocale("")).toBe(defaultLocale);
     });
 });
 
 describe("getLocalePath", () => {
-    it("returns path without prefix for default locale (zh)", () => {
-        expect(getLocalePath("zh", "/blog/")).toBe("/blog/");
+    it("returns path without prefix for the default locale", () => {
+        expect(getLocalePath(defaultLocale, "/blog/")).toBe("/blog/");
     });
 
-    it("returns '/' for empty path in default locale", () => {
-        expect(getLocalePath("zh")).toBe("/");
+    it("returns '/' for empty path in the default locale", () => {
+        expect(getLocalePath(defaultLocale)).toBe("/");
     });
 
-    it("adds locale prefix for non-default locale (en)", () => {
-        expect(getLocalePath("en", "/blog/")).toBe("/en/blog/");
+    it("adds locale prefix for a non-default locale", () => {
+        expect(getLocalePath("zh", "/blog/")).toBe("/zh/blog/");
     });
 
-    it("adds locale prefix for non-default locale with empty path", () => {
-        expect(getLocalePath("en")).toBe("/en/");
+    it("adds locale prefix for a non-default locale with empty path", () => {
+        expect(getLocalePath("zh")).toBe("/zh/");
     });
 
     it("handles the new locales without doubling slashes", () => {
@@ -76,7 +77,7 @@ describe("getLocalePath", () => {
 describe("stripLocalePrefix", () => {
     it("strips any registered locale prefix", () => {
         expect(stripLocalePrefix("/ja/blog/1/")).toBe("/blog/1/");
-        expect(stripLocalePrefix("/en/")).toBe("/");
+        expect(stripLocalePrefix("/zh/")).toBe("/");
         expect(stripLocalePrefix("/zh-TW/culture/")).toBe("/culture/");
         expect(stripLocalePrefix("/blog/1/")).toBe("/blog/1/");
     });
@@ -111,19 +112,19 @@ describe("fallback chain", () => {
         expect(tSource("ja", "blog.title")).toBe("ja");
     });
 
-    it("falls back to zh for keys the locale has not translated", () => {
+    it("falls back to the default locale for keys the locale has not translated", () => {
         // friends.* not in scope for this card translation (gate judged by "all critical keys translated + coverage reported")
-        expect(t("ja", "friends.title")).toBe(t("zh", "friends.title"));
-        expect(tSource("ja", "friends.title")).toBe("zh");
+        expect(t("ja", "friends.title")).toBe(t(defaultLocale, "friends.title"));
+        expect(tSource("ja", "friends.title")).toBe(defaultLocale);
     });
 
-    it("returns the key itself when even zh has nothing", () => {
+    it("returns the key itself when even the default locale has nothing", () => {
         expect(t("ja", "no.such.key")).toBe("no.such.key");
         expect(tSource("ja", "no.such.key")).toBeNull();
     });
 
     it("keeps empty strings as valid translations", () => {
-        expect(t("fr", "friends.subtitle")).toBe(t("zh", "friends.subtitle"));
+        expect(t("fr", "friends.subtitle")).toBe(t(defaultLocale, "friends.subtitle"));
     });
 
     it("interpolates params", () => {

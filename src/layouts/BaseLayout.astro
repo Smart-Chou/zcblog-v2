@@ -21,7 +21,7 @@ import ShortcutHelp from "~/components/Layout/ShortcutHelp.astro";
 import BottomTabs from "~/components/Layout/BottomTabs.astro";
 import SitePlayer from "~/components/UI/organism/SitePlayer.astro";
 import { config } from "~/config";
-import { getLocale, htmlLangOf, t } from "~/utils/i18n";
+import { defaultLocale, getLocale, htmlLangOf, t } from "~/utils/i18n";
 
 interface Props {
     title: string;
@@ -63,7 +63,7 @@ const {
     katex = false,
     mermaid = false,
     fullWidth = false,
-    locale = "zh",
+    locale = defaultLocale,
     prevUrl,
     nextUrl,
     noindex = false,

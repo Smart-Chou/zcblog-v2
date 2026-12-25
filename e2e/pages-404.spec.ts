@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -101,13 +101,27 @@ test.describe("404 · Structure & readability", () => {
     });
 
     test("Popular waves: max 3, no duplicates, all point to real articles", async ({ page }) => {
+        // popular.json is a traffic snapshot; its slugs only render when the same article is in the
+        // local content cache. An empty intersection legitimately hides the whole section.
+        const popular = JSON.parse(
+            readFileSync(path.join(process.cwd(), "src/data/popular.json"), "utf8"),
+        ) as { items?: Array<{ slug: string; lang?: string }> };
+        const articleIds = new Set(
+            readdirSync(path.join(process.cwd(), "src/content/article"))
+                .filter((file) => file.endsWith(".md") || file.endsWith(".mdx"))
+                .map((file) => file.replace(/\.mdx?$/, "")),
+        );
+        const matched = (popular.items ?? []).filter(
+            (item) => item.lang !== "en" && articleIds.has(item.slug),
+        );
+        test.skip(matched.length === 0, "No popular.json slug is in the local article cache");
+
         await open404(page, "light", VIEWPORTS[0]);
 
-        // Data source is popular.json (same as home Popular): section must render when matchable articles exist.
         const section = page.locator(".nf-popular");
         await expect(
             section,
-            "popular.json must render popular section when matching articles exist",
+            "Popular section renders when a slug matches a cached article",
         ).toHaveCount(1);
 
         const links = section.locator(".nf-popular__link");

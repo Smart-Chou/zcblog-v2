@@ -1,72 +1,71 @@
 ---
 title: Cookies
-description: 本政策的最近更新日期为：2024-10-25
+description: This policy was last updated on 2024-10-25
 ---
 
-为了确保网站和我开发的软件的可靠性、安全性和个性化，我使用 Cookies。当你接受 Cookies 时，这有助于通过识别你的身份、记住你的偏好或提供个性化用户体验来帮助我改善网站。
+I use cookies to keep this site and the software I build reliable, secure and personalised. When you accept cookies, they help me improve the site by recognising you, remembering your preferences or providing a personalised experience.
 
-本政策应与我的 [隐私政策](/privacy-policy) 一起阅读，该隐私政策解释了我如何使用个人信息。
+Read this policy together with my [privacy policy](/privacy-policy), which explains how I handle personal information.
 
-如果你对我使用你的个人信息或 Cookies 的方式有任何疑问，请通过 marx@mifsh.com 与我联系。
+If you have any question about how I use your personal information or cookies, contact me at marx@mifsh.com.
 
-如果你想管理你的 Cookies，请按照下面"如何管理 Cookies"部分中的说明进行操作。
+To manage your cookies, follow the instructions in "How to manage cookies" below.
 
-## 什么是 Cookies？
+## What are cookies?
 
-Cookies 是一种小型文本文件，当你访问网站时，网站可能会将这些文件放在你的计算机或设备上。Cookies 会帮助网站或其他网站在你下次访问时识别你的设备。网站信标、像素或其他类似文件也可以做同样的事情。我在此政策中使用术语"Cookies"来指代以这种方式收集信息的所有文件。
+Cookies are small text files that a site may place on your computer or device when you visit. They let a site (or another site) recognise your device on your next visit. Web beacons, pixels and similar files can do the same thing. In this policy, "cookies" covers every file that collects information this way.
 
-Cookies 提供许多功能。例如，他们可以帮助我记住你喜欢深色模式还是浅色模式，分析我网站的效果。
+Cookies do a lot. For example, they help me remember whether you prefer dark or light mode, and analyse how the site performs.
 
-大多数网站使用 Cookies 来收集和保留有关其访问者的个人信息。大多数 Cookies 收集一般信息，例如访问者如何到达和使用我的网站，他们使用的设备，他们的互联网协议地址（IP 地址），他们正在查看的页面及其大致位置（例如，我将能够认识到你正在从北京访问我的网站）。
+Most sites use cookies to collect and retain personal information about their visitors. Most cookies collect general information: how visitors reach and use the site, which device they use, their IP address, which pages they view and their approximate location (for example, that you are visiting from Beijing).
 
-## Cookies 的目的
+## Why cookies are used
 
-我将 Cookies 分为以下类别:
+I group cookies into the following categories:
 
-| 用途                 | 说明                                                                                                                                                                                  |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 授权                 | 你访问我的网站时，我可通过 Cookie 提供正确信息，为你打造个性化的体验。例如：Cookie 会告知你通过搜索引擎搜索的具体内容来改善文章的标题优化关键词、或者创建更符合你搜索需求的文章内容。 |
-| 安全措施             | 我通过 Cookie 启用及支持安全功能，监控和防止可疑活动、欺诈性流量和违反版权协议的行为。                                                                                                |
-| 偏好、功能和服务     | 我使用功能性 Cookies 来让我记住你的偏好，或保存你向我提供的有关你的喜好或其他信息。                                                                                                   |
-| 个性化广告           | 本站不涉及个性化广告服务                                                                                                                                                              |
-| 网站性能、分析和研究 | 我使用这些 cookie 来监控网站性能。这使我能够通过快速识别和解决出现的任何问题来提供高质量的体验。                                                                                      |
+| Purpose                           | Description                                                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorisation                     | A cookie lets me serve the right information and build a personalised experience. For example, it tells me what you searched for, which improves keyword targeting and helps me create content that matches your needs. |
+| Security                          | Cookies enable and support security features: monitoring and preventing suspicious activity, fraudulent traffic and licence violations.                                                                  |
+| Preferences, features and services | Functional cookies remember your preferences, or information you have given me about your interests.                                                                                                     |
+| Personalised advertising          | This site serves no personalised advertising.                                                                                                                                                            |
+| Performance, analytics and research | These cookies monitor site performance, so I can keep quality high by spotting and fixing problems quickly.                                                                                              |
 
-## 我的网站上的第三方 Cookies
+## Third-party cookies on this site
 
-我还在我的网站上使用属于上述类别的第三方 Cookies，用于以下目的：
+I also use third-party cookies on this site, in the categories above, for the following purposes:
 
-- 帮助我监控网站上的流量；
-- 识别欺诈或非人为性流量；
-- 协助市场调研；
-- 改善网站功能；
-- 监督我的版权协议和隐私政策的遵守情况。
+- monitoring traffic on the site;
+- identifying fraudulent or non-human traffic;
+- supporting market research;
+- improving site features;
+- overseeing compliance with my copyright licence and privacy policy.
 
-| 第三方服务商 | 用途                         |
-| ------------ | ---------------------------- |
-| 无           | 本站未使用任何第三方 cookies |
+| Third party | Purpose                                    |
+| ----------- | ------------------------------------------ |
+| None        | This site uses no third-party cookies      |
 
-## 如何管理 Cookies？
+## How to manage cookies
 
-在将 Cookie 放置在你的计算机或设备上之前，系统会显示一个弹出窗口，要求你同意设置这些 Cookie。通过同意放置 Cookies，你可以让我为你提供最佳的体验和服务。如果你愿意，你可以通过浏览器设置关闭本站的 Cookie 来拒绝同意放置 Cookies；但是，我网站的部分功能可能无法完全或按预期运行。你有机会允许和/或拒绝使用 Cookie。你可以通过访问浏览器设置随时返回到你的 Cookie 偏好设置以查看和/或删除它们。
+Before a cookie is placed on your computer or device, a pop-up asks for your consent. By consenting you let me give you the best experience and service. You may refuse by disabling cookies for this site in your browser settings, but some features may then not work fully or as expected. You can allow and/or refuse cookies, and you can return to your cookie preferences at any time through your browser settings to review and/or delete them.
 
-除了我提供的控件之外，你还可以选择在 Internet 浏览器中启用或禁用 Cookie。大多数互联网浏览器还允许你选择是要禁用所有 Cookie 还是仅禁用第三方 Cookie。默认情况下，大多数互联网浏览器都接受 Cookie，但这可以更改。有关详细信息，请参阅 Internet 浏览器中的帮助菜单或设备随附的文档。
+Beyond the controls I provide, you can enable or disable cookies in your internet browser. Most browsers let you disable all cookies or only third-party cookies. Most accept cookies by default, and that can be changed. For details, see the browser's help menu or the documentation that came with your device.
 
-以下链接提供了有关如何在所有主流浏览器中控制 Cookie 的说明：
+These links explain how to control cookies in the main browsers:
 
 - [Google Chrome](https://support.google.com/chrome/answer/95647?hl=en)
 - [IE](https://support.microsoft.com/en-us/help/260971/description-of-cookies)
-- [Safari（桌面版）](https://support.apple.com/guide/safari/manage-cookies-and-website-data-sfri11471/mac)
-- [Safari（移动版）](https://support.apple.com/en-us/HT201265)
-- [火狐浏览器](https://support.mozilla.org/en-US/kb/cookies-information-websites-store-on-your-computer)
-- [Android 浏览器](https://support.google.com/accounts/answer/32050)
+- [Safari (desktop)](https://support.apple.com/guide/safari/manage-cookies-and-website-data-sfri11471/mac)
+- [Safari (mobile)](https://support.apple.com/en-us/HT201265)
+- [Firefox](https://support.mozilla.org/en-US/kb/cookies-information-websites-store-on-your-computer)
+- [Android browser](https://support.google.com/accounts/answer/32050)
 
-如你使用其他浏览器，请参阅浏览器制造商提供的文档。
-有关 Cookies 以及如何管理 Cookies 的更多信息，请访问：[wikipedia.org](https://zh.wikipedia.org/wiki/Cookie)、[allaboutCookies.org](https://www.allaboutcookies.org/) 或 [aboutCookies.org](https://www.aboutcookies.org/)。
+For other browsers, see the documentation from the browser vendor. For more on cookies and how to manage them, see [wikipedia.org](https://en.wikipedia.org/wiki/HTTP_cookie), [allaboutcookies.org](https://www.allaboutcookies.org/) or [aboutcookies.org](https://www.aboutcookies.org/).
 
-## 更多信息
+## More information
 
-有关我数据处理的更多信息，请参阅我的 [隐私政策](/privacy-policy)。如果你对此 Cookie 政策有任何疑问，请通过 marx@mifsh.com 与我联系。
+For more on how I handle data, see my [privacy policy](/privacy-policy). If you have any question about this cookie policy, contact me at marx@mifsh.com.
 
-## 对此 Cookie 政策的更改
+## Changes to this cookie policy
 
-我可能对此 Cookie 政策所做的任何更改都将发布在此页面上。如果更改很重要，我会在我的主页或应用上明确指出该政策已更新。
+Any change I make to this cookie policy will be published on this page. If a change matters, I will say so clearly on the home page or in the app.

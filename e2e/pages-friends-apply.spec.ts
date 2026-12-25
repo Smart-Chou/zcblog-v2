@@ -186,7 +186,7 @@ test.describe("copy paths（stub navigator.clipboard）", () => {
 
         const status = page.locator("[data-fa-status]");
         await page.locator("[data-fa-copy]").first().click();
-        await expect(status).toHaveText("已复制");
+        await expect(status).toHaveText("Copied");
         await expect(status).toHaveAttribute("data-tone", "ok");
         await expect(status).toBeVisible();
         await shot(page, "copy-ok-390");
@@ -199,12 +199,12 @@ test.describe("copy paths（stub navigator.clipboard）", () => {
         expect(first.copied[0], "Clipboard receives that field text").toBe(first.text);
 
         await page.locator("[data-fa-copy-all]").click();
-        await expect(status).toHaveText("已复制全部站点信息");
+        await expect(status).toHaveText("All site info copied");
         const all = await page.evaluate(
             () => (window as unknown as { __copied: string[] }).__copied.at(-1) ?? "",
         );
         expect(all.split("\n").length, "Copy all = 4 lines").toBe(4);
-        expect(all.split("\n")[0]).toContain("：");
+        expect(all.split("\n")[0]).toContain(": ");
     });
 
     test("axe (dialog open)", async ({ page }) => {
@@ -215,7 +215,7 @@ test.describe("copy paths（stub navigator.clipboard）", () => {
         const status = page.locator("[data-fa-status]");
         await page.locator("[data-fa-copy]").first().click();
         await expect(status).toHaveAttribute("data-tone", "error");
-        await expect(status).toContainText("复制失败");
+        await expect(status).toContainText("Copy failed");
         await expect(status).toBeVisible();
         // Failure message is visible (not screen-reader only): contrast / size are both positive
         const box = await status.boundingBox();
@@ -338,7 +338,7 @@ test("Avatar initial contrast", async ({ page }) => {
 });
 
 test("EN page: same dialog + English copy.", async ({ page }) => {
-    await page.goto("/en/friends/", { waitUntil: "load" });
+    await page.goto("/friends/", { waitUntil: "load" });
     await page.locator(TRIGGER).click();
     await expect(page.locator(`${DIALOG} .fa__title`)).toHaveText("Apply for a friend link");
     await expect(page.locator(`${DIALOG} [data-fa-close]`)).toHaveAttribute(

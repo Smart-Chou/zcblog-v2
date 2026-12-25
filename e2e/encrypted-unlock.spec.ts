@@ -216,7 +216,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
 
         await setTheme(page, "dark");
         await expect(page.locator(GATE)).toBeVisible();
-        await expect(page.locator(OPEN_BTN)).toHaveText("输入密码解锁");
+        await expect(page.locator(OPEN_BTN)).toHaveText("Enter password to unlock");
         await expect(page.locator(OUTPUT)).toBeHidden();
         expect(await isOpen(page)).toBe(false);
 
@@ -237,7 +237,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
 
         const labelledby = await dialog.getAttribute("aria-labelledby");
         expect(labelledby).toBeTruthy();
-        await expect(page.locator(`#${labelledby}`)).toHaveText("解锁加密内容");
+        await expect(page.locator(`#${labelledby}`)).toHaveText("Unlock encrypted content");
         await expect(page.locator(INPUT)).toBeFocused();
 
         // Esc
@@ -280,7 +280,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
         await page.click(SUBMIT);
 
         await expect(page.locator(ERROR)).toBeVisible();
-        await expect(page.locator(ERROR)).toHaveText("密码不对，请再试一次。");
+        await expect(page.locator(ERROR)).toHaveText("Wrong password, please try again.");
         await expect(page.locator(ERROR)).toHaveAttribute("role", "alert");
         await expect(page.locator(INPUT)).toHaveAttribute("aria-invalid", "true");
         await expect(page.locator(INPUT)).toBeFocused();
@@ -295,7 +295,7 @@ test.describe("encrypted text unlock · a11y / visual", () => {
         // Empty commit has dedicated copy
         await page.fill(INPUT, "");
         await page.click(SUBMIT);
-        await expect(page.locator(ERROR)).toHaveText("请输入密码");
+        await expect(page.locator(ERROR)).toHaveText("Please enter a password");
     });
 
     test("Cache channel: auto-unlock on refresh (sessionStorage, tab scope)", async ({ page }) => {
@@ -464,7 +464,7 @@ test("unlock next rejects backslash outbound paths", async ({ page }) => {
 
     await page.locator("[data-paid-unlock-input]").fill("invalid");
     await page.locator("[data-paid-unlock-submit]").click();
-    await expect(page.locator("[data-paid-unlock-status]")).toContainText("激活码无效");
+    await expect(page.locator("[data-paid-unlock-status]")).toContainText("not valid");
     expect(new URL(page.url()).origin).toBe(origin);
     expect(new URL(page.url()).hostname).not.toBe("evil.com");
 

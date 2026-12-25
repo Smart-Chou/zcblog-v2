@@ -31,7 +31,7 @@ import { getPicImageUrl } from "~/utils";
 import { getLocale, getLocalePath } from "~/utils/i18n";
 import { site } from "~/config";
 
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const isEn = loc === "en";
 
 const feed = normalizeCollection(albums, albumsMeta, albumSpec, {

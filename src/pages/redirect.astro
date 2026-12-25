@@ -27,7 +27,7 @@ import "~/styles/redirect.css";
 // M2-5: overlay base (navigation guard in this base is a "page-level rectangle": only carries the [data-overlay] marker)
 import "~/styles/pages/overlays.css";
 
-const loc: Locale = getLocale(Astro.currentLocale || "zh");
+const loc: Locale = getLocale(Astro.currentLocale);
 
 const home = "/";
 const archives = "/archives/";
@@ -44,21 +44,23 @@ const scriptTexts = JSON.stringify({
     sorry: t(loc, "redirect.sorry"),
     continueButton: t(loc, "redirect.continueButton"),
     // UI strings added in this card (i18n data files are outside the 3-file boundary; copy is colocated in the page)
-    copied: "已复制",
-    copyFailed: "复制失败，请手动选中地址复制",
+    copied: "Copied",
+    copyFailed: "Copy failed, select the address and copy it manually",
     countdownChip: "{{count}}s",
-    verdictPending: "待解析",
-    verdictVerified: "已验证",
-    verdictBlocked: "黑名单",
-    verdictUnknown: "未验证",
-    verdictFailed: "解析失败",
-    errorTitle: "这个跳转地址无法解析",
-    errorLede: "链接里没有可解析的目标地址，因此既无可校验的对象，也没有任何内容被送往第三方。",
-    dismissedTitle: "已留在本站",
-    dismissedStatus: "跳转已取消，倒计时已停止",
-    dismissedLede: "跳转已取消，倒计时也已停止。你可以从下面继续浏览。",
+    verdictPending: "Pending",
+    verdictVerified: "Verified",
+    verdictBlocked: "Blocklisted",
+    verdictUnknown: "Unverified",
+    verdictFailed: "Parse failed",
+    errorTitle: "This redirect target cannot be parsed",
+    errorLede:
+        "The link carries no target to parse, so there is nothing to verify and nothing has been sent to a third party.",
+    dismissedTitle: "Stayed on this site",
+    dismissedStatus: "Redirect cancelled, countdown stopped",
+    dismissedLede:
+        "The redirect is cancelled and the countdown has stopped. You can carry on browsing from below.",
     noJsNote:
-        "当前浏览器未启用 JavaScript，无法在本机解析目标地址。守卫页本身仍然可用——请返回上一页或首页继续浏览。",
+        "JavaScript is disabled in this browser, so the target cannot be parsed locally. The guard page itself still works — go back or continue from the home page.",
 });
 ---
 
@@ -92,7 +94,7 @@ const scriptTexts = JSON.stringify({
                         type="button"
                         class="rg__close"
                         id="rg-close"
-                        aria-label="取消跳转并留在本站"
+                        aria-label="Cancel the redirect and stay on this site"
                     >
                         <span aria-hidden="true">
                             <DynamicIcon name="tabler:x" width="16" height="16" />
@@ -109,13 +111,13 @@ const scriptTexts = JSON.stringify({
                     <div class="rg__head-text">
                         <div class="rg__title-row">
                             <h1 class="rg__title" id="rg-title">
-                                {`即将离开 ${site.title}`}
+                                {`Leaving ${site.title}`}
                             </h1>
-                            <span class="rg__badge">外部跳转</span>
+                            <span class="rg__badge">External link</span>
                         </div>
                         <p class="rg__lede" id="rg-lede">
                             {
-                                "您点击了一个外部超链接，即将离开本站受信任的静态空间并接入第三方网络节点。请在交互中留意数字身份与敏感资产安全。"
+                                "You followed an external link: you are about to leave this site's trusted static space and reach a third-party node. Mind your digital identity and sensitive assets while you interact there."
                             }
                         </p>
                     </div>
@@ -125,23 +127,23 @@ const scriptTexts = JSON.stringify({
                     <div class="rg__inspect-head">
                         <span class="rg__label">
                             <DynamicIcon name="tabler:world" width="15" height="15" />
-                            <span>目标地址解析</span>
+                            <span>Target inspection</span>
                             <span class="rg__label-en">(TARGET INSPECTION)</span>
                         </span>
-                        <span class="rg__pill" id="rg-verdict">待解析</span>
+                        <span class="rg__pill" id="rg-verdict">Pending</span>
                     </div>
 
                     <div class="rg__url-row">
-                        <span class="rg__url" id="url">正在解析目标地址…</span>
+                        <span class="rg__url" id="url">Parsing the target…</span>
                         <button type="button" class="rg__copy" id="rg-copy">
                             <DynamicIcon name="tabler:copy" width="14" height="14" />
-                            <span>复制</span>
+                            <span>Copy</span>
                         </button>
                     </div>
 
                     <ul class="rg__facts">
                         <li class="rg__fact">
-                            <span class="rg__fact-key">协议</span>
+                            <span class="rg__fact-key">PROTOCOL</span>
                             <span class="rg__fact-val" id="rg-proto">—</span>
                         </li>
                         <li class="rg__fact">
@@ -158,21 +160,23 @@ const scriptTexts = JSON.stringify({
                 <section class="rg__notes" aria-labelledby="rg-notes-title">
                     <h2 class="rg__notes-title" id="rg-notes-title">
                         <span class="rg__notes-mark" aria-hidden="true"></span>
-                        独立漫游声明与风险准则
+                        Independent-hosting notice and risk guidance
                     </h2>
                     <ul class="rg__notes-list">
                         <li>
                             {
-                                "该站点由外部团队独立托管运营，其内容、隐私政策与服务条款均独立于本站。"
+                                "The site is hosted and operated independently by an external team; its content, privacy policy and terms are separate from this site."
                             }
                         </li>
                         <li>
                             {
-                                "请警惕钓鱼表单：切勿在未经核实的外部页面输入主密码、私钥、助记词或支付凭据。"
+                                "Watch for phishing forms: never type a master password, private key, recovery phrase or payment credential into an unverified external page."
                             }
                         </li>
                         <li>
-                            {"如发现该地址存在恶意挂马、欺诈或早已失效，欢迎反馈，本站会尽快剔除。"}
+                            {
+                                "If this address turns out to be malicious, fraudulent or long dead, send a report and it will be removed promptly."
+                            }
                         </li>
                     </ul>
                 </section>
@@ -186,7 +190,7 @@ const scriptTexts = JSON.stringify({
                         <span class="rg__stay-arrow" aria-hidden="true">
                             <DynamicIcon name="tabler:chevron-left" width="14" height="14" />
                         </span>
-                        <span>留在本站（返回首页）</span>
+                        <span>Stay here (back to home)</span>
                     </a>
                     <button type="button" class="rg__cta" id="jump-button" hidden>
                         <span class="rg__cta-label">{t(loc, "redirect.continueButton")}</span>
@@ -197,26 +201,30 @@ const scriptTexts = JSON.stringify({
                 <div class="rg__fallback rg__fallback--error">
                     <p class="rg__fallback-text">
                         {
-                            "当前没有可校验的目标地址，也没有任何内容被发送出去。可以从下面回到站内继续浏览。"
+                            "There is no target to verify and nothing has been sent anywhere. Use the links below to stay on the site."
                         }
                     </p>
                     <p class="rg__fallback-note">
-                        {"如果你是点站内链接过来的，说明该链接已经失效，欢迎反馈。"}
+                        {
+                            "If you arrived from an internal link, that link is broken — reports are welcome."
+                        }
                     </p>
                     <div class="rg__fallback-actions">
                         <a class="rg__stay rg__stay--solid" id="rg-fallback-home" href={home}>
-                            返回首页
+                            Back to home
                         </a>
-                        <a class="rg__stay" href={archives}>{"浏览归档"}</a>
+                        <a class="rg__stay" href={archives}>{"Browse the archive"}</a>
                     </div>
                 </div>
 
                 <div class="rg__fallback rg__fallback--dismissed">
                     <p class="rg__fallback-text">
-                        {"没有打开任何外部页面，也没有任何内容被发送。你可以接着刚才的浏览继续。"}
+                        {
+                            "No external page was opened and nothing was sent. You can pick up where you left off."
+                        }
                     </p>
                     <p class="rg__fallback-note">
-                        {"改变主意了？从刚才那一页重新点这个链接即可。"}
+                        {"Changed your mind? Click the link again from the page you came from."}
                     </p>
                     <div class="rg__fallback-actions">
                         <a
@@ -224,9 +232,9 @@ const scriptTexts = JSON.stringify({
                             id="rg-fallback-home-dismissed"
                             href={home}
                         >
-                            返回首页
+                            Back to home
                         </a>
-                        <a class="rg__stay" href={archives}>{"浏览归档"}</a>
+                        <a class="rg__stay" href={archives}>{"Browse the archive"}</a>
                     </div>
                 </div>
             </div>
@@ -241,7 +249,7 @@ const scriptTexts = JSON.stringify({
     <noscript>
         <p class="rg__noscript">
             {
-                "当前浏览器未启用 JavaScript，无法在本机解析目标地址。请用上方「留在本站」链接继续浏览。"
+                "JavaScript is disabled in this browser, so the target cannot be parsed locally. Use the “Stay here” link above to continue browsing."
             }
         </p>
     </noscript>
@@ -348,7 +356,7 @@ const scriptTexts = JSON.stringify({
                 try {
                     const urlParams = new URLSearchParams(window.location.search);
                     const encodedUrl = urlParams.get("url");
-                    if (!encodedUrl) throw new Error("URL 参数为空");
+                    if (!encodedUrl) throw new Error("URL parameter is empty");
 
                     const base64EncodedUrl = encodedUrl.replace(/-/g, "+").replace(/_/g, "/");
                     const paddedEncodedUrl = base64EncodedUrl.padEnd(
@@ -361,7 +369,7 @@ const scriptTexts = JSON.stringify({
                     // Validate URL legality first, then set text content (use textContent to prevent XSS)
                     const parsed = new URL(jumpLink);
                     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-                        throw new Error("协议不在白名单");
+                        throw new Error("protocol is not on the allowlist");
                     }
                     const urlHostname = parsed.hostname;
 

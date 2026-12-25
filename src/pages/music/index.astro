@@ -33,7 +33,7 @@ import {
 import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const isEn = loc === "en";
 
 const feed = normalizeCollection(music, musicMeta, musicSpec, {

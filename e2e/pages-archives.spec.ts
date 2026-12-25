@@ -46,9 +46,11 @@ const EVIDENCE_DIR =
     path.resolve(process.cwd(), "docs/governance/_reviews/archives");
 
 const PAGES = [
-    { key: "archives", url: "/archives/", en: "/en/archives/", shell: ".archives" },
-    { key: "tags", url: "/tags/", en: "/en/tags/", shell: ".tags-hub" },
-    { key: "tag-detail", url: "/tags/DOCKER/", en: null, shell: ".tag-detail" },
+    { key: "archives", url: "/archives/", shell: ".archives" },
+    { key: "tags", url: "/tags/", shell: ".tags-hub" },
+    // Tag detail sample must be a populated tag: the keyboard test needs enough focusable
+    // elements in the shell, which a one-article tag page cannot provide. MARKDOWN carries every post.
+    { key: "tag-detail", url: "/tags/MARKDOWN/", en: null, shell: ".tag-detail" },
     { key: "404", url: "/404/", en: null, shell: ".not-found" },
 ] as const;
 
@@ -79,15 +81,15 @@ test.describe("routes", () => {
     }
 
     test("route-en 200 archives + tags", async ({ page }) => {
-        for (const url of ["/en/archives/", "/en/tags/"]) {
+        for (const url of ["/archives/", "/tags/"]) {
             const response = await page.goto(url, { waitUntil: "load" });
             expect(response?.status(), `GET ${url}`).toBe(200);
         }
-        // Content repo currently 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
-        await page.goto("/en/archives/", { waitUntil: "load" });
+        // Local articles currently have 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
+        await page.goto("/archives/", { waitUntil: "load" });
         await expect(page.locator(".archives")).toHaveCount(1);
         await expect(page.locator(".archives-kpis .archives-kpi")).toHaveCount(4);
-        await page.goto("/en/tags/", { waitUntil: "load" });
+        await page.goto("/tags/", { waitUntil: "load" });
         await expect(page.locator(".tags-hub")).toHaveCount(1);
     });
 

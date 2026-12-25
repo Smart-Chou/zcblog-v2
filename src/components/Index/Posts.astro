@@ -6,7 +6,7 @@
  * Colors / sizes all via tokens, styles in src/styles/pages/home.css
  * Component stays Astro static output, 0 bytes JS
  */
-import { t, defaultLocale, getLocalePath, type Locale } from "~/utils/i18n";
+import { t, getLocale, getLocalePath, type Locale } from "~/utils/i18n";
 import { articleUrl } from "~/utils/article-url";
 import Tag from "~/components/UI/atom/Tag.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
@@ -21,7 +21,7 @@ interface Props {
 
 const { posts, locale: localeProp } = Astro.props;
 
-const locale: Locale = localeProp ?? (Astro.url.pathname.startsWith("/en") ? "en" : defaultLocale);
+const locale: Locale = localeProp ?? getLocale(Astro.currentLocale);
 
 function imageUrl(image: PostEntry["data"]["image"]): string {
     if (!image || !image.url) return "";

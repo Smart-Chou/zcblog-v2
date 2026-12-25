@@ -27,7 +27,7 @@ const formatDay = (iso: string) => {
         day: "numeric",
     }).format(date);
 };
-const talksUrl = locale === defaultLocale ? "/talks/" : "/en/talks/";
+const talksUrl = "/talks/";
 const items = feed.items.map((item) => ({
     datetime: item.time,
     display: formatDay(item.time) || item.time,

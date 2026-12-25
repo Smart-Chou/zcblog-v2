@@ -27,7 +27,7 @@ import { getAllArticles, normalizeTag } from "~/utils/article-stats";
 import { filterByLang, articleUrl } from "~/utils/article-url";
 import { sortByPubDate } from "~/utils";
 
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 
 const allArticles = await getAllArticles();
 
@@ -84,16 +84,16 @@ const siteHost = new URL(site.url).hostname;
 const issueUrl = "https://github.com/Smart-Chou/zcblog/issues/new";
 
 const terminalLines = [
-    "# 边缘节点诊断探针 · edge → origin",
+    "# edge-node diagnostic probe · edge → origin",
     `$ ping -c 2 ${siteHost}`,
-    "  HTTP/2 404 · 路由未命中 (ERR_ROUTE_VACANT)",
-    "  发送 2 个包，收到 0 个 · 100% 丢包",
+    "  HTTP/2 404 · route not matched (ERR_ROUTE_VACANT)",
+    "  2 packets sent, 0 received · 100% loss",
     "$ traceroute --to=this-path",
-    "  [01] edge        0.4 ms   正常",
-    "  [02] static ast  —        未命中",
-    "  [03] 404 空路由",
-    '$ grep -r "迷路" ./dist',
-    "  0 条结果 · 这条路从未被构建",
+    "  [01] edge        0.4 ms   up",
+    "  [02] static ast  —        no match",
+    "  [03] 404 vacant route",
+    '$ grep -r "lost" ./dist',
+    "  0 results · this path was never built",
 ];
 ---
 
@@ -113,7 +113,7 @@ const terminalLines = [
         <header class="nf-hero">
             <p class="nf-kicker">
                 <span class="nf-kicker__dot" aria-hidden="true"></span>
-                HTTP 404 · 信号丢失
+                HTTP 404 · signal lost
             </p>
 
             <p class="nf-code" aria-hidden="true">
@@ -123,33 +123,36 @@ const terminalLines = [
             </p>
 
             <p class="nf-coords">
-                <span>边缘节点</span>
+                <span>edge node</span>
                 <span aria-hidden="true">·</span>
-                <span>静态路由未命中</span>
+                <span>static route missed</span>
                 <span aria-hidden="true">·</span>
-                <span>TTL 0 已过期</span>
+                <span>TTL 0 expired</span>
             </p>
 
             <h1 class="nf-title">{t(loc, "common.404.title")}</h1>
             <p class="nf-lede">{t(loc, "common.404.heading")}</p>
             <p class="nf-lede nf-lede--note">
-                也许是静态路由被重构过，或某篇沉淀已迁去冷数据仓库。迷航，往往也是偶遇未知的开始。
+                A static route may have been refactored away, or a note moved to cold storage.
+                Getting lost is usually how the unknown starts.
             </p>
 
             <div class="nf-actions">
-                <a class="nf-button nf-button--primary" href={paths.home}>{"返回首页"}</a>
-                <a class="nf-button nf-button--secondary" href={paths.archives}>{"浏览归档"}</a>
+                <a class="nf-button nf-button--primary" href={paths.home}>{"Back to home"}</a>
+                <a class="nf-button nf-button--secondary" href={paths.archives}
+                    >{"Browse the archive"}</a
+                >
             </div>
 
             <p class="nf-hint">
                 <span class="nf-hint__search">
-                    站内检索在页头 · <kbd>⌘K</kbd> /
+                    Search lives in the header · <kbd>⌘K</kbd> /
                     <kbd>Ctrl K</kbd>
                 </span>
                 <span aria-hidden="true"> · </span>
-                <a href={paths.tags}>标签图谱</a>
+                <a href={paths.tags}>Tag map</a>
                 <span aria-hidden="true"> · </span>
-                <a href={paths.posts}>全部文章</a>
+                <a href={paths.posts}>All posts</a>
             </p>
         </header>
 
@@ -159,11 +162,13 @@ const terminalLines = [
                     <span></span><span></span><span></span>
                 </span>
                 <span class="nf-terminal__name">marx-kernel — lost-beacon (zsh)</span>
-                <span class="nf-terminal__status">探测中</span>
+                <span class="nf-terminal__status">probing</span>
             </div>
             <pre
                 class="nf-terminal__body"><code>{terminalLines.join("\n")}</code><span class="nf-terminal__cursor" aria-hidden="true" /></pre>
-            <p class="nf-terminal__foot">> 等待指令 · 静态构建，以上为构建期快照</p>
+            <p class="nf-terminal__foot">
+                > awaiting input · static build, the above is a build-time snapshot
+            </p>
         </div>
 
         {
@@ -172,9 +177,9 @@ const terminalLines = [
                     <div class="nf-beacons__head">
                         <h2 id="nf-beacons-title" class="nf-beacons__title">
                             <span class="nf-beacons__mark" aria-hidden="true" />
-                            迷途寻路 · 最近航标
+                            Wayfinding · latest beacons
                         </h2>
-                        <span class="nf-beacons__meta">{recent.length} 个航标</span>
+                        <span class="nf-beacons__meta">{recent.length} beacons</span>
                     </div>
                     <ul class="nf-beacons__list">
                         {recent.map((post) => (
@@ -196,7 +201,7 @@ const terminalLines = [
                                     </span>
                                     <span class="nf-beacons__name">{post.title}</span>
                                     <span class="nf-beacons__cta" aria-hidden="true">
-                                        立即跃迁 →
+                                        Jump in →
                                     </span>
                                 </a>
                             </li>
@@ -212,11 +217,11 @@ const terminalLines = [
                     <div class="nf-beacons__head">
                         <h2 id="nf-popular-title" class="nf-beacons__title">
                             <span class="nf-beacons__mark" aria-hidden="true" />
-                            近期热门电波
+                            Recent signals
                         </h2>
                         <span class="nf-beacons__meta">
                             <a class="nf-popular__all" href={paths.posts}>
-                                全部文章 →
+                                All posts →
                             </a>
                         </span>
                     </div>
@@ -247,12 +252,13 @@ const terminalLines = [
 
         <aside class="nf-report">
             <div class="nf-report__body">
-                <p class="nf-report__label">断链遥测上报</p>
+                <p class="nf-report__label">Dead-link telemetry</p>
                 <p class="nf-report__text">
-                    如果确认这是站内死链，去 GitHub 提一个 Issue，下一个批次会修掉。
+                    If this is a confirmed dead link on the site, open a GitHub issue and the next
+                    batch will fix it.
                 </p>
             </div>
-            <a class="nf-report__link" href={issueUrl} rel="noopener">{"上报断链 ↗"}</a>
+            <a class="nf-report__link" href={issueUrl} rel="noopener">{"Report the dead link ↗"}</a>
         </aside>
     </div>
 </BaseLayout>

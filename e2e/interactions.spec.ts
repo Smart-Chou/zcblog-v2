@@ -48,7 +48,7 @@ test("Homepage essays use adapter dates and tag-stripped body", async ({ page })
 // ── i18n Content Validation ──
 
 test("English homepage section titles in English", async ({ page }) => {
-    await page.goto("/en/");
+    await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
     // Titles in section-header
@@ -66,31 +66,6 @@ test("English homepage section titles in English", async ({ page }) => {
     for (let i = 0; i < linkCount; i++) {
         const text = await viewAllLinks.nth(i).textContent();
         if (text && /view all/i.test(text)) {
-            foundViewAll = true;
-            break;
-        }
-    }
-    expect(foundViewAll).toBe(true);
-});
-
-test("Chinese homepage section title is Chinese", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-
-    const labels = page.locator(".section-label");
-    const texts = await labels.allTextContents();
-
-    // Should have Chinese title
-    const hasChineseTitle = texts.some((t) => /[一-鿿]/.test(t));
-    expect(hasChineseTitle).toBe(true);
-
-    // "View all" link text
-    const viewAllLinks = page.locator(".section-link");
-    const linkCount = await viewAllLinks.count();
-    let foundViewAll = false;
-    for (let i = 0; i < linkCount; i++) {
-        const text = await viewAllLinks.nth(i).textContent();
-        if (text && /查看全部/.test(text)) {
             foundViewAll = true;
             break;
         }
@@ -118,7 +93,7 @@ test("Homepage key interactive elements focusable via Tab key", async ({ page })
         const aria = await focused.evaluate((el) => el.getAttribute("aria-label"));
         // Search button
         if (
-            (tag === "button" && aria?.includes("搜索")) ||
+            (tag === "button" && aria?.includes("Search")) ||
             (await focused.getAttribute("data-open-modal")) !== null
         ) {
             foundSearch = true;
@@ -169,14 +144,10 @@ test("Keyboard Tab can reach theme toggle and language switcher", async ({ page 
         const aria = await focused.evaluate((el) => el.getAttribute("aria-label"));
         const cls = await focused.evaluate((el) => el.className);
 
-        if (aria?.includes("主题") || aria?.includes("theme") || cls.includes("toggle-theme")) {
+        if (aria?.includes("theme") || cls.includes("toggle-theme")) {
             foundTheme = true;
         }
-        if (
-            aria?.includes("语言") ||
-            aria?.includes("language") ||
-            cls.includes("language-switcher")
-        ) {
+        if (aria?.includes("language") || cls.includes("language-switcher")) {
             foundLang = true;
         }
     }
@@ -259,37 +230,24 @@ test("Blur pause does not leave carousel in blank state", async ({ page }) => {
 });
 
 test("English homepage Talk pause button uses English labels", async ({ page }) => {
-    await page.goto("/en/");
+    await page.goto("/");
 
     const label = (await page.locator("#talk-pause").getAttribute("aria-label")) ?? "";
     expect(label).toMatch(/[A-Za-z]/);
     expect(label).not.toMatch(/[\u3400-\u9fff]/);
 });
 
-// ── Theme / Language switcher aria localization (new in this card) ──
+// ── Theme switcher aria localization ──
 
 const ARIA_CJK = /[\u3400-\u9fff]/;
 
-test("English homepage theme and language switcher aria use English", async ({ page }) => {
-    await page.goto("/en/");
-
-    const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
-    const langLabel =
-        (await page.locator(".language-switcher-button").getAttribute("aria-label")) ?? "";
-    expect(themeLabel).toMatch(/[A-Za-z]/);
-    expect(themeLabel).not.toMatch(ARIA_CJK);
-    expect(langLabel).toMatch(/[A-Za-z]/);
-    expect(langLabel).not.toMatch(ARIA_CJK);
-});
-
-test("Chinese homepage theme and language switcher aria remain Chinese", async ({ page }) => {
+test("English homepage theme control aria uses English", async ({ page }) => {
     await page.goto("/");
 
     const themeLabel = (await page.locator("#theme-btn").getAttribute("aria-label")) ?? "";
-    const langLabel =
-        (await page.locator(".language-switcher-button").getAttribute("aria-label")) ?? "";
-    expect(themeLabel).toMatch(/[一-鿿]/);
-    expect(langLabel).toMatch(/[一-鿿]/);
+    expect(themeLabel).toMatch(/[A-Za-z]/);
+    expect(themeLabel).not.toMatch(ARIA_CJK);
+    await expect(page.locator(".language-switcher")).toHaveCount(0);
 });
 
 test("Template language /ja/ theme and language switcher aria localized", async ({ page }) => {

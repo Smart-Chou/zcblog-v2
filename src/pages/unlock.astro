@@ -8,13 +8,16 @@ const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.orig
 ---
 
 <BaseLayout
-    title={`解锁付费内容 - ${site.title}`}
-    description="输入激活码，解锁付费文章。"
+    title={`Unlock paid content - ${site.title}`}
+    description="Enter an activation code to unlock paid articles."
     noindex={true}
 >
     <div class="paid-unlock-card" data-paid-unlock-page>
-        <h1>解锁付费内容</h1>
-        <p>购买后，激活码会发送给你。一码最多 3 台设备，解锁后 90 天内免输码。</p>
+        <h1>Unlock paid content</h1>
+        <p>
+            Your activation code arrives after purchase. One code covers up to 3 devices and needs
+            no re-entry for 90 days after unlocking.
+        </p>
         <form class="paid-unlock-form" data-paid-unlock-form>
             <input
                 class="paid-input"
@@ -22,20 +25,21 @@ const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.orig
                 inputmode="text"
                 autocomplete="off"
                 spellcheck="false"
-                placeholder="输入激活码，如 Z7K4-9QMX-3TWP-8R2N"
+                placeholder="Enter your code, e.g. Z7K4-9QMX-3TWP-8R2N"
                 data-paid-unlock-input
-                aria-label="激活码"
+                aria-label="Activation code"
             />
-            <button class="paid-submit" type="submit" data-paid-unlock-submit>解锁</button>
+            <button class="paid-submit" type="submit" data-paid-unlock-submit>Unlock</button>
         </form>
         <p class="paid-unlock-status" data-paid-unlock-status role="status"></p>
         <p class="paid-note">
-            找不到激活码？请查看购买渠道的订单私信；仍未收到可在博客留言或邮件联系作者。
+            Cannot find your code? Check the order messages of the channel you bought through; if it
+            still has not arrived, leave a comment or email the author.
         </p>
         {
             safeNext && (
                 <p class="paid-note">
-                    解锁后将返回：<code>{safeNext}</code>
+                    You will return to: <code>{safeNext}</code>
                 </p>
             )
         }
@@ -71,7 +75,7 @@ const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.orig
         const code = input?.value.trim() || "";
         if (!code) return;
         if (submit) submit.disabled = true;
-        say("正在验证…");
+        say("Verifying…");
         try {
             const res = await fetch(`${API_BASE}/redeem`, {
                 method: "POST",
@@ -82,17 +86,19 @@ const safeNext = safeNextPath(Astro.url.searchParams.get("next"), Astro.url.orig
             const data = (await res.json().catch(() => ({}))) as { error?: string };
             if (!res.ok) {
                 say(
-                    data.error === "code_revoked" ? "该激活码已被停用" : "激活码无效，请重试",
+                    data.error === "code_revoked"
+                        ? "That code has been revoked"
+                        : "The code is not valid, please try again",
                     "error",
                 );
                 return;
             }
-            say("解锁成功，正在跳转…");
+            say("Unlocked, redirecting…");
             const params = new URLSearchParams(location.search);
             /* Same decision as SSR: internal paths redirect, rest fall back to home */
             location.href = safeNextPath(params.get("next"), location.origin) || "/";
         } catch {
-            say("网络错误，请稍后重试", "error");
+            say("Network error, please try again later", "error");
         } finally {
             if (submit) submit.disabled = false;
         }

@@ -134,8 +134,7 @@ Wall clock roughly equals the slowest job. `paths` only includes inputs that cha
 （`src/**`、`packages/**`、`apps/**`、`public/**`、`astro.config.mjs`、`vercel.json`、
 dependency list, the two scripts on this card); pure documentation changes don't trigger (R-49).
 
-Known limitation: content lives in the private repo `Smart-Chou/zcblog-articles`, so the job needs `ARTICLES_PAT`.
-Fork PRs can't get the secret and fail at the checkout stage — this repo's PRs all come from branches, not forks, so not handled for now.
+Content is read from the local `src/content/article/` committed in this repository, so the matrix job no longer checks out a private article repo or needs `ARTICLES_PAT`.
 
 ## 7. Known gaps (out of scope for this card)
 

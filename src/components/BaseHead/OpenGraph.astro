@@ -1,5 +1,6 @@
 ---
 import { config, site } from "~/config";
+import { getLocale } from "~/utils/i18n";
 
 interface Props {
     title: string;
@@ -43,6 +44,6 @@ const safeModifiedTime = getSafeModifiedTime(modifiedTime);
 <meta property="og:site_name" content={site.title} />
 <meta
     property="og:locale"
-    content={Astro.url.pathname.startsWith("/en/") ? "en-US" : config.lang}
+    content={getLocale(Astro.currentLocale) === "en" ? "en-US" : config.lang}
 />
 {safeModifiedTime && <meta property="og:updated_time" content={safeModifiedTime} />}

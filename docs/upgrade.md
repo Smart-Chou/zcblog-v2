@@ -155,7 +155,7 @@ git status --porcelain     # Must be 0 lines
 pnpm install --frozen-lockfile
 ```
 
-`dist/`, `node_modules/` are X class, not in git; rebuild after reset. **Don't** use `git clean -fd src` to wrap up — `src/content/article/` & `src/assets/` partial dirs live in `.gitignore`, `clean` would delete 87 posts (local overlay) as garbage.
+`dist/`, `node_modules/` are X class, not in git; rebuild after reset. **Don't** use `git clean -fd src` to wrap up — local articles in `src/content/article/` are tracked, while personal image directories under `src/assets/` remain in `.gitignore`, and `clean` would delete untracked local assets as garbage.
 
 ---
 
@@ -172,7 +172,7 @@ node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x --keep   # Swa
 | **P1 installable** | Fresh out dir assembly `apps/demo` + **real** `pnpm install --frozen-lockfile` + `astro build`, wall-clock ≤ 30:00, `dist` HTML ≥ 8 | PASS · 118 HTML · node_modules real install |
 | **P2 configurable** | Re-assemble build after changing overlay copy's `site.ts` title/domain: `git status --porcelain -- src/components packages` blank lines, new title appears in `dist/index.html` | PASS · theme side 0 lines · new title hits 11 times |
 | **P3 upgradable** | ① dry-run prints `theme_changed>0 overlay_changed=0 unclassified_changed=0`; ② clean clone `install + --apply + build:ci + check-tokens + perf-budget + verify-overlay` all exit 0, wall-clock ≤ 30:00, O side `git diff` 0 lines, drill copy into artifact; ③ `git reset --hard` workspace 0 lines | PASS · `theme_changed=3 overlay_changed=0` · O side 0 lines · rollback 0 lines |
-| **P7 quality** | clean clone (`git clone --depth 1 file://<repo>`, 0 posts) `install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` all exit 0 | PASS · 0 posts · 110 HTML · 4 gates all green |
+| **P7 quality** | clean clone (`git clone --depth 1 file://<repo>`, tracked local articles) `install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` all exit 0 | PASS · local articles · 4 gates all green |
 | **P10 Client Zero** | `theme.ref` (release tag) exists; `git diff <ref>..HEAD` T side 0 changes; every T file in assembly artifact **byte-identical** to that tag's blob (exception: `package.json` rewritten by assembly by design name/description; baseline-layer `theme-template/{src,public}` covered same-name T files compared to that layer's own blob; symlinks not content-compared) | PASS · compared=453 mismatch=0 |
 
 > Wall clock not part of the verdict: multiple local runs per item land in **25s–2m13s** (longest was P1 assembly+install+build), verdict always **≤30:00**. Exact numbers from `docs/_reviews/M3-exit/report.md` raw output — single-run seconds aren't the baseline (R-51).
@@ -273,9 +273,9 @@ These are not "upgrades breaking the site," but rather the **release action itse
 - When upgrading across major versions, **commit** `CHANGELOG.md` / `site.manifest.json` changes separately (`chore(release):`); do not mix them into the same `theme-sync --apply` commit;
 - Whether to reclassify `CHANGELOG.md` as T (release records follow the theme; the wording of §3.5 actually supports this) is deferred to the decision log — M3 will not change the contract.
 
-### 7.4 Clean clones lack posts and some images
+### 7.4 Clean clones lack some images
 
-`.gitignore` contains `src/content/article/` and `src/assets/{note,coverimage,…}/`. A clean clone results in 0 posts, but `build:ci` still exits 0 (110 pages, list pages show empty state; P7 is the criterion). Posts are checked out from the content repo and are not part of this repo.
+`.gitignore` still contains some local personal asset directories such as `src/assets/{note,coverimage,…}/`. Articles in `src/content/article/` are tracked in this repository and are the deployment source; a clean clone builds with the committed local articles, while missing ignored personal images are expected to be absent.
 
 ### 7.5 OG image fonts are loaded via network
 

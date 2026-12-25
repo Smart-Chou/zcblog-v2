@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A3 criterion: find all "relative path" image references in the content repo.
+"""A3 criterion: find all "relative path" image references in the local articles.
 
 Why not just grep: relative paths have three forms; missing any yields false green
   1. Markdown  ![](../../assets/x.png)
@@ -80,8 +80,8 @@ def main():
         print(f"  Resolvable {len(hits) - bad}/{len(hits)}, missing {bad}")
 
     if content_repo:
-        # Content repo layout: articles at root, assets in ./assets/. Reference ../../assets/X stripped two levels lands at assets/X
-        print("\nParse result (content repo assets/):")
+        # Local article layout: articles in src/content/article/, assets in src/assets/. Reference ../../assets/X lands at assets/X
+        print("\nParse result (local assets/):")
         for rel, kind, r in hits:
             ref = str(r).strip().strip("\"'")
             while ref.startswith("../"):

@@ -9,7 +9,7 @@ import { articleSlug, filterByLang, type ArticleLang } from "~/utils/article-url
  *  · `seriesOrder` = ascending sequence number within series, defaults after already-numbered posts
  *
  * Display name derived from slug (`seriesNameOf`): no "series registry" config at site level,
- * and no third field in content repo — fewer fields means fewer mistakes when backfilling 89 posts.
+ * and no third field in frontmatter — fewer fields means fewer mistakes when backfilling posts.
  *
  * Three hard rules:
  *  1. **Zero series = zero series**: `collectSeries` returns only groups with posts; upstream with empty array
