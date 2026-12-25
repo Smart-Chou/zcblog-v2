@@ -48,7 +48,8 @@ async function openArticle(page: Page, theme: Theme, url = ARTICLE): Promise<voi
     await page.evaluate((value) => {
         const style = document.createElement("style");
         style.id = "article-no-transition";
-        style.textContent = "*,*::before,*::after{transition:none !important}";
+        style.textContent =
+            "*,*::before,*::after{transition:none !important;animation:none !important}";
         document.head.appendChild(style);
         document.documentElement.setAttribute("data-theme", value);
     }, theme);
