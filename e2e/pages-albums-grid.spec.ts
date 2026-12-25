@@ -45,9 +45,6 @@ const PIXEL = Buffer.from(
 );
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://marxchou.com/cdn-cgi/image/**", (route) =>
-        route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
-    );
     await page.route("https://pic-api.marxchou.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );

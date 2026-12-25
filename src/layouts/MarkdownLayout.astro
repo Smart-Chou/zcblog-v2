@@ -1,8 +1,8 @@
 ---
 import { getAllArticles } from "~/utils/article-stats";
-import { articleLang } from "~/utils/article-url";
 import { sortByPubDate } from "~/utils/date-utils";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
+import { articleLang } from "~/utils/article-url";
 import { articleLangOf, getLocale, t } from "~/utils/i18n";
 // Lightbox styles are injected on demand (see src/utils/fancybox.ts / D-0057)
 
@@ -67,8 +67,10 @@ const {
     headings = [],
 } = Astro.props;
 
-const isEnPage = getLocale(Astro.currentLocale) === "en";
+const pageLocale = getLocale(locale ?? Astro.currentLocale ?? "en");
+const isEn = pageLocale === "en";
 const articlePrefix = "/article";
+const contentLang = articleLangOf(getLocale(Astro.currentLocale));
 
 /**
  * features[] → render switches (G4 / A13)
@@ -83,16 +85,12 @@ const hasMarkmap = features.includes("markmap");
 const hasChart = features.includes("chart");
 const hasReveal = features.includes("reveal");
 
-const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(
-    slug,
-    articleLangOf(getLocale(Astro.currentLocale)),
-);
-const toArticleUrl = (id: string) => `${articlePrefix}/${isEnPage ? id.replace(/-en$/, "") : id}/`;
+const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, contentLang);
+const toArticleUrl = (id: string) => `${articlePrefix}/${id}/`;
 const prevUrl = prevSlug ? toArticleUrl(prevSlug) : null;
 const nextUrl = nextSlug ? toArticleUrl(nextSlug) : null;
 
 // Related articles and series context read the same content language as the article route
-const contentLang = articleLangOf(getLocale(Astro.currentLocale));
 const allPosts = (await getAllArticles()).filter((post) => articleLang(post) === contentLang);
 const sorted = sortByPubDate(allPosts);
 
@@ -129,7 +127,6 @@ const relatedPosts = sorted
     .slice(0, 3)
     .map(({ post }) => post);
 
-const isEn = getLocale(Astro.currentLocale) === "en";
 const firstTag = currentTags[0] || "";
 
 /**

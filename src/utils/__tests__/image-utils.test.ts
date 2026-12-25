@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
     buildPicImageUrl,
     buildTransformUrl,
+    getDisplayImageUrl,
     getPicImageUrl,
     PLACEHOLDER_IMAGE,
 } from "../image-utils";
@@ -78,5 +79,15 @@ describe("getPicImageUrl", () => {
         } else {
             expect(result).toBe("/x/y.png");
         }
+    });
+});
+
+describe("default image config", () => {
+    it("keeps direct image host URLs when site transform is disabled", () => {
+        expect(getDisplayImageUrl("/x.png", 640)).toBe("/x.png");
+        expect(getPicImageUrl("/x/y.png", 640)).toBe(
+            "https://pic-api.marxchou.com/api/pic/x/y.png",
+        );
+        expect(getPicImageUrl("/x/y.png", 640)).not.toContain("/cdn-cgi/image/");
     });
 });

@@ -16,10 +16,9 @@ import path from "node:path";
  *  4. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (two checks: full-page scrollWidth + out-of-bounds elements).
  *  5. Lightbox unaffected (must not regress before M8-3c takes over): click photo → Fancybox opens and main view is **original image**;
  *  After closing with Esc, focus returns to the clicked photo.
- *  6. No regression in thumbnail / original separation: `a[href]` = `img[src]` = photos.length, thumbnails still use width=640.
- * Images all routed to 1×1 PNG: image host and site /`docs/_reviews/albums-detail/screens/` are external domains,
+ *  6. No regression in direct image host URLs: `a[href]` = `img[src]` = photos.length, all point at `pic-api.marxchou.com`.
  *
- * All images route to a 1×1 PNG: the image host and site /cdn-cgi/image are both external domains,
+ * All images route to a 1×1 PNG: the image host is an external domain,
  * This card proves typography and layout stability, not whether the image host is online today.
  */
 
@@ -43,8 +42,7 @@ const SCREENS =
     process.env.ALBUMS_DETAIL_EVIDENCE_DIR ??
     path.resolve(ROOT, "test-results/reviews/albums-detail/screens");
 
-const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\//;
-const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
+const PIC_URL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
 
 const PIXEL = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/wFz0q1kAAAAAElFTkSuQmCC",
@@ -52,9 +50,6 @@ const PIXEL = Buffer.from(
 );
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://marxchou.com/cdn-cgi/image/**", (route) =>
-        route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
-    );
     await page.route("https://pic-api.marxchou.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
@@ -275,7 +270,6 @@ test("Zero layout shift: tile position and size must be pixel-perfect between im
             await gate;
             await route.fulfill({ status: 200, contentType: "image/png", body: PIXEL });
         };
-        await page.route("https://marxchou.com/cdn-cgi/image/**", hold);
         await page.route("https://pic-api.marxchou.com/**", hold);
 
         const response = await page.goto(DETAIL, { waitUntil: "domcontentloaded" });
@@ -352,7 +346,6 @@ test("Zero layout shift: tile position and size must be pixel-perfect between im
                 `page height ${before.height} → ${after.height} · ${before.tiles.length} tiles shift 0`,
         );
 
-        await page.unroute("https://marxchou.com/cdn-cgi/image/**");
         await page.unroute("https://pic-api.marxchou.com/**");
     }
 });
@@ -380,8 +373,8 @@ test("Lightbox remains functional: main view shows original image; Esc closes li
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
     expect(mainSrcs.length, "Lightbox main view must have image").toBeGreaterThan(0);
     expect(
-        mainSrcs.every((src) => ORIGINAL.test(src)),
-        "Lightbox main view must all be CDN originals (not thumbnails)",
+        mainSrcs.every((src) => PIC_URL.test(src)),
+        "Lightbox main view must all be direct image-host URLs",
     ).toBe(true);
     expect(
         mainSrcs.some((src) => src === original),
@@ -398,9 +391,9 @@ test("Lightbox remains functional: main view shows original image; Esc closes li
     console.log(`[lightbox] main view ${mainSrcs.length} originals · Esc closes → focus restored`);
 });
 
-/* ───────────────────────── 5. Thumbnail / Original Image Separation Regression ───────────────────────── */
+/* ───────────────────────── 5. Direct Image Host URL Regression ───────────────────────── */
 
-test("Thumbnail/Original separation: verify count + width=640 thumbnails.", async ({ page }) => {
+test("Direct image host URLs: verify count + unique photo URLs.", async ({ page }) => {
     await openDetail(page, "light", 1280);
 
     const grid = page.locator(GRID);
@@ -409,6 +402,7 @@ test("Thumbnail/Original separation: verify count + width=640 thumbnails.", asyn
         nodes.map((node) => ({
             href: node.getAttribute("href") ?? "",
             src: node.querySelector("img")?.getAttribute("src") ?? "",
+            path: node.getAttribute("data-photo-path") ?? "",
         })),
     );
 
@@ -417,11 +411,17 @@ test("Thumbnail/Original separation: verify count + width=640 thumbnails.", asyn
         declared,
     );
     for (const photo of photos) {
-        expect(photo.href, "Originals must be CDN URLs").toMatch(ORIGINAL);
-        expect(photo.href, "Originals must not have width parameter").not.toMatch(THUMB);
-        expect(THUMB.exec(photo.src)?.[1], "Thumbnail width must be 640").toBe("640");
+        expect(photo.href, `${photo.path}: Original must be image-host URL`).toMatch(PIC_URL);
+        expect(photo.src, `${photo.path}: Thumbnail must be image-host URL`).toMatch(PIC_URL);
+        expect(photo.href).toContain(photo.path);
+        expect(photo.src).toContain(photo.path);
     }
-    console.log(`[split] ${declared} images: originals from image host · thumbnails width=640`);
+    const distinct = new Set(photos.map((photo) => photo.href));
+    expect(distinct.size, "Photo URL must be unique").toBe(photos.length);
+    expect(await grid.innerHTML(), "Grid must not use site /cdn-cgi/image transform").not.toContain(
+        "/cdn-cgi/image/",
+    );
+    console.log(`[images] ${declared} photos: unique direct image-host URLs`);
 });
 
 /* ───────────────────────── 6. Evidence Screenshots ───────────────────────── */

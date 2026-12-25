@@ -16,16 +16,13 @@ interface Props {
 
 const { slug } = Astro.props;
 
-// Site UI is English; article routes are unprefixed and slugs drop their -en suffix.
-const isEn = getLocale(Astro.currentLocale) === "en";
+const loc = getLocale(Astro.currentLocale);
+const isEn = loc === "en";
 const articlePrefix = "/article";
-const toArticleUrl = (id: string) => `${articlePrefix}/${isEn ? id.replace(/-en$/, "") : id}/`;
+const toArticleUrl = (id: string) => `${articlePrefix}/${id}/`;
 
 // Use getAdjacentPosts to fetch same-language adjacent article slugs (module-level cache, O(1) index lookup).
-const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(
-    slug,
-    articleLangOf(getLocale(Astro.currentLocale)),
-);
+const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, articleLangOf(loc));
 
 // getAllArticles cached by Astro content layer, no extra overhead.
 const allPosts = await getAllArticles();

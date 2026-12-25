@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 10 chapters, 32 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
+> Full text: 10 chapters, 37 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -168,6 +168,56 @@ Seen: 1 time (2026-12-24).
 **Root cause**: Shell `&&` and `||` same precedence and left-associative, `A && B || true && C` actually parses as `((A && B) || true) && C`; `|| true` rewrites A failure to success, subsequent steps run normally.
 
 **Solution**: Only add fault tolerance to explicitly tolerable steps, and group explicitly — e.g. D-0174 supplement note's `(fetch:all || true)` each wrapped in parentheses; contract-guarding normalize stays hard-fail. Complex conditions write stepwise with `if A; then B; fi`, don't rely on single-line `&&`/`||` chaining. (D-0178; fix example see D-0174 supplement)
+
+### 4.6 Dependabot bumping `@playwright/test` does not sync the Playwright image tag or Linux visual baselines
+
+**Phenomenon**: PR #77 (merge `00c31be5`) bumped `@playwright/test` from 1.66.0 to 1.66.1 (`9562e270`), but `.github/workflows/ci.yml:168` and `.github/workflows/visual-baseline-linux.yml:41` still pinned `mcr.microsoft.com/playwright:v1.66.0-noble`; follow-up `60c711b6` changed the image tag to v1.66.1 in workflows, docs and config, and `7d4923da` regenerated 78 Linux baseline PNGs (`e2e/__screenshots__/pages-linux/` 42 + `pages-states-linux/` 36).
+
+**Root Cause**: Dependabot PRs only edit `package.json` and the lockfile; the Playwright image tag and the Linux baseline PNGs are maintained by hand elsewhere. The browser build follows the npm version and Linux baselines are compared pixel by pixel (`maxDiffPixels: 0`), so a bumped version leaves the image tag and baselines from the old browser build.
+
+**Solution**: A dependabot PR that bumps `@playwright/test` is not merge-ready on its own. Sync every Playwright image tag in `.github/workflows/ci.yml`, `.github/workflows/visual-baseline-linux.yml`, docs and config, then regenerate the Linux baselines inside the matching image via `visual-baseline-linux.yml` (see `rules/visual-regression.md` §4.1).
+
+Seen: 1 time (2026-12-25).
+
+### 4.7 After switching to local articles and English-only routes, e2e, workflows and gates still hardcode the old content-repo snapshot
+
+**Phenomenon**: `b07e98ed` changed `e2e/pages-archives.spec.ts:53`, `e2e/pages-tags.spec.ts` and `scripts/gates/perf-budget.py:45` from `/tags/DOCKER/` to `/tags/MARKDOWN/` and rewrote `e2e/pages-404.spec.ts:103-117` to intersect `popular.json` with local articles and skip on an empty intersection; `5f728309` removed the legacy `/en/` route from `.github/workflows/a11y-pr.yml` `ROUTES` and `package.json:79` `audit:a11y:smoke`; `0d786741` deleted `src/pages/en/**` and enabled tracked local articles under `src/content/article/`.
+
+**Root Cause**: e2e specs, workflows and gate scripts encoded concrete tags, route lists and counts from the old private content repo. After the content source moved to local articles and the default locale became `en`, those expectations no longer hold, so gates judge against a false premise.
+
+**Solution**: Derive expectations from the current build or the local content (or skip when the expected intersection is empty) instead of hardcoding old content-repo tags, route lists or post counts. After changing the content source or language routes, scan `e2e/`, `.github/workflows/` and `scripts/gates/` for old content and route references. (Also seen on 2026-12-22 for `verify-build` post-count snapshots; one more date reaches the §9 promotion threshold.)
+
+Seen: 2 times (2026-12-22, 2026-12-25).
+
+### 4.8 Export rewrite rules match Chinese full-width parentheses and wording, leaving markers after documents are translated to English
+
+**Phenomenon**: `aeb061b9` changed `scripts/export-public.mjs:312` from `/≥ 4\.5（D-0104）/g` to `/≥ 4\.5\s*[（(]D-0104[）)]/g` and added rule `doc-drift-decision-marker-note` at `:318` for `` `--color-fg-default` `` with `(D-0104)`. The English docs use half-width `(D-0104)` (`src/pages/design/_docs/data/alert.json:136,144`), which the old regex did not match, so the decision marker survived in the public export (`D-xxxx` is a residual category, `scripts/export-public.mjs:1600`).
+
+**Root Cause**: The rewrite regexes were written against the Chinese source wording and full-width punctuation; translating the document changes the text while the rules stay, and no test covers the English form.
+
+**Solution**: Do not depend on full-width punctuation or a single language in export rewrite and de-personalization rules; accept both `（` `(` and `）` `)`, or match structurally, cover both Chinese and English wording, add tests for the rules, and re-check the rules whenever the source documents are translated or reworded.
+
+Seen: 1 time (2026-12-25).
+
+### 4.9 Quote toolbar hides on `selectionchange` fired during `pointerdown`, and the click action is lost
+
+**Phenomenon**: `41837cd0`; `src/scripts/quote-selection.ts:210` adds a `holding` flag, `:230` returns early in `onSelectionChange` while `holding` is true, `:242-248` set `holding` in `onPointerDown` when the pointer lands inside the toolbar and clear it in `onPointerUp`, and `onViewportChange` (`:251-260`) re-shows the toolbar while a selection exists instead of always hiding it; `e2e/pages-article.spec.ts:52` adds `animation:none !important` to the no-transition style injected before theme switches.
+
+**Root Cause**: The browser fires `selectionchange` during the `pointerdown` phase; `onSelectionChange` saw a changed or empty selection and called `hideToolbar` before `click`, so the toolbar disappeared and the click action was lost. Viewport scroll or resize also hid the toolbar while the selection was still intact, and theme transition animation affected axe timing in the same spec.
+
+**Solution**: For a floating toolbar driven by selection state, keep it visible when `pointerdown` lands inside the toolbar (hold flag, released on `pointerup`) so `selectionchange` cannot hide it before `click`; on viewport changes, show the toolbar again when a selection still exists and hide it only when the selection is gone.
+
+Seen: 1 time (2026-12-25).
+
+### 4.10 axe `color-contrast` cannot judge transparent HTML labels inside SVG `foreignObject`; mermaid labels turn pages-article axe red
+
+**Phenomenon**: `d3fde8a6`; `src/components/Layout/MermaidRenderer.astro:49-63` sets the background of every `foreignObject > div` label to the computed `fill` of its node shape (`getComputedStyle(shape).fill`).
+
+**Root Cause**: mermaid label divs are transparent and sit inside an SVG `foreignObject`; axe cannot infer the real background behind the label and reports `color-contrast incomplete`, so the pages-article axe check fails on the mermaid diagram.
+
+**Solution**: When axe reports `color-contrast incomplete` for HTML labels inside an SVG `foreignObject`, set the label background to the computed fill of the node shape underneath. This does not change the rendering, and do not use site tokens (they conflict with mermaid's default light nodes in dark theme); skip shapes whose fill is empty, `none` or `transparent`.
+
+Seen: 1 time (2026-12-25).
 
 ---
 

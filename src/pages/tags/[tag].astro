@@ -9,7 +9,7 @@ import { getLocale } from "~/utils/i18n";
 import TagPostsContent from "~/components/Pages/TagPostsContent.astro";
 import { makeTagPostsGetStaticPaths } from "~/utils/tag-paths";
 
-// Chinese tag page (English tags go /en/tags/)
+// Chinese tag page
 export const getStaticPaths = makeTagPostsGetStaticPaths("zh");
 
 const { articles } = Astro.props;
