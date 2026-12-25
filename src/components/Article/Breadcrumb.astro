@@ -16,13 +16,13 @@ interface Props {
 
 const { title, firstTag, isEn = false } = Astro.props;
 
-const homeLabel = isEn ? "Blog" : "博客";
+const homeLabel = "Blog";
 const homeUrl = "/blog/1/";
 const normalizedTag = firstTag ? normalizeTag(firstTag) : "";
 const tagUrl = normalizedTag ? `/tags/${normalizedTag}/` : "";
 ---
 
-<nav class="post-crumbs" aria-label={isEn ? "Breadcrumb" : "面包屑"}>
+<nav class="post-crumbs" aria-label="Breadcrumb">
     <ol class="post-crumbs__list">
         <li class="post-crumbs__item">
             <a href={homeUrl} class="post-crumbs__link">{homeLabel}</a>
