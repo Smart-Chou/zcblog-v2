@@ -50,8 +50,6 @@ interface FriendsArticle {
 
 const { locale = "en", feed, articles = [] } = Astro.props;
 const loc: Locale = getLocale(locale);
-const isEn = loc === "en";
-
 const resolved: FriendsFeed = feed ?? {
     status: "empty",
     items: [],
@@ -98,7 +96,7 @@ const notes = [
     { title: t(loc, "friends.notes.siteTitle"), text: t(loc, "friends.notes.siteDesc") },
 ];
 
-const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位友人`;
+const countLabel = `${resolved.total} friends`;
 ---
 
 <BaseLayout
@@ -107,7 +105,7 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
     description={`${t(loc, "friends.description")} - ${site.title}`}
     image={`${Astro.site + site.coverImage}`}
     imageAlt={t(loc, "friends.title")}
-    keywords={["Friends", "友链", "RSS"]}
+    keywords={["Friends", "RSS"]}
 >
     <article
         class="friends"
@@ -116,7 +114,7 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
         aria-labelledby="friends-title"
     >
         <header class="friends-hero">
-            <p class="friends-kicker">{isEn ? "FRIENDS · RSS" : "友人 · RSS"}</p>
+            <p class="friends-kicker">FRIENDS · RSS</p>
             <h1 class="friends-title" id="friends-title">{t(loc, "friends.title")}</h1>
             <p class="friends-lede">{t(loc, "friends.description")}</p>
             <div class="friends-hero__meta">
@@ -133,12 +131,8 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
 
         <section class="friends-section" id="friends-list" aria-labelledby="friends-list-title">
             <div class="friends-section__head">
-                <h2 class="friends-section__title" id="friends-list-title">
-                    {isEn ? "Friends' sites" : "朋友的小站"}
-                </h2>
-                <p class="friends-section__meta">
-                    {isEn ? "Each card opens in a new tab" : "每张卡片在新标签页打开"}
-                </p>
+                <h2 class="friends-section__title" id="friends-list-title">Friends' sites</h2>
+                <p class="friends-section__meta">Each card opens in a new tab</p>
             </div>
 
             {
@@ -162,18 +156,12 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
                         class="friends-state"
                         data-friends-error={resolved.issue?.code ?? "unknown"}
                     >
-                        <Alert
-                            tone="warning"
-                            title={isEn ? "Friend links could not be read" : "友链数据读取失败"}
-                        >
-                            {isEn
-                                ? "The friend-link file exists but its shape is invalid, so nothing is listed here. The application steps and comments below are unaffected."
-                                : "友链数据文件存在但格式不合法，这里暂不列出。下方的申请流程与评论区不受影响。"}
+                        <Alert tone="warning" title="Friend links could not be read">
+                            The friend-link file exists but its shape is invalid, so nothing is
+                            listed here. The application steps and comments below are unaffected.
                         </Alert>
                         <p class="friends-state__hint">
-                            {isEn
-                                ? `Reason code: ${resolved.issue?.code ?? "unknown"}`
-                                : `原因代码：${resolved.issue?.code ?? "unknown"}`}
+                            {`Reason code: ${resolved.issue?.code ?? "unknown"}`}
                         </p>
                     </div>
                 )
@@ -188,13 +176,10 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
                         <span class="friends-state__icon" aria-hidden="true">
                             <Icon name="tabler:user-circle" size="lg" />
                         </span>
-                        <p class="friends-state__title">
-                            {isEn ? "No friend links yet" : "还没有友链"}
-                        </p>
+                        <p class="friends-state__title">No friend links yet</p>
                         <p class="friends-state__text">
-                            {isEn
-                                ? "This site has not published a friends list yet — you can be the first one here."
-                                : "这个站点还没挂上友链，欢迎成为这里的第一位。"}
+                            This site has not published a friends list yet — you can be the first
+                            one here.
                         </p>
                         <a class="friends-state__cta" href="#friends-apply">
                             {t(loc, "friends.addFriend")}
@@ -214,12 +199,10 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
                 >
                     <div class="friends-section__head">
                         <h2 class="friends-section__title" id="friends-feed-title">
-                            {isEn ? "Latest from friends" : "友圈最新文章"}
+                            Latest from friends
                         </h2>
                         <p class="friends-section__meta">
-                            {isEn
-                                ? `${articles.length} posts from friends' RSS`
-                                : `来自友链 RSS 的 ${articles.length} 篇文章`}
+                            {`${articles.length} posts from friends' RSS`}
                         </p>
                     </div>
 
@@ -278,7 +261,7 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
                                             type="button"
                                             data-copy={field.value}
                                             data-copied-label={t(loc, "common.copied")}
-                                            aria-label={`${t(loc, "friends.copy")}：${field.label}`}
+                                            aria-label={`${t(loc, "friends.copy")}: ${field.label}`}
                                         >
                                             <span class="friends-copy__glyph friends-copy__glyph--copy">
                                                 <Icon name="tabler:copy" size="xs" />
@@ -352,9 +335,7 @@ const countLabel = isEn ? `${resolved.total} friends` : `${resolved.total} 位�
                 <h2 class="friends-section__title" id="friends-notes-title">
                     {t(loc, "friends.notes.title")}
                 </h2>
-                <p class="friends-section__meta">
-                    {isEn ? "Read before you apply" : "申请前请先读一遍"}
-                </p>
+                <p class="friends-section__meta">Read before you apply</p>
             </div>
             <ul class="friends-notes" role="list">
                 {

@@ -24,8 +24,6 @@ interface Props {
 
 const { locale = "en", articles } = Astro.props;
 const loc: Locale = getLocale(locale);
-const isEn = loc === "en";
-
 const tag = (Astro.params.tag as string) || "";
 
 const postsWithMeta = articles.map((post: CollectionEntry<"article">) => enrichPost(post));
@@ -49,7 +47,7 @@ const countLabel = t(loc, "tags.taggedCount", { count: postsWithMeta.length, tag
         <header class="tag-detail__hero">
             <p class="badge-section tags-kicker">
                 <span class="badge-status-dot" aria-hidden="true"></span>
-                {isEn ? "TAGS · INDEX" : "TAGS · 标签索引"}
+                TAGS · INDEX
             </p>
             <h1 class="tag-detail__title">
                 <span class="tag-detail__hash" aria-hidden="true">#</span>
@@ -58,7 +56,7 @@ const countLabel = t(loc, "tags.taggedCount", { count: postsWithMeta.length, tag
             <p class="tag-detail__lede">{countLabel}</p>
             <a href={tagsHref} class="tag-detail__back mono-label">
                 <Icon name="tabler:chevron-left" size="sm" />
-                {isEn ? "All tags" : "全部标签"}
+                All tags
             </a>
         </header>
 
