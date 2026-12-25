@@ -8,7 +8,7 @@ import { startStaticServer } from "./_support/static-server";
  * C-2 Timeline acceptance (M2-8a)
  *
  * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
- *  1. Route 200: `/timeline/`, `/en/timeline/`
+ *  1. Route 200: `/timeline/`, `/timeline/`
  *  2. Chinese/English same source: status / counts / year groups identical, and en page h1 is actually English (locale wiring intact)
  *  3. Exactly 1 <h1>; heading levels no skipping (h1 → h2 → h3 → h4)
  *  4. light/dark × 390/768/1440: no horizontal overflow
@@ -33,7 +33,6 @@ type Theme = (typeof THEMES)[number];
 
 const TIMELINE = {
     url: "/timeline/",
-    en: "/en/timeline/",
     shell: ".entities--timeline",
     status: "data-timeline-status",
     total: "data-timeline-total",
@@ -72,10 +71,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
 
 /* ───────────────────────── 1. Routing ───────────────────────── */
 
-for (const [lang, url] of [
-    ["zh", TIMELINE.url],
-    ["en", TIMELINE.en],
-] as const) {
+for (const [lang, url] of [["en", TIMELINE.url]] as const) {
     test(`route 200 timeline ${lang}`, async ({ page }) => {
         const response = await page.goto(url, { waitUntil: "load" });
         expect(response?.status(), `GET ${url}`).toBe(200);
@@ -86,7 +82,7 @@ for (const [lang, url] of [
 
 /* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("CN/EN pages same source: status / count / year-group counts consistent, en page h1 is English", async ({
+test("Timeline keeps its data contract: status / count / year groups, h1 in English", async ({
     page,
 }) => {
     const read = async (url: string) => {
@@ -100,22 +96,19 @@ test("CN/EN pages same source: status / count / year-group counts consistent, en
         };
     };
 
-    const zh = await read(TIMELINE.url);
-    const en = await read(TIMELINE.en);
+    const page_ = await read(TIMELINE.url);
 
-    expect(en.status, "Status inconsistent between EN and ZH").toEqual(zh.status);
-    expect(en.total, "total CN/EN mismatch").toEqual(zh.total);
-    expect(en.years, "years Chinese/English inconsistency").toEqual(zh.years);
-    expect(zh.status).toBe("ok");
-    expect(zh.h1).not.toEqual(en.h1);
-    expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
-    console.log(`[i18n] ${zh.h1} / ${en.h1} · total ${zh.total} · years ${zh.years}`);
+    expect(page_.status).toBe("ok");
+    expect(Number(page_.total)).toBeGreaterThan(0);
+    expect(Number(page_.years)).toBeGreaterThan(0);
+    expect(page_.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
+    console.log(`[timeline] ${page_.h1} · total ${page_.total} · years ${page_.years}`);
 });
 
 /* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
 
 test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page }) => {
-    for (const url of [TIMELINE.url, TIMELINE.en]) {
+    for (const url of [TIMELINE.url, TIMELINE.url]) {
         await page.goto(url, { waitUntil: "load" });
         const headings = await page.evaluate((sel) => {
             const root = document.querySelector(sel) ?? document;

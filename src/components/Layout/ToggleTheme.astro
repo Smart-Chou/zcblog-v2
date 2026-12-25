@@ -2,7 +2,7 @@
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { getLocale, t } from "~/utils/i18n";
 
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 ---
 
 <button

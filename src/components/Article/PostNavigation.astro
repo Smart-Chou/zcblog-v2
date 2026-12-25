@@ -6,6 +6,7 @@
  * `document.querySelector(".post-nav")` marks article bottom; without it the TOC won't initialize.
  * Link class `.post-nav-link.prev/.next` retained (fallback for legacy styles / float layout).
  */
+import { getLocale, articleLangOf } from "~/utils/i18n";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
 import { getAllArticles } from "~/utils/article-stats";
 
@@ -15,13 +16,16 @@ interface Props {
 
 const { slug } = Astro.props;
 
-// Language inferred from current URL (English article pages under /en/article/).
-const isEn = Astro.url.pathname.startsWith("/en/");
-const articlePrefix = isEn ? "/en/article" : "/article";
+// Site UI is English; article routes are unprefixed and slugs drop their -en suffix.
+const isEn = getLocale(Astro.currentLocale) === "en";
+const articlePrefix = "/article";
 const toArticleUrl = (id: string) => `${articlePrefix}/${isEn ? id.replace(/-en$/, "") : id}/`;
 
 // Use getAdjacentPosts to fetch same-language adjacent article slugs (module-level cache, O(1) index lookup).
-const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(slug, isEn ? "en" : "zh");
+const { prev: prevSlug, next: nextSlug } = await getAdjacentPosts(
+    slug,
+    articleLangOf(getLocale(Astro.currentLocale)),
+);
 
 // getAllArticles cached by Astro content layer, no extra overhead.
 const allPosts = await getAllArticles();

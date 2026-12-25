@@ -7,7 +7,7 @@ import "~/styles/tokens/tokens.css";
 import "~/styles/pages/archives.css";
 import { getLocale } from "~/utils/i18n";
 import ArchivesContent from "~/components/Pages/ArchivesContent.astro";
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 ---
 
 <ArchivesContent locale={locale} />

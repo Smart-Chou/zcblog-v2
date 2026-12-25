@@ -22,7 +22,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const isEn = locale === "en";
 
 // `envId` empty = cloud function not deployed. At this point render an "unconfigured" placeholder instead of an empty comment box,

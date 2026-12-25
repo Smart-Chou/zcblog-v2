@@ -32,7 +32,7 @@ const { page } = Astro.props as {
     };
 };
 
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 ---
 
 <BlogContent page={page} locale={locale} />

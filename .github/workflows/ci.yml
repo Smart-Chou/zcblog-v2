@@ -503,17 +503,17 @@ jobs:
                     exit 1
                   fi
 
-            # H-13 connects to card 6/6: Friend links + essays/tips 2 e2e specs totaling 59 tests
-            # (pages-friends 20, pages-talks-donate 39); fixture build alone yields all green.
+            # H-13 connects to card 6/6: Friend links + essays/tips 2 e2e specs totaling 56 tests
+            # (pages-friends 19, pages-talks-donate 37); fixture build alone yields all green.
             # Reusing the same fixture build + preview, check counts not exit codes.
-            - name: Friends/Talks e2e · friends + talks-donate 59 (59 passed)
+            - name: Friends/Talks e2e · friends + talks-donate 56 (56 passed)
               shell: bash
               run: |
                   set -o pipefail
                   pnpm exec playwright test e2e/pages-friends.spec.ts e2e/pages-talks-donate.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/friends-talks-e2e.log"
-                  if ! grep -qE "^ +59 passed" "$RUNNER_TEMP/friends-talks-e2e.log"; then
-                    echo "::error::friend links + talks/donate e2e count is not 59 passed."
+                  if ! grep -qE "^ +56 passed" "$RUNNER_TEMP/friends-talks-e2e.log"; then
+                    echo "::error::friend links + talks/donate e2e count is not 56 passed."
                     tail -40 "$RUNNER_TEMP/friends-talks-e2e.log"
                     exit 1
                   fi

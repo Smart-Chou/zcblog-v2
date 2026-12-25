@@ -256,10 +256,9 @@ const htmlCollapse = {
 // https://astro.build/config
 export default defineConfig({
     site: SITE_URL,
-    // /blog and /en/blog themselves have no pages (canonical entry is /blog/1/): redirects are added as fallback to prevent 404s from historical external links (audited 2026-10).
+    // /blog itself has no page (canonical entry is /blog/1/): the redirect keeps historical external links from 404ing (audited 2026-10).
     redirects: {
         "/blog": "/blog/1/",
-        "/en/blog": "/en/blog/1/",
         "/design/components/ui-pagination": "/design/atoms/pagination/",
     },
     prefetch: {
@@ -277,7 +276,7 @@ export default defineConfig({
     //   ② Content fallback (contentLocaleOf: new language temporarily has no content → zh article, canonical points back to Chinese page).
     // Route sets are solely determined by `src/pages/[locale]/**`'s getStaticPaths (5 template routes).
     i18n: {
-        defaultLocale: "zh",
+        defaultLocale: "en",
         locales: ["zh", "en", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"],
         routing: {
             prefixDefaultLocale: false, // Default language (Chinese) has no prefix.
@@ -344,7 +343,7 @@ export default defineConfig({
         sitemap({
             // Multilingual sitemap configuration
             i18n: {
-                defaultLocale: "zh",
+                defaultLocale: "en",
                 locales: {
                     zh: "zh-CN",
                     en: "en-US",

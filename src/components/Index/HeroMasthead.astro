@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { subtitle, totalArticles, tagsCount, totalWords = 0 } = Astro.props;
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 
 /** Compact numbers matching footer stats (134.4k / 1.2m) */
 const formatCompact = (value: number): string => {

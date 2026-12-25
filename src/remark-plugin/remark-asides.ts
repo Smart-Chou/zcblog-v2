@@ -36,17 +36,17 @@ const variants = new Set(["note", "info", "important", "tip", "warning", "danger
 function defaultLabel(v: any) {
     switch (v) {
         case "info":
-            return "信息";
+            return "Info";
         case "note":
-            return "注意";
+            return "Note";
         case "important":
-            return "重要";
+            return "Important";
         case "tip":
-            return "提示";
+            return "Tip";
         case "warning":
-            return "警告";
+            return "Warning";
         case "danger":
-            return "危险";
+            return "Danger";
         default:
             return "";
     }

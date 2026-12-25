@@ -11,7 +11,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const searchPlaceholder = t(loc, "common.searchPlaceholder");
 // M7-1a: status chip and footer keycap copy. The i18n data files are outside this card's file boundary;

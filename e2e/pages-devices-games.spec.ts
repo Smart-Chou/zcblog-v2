@@ -8,7 +8,7 @@ import { startStaticServer } from "./_support/static-server";
  * C-1 device/game acceptance (M2-7b)
  *
  * Coverage (`19-m2-plan.md` §M2-7 page-level criteria + this card specifics):
- *  1. Route 200: `/devices/`, `/en/devices/`, `/games/`, `/en/games/`
+ *  1. Route 200: `/devices/`, `/devices/`, `/games/`, `/games/`
  *  2. CN/EN same origin: status / count / group count fully consistent, and EN page h1 is truly English (locale wiring intact)
  * 3. Exactly 1 <h1>; heading levels do not skip (two pages, bilingual)
  *  4. light/dark × 390/768/1440: no horizontal overflow
@@ -35,7 +35,6 @@ type Theme = (typeof THEMES)[number];
 const DEVICES = {
     key: "devices",
     url: "/devices/",
-    en: "/en/devices/",
     shell: ".entities--devices",
     total: "data-devices-total",
     groups: "data-devices-groups",
@@ -45,7 +44,6 @@ const DEVICES = {
 const GAMES = {
     key: "games",
     url: "/games/",
-    en: "/en/games/",
     shell: ".entities--games",
     total: "data-games-total",
     groups: "data-games-groups",
@@ -83,10 +81,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
 
 test.describe("routes", () => {
     for (const page_ of PAGES) {
-        for (const [lang, url] of [
-            ["zh", page_.url],
-            ["en", page_.en],
-        ] as const) {
+        for (const [lang, url] of [["en", page_.url]] as const) {
             test(`route 200 ${page_.key} ${lang}`, async ({ page }) => {
                 const response = await page.goto(url, { waitUntil: "load" });
                 expect(response?.status(), `GET ${url}`).toBe(200);
@@ -99,7 +94,7 @@ test.describe("routes", () => {
 
 /* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("CN/EN pages same source: status / count / group count consistent, EN page h1 is English", async ({
+test("Entity pages keep their data contract: status / count / group count, h1 in English", async ({
     page,
 }) => {
     const read = async (url: string, attrs: string[], shellHeading: string) => {
@@ -113,18 +108,14 @@ test("CN/EN pages same source: status / count / group count consistent, EN page 
 
     for (const page_ of PAGES) {
         const attrs = ["data-" + page_.key + "-status", page_.total, page_.groups];
-        const zh = await read(page_.url, attrs, `${page_.shell} h1`);
-        const en = await read(page_.en, attrs, `${page_.shell} h1`);
+        const leaf = await read(page_.url, attrs, `${page_.shell} h1`);
 
-        for (const attr of attrs)
-            expect(en[attr], `${page_.key}: ${attr} Chinese-English mismatch`).toEqual(zh[attr]);
         // M8-6-1: Game data source consolidated to real empty set (`games.ts` left empty → status=empty).
-        // CN/EN must share source, but no longer forced to require ok — devices still ok, games allow empty.
-        expect(["ok", "empty"]).toContain(zh[`data-${page_.key}-status`]);
-        expect(zh.h1).not.toEqual(en.h1);
-        expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
+        // Devices stay ok, games allow empty.
+        expect(["ok", "empty"]).toContain(leaf[`data-${page_.key}-status`]);
+        expect(leaf.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
         console.log(
-            `[i18n] ${page_.key}: ${zh.h1} / ${en.h1} · total ${zh[page_.total]} · groups ${zh[page_.groups]}`,
+            `[i18n] ${page_.key}: ${leaf.h1} · total ${leaf[page_.total]} · groups ${leaf[page_.groups]}`,
         );
     }
 });
@@ -133,7 +124,7 @@ test("CN/EN pages same source: status / count / group count consistent, EN page 
 
 test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async ({ page }) => {
     for (const page_ of PAGES) {
-        for (const url of [page_.url, page_.en]) {
+        for (const url of [page_.url]) {
             await page.goto(url, { waitUntil: "load" });
             const headings = await page.evaluate((sel) => {
                 const root = document.querySelector(sel) ?? document;
@@ -424,7 +415,7 @@ test("Device card renders model, devices without model do not output that row", 
         page.locator('.device-card[data-device-id="nuc9"] .device-card__model'),
     ).toHaveText("NUC9 Extreme Kit · Ghost Canyon");
     expect(await page.locator(".device-card__affiliate").count()).toBe(0);
-    await page.goto("/en/devices/", { waitUntil: "load" });
+    await page.goto("/devices/", { waitUntil: "load" });
     await expect(
         page.locator('.device-card[data-device-id="nuc9"] .device-card__model'),
     ).toHaveText("NUC9 Extreme Kit · Ghost Canyon");
@@ -607,7 +598,7 @@ test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desk
     page,
 }) => {
     // P1-03: Total chip always present; completed / hours chip only when >0; updated time chip only when feed.updated non-empty
-    for (const url of [GAMES.url, GAMES.en] as const) {
+    for (const url of [GAMES.url, GAMES.url] as const) {
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(url, { waitUntil: "load" });
         const shell = page.locator(GAMES.shell);
@@ -620,10 +611,10 @@ test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desk
         const joined = chips.join(" | ");
         if (total === 0) {
             expect(joined, `${url}: must not show "0 titles cleared" when 0 titles`).not.toMatch(
-                /0\s*(款通关|finished)/,
+                /0\s*finished/,
             );
             expect(joined, `${url}: must not show "0 hours recorded" when 0 hours`).not.toMatch(
-                /0\s*(小时记录|hours logged)/,
+                /0\s*hours logged/,
             );
         }
     }

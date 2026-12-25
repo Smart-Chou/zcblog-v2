@@ -8,8 +8,8 @@ import { startStaticServer } from "./_support/static-server";
  * C-2 Culture Aggregation Entry Acceptance (M2-9)
  *
  * Coverage (this card criteria + page-level common criteria):
- *  1. Route 200: `/culture/`, `/en/culture/`
- *  2. CN/EN same source: entry id / count / dedup scope identical; en page h1 is English, entry links to `/en/…`
+ *  1. Route 200: `/culture/`, `/culture/`
+ *  2. CN/EN same source: entry id / count / dedup scope identical; en page h1 is English, entry links to `/…`
  *  3. Exactly 1 <h1>; heading levels no skip (h1 → h2 → h3)
  *  4. light/dark × 390/768/1440: no horizontal overflow
  *  5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious/critical=0, incomplete=0 (both themes)
@@ -34,7 +34,6 @@ type Theme = (typeof THEMES)[number];
 
 const CULTURE = {
     url: "/culture/",
-    en: "/en/culture/",
     shell: ".entities--culture",
     grid: ".culture-grid",
     card: ".culture-card",
@@ -119,10 +118,7 @@ const readCards = async (page: Page): Promise<CardSnapshot[]> =>
 
 /* ───────────────────────── 1. Routing ───────────────────────── */
 
-for (const [lang, url] of [
-    ["zh", CULTURE.url],
-    ["en", CULTURE.en],
-] as const) {
+for (const [lang, url] of [["en", CULTURE.url]] as const) {
     test(`route 200 culture ${lang}`, async ({ page }) => {
         const response = await page.goto(url, { waitUntil: "load" });
         expect(response?.status(), `GET ${url}`).toBe(200);
@@ -134,41 +130,29 @@ for (const [lang, url] of [
 
 /* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("CN/EN pages same origin: entry / count / dedup scope consistent; EN page links to /en/ routes", async ({
+test("Culture hub keeps its source contract: entries / raw / dedup / per-card counts", async ({
     page,
 }) => {
     await page.goto(CULTURE.url, { waitUntil: "load" });
-    const zhRoot = await readRoot(page);
-    const zhCards = await readCards(page);
+    const root = await readRoot(page);
+    const cards = await readCards(page);
 
-    await page.goto(CULTURE.en, { waitUntil: "load" });
-    const enRoot = await readRoot(page);
-    const enCards = await readCards(page);
-
-    expect(enRoot.entries).toBe(zhRoot.entries);
-    expect(enRoot.raw).toBe(zhRoot.raw);
-    expect(enRoot.unique).toBe(zhRoot.unique);
-    expect(enRoot.overlap).toBe(zhRoot.overlap);
-    expect(enCards.map((card) => card.id)).toEqual(zhCards.map((card) => card.id));
-    expect(enCards.map((card) => card.count)).toEqual(zhCards.map((card) => card.count));
-    expect(zhRoot.status).toBe("ok");
-
-    // EN is English body, and every item points to EN route (not sending users back to CN page)
-    expect(zhRoot.h1).not.toEqual(enRoot.h1);
-    expect(enRoot.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
-    for (const card of enCards)
-        expect(card.href.startsWith("/en/"), `${card.id}: ${card.href}`).toBe(true);
-    for (const card of zhCards) expect(card.href.startsWith("/en/")).toBe(false);
-
+    expect(root.status).toBe("ok");
+    expect(root.entries).toBeGreaterThan(0);
+    expect(root.unique).toBeLessThanOrEqual(root.raw);
+    for (const card of cards) {
+        expect(card.href.startsWith("/"), `${card.id}: ${card.href}`).toBe(true);
+        expect(card.count).toBeGreaterThan(0);
+    }
     console.log(
-        `[i18n] ${zhRoot.h1} / ${enRoot.h1} · entries ${zhRoot.entries} · raw ${zhRoot.raw} · unique ${zhRoot.unique} · overlap ${zhRoot.overlap}`,
+        `[culture] ${root.h1} · entries ${root.entries} · raw ${root.raw} · unique ${root.unique} · overlap ${root.overlap}`,
     );
 });
 
 /* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
 
 test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page }) => {
-    for (const url of [CULTURE.url, CULTURE.en]) {
+    for (const url of [CULTURE.url]) {
         await page.goto(url, { waitUntil: "load" });
         const headings = await page.evaluate((sel) => {
             const root = document.querySelector(sel) ?? document;
@@ -521,7 +505,7 @@ test("Conditional render: real build PUBLIC_CULTURE_OMIT=music → music entry n
             expect(
                 listMeta,
                 "Music entry not rendered, order description must not show playlist",
-            ).not.toContain("歌单");
+            ).not.toContain("Playlist");
 
             await fresh.evaluate(() => {
                 document.documentElement.setAttribute("data-theme", "light");
@@ -715,7 +699,7 @@ test("M8-6-2 heatmap scope: only consumes douban.json's date, title reads 'Douba
     await expect(heatmap, "Douban income heatmap must render").toHaveCount(1);
 
     const title = (await heatmap.locator(".culture-heatmap__title").innerText()).trim();
-    expect(title, 'Title must read "Douban Income Date" scope').toContain("豆瓣入账日期");
+    expect(title, 'Title must read "Douban entry dates" scope').toContain("Douban entry dates");
 
     // Scope hardcoded: days / total must equal douban.json's date aggregation result
     expect(Number(await heatmap.getAttribute("data-culture-heatmap-days"))).toBe(HEAT_DAYS);
@@ -770,10 +754,10 @@ test("M8-6-2 structure: no error state, culture-note both numbers reported, card
     const meta = await readRoot(page);
     const heroText = (await page.locator(`${CULTURE.shell} .page-hero`).innerText()).trim();
     expect(heroText, "Hero must report deduplicated item count").toContain(String(meta.unique));
-    expect(heroText, 'Hero must report "deduplicated" scope').toContain("去重");
+    expect(heroText, 'Hero must report "deduplicated" scope').toContain("unique");
     if (meta.overlap > 0) {
         expect(heroText, "Hero must report raw item count").toContain(String(meta.raw));
-        expect(heroText, 'Hero must report "raw" scope').toContain("原始");
+        expect(heroText, 'Hero must report "raw" scope').toContain("raw");
     }
     // Scope explanation must remain on page (not only in data attributes)
     const note = (await page.locator(".culture-note").first().innerText()).trim();

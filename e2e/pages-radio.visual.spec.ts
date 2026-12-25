@@ -273,7 +273,9 @@ async function openShape(page: Page, shape: Shape, theme: Theme): Promise<void> 
         });
         // `setError()` swaps the title to the error copy and hides the mute key; wait for both
         // so the shot cannot catch the half-applied state.
-        await expect(page.locator(".site-player__title")).toHaveText("电台暂时无法播放");
+        await expect(page.locator(".site-player__title")).toHaveText(
+            "The radio is unavailable right now",
+        );
         await expect(page.locator(".site-player__artist")).toHaveText("Radio Paradise");
     }
 

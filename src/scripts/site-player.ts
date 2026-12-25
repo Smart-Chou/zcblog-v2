@@ -55,20 +55,20 @@ interface Copy {
 }
 
 const FALLBACK_COPY: Copy = {
-    player: "电台播放器",
-    play: "播放",
-    pause: "暂停",
-    seek: "跳转",
-    volume: "音量",
-    mute: "静音",
-    unmute: "取消静音",
-    close: "关闭播放器",
-    collapse: "收起播放器",
-    expand: "展开播放器",
-    error: "电台暂时无法播放",
-    playing: "正在播放",
-    paused: "已暂停",
-    ended: "播放结束",
+    player: "Radio player",
+    play: "Play",
+    pause: "Pause",
+    seek: "Seek",
+    volume: "Volume",
+    mute: "Mute",
+    unmute: "Unmute",
+    close: "Close player",
+    collapse: "Collapse player",
+    expand: "Expand player",
+    error: "The radio is unavailable right now",
+    playing: "Playing",
+    paused: "Paused",
+    ended: "Playback ended",
 };
 
 interface Player {
@@ -131,8 +131,8 @@ function read(storageKey: string): string | null {
  * Read server-rendered copy block on page (`BaseHead/SitePlayerCopy.astro`, placed inside `<head>`,
  * so swup page transition replaces it via HeadPlugin → language follows the page).
  *
- * Contract: missing block / bad JSON / missing key / empty string → per-key fallback to `FALLBACK_COPY` (zh), never throw.
- * Per-key rather than whole-block replacement allows partially translated languages to work (missing keys fall back to zh,
+ * Contract: missing block / bad JSON / missing key / empty string → per-key fallback to `FALLBACK_COPY`, never throw.
+ * Per-key rather than whole-block replacement allows partially translated languages to work (missing keys fall back to the default,
  * same semantics as site-wide `t()` fallback chain). `raw` reserved for post-transition "did language actually change?" check.
  */
 function readCopy(): { copy: Copy; raw: string } {
@@ -234,7 +234,7 @@ function build(
     playButton.className = "site-player__play";
     playButton.dataset.playerPlay = "";
     // Must have an accessible name on initial render: `setPlaying` was previously an svg-only button; axe flags a button-name violation
-    playButton.setAttribute("aria-label", `${copy.play}：${station.name}`);
+    playButton.setAttribute("aria-label", `${copy.play}: ${station.name}`);
     playButton.replaceChildren(icon(ICONS.play));
 
     const toggleButton = document.createElement("button");
@@ -386,7 +386,7 @@ function applyCopy(player: Player, loaded: { copy: Copy; raw: string }): void {
     player.root.setAttribute("aria-label", copy.player);
     player.playButton.setAttribute(
         "aria-label",
-        `${player.playing ? copy.pause : copy.play}：${player.station.name}`,
+        `${player.playing ? copy.pause : copy.play}: ${player.station.name}`,
     );
     player.closeButton.setAttribute("aria-label", copy.close);
     player.muteButton.setAttribute("aria-label", copy.mute);
@@ -457,7 +457,7 @@ function setPlaying(player: Player, playing: boolean): void {
     player.playButton.removeAttribute("aria-pressed");
     player.playButton.setAttribute(
         "aria-label",
-        `${playing ? player.copy.pause : player.copy.play}：${player.station.name}`,
+        `${playing ? player.copy.pause : player.copy.play}: ${player.station.name}`,
     );
     player.playButton.replaceChildren(icon(playing ? ICONS.pause : ICONS.play));
     if (playing) setState(player, "expanded");
@@ -476,7 +476,7 @@ function setError(player: Player): void {
     player.artistEl.textContent = player.station.name;
     player.toggleButton.setAttribute("aria-expanded", "false");
     player.muteButton.hidden = true;
-    announce(player, `${player.copy.error}：${player.station.name}`);
+    announce(player, `${player.copy.error}: ${player.station.name}`);
 }
 
 function arm(): void {
@@ -561,7 +561,7 @@ function bind(player: Player): void {
     audio.addEventListener("playing", () => {
         setBusy(player, false);
         setPlaying(player, true);
-        announce(player, `${player.copy.playing}：${player.station.name}`);
+        announce(player, `${player.copy.playing}: ${player.station.name}`);
     });
     audio.addEventListener("waiting", () => setBusy(player, true));
     audio.addEventListener("pause", () => {

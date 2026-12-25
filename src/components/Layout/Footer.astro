@@ -11,9 +11,9 @@ import { navHref } from "~/utils/nav";
 const currentYear = new Date().getFullYear();
 
 // Infer language from URL directly instead of relying on props (consistent with Header).
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const isEn = contentLocaleOf(loc) === "en";
-const rssUrl = isEn ? "/en/rss.xml" : "/rss.xml";
+const rssUrl = "/rss.xml";
 
 // D-0224 decision ②: Statistics use "current language" scope, matching /en/archives/ numbers.
 // Astro frontmatter re-runs per page, while Footer renders site-wide; reading-time is recalculated per page.

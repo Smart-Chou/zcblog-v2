@@ -43,93 +43,57 @@ function absolute(path: string): string {
     return new URL(path, baseURL).href;
 }
 
-async function expectShellLocale(page: Page, locale: "zh" | "en"): Promise<void> {
-    const isEnglish = locale === "en";
-    await expect(page.locator(".header-nav .header-nav-link").first()).toHaveText(
-        isEnglish ? "Home" : "首页",
-    );
-    await expect(
-        page.locator(`.footer-stats a[href="${isEnglish ? "/en/rss.xml" : "/rss.xml"}"]`),
-    ).toHaveCount(1);
+async function expectShellLocale(page: Page): Promise<void> {
+    await expect(page.locator(".header-nav .header-nav-link").first()).toHaveText("Home");
+    await expect(page.locator('.footer-stats a[href="/rss.xml"]')).toHaveCount(1);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator(".bottom-tabs__label")).toHaveText(
-        isEnglish ? ["Blog", "Talks", "Culture", "Albums"] : ["博客", "随笔", "文化", "相册"],
-    );
+    await expect(page.locator(".bottom-tabs__label")).toHaveText([
+        "Blog",
+        "Talks",
+        "Culture",
+        "Albums",
+    ]);
 }
 
-test("Chinese homepage uses default language", async ({ page }) => {
+test("Homepage is served in English at the root", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-});
-
-test("English homepage has lang=en", async ({ page }) => {
-    await page.goto("/en/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
-test("Chinese homepage outputs English hreflang alternate", async ({ page }) => {
+test("Homepage head carries one self-referential hreflang plus x-default", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+    await expect(page.locator('head link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1);
+    await expect(page.locator('head link[rel="alternate"][hreflang="zh"]')).toHaveCount(0);
 });
 
-test("Talks page outputs English hreflang alternate", async ({ page }) => {
+test("Talks page keeps the same head contract", async ({ page }) => {
     await page.goto("/talks/");
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+    await expect(page.locator('head link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1);
 });
 
-test("No English hreflang alternate when exceeding English pagination range", async ({ page }) => {
+test("Pagination pages keep the same head contract", async ({ page }) => {
     await page.goto("/blog/2/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
+    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(1);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    expect(canonical).toContain("/blog/2/");
 });
 
-test("No English hreflang alternate for tags that exist only in Chinese", async ({ page }) => {
-    await page.goto("/tags/MARKDOWN/");
-    await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
-});
-
-test("Language switcher exists", async ({ page }) => {
+test("Language switcher is not rendered while one locale is built", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".language-switcher-button")).toBeVisible();
-});
-
-test("Switching to English navigates to /en/", async ({ page }) => {
-    await page.setViewportSize({ width: 1360, height: 900 });
-    await page.goto("/");
-    // Hover expands dropdown
-    await page.locator(".language-switcher").hover();
-    const enLink = page.locator('.language-switcher-link[hreflang="en"]');
-    await expect(enLink).toBeVisible();
-    const load = page.waitForEvent("load");
-    await enLink.click();
-    await load;
-    await expect(page).toHaveURL(/\/en\//);
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expectShellLocale(page, "en");
-});
-
-test("English page switches to Chinese", async ({ page }) => {
-    await page.setViewportSize({ width: 1360, height: 900 });
-    await page.goto("/en/");
-    await page.locator(".language-switcher").hover();
-    const zhLink = page.locator('.language-switcher-link[hreflang="zh"]');
-    await expect(zhLink).toBeVisible();
-    const load = page.waitForEvent("load");
-    await zhLink.click();
-    await load;
-    await expect(page).toHaveURL(absolute("/"));
-    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-    await expectShellLocale(page, "zh");
+    await expect(page.locator(".language-switcher")).toHaveCount(0);
 });
 
 test("Same-language page navigation still retains page shell via SPA", async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
-    await page.goto("/en/");
+    await page.goto("/");
     await page
         .locator(".footer")
         .evaluate((footer) => footer.setAttribute("data-spa-sentinel", "preserved"));
-    await page.locator('.header-nav-link[href="/en/blog/1/"]').click();
-    await expect(page).toHaveURL(absolute("/en/blog/1/"));
+    await page.locator('.header-nav-link[href="/blog/1/"]').click();
+    await expect(page).toHaveURL(absolute("/blog/1/"));
     await expect(page.locator(".footer")).toHaveAttribute("data-spa-sentinel", "preserved");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
@@ -319,26 +283,16 @@ for (const code of ["de", "ru"]) {
 
 /**
  * Section pages (Bangumi / Douban) i18n (P1 #2 + #7):
- * These two pages' SectionPage previously omitted locale, causing `/en/bangumi/`, `/en/douban/`
+ * These two pages' SectionPage previously omitted locale, causing `/bangumi/`, `/douban/`
  * Entire page `<html lang>`, skip-link, Header navigation fell back to Chinese. After fix, both Chinese and English each tested once,
  * And plugged `douban.status.` null leak into badge text.
  */
-test("English section pages /en/bangumi/ /en/douban/ entire page language and navigation in English", async ({
-    page,
-}) => {
-    for (const path of ["/en/bangumi/", "/en/douban/"]) {
+test("Section pages keep the full shell in English", async ({ page }) => {
+    for (const path of ["/bangumi/", "/douban/"]) {
         await page.goto(path);
         await expect(page.locator("html"), path).toHaveAttribute("lang", "en");
-        await expectShellLocale(page, "en");
+        await expectShellLocale(page);
     }
-});
-
-test("Chinese section page /douban/ language and navigation remain Chinese (regression)", async ({
-    page,
-}) => {
-    await page.goto("/douban/");
-    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-    await expectShellLocale(page, "zh");
 });
 
 test("douban page does not leak douban.status. literal (null fallback)", async ({ page }) => {
@@ -347,27 +301,27 @@ test("douban page does not leak douban.status. literal (null fallback)", async (
 });
 
 test.describe("English page language consistent after forwarding", () => {
-    test("/en/services/ title and CTA in English", async ({ page }) => {
-        await page.goto("/en/services/", { waitUntil: "load" });
+    test("/services/ title and CTA in English", async ({ page }) => {
+        await page.goto("/services/", { waitUntil: "load" });
         expect(await page.locator("html").getAttribute("lang")).toBe("en");
-        await expectShellLocale(page, "en");
+        await expectShellLocale(page);
         await expect(page.locator("h1").first()).toHaveText("Services");
         await expect(page.locator(".contact-cta")).toHaveText("Interested? Contact me");
     });
 
-    test("/en/radio/ title and description in English", async ({ page }) => {
-        await page.goto("/en/radio/", { waitUntil: "load" });
+    test("/radio/ title and description in English", async ({ page }) => {
+        await page.goto("/radio/", { waitUntil: "load" });
         expect(await page.locator("html").getAttribute("lang")).toBe("en");
-        await expectShellLocale(page, "en");
+        await expectShellLocale(page);
         await expect(page).toHaveTitle(/^Radio · Dogeared Radio/);
         const desc = await page.locator('meta[name="description"]').getAttribute("content");
         expect(desc ?? "").toContain("A live signal for the desk");
     });
 
-    test("/en/friends/ title is Friends", async ({ page }) => {
-        await page.goto("/en/friends/", { waitUntil: "load" });
+    test("/friends/ title is Friends", async ({ page }) => {
+        await page.goto("/friends/", { waitUntil: "load" });
         expect(await page.locator("html").getAttribute("lang")).toBe("en");
-        await expectShellLocale(page, "en");
+        await expectShellLocale(page);
         await expect(page.locator("h1").first()).toHaveText("Friends");
     });
 });

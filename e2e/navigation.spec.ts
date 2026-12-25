@@ -127,13 +127,13 @@ async function spaNav(page: Page, path: string) {
     await page.waitForTimeout(150);
 }
 
-test("After multiple SPA page transitions, the language dropdown still opens and closes once (F-11)", async ({
+test("After multiple SPA page transitions, the header keeps a single toggle binding (F-11)", async ({
     page,
 }) => {
     await page.goto("/");
     for (const p of ["/archives/", "/tags/", "/"]) await spaNav(page, p);
 
-    const btn = page.locator(".language-switcher-button");
+    const btn = page.locator("#nav-menu-btn");
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     await btn.click();
     await expect(btn, "Click after page change should toggle only once").toHaveAttribute(
@@ -156,7 +156,7 @@ test("Header scroll listener attached only once (F-03)", async ({ page }) => {
 test("English page header subtitle and desktop nav aria use English (F-01/F-02)", async ({
     page,
 }) => {
-    await page.goto("/en/");
+    await page.goto("/");
     await expect(page.locator(".header-brand-sub")).toHaveText(
         "No answers here, just fellow travelers.",
     );
@@ -164,28 +164,17 @@ test("English page header subtitle and desktop nav aria use English (F-01/F-02)"
 });
 
 test("English page footer stats aria/labels/links use English (F-05)", async ({ page }) => {
-    await page.goto("/en/");
+    await page.goto("/");
     await expect(page.locator(".footer-stats")).toHaveAttribute("aria-label", "Site statistics");
     await expect(
         page.locator(".footer-stats .stat-item:not(.stat-item--icon) .stat-label"),
     ).toHaveText(["Posts", "Tags", "Words"]);
 
     const statLinks = page.locator(".footer-stats a.stat-item:not(.stat-item--icon)");
-    await expect(statLinks.nth(0)).toHaveAttribute("href", "/en/archives/");
-    await expect(statLinks.nth(1)).toHaveAttribute("href", "/en/tags/");
-    await expect(statLinks.nth(2)).toHaveAttribute("href", "/en/archives/");
-    await expect(page.locator('.footer-stats a[href="/en/rss.xml"]')).toHaveCount(1);
-});
-
-test("Chinese page nav aria and footer stats labels remain Chinese (fallback regression)", async ({
-    page,
-}) => {
-    await page.goto("/");
-    await expect(page.locator(".header-nav")).toHaveAttribute("aria-label", "主要导航");
-    await expect(page.locator(".footer-stats")).toHaveAttribute("aria-label", "站点统计");
-    await expect(
-        page.locator(".footer-stats .stat-item:not(.stat-item--icon) .stat-label"),
-    ).toHaveText(["文章", "标签", "字数"]);
+    await expect(statLinks.nth(0)).toHaveAttribute("href", "/archives/");
+    await expect(statLinks.nth(1)).toHaveAttribute("href", "/tags/");
+    await expect(statLinks.nth(2)).toHaveAttribute("href", "/archives/");
+    await expect(page.locator('.footer-stats a[href="/rss.xml"]')).toHaveCount(1);
 });
 
 test("Header light contrast: header scope axe 0 violations 0 incomplete, dark unchanged", async ({

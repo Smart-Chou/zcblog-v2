@@ -64,7 +64,7 @@ const {
         {
             tags?.map((tag: string) => {
                 const normalized = normalizeTag(tag);
-                const tagPrefix = Astro.url.pathname.startsWith("/en/") ? "/en" : "";
+                const tagPrefix = "";
                 return <PostTag tag={normalized} url={`${tagPrefix}/tags/${normalized}/`} />;
             })
         }

@@ -19,7 +19,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const loc = getLocale(locale);
 const isEn = loc === "en";
 
@@ -124,7 +124,7 @@ const fields = [
                                 type="button"
                                 class="fa__copy"
                                 data-fa-copy
-                                aria-label={`${copy.copyLabel}：${field.label}`}
+                                aria-label={`${copy.copyLabel}: ${field.label}`}
                             >
                                 <Icon name="tabler:copy" size="xs" />
                             </button>

@@ -21,7 +21,7 @@ import { donatePage } from "~/config/ui";
 import { loadSiteDonate } from "~/data/adapters/donate";
 import DonateContent from "~/components/Pages/DonateContent.astro";
 
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 
 /** Payment QR codes: config only writes filename; here parsed into astro:assets resource by filename. */
 const qrModules = import.meta.glob<{ default: ImageMetadata }>("~/assets/qr/*", { eager: true });

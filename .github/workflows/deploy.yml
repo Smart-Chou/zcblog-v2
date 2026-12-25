@@ -265,8 +265,8 @@ jobs:
                     e2e/pages-archives.spec.ts \
                     e2e/pages-tags.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/content-e2e.log"
-                  if ! grep -qE "^ +351 passed" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::content-level e2e passed count is not 351."
+                  if ! grep -qE "^ +338 passed" "$RUNNER_TEMP/content-e2e.log"; then
+                    echo "::error::content-level e2e passed count is not 338."
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi

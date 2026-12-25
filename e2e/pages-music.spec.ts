@@ -8,7 +8,7 @@ import { startStaticServer } from "./_support/static-server";
  * C-2 Music acceptance (M2-8b)
  *
  * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
- *  1. Route 200: `/music/`, `/en/music/`
+ *  1. Route 200: `/music/`, `/music/`
  * 2. Chinese-English parity: status / count / artist / decade span consistent, en page h1 is actually English
  * 3. Exactly 1 h1; heading levels do not skip
  *  4. light/dark × 390/768/1440: no horizontal overflow
@@ -43,7 +43,6 @@ type Theme = (typeof THEMES)[number];
 
 const MUSIC = {
     url: "/music/",
-    en: "/en/music/",
     shell: ".entities--music",
     status: "data-music-status",
     total: "data-music-total",
@@ -112,10 +111,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
 
 /* ───────────────────────── 1. Routing ───────────────────────── */
 
-for (const [lang, url] of [
-    ["zh", MUSIC.url],
-    ["en", MUSIC.en],
-] as const) {
+for (const [lang, url] of [["en", MUSIC.url]] as const) {
     test(`route 200 music ${lang}`, async ({ page }) => {
         const response = await page.goto(url, { waitUntil: "load" });
         expect(response?.status(), `GET ${url}`).toBe(200);
@@ -126,7 +122,7 @@ for (const [lang, url] of [
 
 /* ───────────────────────── 2. ZH/EN Same Source ───────────────────────── */
 
-test("Both zh/en pages same-origin: status / count / artist / span consistent, en page h1 is English", async ({
+test("Music page keeps its data contract: status / count / artist / span, h1 in English", async ({
     page,
 }) => {
     const read = async (url: string) => {
@@ -141,23 +137,19 @@ test("Both zh/en pages same-origin: status / count / artist / span consistent, e
         };
     };
 
-    const zh = await read(MUSIC.url);
-    const en = await read(MUSIC.en);
+    const page_ = await read(MUSIC.url);
 
-    expect(zh.status, "Sample data should be ok").toBe("ok");
-    expect(en.status, "Status inconsistent between EN and ZH").toEqual(zh.status);
-    expect(en.total, "total CN/EN mismatch").toEqual(zh.total);
-    expect(en.artists, "Artist name Chinese/English mismatch").toEqual(zh.artists);
-    expect(en.span, "Decade span Chinese/English mismatch").toEqual(zh.span);
-    expect(zh.h1).not.toEqual(en.h1);
-    expect(en.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
-    console.log(`[i18n] ${zh.h1} / ${en.h1} · total ${zh.total} · span ${zh.span}`);
+    expect(page_.status, "Sample data should be ok").toBe("ok");
+    expect(Number(page_.total)).toBeGreaterThan(0);
+    expect(Number(page_.artists)).toBeGreaterThan(0);
+    expect(page_.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
+    console.log(`[music] ${page_.h1} · total ${page_.total} · span ${page_.span}`);
 });
 
 /* ───────────────────────── 3. h1 / Heading Hierarchy ───────────────────────── */
 
 test("Exactly 1 h1; heading hierarchy no skipping (bilingual)", async ({ page }) => {
-    for (const url of [MUSIC.url, MUSIC.en]) {
+    for (const url of [MUSIC.url]) {
         await page.goto(url, { waitUntil: "load" });
         const headings = await page.evaluate((sel) => {
             const root = document.querySelector(sel) ?? document;
@@ -420,7 +412,7 @@ test("Click 'Preview' to load player chunk; no-source item 0 audio requests, Esc
         const track = tracks.nth(index);
         const trackTitle = (await track.locator(".music-track__title").innerText()).trim();
         await expect(track.locator("[data-music-play]")).toHaveAccessibleName(
-            `试听 · ${trackTitle}`,
+            `Preview · ${trackTitle}`,
         );
     }
 

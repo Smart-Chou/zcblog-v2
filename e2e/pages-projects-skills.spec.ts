@@ -8,7 +8,7 @@ import { startStaticServer } from "./_support/static-server";
  * C-1 Project / Skills acceptance (M2-7a)
  *
  * Coverage (`19-m2-plan.md` §M2-7 page-level criteria + this card specifics):
- *  1. Route 200: `/projects/`, `/en/projects/`, `/skills/`, `/en/skills/`
+ *  1. Route 200: `/projects/`, `/projects/`, `/skills/`, `/skills/`
  *  2. Exactly 1 <h1>; no skipping heading levels (two pages, bilingual)
  *  3. light/dark × 390/768/1440: no horizontal overflow
  *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
@@ -32,13 +32,11 @@ type Theme = (typeof THEMES)[number];
 const PROJECTS = {
     key: "projects",
     url: "/projects/",
-    en: "/en/projects/",
     shell: ".entities--projects",
 } as const;
 const SKILLS = {
     key: "skills",
     url: "/skills/",
-    en: "/en/skills/",
     shell: ".entities--skills",
 } as const;
 const PAGES = [PROJECTS, SKILLS] as const;
@@ -72,10 +70,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
 
 test.describe("routes", () => {
     for (const page_ of PAGES) {
-        for (const [lang, url] of [
-            ["zh", page_.url],
-            ["en", page_.en],
-        ] as const) {
+        for (const [lang, url] of [["en", page_.url]] as const) {
             test(`route 200 ${page_.key} ${lang}`, async ({ page }) => {
                 const response = await page.goto(url, { waitUntil: "load" });
                 expect(response?.status(), `GET ${url}`).toBe(200);
@@ -85,7 +80,7 @@ test.describe("routes", () => {
         }
     }
 
-    test("Both zh/en pages same-origin: status and count consistent", async ({ page }) => {
+    test("Projects page reports a healthy data contract", async ({ page }) => {
         const read = async (url: string, attrs: string[]) => {
             await page.goto(url, { waitUntil: "load" });
             const out: Record<string, string | null> = {};
@@ -93,11 +88,9 @@ test.describe("routes", () => {
                 out[attr] = await page.locator(`[${attr}]`).first().getAttribute(attr);
             return out;
         };
-        const zh = await read(PROJECTS.url, ["data-projects-status", "data-projects-total"]);
-        const en = await read(PROJECTS.en, ["data-projects-status", "data-projects-total"]);
-        expect(zh).toEqual(en);
-        expect(zh["data-projects-status"]).toBe("ok");
-        expect(Number(zh["data-projects-total"])).toBeGreaterThan(0);
+        const leaf = await read(PROJECTS.url, ["data-projects-status", "data-projects-total"]);
+        expect(leaf["data-projects-status"]).toBe("ok");
+        expect(Number(leaf["data-projects-total"])).toBeGreaterThan(0);
     });
 });
 
@@ -105,7 +98,7 @@ test.describe("routes", () => {
 
 test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async ({ page }) => {
     for (const page_ of PAGES) {
-        for (const url of [page_.url, page_.en]) {
+        for (const url of [page_.url]) {
             await page.goto(url, { waitUntil: "load" });
             const headings = await page.evaluate((sel) => {
                 const root = document.querySelector(sel) ?? document;

@@ -4,7 +4,7 @@ import SectionPage from "~/components/Layout/SectionPage.astro";
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import ServicesContent from "~/components/Pages/ServicesContent.astro";
 
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 // Service content only has zh/en two copy sets: new languages fall back to Chinese via contentLocaleOf
 const contentLocale = contentLocaleOf(locale);
 ---

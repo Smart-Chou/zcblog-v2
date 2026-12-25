@@ -1,30 +1,11 @@
 ---
-import { getCollection } from "astro:content";
-import { getAllArticles, getAllTags, normalizeTag } from "~/utils/article-stats";
-import { articleLang, articleSlug, filterByLang } from "~/utils/article-url";
-import { config } from "~/config";
-import {
-    defaultLocale,
-    enabledLocales,
-    getLocale,
-    hasLocaleRoute,
-    hreflangOf,
-    isFallbackContent,
-    stripLocalePrefix,
-    type Locale,
-} from "~/utils/i18n";
+import { defaultLocale, getLocale, hreflangOf, stripLocalePrefix, type Locale } from "~/utils/i18n";
 
 /**
- * canonical / feed / hreflang in head (M2-11a changed)
+ * canonical / feed / hreflang in head.
  *
- * Old logic only had `zh` / `en` two hreflang entries: paths not starting with `/en/` were treated as Chinese,
- * so `/ja/blog/1/` would output `hreflang="zh" href="…/ja/blog/1/"`, plus an extra one
- * pointing to `/en/ja/blog/1/` dead link — language switcher runtime sync reads exactly these two,
- * effectively sending new-language users into 404.
- *
- * Now: ① prefix stripping goes through registry (`stripLocalePrefix`); ② only output alternate when this language actually has
- * this page (en uses a hand-written route list; other new languages use 5 template routes);
- * ③ only output within `enabledLocales()`.
+ * English is the only built locale and is served at the root, so the head carries a self-referential
+ * canonical, one `en` alternate and `x-default`. Multi-locale alternates return with the i18n rework.
  */
 interface Props {
     prevUrl?: string | null;
@@ -38,152 +19,36 @@ interface Props {
     noZhAlternate?: boolean;
 }
 
-const { prevUrl, nextUrl, noEnAlternate = false, noZhAlternate = false } = Astro.props;
-
-const EN_STATIC_INDEX = new Set([
-    "/",
-    "/albums/",
-    "/archives/",
-    "/bangumi/",
-    "/culture/",
-    "/devices/",
-    "/donate/",
-    "/douban/",
-    "/friends/",
-    "/games/",
-    "/music/",
-    "/projects/",
-    "/radio/",
-    "/services/",
-    "/skills/",
-    "/tags/",
-    "/talks/",
-    "/timeline/",
-]);
-
-const enPosts = filterByLang(await getAllArticles(), "en");
-const enLastPage = Math.max(1, Math.ceil(enPosts.length / (config.PageSize || 10)));
-const enTags = new Set(getAllTags(enPosts).map(normalizeTag));
-
-const hasEnRoute = (path: string): boolean => {
-    const clean = (path.split(/[?#]/)[0] || "/").replace(/\/{2,}/g, "/");
-    if (EN_STATIC_INDEX.has(clean)) return true;
-    if (/^\/albums\/[^/]+\/$/.test(clean)) return true;
-    const blogMatch = clean.match(/^\/blog\/(\d+)\/$/);
-    if (blogMatch) {
-        const page = Number(blogMatch[1]);
-        return page >= 1 && page <= enLastPage;
-    }
-    const tagMatch = clean.match(/^\/tags\/([^/]+)\/$/);
-    if (tagMatch) {
-        const tag = decodeURIComponent(tagMatch[1]);
-        return enTags.has(tag);
-    }
-    return false;
-};
+const { prevUrl, nextUrl } = Astro.props;
 
 const siteUrl = (Astro.site?.toString() || "").replace(/\/$/, "");
 const currentPath = Astro.url.pathname;
 const currentLocale = getLocale(Astro.currentLocale);
-const isEnglish = currentLocale === "en";
-/** Language-independent paths: `/ja/blog/1/` → `/blog/1/`, `/en/` → `/` */
+
+/**
+ * Single-site output: English is the only locale, served at the root.
+ * One self-referential hreflang plus x-default; no counterpart URLs are invented.
+ */
 const basePath = stripLocalePrefix(currentPath) || "/";
 
-/**
- * Address of this page in a given language; null = language does not have this page (do not output misleading alternate).
- */
-const hrefOf = (locale: Locale): string | null => {
-    if (locale === defaultLocale) return noZhAlternate ? null : siteUrl + basePath;
-    if (locale === "en") {
-        if (noEnAlternate) return null;
-        // Series page (index + detail) en existence is determined by noEnAlternate (hasEn passed into series page).
-        // Explicit decision, not determined by route‑style hasEn judgment — series set changes dynamically with content.
-        // Not enumerable via fixed paths (neither `/series/` nor `/series/<slug>/` is covered by hasEnRoute).
-        const isSeriesPath = /^\/series\//.test(basePath);
-        if (!isSeriesPath && !hasEnRoute(basePath)) return null;
-        return siteUrl + "/en" + basePath;
-    }
-    if (!hasLocaleRoute(basePath)) return null;
-    return siteUrl + `/${locale}` + basePath;
-};
-
-// Default (non-post pages): Structural pages exist in both languages; infer counterparts by path.
-let zhHref: string | null = hrefOf("zh");
-let enHref: string | null = hrefOf("en");
-let xDefaultHref: string = zhHref ?? enHref ?? siteUrl + currentPath;
-
-// Output order follows registry: zh → en → others (identical to old output under default build)
-const articleMatch = currentPath.match(/^\/(?:en\/)?article\/([^/]+)\/?$/);
-if (articleMatch) {
-    const urlSlug = decodeURIComponent(articleMatch[1]);
-    const all = await getCollection("article", ({ data }) => !(data.draft ?? false));
-    const hasZh = all.some((p) => articleLang(p) === "zh" && articleSlug(p) === urlSlug);
-    const hasEn = all.some((p) => articleLang(p) === "en" && articleSlug(p) === urlSlug);
-    zhHref = hasZh ? `${siteUrl}/article/${urlSlug}/` : null;
-    enHref = hasEn ? `${siteUrl}/en/article/${urlSlug}/` : null;
-    xDefaultHref = zhHref ?? enHref ?? siteUrl + currentPath;
-}
-
-// Output order follows the registry: zh → en → all others (exactly matches the old output in the default build)
-const alternates: Array<{ locale: Locale; href: string }> = [];
-for (const locale of enabledLocales()) {
-    if (locale === "zh") {
-        if (zhHref) alternates.push({ locale, href: zhHref });
-        continue;
-    }
-    if (locale === "en") {
-        if (enHref) alternates.push({ locale, href: enHref });
-        continue;
-    }
-    const href = hrefOf(locale);
-    if (!href) continue;
-    /**
-     * Fallback body languages (5 new template routes) excluded from hreflang: their canonical
-     * points to Chinese page; pointing to "canonical elsewhere" URLs is a known hreflang misuse,
-     * Google ignores the whole set. Auto-restores when body translation lands (isFallbackContent becomes false).
-     */
-    if (isFallbackContent(locale)) continue;
-    alternates.push({ locale, href });
-}
-
-/**
- * canonical: only fallback body language pages point to default language page —
- * 5 new template routes still have Chinese body; 4 "same body + different shells" would be
- * flagged duplicate if each self-referenced canonical. After body translation lands `isFallbackContent`
- * auto becomes false, canonical returns to self-reference, no further change needed here.
- */
-const canonicalHref =
-    isFallbackContent(currentLocale) && hasLocaleRoute(basePath) && !articleMatch
-        ? `${siteUrl}${basePath}`
-        : Astro.url.href;
+const alternates: Array<{ locale: Locale; href: string }> = [
+    { locale: defaultLocale, href: siteUrl + basePath },
+];
+const xDefaultHref = siteUrl + basePath;
+const canonicalHref = siteUrl + basePath;
 ---
 
 <!-- canonical -->
 <link rel="canonical" href={canonicalHref} />
 
 <!-- RSS -->
-<link
-    rel="alternate"
-    type="application/rss+xml"
-    title="RSS Feed"
-    href={isEnglish ? "/en/rss.xml" : "/rss.xml"}
-/>
+<link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/rss.xml" />
 
 <!-- Atom -->
-<link
-    rel="alternate"
-    type="application/atom+xml"
-    title="Atom Feed"
-    href={isEnglish ? "/en/atom.xml" : "/atom.xml"}
-/>
+<link rel="alternate" type="application/atom+xml" title="Atom Feed" href="/atom.xml" />
 
 <!-- JSON Feed -->
-<link
-    rel="alternate"
-    type="application/feed+json"
-    title="JSON Feed"
-    href={isEnglish ? "/en/feed.json" : "/feed.json"}
-/>
+<link rel="alternate" type="application/feed+json" title="JSON Feed" href="/feed.json" />
 
 <!-- Pagination navigation -->
 {prevUrl && <link rel="prev" href={prevUrl} />}

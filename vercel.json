@@ -30,12 +30,12 @@
         },
         {
             "source": "/en/tag/:tag",
-            "destination": "/en/tags/:tag/",
+            "destination": "/tags/:tag/",
             "statusCode": 301
         },
         {
             "source": "/en/tag/:tag/",
-            "destination": "/en/tags/:tag/",
+            "destination": "/tags/:tag/",
             "statusCode": 301
         }
     ]

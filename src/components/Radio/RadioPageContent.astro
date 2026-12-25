@@ -20,7 +20,7 @@ export interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const isEn = locale === "en";
 const contentLocale = contentLocaleOf(getLocale(locale));
 const hasStations = radioStations.length > 0;

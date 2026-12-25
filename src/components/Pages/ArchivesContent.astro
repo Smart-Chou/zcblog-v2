@@ -24,7 +24,7 @@ import Icon from "~/components/UI/atom/Icon.astro";
 import { site } from "~/config";
 import { enrichPost } from "~/utils/get-posts-with-meta";
 import { sortByPubDate, formatDateToYYYYMMDD } from "~/utils";
-import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+import { t, getLocale, articleLangOf, type Locale } from "~/utils/i18n";
 import { navHref } from "~/utils/nav";
 import type { CollectionEntry } from "astro:content";
 
@@ -32,7 +32,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 
@@ -45,7 +45,7 @@ interface PostWithMeta extends CollectionEntry<"article"> {
 }
 
 // only count / display current language articles (bilingual full 2026-10; M2-11a: new language no body → fallback zh articles).
-const allPosts = filterByLang(await getAllArticles(), contentLocaleOf(loc));
+const allPosts = filterByLang(await getAllArticles(), articleLangOf(loc));
 
 const postsWithMeta = sortByPubDate(allPosts.map((post) => enrichPost(post))) as PostWithMeta[];
 const latestModified = postsWithMeta[0]?.modifiedTime || new Date();
@@ -175,7 +175,7 @@ const peak = postsWithMeta.reduce<{ label: string; count: number }>(
 
 // tag detail route only zh/en; `hasLocaleRoute("/tags/")` only covers index, template language has none.
 // `[locale]/tags/[tag].astro`. detail link prefers language mismatch over 404, consistent with nav.ts.
-const tagPrefix = loc === "en" ? "/en/tags" : "/tags";
+const tagPrefix = "/tags";
 const allPostsHref = navHref("/blog/1/", loc);
 const tagsHref = navHref("/tags/", loc);
 const archivesHref = navHref("/archives/", loc);

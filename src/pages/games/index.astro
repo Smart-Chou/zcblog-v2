@@ -37,7 +37,7 @@ import {
 import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const isEn = loc === "en";
 
 const feed = normalizeCollection(games, gamesMeta, gameSpec, {
@@ -267,7 +267,7 @@ const topology = (
                     </ul>
                     <p class="game-topology__foot">
                         <span>{copy.topologyFoot}</span>
-                        <a class="game-topology__link" href={isEn ? "/en/devices/" : "/devices/"}>
+                        <a class="game-topology__link" href="/devices/">
                             {copy.topologyLink}
                             <span class="game-topology__arrow" aria-hidden="true">
                                 ↗

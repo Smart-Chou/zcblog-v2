@@ -7,7 +7,7 @@ import path from "node:path";
  * P-05 friend links page acceptance (M2-6a) — `19-m2-plan.md` §3.0 8 page-level criteria + this card special items.
  *
  * Coverage:
- * 1. Route 200: `/friends/`, `/en/friends/` (same adapter, same data).
+ * 1. Route 200: `/friends/`, `/friends/` (same adapter, same data).
  * 2. Exactly 1 <h1>; heading levels do not skip (three page states share one template, levels must be consistent).
  *  3. light/dark × 390/768/1440: no horizontal overflow
  *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
@@ -33,10 +33,7 @@ const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 const SHELL = ".friends";
-const PAGES = [
-    { key: "zh", url: "/friends/", h1: "友人帐" },
-    { key: "en", url: "/en/friends/", h1: "Friends" },
-] as const;
+const PAGES = [{ key: "en", url: "/friends/", h1: "Friends" }] as const;
 
 const EVIDENCE_DIR =
     process.env.FRIENDS_EVIDENCE_DIR ?? path.resolve(ROOT, "docs/governance/_reviews/friends");
@@ -69,20 +66,15 @@ test.describe("routes", () => {
         });
     }
 
-    test("English and Chinese pages share source: card count matches adapter total", async ({
-        page,
-    }) => {
-        const totals: Record<string, string | null> = {};
+    test("Rendered card count matches the adapter total", async ({ page }) => {
         for (const item of PAGES) {
             await page.goto(item.url, { waitUntil: "load" });
             const total = await page.locator(SHELL).getAttribute("data-friends-total");
             const cards = await page.locator(`${SHELL} .friend-card`).count();
-            totals[item.key] = total;
             expect(cards, `${item.key}: Rendered card count = data-friends-total`).toBe(
                 Number(total),
             );
         }
-        expect(totals.zh, "zh/en Share same site data").toBe(totals.en);
     });
 });
 
@@ -508,14 +500,14 @@ test.describe("copy buttons", () => {
         await page.goto("/friends/", { waitUntil: "load" });
         const pre = page.locator(`${SHELL} .friends-template__code`);
         const shown = ((await pre.textContent()) ?? "").trim();
-        expect(shown).toContain("<你的站点信息>");
+        expect(shown).toContain("<your site info>");
         await page.locator(`${SHELL} .friends-copy--template`).click();
         const copied = await page.evaluate(() => navigator.clipboard.readText());
         expect(copied.trim()).toBe(shown);
     });
 
     test("English template display text uses English placeholder string", async ({ page }) => {
-        await page.goto("/en/friends/", { waitUntil: "load" });
+        await page.goto("/friends/", { waitUntil: "load" });
         const pre = page.locator(`${SHELL} .friends-template__code`);
         const shown = ((await pre.textContent()) ?? "").trim();
         expect(shown).toContain("<your site info>");
@@ -553,11 +545,11 @@ function readBuilt(outDir: string, route: string): string {
 }
 
 for (const state of ["empty", "error"] as const) {
-    test(`${state} state: Full page build successful; main content remains (zh + en).`, async () => {
+    test(`${state} state: full page builds; main content remains`, async () => {
         test.setTimeout(600_000);
         const outDir = buildFixture(state);
 
-        for (const route of ["friends", "en/friends"]) {
+        for (const route of ["friends"]) {
             const html = readBuilt(outDir, route);
             expect(html, `${route}: Status must be ${state}`).toMatch(
                 new RegExp(`data-friends-status\\s*=\\s*"?${state}"?`),
@@ -575,7 +567,7 @@ for (const state of ["empty", "error"] as const) {
         const zh = readBuilt(outDir, "friends");
         if (state === "empty") {
             expect(zh, "Empty state block").toContain("data-friends-empty");
-            expect(zh, "Empty state copy").toContain("还没有友链");
+            expect(zh, "Empty state copy").toContain("No friend links yet");
             expect(zh, "Empty state still shows apply entry").toContain("friends-state__cta");
         } else {
             expect(zh, "Error state block").toContain("data-friends-error");
@@ -585,7 +577,7 @@ for (const state of ["empty", "error"] as const) {
                 "data-friends-empty",
             );
         }
-        console.log(`[fixture] ${state}: dist written to ${outDir}, zh/en routes both 200-ready`);
+        console.log(`[fixture] ${state}: dist written to ${outDir}`);
     });
 }
 

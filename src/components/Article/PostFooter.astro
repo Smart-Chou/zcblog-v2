@@ -6,6 +6,7 @@
  * class retained on link — e2e/article.spec's "article page tag exists" counts by it.
  */
 import { normalizeTag } from "~/utils/article-stats";
+import { getLocale } from "~/utils/i18n";
 import Tag from "~/components/UI/atom/Tag.astro";
 import PostCopyright from "~/components/Article/PostCopyright.astro";
 
@@ -14,7 +15,7 @@ interface Props {
 }
 
 const { tags } = Astro.props;
-const isEn = Astro.url.pathname.startsWith("/en/");
+const isEn = getLocale(Astro.currentLocale) === "en";
 const tagPrefix = isEn ? "/en" : "";
 ---
 
