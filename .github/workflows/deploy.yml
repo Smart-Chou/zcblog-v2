@@ -5,10 +5,10 @@ on:
     # production environment (https://zcblog-v2.pages.dev). The earlier S6 rule "this repo does not deploy to production"
     # has been overridden by PO.
     #
-    # Three triggers:
+    # Triggers:
     #   - push main: Release upon code/theme changes (this is the main chain for 'syncing all updates')
-    #   - repository_dispatch(articles-updated): Automatically rebuild after articles repo Smart-Chou/zcblog-articles
-    #     pushes, allowing new articles to enter the site
+    #   - repository_dispatch(articles-updated): Compatibility trigger for external article sources; articles are read
+    #     from this repository's local src/content/article/
     #   - workflow_dispatch: Manual re-release
     push:
         branches: [main]
@@ -31,9 +31,9 @@ jobs:
     # to production. A standalone job has its own workspace, physically isolating dist and deployment artifacts.
     #
     # Why series must use fixtures: spec asserts `self-hosted` / `astro-notes` / `content`
-    # three series, while the real content repo only contains sing-box / hermes-agent (3 posts each) — those three slugs
-    # only exist in `e2e/fixtures/series/`. The build script header comment states: "The production content repo currently
-    # has 0 series posts; this route doesn't exist in real builds, so e2e assertions have nothing to test.".
+    # three series, while the local articles currently contain 0 `series` posts — those three slugs
+    # only exist in `e2e/fixtures/series/`. The build script header comment states: "The local articles currently
+    # have 0 series posts; this route doesn't exist in real builds, so e2e assertions have nothing to test.".
     #
     # Actual results: 15 passed · 17.3s · zero failures.
     e2e-series:
@@ -62,7 +62,7 @@ jobs:
 
             # `pnpm series:e2e` = `node scripts/series/build-e2e-fixture.mjs && playwright test e2e/series.spec.ts`
             # The build script enforces two environment variables (fixed fixtures + non-existent ARTICLE_REPO_PATH);
-            # otherwise, the same source code renders different results on different machines (git-date.ts reads content repo git log).
+            # otherwise, the same source code renders different results on different machines (git-date.ts reads local git log).
             - name: E2E (series, fixture build)
               env:
                   PW_PREVIEW_PORT: "4397"
@@ -82,47 +82,21 @@ jobs:
               with:
                   fetch-depth: 0
 
-            # PRs from external forks cannot access secrets; skip if no PAT (otherwise Authentication failed turns CI entirely red).
-            # Content fallback is handled by the fixture in the Copy step below. Secrets cannot go directly into if statements; they pass through env.
-            - name: Checkout articles (private)
-              if: ${{ env.ARTICLES_PAT != '' }}
-              uses: actions/checkout@v7
-              continue-on-error: true
-              env:
-                  ARTICLES_PAT: ${{ secrets.ARTICLES_PAT }}
-              with:
-                  repository: Smart-Chou/zcblog-articles
-                  path: _articles
-                  token: ${{ secrets.ARTICLES_PAT }}
-
-            - name: Copy articles and images
+            # Production deployment reads the local articles committed in this repository.
+            # Never fall back to e2e/fixtures: that would produce a "successful" deploy with test content.
+            - name: Verify local articles
               run: |
-                  mkdir -p src/content/article
-                  cp _articles/*.md src/content/article/ 2>/dev/null || true
-                  cp _articles/*.mdx src/content/article/ 2>/dev/null || true
-                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
-
-                  mkdir -p src/assets
-                  cp -r _articles/assets/* src/assets/ 2>/dev/null || true
-
-                  # A production deployment (triggered only by push main / repository_dispatch /
-                  # workflow_dispatch, **never** by an external PR) must receive real articles.
-                  # This step used to fall back silently to e2e/fixtures and could build a site that
-                  # "deployed successfully but contained test data"; verify-build.mjs could catch it later
-                  # with A13_REQUIRE_ALL=1 (the fixture lacks expressive-code / blog-feature-demo), but only
-                  # after a five-minute build and with an error pointing at missing artifacts rather than the
-                  # unavailable content. Fail fast here instead.
                   count=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
                   if [ "$count" -eq 0 ]; then
-                    echo "::error::No articles were copied; ARTICLES_PAT may be expired or lack permission to zcblog-articles."
-                    echo "::error::Refusing to build a production site from the fixture fallback; that would create a false success with test content."
+                    echo "::error::src/content/article/ is empty; refusing to build a production site without local articles."
                     exit 1
                   fi
+                  echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
                   echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"
 
             - name: Content contract (A2b unknown fields)
               # Must run before Normalize: normalize deletes v1's 6 boolean keys;
-              # running after that hides issues like "content repo wrote v1 legacy keys" (D-0179).
+              # running after that hides issues like "local articles wrote v1 legacy keys" (D-0179).
               # Criteria are parsed from content.config.ts + normalize-frontmatter.mjs, not hardcoded.
               run: python3 scripts/gates/check-content-contract.py src/content/article
 
@@ -173,7 +147,6 @@ jobs:
                   # if unset, it defaults to src/config/site.ts's default value marxchou.com,
                   # effectively letting the new site handle SEO for the old one (D-0175 note added).
                   SITE_URL: https://zcblog-v2.pages.dev
-                  ARTICLE_REPO_PATH: _articles
                   BLINKO_API_URL: https://memos.marxchou.com
                   BLINKO_API_TOKEN: ${{ secrets.BLINKO_API_TOKEN }}
                   UMAMI_API_URL: https://umami.marxchou.com
@@ -190,7 +163,7 @@ jobs:
 
             # ---- S4 Gate: turning acceptance criteria into machines (failure halts deployment) ----
             - name: Verify build (A1 / A11 / A13 + pagefind)
-              # Production build requires all three A13 sampled posts: they should all exist in the real content repo; missing any indicates
+              # Production build requires all three A13 sampled posts: they should all exist in the local articles; missing any indicates
               # a content pipeline issue and cannot be masked by "skipping" (skipping is only allowed for external PR fixture scenarios).
               env:
                   A13_REQUIRE_ALL: "1"
@@ -199,7 +172,7 @@ jobs:
             - name: Content checks (legacy A2 fields / A3 relative images)
               run: |
                   python3 scripts/gates/check-legacy-keys.py src/content/article
-                  python3 scripts/gates/check-relative-assets.py src/content/article --verify . --expect 22
+                  python3 scripts/gates/check-relative-assets.py src/content/article --verify . --expect 0
 
             - name: Performance budget (A6)
               run: python3 scripts/gates/perf-budget.py dist
@@ -243,7 +216,7 @@ jobs:
             #
             # 2026-12-06 added lazy-load-toc (4 cases; local machine 86 posts single run 29.1 sec): TOC highlight
             # lazy loading and share button availability were previously not in any workflow, regressions could only be found manually. It also reads
-            # dist/article/.../index.html for static JS ratchet, so it must be attached here where the full content repo exists.
+            # dist/article/.../index.html for static JS ratchet, so it must be attached here where the full local articles exist.
             - name: Install Playwright Chromium
               run: pnpm exec playwright install --with-deps chromium
 
@@ -304,7 +277,7 @@ jobs:
                   fi
 
             # D-0246: Mermaid singleton (F-32) previously ran only locally; it reads real article pages and can only be attached to
-            # the location with a complete content repository. The count has a hard assertion same as D-0220.
+            # the location with the complete local articles. The count has a hard assertion same as D-0220.
             - name: E2E · Mermaid singleton (spa-singletons · 2)
               env:
                   PW_PREVIEW_PORT: "4399"
@@ -321,7 +294,7 @@ jobs:
             # ---- Series route e2e: **Not run in this job** ----
             # `series:build:e2e` will run `astro build` and **overwrite dist/** (5 fixture files).
             # This job's `wrangler pages deploy dist` deploys exactly this directory — if inserted here,
-            # the production site would become 'deployment successful but content is test data', which is precisely the incident that the fail-fast logic in the Copy articles
+            # the production site would become 'deployment successful but content is test data', which is precisely the incident that the fail-fast logic in the Verify local articles
             # section above aims to prevent. Relying on step order to avoid this is too fragile (someone moving a step later would trigger it),
             # so it is placed in an independent `e2e-series` job (with its own checker + build) for physical isolation.
 

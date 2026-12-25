@@ -4,8 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
  * N-1a series page acceptance (M5-12 · D-0145)
  *
  * Run: `pnpm series:e2e`
- *  (real content repo currently has 0 `scripts/series/build-e2e-fixture.mjs` articles, backfill belongs to `e2e/fixtures/series/`)
- *  (The real content repo currently has 0 posts written to `series`; backfill falls under M5-13)
+ *  (the local articles currently have 0 posts with `series`; series fixtures live in `e2e/fixtures/series/`, backfill falls under M5-13)
  *  2. Playwright's webServer starts via `astro preview`; this file asserts against 4321
  *
  * Acceptance checklist coverage:

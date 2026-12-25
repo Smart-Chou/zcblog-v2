@@ -2,15 +2,14 @@
 /**
  * Series feature e2e fixed-content build (M5-12 · D-0145)
  *
- * Why needed: `/series/` is a **content-generated** route — production content repo currently has 0 posts of `series`
+ * Why needed: `/series/` is a **content-generated** route — the local articles currently have 0 posts with `series`
  * (backfill belongs to M5-13), so the route doesn't exist in real builds; e2e assertions can never run.
  * Same problem, same solution as page-level visual baseline (`scripts/visual/build-pages-baseline.mjs`):
  * Same solution: build a dist using the fixed content in `e2e/fixtures/series/`, then have Playwright
  * run against `astro preview`.
  *
- *  · CONTENT_ARTICLE_BASE → fixed fixtures (otherwise reads private content repo's 89 posts)
- *  · CONTENT_ARTICLE_BASE → fixed fixture (otherwise it reads 89 articles from the private content repo)
- *  · ARTICLE_REPO_PATH → nonexistent path (otherwise `git-date.ts` will read content repo git log on this machine)
+ *  · CONTENT_ARTICLE_BASE → fixed fixtures (otherwise reads this repository's local articles)
+ *  · ARTICLE_REPO_PATH → nonexistent path (otherwise `git-date.ts` will read local git log on this machine)
  *
  *  (node scripts/series/build-e2e-fixture.mjs runs it first, then playwright)
  * Fixtures must include upDate: otherwise modifiedTime falls back to pnpm series:e2e, causing DOM differences between builds

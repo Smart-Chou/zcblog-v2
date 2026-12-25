@@ -15,8 +15,8 @@ import { test, expect, type Page } from "@playwright/test";
  * ## Why the shots are reproducible (read before adding a page)
  *
  * 1. **Fixed content.** The preview server is built from `e2e/fixtures/pages-visual/`
- *    (`pnpm visual:build:pages`), not from the private content repo. Otherwise adding one
- *    article to `zcblog-articles` would shift `/`, `/archives/` and every list on the page
+ *    (`pnpm visual:build:pages`), not from the live local articles. Otherwise adding one
+ *    article to `src/content/article/` would shift `/`, `/archives/` and every list on the page
  *    and turn the visual gate red for reasons that have nothing to do with the theme.
  *    Every fixture article must carry `upDate` — without it the build falls back to
  *    `new Date()` and the baseline encodes the day it was generated.

@@ -36,17 +36,14 @@ const STEPS = [
     },
     {
         id: "content",
-        title: "3 · Content Repo (Optional, but Required for Full Build)",
+        title: "3 · Local Articles (Required for Full Build)",
         body: [
-            "Posts are not in this repo: `src/content/article/` and `src/assets/` are both in.gitignore; CI checks out from private repo `Smart-Chou/zcblog-articles` and copies them in.",
-            "If only doing design system / docs / gates work, skipping content checkout still runs: the 37 docs under `/design/` do not read the posts collection (home and archive will be empty lists).",
-            'Conversely, `scripts/verify-build.mjs` verifies post count, so "all green" acceptance requires the content repo.',
+            "Articles are committed in this repo at `src/content/article/`; production deploy builds directly from these local files.",
+            "If only doing design system / docs / gates work, the 37 docs under `/design/` do not read the posts collection (home and archive will be empty lists when no local articles exist).",
+            '`scripts/verify-build.mjs` verifies post count, so "all green" acceptance requires the local articles in `src/content/article/`.',
         ],
         code: [
             "mkdir -p src/content/article src/assets",
-            "# With Content Repo:",
-            "# git clone <articles-repo> _articles",
-            "# cp _articles/*.md _articles/*.mdx src/content/article/",
             "# node scripts/normalize-frontmatter.mjs src/content/article",
         ].join("\n"),
     },
@@ -105,7 +102,7 @@ const STEPS = [
 const PITFALLS = [
     "Using npm / yarn to install deps → `only-allow pnpm` exits directly (non-zero exit code, not a network issue).",
     "Forgot `corepack enable` → `pnpm: command not found`; prefix with `corepack pnpm` for reliability.",
-    "Without content repo, running `pnpm build` → a few fetches in `fetch:all` fail, but because the command chain includes `|| true`, the build continues with 0 articles in artifacts.",
+    "With an empty `src/content/article/`, running `pnpm build` → a few fetches in `fetch:all` fail, but because the command chain includes `|| true`, the build continues with 0 articles in artifacts.",
     "Run `verify-component-docs.mjs --dist` first, then build → reads last dist (or errors on missing artifacts).",
     "Writing `px` literal in `src/pages/design/**` → P5 ratchet and docs gate D7 fail (pages only allow 0 / 1px / 2px).",
 ];

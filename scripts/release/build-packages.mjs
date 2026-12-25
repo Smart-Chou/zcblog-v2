@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Site build (M4-4) not in release chain: depends on private content repo, emits dist/ static site,
+// Site build (M4-4) not in release chain: depends on the local articles in this repo, emits dist/ static site,
 //
 //   node scripts/release/build-packages.mjs [--json]
 //

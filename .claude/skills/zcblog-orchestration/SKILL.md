@@ -33,7 +33,7 @@ Team overview and "Owner Handover / Needs-You Card" agreement see `references/te
 | Manager | Orca bot「Manager」（claude，`bot:Manager`） | Receives tasks, sets priorities, dispatches bots, collects `worker_done`, reviews conclusions, sends needs-you cards when owner approval is needed, merges, runs final gate, writes `CURRENT.md` and decision logs. |
 | planner (Planning) | Orca bot（claude） | Checks decisions, reads contracts, splits cards, writes card specs, schedules (sole author of card specs, D-0261). |
 | builder (Implementation) | Orca bot（codex，worktree new-child） | Implements one card, self-tests per acceptance commands, submits commit. |
-| content-ops (Content) | Orca bot（claude） | Modifies articles, frontmatter contracts, normalizes, updates freshness in content repo. |
+| content-ops (Content) | Orca bot（claude） | Modifies local articles in `src/content/article/`, frontmatter contracts, normalizes, updates freshness. |
 | reviewer (Review) | Orca bot (codex, builder worktree read-only) | Reads clean context diffs, provides conclusions against specs and hard rules. |
 | gate-runner (Verification) | Orca bot (codex, builder worktree read-only) | Runs specified gates/tests, returns 'command → exit code → key output'. |
 

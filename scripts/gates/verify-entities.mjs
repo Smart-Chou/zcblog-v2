@@ -23,7 +23,7 @@
  *  then layer each spec's built-in `negatives()` value-level bad samples; legacy data must be judged stale and not fail
  *  E9 optional field negative self-check (gate-generated): type error / enum out of range / regex / numeric overflow / cross-field contradiction,
  *  samples assembled from `sample()` + `optionalFields` declarations; no hard-coded samples in gate
- *  E10 referential integrity: `Skill.relatedProjects ⊂ projects.id` dangling = FAIL; `relatedArticles` content repo unavailable → WARN
+ *  E10 referential integrity: `Skill.relatedProjects ⊂ projects.id` dangling = FAIL; `relatedArticles` local articles unavailable → WARN
  *  E11 real data `dropped = 0` hard assertion (per entity into `--json` and report header)
  *
  * E8 why data-driven (M2-7a co-signed): old version hard-coded bad samples in two validators; new entity passed even if
@@ -597,7 +597,7 @@ function checkSkillRefs(groups, projectIds, articleSlugs) {
             for (const slug of item.relatedArticles ?? []) {
                 if (articleSlugs === null)
                     warnings.push(
-                        `${where}.relatedArticles not validated (content repo unavailable)`,
+                        `${where}.relatedArticles not validated (local articles unavailable)`,
                     );
                 else if (!articleSlugs.has(slug))
                     warnings.push(`${where}.relatedArticles points to missing article:${slug}`);
@@ -611,7 +611,7 @@ function checkReferences(modules) {
     const problems = [];
     const projects = modules.get("projects")?.projects ?? [];
     const projectIds = new Set(projects.map((project) => project.id));
-    const dir = path.join(repoRoot, "src/content/article"); // Private content in.gitignore
+    const dir = path.join(repoRoot, "src/content/article");
     const files = existsSync(dir) ? readdirSync(dir).filter((file) => /\.mdx?$/.test(file)) : [];
     const articleSlugs =
         files.length > 0 ? new Set(files.map((file) => file.replace(/\.mdx?$/, ""))) : null;
@@ -640,7 +640,7 @@ function checkReferences(modules) {
 
     const source =
         articleSlugs === null
-            ? "Content repo unavailable → relatedArticles downgraded to WARN"
+            ? "Local articles unavailable → relatedArticles downgraded to WARN"
             : `${articleSlugs.size} articles verifiable`;
     return check(
         "E10",

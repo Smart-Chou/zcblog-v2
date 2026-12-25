@@ -2,9 +2,8 @@
 /**
  * Series frontmatter backfill (M5-13 · N-1b)
  *
- * `Smart-Chou/zcblog-articles` route therefore doesn't exist. This script per `series` editorial plan
- * adds `/series/` / `scripts/series/series-map.json` two keys to specified articles.
- * Add `series` / `seriesOrder` keys to specified posts.
+ * This script per `series` editorial plan adds `series` / `seriesOrder` keys to local articles
+ * under `src/content/article/` according to `scripts/series/series-map.json`.
  *
  * Four hard rules:
  *  2. **Idempotent**: an already written matching value is a `noop`; the second run must produce 0 changes (the script re-verifies).

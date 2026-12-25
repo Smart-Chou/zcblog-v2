@@ -11,7 +11,7 @@ const FEATURE = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", 
 
 /**
  * Content directory can be overridden (M5-11): page-level visual baseline must run on **fixed content**,
- * Otherwise, the rendering of private content warehouse article, home/archives/popular, changes overall,
+ * Otherwise, the rendering of local articles, home/archives/popular, changes overall,
  * Visual gate will turn red in places unrelated to the theme. Visual operation uses
  * `CONTENT_ARTICLE_BASE=e2e/fixtures/pages-visual/content/article` build,
  * Regular build/deploy does not set this variable, behavior unchanged.
@@ -116,7 +116,7 @@ export const article = defineCollection({
                 features: z.array(z.enum(FEATURE)).default([]),
 
                 draft: z.boolean().default(false),
-                // Sticky weight (legacy v1 field, 77 articles in content repo have sticky: 0). Used for sorting blog-paths,
+                // Sticky weight (legacy v1 field; local articles may carry sticky: 0). Used for sorting blog-paths,
                 // so it is kept in the schema instead of being deleted during normalization (see scripts/normalize-frontmatter.mjs).
                 sticky: z.number().int().min(0).default(0),
 

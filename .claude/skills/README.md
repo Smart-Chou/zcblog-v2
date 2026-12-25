@@ -16,7 +16,7 @@ This directory contains skill packages triggered by tasks (`SKILL.md` + YAML fro
 |---|---|
 | [zcblog-dev-workflow](zcblog-dev-workflow/SKILL.md) | Daily development: modify code → run gate → commit; cache cleaning and false red troubleshooting |
 | [zcblog-new-feature](zcblog-new-feature/SKILL.md) | Add feature / page / component: decision deduplication → read DESIGN → define card granularity → gate → visual baseline → decision log |
-| [zcblog-content-ops](zcblog-content-ops/SKILL.md) | Content operations: modify articles via content repo, frontmatter contract, normalization, A2b, data freshness |
+| [zcblog-content-ops](zcblog-content-ops/SKILL.md) | Content operations: modify local articles in `src/content/article/`, frontmatter contract, normalization, A2b, data freshness |
 | [zcblog-orchestration](zcblog-orchestration/SKILL.md) | Multi-agent card split: spec → dispatch → independent review → re-run gate → merge; resuming state after compression |
 
 ## Maintenance

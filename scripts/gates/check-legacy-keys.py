@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A2 criterion: check if the content repository still contains "old fields unrecognized by the new schema".
+"""A2 criterion: check if the local articles still contain "old fields unrecognized by the new schema".
 
 Why not use grep: when writing to Markdown tables, `|` must be escaped to `\\|`,
 copying the command directly results in "search literal sticky|mermaid" → 0 files matched → false positive.
