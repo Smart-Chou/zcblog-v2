@@ -421,7 +421,7 @@ Generation/Update Process (**Manual diff review required; CI never auto-updates 
 # 1. Build with fixed content (overwrites dist/; if normal preview is needed afterwards, restart pnpm build)
 pnpm visual:build:pages
 
-# 2. macOS baselines
+# 2. macOS baselines (optional; macOS pages/ is a non-gate since H-11 and is not regenerated for copy changes)
 pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 
 # 3. Linux baseline (must run in this image, same tag as the CI visual job)
@@ -445,7 +445,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts
 **When running tests concurrently, switch ports; do not share 4321 and 4401–4402**: When multiple cards in the same worktree run visual gates simultaneously, use `PW_PREVIEW_PORT=4337 pnpm test:visual:pages` and `PW_STATES_PORT_BASE=4411 pnpm test:visual:states` to stagger them (or directly copy an independent working directory to run). `pnpm test:visual:states` comes with built-in `PW_SKIP_PREVIEW=1` because it only serves static directories under `.visual-states/` and does not read `dist/`.
 
 
-When adding/deleting baseline pages: modify the `e2e/pages.visual.spec.ts` of `PAGES`, then **regenerate both platforms**, and paste diff screenshots in the PR. Remote images, CDN scripts, Waline comments, and hitokoto must all be stubbed or blocked in the spec (see spec header comments); do not open the network just to make it "look more realistic"—that will cause the gate to randomly fail.
+When adding/deleting baseline pages: modify the `e2e/pages.visual.spec.ts` of `PAGES`, then **regenerate the Linux set (the CI criterion; macOS `pages/` has been a non-gate since H-11 and is not regenerated)**, and paste diff screenshots in the PR. Remote images, CDN scripts, Waline comments, and hitokoto must all be stubbed or blocked in the spec (see spec header comments); do not open the network just to make it "look more realistic"—that will cause the gate to randomly fail.
 
 **State-level baselines (§7.2) follow a separate build process**: The `empty` / `error` branches for the three pages only exist in builds where `PUBLIC_{PROJECTS,DEVICES,SKILLS}_STATE` is set, so `pnpm visual:build:states` will build the entire site once per state to `.visual-states/<state>/` (the three pages share one build, costing 1/3). The state spec starts its own static service (`4401` starts it), does not read `dist/`, and does not touch `astro preview`.
 

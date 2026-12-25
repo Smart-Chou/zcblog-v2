@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 9 chapters, 28 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions.
+> Full text: 10 chapters, 32 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -30,6 +30,16 @@
 **Root Cause**: Card status only proves "implementation passed," not "artifacts committed to repository." CI cannot access the spec and baseline images, making the gate non-existent in the pipeline, even though the local workspace appears normal.
 
 **Solution**: Split into three independent commits—icon fix + S8, gate script and spec (excluding images), and 72 baseline images; each commit can be rolled back independently. Rolling back `edaaec11` is "removing CI gates," and rolling back `71400eb2` is "having gates but no baselines." When accepting gate-related work, check `git ls-files` instead of card status. (D-0173)
+
+### 1.3 Visual baselines regenerated on Linux only while docs still require both platforms
+
+**Phenomenon**: `75adba78` regenerated 12 `e2e/__screenshots__/pages-linux/{albums,projects}-*` baselines for the English entity labels, while the same 12 macOS `e2e/__screenshots__/pages/` images stayed at the old copy (last changed `cd2e9d1b`, 2026-11-11). `rules/visual-regression.md:53` still said "both platforms must re-generate" and `README.md:448` said "regenerate both platforms", while `rules/visual-regression.md:31` and `:39` already recorded macOS `pages/` as non-gate since H-11. CI was green, so the contradiction stayed invisible.
+
+**Root Cause**: After macOS `pages/` stopped being a gate (H-11), the update procedure and README were not updated; only Linux is a CI criterion, so regenerating Linux alone passes every gate and the stale macOS images produce no signal.
+
+**Solution**: CI criteria are the four Linux suites only (`rules/visual-regression.md` §1). macOS `pages/` is a non-gate since H-11 and is not regenerated for copy changes; update only `pages-linux/`. Docs and procedure must say so; do not treat a green CI run as proof that macOS baselines match.
+
+Seen: 1 time (2026-12-24).
 
 ---
 
@@ -283,3 +293,38 @@
 - **Promotion Threshold**: Once a pattern appears on **3 different dates**, it is promoted to a rule (written to `rules/<domain>.md` or implemented as a machine gate), and `Promoted → <target>` is appended to the original entry; if the threshold is not met, only record Seen in the original entry without promotion.
 - **Historical Entries**: Existing 28 entries without Seen records remain unchanged; do not retroactively add dates or counts. New issues from this decision forward must follow the above format.
 - **Writer**: Before daily retrospective automation is implemented, `Seen` is filled manually when new issues arise; after automation is implemented, maintain it according to automation standards.
+
+---
+
+## 10. Governance documents
+
+### 10.1 Writing transient state (uncommitted / not pushed / draft / `Implemented on dev`) into the append-only decision log
+
+**Phenomenon**: Decision-log entries record branch, commit, push, PR draft or local-workspace state at the moment of writing (e.g. D-0297 Status `Implemented on dev; PR #76 was converted to draft before the first push`, D-0293–D-0295 `uncommitted` / `not pushed`). Once the branch merges or the PR is marked ready, the recorded state is permanently wrong because the log is append-only.
+
+**Root Cause**: The decision log has no rule separating settled decisions from transient delivery state, and no gate checks entry wording, so authors copy the live status into the record.
+
+**Solution**: Write only decisions and landed outcomes that will not change; put transient state in Orca items or status files (`CURRENT.md`). Correct an existing entry only by appending a new record that references it; never edit the old entry. See `rules/project-rules.md` §10.
+
+Seen: 3 times (2026-12-21, 2026-12-22, 2026-12-24).
+Promoted → `rules/project-rules.md` §10 (2026-12-24).
+
+### 10.2 Bulk translation or comment cleanup rewrites append-only decision-log history entries
+
+**Phenomenon**: PR #76 (merge `9d56cb07`) rewrote `docs/governance/decision-log.md` history entries wholesale into English (+4252 / −4227 lines against its first parent `ff0c1c3f`), and `d1547ab4` also changed old entries (e.g. `:137`). Build, lint and every gate stay green because no gate compares old entries.
+
+**Root Cause**: The append-only rule lives only in the file header (`decision-log.md:3`); bulk translation and comment-cleanup passes treat the log as ordinary Markdown prose, and no gate detects edits to existing lines.
+
+**Solution**: Never translate, clean up or reword existing decision-log entries. Correct an old decision only by appending a new record that references the entry it overturns. When an English rendering is needed, add a new note or appendix instead of rewriting the original. Any bulk translation pass must exclude `docs/governance/decision-log.md` and check `git diff` for edits to existing lines before commit.
+
+Seen: 1 time (2026-12-24).
+
+### 10.3 Bulk translation rewrites technical literals and standard terms in comments and docs
+
+**Phenomenon**: Translation of comments and docs silently replaced technical literals: `src/styles/global.css:23` changed `(AA)` (WCAG contrast level) to `(A8)`, and `docs/governance/decision-log.md:137` changed `"noindex, nofollow"` to `"not indexed, not linked"`. Prettier and every gate stay green because comments and prose are not asserted.
+
+**Root Cause**: Translation treated technical literals, standard terms and directives as prose; no protected-term list exists to check them, and CI cannot detect semantic drift in comments or Markdown.
+
+**Solution**: Keep technical literals, standard terms and directives verbatim during translation — WCAG levels (`AA`, `AAA`), robots directives (`noindex, nofollow`), code identifiers, commands, attribute and property names — and check each file against a protected-term list instead of relying on prettier/CI. Correcting a mistranslated comment is allowed; a mistranslated historical decision-log entry is corrected only by appending a new record (see 10.2).
+
+Seen: 1 time (2026-12-24).

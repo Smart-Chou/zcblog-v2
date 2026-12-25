@@ -3,7 +3,7 @@
  * export-public.mjs — export public theme source tree from private working repo
  *
  * Flow: allowlist copy → theme-template overlay (overlay files only) → text sanitization →
- * Remove personalization gate (check-personalization --mode=theme) → Export report.
+ * Remove personalization gate (check-personalization --mode=theme) → residual scan → Export report.
  *
  *  Usage:
  *   node scripts/export-public.mjs --dry-run
@@ -16,10 +16,11 @@
  *  --dry-run only compute and print, do not write any files
  *  --template <dir> template directory (default theme-template)
  *  --with-screenshots export e2e/__screenshots__ together (excluded by default)
- *  --no-gate skip check-personalization gate
+ *  --no-gate skip check-personalization gate (residual scan still fails the export)
  *  --report <path> report path (default <out>.report.md, placed outside export directory)
  *
- * Exit codes: 0 = export complete (and gate passes); 1 = param / IO / gate failure
+ * Exit codes: 0 = export complete (gate passes and residual scan has 0 hits);
+ * 1 = param / IO / gate / residual scan failure
  */
 
 import { execFileSync } from "node:child_process";
@@ -308,8 +309,14 @@ const PATH_REWRITES = [
     {
         file: "src/pages/design/_docs/data/alert.json",
         id: "doc-drift-decision-marker",
-        from: /≥ 4\.5（D-0104）/g,
+        from: /≥ 4\.5\s*[（(]D-0104[）)]/g,
         to: "≥ 4.5（以既有决策为准）",
+    },
+    {
+        file: "src/pages/design/_docs/data/alert.json",
+        id: "doc-drift-decision-marker-note",
+        from: /(`--color-fg-default`)\s*[（(]D-0104[）)]/g,
+        to: "$1（以既有决策为准）",
     },
     {
         file: "scripts/verify-build.mjs",
@@ -330,7 +337,7 @@ const PATH_REWRITES = [
     {
         file: "scripts/gates/verify-overlay.mjs",
         id: "public-overlay-change-id",
-        from: /if \(!\/\^D-\\d\{4\}\$\/\.test\(entry\.decision\)\)\n\s+problems\.push\(`\$\{where\}\.decision=\$\{entry\.decision\} 不是 D-NNNN 形式`\);/,
+        from: /if \(!\/\^D-\\d\{4\}\$\/\.test\(entry\.decision\)\)\n\s+problems\.push\(`\$\{where\}\.decision=\$\{entry\.decision\} (?:不是 D-NNNN 形式|Not in D-NNNN format)`\);/,
         to: "if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry.decision))\n                problems.push(`${where}.decision=${entry.decision} 不是合法变更标识`);",
     },
     {
@@ -1506,7 +1513,74 @@ const ACCEPTANCE_REF_REWRITES = [
 const PACKAGE_IDENTITY_RE =
     /@marxchou(?:\\?\/|%2F)dogeared-[a-z0-9*._-]*|marxchou-dogeared-[a-z0-9*._-]*/gi;
 
-// Post-export residual scan (for reporting, not automatic rewriting)
+const PLACEHOLDER_VALUE_RE =
+    /^(?:|\.{2,}|<[^>]*>|\{\{[^}]*\}\}|\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|undefined|null|true|false|--[a-z0-9-]+|(?:your|example|sample|placeholder|changeme|change-me|dummy|fake|test|mock|redacted|todo|none)[-_ ]?.*|(?:secret|password|passwd|token|apikey|api[_-]?key|key)(?:[-_ ]?(?:here|value|placeholder|example|change[-_]?me|xxx))?|x{3,}|\*{3,}|-+)$/i;
+
+const HARDCODED_ASSIGN_RE =
+    /(?<![A-Za-z0-9_])(?:["']?)(?:(?:[A-Z][A-Z0-9]*_)+(?:PASSWORD|PASSWD|TOKEN|SECRET|KEY|PAT)(?:_V[0-9A-Z]+)?|api[_-]?key|apikey|access[_-]?key|secret[_-]?key|client[_-]?secret|secret|password|passwd|(?:auth|access|refresh|api)[_-]?token|token)(?:["']?)\s*[:=]\s*(?:(["'])([^"'\n]{6,})\1|([A-Za-z0-9_\-/+=]{12,}))/i;
+const HARDCODED_ASSIGN_ALL_RE = new RegExp(HARDCODED_ASSIGN_RE.source, "gi");
+const BENIGN_KEY_NAME_RE =
+    /(?:^|_)(?:STORAGE|CACHE|STATION|VOLUME|THEME|LOCALE|SCHEMA|SORT|PRIMARY|FOREIGN|PUBLIC|MAP|COOKIE|ANNOTATION|ANNOTATIONS|TRACK)_KEY$/i;
+
+const SECRET_RESIDUAL_CHECKS = [
+    {
+        id: "密钥与凭据：私钥块",
+        re: /-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY(?: BLOCK)?-----/,
+    },
+    {
+        id: "密钥与凭据：GitHub token",
+        re: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/,
+    },
+    { id: "密钥与凭据：npm token", re: /\bnpm_[A-Za-z0-9]{30,}\b/ },
+    {
+        id: "密钥与凭据：AWS access key",
+        re: /\b(?:AKIA|ASIA|AIDA|AROA|AIPA|ANPA|ANVA|APKA|ASCA)[A-Z0-9]{16}\b/,
+    },
+    { id: "密钥与凭据：Slack token", re: /\bxox[baprs]-[0-9A-Za-z-]{10,}(?![0-9A-Za-z-])/ },
+    {
+        id: "密钥与凭据：Google API key",
+        re: /\bAIza[0-9A-Za-z_-]{30,}(?![A-Za-z0-9_-])/,
+    },
+    {
+        id: "密钥与凭据：sk- 模型 / Stripe key",
+        re: /\b(?:sk-[A-Za-z0-9_-]{20,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,})\b/,
+    },
+    {
+        id: "密钥与凭据：JWT",
+        re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+    },
+    {
+        id: "密钥与凭据：带用户名的连接串",
+        re: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?|amqps?):\/\/[^\s/@:]+(?::[^\s/@]+)?@[^\s/@]+/i,
+    },
+    {
+        id: "密钥与凭据：URL 内嵌 basic auth",
+        re: /\b[a-z][a-z0-9+.-]*:\/\/[^:\s/@]+:[^@\s/]+@[^\s/@]+/i,
+    },
+    {
+        id: "密钥与凭据：硬编码凭据赋值",
+        re: HARDCODED_ASSIGN_RE,
+        skipFile: (rel) =>
+            rel === "pnpm-lock.yaml" ||
+            /(^|\/)(?:__tests__|fixtures?|test-data|e2e)\//.test(rel) ||
+            /\.(?:test|spec)\.[^/]+$/.test(rel),
+        accept: (line) => {
+            HARDCODED_ASSIGN_ALL_RE.lastIndex = 0;
+            for (const match of line.matchAll(HARDCODED_ASSIGN_ALL_RE)) {
+                const name = match[0].match(/^["']?([A-Za-z0-9_]+)["']?\s*[:=]/)?.[1] ?? "";
+                if (BENIGN_KEY_NAME_RE.test(name)) continue;
+                const value = match[2] ?? match[3] ?? "";
+                if (PLACEHOLDER_VALUE_RE.test(value)) continue;
+                if (match[2] && value.length < 12 && /^[A-Za-z]+$/.test(value)) continue;
+                if (!match[2] && (!/[A-Za-z]/.test(value) || !/[0-9]/.test(value))) continue;
+                return true;
+            }
+            return false;
+        },
+    },
+];
+
+// Post-export residual scan (report and fail only, no automatic rewriting)
 const RESIDUAL_CHECKS = [
     {
         id: "个人标识（除已发布包名 / 署名文件）",
@@ -1574,6 +1648,7 @@ const RESIDUAL_CHECKS = [
         re: /scripts\/(?:check-personalization\.mjs|probe-player-contrast\.py|gates\/design-tokens-check\.py)/,
     },
     { id: "decision-log", re: /decision[ -]log/i },
+    ...SECRET_RESIDUAL_CHECKS,
 ];
 
 const FILENAME_RESIDUAL_CHECKS = [
@@ -1943,6 +2018,7 @@ function scanResiduals(files, readOut) {
                     ? candidate.replace(PACKAGE_IDENTITY_RE, "")
                     : candidate;
                 if (!check.re.test(probe)) continue;
+                if (check.accept && !check.accept(probe)) continue;
                 hit = true;
                 entry.lines++;
                 if (!entry.sample) entry.sample = `${rel}:${i + 1} ${line.trim().slice(0, 100)}`;
@@ -2219,6 +2295,10 @@ if (droppedScripts.length > 0) {
 push("");
 push("## 残留扫描（导出后）");
 push("");
+push(
+    `- 共 ${residuals.size} 类（文本 ${RESIDUAL_CHECKS.length} 类，其中密钥与凭据 ${SECRET_RESIDUAL_CHECKS.length} 类；文件名 ${FILENAME_RESIDUAL_CHECKS.length} 类）。任一类别命中即判红：\`RESULT FAIL\`，退出码 1；\`--no-gate\` 只跳过 \`check-personalization\`，不跳过残留扫描。`,
+);
+push("");
 push("| 类别 | 文件数 | 行数 | 示例 |");
 push("| --- | --- | --- | --- |");
 for (const [id, e] of residuals) {
@@ -2239,6 +2319,9 @@ push("- `.changeset/`：只导出发布链依赖的 `config.json`；`README.md` 
 push("- `CONTRIBUTING.md` / `AGENTS.md` / 根 `README.md`：取 `theme-template/` 中的公开版本。");
 push(
     "- `theme-template/package.json` 已过期（含 `tailwindcss` 依赖），未导出；公开仓库只导出 `theme-template/{src,public}` 作为 overlay 基线。",
+);
+push(
+    '- 密钥与凭据残留扫描覆盖导出树中的文本文件（二进制跳过），按形态匹配私钥块、GitHub/npm/AWS/Slack/Google/sk-/JWT、带用户名连接串、URL basic auth 与硬编码凭据赋值；硬编码赋值覆盖 `[A-Z][A-Z0-9]*_` 前缀的 PASSWORD/TOKEN/SECRET/KEY/PAT 常量，不扫描占位值、测试夹具、`pnpm-lock.yaml`（避免 integrity 哈希误报）、少于 12 字符的纯字母引号值（如 `token: "primary"`）与 `STORAGE_KEY` / `CACHE_KEY` / `STATION_KEY` / `VOLUME_KEY` 等非凭据键名。',
 );
 push("");
 push("## Overlay 基线");
@@ -2361,9 +2444,12 @@ const residualFiles = new Set();
 for (const entry of residuals.values()) {
     for (const rel of entry.files) residualFiles.add(rel);
 }
-const failedExport = gatePass === false || workflowViolations.length > 0;
+const failedExport = gatePass === false || workflowViolations.length > 0 || residualFiles.size > 0;
 const summary = `RESULT ${failedExport ? "FAIL" : "PASS"} files=${exportedFiles.length} overlay=${overlay.length} rewrites=${rewriteStats.size} residuals=${residualFiles.size} workflowViolations=${workflowViolations.length}`;
 console.log(summary);
+if (residualFiles.size > 0) {
+    console.error(`✗ 残留扫描命中 ${residualFiles.size} 个文件（见报告「残留扫描（导出后）」）`);
+}
 if (workflowViolations.length > 0) {
     console.error("✗ 已导出的 workflow 路径被改写规改掉：");
     for (const v of workflowViolations) {

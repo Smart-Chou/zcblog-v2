@@ -39,4 +39,21 @@ describe("export-public 源码守卫", () => {
             }
         }
     });
+
+    it("RESIDUAL_CHECKS 展开 SECRET_RESIDUAL_CHECKS", () => {
+        const block = extractBlock("RESIDUAL_CHECKS", "[", "\n];");
+        expect(block).toContain("...SECRET_RESIDUAL_CHECKS");
+    });
+
+    it("scanResiduals 支持 accept 豁免", () => {
+        const start = SOURCE.indexOf("function scanResiduals(");
+        expect(start).toBeGreaterThan(-1);
+        const end = SOURCE.indexOf("\nfunction ", start + 1);
+        const body = SOURCE.slice(start, end === -1 ? undefined : end);
+        expect(body).toContain("check.accept");
+    });
+
+    it("出口判定包含残留命中", () => {
+        expect(SOURCE).toContain("residualFiles.size > 0");
+    });
 });
