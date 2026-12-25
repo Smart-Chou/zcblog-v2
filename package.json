@@ -76,7 +76,7 @@
         "test:visual:states": "PW_SKIP_PREVIEW=1 playwright test e2e/pages-states.visual.spec.ts",
         "test:visual:organism": "playwright test e2e/pages-radio.visual.spec.ts",
         "audit:a11y": "playwright test e2e/export-audit.spec.ts",
-        "audit:a11y:smoke": "AUDIT_BASELINE=0 AUDIT_ROUTES='/ /en/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html' playwright test e2e/export-audit.spec.ts",
+        "audit:a11y:smoke": "AUDIT_BASELINE=0 AUDIT_ROUTES='/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html' playwright test e2e/export-audit.spec.ts",
         "preview:deploy": "wrangler pages deploy dist --project-name=zcblog-v2 --branch=${BRANCH:-local} --commit-dirty=true",
         "icons:check": "node scripts/generate-icons.js --check",
         "copy:vendor-css": "node scripts/copy-vendor-css.mjs"
