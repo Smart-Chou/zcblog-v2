@@ -150,7 +150,7 @@ jobs:
 
     # ---- Visual Gates: /design/atoms 72 images + page-level 42 pixel baselines (Linux) ----
     # Runs parallel to test/gates. Four hard constraints:
-    #  1. Image tag must match package.json's @playwright/test version (1.66.0),
+    #  1. Image tag must match package.json's @playwright/test version (1.66.1),
     #     browser build numbers inside the image are bound to versions; cross-version screenshots are incomparable.
     #  2. Baseline e2e/__screenshots__/design-atoms-linux/ and pages-linux/ were generated in this very **image**
     #     (`--update-snapshots`), so the judgment uses maxDiffPixels: 0, without increasing thresholds.
@@ -165,7 +165,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 35
         container:
-            image: mcr.microsoft.com/playwright:v1.66.0-noble
+            image: mcr.microsoft.com/playwright:v1.66.1-noble
             options: --ipc=host
         env:
             # Explicitly pin platform: Baseline directory and thresholds are determined by project (see playwright.config.ts)
@@ -185,7 +185,7 @@ jobs:
               run: pnpm install --frozen-lockfile
 
             # Container images only provide system dependencies (fonts, libs); the browser itself must be installed freshly according to the
-            # playwright version in the lockfile. Image tag is hardcoded to v1.66.0, but dependabot will bump
+            # playwright version in the lockfile. Image tag is hardcoded to v1.66.1, but dependabot will bump
             # @playwright/test to a higher version: at that point, chromium_headless_shell-<build> in the image
             # will not exist, and 12 atom docs cases will fail entirely at browserType.launch
             # (reporting "Executable doesn't exist at /ms-playwright/chromium_headless_shell-<build>/...").

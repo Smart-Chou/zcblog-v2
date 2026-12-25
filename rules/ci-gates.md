@@ -316,7 +316,7 @@ docker run --rm --user "$(id -u):$(id -g)" --network host \
   -v "$PWD":/work -v "$HOME/.cache/ms-playwright":/ms-playwright -w /work \
   -e CI=1 -e LANG=C.UTF-8 -e LC_ALL=C.UTF-8 \
   -e PW_PREVIEW_PORT=4398 -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.66.0-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   ./node_modules/.bin/playwright test e2e/design-atoms.visual.spec.ts --project=chromium-linux --reporter=dot
 ```
 
