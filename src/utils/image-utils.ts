@@ -35,8 +35,8 @@ export function buildTransformUrl(
 }
 
 /**
- * Image display URL: apply by width when the image host enables edge thumbnails (imageService.transform)
- * /cdn-cgi/image/; return as-is when disabled or not applicable (relative paths/placeholders).
+ * Image display URL: apply /cdn-cgi/image/ by width when the image host enables edge thumbnails (imageService.transform);
+ * return as-is when disabled or not applicable (relative paths/placeholders).
  */
 export function getDisplayImageUrl(url: string, width: number): string {
     if (!imageService.transform?.enable) return url;

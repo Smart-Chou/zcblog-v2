@@ -38,9 +38,6 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200">
 type Theme = "light" | "dark";
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://marxchou.com/cdn-cgi/image/**", (route) =>
-        route.fulfill({ status: 200, contentType: "image/svg+xml", body: SVG }),
-    );
     await page.route("https://pic-api.marxchou.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/svg+xml", body: SVG }),
     );

@@ -7,7 +7,7 @@ import "~/styles/pages/article.css";
 
 export async function getStaticPaths() {
     try {
-        // Chinese article routing: generate only non-English articles (English articles go to /en/article/)
+        // Local article routing: generate non-English articles from src/content/article/ at /article/<id>/
         const article = await getCollection(
             "article",
             ({ data }) => !(data.draft ?? false) && data.lang !== "en",

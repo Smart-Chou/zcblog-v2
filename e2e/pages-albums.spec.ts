@@ -12,8 +12,8 @@ import { startStaticServer } from "./_support/static-server";
  *  2. CN/EN parity: status / gallery count / photo count / location count match, en page h1 is actually English
  *  3. Exactly 1 h1; heading levels don't skip (list page + detail page)
  *  4. Data order: page order = data file order (SSR-determined), unchanged after reload
- *  5. **Thumbnail / original image separation** (this card core): `img[src]` uses site `/cdn-cgi/image/…width=640`,
- *  `a[href]` uses image host original; both sets count equal photos.length, and no address is shared between them
+ *  5. **Direct image host URLs** (this card core): `img[src]` and `a[href]` both point at `pic-api.marxchou.com`;
+ *  both sets count equal photos.length, carry unique image-host URLs, and contain no `/cdn-cgi/image/` transform
  *  6. **Three viewport column counts** (this card core): 390 → 1, 768 → 2, 1440 → 3;
  *  Both list and detail pages assert `grid-template-columns` track count (from M8-3b detail page is also grid)
  *  7. **Lightbox reuse** (this card core): click photo → Fancybox opens and shows **original image**;
@@ -24,7 +24,7 @@ import { startStaticServer } from "./_support/static-server";
  * 11. Navigation: gallery entry exists, no overflow, clickable
  * 12. Evidence screenshots (list page light/dark 1440 + light 390, detail page light 1440 + lightbox open state)
  *
- * All images are covered by `route()` (1×1 PNG): image host and site /cdn-cgi/image are both external domains,
+ * All images are covered by `route()` (1×1 PNG): the image host is an external domain,
  * Having e2e actually download 12 original images is both flaky and pointless — this card aims to prove **address shape and count**,
  * Not whether the image host is online today.
  */
@@ -57,10 +57,8 @@ const GRID = {
     image: ".album-grid__image",
 } as const;
 
-/** Site edge thumbnail prefix (artifact of `getPicImageUrl(path, width)`). */
-const THUMB = /^https:\/\/marxchou\.com\/cdn-cgi\/image\/[^/]*width=(\d+)[^/]*\//;
-/** Image host original prefix (no width). */
-const ORIGINAL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
+/** Direct image host prefix (site transform disabled). */
+const PIC_URL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
 
 const EVIDENCE_DIR = process.env.ALBUMS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/albums");
 
@@ -74,11 +72,8 @@ const PIXEL = Buffer.from(
     "base64",
 );
 
-/** Both image host and site thumbnails covered: e2e does not depend on external network (see file header). */
+/** Image host covered: e2e does not depend on external network (see file header). */
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://marxchou.com/cdn-cgi/image/**", (route) =>
-        route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
-    );
     await page.route("https://pic-api.marxchou.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
@@ -145,13 +140,13 @@ test("Latest volume: first book in data order, 3-tile mosaic, whole-book link", 
     expect(firstId, "First album on gallery wall must have id").toBeTruthy();
     await expect(spotlight).toHaveAttribute("data-albums-spotlight", firstId!);
 
-    // Exactly 3 mosaic tiles; two thumbnails + one hero all use site thumbnail URLs (not image host originals)
+    // Exactly 3 mosaic tiles; all point directly at the image host
     const images = spotlight.locator(".albums-spotlight__image");
     await expect(images).toHaveCount(3);
     for (const src of await images.evaluateAll((nodes) =>
         nodes.map((node) => node.getAttribute("src") ?? ""),
     )) {
-        expect(src, "Mosaic must use thumbnails not originals").toMatch(THUMB);
+        expect(src, "Mosaic must use direct image-host URLs").toMatch(PIC_URL);
     }
 
     await expect(spotlight.locator(".albums-spotlight__mosaic")).toHaveAttribute(
@@ -323,11 +318,9 @@ test('Location filter: selecting a location shows only local albums; selecting "
     expect(back, 'Clicking "All" again must show everything').toBe(total);
 });
 
-/* ───────────────────────── 5. Thumbnail / Original Image Separation (Core) ───────────────────────── */
+/* ───────────────────────── 5. Direct Image Host URLs (Core) ───────────────────────── */
 
-test("Thumbnail and original image separation: quantity reconciliation + mutually exclusive URL patterns", async ({
-    page,
-}) => {
+test("Direct image host URLs: quantity reconciliation + unique photo URLs", async ({ page }) => {
     await openPage(page, DETAIL, "light");
 
     const grid = page.locator(GRID.container);
@@ -350,17 +343,8 @@ test("Thumbnail and original image separation: quantity reconciliation + mutuall
     );
 
     for (const photo of photos) {
-        expect(photo.href, `${photo.path}: Original must be image-host URL`).toMatch(ORIGINAL);
-        expect(photo.href, `${photo.path}: Original must not have width parameter`).not.toMatch(
-            THUMB,
-        );
-        const thumb = THUMB.exec(photo.src);
-        expect(thumb, `${photo.path}: Thumbnail must be site /cdn-cgi/image URL`).not.toBeNull();
-        expect(thumb?.[1], `${photo.path}: Thumbnail width must be 640`).toBe("640");
-        expect(photo.href, `${photo.path}: Thumbnail and original cannot be same URL`).not.toEqual(
-            photo.src,
-        );
-        // Image host key appears on both sides: these are two sizes of the same source, not two different images
+        expect(photo.href, `${photo.path}: Original must be image-host URL`).toMatch(PIC_URL);
+        expect(photo.src, `${photo.path}: Thumbnail must be image-host URL`).toMatch(PIC_URL);
         expect(photo.href).toContain(photo.path);
         expect(photo.src).toContain(photo.path);
         // alt / lightbox descriptions must be provided (empty alt on images with content is an a11y defect)
@@ -369,18 +353,16 @@ test("Thumbnail and original image separation: quantity reconciliation + mutuall
     }
 
     const distinct = new Set(photos.map((photo) => photo.href));
-    expect(distinct.size, "Original URL must be unique (same image must not appear twice)").toBe(
+    expect(distinct.size, "Photo URL must be unique (same image must not appear twice)").toBe(
         photos.length,
     );
 
-    // Thumbnail quantity reconciliation: every img src in the grid must be a 640w thumbnail (excluding og:image in page header)
     const gridHtml = await page.locator(GRID.container).innerHTML();
-    const thumbHits = gridHtml.match(/cdn-cgi\/image\/width=640/g) ?? [];
-    expect(thumbHits.length, "Grid must contain exactly N 640-wide thumbnails").toBe(declared);
-
-    console.log(
-        `[split] ${declared} images: ${thumbHits.length} thumbnails (width=640) · ${distinct.size} originals (image host, no width)`,
+    expect(gridHtml, "Grid must not use site /cdn-cgi/image transform").not.toContain(
+        "/cdn-cgi/image/",
     );
+
+    console.log(`[images] ${declared} photos: ${distinct.size} unique direct image-host URLs`);
 });
 
 /* ───────────────────────── 6. Three Viewport Column Counts (Core) ───────────────────────── */
@@ -460,8 +442,8 @@ test("Lightbox: click to show original image; Esc to close and return focus to t
         .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("src") ?? ""));
     expect(mainSrcs.length, "Lightbox main view must have image").toBeGreaterThan(0);
     expect(
-        mainSrcs.every((src) => ORIGINAL.test(src)),
-        "Lightbox main view must all be image-host originals",
+        mainSrcs.every((src) => PIC_URL.test(src)),
+        "Lightbox main view must all be image-host URLs",
     ).toBe(true);
     expect(
         mainSrcs.some((src) => src === original),

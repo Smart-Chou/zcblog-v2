@@ -22,7 +22,7 @@ const defaultImageUrl = `${imageService.baseUrl}${imageService.randomPath}`;
 const isDefaultImage =
     hasImageService && typeof imagePath === "string" && imagePath.startsWith(defaultImageUrl);
 
-// Falls back to local placeholder when no image host configured; when host thumbnails enabled, applies /cdn-cgi/image/ per display width
+// Falls back to local placeholder when no image host configured; display width is applied only when host thumbnails are enabled
 const rawSrc = isDefaultImage ? getRandomImageUrl() : imagePath || getRandomImageUrl();
 const src = getDisplayImageUrl(rawSrc, transformWidth);
 ---

@@ -4,10 +4,10 @@
  * ------------------------------------------------------------------
  * Does one thing: renders an album entity into "thumbnail grid + original image link".
  *
- * Separation of thumbnail and original is **structural** here, not CSS-dependent:
- *  <a href={original}> ← lightbox reads it (no width, image host original)
- *  <img src={thumbnail}> ← page reads it (site /cdn-cgi/image transcodes by width)
- * e2e direct reconciliation: `a[href]` count = `img[src]` count = photos.length, and both URL sets are disjoint.
+ * Image URLs are built from the image host path:
+ *  <a href={original}> ← lightbox reads it (image host original)
+ *  <img src={thumbnail}> ← page reads it (image host URL; with site transform disabled, thumbnail may equal original)
+ * e2e direct reconciliation: `a[href]` count = `img[src]` count = photos.length, all pointing directly at the image host.
  *
  * M8-3b changes layout from "multi-column waterfall by intrinsic aspect ratio" to "aspect-ratio-locked 1/2/3-column grid":
  * Data lacks dimensions (`photos` stores only image host relative paths), waterfall means page height depends on image download speed
@@ -26,7 +26,7 @@ import type { Album, EntityLocale } from "~/types/entities";
 interface Props {
     album: Album;
     locale: EntityLocale;
-    /** Thumbnail width (site / cdn-cgi/image width param). Changing value = swapping thumbnail, original image untouched. */
+    /** Thumbnail width forwarded to `getPicImageUrl` (ignored while site transform is disabled). */
     thumbWidth?: number;
 }
 

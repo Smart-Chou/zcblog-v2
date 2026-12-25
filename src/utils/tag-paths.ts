@@ -5,7 +5,7 @@ import { filterByLang, type ArticleLang } from "./article-url";
 /**
  * Generate getStaticPaths for language-filtered tag pages:
  * - zh → /tags/<tag>/ (Chinese articles only)
- * - en → /en/tags/<tag>/ (English articles only)
+ * - en → /tags/<tag>/ (English articles only, when English tag routes exist)
  */
 export function makeTagPostsGetStaticPaths(lang: ArticleLang) {
     return async function tagPostsGetStaticPaths() {

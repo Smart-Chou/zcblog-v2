@@ -19,7 +19,7 @@ const { title, firstTag, isEn = false } = Astro.props;
 const homeLabel = isEn ? "Blog" : "博客";
 const homeUrl = "/blog/1/";
 const normalizedTag = firstTag ? normalizeTag(firstTag) : "";
-const tagUrl = normalizedTag ? `${isEn ? "/en" : ""}/tags/${normalizedTag}/` : "";
+const tagUrl = normalizedTag ? `/tags/${normalizedTag}/` : "";
 ---
 
 <nav class="post-crumbs" aria-label={isEn ? "Breadcrumb" : "面包屑"}>

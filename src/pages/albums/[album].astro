@@ -5,8 +5,8 @@
  * Structure: header (gallery name / count / location / shoot date) + photo masonry + lightbox hint.
  *
  * This card's three hard boundaries are all here:
- * 1. **Thumbnail/original separation**: in `AlbumGrid`, `<img>` reads site `/cdn-cgi/image/width=…`
- *  thumbnails, `<a href>` reads CDN originals; different origins, different strings; e2e reconciles count and shape directly.
+ * 1. **Direct image host URLs**: in `AlbumGrid`, `<img>` and `<a href>` both point at the image host
+ *  (site transform is disabled, so thumbnail and original may resolve to the same URL); e2e reconciles count and shape directly.
  * 2. **Lightbox reuse**: container id `#fancybox-gallery`, bound to BaseLayout's resident
  *  `~/scripts/fancybox-album` (`~/utils/fancybox.ts`). This page has 0 lines of lightbox code.
  * 3. **Column count is a breakpoint contract**: in albums.css 390→1, 768→2, 1440→3; no auto-fill

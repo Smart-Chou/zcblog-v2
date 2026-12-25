@@ -61,7 +61,7 @@ test.describe("routes", () => {
         });
     }
 
-    test("route-en 200 /en/tags/", async ({ page }) => {
+    test("route-en 200 /tags/", async ({ page }) => {
         const response = await page.goto("/tags/", { waitUntil: "load" });
         expect(response?.status()).toBe(200);
         await expect(page.locator(".tags-hub")).toHaveCount(1);
