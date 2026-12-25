@@ -17,17 +17,6 @@ const CLOSE_ICON =
     '<svg class="ovl__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5 5 15M5 5l10 10"></path></svg>';
 
 const COPY = {
-    zh: {
-        shortcuts: "键盘快捷键",
-        gestures: "手势速查",
-        close: "关闭",
-        k1: "搜索",
-        k2: "关闭弹层",
-        k3: "打开本表",
-        g1: "打开灯箱",
-        g2: "上一张 / 下一张",
-        g3: "缩放图片",
-    },
     en: {
         shortcuts: "Keyboard shortcuts",
         gestures: "Gestures",
@@ -48,17 +37,16 @@ const SHEETS: Record<"shortcuts" | "gestures", Row[]> = {
         ["k3", "?", true],
     ],
     gestures: [
-        ["g1", "点按", false],
-        ["g2", "左右滑动", false],
-        ["g3", "双指捏合", false],
+        ["g1", "Tap", false],
+        ["g2", "Swipe left / right", false],
+        ["g3", "Pinch to zoom", false],
     ],
 };
 
 export function render(name: "shortcuts" | "gestures", opener: HTMLElement): void {
     // Same interaction triggered by two entry points (base listener + page inline forward) each calling once → only open one panel
     if (document.querySelector(`[data-overlay="${name}"]`)) return;
-    const en = (opener.dataset.ovlLocale ?? document.documentElement.lang).startsWith("en");
-    const copy = en ? COPY.en : COPY.zh;
+    const copy = COPY.en;
     // Keep chord in one <kbd> with a space between keys ("⌘ K"):
     // Splitting into single-char kbd gets flagged by axe "short text" heuristic as color-contrast incomplete (observed on kbd:nth-child(1))
     const keys = (value: string) =>
@@ -102,11 +90,6 @@ export function render(name: "shortcuts" | "gestures", opener: HTMLElement): voi
 const FA = { dialog: "#friend-apply", opener: ".friends-gh", status: "[data-fa-status]" } as const;
 
 const FA_COPY = {
-    zh: {
-        copied: "已复制",
-        copiedAll: "已复制全部站点信息",
-        failed: "复制失败：当前环境禁用剪贴板，文本已选中，请按 ⌘/Ctrl + C 手动复制。",
-    },
     en: {
         copied: "Copied",
         copiedAll: "All site info copied",
@@ -130,7 +113,7 @@ async function faCopy(
     text: string,
     okText: string,
 ): Promise<void> {
-    const copy = FA_COPY[document.documentElement.lang.startsWith("en") ? "en" : "zh"];
+    const copy = FA_COPY.en;
     try {
         if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
         await navigator.clipboard.writeText(text);
@@ -244,8 +227,7 @@ export function mountFriendApply(): void {
                     })
                     .filter(Boolean);
                 if (!lines.length) return;
-                const copy = FA_COPY[document.documentElement.lang.startsWith("en") ? "en" : "zh"];
-                void faCopy(dialog, null, lines.join("\n"), copy.copiedAll);
+                void faCopy(dialog, null, lines.join("\n"), FA_COPY.en.copiedAll);
             }
         },
         true,
