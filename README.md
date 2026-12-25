@@ -425,12 +425,14 @@ pnpm visual:build:pages
 pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 
 # 3. Linux baseline (must run in this image, same tag as the CI visual job)
-docker run --rm --ipc=host -v "$PWD":/work -w /work \
+# Run `pnpm install` on the host first; the container reuses node_modules and the cached browser.
+# --user keeps bind-mounted node_modules/.astro owned by your uid, not nobody.
+docker run --rm --ipc=host --user "$(id -u):$(id -g)" \
+  -v "$PWD":/work -v "$HOME/.cache/ms-playwright":/ms-playwright -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
   mcr.microsoft.com/playwright:v1.66.0-noble \
-  bash -lc 'npm i -g pnpm@12.10.1 && pnpm install --frozen-lockfile && \
-            node scripts/visual/build-pages-baseline.mjs && \
-            pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots'
+  bash -lc 'node scripts/visual/build-pages-baseline.mjs && \
+            ./node_modules/.bin/playwright test e2e/pages.visual.spec.ts --update-snapshots'
 
 # 4. Re-check: Both runs must pass (Linux set is 0 pixels).
 pnpm exec playwright test e2e/pages.visual.spec.ts

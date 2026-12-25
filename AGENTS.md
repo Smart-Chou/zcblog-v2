@@ -82,6 +82,7 @@ Repository governance documents (`docs/governance/`):
 - Content: `python3 scripts/gates/check-content-contract.py src/content/article` — Must run **before** normalize (normalize consumes v1 boolean keys; running after makes such violations invisible, D-0179).
 - Visual: `pnpm test:visual:pages` / `pnpm test:visual:states`; regenerating baselines runs only `pnpm visual:build:pages` / `pnpm visual:build:states` on that platform.
 - Adding theme files: First `git add` then run `gates:all` (see Must-follow rules item 11, D-0144).
+- Local-first test flow (pnpm env, sandbox `EPERM`, ports, container visual run, a11y smoke): `rules/ci-gates.md` §7. <!-- D-0298 -->
 
 # Compact instructions
 
