@@ -66,10 +66,10 @@ export interface PageConfig {
  */
 export const site: SiteConfig = {
     title: "Dogeared Demo",
-    subtitle: "示例站点：主题 + overlay 装配。",
+    subtitle: "Demo site: theme + overlay assembly.",
     description:
-        "Dogeared 主题的示例站点，由 scripts/create-site.mjs 把主题与 apps/demo overlay 装配而成，用于验证「可配置 / 可升级」。",
-    keywords: "Dogeared, demo, Astro, blog, theme, 示例站",
+        "Demo site for the Dogeared theme, assembled from the theme and the apps/demo overlay by scripts/create-site.mjs, to verify the theme is configurable and upgradable.",
+    keywords: "Dogeared, demo, Astro, blog, theme",
     favicon: "favicon.svg",
     logo: "logo.webp",
     coverImage: "cover.png",
@@ -110,7 +110,7 @@ export const twitter: TwitterConfig = {
 export const author: AuthorConfig = {
     type: "Demo Author",
     url: "https://demo.example.com",
-    motto: "写下你的想法，折起这一角。",
+    motto: "Write it down, fold the corner.",
     avatar: "logo.webp",
 };
 

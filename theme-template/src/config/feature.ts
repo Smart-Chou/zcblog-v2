@@ -162,7 +162,7 @@ export const postView: ViewConfig = {
  */
 export const donate: DonateConfig = {
     enable: false,
-    tip: "感谢支持！",
+    tip: "Thank you for your support!",
     wechatQRCode: "../assets/qr/wechat-pay.png",
     alipayQRCode: "../assets/qr/alipay.jpg",
     paypalQRCode: "../assets/qr/paypal.png",
@@ -229,13 +229,14 @@ export const popular: PopularConfig = {
  */
 export const notice: NoticeConfig = {
     enable: false,
-    title: "示例公告",
-    content: "这是公告栏示例——在 src/config/feature.ts 中把 notice.enable 改为 true 即可启用。",
+    title: "AI-Assisted Writing Disclosure",
+    content:
+        "Some content on this blog is AI-assisted. Please decide for yourself whether to continue reading.",
     path: "",
     key: "notice-demo",
     showOnce: true,
     confirm: false,
-    confirmText: "知道了",
+    confirmText: "Got it",
 };
 
 export const watermark: WatermarkConfig = {

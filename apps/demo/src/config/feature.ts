@@ -167,7 +167,7 @@ export const postView: ViewConfig = {
  */
 export const donate: DonateConfig = {
     enable: false,
-    tip: "示例站点：赞赏功能默认关闭。",
+    tip: "Thank you for your support!",
     wechatQRCode: "../assets/qr/wechat-pay.png",
     alipayQRCode: "../assets/qr/alipay.jpg",
     paypalQRCode: "../assets/qr/paypal.png",
@@ -232,13 +232,13 @@ export const popular: PopularConfig = {
 
 export const notice: NoticeConfig = {
     enable: false,
-    title: "示例公告",
-    content: "这是示例站的公告栏——把 feature.ts 里的 notice.enable 改成 true 就会显示。",
+    title: "Example Notice",
+    content: "Demo notice board. Set notice.enable to true in feature.ts to show it.",
     path: "",
     key: "notice-demo",
     showOnce: true,
     confirm: false,
-    confirmText: "知道了",
+    confirmText: "Got it",
 };
 
 export const watermark: WatermarkConfig = {

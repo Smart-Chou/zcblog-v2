@@ -87,23 +87,23 @@ export interface FooterItem {
  * Main navigation links
  */
 export const navLinks: NavLink[] = [
-    { label: "首页", href: "/" },
-    { label: "博客", href: "/blog/1/" },
-    { label: "项目", href: "/projects/" },
-    { label: "技能", href: "/skills/" },
-    { label: "设备", href: "/devices/" },
-    { label: "游戏", href: "/games/" },
-    { label: "时间线", href: "/timeline/" },
-    { label: "音乐", href: "/music/" },
-    { label: "电台", href: "/radio/" },
-    { label: "文化", href: "/culture/" },
-    { label: "随笔", href: "/talks/" },
-    { label: "相册", href: "/albums/" },
-    { label: "番剧", href: "/bangumi/" },
-    { label: "友人", href: "/friends/" },
-    { label: "归档", href: "/archives/" },
-    { label: "标签", href: "/tags/" },
-    { label: "服务", href: "/services/" },
+    { label: "Home", href: "/" },
+    { label: "Blog", href: "/blog/1/" },
+    { label: "Projects", href: "/projects/" },
+    { label: "Skills", href: "/skills/" },
+    { label: "Devices", href: "/devices/" },
+    { label: "Games", href: "/games/" },
+    { label: "Timeline", href: "/timeline/" },
+    { label: "Music", href: "/music/" },
+    { label: "Radio", href: "/radio/" },
+    { label: "Culture", href: "/culture/" },
+    { label: "Talks", href: "/talks/" },
+    { label: "Albums", href: "/albums/" },
+    { label: "Bangumi", href: "/bangumi/" },
+    { label: "Friends", href: "/friends/" },
+    { label: "Archives", href: "/archives/" },
+    { label: "Tags", href: "/tags/" },
+    { label: "Services", href: "/services/" },
 ];
 
 /**
@@ -169,7 +169,7 @@ export const socialLinks: SocialLinkItem[] = [
  */
 export const friendsPage: FriendsPageConfig = {
     title: "Friends",
-    note: "欢迎申请友链，在评论区留下你的博客信息即可。",
+    note: "Friend links are open: leave your blog details in the comments.",
     // Optional: Friend link application entry in GitHub Issue form (paired with .github/ISSUE_TEMPLATE/friend-link.yml)
     friendLinkApplyUrl: "",
     dataFile: "friends.json",
@@ -236,29 +236,29 @@ export interface SidebarItem {
  */
 export const sidebarConfig: SidebarItem[] = [
     {
-        label: "导航",
+        label: "Navigation",
         items: [
-            { label: "首页", link: "/" },
-            { label: "博客", slug: "blog/1" },
-            { label: "归档", slug: "archives" },
-            { label: "标签", slug: "tags" },
+            { label: "Home", link: "/" },
+            { label: "Blog", slug: "blog/1" },
+            { label: "Archives", slug: "archives" },
+            { label: "Tags", slug: "tags" },
         ],
     },
     {
-        label: "项目",
+        label: "Projects",
         items: [
-            { label: "随笔", slug: "talks" },
-            { label: "相册", slug: "albums" },
-            { label: "番剧", slug: "bangumi" },
+            { label: "Talks", slug: "talks" },
+            { label: "Albums", slug: "albums" },
+            { label: "Bangumi", slug: "bangumi" },
         ],
     },
     {
-        label: "更多",
+        label: "More",
         items: [
-            { label: "友人", slug: "friends" },
-            { label: "服务", slug: "services" },
-            { label: "豆瓣", slug: "douban" },
-            { label: "捐赠", slug: "donate" },
+            { label: "Friends", slug: "friends" },
+            { label: "Services", slug: "services" },
+            { label: "Douban", slug: "douban" },
+            { label: "Donate", slug: "donate" },
         ],
     },
 ];

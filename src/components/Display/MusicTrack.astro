@@ -33,9 +33,9 @@ const formatLabel = musicFormatLabel(track.format, locale);
 const note = pick(track.note, locale);
 const links = track.links ?? [];
 const hasAudio = typeof track.audio === "string" && track.audio.trim() !== "";
-const playLabel = locale === "en" ? "Preview" : "试听";
-const noSourceLabel = locale === "en" ? "no preview source" : "无试听源";
-const linksLabel = locale === "en" ? "Listen elsewhere" : "去别处听";
+const playLabel = "Preview";
+const noSourceLabel = "no preview source";
+const linksLabel = "Listen elsewhere";
 const separator = "·";
 ---
 

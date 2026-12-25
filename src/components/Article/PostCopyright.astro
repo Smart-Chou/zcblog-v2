@@ -7,18 +7,16 @@
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { site } from "~/config";
-import { getLocale } from "~/utils/i18n";
 
 interface Props {
-    /** Page language: decides whether that license sentence is Chinese or English */
+    /** Page language */
     locale?: string;
     /** Copyright year; defaults to build year (article pages site-wide same year, rolls with build) */
     year?: number;
 }
 
-const { locale = getLocale(Astro.currentLocale), year = new Date().getFullYear() } = Astro.props;
+const { year = new Date().getFullYear() } = Astro.props;
 
-const isEn = locale === "en";
 const licenseUrl = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
 ---
 
@@ -33,25 +31,9 @@ const licenseUrl = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
         <span>BY-NC-SA 4.0</span>
     </a>
     <p class="post-license__note">
-        {
-            isEn ? (
-                <>
-                    Licensed under{" "}
-                    <a href={licenseUrl} rel="license noopener noreferrer">
-                        CC BY-NC-SA 4.0
-                    </a>
-                    , attribution required.
-                </>
-            ) : (
-                <>
-                    本文采用{" "}
-                    <a href={licenseUrl} rel="license noopener noreferrer">
-                        CC BY-NC-SA 4.0
-                    </a>
-                    许可协议，转载请注明出处。
-                </>
-            )
-        }
+        Licensed under{" "}
+        <a href={licenseUrl} rel="license noopener noreferrer"> CC BY-NC-SA 4.0 </a>
+        , attribution required.
         <span class="post-license__copy">© {year} {site.title}</span>
     </p>
 </footer>

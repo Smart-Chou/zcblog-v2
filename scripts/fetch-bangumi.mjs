@@ -18,11 +18,11 @@ const RETRY_DELAY_MS = 1000;
 const UA = "zcblog/1.0";
 
 const CATEGORIES = [
-    { key: "anime", name: "动漫", subjectType: 2 },
-    { key: "book", name: "书籍", subjectType: 1 },
-    { key: "music", name: "音乐", subjectType: 3 },
-    { key: "game", name: "游戏", subjectType: 4 },
-    { key: "tv", name: "电视剧", subjectType: 6 },
+    { key: "anime", name: "Anime", subjectType: 2 },
+    { key: "book", name: "Books", subjectType: 1 },
+    { key: "music", name: "Music", subjectType: 3 },
+    { key: "game", name: "Games", subjectType: 4 },
+    { key: "tv", name: "TV", subjectType: 6 },
 ];
 
 // ── Utility Functions ──

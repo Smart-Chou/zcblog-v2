@@ -84,7 +84,7 @@ grep -rn 'url("/' src --include=*.css | wc -l     # Measured 4
 ```
 
 To support subpath, need to change these ~50 places to `BASE_URL` concatenation and re-run build/axe/visual baseline;
-M3 explicitly not doing (D-D decision ①). Gate has an assertion for `无 <base href>` to prevent someone from thinking they fixed it
+M3 explicitly not doing (D-D decision ①). Gate has an assertion for `No <base href>` to prevent someone from thinking they fixed it
 by changing `base` config — that would only misalign all site-internal absolute links.
 
 GH Pages prod uses custom domain, CF Pages and Vercel are all root domains, so subpath is not a prerequisite for any real target.

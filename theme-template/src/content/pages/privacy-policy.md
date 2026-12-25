@@ -1,35 +1,35 @@
 ---
 title: Privacy Policy
-description: 本政策的最近更新日期为：2026-01-01
+description: This policy was last updated on 2026-01-01
 ---
 
-<!-- 示例文案：请在发布前根据你的实际情况审阅与修改。 -->
+<!-- Sample copy: review and adapt to your site before publishing. -->
 
-本隐私政策描述本站如何收集、使用和保护你的个人信息。
+This privacy policy describes how this site collects, uses, and protects your personal information.
 
-## 我们收集的信息
+## Information we collect
 
-- **你主动提供的信息**：例如在评论区填写昵称与邮箱（评论服务默认关闭，启用后由第三方评论服务处理）。
-- **自动收集的信息**：例如浏览器类型、访问时间与浏览页面（仅在你启用统计服务后才会收集；默认不启用任何统计服务）。
+- **Information you provide**: for example, the nickname and email you enter in comments (the comment service is disabled by default; when enabled, it is handled by a third-party comment service).
+- **Information collected automatically**: for example, browser type, visit time, and pages viewed (collected only when you enable an analytics service; no analytics service is enabled by default).
 
-## 信息的使用
+## How information is used
 
-收集的信息仅用于：
+Collected information is used only to:
 
-- 改进站点内容与阅读体验；
-- 回复你的评论或消息；
-- 在启用统计服务时了解站点的整体访问情况。
+- improve site content and the reading experience;
+- reply to your comments or messages;
+- understand overall site traffic when an analytics service is enabled.
 
-我们不会将你的个人信息出售、出租或以其他方式提供给无关第三方。
+We do not sell, rent, or otherwise provide your personal information to unrelated third parties.
 
-## 第三方服务
+## Third-party services
 
-本站可能按需集成第三方服务（例如评论、访问统计）。这些服务默认关闭，启用前请阅读对应服务商的隐私政策。启用后，你的相关信息将按照对应服务商的隐私政策处理。
+This site may integrate third-party services as needed (for example, comments and analytics). These services are disabled by default; read the relevant provider's privacy policy before enabling them. Once enabled, your information is handled under that provider's privacy policy.
 
-## 你的权利
+## Your rights
 
-你可以请求查询、更正或删除与你的相关信息。如有需要，请通过[服务页](/services/)上的联系方式与站长联系。
+You may request access to, correction of, or deletion of information about you. If needed, contact the site owner through the details on the [Services page](/services/).
 
-## 政策的更新
+## Policy updates
 
-本政策可能不定期更新，更新后将在本页公布最近更新日期。
+This policy may be updated from time to time; when it is, the last updated date on this page will be revised.

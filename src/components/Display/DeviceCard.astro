@@ -41,8 +41,8 @@ const statusLabel = deviceStatusLabel(device.status, locale);
 const note = pick(device.note, locale);
 const links = device.links ?? [];
 const pairs = device.specPairs ?? [];
-const specsLabel = locale === "en" ? "Specs" : "规格";
-const linksLabel = locale === "en" ? "Links" : "链接";
+const specsLabel = "Specs";
+const linksLabel = "Links";
 const ordinal = String(index).padStart(2, "0");
 const ratingValue =
     device.rating === undefined

@@ -1,6 +1,8 @@
 /**
  * fetch-douban.mjs
  * Fetch book/movie/music updates from Douban RSS Feed (RSS 2.0), parse, and generate local JSON data files.
+ * Parse literals below are intentionally Chinese because they match Douban's Chinese source HTML;
+ * keep them verbatim and let the export CJK gate whitelist this file.
  *
  * Env var: DOUBAN_USER_ID (Douban user ID, see.env)
  * Usage: node scripts/fetch-douban.mjs

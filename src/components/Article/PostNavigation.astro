@@ -32,16 +32,16 @@ const nextPost = nextSlug ? (allPosts.find((p) => p.id === nextSlug) ?? null) : 
 
 {
     (prevPost || nextPost) && (
-        <nav class="post-nav" aria-label={isEn ? "Adjacent posts" : "相邻文章"}>
+        <nav class="post-nav" aria-label="Adjacent posts">
             {prevPost && (
                 <a href={toArticleUrl(prevPost.id)} class="post-nav-link prev" rel="prev">
-                    <span class="post-nav-link__eyebrow">{isEn ? "Previous" : "上一篇"}</span>
+                    <span class="post-nav-link__eyebrow">Previous</span>
                     <span class="post-nav-link__title">{prevPost.data.title}</span>
                 </a>
             )}
             {nextPost && (
                 <a href={toArticleUrl(nextPost.id)} class="post-nav-link next" rel="next">
-                    <span class="post-nav-link__eyebrow">{isEn ? "Next" : "下一篇"}</span>
+                    <span class="post-nav-link__eyebrow">Next</span>
                     <span class="post-nav-link__title">{nextPost.data.title}</span>
                 </a>
             )}

@@ -42,7 +42,7 @@ const note = pick(game.note, locale);
 const platforms = game.platforms.map((platform) => gamePlatformLabel(platform, locale));
 const statusLabel = gameStatusLabel(game.status, locale);
 const rating = game.rating ?? null;
-const hoursLabel = game.hours ? (locale === "en" ? `${game.hours} h` : `${game.hours} 小时`) : "";
+const hoursLabel = game.hours ? `${game.hours} h` : "";
 const ordinal = String(index).padStart(2, "0");
 const segments = [1, 2, 3, 4, 5] as const;
 ---

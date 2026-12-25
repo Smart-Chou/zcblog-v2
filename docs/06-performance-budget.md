@@ -131,8 +131,8 @@ Exit codes: `0` all within budget / `1` some over budget / `2` usage error or di
 
 ## 10. What to do when it fails
 
-1. Check which page and metric exceeded limits: the `超支页面` table lists exactly which `html / js / css` item failed
-2. First confirm it's not a **missing reference** masquerading as over-budget (`missing` non-empty will separately flag `引用缺失(N)`)
+1. Check which page and metric exceeded limits: the `Pages over budget` table lists exactly which `html / js / css` item failed
+2. First confirm it's not a **missing reference** masquerading as over-budget (`missing` non-empty will separately flag `missing refs (N)`)
 3. Determine if it's "introduced by this change" or "already on the edge" – check git history for that page's previous values.
 4. If introduced → revert; if on the edge → decide to optimize or allocate budget, if allocating budget, write D number
 

@@ -15,23 +15,23 @@ export const projectsMeta: EntityMeta = {
 export const projects: Project[] = [
     {
         id: "dogeared-demo",
-        title: { zh: "Dogeared 示例站", en: "Dogeared demo site" },
+        title: { zh: "Dogeared demo site", en: "Dogeared demo site" },
         summary: {
-            zh: "由主题 + apps/demo overlay 装配出来的最小站点：配置、内容、项目数据都在 overlay，升级主题时不会被覆盖。",
+            zh: "A minimal site assembled from the Dogeared theme plus the apps/demo overlay. Config, content and project data live in the overlay and survive theme upgrades.",
             en: "A minimal site assembled from the Dogeared theme plus the apps/demo overlay. Config, content and project data live in the overlay and survive theme upgrades.",
         },
         status: "active",
         started: "2026-11",
         ended: null,
-        role: { zh: "示例消费方", en: "Example consumer" },
+        role: { zh: "Example consumer", en: "Example consumer" },
         stack: ["Astro", "TypeScript", "Dogeared"],
         highlights: [
             {
-                zh: "一条命令完成 theme + overlay 装配与构建",
+                zh: "One command assembles and builds theme + overlay",
                 en: "One command assembles and builds theme + overlay",
             },
             {
-                zh: "overlay 文件在升级时保持不动",
+                zh: "Overlay files are untouched by theme upgrades",
                 en: "Overlay files are untouched by theme upgrades",
             },
         ],
@@ -40,23 +40,23 @@ export const projects: Project[] = [
     },
     {
         id: "dogeared-packages",
-        title: { zh: "Dogeared npm 包", en: "Dogeared npm packages" },
+        title: { zh: "Dogeared npm packages", en: "Dogeared npm packages" },
         summary: {
-            zh: "已发布的 tokens 与 og-image 包：消费者可以只装包，不 fork 主题仓库。",
+            zh: "Published tokens and og-image packages: consumers can install them without forking the theme repository.",
             en: "Published tokens and og-image packages: consumers can install them without forking the theme repository.",
         },
         status: "active",
         started: "2026-11",
         ended: null,
-        role: { zh: "包消费者", en: "Package consumer" },
+        role: { zh: "Package consumer", en: "Package consumer" },
         stack: ["npm", "CSS", "Satori", "Sharp"],
         highlights: [
             {
-                zh: "tokens 提供 CSS 变量与 tokens.json",
+                zh: "tokens ships CSS variables and tokens.json",
                 en: "tokens ships CSS variables and tokens.json",
             },
             {
-                zh: "og-image 提供 createOgImageRoute",
+                zh: "og-image exposes createOgImageRoute",
                 en: "og-image exposes createOgImageRoute",
             },
         ],
