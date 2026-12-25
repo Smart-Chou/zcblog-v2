@@ -123,7 +123,7 @@ function toAvatar(value: string | undefined): string | undefined {
 function toAmount(value: unknown): number | null {
     if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
     if (typeof value !== "string") return null;
-    const cleaned = value.replace(/[¥￥,\s]/g, "").replace(/元$/, "");
+    const cleaned = value.replace(/[¥￥,\s]/g, "").replace(/\u5143$/, "");
     if (cleaned === "") return null;
     const parsed = Number(cleaned);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
@@ -378,7 +378,7 @@ export function staticFeed(state: "empty" | "error" | "no-accounts"): DonateFeed
             donators: [],
             issue: {
                 code: "no-valid-entries",
-                detail: "PUBLIC_DONATE_STATE=error（构建期 fixture）",
+                detail: "PUBLIC_DONATE_STATE=error (build-time fixture)",
             },
         });
     }
