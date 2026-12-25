@@ -1,6 +1,6 @@
 ---
 title: Getting Started with Dogeared
-description: From clone to deploy: install, configure, and write with the Dogeared theme.
+description: "From clone to deploy: install, configure, and write with the Dogeared theme."
 summary: A getting-started guide—how to install Dogeared, where to change configuration, and how to write your first article. You can edit or delete this article directly.
 pubDate: 2026-01-01
 tags:
