@@ -49,7 +49,7 @@ const {
 
 const pageTitle = `${title} - ${site.title}`;
 const pageDescription = description || pageTitle;
-const defaultEmptyTitle = locale === "en" ? "No data" : "暂无数据";
+const defaultEmptyTitle = "No data";
 const showEmpty = empty !== undefined ? empty : false;
 const hasEmptyIcon = Astro.slots.has("empty-icon");
 /**
