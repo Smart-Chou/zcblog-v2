@@ -5,7 +5,7 @@ contact_links:
       about: This repo does not have Discussions enabled. For overlay assembly, npm consumption, upgrades, and rollbacks, first check the "Consumer Entry" section in the README, as well as docs/overlay-contract.md and docs/npm-consumer.md.
     - name: Article errors / Want to edit my article
       url: https://github.com/Smart-Chou/zcblog-v2/blob/main/CONTRIBUTING.md
-      about: The source of truth for articles is in a private repo; this repo's src/content/article/ directory is merely a build cache ignored by gitignore — changes here will not go live. See Section 4 of CONTRIBUTING first.
+      about: Articles live in this repo's src/content/article/ directory and are deployed directly from this repository. See Section 4 of CONTRIBUTING first.
     - name: Security issues (do not report publicly)
       url: https://github.com/Smart-Chou/zcblog-v2/security/advisories/new
       about: For credential leaks, XSS, or bypassable content encryption, please use a private advisory. Do not post reproducible attack payloads in issues.

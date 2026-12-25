@@ -41,30 +41,13 @@ jobs:
             - name: Checkout zcblog
               uses: actions/checkout@v7
 
-            # PRs from external forks cannot access secrets; skip if no PAT (otherwise Authentication failed turns CI entirely red).
-            # Content fallback is handled by the fixture in the Copy step below. Secrets cannot go directly into if statements; they pass through env.
-            - name: Checkout articles (private)
-              if: ${{ env.ARTICLES_PAT != '' }}
-              uses: actions/checkout@v7
-              continue-on-error: true
-              env:
-                  ARTICLES_PAT: ${{ secrets.ARTICLES_PAT }}
-              with:
-                  repository: Smart-Chou/zcblog-articles
-                  path: _articles
-                  token: ${{ secrets.ARTICLES_PAT }}
-
-            - name: Copy articles and images
+            # a11y full builds the local articles committed in this repository; never fall back to fixtures.
+            - name: Verify local articles
               run: |
-                  mkdir -p src/content/article src/assets
-                  cp _articles/*.md src/content/article/ 2>/dev/null || true
-                  cp _articles/*.mdx src/content/article/ 2>/dev/null || true
-                  cp -r _articles/assets/* src/assets/ 2>/dev/null || true
-                  # Fall back to the repository fixture when an external PR cannot access the private repository;
-                  # otherwise 0 articles makes the assertion trivially pass.
-                  if [ -z "$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null)" ]; then
-                    echo "⚠️ No access to the private content repository (external PR); using fixture articles."
-                    cp -r e2e/fixtures/pages-visual/content/article/*.md src/content/article/ 2>/dev/null || true
+                  count=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
+                  if [ "$count" -eq 0 ]; then
+                    echo "::error::src/content/article/ is empty; refusing to run a11y on an empty site."
+                    exit 1
                   fi
                   echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
                   echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"

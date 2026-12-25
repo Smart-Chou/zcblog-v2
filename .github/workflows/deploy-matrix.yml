@@ -71,29 +71,13 @@ jobs:
             - name: Checkout zcblog
               uses: actions/checkout@v7
 
-            # Private content repo: All three targets share the same step (the 'adapter layer' single point of M3-7 §5.2).
-            # Fork PRs cannot get ARTICLES_PAT and will fail here—this is a known limitation, see docs/deploy-matrix.md.
-            # This workflow is triggered by pull_request; external fork PRs cannot access secrets, so skip when no PAT is present.
-            - name: Checkout articles (private)
-              if: ${{ env.ARTICLES_PAT != '' }}
-              uses: actions/checkout@v7
-              continue-on-error: true
-              env:
-                  ARTICLES_PAT: ${{ secrets.ARTICLES_PAT }}
-              with:
-                  repository: Smart-Chou/zcblog-articles
-                  path: _articles
-                  token: ${{ secrets.ARTICLES_PAT }}
-
-            - name: Copy articles and images
+            # All three targets build the local articles committed in this repository; never fall back to fixtures.
+            - name: Verify local articles
               run: |
-                  mkdir -p src/content/article src/assets
-                  cp _articles/*.md src/content/article/ 2>/dev/null || true
-                  cp _articles/*.mdx src/content/article/ 2>/dev/null || true
-                  cp -r _articles/assets/* src/assets/ 2>/dev/null || true
-                  if [ -z "$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null)" ]; then
-                    echo "⚠️ No access to the private content repository (external PR); using fixture articles."
-                    cp -r e2e/fixtures/pages-visual/content/article/*.md src/content/article/ 2>/dev/null || true
+                  count=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
+                  if [ "$count" -eq 0 ]; then
+                    echo "::error::src/content/article/ is empty; refusing to build an empty site."
+                    exit 1
                   fi
                   echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
 
@@ -122,7 +106,6 @@ jobs:
             - name: Build & verify ${{ matrix.target }}
               env:
                   CI: true
-                  ARTICLE_REPO_PATH: _articles
                   BLINKO_API_URL: https://memos.marxchou.com
                   BLINKO_API_TOKEN: ${{ secrets.BLINKO_API_TOKEN }}
                   UMAMI_API_URL: https://umami.marxchou.com

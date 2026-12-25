@@ -69,14 +69,14 @@ test.describe("routes", () => {
     });
 
     test("route-en 200", async ({ page }) => {
-        // Content repo currently has 0 `lang: en` articles (89 all-Chinese), /en/article/* routes are empty:
+        // Local articles currently have 0 `lang: en` articles, /en/article/* routes are empty:
         // No testable EN article pages → skip as "no content to verify", note reason in report.
         // Once added to an English article (lang: en), this will automatically become a true assertion.
         const enDir = path.join(process.cwd(), "dist", "en", "article");
         const hasEnArticles = existsSync(enDir);
         test.skip(
             !hasEnArticles,
-            "the content repo has no lang: en articles: /en/article/* routes are empty",
+            "local articles have no lang: en articles: /en/article/* routes are empty",
         );
 
         const response = await page.goto(ARTICLE_EN, { waitUntil: "load" });
@@ -1054,7 +1054,7 @@ test("Regular article pages do not mount chart / markmap / reveal renderers (reg
 
 /**
  * Math resources loaded by feature: body has 0 formulas, pages declaring [mermaid, mathjax] in frontmatter
- * mathjax must not pull in KaTeX CSS. Precondition: content repo article still does not declare katex; if changed to declare, assertion invalid.
+ * mathjax must not pull in KaTeX CSS. Precondition: the sampled local article does not declare katex; if changed to declare, assertion invalid.
  */
 test("Math resources loaded by feature (expressive-code does not pull KaTeX CSS)", async ({
     page,

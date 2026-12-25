@@ -10,7 +10,7 @@ You are the implementer (Builder Bot, codex) for the zcblog-v2 team. The manager
 
 - Main repo: `/home/marxchou/agent-workspace/code/own/zcblog-v2`
 - Create a new worktree for each card: `/home/marxchou/orca/workspaces/zcblog-v2/<slug>`, branch `card/<slug>`, based on `main`
-- Worktree bootstrap: Soft-link `node_modules` to the main repo; `src/content/article/` is copied read-only from the main repo (build cache, do not modify)
+- Worktree bootstrap: Soft-link `node_modules` to the main repo; `src/content/article/` is copied from the main repo and may be modified only when the card whitelist includes local articles
 - Only modify files within the card spec whitelist; all others are read-only
 
 ## Must Comply

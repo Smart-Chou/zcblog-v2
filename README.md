@@ -134,7 +134,7 @@ For a real site, copy an overlay and replace `src/config/{site,feature,ui,servic
 │ │ ├── feature.ts # Feature flags (comments, search, analytics, donation, watermark, notice bar, share)
 │ │ └── ui.ts # Navigation, social links, footer config
 │ ├── content/ # Astro content collections
-│ │ ├── article/ # Articles Markdown/MDX (local dev copy, currently 87)
+│ │ ├── article/ # Articles Markdown/MDX (local article source, currently 21)
 │ │ └── pages/ # Standalone pages (cookies, copyright, privacy-policy)
 │ ├── content.config.ts # Content collections Zod schema definition
 │ ├── data/ # JSON data sources
@@ -251,7 +251,7 @@ The tree above answers "what files exist"; this section answers "if I want to mo
 | ---- | ---- |
 | Modify visuals / color scheme / font size | [`docs/DESIGN.md`](docs/DESIGN.md) §3 Token System; [`rules/component-api.md`](rules/component-api.md) |
 | Add a component | [`rules/component-api.md`](rules/component-api.md)；[`.agents/skills/zcblog-new-feature/SKILL.md`](.agents/skills/zcblog-new-feature/SKILL.md) |
-| Modify an article | Private content repository `Smart-Chou/zcblog-articles` – **not this repo** (`src/content/article/` is only a build cache) |
+| Modify an article | `src/content/article/` in this repository (production deploy builds directly from local articles) |
 | Add / modify frontmatter fields | [`rules/content-contract.md`](rules/content-contract.md); the contract itself is `src/content.config.ts` |
 | Gate check failed | [`rules/ci-gates.md`](rules/ci-gates.md) (criteria for each script + whether it can be run locally only) |
 | Modify deployment / switch platform | [`docs/deploy-matrix.md`](docs/deploy-matrix.md)；[`rules/ci-gates.md`](rules/ci-gates.md) |
@@ -270,10 +270,10 @@ The tree above answers "what files exist"; this section answers "if I want to mo
 3. [`.agents/skills/`](.agents/skills/README.md) (4 articles) – Task-oriented entry points (`zcblog-dev-workflow` / `zcblog-new-feature` / `zcblog-content-ops` / `zcblog-orchestration`), answering only "what to read and what commands to run for this task".
 4. Governance documents are at [`docs/governance/`](docs/governance/) (decision log `decision-log.md`, append-only); the single source of truth for design contracts is [`docs/DESIGN.md`](docs/DESIGN.md).
 
-### Dual repos + three sites, don't mix them up
+### Repository + three sites, don't mix them up
 
 - **This repo** `Smart-Chou/zcblog-v2`: Theme + site source code, auto-deployed via `push main`.
-- **Content repo** `Smart-Chou/zcblog-articles` (private): Single source of truth for articles and images; pushes trigger a rebuild of this repo. You can still modify the theme without access to it, but you won't see articles locally.
+- **Articles**: stored in `src/content/article/` and images in `src/assets/` inside this repo; production deploy builds directly from these local files.
 - **Three sites**: Production <https://zcblog-v2.pages.dev>; Demo overlay <https://demo.zcblog-v2.pages.dev>; First client site <https://marxchou.com> (code frozen, reference only).
 
 ### Still can't find it?
@@ -301,7 +301,7 @@ pnpm run preview
 
 ## Contributing
 
-**This project welcomes issues and PRs** – reporting bugs, requesting features, modifying docs, or changing code all count as contributions. Article content is not in this repo (source of truth is private repo `zcblog-articles`), but the theme itself is open.
+**This project welcomes issues and PRs** – reporting bugs, requesting features, modifying docs, or changing code all count as contributions. Articles live in `src/content/article/` in this repository; content and theme are developed together.
 
 ### Three ways to participate
 
@@ -325,7 +325,7 @@ pnpm dev          # → http://localhost:4321
 
 **No environment variables needed** to start the site: if `.env` does not exist, all external data fetches are skipped, and pages render normally. Two honest reminders:
 
-- `src/content/article/` is a gitignored build cache, so it is **empty** in new clones; the dev server will emit a `[glob-loader] The base directory ... does not exist` warning, which is normal and indicates no content, not a failure.
+- `src/content/article/` is tracked in this repository, so a normal clone includes the local articles used for production deployment. If the directory is empty, the dev server emits a `[glob-loader]` warning and CI/deploy fail fast.
 - Sections like "Essays / Douban / Anime / Trending" read from **committed JSON snapshots** (`src/data/*.json`) in the repo, not real-time data.
 
 Before committing, run at least this sequence (for new files, first `git add`; otherwise the overlay gate won't see untracked files):
@@ -347,7 +347,7 @@ pnpm lint && pnpm type-check && pnpm test:unit && pnpm gates:all
 ### What is not accepted
 
 - Introducing Tailwind, Svelte, or any second design system (including utility classes, `@apply`, `@theme`)
-- Committing `src/content/article/` or any article content—the source of truth is the private repo `zcblog-articles`
+- Adding unrelated article changes or personal content that does not belong to the theme PR
 - Modifying the release pipeline of `.github/workflows/deploy.yml`, or adding `|| true` bypasses to gates
 - Mixing formatting noise and unrelated reflows into feature PRs (one PR does one thing, see `CONTRIBUTING.md`)
 
@@ -413,7 +413,7 @@ The 7 pages covered at the page level: `/`, `/article/beszel-server-monitoring-g
 
 **Count each baseline set separately; do not merge numbers**: In `ci.yml`, there are hard assertions on counts for `pages 42` / `states 36` totaling `grep -qE`; `atoms 72` relies solely on exit codes with no count assertions. When summing totals, if one set is skipped or runs fewer items, the overall result remains green.
 
-**Why build page-level baselines separately**: Page content comes from a private content repo; adding one article shifts the homepage/archive/popular list globally. Thus, page-level baselines run on fixed articles in `e2e/fixtures/pages-visual/`, built via `CONTENT_ARTICLE_BASE` pointing to that directory (regular builds/deployments do not set this variable, behavior unchanged). All fixture articles must include `upDate`, otherwise build times will drift into pixels.
+**Why build page-level baselines separately**: Page content comes from `src/content/article/`; adding one article shifts the homepage/archive/popular list globally. Thus, page-level baselines run on fixed articles in `e2e/fixtures/pages-visual/`, built via `CONTENT_ARTICLE_BASE` pointing to that directory (regular builds/deployments do not set this variable, behavior unchanged). All fixture articles must include `upDate`, otherwise build times will drift into pixels.
 
 Generation/Update Process (**Manual diff review required; CI never auto-updates baselines**):
 
@@ -527,7 +527,7 @@ Other important configuration files:
 
 Articles are stored in the `src/content/article/` directory, written in Markdown (`.md`) or MDX (`.mdx`) format.
 
-> ⚠️ This directory is a **local development copy**: CI builds will overwrite it with content from the private repository `zcblog-articles` (`cp _articles/*.md src/content/article/`). For online article publishing and modifications, please refer to the `zcblog-articles` repository.
+> ℹ️ This directory is the **article source of truth** for this repository; production deploy builds directly from the local files here.
 
 **Chinese-English bilingual convention**:
 
@@ -608,9 +608,9 @@ Static JSON data (manually maintained):
 
 ### GitHub Pages (Historical Process · Backup Target)
 
-Automatically triggered when pushing to the `main` or `theme` branch; after `zcblog-articles` pushes, its `notify.yml` triggers `repository_dispatch (articles-updated)`; manual triggering is also supported:
+Automatically triggered when pushing to the `main` branch; external dispatches (`repository_dispatch (articles-updated)`) are still accepted for compatibility; manual triggering is also supported:
 
-1. Pull articles and images from private repository `Smart-Chou/zcblog-articles`
+1. Use local articles and images from this repository (`src/content/article/`, `src/assets/`)
 2. Install system dependencies (libvips)
 3. Install pnpm + Node.js 22
 4. Install dependencies and build
@@ -675,8 +675,8 @@ Content to be encrypted
 
 | Name | Purpose |
 | ---- | ---- |
-| `Smart-Chou/zcblog` (this repository) | Site source code and build configuration |
-| `Smart-Chou/zcblog-articles` (private) | The sole deployment source for articles and images; pushes trigger a rebuild of this site |
+| `Smart-Chou/zcblog-v2` (this repository) | Theme, site source code, build configuration, and local articles |
+| `src/content/article/`、`src/assets/`（本仓） | The deployment source for articles and images; production deploy builds directly from these local files |
 | `Smart-Chou/marxchou-waline` | Comments server (Vercel Serverless) |
 | Cloudflare R2 `blog-all` + `s3.marxchou.com` | Article image CDN (uploaded at release time, edge cached) |
 

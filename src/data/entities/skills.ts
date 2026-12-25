@@ -9,7 +9,7 @@
  * - `icon` only writes ids that actually exist in the sprite list; if semantics don't match, leave empty — don't force icons.
  * - `highlight` not assigned by tier; only gives "current work mainline", so "Deep" tier may also have none.
  * - `relatedProjects` only writes project ids this skill genuinely participated in; `relatedArticles` only writes article slugs that
- *  truly exist in the local content repo (gate reconciles with 89 articles; dangling -> WARN).
+ *  truly exist in the local articles (gate reconciles with src/content/article/; dangling -> WARN).
  * - `percent` / `years` intentionally not backfilled: `level` already expresses tier, `since` already computes tenure,
  *  adding another percentage would be a second source for the same fact (inevitable drift).
  */

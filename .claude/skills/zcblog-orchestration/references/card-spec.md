@@ -99,7 +99,7 @@ if [ -d "$MAIN/src/content/article" ] && [ ! -d src/content/article ]; then
 fi
 ```
 
-`src/content/article/` is build cache, read-only copy, does not modify content repo source of truth.
+`src/content/article/` is copied from the main repo at bootstrap; it is the deployed local article source and may be modified only when the card whitelist includes local articles.
 
 ## Open Issues
 

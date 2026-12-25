@@ -23,7 +23,7 @@
  *
  * Same three knobs as `build-pages-baseline.mjs`, and for the same reason: article content and
  * "today's date" must not reach the pixels. The footer prints the article count, so a build
- * against the private content repo would make these baselines drift with every new post.
+ * against the changing local articles would make these baselines drift with every new post.
  *
  *   CONTENT_ARTICLE_BASE → e2e/fixtures/pages-visual/content/article
  *   ARTICLE_REPO_PATH    → a path that does not exist (git-date fallback must be identical

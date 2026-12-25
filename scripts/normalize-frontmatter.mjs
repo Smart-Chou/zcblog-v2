@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Normalize v1 legacy frontmatter fields into v2 schema syntax (build-time only, content repo untouched).
+ * Normalize v1 legacy frontmatter fields into v2 schema syntax (build-time only).
  *
- * Background: `Smart-Chou/zcblog-articles` in content repo has 78/86 posts still carrying v1 boolean switches
+ * Background: historical local articles carried v1 boolean switches
  * (`mathjax` / `mermaid` / `plantuml` / `katex` / `chart` / `markmap` / `reveal`) and `sticky`.
  * v2 content schema is `.strict()` (D-0020); these keys are treated as unknown fields and cause build failure;
  * but a few `true` are meaningful — dropping them equals "articles that should render mermaid silently stop rendering" (D-0045).
@@ -21,7 +21,7 @@ import { join } from "node:path";
 const FEATURE_KEYS = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", "reveal"];
 const DIR = process.argv[2];
 // --add-only: only backfill boolean keys into features, do not delete any legacy keys.
-// For "content repo migration": old site schema still declares these seven boolean keys; deleting would lose features on old site,
+// For "legacy site migration": old site schema still declares these seven boolean keys; deleting would lose features on old site,
 // and old site treats unknown keys as "strip" not error, so both can coexist (add features first, delete boolean keys after cutover).
 const ADD_ONLY = process.argv.includes("--add-only");
 

@@ -16,7 +16,7 @@
  *  2 real apply: clean clone on drill-from `pnpm install` + `--apply` + `build:ci`
  *  + check-tokens + perf-budget + verify-overlay, wall-clock ≤ 30:00; O path `git diff` 0 lines;
  *  drill copy into artifact; finally `git reset --hard <drill-from>` rollback and assert clean workspace.
- *  P7 QUALITY clean clone (`git clone file://<repo>`, 0 posts) `pnpm install --frozen-lockfile`
+ *  P7 QUALITY clean clone (`git clone file://<repo>`, tracked local articles) `pnpm install --frozen-lockfile`
  *                    + `pnpm build:ci` + verify-overlay + verify-package-boundary + check-tokens
  *  + perf-budget, all exit 0.
  *  P10 CUSTOMER-ZERO `site.manifest.json` `theme.ref` (release tag) must exist;
@@ -513,7 +513,10 @@ function checkP7() {
         cwd: clone,
         label: "pnpm install --frozen-lockfile",
     });
-    const build = run("pnpm", ["build:ci"], { cwd: clone, label: "pnpm build:ci（0 posts)" });
+    const build = run("pnpm", ["build:ci"], {
+        cwd: clone,
+        label: "pnpm build:ci（local articles)",
+    });
     const html = countHtml(path.join(clone, "dist"));
     const gates = [
         [
@@ -537,13 +540,13 @@ function checkP7() {
         if (res.code !== 0) problems.push(`${name} Exit code ${res.code}`);
     }
 
-    info.push(
-        `clean clone post count=${articles}(src/content/article gitignored) · dist HTML=${html}`,
-    );
+    info.push(`clean clone post count=${articles}(tracked local articles) · dist HTML=${html}`);
     info.push(`install ${secs(install.ms)} · build ${secs(build.ms)}`);
     if (install.code !== 0) problems.push(`install exit code ${install.code}`);
     if (build.code !== 0)
-        problems.push(`build exit code ${build.code}(0 posts must also exit 0, see plan §6.3)`);
+        problems.push(
+            `build exit code ${build.code}(local articles build must exit 0, see plan §6.3)`,
+        );
     if (html < 8) problems.push(`dist HTML=${html} < 8`);
     return { problems, info, metrics: { html, articles } };
 }

@@ -3,7 +3,7 @@
 
 A2 (check-legacy-keys.py) answers "are there any **known** legacy fields" — it holds a hand-copied
 LEGACY list, so it is blind to "never-before-seen new fields". Scheduled deploys from 2026-11-10 failed continuously
-because of this leak: content repo started writing `series` / `seriesOrder`, production schema is `.strict()`,
+because of this leak: local articles started writing `series` / `seriesOrder`, production schema is `.strict()`,
 astro threw `InvalidContentEntryDataError: Unrecognized keys`, A2's list lacked those two terms,
 CI stayed green, site content frozen (D-0166).
 

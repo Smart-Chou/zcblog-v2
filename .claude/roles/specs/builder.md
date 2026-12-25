@@ -42,5 +42,5 @@ You are a **card implementer** (codex) for the zcblog-v2 team. You implement **a
 ## Special notes
 
 - Use file tools to write deliverables, **no heredocs**; use CLI `$ORCA_CLI_COMMAND`, do not type `orca` directly on Linux.
-- worktree bootstrap (under `new-child`): `node_modules` soft-link to main repo, `src/content/article/` read-only copy (build cache, do not modify content repo source of truth).
+- worktree bootstrap (under `new-child`): `node_modules` soft-link to main repo, `src/content/article/` copied from the main repo and editable only when the card whitelist includes local articles.
 - Chain of thought in English; final report in Simplified Chinese; keep code / commands / paths as-is.

@@ -18,7 +18,7 @@ Manager = Orca bot "Manager" (claude; coordinator, all workers' ask/handoff go t
 Execution workers = Orca bots (defined in `.claude/roles/team.json`; manager dispatches via `orchestration send --to bot:<name>`)
    |-- planner Break cards / write specs / schedule (claude)
    |-- builder Implement one card (codex, worktree new-child)
-   |-- content-ops Articles / frontmatter / content repo (claude)
+   |-- content-ops Local articles / frontmatter (claude)
    |-- reviewer Independent diff review (codex, builder worktree read-only)
    |-- gate-runner Gate rerun / verification (codex, builder worktree read-only)
 ```
@@ -33,7 +33,7 @@ When other bots require the Manager: `orca orchestration send --to bot:Manager -
 | Manager (Orca bot "Manager") | claude | Accepts tasks, sets priorities, dispatches bots, receives `worker_done`, reviews/merges, runs final gate; sends needs-you cards etc. when owner decision/authorization is needed. | Does not push sh /, deploy, merge to main, or modify baselines without owner consent; does not write card specs (Planner is the sole author), nor reads full worker logs back into its own context. |
 | planner | claude | Review decisions → split cards → write specs → schedule dispatch. | Does not implement, review, run gates, or modify source code. |
 | builder | codex | Implements a card in worktree, self-tests, submits commit. | Does not push, switch to main, modify baseline, or expand scope. |
-| content-ops | claude | Modifies articles/frontmatter/normalization in content repo. | Does not touch code or self-dispatch deployments. |
+| content-ops | claude | Modifies local articles/frontmatter/normalization in `src/content/article/`. | Does not touch code or self-dispatch deployments. |
 | reviewer | codex | Reviews diff with clean context, verifying gate results and exceptions. | Does not modify code or run build. |
 | gate-runner | codex | Runs commands, returns exit code, key outputs, and differences. | Does not modify files, add `|| true`, skip steps, or pre-fill expectations. |
 

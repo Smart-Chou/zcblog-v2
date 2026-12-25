@@ -93,17 +93,17 @@ if (articleDirs.includes("paid-demo-local")) {
 console.log("A11 schema full compat (content post count)");
 const mdFiles = contentFiles;
 if (mdFiles.length === EXPECT_CONTENT) {
-    pass(`Content repo ${mdFiles.length} posts all validated (expected ${EXPECT_CONTENT})`);
+    pass(`Local articles ${mdFiles.length} posts all validated (expected ${EXPECT_CONTENT})`);
 } else {
-    fail(`Content repo ${mdFiles.length} posts, expected ${EXPECT_CONTENT}`);
+    fail(`Local articles ${mdFiles.length} posts, expected ${EXPECT_CONTENT}`);
 }
 
 // --------------------------------------------------------------- A13
-// Sampling is "these posts that exist in content repo" not "repo must have these posts": external PRs can't access private repos,
-// when falling back to fixtures these 3 posts won't all be present. So verify only those present, skip absent ones.
+// Sampling is "these posts that exist in the local articles" not "repo must have these posts": external PRs may use
+// fixture content where these 3 posts won't all be present. So verify only those present, skip absent ones.
 // But need a floor: zero sampled posts fails, to avoid "empty sampling" passing as success.
-// Production build (deploy.yml) additionally sets A13_REQUIRE_ALL=1, requiring all 3 posts present — real content repo has them all,
-// missing any indicates content pipeline issue, must not be masked by "skip".
+// Production build (deploy.yml) additionally sets A13_REQUIRE_ALL=1, requiring all 3 posts present — the committed local
+// articles contain them all; missing any indicates a content issue and must not be masked by "skip".
 const REQUIRE_ALL = process.env.A13_REQUIRE_ALL === "1";
 console.log(
     `A13 features render parity (sample ${FEATURE_SAMPLES.length} posts${REQUIRE_ALL ? ", all required" : ""})`,

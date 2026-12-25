@@ -8,7 +8,7 @@ This **project-level persistent instruction** is the first thing any agent reads
 
 Tech stack = **Astro 7 + native CSS (`tokens.json` → `tokens.css` + `src/styles/`) + pnpm**. **Not** Tailwind (removed: utility classes forbidden / `@apply` / `@theme`), **not** Svelte (no `.svelte`, no framework `client:*`).
 
-**Dual-repo + in-repo governance**: Article source of truth is in the private repo `Smart-Chou/zcblog-articles`; this repo's `src/content/article/` is a gitignored build cache (manual changes will be overwritten on next deploy); governance documentation is merged into this repo `docs/governance/`; `docs/DESIGN.md` is the single source of truth for the design contract.
+**Single repo + in-repo governance**: Articles live in this repo's `src/content/article/` (tracked by git and deployed directly from this repo); governance documentation is in `docs/governance/`; `docs/DESIGN.md` is the single source of truth for the design contract.
 
 ## If you are a worker in this team
 

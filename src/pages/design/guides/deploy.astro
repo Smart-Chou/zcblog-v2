@@ -2,60 +2,56 @@
 /**
  * /design/guides/deploy/ — Tutorial 3 (M2-10b)
  *
- * Two points must be distinguished: this repo (zcblog-v2) is only a preview environment; production remains Smart-Chou/zcblog's
- * GitHub Pages. The step sequence aligns exactly with .github/workflows/deploy.yml (as of 2026-11).
+ * This repo (zcblog-v2) deploys directly to Cloudflare Pages production using the local articles committed in
+ * src/content/article/. The step sequence aligns with .github/workflows/deploy.yml (as of 2026-12).
  */
 import "../../../styles/tokens/tokens.css";
 
 const PREVIEW = [
-    "This repo's positioning is stated at the top of `deploy.yml`: **no longer directly producing**, purpose is Cloudflare Pages preview.",
-    "Preview uses wrangler: `pnpm preview:deploy` (internal command `wrangler pages deploy dist --project-name=zcblog-v2 --branch=${BRANCH:-local}`). Each deploy gets a `<id>.zcblog-v2.pages.dev` subdomain; `main` branch has a stable subdomain.",
-    "Set `PREVIEW_BUILD=1` at build time to skip steps only needed for production site; local pre-validation uses `corepack pnpm exec astro build` + `corepack pnpm preview`.",
+    "Production is deployed from this repository: `push main` triggers `.github/workflows/deploy.yml`, which builds from the local `src/content/article/` and deploys to the Cloudflare Pages `dogeared` project (`--branch main`, site https://zcblog-v2.pages.dev).",
+    "Local pre-validation uses `pnpm build` (or `pnpm build:ci`) followed by `pnpm preview`; run the content gates before pushing.",
+    "`repository_dispatch (articles-updated)` and `workflow_dispatch` remain available as compatibility/manual triggers; neither checks out an external article repository.",
 ];
 
 const PIPELINE = [
-    ["1", "Checkout this repo", "Plain checkout (v5)"],
+    ["1", "Checkout this repo", "Plain checkout (v7), including local `src/content/article/`"],
     [
         "2",
-        "Checkout content repo",
-        "Private repo `Smart-Chou/zcblog-articles` → `_articles`, using `ARTICLES_PAT`",
+        "Verify local articles",
+        "Fail fast when `src/content/article/` has no `.md` / `.mdx` files; no private repo checkout",
     ],
+    ["3", "Normalize frontmatter", "`node scripts/normalize-frontmatter.mjs src/content/article`"],
     [
-        "3",
-        "Copy articles and images",
-        "`*.md` / `*.mdx` → `src/content/article/`; `assets/*` → `src/assets/`",
-    ],
-    ["4", "Normalize frontmatter", "`node scripts/normalize-frontmatter.mjs src/content/article`"],
-    [
-        "5",
+        "4",
         "Calculate expected post count",
         "Write `EXPECT_CONTENT` / `EXPECT_ARTICLES` to env vars based on content count and `draft: true` count",
     ],
-    ["6", "System dependencies", "`libvips-dev` (required by sharp)"],
-    ["7", "Install dependencies", "pnpm + `--frozen-lockfile`"],
+    ["5", "System dependencies", "`libvips-dev` (required by sharp)"],
+    ["6", "Install dependencies", "pnpm + `--frozen-lockfile`"],
     [
-        "8",
+        "7",
         "Three source gates",
         "`check-tokens.mjs` → `verify-surface-tokens.mjs` → `verify-entities.mjs`",
     ],
     [
-        "9",
+        "8",
         "Build",
         "With all data source environment variables (Bangumi / Douban / Umami / Blinko / ENCRYPTION_PASSWORD)",
     ],
     [
-        "10",
+        "9",
         "Build artifact gate",
-        "`scripts/verify-build.mjs` (A1/A11/A13 + pagefind) + two Python scripts for content checks",
+        "`scripts/verify-build.mjs` (A1/A11/A13 + pagefind) + `check-legacy-keys.py` / `check-relative-assets.py --expect 0`",
     ],
-    ["11", "Performance budget", "`perf-budget.py dist` (A6)"],
-    ["12", "prettier", "`pnpm run lint` (`prettier --check .`)"],
-    ["13", "Release", "Only on `refs/heads/main`: `upload-pages-artifact` → `deploy-pages`"],
+    ["10", "Performance budget", "`perf-budget.py dist` (A6)"],
+    ["11", "Data freshness + lint", "`report-data-freshness.mjs` (non-blocking) → `pnpm run lint`"],
     [
-        "14",
-        "Wrap up",
-        "IndexNow submit (failure does not block deploy) → Cloudflare cache purge (skipped if no credentials)",
+        "12",
+        "Content-level e2e",
+        "Run on full local content build before deployment; `spa-singletons` separately",
     ],
+    ["13", "Release", "`wrangler pages deploy dist --project-name dogeared --branch main`"],
+    ["14", "Wrap up", "IndexNow submit (failure does not block deploy); no Cloudflare cache purge"],
 ];
 
 const FAILURES = [
@@ -70,18 +66,18 @@ const FAILURES = [
     ["`prettier --check` red", "Fix `pnpm format` locally before pushing; CI does not auto-format"],
     [
         "`verify-entities` red",
-        "The entity data contracts (E1–E8) fail — usually an entry in the content repo is missing a field",
+        "The entity data contracts (E1–E8) fail — usually a local article or entity entry is missing a field",
     ],
     [
-        "Purge failed (HTTP non-200)",
-        "Does not block deploy: HTML edge TTL is 300s, worst case auto-expires after 5 minutes",
+        "IndexNow submit failed",
+        "Does not block deploy: the step logs a warning and continues; pages.dev deployment is already live",
     ],
 ];
 
 const RULES = [
-    "Do not push to production directly from this repo: production code lives in `Smart-Chou/zcblog` upstream; changes here must be merged there first.",
-    'Do not tweak DNS or Cloudflare proxy to "make preview look like production": cache rules and orange-cloud are part of production config.',
-    "Do not commit `ARTICLES_PAT` / `CF_PURGE_TOKEN` to repo or logs: former grants private repo read, latter can purge entire site cache.",
+    "Production is this repository: do not introduce a second production pipeline or check out an external article repository in workflows.",
+    "Do not deploy with an empty `src/content/article/`: the workflow fails fast instead of falling back to fixtures.",
+    "Do not commit `CF_PAGES_TOKEN` or other deployment credentials to the repo or logs.",
     "Do not skip `normalize-frontmatter`: v1 boolean keys (e.g., mermaid: true) cause content model mismatch.",
     "Do not add lenient network retries in CI: `fetch:all` already `|| true`; real validation happens in `fetch:verify`.",
 ];
@@ -100,9 +96,10 @@ const RULES = [
             <p class="guide-kicker">Design system · guide 3 / 3</p>
             <h1 class="guide-title">Deployment</h1>
             <p class="guide-lead">
-                Two tracks: this repo is a Cloudflare Pages preview, production is
-                <code>Smart-Chou/zcblog</code> GitHub Pages. Confusing these two tracks is the most costly
-                mistake in this workflow.
+                This repo deploys directly to Cloudflare Pages production (<code
+                    >https://zcblog-v2.pages.dev</code
+                >) using the local articles committed in
+                <code>src/content/article/</code>.
             </p>
             <nav class="guide-nav" aria-label="Tutorial navigation">
                 <a href="/design/">← Docs home</a>
@@ -112,20 +109,21 @@ const RULES = [
 
         <main class="guide-main">
             <section class="guide-section" id="preview">
-                <h2 class="guide-h2">1 · Preview (this repo)</h2>
+                <h2 class="guide-h2">1 · Local build and preview</h2>
                 <ul class="guide-list">
                     {PREVIEW.map((item) => <li>{item}</li>)}
                 </ul>
                 <pre
-                    class="guide-code"><code>{"# Local verification\ncorepack pnpm exec astro build\ncorepack pnpm preview\n\n# push to Cloudflare Pages preview\nPREVIEW_BUILD=1 corepack pnpm exec astro build\ncorepack pnpm preview:deploy"}</code></pre>
+                    class="guide-code"><code>{"# Local verification\ncorepack pnpm build\ncorepack pnpm preview\n\n# content gates before push\npython3 scripts/gates/check-content-contract.py src/content/article"}</code></pre>
             </section>
 
             <section class="guide-section" id="pipeline">
                 <h2 class="guide-h2">2 · Production pipeline (deploy.yml 14 steps)</h2>
                 <p class="guide-p">
-                    Trigger method is `workflow_dispatch` (manual). Table below lists steps in file
-                    order; any failure aborts, only step 14 IndexNow / purge is "failure does not
-                    block deploy".
+                    Triggers are `push main`, `repository_dispatch (articles-updated)` for
+                    compatibility, and `workflow_dispatch` (manual). Table below lists steps in file
+                    order; any failure aborts, only step 14 IndexNow is "failure does not block
+                    deploy".
                 </p>
                 <table class="guide-table">
                     <caption class="visually-hidden">Production Deployment Pipeline Steps</caption>
@@ -186,18 +184,14 @@ const RULES = [
                 <h2 class="guide-h2">5 · Rollback</h2>
                 <ul class="guide-list">
                     <li>
-                        Preview: redeploy the previous commit. Every Cloudflare Pages deployment
-                        gets its own subdomain, so you can point back to it directly.
+                        Production: redeploy the previous commit via `workflow_dispatch` or revert
+                        the offending commit and push `main`; Cloudflare Pages keeps deployment
+                        history.
                     </li>
                     <li>
-                        Production: GitHub Pages artifact recovery has no ready-made button; actual
-                        practice is to revert that commit in the main repo and run the workflow
-                        again.
-                    </li>
-                    <li>
-                        Cache: purge runs only on successful deploy and when `refs/heads/main`;
-                        after manual rollback, purge once more or HTML may stay stale for up to 5
-                        minutes.
+                        Cache: each pages.dev deployment is an independent pointer and takes effect
+                        immediately; this workflow performs no Cloudflare cache purge. IndexNow
+                        failure never blocks deployment.
                     </li>
                 </ul>
             </section>

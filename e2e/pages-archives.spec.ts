@@ -83,7 +83,7 @@ test.describe("routes", () => {
             const response = await page.goto(url, { waitUntil: "load" });
             expect(response?.status(), `GET ${url}`).toBe(200);
         }
-        // Content repo currently 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
+        // Local articles currently have 0 lang:en posts: EN archive/tag are empty state, but routes must be 200 and shell present
         await page.goto("/en/archives/", { waitUntil: "load" });
         await expect(page.locator(".archives")).toHaveCount(1);
         await expect(page.locator(".archives-kpis .archives-kpi")).toHaveCount(4);

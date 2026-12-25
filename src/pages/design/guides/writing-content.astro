@@ -2,7 +2,7 @@
 /**
  * /design/guides/writing-content/ — Tutorial 2 (M2-10b)
  *
- * Content pipeline: content repo → normalize-frontmatter → (remark/rehype plugins) → pages.
+ * Content pipeline: local src/content/article → normalize-frontmatter → (remark/rehype plugins) → pages.
  * All syntax entries are checked against the plugin header comments in src/remark-plugin/*.ts; nothing is documented as "possibly supported".
  */
 import "../../../styles/tokens/tokens.css";
@@ -26,7 +26,7 @@ const FRONTMATTER = [
     [
         "image",
         "Optional",
-        "`{ url, alt }`; `url` allows empty string and relative paths (V1's 22 relative images guarded by build assertions)",
+        "`{ url, alt }`; `url` allows empty string and relative paths (local articles currently use no relative image references; A3 asserts `--expect 0`)",
     ],
     [
         "features",
@@ -83,7 +83,7 @@ const SYNTAX = [
         name: "GitHub Card",
         syntax: [],
         note: "Param is `owner/repo`; build-time does not call GitHub API (renders a static card only).",
-        code: ":::github[Smart-Chou/zcblog]\n:::",
+        code: ":::github[Smart-Chou/zcblog-v2]\n:::",
     },
     {
         name: "Encrypted Block",
@@ -154,16 +154,15 @@ const PITFALLS = [
             <section class="guide-section" id="where">
                 <h2 class="guide-h2">1 · Where articles live</h2>
                 <p class="guide-p">
-                    Articles reside in a private repo <code>Smart-Chou/zcblog-articles</code>,
-                    copied at build time to
-                    <code>src/content/article/</code>(this directory is in.gitignore; this repo does
-                    not store articles). Filename is the slug:<code>my-post.md</code> → <code
+                    Articles reside in this repository at
+                    <code>src/content/article/</code>, and production deploy builds directly from
+                    these local files. Filename is the slug:<code>my-post.md</code> → <code
                         >/article/my-post/</code
                     >; English version is <code>my-post-en.md</code> + <code>lang: en</code> →
                     <code>/en/article/my-post/</code>.
                 </p>
                 <pre
-                    class="guide-code"><code>{"# Normalize after copying into this repo (v1 boolean keys → v2 features)\nnode scripts/normalize-frontmatter.mjs src/content/article"}</code></pre>
+                    class="guide-code"><code>{"# Normalize local articles (v1 boolean keys → v2 features)\nnode scripts/normalize-frontmatter.mjs src/content/article"}</code></pre>
             </section>
 
             <section class="guide-section" id="frontmatter">

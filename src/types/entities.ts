@@ -158,7 +158,7 @@ export interface Skill {
     highlight?: boolean;
     /** v2: related projects (elements must be real `Project.id`); dangling ids cause gate E10 FAIL. */
     relatedProjects?: string[];
-    /** v2: related article slug; article lives in private content repo, gate can only WARN, not FAIL. */
+    /** v2: related article slug; article lives in src/content/article/, gate can only WARN, not FAIL. */
     relatedArticles?: string[];
 }
 

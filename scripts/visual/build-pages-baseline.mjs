@@ -6,12 +6,12 @@
  * them when regenerating baselines:
  *
  *  1. `CONTENT_ARTICLE_BASE` → `e2e/fixtures/pages-visual/content/article`
- *     The real content lives in a private repo and grows; every new article changes `/`,
+ *     The local articles grow over time; every new article changes `/`,
  *     `/archives/` and the popular list, which would fail the visual gate for reasons that
  *     have nothing to do with the theme.
  *  2. `ARTICLE_REPO_PATH` → a path that does not exist
  *     `src/utils/git-date.ts` would otherwise read `git log` from
- *     `~/Documents/WebSiteCode/zcblog-articles` on a developer machine and skip it in CI —
+ *     this repository's `src/content/article/` and produce machine-dependent dates —
  *     i.e. the same source tree would render different dates on the two platforms. Every
  *     fixture article carries `upDate`, which wins over any date lookup, and this makes the
  *     fallback path identical everywhere.

@@ -66,7 +66,7 @@ jobs:
                   node scripts/gates/verify-component-inventory.mjs
                   node scripts/gates/verify-doc-drift.mjs
 
-    # ---- Contract Gates: token / surface ratchet / presentation-layer entities (source-level, no dist read, no content repo touch) ----
+    # ---- Contract Gates: token / surface ratchet / presentation-layer entities (source-level, no dist read, no article mutation) ----
     # Separate into jobs rather than embedding in test: these three are data/Tokens contracts; red status must be immediately attributable;
     # and should not be blocked by format drift like linting (format debt is calculated separately in tests).
     # The three commands are completely homologous to local `pnpm gates:tokens|gates:surfaces|gates:entities`.
@@ -156,8 +156,8 @@ jobs:
     #     (`--update-snapshots`), so the judgment uses maxDiffPixels: 0, without increasing thresholds.
     #  3. Without --update-snapshots, --retries=0: Must pass on the first attempt; running twice counts as stable;
     #     retries hide flakes.
-    #  4. Page-level baselines run on fixed content (scripts/visual/build-pages-baseline.mjs): Adding an article to the content repo
-    #     should not turn visual gates red. Therefore, we do **not** checkout the private article repo here, and replace the build command with that script.
+    #  4. Page-level baselines run on fixed content (scripts/visual/build-pages-baseline.mjs): Adding an article to
+    #     src/content/article/ should not turn visual gates red. Therefore, this job replaces the build command with that script.
     visual:
         # Four separate accounting buckets, not merged into one number: if any bucket is skipped entirely, the combined count remains green.
         name: visual (atoms 72 + pages 42 + states 36 + player 12 · + pages-radio / spa-ui e2e · linux)
@@ -533,34 +533,13 @@ jobs:
             - name: Checkout zcblog
               uses: actions/checkout@v7
 
-            # Forked external PRs cannot access secrets (GitHub does not dispatch repository secrets to forks).
-            # If this step runs normally, it will result in Authentication failed, turning the entire CI red—external contributor PRs will never be merged.
-            # Therefore, skip when no PAT is present: the subsequent cp step already has `|| true` as a fallback, leaving the content directory empty.
-            # The criteria for the gates job are contracts/gates rather than article count; an empty content directory does not produce a false green (A2b empty directory exits with code 2).
-            # `secrets` context cannot be used directly in `if:` (official hard limit); pass via env; step-level if statements can read env variables.
-            - name: Checkout articles (private)
-              if: ${{ env.ARTICLES_PAT != '' }}
-              uses: actions/checkout@v7
-              continue-on-error: true
-              env:
-                  ARTICLES_PAT: ${{ secrets.ARTICLES_PAT }}
-              with:
-                  repository: Smart-Chou/zcblog-articles
-                  path: _articles
-                  token: ${{ secrets.ARTICLES_PAT }}
-
-            - name: Copy articles and images
+            # Gates build the local articles committed in this repository; never fall back to e2e/fixtures.
+            - name: Verify local articles
               run: |
-                  mkdir -p src/content/article src/assets
-                  cp _articles/*.md src/content/article/ 2>/dev/null || true
-                  cp _articles/*.mdx src/content/article/ 2>/dev/null || true
-                  cp -r _articles/assets/* src/assets/ 2>/dev/null || true
-                  # External fork PRs cannot access ARTICLES_PAT, so the three copy steps above produce nothing.
-                  # Fall back to the repository fixture: otherwise 0 content items makes EXPECT_ARTICLES=0 and the
-                  # page-count assertion in Verify build becomes "0 equals 0", a total false green.
-                  if [ -z "$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null)" ]; then
-                    echo "⚠️ No access to the private content repository (external PR); using fixture articles."
-                    cp -r e2e/fixtures/pages-visual/content/article/*.md src/content/article/ 2>/dev/null || true
+                  count=$(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l | tr -d ' ')
+                  if [ "$count" -eq 0 ]; then
+                    echo "::error::src/content/article/ is empty; refusing to build with 0 articles."
+                    exit 1
                   fi
                   echo "📄 $(ls src/content/article/*.md src/content/article/*.mdx 2>/dev/null | wc -l) articles"
                   echo "🖼  $(find src/assets -type f 2>/dev/null | wc -l) images"
@@ -576,7 +555,7 @@ jobs:
                   # Do not continue when content is 0: EXPECT_ARTICLES=0 would degrade the page-count assertion
                   # to "0 equals 0", allowing an empty build to pass. That is a false green and must hard-fail.
                   if [ "$content" -eq 0 ]; then
-                    echo "::error::The content directory is empty: neither the private repository articles nor the fixture fallback succeeded; refusing to build with 0 articles."
+                    echo "::error::The content directory is empty; refusing to build with 0 articles."
                     exit 1
                   fi
                   echo "EXPECT_CONTENT=$content" >> "$GITHUB_ENV"
@@ -600,7 +579,6 @@ jobs:
             - name: Build
               env:
                   CI: true
-                  ARTICLE_REPO_PATH: _articles
                   BLINKO_API_URL: https://memos.marxchou.com
                   BLINKO_API_TOKEN: ${{ secrets.BLINKO_API_TOKEN }}
                   UMAMI_API_URL: https://umami.marxchou.com
@@ -625,18 +603,8 @@ jobs:
             - name: Content checks (legacy A2 fields / A3 relative images)
               run: |
                   python3 scripts/gates/check-legacy-keys.py src/content/article
-                  # --expect asserts the known fact that the real content repository has 22 relative image references.
-                  # External PRs cannot access the private repository and the fixture fallback has 0, so hard-coding
-                  # 22 would make every external PR fail. Assert the count only when real content is available
-                  # (ARTICLES_PAT is set); otherwise still run the check (matches must resolve) without asserting the total.
-                  if [ -n "$ARTICLES_PAT" ]; then
-                    python3 scripts/gates/check-relative-assets.py src/content/article --verify . --expect 22
-                  else
-                    echo "⚠️ External PR (no access to the private repository): skipping the A3 count assertion; resolvability is still checked."
-                    python3 scripts/gates/check-relative-assets.py src/content/article --verify . || true
-                  fi
-              env:
-                  ARTICLES_PAT: ${{ secrets.ARTICLES_PAT }}
+                  # Local articles carry no relative image references; hard-assert 0 so a regression cannot hide behind || true.
+                  python3 scripts/gates/check-relative-assets.py src/content/article --verify . --expect 0
 
             # P6 / A6 performance budget (list / article / page). There is only one source for thresholds:
             # the BUDGET of scripts/gates/perf-budget.py (ratchet only allows downward adjustments).
