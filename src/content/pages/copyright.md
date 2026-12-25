@@ -1,56 +1,56 @@
 ---
-title: 版权信息
-description: 版权信息最新更新时间：2025 年 05 月 05 日
+title: Copyright
+description: Copyright notice, last updated 5 May 2025
 ---
 
-## 版权协议
+## Copyright licence
 
-为了保持文章质量，并保持互联网的开放共享精神，保持页面流量的稳定，综合考虑下本站的所有原创文章均采用 [CC 署名-非商业性使用-禁止演绎 4.0 国际](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hans) 标准。这篇文章主要想能够更加清楚明白地介绍本站的协议标准和要求，方便你合理地使用本站的文章。
+To keep article quality up, keep the spirit of open sharing on the internet, and keep page traffic stable, every original article on this site is licensed under [CC Attribution-NonCommercial-NoDerivatives 4.0 International](https://creativecommons.org/licenses/by-nc-nd/4.0/). This page explains the terms in plain language so you can use the articles fairly.
 
-本站无广告嵌入和商业行为。违反协议的行为不仅会损害原作者的创作热情，而且会影响整个版权环境。强烈呼吁你在转载时遵守协议。遵守协议的行为几乎不会对你的目标产生负面影响，鼓励创作环境是每个创作者的期望。
+This site carries no advertising and no commercial activity. Breaking the licence discourages the original author and degrades the copyright environment for everyone. Please follow the terms when you repost. Following them costs you almost nothing, and a healthy writing environment is what every author hopes for.
 
-## 哪些文章适于本协议？
+## Which articles does this licence cover?
 
-所有原创内容均在文章标题顶部，以及文章结尾的版权标签说明部分展示。
+All original content is marked both above the article title and in the copyright label at the end of the article.
 
-- **原创内容的非商用转载**：必须为完整转载，并且标注出处的完整 URL 链接或访问原文相关字样的超链接。
-- **作为参考资料**：无需完整转载，可摘录所需部分，但需标注出处。
+- **Non-commercial reposting of original content**: repost in full, and credit the source with the full URL or a hyperlink to the original.
+- **Use as reference material**: full reposting is not required; excerpt what you need, but credit the source.
 
-## 你可以做什么？
+## What you may do
 
-只要你遵守本页的许可，你可以自由地共享文章内容——在任何媒介以任何形式复制、发行本作品，无需通知作者。
+As long as you follow the licence on this page, you may freely share article content — copy and redistribute the work in any medium or format, without notifying the author.
 
-## 你需要遵守的许可
+## Terms you must follow
 
-### 署名
+### Attribution
 
-你必须标注内容来源，并在文章开头部分（或明显位置）提供原文章的链接（建议使用超链接提升阅读体验）。
+You must credit the source and provide a link to the original article at the beginning of your copy (or in another obvious place). A hyperlink is recommended for a better reading experience.
 
-### 禁止商用
+### No commercial use
 
-本站内容免费向互联网所有用户提供，分享本站文章时 **禁止商业性使用**，禁止在转载页面中插入广告（如 Google 广告、百度广告），禁止使用阅读拦截行为（如要求关注公众号、下载 App 才能观看文章）。
+Content here is free to every internet user. **Commercial use is prohibited** when sharing these articles: do not insert advertising into the reposted page (Google Ads, Baidu Ads and the like), and do not gate reading behind an action such as following an account or installing an app.
 
-### 禁止演绎
+### No derivatives
 
-- **作为参考资料截取部分内容**：可以无需完整转载，但需标注出处。
-- **分享全部内容（无修改）**：需要在文章开头部分（或明显位置）标注原文章链接（建议使用超链接）。
-- **分享部分截取内容或衍生创作**：本站原创文章的衍生品 **禁止公开分享和分发**。如有更好的修改建议，可以在对应文章下留言。如需衍生创作，请在评论中联系。
+- **Excerpting part of the content as reference**: full reposting is not required, but credit the source.
+- **Sharing the whole content unchanged**: link the original article at the beginning (or in another obvious place); a hyperlink is recommended.
+- **Sharing an excerpt that has been modified, or a derivative work**: derivatives of original articles here **may not be shared publicly or distributed**. If you have a suggestion for improvement, leave a comment on that article. For derivative work, get in touch in the comments.
 
-## 版权保护内容
+## What the copyright covers
 
-包括但不限于：
+Including but not limited to:
 
-- 文章标题和正文
-- 站点图片素材
+- Article titles and body text
+- Image assets used on the site
 
-## 例外情况
+## Exceptions
 
-本着友好互助的原则，被本站友链收录的博客允许博客文章内容的衍生品分享和分发，但仍需标注出处。
+In the spirit of mutual help, blogs listed in this site's friend links may share and distribute derivative works of article content, provided they credit the source.
 
-如需衍生创作授权，可以在博客文章下方留言，并标注你的网站地址。
+To request permission for derivative work, leave a comment under the article and include your site address.
 
-**禁止多篇文章的批量转载。** 本站文章仅发布于本站。如有侵权，请联系举报邮箱：marx@mifsh.com。
+**Bulk reposting of multiple articles is prohibited.** Articles here are published on this site only. For infringement reports, contact marx@mifsh.com.
 
-## 网站源代码协议
+## Source code licence
 
-网站源代码采用 **MIT 协议**。
+The source code of this site is licensed under **MIT**.

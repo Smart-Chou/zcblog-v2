@@ -1,7 +1,7 @@
 ---
 import { getLocale } from "~/utils/i18n";
 import DoubanContent from "~/components/Pages/DoubanContent.astro";
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 ---
 
 <DoubanContent locale={locale} />

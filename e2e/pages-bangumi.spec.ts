@@ -6,18 +6,19 @@ import { test, expect, type Page } from "@playwright/test";
  * Bangumi status badge i18n (D-0211 P1 #7)
  *
  * `Bangumi/Card.astro`'s `getStatusText` previously hard-coded "Want to watch/Read/Reading/On hold..." in
- * In component, `/en/bangumi/`'s badge still displays Chinese. After fix, badge copy uses
- * `bangumi.status.*` dictionary, CN and EN each asserted once:
- *  1. `/en/bangumi/` badge non-empty and contains no CJK `[看读听玩搁置抛弃未知]`
- *  2. `/bangumi/` badge still belongs to existing Chinese set (regression)
+ * In component, `/bangumi/`'s badge still displays Chinese. After fix, badge copy uses
+ * `bangumi.status.*` dictionary, asserted once against the English badge set:
+ *  1. `/bangumi/` badge non-empty and free of CJK characters
+ *  2. `/bangumi/` badge belongs to the dictionary's English set
  *
- * Do not assert fixed count: collection data changes, just need at least one badge to assert.
+ * Do not assert a fixed count: collection data changes, one badge is enough to assert.
  */
-const CJK_BADGE = /[看读听玩搁置抛弃未知]/;
-const ZH_BADGE = /^(想看|想读|想听|想玩|看过|读过|听过|玩过|在看|在读|在听|在玩|搁置|抛弃|未知)$/;
+const CJK_BADGE = /[\u3400-\u9fff]/;
+const EN_BADGE =
+    /^(Want to watch|Want to read|Want to listen|Want to play|Watched|Read|Listened|Played|Watching|Reading|Listening|Playing|On hold|Dropped|Unknown)$/;
 
-test("/en/bangumi/ status badge in English, no residual Chinese", async ({ page }) => {
-    await page.goto("/en/bangumi/", { waitUntil: "domcontentloaded" });
+test("/bangumi/ status badge in English, no residual Chinese", async ({ page }) => {
+    await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
     const badges = page.locator(".status-badge");
     await expect(badges.first()).toBeVisible();
 
@@ -28,7 +29,7 @@ test("/en/bangumi/ status badge in English, no residual Chinese", async ({ page 
     }
 });
 
-test("/bangumi/ status badge remains Chinese (regression)", async ({ page }) => {
+test("/bangumi/ status badge belongs to the English dictionary set", async ({ page }) => {
     await page.goto("/bangumi/", { waitUntil: "domcontentloaded" });
     const badges = page.locator(".status-badge");
     await expect(badges.first()).toBeVisible();
@@ -36,9 +37,7 @@ test("/bangumi/ status badge remains Chinese (regression)", async ({ page }) => 
     const texts = (await badges.allTextContents()).map((text) => text.trim()).filter(Boolean);
     expect(texts.length).toBeGreaterThan(0);
     for (const text of texts) {
-        expect(text, `Chinese page logo must belong to existing Chinese set:${text}`).toMatch(
-            ZH_BADGE,
-        );
+        expect(text, `Badge must come from the English dictionary:${text}`).toMatch(EN_BADGE);
     }
 });
 

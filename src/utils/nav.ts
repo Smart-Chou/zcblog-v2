@@ -10,7 +10,7 @@
  * criteria consistent with `isNavActive`.
  */
 import { navLinks, type NavLink } from "~/config";
-import { t, hasLocaleRoute, type Locale } from "~/utils/i18n";
+import { t, hasLocaleRoute, defaultLocale, type Locale } from "~/utils/i18n";
 
 export interface ResolvedNavItem {
     href: string;
@@ -63,8 +63,7 @@ export const primaryNavHrefs = [
  *
  */
 export function navHref(href: string, loc: Locale): string {
-    if (loc === "zh") return href;
-    if (loc === "en") return href === "/" ? "/en/" : `/en${href}`;
+    if (loc === defaultLocale) return href;
     if (!hasLocaleRoute(href)) return href;
     return href === "/" ? `/${loc}/` : `/${loc}${href}`;
 }

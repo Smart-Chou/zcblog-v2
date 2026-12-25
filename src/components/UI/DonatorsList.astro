@@ -20,7 +20,7 @@ interface Props {
     locale?: Locale;
 }
 
-const { donators, currency = "¥", locale = "zh" } = Astro.props;
+const { donators, currency = "¥", locale = "en" } = Astro.props;
 const isEn = locale === "en";
 
 const formatAmount = (amount: number) =>

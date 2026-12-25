@@ -40,7 +40,7 @@ const { kind, title, message, icon, code, codeLabel, class: className } = Astro.
 
 const hasAction = Astro.slots.has("default");
 const isError = kind === "error";
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const resolvedCodeLabel = codeLabel ?? t(loc, "common.reasonCode");
 const codeSeparator = loc === "en" ? ": " : "：";
 ---

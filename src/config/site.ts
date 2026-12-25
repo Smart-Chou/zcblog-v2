@@ -64,11 +64,11 @@ export interface PageConfig {
  */
 export const site: SiteConfig = {
     title: "Marx's Blog",
-    subtitle: "这里没有答案，但有同路人。",
+    subtitle: "No answers here, just fellow travelers.",
     description:
-        "MarxChou 的个人博客。深圳非科班独立开发者，兼职探索欧美 SaaS。用 AI 辅助编程从零搭建产品，记录工具调研、踩坑解法、想法验证与收入数据。",
+        "MarxChou's personal blog. A self-taught indie developer in Shenzhen, exploring SaaS for Western markets. Building products from scratch with AI-assisted programming, writing up tool research, pitfalls and fixes, idea validation and revenue data.",
     keywords:
-        "Marx's Blog, MarxChou, 独立开发者, indie developer, SaaS, 工具调研, 踩坑, 编程, AI 编程",
+        "Marx's Blog, MarxChou, indie developer, SaaS, tool research, pitfalls, programming, AI programming",
     favicon: "favicon.svg",
     logo: "logo.webp",
     coverImage: "cover.png",
@@ -109,7 +109,7 @@ export const twitter: TwitterConfig = {
 export const author: AuthorConfig = {
     type: "MarxChou",
     url: "https://marxchou.com",
-    motto: "这里没有答案，但有同路人。",
+    motto: "No answers here, just fellow travelers.",
     avatar: "logo.webp",
 };
 

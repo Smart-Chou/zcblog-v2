@@ -2632,7 +2632,7 @@ Impact scope must land on three things: **component list** (how many files), **w
 
 Supplement: **Baseline can only be updated via `--update-snapshots`, and must be manually reviewed for diff** (`16` §3.5). CI must not auto-update baseline—auto-updated baseline equals no baseline.
 
-Page-level baseline (`e2e/pages.visual.spec.ts`) must first be built with `pnpm visual:build:pages` using fixed content—it runs on `e2e/fixtures/pages-visual/`'s 6 frozen articles, not the live local articles; otherwise adding one article to `src/content/article/` will shift homepage/archive layout, causing visual gate to fail in places unrelated to the theme. Baselines for both platforms generated separately (Linux uses `mcr.microsoft.com/playwright:v1.66.0-noble`), process see README "Visual Baseline (Screenshot Regression)".
+Page-level baseline (`e2e/pages.visual.spec.ts`) must first be built with `pnpm visual:build:pages` using fixed content—it runs on `e2e/fixtures/pages-visual/`'s 6 frozen articles, not the live local articles; otherwise adding one article to `src/content/article/` will shift homepage/archive layout, causing visual gate to fail in places unrelated to the theme. Baselines for both platforms generated separately (Linux uses `mcr.microsoft.com/playwright:v1.66.1-noble`), process see README "Visual Baseline (Screenshot Regression)".
 
 ### 8.5 Rollback
 

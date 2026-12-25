@@ -13,7 +13,7 @@ import { defineConfig, devices } from "@playwright/test";
  *   Linux → e2e/__screenshots__/design-atoms-linux/ (maxDiffPixels 0, CI gate)
  *           e2e/__screenshots__/pages-linux/        (maxDiffPixels 0, CI gate)
  *
- * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.66.0-noble` — the
+ * The Linux sets are generated inside `mcr.microsoft.com/playwright:v1.66.1-noble` — the
  * exact image `.github/workflows/ci.yml` (`visual` job) runs — so the gate is
  * deterministic instead of "close enough".
  *
@@ -47,7 +47,7 @@ const BASELINE_PROJECTS = {
             // macOS local run of this project consistently 18 failed (home / archives / 404 ×
             // 3 viewports × 2 themes), measured diff **1%–17%**, while threshold is 0.1%.
             //
-            // Root cause is not anti-aliasing: CI container (`…/playwright:v1.66.0-noble`) lacks
+            // Root cause is not anti-aliasing: CI container (`…/playwright:v1.66.1-noble`) lacks
             // PingFang SC / Microsoft YaHei, all Chinese falls back to Noto Serif CJK,
             // full-page height measured expected 3270px vs actual 3296px (diff 26px),
             // overall content flow shift. **Both sides render different fonts, not different rasterizations of the same font.**

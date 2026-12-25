@@ -65,7 +65,7 @@ pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
 #    Image tag and @playwright/test version must match; when upgrading playwright, update both places.
 docker run --rm --ipc=host -v "$PWD":/work -w /work \
   -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
-  mcr.microsoft.com/playwright:v1.66.0-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   bash -lc 'npm i -g pnpm@12.10.1 && pnpm install --frozen-lockfile && \
             pnpm exec playwright install --with-deps chromium && \
             node scripts/visual/build-pages-baseline.mjs && \

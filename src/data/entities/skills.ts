@@ -54,7 +54,7 @@ export const skills: SkillGroup[] = [
                 relatedArticles: ["typescript-modern-engineering-guide"],
             },
             {
-                name: "CSS 设计系统",
+                name: "CSS design systems",
                 level: "deep",
                 since: "2022",
                 note: {
@@ -66,7 +66,7 @@ export const skills: SkillGroup[] = [
                 relatedArticles: ["css-override-techniques-guide"],
             },
             {
-                name: "可访问性",
+                name: "Accessibility",
                 level: "solid",
                 since: "2024",
                 note: {
@@ -77,7 +77,7 @@ export const skills: SkillGroup[] = [
                 relatedProjects: ["zcblog-2"],
             },
             {
-                name: "性能预算",
+                name: "Performance budgets",
                 level: "solid",
                 since: "2025",
                 note: { zh: "按页卡 HTML / JS 体积与 CLS", en: "Per-page HTML/JS weight and CLS" },
@@ -118,7 +118,7 @@ export const skills: SkillGroup[] = [
                 relatedProjects: ["hermes-agent-stack"],
             },
             {
-                name: "MCP / Agent 工具链",
+                name: "MCP / agent tooling",
                 level: "solid",
                 since: "2025",
                 note: {
@@ -193,7 +193,7 @@ export const skills: SkillGroup[] = [
                 relatedProjects: ["selfhost-stack"],
             },
             {
-                name: "监控与告警",
+                name: "Monitoring and alerting",
                 level: "exploring",
                 since: "2026",
                 note: { zh: "Uptime Kuma / Beszel 自建", en: "Self-hosted Uptime Kuma / Beszel" },
@@ -225,7 +225,7 @@ export const skills: SkillGroup[] = [
                 relatedArticles: ["chrome-zoom-bug-git-bisect"],
             },
             {
-                name: "构建门禁",
+                name: "Build gates",
                 level: "solid",
                 since: "2025",
                 note: {
@@ -236,7 +236,7 @@ export const skills: SkillGroup[] = [
                 relatedProjects: ["zcblog-2"],
             },
             {
-                name: "技术写作",
+                name: "Technical writing",
                 level: "solid",
                 since: "2022",
                 note: {
@@ -248,7 +248,7 @@ export const skills: SkillGroup[] = [
                 relatedArticles: ["blog-as-a-product"],
             },
             {
-                name: "拆卡与验收",
+                name: "Card splitting and acceptance",
                 level: "working",
                 since: "2025",
                 note: {

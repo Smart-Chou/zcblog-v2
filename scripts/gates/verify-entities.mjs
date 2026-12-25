@@ -59,7 +59,7 @@ const ENTITIES = [
         dataExport: "projects",
         metaExport: "projectsMeta",
         specExport: "projectSpec",
-        pages: ["src/pages/projects/index.astro", "src/pages/en/projects/index.astro"],
+        pages: ["src/pages/projects/index.astro"],
         nav: "/projects/",
     },
     {
@@ -69,7 +69,7 @@ const ENTITIES = [
         dataExport: "skills",
         metaExport: "skillsMeta",
         specExport: "skillGroupSpec",
-        pages: ["src/pages/skills/index.astro", "src/pages/en/skills/index.astro"],
+        pages: ["src/pages/skills/index.astro"],
         nav: "/skills/",
     },
     {
@@ -79,7 +79,7 @@ const ENTITIES = [
         dataExport: "devices",
         metaExport: "devicesMeta",
         specExport: "deviceSpec",
-        pages: ["src/pages/devices/index.astro", "src/pages/en/devices/index.astro"],
+        pages: ["src/pages/devices/index.astro"],
         nav: "/devices/",
     },
     {
@@ -89,7 +89,7 @@ const ENTITIES = [
         dataExport: "games",
         metaExport: "gamesMeta",
         specExport: "gameSpec",
-        pages: ["src/pages/games/index.astro", "src/pages/en/games/index.astro"],
+        pages: ["src/pages/games/index.astro"],
         nav: "/games/",
     },
     {
@@ -99,7 +99,7 @@ const ENTITIES = [
         dataExport: "timeline",
         metaExport: "timelineMeta",
         specExport: "timelineSpec",
-        pages: ["src/pages/timeline/index.astro", "src/pages/en/timeline/index.astro"],
+        pages: ["src/pages/timeline/index.astro"],
         nav: "/timeline/",
     },
     {
@@ -109,7 +109,7 @@ const ENTITIES = [
         dataExport: "music",
         metaExport: "musicMeta",
         specExport: "musicSpec",
-        pages: ["src/pages/music/index.astro", "src/pages/en/music/index.astro"],
+        pages: ["src/pages/music/index.astro"],
         nav: "/music/",
     },
     {
@@ -119,7 +119,7 @@ const ENTITIES = [
         dataExport: "albums",
         metaExport: "albumsMeta",
         specExport: "albumSpec",
-        pages: ["src/pages/albums/index.astro", "src/pages/en/albums/index.astro"],
+        pages: ["src/pages/albums/index.astro"],
         nav: "/albums/",
     },
 ];

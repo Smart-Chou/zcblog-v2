@@ -18,5 +18,5 @@
 
 /tag/:tag /tags/:tag/ 301
 /tag/:tag/ /tags/:tag/ 301
-/en/tag/:tag /en/tags/:tag/ 301
-/en/tag/:tag/ /en/tags/:tag/ 301
+/en/tag/:tag /tags/:tag/ 301
+/en/tag/:tag/ /tags/:tag/ 301

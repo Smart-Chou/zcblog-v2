@@ -95,9 +95,9 @@ describe("remarkAsides", () => {
         };
         expect(() => plugin(tree)).not.toThrow();
         const aside = tree.children[0];
-        expect(aside.data.hProperties.ariaLabel).toBe("提示");
+        expect(aside.data.hProperties.ariaLabel).toBe("Tip");
         const h5 = aside.children[0];
-        expect(h5.children.some((c: any) => c.type === "text" && c.value === "提示")).toBe(true);
+        expect(h5.children.some((c: any) => c.type === "text" && c.value === "Tip")).toBe(true);
     });
 
     it("aria-label follows custom label", () => {

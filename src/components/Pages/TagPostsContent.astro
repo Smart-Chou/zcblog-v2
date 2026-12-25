@@ -22,7 +22,7 @@ interface Props {
     articles: CollectionEntry<"article">[];
 }
 
-const { locale = "zh", articles } = Astro.props;
+const { locale = "en", articles } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 
@@ -30,7 +30,7 @@ const tag = (Astro.params.tag as string) || "";
 
 const postsWithMeta = articles.map((post: CollectionEntry<"article">) => enrichPost(post));
 const latestModified = postsWithMeta[0]?.modifiedTime || new Date();
-const tagsHref = isEn ? "/en/tags/" : "/tags/";
+const tagsHref = "/tags/";
 const countLabel = t(loc, "tags.taggedCount", { count: postsWithMeta.length, tag });
 ---
 

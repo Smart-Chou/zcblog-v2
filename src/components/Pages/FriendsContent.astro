@@ -48,7 +48,7 @@ interface FriendsArticle {
     avatar?: string;
 }
 
-const { locale = "zh", feed, articles = [] } = Astro.props;
+const { locale = "en", feed, articles = [] } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 
@@ -79,7 +79,7 @@ const siteInfoFields = [
 ];
 
 const templatePlaceholder = siteInfoFields
-    .map((field) => `${field.label}：${isEn ? "<your site info>" : "<你的站点信息>"}`)
+    .map((field) => `${field.label}: <your site info>`)
     .join("\n");
 
 const steps = [

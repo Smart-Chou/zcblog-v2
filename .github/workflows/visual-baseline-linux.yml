@@ -38,7 +38,7 @@ jobs:
         runs-on: ubuntu-latest
         container:
             # tag must match package.json; browser installed separately per lockfile (see below)
-            image: mcr.microsoft.com/playwright:v1.66.0-noble
+            image: mcr.microsoft.com/playwright:v1.66.1-noble
             options: --user root
         steps:
             - uses: actions/checkout@v7

@@ -45,13 +45,13 @@ export function getStaticPaths() {
 type Props = { album: Album };
 
 const { album } = Astro.props;
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const isEn = loc === "en";
 
 const name = album.name[isEn ? "en" : "zh"];
 const place = albumPlaceLabel(album.place, isEn ? "en" : "zh");
 const span = albumSpan(album);
-const backHref = isEn ? "/en/albums/" : "/albums/";
+const backHref = "/albums/";
 const updatedLabel = formatUpdated(album.updated, null, isEn ? "en" : "zh");
 
 const copy = isEn

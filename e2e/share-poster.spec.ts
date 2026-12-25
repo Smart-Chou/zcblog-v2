@@ -293,7 +293,7 @@ test("Copy short link: when no short link service, copy canonical URL + show fal
     await expect(note).toBeVisible();
     const text = (await note.textContent())?.trim() ?? "";
     expect(text.length).toBeGreaterThan(8);
-    expect(text).toMatch(/短链|short link/i);
+    expect(text).toMatch(/short link/i);
     await expect(btn).toHaveClass(/copied/, { timeout: 2000 });
 });
 

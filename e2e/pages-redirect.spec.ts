@@ -83,7 +83,7 @@ test.describe("redirect · structure and protocol", () => {
         await open(page, TRUSTED, "light", VIEWPORTS[0]);
         await expect(page.locator(".rg")).toHaveCount(1);
         await expect(page.locator("h1")).toHaveCount(1);
-        await expect(page.locator(".rg__title")).toContainText("即将离开");
+        await expect(page.locator(".rg__title")).toContainText("Leaving");
 
         const levels = await page.evaluate(() =>
             [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((node) =>
@@ -103,8 +103,8 @@ test.describe("redirect · structure and protocol", () => {
         await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(1);
         await expect(page.locator("#url")).toHaveText("https://github.com/Smart-Chou/zcblog");
         await expect(page.locator("#rg-host")).toHaveText("github.com");
-        await expect(page.locator("#rg-verdict")).toHaveText("已验证");
-        await expect(page.locator("#site-info")).toContainText("信任网址");
+        await expect(page.locator("#rg-verdict")).toHaveText("Verified");
+        await expect(page.locator("#site-info")).toContainText("trusted");
 
         // Blocklist target: CTA disabled and verdict card is blocklist
         await expect(page.locator("#rg-count")).toBeVisible();
@@ -123,8 +123,8 @@ test.describe("redirect · structure and protocol", () => {
     }) => {
         await open(page, BLACKLISTED, "light", VIEWPORTS[0]);
         await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(1);
-        await expect(page.locator("#rg-verdict")).toHaveText("黑名单");
-        await expect(page.locator("#site-info")).toContainText("黑名单");
+        await expect(page.locator("#rg-verdict")).toHaveText("Blocklisted");
+        await expect(page.locator("#site-info")).toContainText("blacklisted");
         await expect(page.locator("#jump-button")).toBeDisabled();
         await expect(page.locator("#rg-count")).toBeHidden();
         await expect(page.locator(".rg")).toHaveAttribute("data-state", "danger");
@@ -133,7 +133,7 @@ test.describe("redirect · structure and protocol", () => {
     test('Fallback state must not still have a clickable "Continue"', async ({ page }) => {
         await open(page, UNLISTED, "light", VIEWPORTS[0]);
         await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(1);
-        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-verdict")).toHaveText("Unverified");
         await expect(page.locator("#jump-button")).toBeEnabled();
         await expect(page.locator("#rg-count")).toBeHidden();
     });
@@ -142,7 +142,9 @@ test.describe("redirect · structure and protocol", () => {
         await open(page, BROKEN, "light", VIEWPORTS[0]);
         await expect(page.locator("[data-overlay]")).toHaveCount(0);
         await expect(page.locator(".rg")).toHaveAttribute("data-state", "error");
-        await expect(page.locator(".rg__title")).toHaveText("这个跳转地址无法解析");
+        await expect(page.locator(".rg__title")).toHaveText(
+            "This redirect target cannot be parsed",
+        );
         await expect(page.locator(".rg__fallback--error")).toBeVisible();
         await expect(page.locator("#rg-fallback-home")).toBeVisible();
         await expect(page.locator("#rg-fallback-home")).toBeFocused();
@@ -158,26 +160,26 @@ test.describe("redirect · structure and protocol", () => {
             dialogTriggered = true;
         });
         await open(page, JAVASCRIPT, "light", VIEWPORTS[0]);
-        await expect(page.locator("#rg-verdict")).toHaveText("解析失败");
+        await expect(page.locator("#rg-verdict")).toHaveText("Parse failed");
         await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(0);
         expect(dialogTriggered).toBe(false);
     });
 
     test("Exact domain whitelist matching; forged suffixes are not accepted", async ({ page }) => {
         await open(page, EVIL_DOMAIN, "light", VIEWPORTS[0]);
-        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-verdict")).toHaveText("Unverified");
         await expect(page.locator("#rg-count")).toBeHidden();
 
         await open(page, EVIL_SUBDOMAIN, "light", VIEWPORTS[0]);
-        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-verdict")).toHaveText("Unverified");
         await expect(page.locator("#rg-count")).toBeHidden();
 
         await open(page, EVIL_TAOBAO, "light", VIEWPORTS[0]);
-        await expect(page.locator("#rg-verdict")).toHaveText("未验证");
+        await expect(page.locator("#rg-verdict")).toHaveText("Unverified");
         await expect(page.locator("#rg-count")).toBeHidden();
 
         await open(page, TAOBAO_ROOT, "light", VIEWPORTS[0]);
-        await expect(page.locator("#rg-verdict")).toHaveText("黑名单");
+        await expect(page.locator("#rg-verdict")).toHaveText("Blocklisted");
     });
 
     test("Zero JS: Title / Stay on this site / noscript descriptions must be readable; CTA must not appear", async ({
@@ -188,7 +190,7 @@ test.describe("redirect · structure and protocol", () => {
         const response = await page.goto(TRUSTED, { waitUntil: "load" });
         expect(response?.status()).toBe(200);
 
-        await expect(page.locator("h1")).toContainText("即将离开");
+        await expect(page.locator("h1")).toContainText("Leaving");
         await expect(page.locator(".rg__lede")).not.toBeEmpty();
         await expect(page.locator("#rg-stay")).toBeVisible();
         await expect(page.locator("#rg-stay")).toHaveAttribute("href", "/");
@@ -208,7 +210,7 @@ test.describe("redirect · Keyboard and focus", () => {
 
         await expect(page.locator("[data-overlay]")).toHaveCount(0);
         await expect(page.locator(".rg")).toHaveAttribute("data-state", "dismissed");
-        await expect(page.locator(".rg__title")).toHaveText("已留在本站");
+        await expect(page.locator(".rg__title")).toHaveText("Stayed on this site");
         await expect(page.locator(".rg__fallback--dismissed")).toBeVisible();
         const focusedId = await page.evaluate(() => document.activeElement?.id ?? "");
         expect(focusedId, "focus should return to cancel-state home link").toBe(
@@ -342,12 +344,9 @@ test.describe("redirect · Evidence screenshots", () => {
     }
 });
 
-test("sitemap excludes /redirect/; /en/redirect/ has no route", async ({ request }) => {
+test("sitemap excludes /redirect/", async ({ request }) => {
     const sm = await request.get("/sitemap-0.xml");
     expect(sm.status()).toBe(200);
     const xml = await sm.text();
     expect(xml).not.toContain("/redirect/");
-    expect(xml).not.toContain("/en/redirect/");
-    const en = await request.get("/en/redirect/");
-    expect(en.status()).toBe(404);
 });

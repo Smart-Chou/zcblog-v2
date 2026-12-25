@@ -34,7 +34,7 @@ interface Props {
     feed?: TalksFeed;
 }
 
-const { locale = "zh", feed } = Astro.props;
+const { locale = "en", feed } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 

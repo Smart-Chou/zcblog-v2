@@ -24,7 +24,7 @@ interface Props {
     locale?: Locale;
 }
 
-const { item, author, avatar, locale = "zh" } = Astro.props;
+const { item, author, avatar, locale = "en" } = Astro.props;
 const isEn = locale === "en";
 
 const dateLabel =

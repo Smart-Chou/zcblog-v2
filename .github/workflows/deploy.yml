@@ -230,7 +230,7 @@ jobs:
               # port 4426/4427/4429/4430/4431), not overwriting deployment dist/ (D-0175);
               # `pages-culture` and `pages-timeline` still read the regular build's dist/.
               # The last 4 runs must execute on real content: `pages-404`'s hot path takes popular.json ∩ in-repo
-              # Articles, `i18n` with `/blog/2/` `/tags/DOCKER/` and other real routes, `unlock-redirect`
+              # Articles, `i18n` with `/blog/2/` `/tags/MARKDOWN/` and other real routes, `unlock-redirect`
               # Skip `/blog/2/`, `poster-assets` read the real-built `dist/poster/*.png` and
               # `/og/blog-as-a-product.png`.
               env:
@@ -265,8 +265,8 @@ jobs:
                     e2e/pages-archives.spec.ts \
                     e2e/pages-tags.spec.ts \
                     --reporter=list --retries=0 | tee "$RUNNER_TEMP/content-e2e.log"
-                  if ! grep -qE "^ +351 passed" "$RUNNER_TEMP/content-e2e.log"; then
-                    echo "::error::content-level e2e passed count is not 351."
+                  if ! grep -qE "^ +338 passed" "$RUNNER_TEMP/content-e2e.log"; then
+                    echo "::error::content-level e2e passed count is not 338."
                     tail -40 "$RUNNER_TEMP/content-e2e.log"
                     exit 1
                   fi

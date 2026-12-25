@@ -18,19 +18,19 @@ import BaseLayout from "~/layouts/BaseLayout.astro";
 import Author from "~/components/UI/Author.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
 import { site } from "~/config";
-import { t, getLocale, contentLocaleOf, type Locale } from "~/utils/i18n";
+import { t, getLocale, articleLangOf, type Locale } from "~/utils/i18n";
 import { navHref } from "~/utils/nav";
 
 interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 
 // Count only current-language articles (bilingual completion, 2026-10; M2-11a: new language falls back to zh articles)
-const allPosts = filterByLang(await getAllArticles(), contentLocaleOf(loc));
+const allPosts = filterByLang(await getAllArticles(), articleLangOf(loc));
 
 const allTags = getAllTags(allPosts);
 const tagCounts = allTags.reduce<Record<string, number>>((acc, tag) => {
@@ -51,7 +51,7 @@ const topCount = sortedTags[0]?.count ?? 0;
 
 // tag detail route only zh/en; `hasLocaleRoute("/tags/")` only covers index, template language has none.
 // `[locale]/tags/[tag].astro`. detail link prefers language mismatch over 404, consistent with nav.ts.
-const tagPrefix = loc === "en" ? "/en/tags" : "/tags";
+const tagPrefix = "/tags";
 const allPostsHref = navHref("/blog/1/", loc);
 const archivesHref = navHref("/archives/", loc);
 const tagsHref = navHref("/tags/", loc);

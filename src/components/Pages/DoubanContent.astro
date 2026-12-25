@@ -12,7 +12,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 
 const description = `${site.title}${loc === "en" ? "'s Douban collection" : " 的豆瓣书影音"}`;

@@ -123,7 +123,7 @@ const PAGES = (ONLY.length ? ONLY : ALL_PAGES).slice(0, LIMIT > 0 ? LIMIT : unde
 /** V-01 screenshots: at least one per page family; template coverage over page count coverage. */
 const SHOT_ROUTES = [
     "/",
-    "/en/",
+    "/",
     "/ja/",
     "/ru/",
     "/blog/1/",

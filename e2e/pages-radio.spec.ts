@@ -6,8 +6,8 @@ import path from "node:path";
  * M8-4 · Dogeared Radio / SitePlayer Acceptance (Deterministic Part)
  *
  * Coverage:
- *  1. Route 200: `/radio/`, `/en/radio/`
- *  2. Navigation entry: main menu has 'Radio' → `/radio/` (en is `/en/radio/`), click 200
+ *  1. Route 200: `/radio/`, `/radio/`
+ *  2. Navigation entry: main menu has 'Radio' → `/radio/` (en is `/radio/`), click 200
  *  3. **arm-on-play**: cold visitor (no localStorage) has 0 `.site-player` nodes on homepage,
  *  and does not request player chunk, no media requests (spec §2.2 S0 'not hidden, but non-existent')
  *  4. `/radio/` page has built-in summon button → page mounts player
@@ -60,8 +60,8 @@ async function axeSerious(page: Page) {
 
 /* ─────────────────── 1. Routing & Navigation ─────────────────── */
 
-test("Both `/radio/` and `/en/radio/` return 200, each with exactly 1 h1", async ({ page }) => {
-    for (const url of ["/radio/", "/en/radio/"]) {
+test("Both `/radio/` and `/radio/` return 200, each with exactly 1 h1", async ({ page }) => {
+    for (const url of ["/radio/", "/radio/"]) {
         const response = await page.goto(url);
         expect(response?.status(), url).toBe(200);
         await expect(page.locator("h1")).toHaveCount(1);
@@ -73,15 +73,9 @@ test('Main navigation includes "Radio" entry, linking to corresponding routes in
 }) => {
     await page.goto("/");
     await page.locator("#nav-menu-btn").click();
-    const zh = page.locator('#nav-dropdown a[href="/radio/"]');
-    await expect(zh).toHaveCount(1);
-    await expect(zh).toHaveText("电台");
-
-    await page.goto("/en/");
-    await page.locator("#nav-menu-btn").click();
-    const en = page.locator('#nav-dropdown a[href="/en/radio/"]');
-    await expect(en).toHaveCount(1);
-    await expect(en).toHaveText("Radio");
+    const link = page.locator('#nav-dropdown a[href="/radio/"]');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveText("Radio");
 });
 
 test("Navigation entries are clickable: following links returns 200 and shows player trigger button on landing page", async ({
@@ -187,7 +181,7 @@ test("Play button label toggles without aria-pressed; Mute button toggles aria-p
     const mute = page.locator("[data-player-mute]");
 
     // §4.2 A2/A3: Label is verb + radio name, not a toggle button
-    await expect(play).toHaveAttribute("aria-label", /^播放：/);
+    await expect(play).toHaveAttribute("aria-label", /^Play: /);
     await expect(play).not.toHaveAttribute("aria-pressed", /.+/);
 
     // §4.2 A4: Only Mute button is a true toggle
@@ -260,43 +254,34 @@ test("Copy follows page language: en page player all English, zh page all Chines
         });
     };
 
-    const en = await read("/en/radio/");
-    // Play key name = verb + station name, colon follows site-wide full-width (Chinese typesetting convention), verb must be English
-    expect(en.play).toMatch(/^(Play|Pause)：/);
+    const en = await read("/radio/");
+    // Play key name = verb + station name; the verb must be English
+    expect(en.play).toMatch(/^(Play|Pause): /);
     expect(en.region).toBe("Radio player");
     expect(en.mute).toBe("Mute");
     expect(en.close).toBe("Close player");
     expect(en.volume).toBe("Volume");
     expect(en.toggleTitle).toBe("Expand player");
-    // Reverse guard: English page must not contain any Chinese characters
     for (const [key, value] of Object.entries(en)) {
         expect(value, `${key} must not contain Chinese`).not.toMatch(/[\u4e00-\u9fff]/);
     }
-
-    const zh = await read("/radio/");
-    expect(zh.play).toMatch(/^(播放|暂停)：/);
-    expect(zh.region).toBe("电台播放器");
-    expect(zh.mute).toBe("静音");
-    expect(zh.close).toBe("关闭播放器");
-    expect(zh.volume).toBe("音量");
-    expect(zh.toggleTitle).toBe("展开播放器");
 });
 
-test("Cross-language navigation (swup) updates player copy, no node rebuild", async ({ page }) => {
+test("SPA navigation keeps the player singleton alive", async ({ page }) => {
     await page.goto("/radio/");
-    const en = page.locator("[data-player-play]");
-    await expect(en).toHaveAttribute("aria-label", /^播放：/);
+    const play = page.locator("[data-player-play]");
+    await expect(play).toHaveAttribute("aria-label", /^Play: /);
 
     await page.evaluate(async () => {
         const swup = (window as unknown as { swup?: { navigate: (url: string) => Promise<void> } })
             .swup;
-        if (swup) await swup.navigate("/en/radio/");
+        if (swup) await swup.navigate("/radio/");
     });
-    await page.waitForURL("**/en/radio/");
+    await page.waitForURL("**/radio/");
 
-    // Same node (cross-page singleton), copy changed
+    // Same node (cross-page singleton), copy unchanged
     await expect(page.locator(PLAYER)).toHaveCount(1);
-    await expect(en).toHaveAttribute("aria-label", /^(Play|Pause)：/);
+    await expect(play).toHaveAttribute("aria-label", /^Play: /);
 });
 
 /* ─────────────────── 4. Layout & a11y ─────────────────── */
@@ -486,7 +471,7 @@ test("Player geometry not stable within 7s (ResizeObserver jitter?)", async ({ p
     await page.locator("[data-player-close]").click();
     await expect(page.locator(PLAYER)).toHaveCount(0);
 
-    await swupNavigate(page, "/en/radio/");
+    await swupNavigate(page, "/radio/");
     // This page has [data-radio-open] → shouldMount() must allow it, otherwise the player CTA becomes a dead button
     await expect(page.locator(PLAYER)).toHaveCount(1);
 });

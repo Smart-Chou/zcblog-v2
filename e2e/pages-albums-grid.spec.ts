@@ -291,14 +291,15 @@ test("Long title / long place name: 2 lines + 1 line truncation, card height unc
             .evaluate((card) => {
                 const name = card.querySelector(".album-card__name")!;
                 name.textContent =
-                    "浙江省杭州市西湖区灵隐寺飞来峰造像与北高峰索道往返（2024 年国庆长焦扫街合集）";
+                    "Lingyin Temple and North Peak cableway, West Lake, Hangzhou (2024 National Day telephoto street sweep)";
                 const place = card.querySelector(".album-card__place-text");
                 if (place)
-                    place.textContent = "中华人民共和国浙江省杭州市西湖区灵隐街道法云弄 18 号";
+                    place.textContent =
+                        "A deliberately long location line used by the truncation fixture";
                 const desc = card.querySelector(".album-card__desc");
                 if (desc) {
                     desc.textContent =
-                        "这一段只是为了让说明区触发两行截断，验证过长文本不会把卡片顶高。".repeat(
+                        "This paragraph only exists to push the caption into two-line clamping, proving long copy never grows the card.".repeat(
                             3,
                         );
                 }

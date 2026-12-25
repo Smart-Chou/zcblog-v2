@@ -9,7 +9,7 @@ interface Props {
     locale?: string;
 }
 
-const { locale = "zh" } = Astro.props;
+const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 
 const qrModules = import.meta.glob<{ default: ImageMetadata }>("~/assets/qr/*", { eager: true });
@@ -81,7 +81,7 @@ const alipayQR = getQRImage(donate.alipayQRCode);
                             )
                         }
                     </div>
-                    <a href={loc === "en" ? "/en/donate/" : "/donate/"} class="all-list-btn">
+                    <a href="/donate/" class="all-list-btn">
                         <div class="all-list s-card hover">
                             <span class="title">{t(loc, "donate.viewAllDonators")}</span>
                             <span class="tip">{t(loc, "donate.tipText")}</span>

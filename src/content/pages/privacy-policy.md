@@ -1,99 +1,93 @@
 ---
-title: 隐私政策
-description: 协议最新更新时间为：2025-06-17
+title: Privacy Policy
+description: This policy was last updated on 2025-06-17
 ---
 
-本站非常重视用户的隐私和个人信息保护。你在使用网站时，可能会收集和使用你的相关信息。通过《隐私政策》向你说明在你访问 marxchou.com 网站时，如何收集、使用、保存、共享和转让这些信息。
+This site takes your privacy and personal information seriously. When you use the site, information about you may be collected and used. This privacy policy explains how that information is collected, used, stored, shared and transferred when you visit marxchou.com.
 
-## 一、在访问时如何收集和使用你的个人信息
+## 1. What is collected when you visit, and how it is used
 
-**在访问时，收集访问信息的服务会收集不限于以下信息：**
+**When you visit, the services that collect visit information collect at least the following:**
 
-**网络身份标识信息**（浏览器 UA、IP 地址）
+**Network identifiers** (browser user agent, IP address)
 
-**设备信息**
+**Device information**
 
-**浏览过程**（操作方式、浏览方式与时长、性能与网络加载情况）。
+**Browsing activity** (how you interact, how long you browse, performance and network loading).
 
-**在访问时，本人仅会处于以下目的，使用你的个人信息：**
+**When you visit, I use your personal information only for these purposes:**
 
-- 恶意访问识别，用于维护网站
-- 恶意攻击排查，用于维护网站
-- 网站点击情况监测，用于优化网站页面布局方式
-- 网站加载情况监测，用于优化网站性能
-- 网站访问来源及访问路径，用于网站搜索结果优化
-- 网站访问请求情况，用于热度数据的展示
+- Identifying malicious visits, to maintain the site
+- Investigating malicious attacks, to maintain the site
+- Monitoring click behaviour, to improve page layout
+- Monitoring page loading, to improve site performance
+- Traffic sources and paths, to improve search results
+- Request volume, to display popularity data
 
-**在访问时，本人仅会处于以下的目的，使用你的个人信息：**
+**Third-party services built into the site obtain the following information about you when you visit:**
 
-在访问时，站内置的第三方服务会通过以下或更多途径，来获取你的以下或更多信息：
+- **Vercel** collects visit information to provide hosting and acceleration.
+- **Umami** collects visit information for traffic analytics.
 
-- **Vercel** 会收集你的访问信息，用于提供网站托管与加速服务。
-- **Umami** 会收集你的访问信息，用于网站访问统计分析。
+**Third parties use your data for the purposes above.** They may use it for other purposes too; see the privacy terms of each service.
 
-**第三方信息获取方将您的数据用于以下用途：**
+**At minimum the following is obtained and used by third parties while you visit**, for attack resistance and CDN acceleration:
 
-第三方可能会用于其他目的，详情请访问对应第三方服务提供的隐私协议。
+| Type                  | Information                     |
+| --------------------- | ------------------------------- |
+| **Network**           |                                 |
+| IP address            | Taken from the actual request   |
+| Country               | Taken from the actual request   |
+| Province              | Taken from the actual request   |
+| City                  | Taken from the actual request   |
+| Carrier               | Taken from the actual request   |
+| **Device**            |                                 |
+| Operating system      | Taken from the actual request   |
+| Browser               | Taken from the actual request   |
 
-**你应该知道在你访问的时候不限于以下信息会被第三方获取并使用：**
+## 2. What is collected when you comment, and how it is used
 
-为了抵抗攻击、使用 CDN 加速等需求会收集不限于以下信息
+Comments run on an anonymous system with no login. You may enter real or invented details as the display information for your comment. A nickname that is hard to trace is encouraged, but a real email address is recommended so you can receive replies (your email is never published).
 
-| 类型         | 信息                 |
-| ------------ | -------------------- |
-| **网络信息** |                      |
-| IP 地址      | 根据实际访问情况获取 |
-| 国家         | 根据实际访问情况获取 |
-| 省份         | 根据实际访问情况获取 |
-| 城市         | 根据实际访问情况获取 |
-| 运营商       | 根据实际访问情况获取 |
-| **设备信息** |                      |
-| 操作系统     | 根据实际访问情况获取 |
-| 浏览器       | 根据实际访问情况获取 |
+When you comment, additional details about you and your device are stored in order to identify abusive users.
 
-## 二、在评论时如何收集和使用你的个人信息
+**Third-party services built into the site obtain the following information about you when you comment:**
 
-评论使用的是无登陆系统的匿名评论系统，你可以自愿填写真实的、或者虚假的信息作为你评论的展示信息。鼓励你使用不易被人恶意识别的昵称进行评论，但是建议你填写真实的邮箱以便收到回复（邮箱信息不会被公开）。
+- Gravatar collects your visit information and the details you enter, to display an avatar.
 
-在你评论时，会额外收集你的详细个人与设备信息进行存储，用于鉴别恶意用户。
+**When you visit, I collect and use the following only for these purposes:**
 
-**在评论时，站内置的第三方服务会通过以下或更多途径，来获取你的相关信息：**
+- Your QQ number is recorded when you comment (if you enter a QQ mailbox or QQ number in the email field), so your QQ avatar can be fetched. To use a QQ mailbox without showing a QQ avatar, enter a QQ mailbox address with no QQ number. (Voluntary, stored)
+- Your email is recorded when you comment, so I can notify you by mail when I reply. (Voluntary, stored, never published)
+- Your website is recorded when you comment, so clicking your avatar opens your site quickly. (Voluntary, stored)
+- Your IP address is recorded when you comment, as a signal for spam filtering. (Passive, stored; the IP is never published, the city it resolves to is)
+- Your browser user agent is recorded when you comment, to show the system and browser version you use and to diagnose problems quickly. (Passive, stored)
 
-- Gravatar 会收集你的访问信息、评论填写的个人信息用于展示头像
+## 3. How cookies and local storage are used
 
-**在访问时，本人仅会处于以下目的，收集并使用以下信息：**
+To support login-free comments, dark-mode switching and Umami analytics, the site stores data locally in your browser. You may clear all cookies and local storage at any time without losing normal functionality.
 
-- 评论时会记录你的 QQ 账号（如果在邮箱位置填写 QQ 邮箱或 QQ 号），方便获取你的 QQ 头像。如果使用 QQ 邮箱但不想展示 QQ 头像，可以填写不含 QQ 号的 QQ 邮箱。（主动，存储）
-- 评论时会记录你的邮箱，当我回复后会通过邮件通知你（主动，存储，不会公开邮箱）
-- 评论时会记录你的网址，用于点击头像时快速进入你的网站（主动，存储）
-- 评论时会记录你的 IP 地址，作为反垃圾的用户判别依据（被动，存储，不会公开 IP，会公开 IP 所在城市）
-- 评论会记录你的浏览器代理，用作展示系统版本、浏览器版本方便展示你使用的设备，快速定位问题（被动，存储）
+These parts of the site store data on your computer:
 
-## 三、如何使用 Cookies 和本地 LocalStorage 存储
+**Built-in services**
 
-本站为实现无账号评论、深色模式切换、Umami 访问统计等功能，会在你的浏览器中进行本地存储，你可以随时清除浏览器中保存的所有 Cookies 以及 LocalStorage，不影响你的正常使用。
+- Comment system
+- Control panel
 
-本博客中的以下业务会在你的计算机上主动存储数据：
+For how cookies are used, see the [cookie policy](/cookies).
 
-**内置服务**
+For how to [clear, enable and manage cookies in Chrome](https://support.google.com/chrome/answer/95647?co=GENIE.Platform%3DDesktop&hl=en)
 
-- 评论系统
-- 中控台
+## 4. How your personal information is shared and transferred
 
-关于如何使用你的 Cookies，请访问 [Cookies 政策](/cookies)。
+I do not share your private information with any company, organisation or individual.
 
-关于如何在 [Chrome 中清除、启用和管理 Cookie](https://support.google.com/chrome/answer/95647?co=GENIE.Platform=Desktop&hl=zh-Hans)
+I do not transfer your personal information to any company, organisation or individual.
 
-## 四、如何共享、转让你的个人信息
+Sharing and transfer by third-party services is described in their own privacy terms.
 
-本人不会与任何公司、组织和个人共享你的隐私信息
+## 5. Related terms
 
-本人不会将你的个人信息转让给任何公司、组织和个人
+When malicious visits, requests, attacks or comments are detected, your IP address and visit information may be added to a short-term blocklist to limit the damage, which prevents access for a short period.
 
-第三方服务的共享、转让情况详见对应服务的隐私协议
-
-## 五、附属协议
-
-当监测到存在恶意访问、恶意请求、恶意攻击、恶意评论的行为时，为了防止增大受害范围，可能会临时将你的 ip 地址及访问信息短期内添加到黑名单，短期内禁止访问。
-
-此黑名单可能被公开，并共享给其他站点（主体并非本人）使用，包括但不限于：IP 地址、设备信息、地理位置。
+That blocklist may be published and shared with other sites (not operated by me), including but not limited to IP address, device information and geographic location.

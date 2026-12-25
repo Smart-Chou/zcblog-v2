@@ -6,10 +6,10 @@ import { author, categories, socialLinks, site } from "~/config";
 
 // Author one-liner bio: take second sentence of site description to avoid duplicate with hero slogan
 const bioParts = site.description
-    .split("。")
+    .split(/(?:。|\.(?=\s|$))/)
     .map((s) => s.trim())
     .filter(Boolean);
-const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
+const authorBio = bioParts[1] ? `${bioParts[1]}.` : site.subtitle;
 ---
 
 <div class="author">
@@ -30,9 +30,7 @@ const authorBio = bioParts[1] ? `${bioParts[1]}。` : site.subtitle;
             categories.map((categorie) => (
                 <a
                     href={
-                        /^(https?:)?\/\//.test(categorie.url)
-                            ? categorie.url
-                            : `${Astro.url.pathname.startsWith("/en/") ? "/en" : ""}${categorie.url}`
+                        /^(https?:)?\/\//.test(categorie.url) ? categorie.url : `${categorie.url}`
                     }
                     title={categorie.title}
                     data-label={categorie.title.replace(/^\W+/, "").trim()}

@@ -29,6 +29,8 @@ const DEFAULT_DIVIDER = "rgba(255,255,255,0.08)";
 const FONT_FAMILY = "Noto Sans SC";
 const DEFAULT_FONT_CACHE = path.join(process.cwd(), ".astro", "fonts");
 const OVERRIDE_HINT = "options.fonts option accepts local font file path for offline builds.";
+const FONT_MAX_ATTEMPTS = 3;
+const FONT_RETRY_BASE_DELAY_MS = 1000;
 
 /* ───────────────────────── Layout ───────────────────────── */
 
@@ -190,20 +192,37 @@ function cacheTarget(cacheDir: string, source: string): string {
     return path.join(cacheDir, `${path.basename(base, ext)}-${digest}${ext}`);
 }
 
+function isRetryableStatus(status: number): boolean {
+    return status === 408 || status === 429 || status >= 500;
+}
+
 async function fetchFont(url: string, dest: string, label: string): Promise<Buffer> {
-    let response: Response;
-    try {
-        response = await fetch(url);
-    } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(
-            `[og-image] Font download failed (${label}): ${reason}. Source=${url}; ${OVERRIDE_HINT}. `,
-            { cause: error },
-        );
+    let response: Response | null = null;
+    for (let attempt = 1; attempt <= FONT_MAX_ATTEMPTS; attempt += 1) {
+        try {
+            response = await fetch(url);
+        } catch (error) {
+            if (attempt < FONT_MAX_ATTEMPTS) {
+                await delay(FONT_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
+                continue;
+            }
+            const reason = error instanceof Error ? error.message : String(error);
+            throw new Error(
+                `[og-image] Font download failed (${label}): ${reason}. Source=${url}; ${OVERRIDE_HINT}. `,
+                { cause: error },
+            );
+        }
+        if (response.ok) break;
+        if (!isRetryableStatus(response.status) || attempt === FONT_MAX_ATTEMPTS) {
+            throw new Error(
+                `[og-image] Font download failed (${label}): HTTP ${response.status}. Source=${url}; ${OVERRIDE_HINT}. `,
+            );
+        }
+        await delay(FONT_RETRY_BASE_DELAY_MS * 2 ** (attempt - 1));
     }
-    if (!response.ok) {
+    if (!response?.ok) {
         throw new Error(
-            `[og-image] Font download failed (${label}): HTTP ${response.status}. Source=${url}; ${OVERRIDE_HINT}. `,
+            `[og-image] Font download failed (${label}): HTTP ${response?.status ?? "unknown"}. Source=${url}; ${OVERRIDE_HINT}. `,
         );
     }
     const buffer = Buffer.from(await response.arrayBuffer());
@@ -216,6 +235,10 @@ async function fetchFont(url: string, dest: string, label: string): Promise<Buff
     fs.writeFileSync(dest, buffer);
     if (isRemote(url)) fs.writeFileSync(`${dest}.source`, url, "utf8");
     return buffer;
+}
+
+function delay(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function loadFont(source: string, label: string, cacheDir: string): Promise<Buffer> {
@@ -292,12 +315,14 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
     const siteUrl = options.site.url.replace("https://", "");
 
     // A factory downloads fonts only once; concurrent requests share the same Promise (failures are also shared and thrown directly).
+    // Load sequentially to avoid hammering the default CDN with concurrent multi-megabyte requests.
     let fontPromise: Promise<{ regular: Buffer; bold: Buffer }> | null = null;
     const loadFonts = () => {
-        fontPromise ??= Promise.all([
-            loadFont(fonts.regular, "regular", cacheDir),
-            loadFont(fonts.bold, "bold", cacheDir),
-        ]).then(([regular, bold]) => ({ regular, bold }));
+        fontPromise ??= (async () => {
+            const regular = await loadFont(fonts.regular, "regular", cacheDir);
+            const bold = await loadFont(fonts.bold, "bold", cacheDir);
+            return { regular, bold };
+        })();
         return fontPromise;
     };
 

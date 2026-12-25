@@ -296,7 +296,7 @@ test("390 close: scroll position restored, button reopenable, no horizontal over
     expect(Math.abs(after.y - before)).toBeLessThanOrEqual(2);
     expect(after.htmlOverflow).not.toBe("hidden");
     expect(after.activeId).toBe("waline-toggle");
-    expect(after.toggleText).toBe("展开评论");
+    expect(after.toggleText).toBe("Show Comments");
 
     // After closing, button still usable: click again, drawer reappears
     await toggle.click();

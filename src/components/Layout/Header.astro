@@ -6,7 +6,7 @@ import Search from "~/components/UI/Search.astro";
 import ToggleTheme from "~/components/Layout/ToggleTheme.astro";
 import LanguageSwitcher from "~/components/Layout/LanguageSwitcher.astro";
 import { search, site, author } from "~/config";
-import { getLocale, t } from "~/utils/i18n";
+import { enabledLocales, getLocale, t } from "~/utils/i18n";
 import { getPrimaryNavItems, navHref } from "~/utils/nav";
 
 interface Props {
@@ -20,7 +20,7 @@ const { searchEnable = search.enable } = Astro.props as Props;
 // dropdown, all 17 items retained. Highlight spec shared with dropdown via src/utils/nav.ts.
 // Derive language from URL (same as 404/culture), no caller prop dependency.
 // Avoid colliding with bottom-tabs on BaseLayout.
-const loc = getLocale(Astro.currentLocale || "zh");
+const loc = getLocale(Astro.currentLocale);
 const primaryNav = getPrimaryNavItems(loc, Astro.url.pathname);
 
 /**
@@ -77,7 +77,7 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
             <Nav />
 
             <div class="header-tools">
-                <LanguageSwitcher />
+                {enabledLocales().length > 1 && <LanguageSwitcher />}
                 <ToggleTheme />
                 <a
                     class="header-avatar"

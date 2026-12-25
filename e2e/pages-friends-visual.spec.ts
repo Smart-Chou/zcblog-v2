@@ -331,7 +331,7 @@ test("Empty state: 0 friend link cards + empty state block visible, friends sect
     expect(html, "State must be empty").toContain("data-friends-status=empty");
     expect(html, "Not a single friend link card may render").not.toContain("friend-card");
     expect(html, "Empty state block").toContain("data-friends-empty");
-    expect(html, "Empty state copy").toContain("还没有友链");
+    expect(html, "Empty state copy").toContain("No friend links yet");
     expect(html, "Application entry unaffected").toContain("friends-apply");
     // Friends list from independent snapshot: empty friend link data does not affect it; snapshot empty (articles=[]) → entire section not rendered.
     expect(html, "Friend circle block renders as usual").toContain("data-friends-feed");

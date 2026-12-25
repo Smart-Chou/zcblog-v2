@@ -25,7 +25,7 @@ import {
 } from "~/data/adapters/friends";
 import FriendsContent from "~/components/Pages/FriendsContent.astro";
 
-const locale = getLocale(Astro.currentLocale || "zh");
+const locale = getLocale(Astro.currentLocale);
 const feed = loadSiteFriends(friendsPage.dataFile);
 
 /** Friend circle list limit: same order as homepage "friend connections" 5 items; too long overwhelms friend link cards. */

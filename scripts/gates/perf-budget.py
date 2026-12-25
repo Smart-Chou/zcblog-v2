@@ -42,7 +42,7 @@ A7_PAGES = [
     "index.html",
     "article/self-hosted-git-platform-guide/index.html",
     "blog/2/index.html",
-    "tags/DOCKER/index.html",
+    "tags/MARKDOWN/index.html",
     "archives/index.html",
 ]
 

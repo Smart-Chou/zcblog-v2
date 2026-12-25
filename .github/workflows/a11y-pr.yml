@@ -85,7 +85,7 @@ jobs:
               run: |
                   # Select the first built article instead of hard-coding a local article slug in the workflow.
                   ARTICLE_ROUTE="$(find dist/article -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -1 | sed 's|^dist||; s|$|/|')"
-                  ROUTES="/ /en/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html"
+                  ROUTES="/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html"
                   if [ -n "$ARTICLE_ROUTE" ]; then
                     ROUTES="$ROUTES $ARTICLE_ROUTE"
                   fi

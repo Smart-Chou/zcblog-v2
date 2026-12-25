@@ -115,9 +115,9 @@ test.describe("Back to top reduced-motion", () => {
 test.describe("Back to top language label", () => {
     test("Chinese and English routes each take current locale", async ({ page }) => {
         await page.goto("/blog/1/", { waitUntil: "load" });
-        await expect(page.locator("#back-to-top")).toHaveAttribute("aria-label", "返回顶部");
+        await expect(page.locator("#back-to-top")).toHaveAttribute("aria-label", "Back to top");
 
-        await page.goto("/en/blog/1/", { waitUntil: "load" });
+        await page.goto("/blog/1/", { waitUntil: "load" });
         await expect(page.locator("#back-to-top")).toHaveAttribute("aria-label", "Back to top");
     });
 });

@@ -2,7 +2,7 @@
 import { getLocale, contentLocaleOf } from "~/utils/i18n";
 import BangumiContent from "~/components/Pages/BangumiContent.astro";
 // Anime data only has zh/en bilingual fields: new language uses Chinese fallback per established criteria (contentLocaleOf)
-const locale = contentLocaleOf(getLocale(Astro.currentLocale || "zh"));
+const locale = contentLocaleOf(getLocale(Astro.currentLocale));
 ---
 
 <BangumiContent locale={locale} />

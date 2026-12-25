@@ -41,7 +41,7 @@ interface Props {
     qr?: Record<string, ImageMetadata>;
 }
 
-const { locale = "zh", feed, qr = {} } = Astro.props;
+const { locale = "en", feed, qr = {} } = Astro.props;
 const loc: Locale = getLocale(locale);
 const isEn = loc === "en";
 

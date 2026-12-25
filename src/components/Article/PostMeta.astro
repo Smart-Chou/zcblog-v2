@@ -10,6 +10,7 @@
  *  `~/scripts/pageview` backfills by this selector after build; changing class name fails silently.
  */
 import { formatDateToYYYYMMDD } from "~/utils";
+import { getLocale } from "~/utils/i18n";
 import { waline } from "~/config";
 
 interface Props {
@@ -31,9 +32,9 @@ const {
     variant = "card",
 } = Astro.props;
 
-// View count path: follows current language prefix; English page drops -en suffix (Chinese page not trimmed)
-const isEnPage = Astro.url.pathname.startsWith("/en");
-const pathPrefix = isEnPage ? "/en/article" : "/article";
+// View count path: the article route is unprefixed; English slugs drop their -en suffix.
+const isEnPage = getLocale(Astro.currentLocale) === "en";
+const pathPrefix = "/article";
 const cleanSlug = isEnPage ? currentSlug.replace(/-en$/, "") : currentSlug;
 const viewPath = `${pathPrefix}/${cleanSlug}/`;
 
