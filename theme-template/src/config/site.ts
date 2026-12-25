@@ -66,9 +66,9 @@ export interface PageConfig {
  */
 export const site: SiteConfig = {
     title: "Dogeared",
-    subtitle: "写下你的想法，折起这一角。",
-    description: "Dogeared 主题的演示站点：记录工具、教程与想法。",
-    keywords: "Dogeared, Astro, 博客, blog, theme",
+    subtitle: "Write it down, fold the corner.",
+    description: "Demo site for Dogeared — notes on tools, tutorials, and ideas.",
+    keywords: "Dogeared, Astro, blog, theme",
     favicon: "favicon.svg",
     logo: "logo.webp",
     coverImage: "cover.png",
@@ -110,7 +110,7 @@ export const twitter: TwitterConfig = {
 export const author: AuthorConfig = {
     type: "Your Name",
     url: "https://your-domain.com",
-    motto: "写下你的想法，折起这一角。",
+    motto: "Write it down, fold the corner.",
     avatar: "logo.webp",
 };
 

@@ -30,24 +30,24 @@ export interface ServiceItem {
 export const servicesZh: ServiceItem[] = [
     {
         id: "example-a",
-        title: "示例服务 A",
+        title: "Example Service A",
         icon: "tabler:brand-blogger",
         description:
-            "在这里写你的服务说明。把 servicesZh / servicesEn 替换成真实内容，或清空数组让页面显示空态。",
+            "Describe your service here. Replace servicesEn / servicesZh with real content, or empty the arrays to show the empty state.",
         deliveryMode: "hands-on",
-        deliveryLabel: "远程交付",
+        deliveryLabel: "Remote",
         pricing: "fixed",
-        priceLabel: "¥100 起",
+        priceLabel: "From ¥100",
     },
     {
         id: "example-b",
-        title: "示例服务 B",
+        title: "Example Service B",
         icon: "tabler:message-chatbot",
-        description: "第二个示例服务。定价模式支持 fixed（固定价）或 negotiable（议价）。",
+        description: "Second example service. Pricing modes: fixed or negotiable.",
         deliveryMode: "consult",
-        deliveryLabel: "远程咨询",
+        deliveryLabel: "Remote Consult",
         pricing: "negotiable",
-        priceLabel: "私聊议价",
+        priceLabel: "DM for pricing",
     },
 ];
 
