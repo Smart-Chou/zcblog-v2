@@ -1,68 +1,68 @@
 ---
-title: 开始使用 Dogeared
-description: 从克隆到部署：Dogeared 主题的安装、配置与写作指南。
-summary: 一篇上手向导——如何安装 Dogeared、在哪里修改配置、以及如何写下你的第一篇文章。你可以直接编辑或删除这篇文章。
+title: Getting Started with Dogeared
+description: From clone to deploy: install, configure, and write with the Dogeared theme.
+summary: A getting-started guide—how to install Dogeared, where to change configuration, and how to write your first article. You can edit or delete this article directly.
 pubDate: 2026-01-01
 tags:
     - Dogeared
-    - 教程
+    - Tutorial
 sticky: 0
 waline: false
 ---
 
-## 快速开始
+## Quick Start
 
 ```bash
-# 1. 安装依赖（需要 Node 22+ 与 pnpm 11+）
+# 1. Install dependencies (requires Node 22+ and pnpm 11+)
 pnpm install
 
-# 2. 启动开发服务器
+# 2. Start the dev server
 pnpm dev
 
-# 3. 构建静态站点（产物在 dist/）
+# 3. Build the static site (output in dist/)
 pnpm build
 ```
 
-## 自定义你的站点
+## Customize Your Site
 
-所有需要修改的地方都收在 `src/config/`：
+Everything you need to change lives in `src/config/`:
 
-| 想改什么                              | 去哪里                                  |
-| ------------------------------------- | --------------------------------------- |
-| 站点标题、域名、作者、ICP 备案        | `src/config/site.ts`                    |
-| 功能开关（评论、统计、公告、捐赠…）   | `src/config/feature.ts`                 |
-| 导航、社交链接、页脚、侧边栏          | `src/config/ui.ts`                      |
-| 服务页内容与联系方式                  | `src/config/services.ts`                |
-| 界面文案（中文 / English）            | `src/data/i18n/zh.json`、`src/data/i18n/en.json` |
+| What you want to change                              | Where to change it                              |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| Site title, domain, author, ICP filing               | `src/config/site.ts`                            |
+| Feature toggles (comments, analytics, notice, donate) | `src/config/feature.ts`                        |
+| Navigation, social links, footer, sidebar            | `src/config/ui.ts`                              |
+| Services page content and contact details            | `src/config/services.ts`                        |
+| UI copy (Chinese / English)                          | `src/data/i18n/zh.json`, `src/data/i18n/en.json` |
 
 :::tip
-站点副标题同时存在于 `src/config/site.ts` 与 i18n 文件的 `site` 块中，两处都改才完全生效。
+The site subtitle exists in both `src/config/site.ts` and the `site` block of the i18n files. Change both for it to take full effect.
 :::
 
-## 写你的第一篇文章
+## Write Your First Article
 
-在 `src/content/article/` 下新建 `.md` 文件，最小 frontmatter 示例：
+Create a new `.md` file under `src/content/article/`. Minimal frontmatter example:
 
 ```markdown
 ---
-title: 我的第一篇文章
-description: 这篇文章讲什么。
-summary: 一句话摘要，会显示在文章卡片与 RSS 中。
+title: My First Article
+description: What this article is about.
+summary: A one-sentence summary, shown on article cards and in RSS.
 pubDate: 2026-01-01
 tags:
-    - 随笔
+    - Essay
 ---
 
-正文从这里开始。
+The body starts here.
 ```
 
-删除 `blog-feature-demo.md` 与本文后，即可开始正式写作。文章支持 Mermaid、KaTeX、代码高亮、Callout 容器等渲染能力，效果详见 `blog-feature-demo.md`。
+After deleting `blog-feature-demo.md` and this article, you can start writing for real. Articles support Mermaid, KaTeX, code highlighting, Callout containers, and more; see `blog-feature-demo.md` for examples.
 
-## 部署
+## Deploy
 
-- **GitHub Pages**：推送到 `main` 分支即自动构建部署（见 `.github/workflows/deploy.yml`）。首次使用需在仓库 Settings → Pages 将 Source 设为 **GitHub Actions**，并把 `src/config/site.ts` 里的 `url` 改成你的域名。
-- **其他平台**：Vercel / Netlify / Cloudflare Pages 均可。构建命令 `pnpm build`，输出目录 `dist`。
+- **GitHub Pages**: pushing to the `main` branch builds and deploys automatically (see `.github/workflows/deploy.yml`). On first use, set Source to **GitHub Actions** under repository Settings → Pages, and change `url` in `src/config/site.ts` to your domain.
+- **Other platforms**: Vercel / Netlify / Cloudflare Pages all work. Build command `pnpm build`, output directory `dist`.
 
-## 可选增强
+## Optional Enhancements
 
-评论（Waline）、访问统计（Umami）、图床、自动抓取（Blinko 随笔 / 豆瓣 / Bangumi）等均为可选功能，默认关闭。启用方法见仓库 README 的「可选服务」一节。
+Comments (Waline), analytics (Umami), image hosting, and automatic fetching (Blinko notes / Douban / Bangumi) are optional features, disabled by default. See the "Optional Services" section of the repository README for how to enable them.

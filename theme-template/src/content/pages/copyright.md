@@ -1,28 +1,28 @@
 ---
 title: Copyright
-description: 本站内容的版权声明
+description: Copyright notice for this site's content
 ---
 
-<!-- 示例文案：请在发布前根据你的实际情况审阅与修改。 -->
+<!-- Sample copy: review and adapt to your site before publishing. -->
 
-## 版权声明
+## Copyright notice
 
-除非特别说明，本站的原创文章与内容采用 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh) 许可协议。
+Unless otherwise noted, original articles and content on this site are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh).
 
-你可以自由地分享与演绎本站内容，但需遵守以下条件：
+You are free to share and adapt this site's content under the following terms:
 
-- **署名**：注明作者与原文链接；
-- **非商业性使用**：不得将内容用于商业目的；
-- **相同方式共享**：基于本站内容创作的演绎作品，需以相同协议分发。
+- **Attribution**: credit the author and link to the original;
+- **NonCommercial**: do not use the content for commercial purposes;
+- **ShareAlike**: distribute adaptations based on this site's content under the same license.
 
-## 转载说明
+## Reposting
 
-欢迎转载本站文章。转载请注明出处（作者名 + 原文链接）。本站文章中的代码片段如无特别说明，默认采用 MIT 许可协议。
+Reposting articles from this site is welcome. Please credit the source (author name + original link). Unless otherwise noted, code snippets in this site's articles are licensed under the MIT License.
 
-## 免责声明
+## Disclaimer
 
-本站所有内容仅代表作者个人观点，不构成任何专业建议。对于因使用本站内容而产生的任何损失，本站不承担责任。
+All content on this site represents the author's personal views and does not constitute professional advice. This site is not liable for any loss arising from use of its content.
 
-## 联系方式
+## Contact
 
-如有版权相关问题，请通过[服务页](/services/)上的联系方式与站长联系。
+For copyright-related questions, contact the site owner through the details on the [Services page](/services/).

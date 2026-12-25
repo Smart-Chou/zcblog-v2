@@ -1,34 +1,34 @@
 ---
 title: Cookies
-description: 本政策的最近更新日期为：2026-01-01
+description: This policy was last updated on 2026-01-01
 ---
 
-<!-- 示例文案：请在发布前根据你的实际情况审阅与修改。 -->
+<!-- Sample copy: review and adapt to your site before publishing. -->
 
-为了确保本站的可靠性、安全性和个性化，本站使用 Cookies。当你接受 Cookies 时，这有助于通过识别你的身份、记住你的偏好或提供个性化用户体验来帮助你改善访问体验。
+This site uses cookies to keep itself reliable, secure, and personalized. When you accept cookies, they help improve your visit by recognizing you, remembering your preferences, or providing a personalized experience.
 
-本政策应与 [隐私政策](/privacy-policy) 一起阅读，该隐私政策解释了本站如何使用个人信息。
+Read this policy together with the [Privacy Policy](/privacy-policy), which explains how this site uses personal information.
 
-如果你对本站使用你的个人信息或 Cookies 的方式有任何疑问，请通过[服务页](/services/)上的联系方式与我们联系。
+If you have any questions about how this site uses your personal information or cookies, contact us through the details on the [Services page](/services/).
 
-## 什么是 Cookies？
+## What are cookies?
 
-Cookies 是一种小型文本文件，当你访问网站时，网站可能会将这些文件放在你的计算机或设备上。Cookies 会帮助网站或其他网站在你下次访问时识别你的设备。网站信标、像素或其他类似文件也可以做同样的事情。本政策中使用术语 "Cookies" 来指代以这种方式收集信息的所有文件。
+Cookies are small text files that a site may place on your computer or device when you visit. They help a site or another site recognize your device on your next visit. Web beacons, pixels, and similar files can do the same thing. In this policy, "Cookies" refers to all files that collect information this way.
 
-## Cookies 的目的
+## Purpose of cookies
 
-本站将 Cookies 分为以下类别：
+This site groups cookies into the following categories:
 
-| 用途           | 说明                                                                       |
-| -------------- | -------------------------------------------------------------------------- |
-| 授权           | 在你访问本站时提供正确的信息，打造个性化的体验。                           |
-| 安全措施       | 用于支持安全功能，监控和防止可疑活动、欺诈性流量和违反版权协议的行为。     |
-| 偏好与功能     | 用于记住你的偏好（例如亮色/暗色主题的选择），或保存你提供的信息。          |
+| Purpose            | Description                                                              |
+| ------------------ | ------------------------------------------------------------------------ |
+| Authorization      | Provides the right information when you visit this site for a personalized experience. |
+| Security           | Supports security features and monitors or prevents suspicious activity, fraudulent traffic, and copyright violations. |
+| Preferences and functionality | Remembers your preferences (such as light/dark theme choice) or saves information you provide. |
 
-## 如何管理 Cookies
+## How to manage cookies
 
-大多数浏览器允许你通过浏览器设置管理 Cookies，包括查看、删除和阻止来自特定网站的 Cookies。
+Most browsers let you manage cookies through browser settings, including viewing, deleting, and blocking cookies from specific sites.
 
-你可以随时从浏览器中清除 Cookies，但这可能会影响你在此类网站上的体验和功能。
+You can clear cookies from your browser at any time, but this may affect your experience and features on such sites.
 
-请注意，如果你禁用 Cookies，本站的部分功能可能无法正常工作（例如主题偏好记忆、评论状态等）。
+Note that if you disable cookies, some features of this site may not work properly (for example, memory of theme preferences and comment state).
