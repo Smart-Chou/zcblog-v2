@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 9 chapters, 28 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions.
+> Full text: 10 chapters, 29 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -283,3 +283,18 @@
 - **Promotion Threshold**: Once a pattern appears on **3 different dates**, it is promoted to a rule (written to `rules/<domain>.md` or implemented as a machine gate), and `Promoted → <target>` is appended to the original entry; if the threshold is not met, only record Seen in the original entry without promotion.
 - **Historical Entries**: Existing 28 entries without Seen records remain unchanged; do not retroactively add dates or counts. New issues from this decision forward must follow the above format.
 - **Writer**: Before daily retrospective automation is implemented, `Seen` is filled manually when new issues arise; after automation is implemented, maintain it according to automation standards.
+
+---
+
+## 10. Governance documents
+
+### 10.1 Writing transient state (uncommitted / not pushed / draft / `Implemented on dev`) into the append-only decision log
+
+**Phenomenon**: Decision-log entries record branch, commit, push, PR draft or local-workspace state at the moment of writing (e.g. D-0297 Status `Implemented on dev; PR #76 was converted to draft before the first push`, D-0293–D-0295 `uncommitted` / `not pushed`). Once the branch merges or the PR is marked ready, the recorded state is permanently wrong because the log is append-only.
+
+**Root Cause**: The decision log has no rule separating settled decisions from transient delivery state, and no gate checks entry wording, so authors copy the live status into the record.
+
+**Solution**: Write only decisions and landed outcomes that will not change; put transient state in Orca items or status files (`CURRENT.md`). Correct an existing entry only by appending a new record that references it; never edit the old entry. See `rules/project-rules.md` §10.
+
+Seen: 3 times (2026-12-21, 2026-12-22, 2026-12-24).
+Promoted → `rules/project-rules.md` §10 (2026-12-24).
