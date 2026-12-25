@@ -51,7 +51,7 @@
 - Types declared with `export interface Props`, defaults at destructuring (`const { variant = "secondary", size = "md" } = Astro.props`), do not scatter `Astro.props.variant ?? ...` literals in template.
 - `class` must be forwardable and **not override caller classes**: merge with `class:list={[...]}`, no string concatenation. <!-- follow the existing pattern in atom/Button.astro -->
 - icon-only controls must have a `aria-label` source (`label` prop); when visible text exists `label` must be empty — cannot provide both. <!-- DESIGN §6.1 N4 · §5.6.1 -->
-- If there is visible copy, use a slot; do not hard-code Chinese into the component: A8 scans for `"中文` / `>中文` two forms, a hit is a violation. User-visible copy goes into `src/data/i18n/*.json`; the component only accepts a string. <!-- DESIGN §5.6 A8 · src/data/i18n -->
+- If there is visible copy, use a slot; do not hard-code non-English text into the component: A8 scans for `"non-English` / `>non-English` two forms, a hit is a violation. User-visible copy goes into `src/data/i18n/*.json`; the component only accepts a string. <!-- DESIGN §5.6 A8 · src/data/i18n -->
 
 ## 5. Style contract
 
@@ -89,7 +89,7 @@
 - ❌ Writing `border-radius: 12px`, `padding: 14px`, `color: #c84b31` inside `<style>`.
 - ❌ Inventing custom `:hover { background: … }` instead of using state tokens.
 - ❌ Creating lowercase `src/components/ui/` (macOS collides with `UI/`, Linux becomes two directories). <!-- DESIGN §4.1 -->
-- ❌ Hard-coding Chinese button copy in a component, or writing `aria-label="关闭"` literals.
+- ❌ Hard-coding non-English button copy in a component, or writing `aria-label="Close"` literals.
 
 ## 9. Props authoring template (write exactly this shape so review does not ping-pong)
 

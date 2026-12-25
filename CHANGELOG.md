@@ -13,7 +13,7 @@ See [`docs/upgrade.md`](docs/upgrade.md) for upgrade steps; see [`docs/overlay-c
 
 ### Added (M5 · Consumer maintenance surface)
 
-- `docs/npm-consumer.md` adds `2.1.x → 下一 minor` upgrade steps (§5), three rollback methods (§6),
+- `docs/npm-consumer.md` adds `2.1.x → next minor` upgrade steps (§5), three rollback methods (§6),
   Node 22/24 × macOS/Linux consumer matrix (§7); version number refreshed to `2.1.2`.
 - `scripts/release/consumer-probe.mjs` (single-cell lifecycle probe: install → upgrade → minor preview → pin rollback → lockfile rollback,
   each step `astro build` + artifact assertion), `scripts/release/prepare-next-minor-fixture.mjs` (local next minor
