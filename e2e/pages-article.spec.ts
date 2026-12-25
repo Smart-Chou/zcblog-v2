@@ -494,7 +494,7 @@ test("Back to Top: aria-label is English on English pages", async ({ page }) => 
     const label = (await page.locator("#back-to-top").getAttribute("aria-label")) ?? "";
     expect(label).toBe("Back to top");
     expect(label).toMatch(/[A-Za-z]/);
-    expect(label).not.toMatch(/[一-鿿]/);
+    expect(label).not.toMatch(/\u4e00-\u9fff/);
 });
 
 /* ───────────────────────── 6. reduced-motion ───────────────────────── */
