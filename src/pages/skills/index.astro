@@ -23,7 +23,6 @@ import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 const feed = normalizeCollection(skills, skillsMeta, skillGroupSpec, {
     force: import.meta.env.PUBLIC_SKILLS_STATE,
@@ -32,47 +31,27 @@ const feed = normalizeCollection(skills, skillsMeta, skillGroupSpec, {
 const items = [...feed.items].sort((a, b) => b.updated.localeCompare(a.updated));
 const skillCount = items.reduce((sum, group) => sum + group.items.length, 0);
 
-const copy = isEn
-    ? {
-          kicker: "SKILLS · CAPABILITY MAP",
-          title: "Skills",
-          lede: "What I actually use, grouped by the kind of problem it solves. Four levels, no percentages — a skill list is not an exam score.",
-          listTitle: "By discipline",
-          listMeta: "Four levels: exploring → deep",
-          groupOne: "groups",
-          skillOne: "skills",
-          legendTitle: "How to read the levels",
-          filterLabel: "Filter by level",
-          allLabel: "All skills",
-          shownLabel: "Showing",
-          highlightLabel: "Main line",
-          emptyTitle: "No skills yet",
-          emptyText:
-              "This site has not filled in its skill data yet. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Skill data could not be read",
-          errorText:
-              "The skill file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-      }
-    : {
-          kicker: "技能 · 能力地图",
-          title: "技能",
-          lede: "按「解决哪类问题」分组，只列真正在用的东西。四档而不是百分比——技能不是考试分数。",
-          listTitle: "按领域",
-          listMeta: "四档：探索中 → 深耕",
-          groupOne: "个领域",
-          skillOne: "项技能",
-          legendTitle: "分档怎么读",
-          filterLabel: "按熟练度筛选",
-          allLabel: "全部技能",
-          shownLabel: "显示",
-          highlightLabel: "主线",
-          emptyTitle: "还没有技能条目",
-          emptyText: "这个站点还没填技能数据。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "技能数据读取失败",
-          errorText: "技能数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-      };
+const copy = {
+    kicker: "SKILLS · CAPABILITY MAP",
+    title: "Skills",
+    lede: "What I actually use, grouped by the kind of problem it solves. Four levels, no percentages — a skill list is not an exam score.",
+    listTitle: "By discipline",
+    listMeta: "Four levels: exploring → deep",
+    groupOne: "groups",
+    skillOne: "skills",
+    legendTitle: "How to read the levels",
+    filterLabel: "Filter by level",
+    allLabel: "All skills",
+    shownLabel: "Showing",
+    highlightLabel: "Main line",
+    emptyTitle: "No skills yet",
+    emptyText:
+        "This site has not filled in its skill data yet. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Skill data could not be read",
+    errorText:
+        "The skill file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+};
 
 const groupLabel = `${items.length} ${copy.groupOne}`;
 const skillLabel = `${skillCount} ${copy.skillOne}`;
@@ -88,7 +67,7 @@ const segments = [1, 2, 3, 4] as const;
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Skills", "技能", "技术栈", "能力"]}
+    keywords={["Skills"]}
 >
     <article
         class="entities entities--skills"
@@ -161,9 +140,7 @@ const segments = [1, 2, 3, 4] as const;
             {
                 feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                     <p class="entities-notice" data-skills-dropped={feed.dropped}>
-                        {isEn
-                            ? `${feed.dropped} entries failed validation and are not listed below.`
-                            : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                        {`${feed.dropped} entries failed validation and are not listed below.`}
                     </p>
                 )
             }
@@ -213,7 +190,7 @@ const segments = [1, 2, 3, 4] as const;
                             {copy.errorText}
                         </Alert>
                         <p class="entities-state__hint">
-                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                            {copy.reason}: {feed.issue?.code ?? "unknown"}
                         </p>
                     </div>
                 )
