@@ -48,7 +48,7 @@ const EVIDENCE_DIR =
 const PAGES = [
     { key: "archives", url: "/archives/", en: "/en/archives/", shell: ".archives" },
     { key: "tags", url: "/tags/", en: "/en/tags/", shell: ".tags-hub" },
-    { key: "tag-detail", url: "/tags/DOCKER/", en: null, shell: ".tag-detail" },
+    { key: "tag-detail", url: "/tags/MARKDOWN/", en: null, shell: ".tag-detail" },
     { key: "404", url: "/404/", en: null, shell: ".not-found" },
 ] as const;
 
@@ -335,7 +335,7 @@ test.describe("keyboard", () => {
                 `${item.key}: focusable elements in page shell`,
             ).toBeGreaterThan(3);
 
-            // Tab into page shell, then check rings individually; max 40 (tag map 272 capsules not tabbed individually, sampling sufficient)
+            // Tab into page shell, then check rings individually; max 40 (tag map capsules not tabbed individually, sampling sufficient)
             const visited: string[] = [];
             const problems: string[] = [];
             let entered = false;
@@ -545,8 +545,8 @@ test("Tag map: 390 width no overflow, capsules consistent with stats", async ({ 
 /* ───────────────────────── Special: Tag Detail ───────────────────────── */
 
 test("Tag details: all cards point to internal articles", async ({ page }) => {
-    await page.goto("/tags/DOCKER/", { waitUntil: "load" });
-    await expect(page.locator(".tag-detail__title")).toContainText("DOCKER");
+    await page.goto("/tags/MARKDOWN/", { waitUntil: "load" });
+    await expect(page.locator(".tag-detail__title")).toContainText("MARKDOWN");
     const cards = page.locator(".tag-detail__posts .post-card");
     const count = await cards.count();
     expect(count).toBeGreaterThan(0);

@@ -46,6 +46,10 @@ async function openArticle(page: Page, theme: Theme, url = ARTICLE): Promise<voi
     const response = await page.goto(url, { waitUntil: "load" });
     expect(response?.status(), `GET ${url}`).toBe(200);
     await page.evaluate((value) => {
+        const style = document.createElement("style");
+        style.id = "article-no-transition";
+        style.textContent = "*,*::before,*::after{transition:none !important}";
+        document.head.appendChild(style);
         document.documentElement.setAttribute("data-theme", value);
     }, theme);
     await page.evaluate(async () => {
@@ -303,17 +307,20 @@ test("Tab order + focus ring", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await openArticle(page, "light");
-    // pagefind search trigger is lazy-loaded placeholder: wait for stabilization to avoid mid-sequence Tab changes
-    await page
-        .waitForFunction(
-            () => {
-                const el = document.querySelector("pagefind-modal-trigger");
-                return !el || el.matches(":defined");
-            },
-            undefined,
-            { timeout: 5000 },
-        )
-        .catch(() => undefined);
+    // pagefind search trigger is lazy-loaded: the placeholder button is replaced by the real
+    // button on upgrade. Finish the upgrade before snapshotting, otherwise Tab triggers the swap
+    // mid-sequence, detaches the tracked node, and the new button has no data-kbd index.
+    await page.evaluate(async () => {
+        const load = (window as Window & { __loadPagefindUI?: () => Promise<unknown> })
+            .__loadPagefindUI;
+        if (!load) throw new Error("Search.astro does not expose __loadPagefindUI");
+        await load();
+        await customElements.whenDefined("pagefind-modal-trigger");
+    });
+    await page.waitForFunction(() => {
+        const el = document.querySelector("pagefind-modal-trigger");
+        return el?.matches(":defined") === true;
+    });
     await page.waitForTimeout(300);
 
     // #back-to-top is focusable only after scroll threshold: enumerate at bottom first,

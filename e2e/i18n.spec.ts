@@ -84,7 +84,7 @@ test("No English hreflang alternate when exceeding English pagination range", as
 });
 
 test("No English hreflang alternate for tags that exist only in Chinese", async ({ page }) => {
-    await page.goto("/tags/DOCKER/");
+    await page.goto("/tags/MARKDOWN/");
     await expect(page.locator('head link[rel="alternate"][hreflang="en"]')).toHaveCount(0);
 });
 
