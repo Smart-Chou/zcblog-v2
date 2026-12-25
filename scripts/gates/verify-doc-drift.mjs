@@ -243,10 +243,7 @@ for (const file of dataFiles) {
                 numberProblems.push(`${file}: [${row.pair}] ${key} is empty`);
                 continue;
             }
-            if (
-                /[—–]|不适用|未单独测量|not applicable|not measured separately/i.test(raw) &&
-                !/\d/.test(raw)
-            )
+            if (/[—–]|not applicable|not measured separately/i.test(raw) && !/\d/.test(raw))
                 continue;
             const numbers = raw.match(/\d+\.\d+/g) ?? [];
             const isThreshold = /[≥≤<>]/.test(raw);

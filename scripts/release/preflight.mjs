@@ -118,7 +118,7 @@ for (const p of packages) {
         const body = readFileSync(fp, "utf8");
         if (
             /<[^>\n]*(year|name|copyright holder)[^>\n]*>/i.test(body) ||
-            /\bTODO\b|\bFIXME\b|\bplaceholder\b|<占位>/i.test(body)
+            /\bTODO\b|\bFIXME\b|\bplaceholder\b/i.test(body)
         )
             c.warn(
                 `P2:${p.name}`,
