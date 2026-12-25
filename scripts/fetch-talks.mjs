@@ -21,16 +21,16 @@ const OUTPUT = "src/data/talks.json";
 
 function relativeTime(iso) {
     const diff = (Date.now() - new Date(iso).getTime()) / 1000;
-    if (diff < 60) return "刚刚";
+    if (diff < 60) return "just now";
     const units = [
-        [3600, 60, "分钟"],
-        [86400, 3600, "小时"],
-        [2592000, 86400, "天"],
-        [31104000, 2592000, "个月"],
-        [Infinity, 31104000, "年"],
+        [3600, 60, "minute"],
+        [86400, 3600, "hour"],
+        [2592000, 86400, "day"],
+        [31104000, 2592000, "month"],
+        [Infinity, 31104000, "year"],
     ];
     for (const [max, div, unit] of units) {
-        if (diff < max) return `${Math.floor(diff / div)}${unit}前`;
+        if (diff < max) return `${Math.floor(diff / div)} ${unit} ago`;
     }
 }
 
