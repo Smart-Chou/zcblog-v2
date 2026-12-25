@@ -37,11 +37,11 @@ const legacySiteData = [
 const genericData = {
     items: [
         {
-            name: "秋葵笔记",
+            name: "Okra Notes",
             url: "https://qiukui-note.happy365.day/",
-            description: "记录一点东西",
+            description: "Notes a little something",
         },
-        { name: "宗宗酱", url: "//ygz.ink/", avatar: "/avatar/zzj.png" },
+        { name: "Pip", url: "//ygz.ink/", avatar: "/avatar/zzj.png" },
     ],
 };
 
@@ -83,7 +83,7 @@ describe("friends adapter · normal state", () => {
         invariant(feed, "generic");
         expect(feed.status).toBe("ok");
         expect(feed.total).toBe(2);
-        expect(feed.items[0].description).toBe("记录一点东西");
+        expect(feed.items[0].description).toBe("Notes a little something");
         expect(feed.items[0].avatar).toBeUndefined();
         expect(feed.items[1].url).toBe("https://ygz.ink/");
         expect(feed.items[1].avatar).toBe("/avatar/zzj.png");
@@ -104,13 +104,13 @@ describe("friends adapter · normal state", () => {
 
     it("invalid entries are dropped while overall status stays ok", () => {
         const feed = loadFriends([
-            { name: "好站点", url: "https://good.example/" },
-            { name: "缺链接" },
+            { name: "Good Site", url: "https://good.example/" },
+            { name: "Missing link" },
             { url: "https://no-name.example/" },
-            { name: "脚本注入", url: "javascript:alert(1)" },
+            { name: "Script injection", url: "javascript:alert(1)" },
             { name: "data URL", url: "data:text/html,hi" },
-            { name: "非法协议", url: "mailto:hi@example.com" },
-            "字符串条目",
+            { name: "Invalid protocol", url: "mailto:hi@example.com" },
+            "string entry",
             42,
         ]);
         invariant(feed, "partial");
@@ -122,10 +122,10 @@ describe("friends adapter · normal state", () => {
 
 describe("friends adapter · empty state", () => {
     const emptyInputs = [
-        ["undefined（槽位文件缺失）", undefined],
+        ["undefined (slot file missing)", undefined],
         ["null", null],
-        ["空数组", []],
-        ["空对象", {}],
+        ["empty array", []],
+        ["empty object", {}],
         ["{ items: [] }", { items: [] }],
         ["{ items: null }", { items: null }],
     ] as const;
@@ -140,7 +140,7 @@ describe("friends adapter · empty state", () => {
     }
 
     it("falls back to empty when below the minItems threshold", () => {
-        const feed = loadFriends([{ name: "唯一友人", url: "https://solo.example/" }], {
+        const feed = loadFriends([{ name: "Only friend", url: "https://solo.example/" }], {
             minItems: 3,
         });
         expect(feed.status).toBe("empty");
@@ -150,12 +150,12 @@ describe("friends adapter · empty state", () => {
 
 describe("friends adapter · error state", () => {
     const errorInputs = [
-        ["字符串", "not-json"],
-        ["数字", 42],
-        ["布尔", true],
-        ["{ items: 字符串 }", { items: "oops" }],
-        ["{ friends: 数字 }", { friends: 7 }],
-        ["整批条目都非法", [{}, { url: "javascript:void(0)" }, "x"]],
+        ["string", "not-json"],
+        ["number", 42],
+        ["boolean", true],
+        ["{ items: string }", { items: "oops" }],
+        ["{ friends: number }", { friends: 7 }],
+        ["all entries invalid", [{}, { url: "javascript:void(0)" }, "x"]],
     ] as const;
 
     for (const [label, input] of errorInputs) {

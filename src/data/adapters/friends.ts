@@ -210,7 +210,7 @@ export function loadFriends(raw: unknown, options: { minItems?: number } = {}): 
 /** Build-time fixture: CI/acceptance need to preview empty and error states, but must not modify site data. */
 export function staticFeed(state: "empty" | "error"): FriendsFeed {
     return state === "error"
-        ? errorFeed("no-valid-entries", "PUBLIC_FRIENDS_STATE=error（构建期 fixture）")
+        ? errorFeed("no-valid-entries", "PUBLIC_FRIENDS_STATE=error (build-time fixture)")
         : emptyFeed("source-empty");
 }
 
