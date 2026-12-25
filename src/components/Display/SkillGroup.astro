@@ -33,7 +33,7 @@ const { group, locale, index, highlightLabel } = Astro.props;
 
 const title = pick(group.title, locale);
 const summary = pick(group.summary, locale);
-const countUnit = locale === "en" ? "skills" : "项";
+const countUnit = "skills";
 // Mainline skills pinned to top; sort is stable, preserves original data order within same tier.
 const skills = [...group.items].sort(
     (a, b) => Number(Boolean(b.highlight)) - Number(Boolean(a.highlight)),
