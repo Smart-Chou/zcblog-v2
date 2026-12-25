@@ -14,7 +14,7 @@ import { articleIdentifier, rehypeEncrypted } from "../rehype-encrypted";
 const ARTICLE_PATH = "src/content/article/blog-as-a-product.md";
 
 /** Construct node shape actually produced by remark stage: properties contains `class` string. */
-function treeWithWrapper(password: string, innerText = "机密内容") {
+function treeWithWrapper(password: string, innerText = "Confidential content") {
     return {
         type: "root",
         children: [
@@ -24,7 +24,7 @@ function treeWithWrapper(password: string, innerText = "机密内容") {
                 properties: {
                     class: "encrypted-container-wrapper",
                     "data-password": password,
-                    "data-hint": "提示",
+                    "data-hint": "Hint",
                 },
                 children: [
                     {
@@ -73,7 +73,7 @@ describe("rehype-encrypted", () => {
         wrapper.properties = {
             className: ["encrypted-container-wrapper"],
             "data-password": "pw",
-            "data-hint": "提示",
+            "data-hint": "Hint",
         };
         wrapper.children[0].children = [{ ...wrapper.children[0].children[0] }];
         run(tree);
@@ -82,7 +82,7 @@ describe("rehype-encrypted", () => {
     });
 
     it("Plaintext must disappear from tree after encryption", () => {
-        const secret = "不该出现在产物里的正文";
+        const secret = "Body that must not appear in the artifact";
         const tree: any = treeWithWrapper("pw", secret);
         run(tree);
         const json = JSON.stringify(tree);
@@ -189,7 +189,7 @@ describe("rehype-encrypted", () => {
                     type: "element",
                     tagName: "p",
                     properties: {},
-                    children: [{ type: "text", value: "普通" }],
+                    children: [{ type: "text", value: "Regular" }],
                 },
             ],
         };
