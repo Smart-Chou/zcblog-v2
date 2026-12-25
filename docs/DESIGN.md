@@ -1104,7 +1104,7 @@ Rules: **`variant` manages shape/hierarchy, `tone` manages color semantics, `siz
 
 | # | Convention | Criteria / Inspection Method |
 |---|---|---|
-| G1 | **Copy must come from props or slots**: no natural language strings within components (site has 10 locales, §1.2). Default values must be null or `undefined`; fallback text like "Previous Page" or "Close" is prohibited. | `grep -nE '"[一-龥]' src/components/UI/atom src/components/UI/molecule` → 0 (after M1-3 is completed) |
+| G1 | **Copy must come from props or slots**: no natural language strings within components (site has 10 locales, §1.2). Default values must be null or `undefined`; fallback text like "Previous Page" or "Close" is prohibited. | `rg -n '"[\x{4e00}-\x{9fff}]' src/components/UI/atom src/components/UI/molecule` → 0 (after M1-3 is completed) |
 | G2 | **Colors must only use `--color-*`**; `--palette-*` and literal colors are violations. | §6.1 N1 / N2 |
 | G3 | **Dimensions must only use L2 measurement tokens**: height, width, spacing, radius, and font size also follow `--space-*` (the same 4x multiplier scale). **Do not create a new set of "component dimension" tokens**. The literal whitelist contains only four items: `0`, `1px` (hairline border/divider, §3.8), `2px` (focus ring width, §5.4), percentages, or `auto`. | `grep -nE '[0-9]+(\.[0-9]+)?(px\|rem\|em)'` must only hit the whitelist |
 | G4 | **Unified focus ring**: `outline: 2px solid var(--color-ring-focus); outline-offset: 2px`. **Do not use `box-shadow` to create rings**—shadows will be clipped by `overflow` (learned from §5.2). | Manually check if `grep -n "ring-focus"` is accompanied by `outline` |
@@ -2332,7 +2332,7 @@ Three readings (**don't treat INFO as PASS or as a defect**):
 | # | Gate | Command | Expected |
 |---|---|---|---|
 | P1 | All 12 subsections of M1 are present (`SPECS` still lists only 12). | `grep -cE '^#### 5\.6\.(1\|2\|3\|4\|5\|6\|7\|8\|9\|10\|11\|12) ' docs/DESIGN.md` | `12` |
-| P2 | Five fields each occur 12 times (§5.6.1–§5.6.12 range). | `for f in Props Slots States 可访问性 '消费的 token'; do grep -c "^\*\*$f" docs/DESIGN.md; done` | Each `12` |
+| P2 | Five fields each occur 12 times (§5.6.1–§5.6.12 range). | `for f in Props Slots States Accessibility 'Consumed tokens'; do grep -c "^\*\*$f" docs/DESIGN.md; done` | Each `12` |
 | P3 | No literal colors in this section | `awk '/^### 5\.6 /,/^## 6\./' docs/DESIGN.md \| grep -cE '#[0-9a-fA-F]{3,8}\|rgba?\(\|hsla?\('` | `0` |
 | P4 | No palette references in this section | Same as above, replaced with `grep -c -- '--palette-'` | `0` |
 | P5 | All token names come from `tokens.json` | `python3 verify-atoms.py` (extract all `--[a-z0-9-]+` in this section and diff against the JSON semantic+primitive keys) | Set difference `∅` |
@@ -2417,10 +2417,10 @@ None. The control set is closed (six) and accepts no page-level extensions.
 | state | Trigger | Visual (which tokens to use) | ARIA |
 |---|---|---|---|
 | S0: none | Play not pressed (`armed` mode) | **Does not exist**: not `display:none`; no node | — |
-| S1 `idle` | Armed, collapsed | Collapsed pill: `--radius-pill` + 1px `--color-border-strong` + `--color-bg-raised` + `--shadow-4` | Play key name: `播放：{station}`; collapse key: `aria-expanded="false"` |
-| S2 `expanded` playing | `play` event | Card: `--radius-lg` + 1px `--color-border-subtle` + `--color-bg-raised` + `--shadow-4`; play button `--color-accent-solid` solid fill | Play button name changes to `暂停：{station}`; `data-playing="true"` |
-| S3 `expanded` pause | `pause` event | Same as S2 | Name reverts to `播放：{station}` |
-| S3b `ended` | `ended` event | Progress resets to zero (not triggered on live streams; only reachable with on-demand sources) | Announce `播放结束` |
+| S1 `idle` | Armed, collapsed | Collapsed pill: `--radius-pill` + 1px `--color-border-strong` + `--color-bg-raised` + `--shadow-4` | Play key name: `Play: {station}`; collapse key: `aria-expanded="false"` |
+| S2 `expanded` playing | `play` event | Card: `--radius-lg` + 1px `--color-border-subtle` + `--color-bg-raised` + `--shadow-4`; play button `--color-accent-solid` solid fill | Play button name changes to `Pause: {station}`; `data-playing="true"` |
+| S3 `expanded` pause | `pause` event | Same as S2 | Name reverts to `Play: {station}` |
+| S3b `ended` | `ended` event | Progress resets to zero (not triggered on live streams; only reachable with on-demand sources) | Announce `Playback ended` |
 | S4 `loading` | `loadstart` / `waiting` | Replace play button with spinner (`--duration-slower` + infinite on `--ease-linear`, one of two allowed spots for §3.9), **button size unchanged** | `aria-busy="true"`, remove immediately on exit |
 | S5 `error` | `error` event / source unreachable | Fall back to error pill: `--color-status-danger-bg` + 1px `--color-status-danger-border` + copy `--color-status-danger-fg` | Announce error once; retryable, dismissible |
 
@@ -2429,7 +2429,7 @@ None. The control set is closed (six) and accepts no page-level extensions.
 **Accessibility**
 
 - role / semantic element: root element `<aside>` (implicit `complementary`) + `aria-label`; **do not add** `role="region"`—it is supplementary content, not a main region to surface in the landmark list. The node is outside `main`, so page changes do not cause it to be reread as content.
-- Play / Pause: **name flips with state; do not use `aria-pressed`**. The toggle button semantics are "pressed state persists between activations", whereas play changes "what the element is doing". Reserve `aria-pressed` for true toggles: the mute button (constant name `静音`, `aria-pressed` flips).
+- Play / Pause: **name flips with state; do not use `aria-pressed`**. The toggle button semantics are "pressed state persists between activations", whereas play changes "what the element is doing". Reserve `aria-pressed` for true toggles: the mute button (constant name `Mute`, `aria-pressed` flips).
 - Collapse button: accessible name comes from **visible text** (station name + subtitle); extra hints go only in `title`. Setting `aria-label` on it triggers `label-content-name-mismatch`—screen reader speech and on-screen text would not match.
 - live region: persistent single node, `role="status"` + `aria-live="polite"`; write only state transitions (playing / paused / playback ended / failed), compare against existing text before writing, and skip if identical. **Never write `timeupdate`**. Do not announce page titles on page changes—@swup/a11y-plugin already announces `Navigated to`; repetition is noise.
 - Keyboard: `Esc` collapses to a pill (does not stop playback); only the explicit close button closes it. Tab order uses native order only; do not set positive `tabindex`.

@@ -16,7 +16,7 @@ The automation criteria for upgrade are two commands, not memorized by people:
 
 ```bash
 node scripts/gates/verify-overlay.mjs --report   # Each tracked file must fall into one of T/O/X
-node scripts/theme-sync.mjs --from v2.0.0 --to <新 tag> --dry-run   # overlay_changed must be 0
+node scripts/theme-sync.mjs --from v2.0.0 --to <new tag> --dry-run   # overlay_changed must be 0
 ```
 
 ## 2. Three path types
@@ -131,7 +131,7 @@ Summary row fixed to `RESULT PASS  classified=<N> unclassified=0 theme=… overl
 
 ## 5. Actions when adding/removing paths
 
-1. Run `node scripts/gates/verify-overlay.mjs`. New files appear in `O1 未分类` (**by design**: R-47 forbids defaulting into T).
+1. Run `node scripts/gates/verify-overlay.mjs`. New files are reported by `O1` as unclassified (**by design**: R-47 forbids defaulting into T).
 2. Determine ownership based on §4 principles:
    - Theme code / Theme toolchain → T; Site values, site content, site assets, platform config → O; Build cache, review archives → X.
    - If uncertain, **stop and ask**; do not write it into T. Misclassifying T results in silent overwriting of site files during upgrades.
@@ -182,7 +182,7 @@ P3 (cross‑minor upgrade overlay side with 0 file changes) and P10 (theme files
 ## 8. Rollback
 
 ```bash
-git reset --hard <M3-5 之前的 commit>
+git reset --hard <commit before M3-5>
 git clean -fd site.manifest.json docs/overlay-contract.md scripts/theme-sync.mjs scripts/gates/verify-overlay.mjs
 git tag -d v2.0.0          # Only needed when M3-5 has a baseline tag
 ```
