@@ -257,3 +257,104 @@ When adding a new top-level directory, **no longer need** to sync the paths of t
    and both `~/.hermes/node` and gateway PATH order must be verified.
 
    <!-- D-0195 · three background regressions failed for this reason on 2026-11-15; upgraded to v26.12.1 -->
+
+## 7. Local runbook
+
+Cloud runner time is the scarce resource. Everything reproducible on the developer machine runs there first; cloud CI keeps only the jobs that need deployment credentials, a platform matrix, or hours of wall-clock time. Measured on 2026-12-24, Node 26.13.1, main workspace:
+
+| Step | Command | Time | Result |
+| ---- | ---- | ---- | ---- |
+| Unit | `./node_modules/.bin/vitest run` | 1.4s | 250 passed / 4 skipped |
+| Types | `pnpm run type-check` | 3.9s | exit 0 |
+| Roles | `pnpm run test:roles` | 15.4s | `Ran 102 tests` OK |
+| Lint | `./node_modules/.bin/prettier --check .` | 12.3s | 11 files red (parallel card's uncommitted i18n edits) |
+| Gates | `pnpm run gates:all` | 1.6s | `classified=1961 unclassified=0` |
+| Build | `pnpm run build` | 22.6s | 733 `index.html` |
+| Verify build | `node scripts/verify-build.mjs` | <1s | PASS |
+| Perf | `python3 scripts/gates/perf-budget.py dist` | ~3s | `{"pages":733,"over":0}` |
+| E2E single spec | `PW_PREVIEW_PORT=4399 playwright test e2e/pages-404.spec.ts --project=chromium-linux` | 6.1s | 7 passed / 6 skipped |
+| Atoms visual (container) | see §7.4 | 18.4s | 72 passed |
+| A11y smoke, 12 routes | see §7.5 | 44.2s | 36 passed / 2 skipped / 1 red (`dark /en/`, route absent from that worktree) |
+
+### 7.1 pnpm version pin
+
+`package.json` pins `pnpm@12.10.1`. A newer global pnpm tries to fetch the pinned version into the home store, which fails or stalls when the store or network is locked. Two environment variables keep the local binary and skip the pre-run dependency verification:
+
+```bash
+export PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false
+export PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
+```
+
+Calling `./node_modules/.bin/<tool>` directly avoids the pnpm wrapper entirely and is the reliable form for single commands.
+
+### 7.2 Sandboxed subprocesses fail with EPERM
+
+Inside a network-restricted sandbox, node child processes (`spawnSync` on `git` / `node` / `prettier`) fail with `EPERM`. The failures look like real gate findings:
+
+- `node scripts/generate-icons.js --check` prints a diff-free `regenerate 0 character` result.
+- `node scripts/gates/verify-overlay.mjs` prints `git ls-files failed: spawnSync git EPERM` and `classified=0 unclassified=? violations=4`.
+
+Both are false red. Run these commands outside the sandbox. Any gate, `pnpm build`, Playwright, or `docker run` that shells out belongs in this group.
+
+### 7.3 Ports
+
+`playwright.config.ts` starts its own `astro preview`. Concurrent cards in one worktree must not share 4321 or 4401–4402:
+
+```bash
+PW_PREVIEW_PORT=4399 ./node_modules/.bin/playwright test e2e/pages-404.spec.ts
+PW_STATES_PORT_BASE=4411 PW_SKIP_PREVIEW=1 ./node_modules/.bin/playwright test e2e/pages-states.visual.spec.ts
+```
+
+`PW_SKIP_PREVIEW=1` skips the preview server for the state suite, which serves `.visual-states/` statically.
+
+### 7.4 Visual baselines must run in the CI image
+
+Running the Linux visual specs on the host fails all 72 atoms cases (measured 2026-12-24: 72/72 red, 68.6s) because fonts and browser build differ from the image. Use the image, and keep `--user` so files land owned by the calling user instead of `nobody`:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" --network host \
+  -v "$PWD":/work -v "$HOME/.cache/ms-playwright":/ms-playwright -w /work \
+  -e CI=1 -e LANG=C.UTF-8 -e LC_ALL=C.UTF-8 \
+  -e PW_PREVIEW_PORT=4398 -e PLAYWRIGHT_BASELINE_PLATFORM=linux \
+  mcr.microsoft.com/playwright:v1.66.0-noble \
+  ./node_modules/.bin/playwright test e2e/design-atoms.visual.spec.ts --project=chromium-linux --reporter=dot
+```
+
+- `--user` is mandatory. Without it the container runs as `nobody`, writes into the bind-mounted `node_modules/.astro`, and the next host run dies with `EACCES: unlink node_modules/.astro/vite-sync/deps/@waline_client.js`.
+- `--network host` lets the container's `astro preview` listen without port mapping.
+- Run `pnpm install` on the host first and let the container reuse `node_modules`. A non-root container user cannot write `/usr/local/lib/node_modules`, so `npm i -g pnpm` inside the container fails with `Permission denied`; install with `--prefix /tmp/...` only if a fresh install is genuinely needed.
+- The image tag matches the CI visual job. `@playwright/test 1.66.1` installs browser revision 1260 on first run; the cached `~/.cache/ms-playwright` mount keeps that from repeating.
+- `node scripts/visual/build-pages-baseline.mjs` (and the states equivalent) overwrite `dist/` with fixture content. Run `pnpm build` afterwards before any non-visual test or preview.
+- Page baselines use the `chromium-linux-pages` project (the atoms suite is `chromium-linux`); `playwright test e2e/pages.visual.spec.ts` picks it automatically on Linux. Measured 2026-12-24: 41/42 passed, `projects-dark-1280` red at 2116px expected vs 2277px actual, caused by the parallel card's in-progress project-label change rather than the container.
+
+### 7.5 A11y smoke
+
+Twelve routes cover the main templates without the full-site crawl:
+
+```bash
+AUDIT_DATA_DIR=/tmp/a11y-audit/data AUDIT_SHOT_DIR=/tmp/a11y-audit/shots \
+AUDIT_BASELINE=0 AUDIT_ROUTES='/ /en/ /blog/1/ /archives/ /tags/ /culture/ /bangumi/ /douban/ /cookies/ /radio/ /design/components/author/ /404.html' \
+PW_PREVIEW_PORT=4397 ./node_modules/.bin/playwright test e2e/export-audit.spec.ts
+```
+
+Point `AUDIT_DATA_DIR` and `AUDIT_SHOT_DIR` at `/tmp`. The defaults under `docs/_reviews/a11y-audit/` are not gitignored and will appear as new untracked files. `AUDIT_BASELINE=0` enforces zero serious/critical violations instead of comparing against `axe-known.json`.
+
+The full-site `export-audit` run (1562 pages, one worker, roughly 15 minutes) depends on external endpoints and stays in the nightly workflow.
+
+### 7.6 Local vs cloud split
+
+| Area | Local | Cloud | Reason |
+| ---- | ----- | ----- | ------ |
+| `test:unit`, `test:roles`, `type-check`, `lint` | required | redundant | seconds; no environment dependency |
+| `gates:all` and the individual gates | required | redundant | 1.6s locally; same scripts as CI |
+| `build` + `verify-build.mjs` + `perf-budget.py` | required | redundant | 25s; catches the same pre-deploy failures |
+| Single or batched `test:e2e` specs | required | full suite only | fixture and real-content specs both run locally |
+| Visual: atoms / pages / states | required, in the container | re-check on PR | needs the image, not the cloud runner |
+| A11y smoke (12 routes) | required | re-check on PR | catches template-level regressions |
+| `build-and-deploy` | - | required | needs Cloudflare credentials |
+| `e2e-series` | individual specs only | full run | parallel job, no local value beyond a spec run |
+| Full export-audit (1562 pages) | - | nightly | 15 minutes, external endpoints |
+| `verify-theme-readiness` | - | milestone | full theme contract sweep |
+| `deploy-matrix` / `demo` | - | required | three-platform artifact matrix |
+
+<!-- D-0298 · measured 2026-12-24; host-direct Linux visual run is 72/72 red, container run 72/72 green -->

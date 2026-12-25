@@ -102,6 +102,7 @@ Minimal set before local commit (all must exit 0 to pass):
 - `pnpm build:ci` = normalize + astro build + minify HTML, **no fetch**; CI and visual baseline builds use this.
 - `pnpm preview` reads `dist/`. Visual gate needs `astro preview`, so build first.
 - Node: CI `test`/`contract` jobs use Node 24, `gates`/`deploy`/`perf` use Node 22; don't verify locally with older versions, results won't match CI.
+- Local test runbook (pnpm env pins, sandbox `EPERM` workaround, ports, container visual run, a11y smoke, local/cloud split) lives in `rules/ci-gates.md` §7. <!-- D-0298 -->
 - macOS built-in BSD grep doesn't support `-P`; `\u` treated as literal; for CJK/Unicode matches use Python regex or `rg`. <!-- D-0178 -->
 
 ## 9. Change Boundaries (Card Granularity)
@@ -114,4 +115,5 @@ Minimal set before local commit (all must exit 0 to pass):
 
 - Design contract source of truth: `docs/DESIGN.md` (sole source); `check-tokens`'s G-S6 validates parseability, G-T3 compares §3.4 key set with `tokens.json`. Edit contract by editing `docs/DESIGN.md` directly; when tokens involved, sync `tokens.json` and run `pnpm gates:tokens`.
 - Decision log: `docs/governance/decision-log.md` (`D-xxxx`, append-only). Before changing rules, search for existing decision numbers.
+- **Decision log records settled facts only**: `docs/governance/decision-log.md` records decisions and landed outcomes that will not change; transient state (uncommitted / not pushed / local workspace / branch or PR draft status / `Implemented on dev`) goes to Orca items or status files such as `.claude/state/CURRENT.md`, never into the decision log. Because the log is append-only, a transient status stays wrong once the branch merges. <!-- rules/pitfalls.md §10.1 -->
 - Repo docs: `docs/overlay-contract.md` (T/O/X categories), `docs/package-boundary.md` (B1–B4), `docs/component-inventory.json` (P9 denominator), `docs/surface-token-baseline.json` (P5 ratchet baseline).

@@ -5026,3 +5026,35 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
   - `./node_modules/.bin/prettier --check .github/workflows/*.yml` → `All matched files use Prettier code style!` (exit 0).
 - **Reversibility**: Reversible. Revert the five workflow trigger/job edits plus doc lines; no branch-protection change, no secret, no artifact.
 - **References**: `.github/workflows/{ci,a11y-pr,perf,demo,deploy-matrix}.yml`, `AGENTS.md`, `rules/ci-gates.md` §5.2, `.claude/roles/playbook.md`, D-0196, D-0275, D-0288, PR #76.
+
+## D-0298 · Tests run locally first; cloud keeps deploy, platform matrix and nightly crawl (2026-12-24)
+
+- **Date**: 2026-12-24
+- **Gate**: CI cost / local test workflow
+- **Status**: Implemented on `dev` (uncommitted at time of writing)
+- **Background**: Owner 2026-12-24 directed that project tests run locally where possible because cloud runs cost more time. The current pre-commit path already lists unit, type-check, lint, `gates:all`, build, `verify-build.mjs` and `perf-budget.py`, but the local caveats that repeatedly produce false red (pnpm version pin, sandboxed `spawnSync` EPERM, port collisions, host-vs-container visual mismatch, a11y output directory) were only in conversation, not in the repo. Without them a worker either reruns everything in cloud or misreads a local false red as a real defect.
+- **Decision**:
+  - Add `rules/ci-gates.md` §7 "Local runbook" with seven subsections: measured timings, pnpm env pins, sandbox EPERM symptom and workaround, port staggering, container visual command, a11y smoke command, and the local/cloud split table.
+  - `rules/project-rules.md` §8 and `AGENTS.md` Validation each gain one pointer line to §7. Commands are not duplicated across the three files.
+  - `README.md` Linux baseline `docker run` gains `--user "$(id -u):$(id -g)"` with the reason (bind-mounted `node_modules/.astro` ownership), matching the command verified in §7.4.
+  - Local covers `test:unit`, `test:roles`, `type-check`, `lint`, `gates:all` and individual gates, `build` + `verify-build.mjs` + `perf-budget.py`, single or batched `test:e2e` specs, all three visual suites inside the Playwright image, and a 12-route a11y smoke.
+  - Cloud keeps `build-and-deploy` (Cloudflare credentials), `e2e-series` full run, full-site export-audit (1562 pages, ~15 minutes, external endpoints), `verify-theme-readiness`, and the `deploy-matrix` / `demo` three-platform artifact matrix.
+- **Alternatives**:
+  - Shorten or remove cloud jobs: not possible for deploy and the platform matrix; PR workflows already skip draft PRs under D-0297, and `paths` filters stay forbidden under D-0196.
+  - Document only in `AGENTS.md`: rejected — Validation is a command list; the caveats and split table would push the master guide past its <200 line target, which the file itself prohibits.
+- **Rationale**: The measured local path (unit 1.4s, gates 1.6s, type-check 3.9s, build 22.6s, container atoms 18.4s) is minutes cheaper than a cloud round trip, and the failure modes are environmental rather than logical. Recording them once in `rules/ci-gates.md` removes both the wasted cloud runs and the false-red triage.
+- **Cost / What was given up**: Local visual runs require Docker plus the Playwright image and the cached browser revision; host-direct Linux visual runs remain red by design (72/72 on 2026-12-24) and must not be used as evidence. Local a11y and e2e runs still start `astro preview`, so concurrent cards need distinct ports.
+- **Verification**:
+  - Unit: `./node_modules/.bin/vitest run` → 25 files (1 skipped), 250 passed / 4 skipped, 1.4s.
+  - Types: `pnpm run type-check` with `PNPM_CONFIG_MANAGE_PACKAGE_MANAGER_VERSIONS=false PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false` → exit 0, 3.9s.
+  - Roles: `pnpm run test:roles` → `Ran 102 tests` OK, 15.4s.
+  - Gates: `pnpm run gates:all` → `RESULT PASS classified=1961 unclassified=0 theme=1072 overlay=302 exclude=587`; Waline `files=503 violations=0`, 1.6s.
+  - Build chain: `pnpm run build` → 733 `index.html`, 22.6s; `node scripts/verify-build.mjs` PASS; `python3 scripts/gates/perf-budget.py dist` → `{"pages":733,"over":0,"a7_missing":[]}`.
+  - E2E: `PW_PREVIEW_PORT=4399 ./node_modules/.bin/playwright test e2e/pages-404.spec.ts --project=chromium-linux` → 7 passed / 6 skipped, 6.1s.
+  - Container atoms: `mcr.microsoft.com/playwright:v1.66.0-noble` with `--user` / `--network host` → 72 passed, 18.4s. Host-direct run of the same spec → 72 failed, 68.6s.
+  - Container pages chain as documented (`node scripts/visual/build-pages-baseline.mjs` + `./node_modules/.bin/playwright test e2e/pages.visual.spec.ts`, no `npm i -g pnpm` inside): fixture build exit 0, 41/42 passed; `projects-dark-1280` red at expected 1280×2116 vs actual 1280×2277, the in-progress project-label change from a parallel card.
+  - Non-root container probe: `npm i -g pnpm@12.10.1` without `--prefix` → `Permission denied` on `/usr/local/lib/node_modules`; with `npm_config_prefix=/tmp/pnpm-global` → `12.10.1`. README step 3 therefore reuses the host `node_modules` instead of installing inside the container.
+  - A11y smoke: 12 routes with `AUDIT_BASELINE=0` → 36 passed / 2 skipped / 1 failed (`dark /en/`, `src/pages/en/**` deleted by the parallel i18n card in the same worktree).
+  - `./node_modules/.bin/prettier --check .` → 11 files red, all uncommitted i18n refactor edits from the parallel card; none under `rules/`, `docs/governance/` or `AGENTS.md`.
+- **Reversibility**: Reversible. Revert §7, the two pointer lines, the README `--user` addition and this entry; no workflow, gate threshold, visual baseline or `site.manifest.json` change.
+- **References**: `rules/ci-gates.md` §7, `rules/project-rules.md` §8, `AGENTS.md` Validation, `README.md` (Visual Baselines), `playwright.config.ts` (`PW_PREVIEW_PORT`), `e2e/export-audit.spec.ts` (`AUDIT_ROUTES`, `AUDIT_BASELINE`, `AUDIT_DATA_DIR`), D-0173, D-0196, D-0297.
