@@ -65,7 +65,7 @@
     "a11y": {
         "semantics": "`<aside>` as page-level supplementary content; internally a title (optional `<strong>`) + body + one action button. Semantically not a `alert` — it doesn't interrupt screen readers.",
         "keyboard": "Only Tab-reachable element is that one button (close icon or \"Got it\", rendered exclusively). No shortcuts, no Esc to close — announcement bar is not a dialog, doesn't capture keyboard.",
-        "aria": "`role=\"status\"` + `aria-live=\"polite\"`: appearance doesn't interrupt current speech. Close icon button has `aria-label=\"关闭公告\"` (hard-coded Chinese, not locale-driven). Confirm button accessible name is the label \"Got it\".",
+        "aria": "`role=\"status\"` + `aria-live=\"polite\"`: appearance doesn't interrupt current speech. Close icon button has `aria-label=\"Close notice\"` (hard-coded, not locale-driven). Confirm button accessible name is the label \"Got it\".",
         "contrast": [
             {
                 "pair": "Body fg-default / bar background bg-sunken",

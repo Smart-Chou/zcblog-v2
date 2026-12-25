@@ -66,7 +66,7 @@
     "a11y": {
         "semantics": "Render-time is a `<div id=\"heatmap-container\" data-posts=\"…\">`; data is passed across layers via the `data-posts` property. Semantically neither a table nor a chart—scripts generate generic `<div>` and `<span>`.",
         "keyboard": "Completely inaccessible: cells lack `tabindex` and equivalent focusable entry points. Keyboard users only know \"there is a heatmap here\" but cannot read any daily data.",
-        "aria": "No ARIA. To make data readable, each cell needs `role=\"img\"` + `aria-label=\"2026-03-12 · 1200 字 · 标题\"`, or the whole component should use `<table>` semantics (a 53×7 semantic table). This is the component's largest a11y debt.",
+        "aria": "No ARIA. To make data readable, each cell needs `role=\"img\"` + `aria-label=\"2026-03-12 · 1200 words · Title\"`, or the whole component should use `<table>` semantics (a 53×7 semantic table). This is the component's largest a11y debt.",
         "contrast": [
             {
                 "pair": "Space `#d6d8db` / Canvas",
