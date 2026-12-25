@@ -230,7 +230,7 @@ jobs:
               # port 4426/4427/4429/4430/4431), not overwriting deployment dist/ (D-0175);
               # `pages-culture` and `pages-timeline` still read the regular build's dist/.
               # The last 4 runs must execute on real content: `pages-404`'s hot path takes popular.json ∩ in-repo
-              # Articles, `i18n` with `/blog/2/` `/tags/DOCKER/` and other real routes, `unlock-redirect`
+              # Articles, `i18n` with `/blog/2/` `/tags/MARKDOWN/` and other real routes, `unlock-redirect`
               # Skip `/blog/2/`, `poster-assets` read the real-built `dist/poster/*.png` and
               # `/og/blog-as-a-product.png`.
               env:

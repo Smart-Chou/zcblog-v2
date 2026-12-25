@@ -8,12 +8,12 @@ import path from "node:path";
  * Division of labor with `e2e/pages-archives.spec.ts`: Archive card validates timeline / heatmap / year folding;
  * this file focuses only on the tag side:
  *  1. Route 200 (zh / en / single tag), exactly 1 h1
- *  2. Full rendering of the tag cloud, each capsule points to /tags/<tag>/, count matches statistics row
+ *  2. Full rendering of local tags, each capsule points to /tags/<tag>/, count matches statistics row
  *  3. Pure CSS columns (computed column-count: 1440+ columns / 390 single column), no JS graph introduced
  * 4. No document-level horizontal overflow at 390/768/1440 × light/dark
  * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa) on page body serious/critical/incomplete = 0
  * 6. Mobile pill (<1024 visible, ≥1024 hidden) with aria-current
- * 7. JS-free readable (every tag link remains clickable with JS off)
+ * 7. JS-free readable (tag links remain clickable with JS off)
  * 8. No running animations under prefers-reduced-motion
  */
 
@@ -54,7 +54,7 @@ async function openPage(page: Page, url: string, theme: Theme): Promise<void> {
 /* ───────────────────────── 1. Routes / Titles ───────────────────────── */
 
 test.describe("routes", () => {
-    for (const url of ["/tags/", "/tags/DOCKER/"] as const) {
+    for (const url of ["/tags/", "/tags/MARKDOWN/"] as const) {
         test(`route-zh 200 ${url}`, async ({ page }) => {
             const response = await page.goto(url, { waitUntil: "load" });
             expect(response?.status(), `GET ${url}`).toBe(200);
@@ -71,7 +71,7 @@ test.describe("routes", () => {
         page,
     }) => {
         for (const sel of [".tags-hub", ".tag-detail"]) {
-            await page.goto(sel === ".tags-hub" ? "/tags/" : "/tags/DOCKER/", {
+            await page.goto(sel === ".tags-hub" ? "/tags/" : "/tags/MARKDOWN/", {
                 waitUntil: "load",
             });
             const data = await page.evaluate((scope) => {
@@ -100,7 +100,7 @@ test.describe("routes", () => {
 
 /* ───────────────────────── 2. Full Tag List ───────────────────────── */
 
-test("Tag cloud fully rendered: links to /tags/<tag>/, counts consistent", async ({ page }) => {
+test("Local tags fully rendered: links to /tags/<tag>/, counts consistent", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/tags/", { waitUntil: "load" });
 
@@ -179,7 +179,7 @@ test("Tag index doesn't load graph script (JS delta 0 endpoint)", async ({ page 
 
 test.describe("no horizontal overflow", () => {
     for (const theme of THEMES) {
-        for (const url of ["/tags/", "/tags/DOCKER/"] as const) {
+        for (const url of ["/tags/", "/tags/MARKDOWN/"] as const) {
             test(`overflow ${url} ${theme}`, async ({ page }) => {
                 for (const width of VIEWPORTS) {
                     await page.setViewportSize({ width, height: 900 });
@@ -252,7 +252,7 @@ async function runAxe(
 test.describe("axe (WCAG 2.x A/AA)", () => {
     for (const [url, shell] of [
         ["/tags/", ".tags-hub"],
-        ["/tags/DOCKER/", ".tag-detail"],
+        ["/tags/MARKDOWN/", ".tag-detail"],
     ] as const) {
         for (const theme of THEMES) {
             test(`axe ${url} ${theme}`, async ({ page }) => {
@@ -320,7 +320,7 @@ test("Pill: <1024 visible / ≥1024 hidden, aria-current points to current view"
 test.describe("zero-JS", () => {
     test.use({ javaScriptEnabled: false });
 
-    test("/tags/ without JS: every tag link and count remains", async ({ page }) => {
+    test("/tags/ without JS: tag links and counts remain", async ({ page }) => {
         await page.goto("/tags/", { waitUntil: "load" });
         const count = await page.locator(".tag-cloud__item a").count();
         expect(count).toBeGreaterThanOrEqual(MIN_TAGS);
@@ -330,7 +330,7 @@ test.describe("zero-JS", () => {
     });
 
     test("/tags/<tag>/ without JS: post cards clickable", async ({ page }) => {
-        await page.goto("/tags/DOCKER/", { waitUntil: "load" });
+        await page.goto("/tags/MARKDOWN/", { waitUntil: "load" });
         const cards = page.locator(".tag-detail__posts .post-card");
         expect(await cards.count()).toBeGreaterThan(0);
         const links = await page
@@ -346,7 +346,7 @@ test.describe("prefers-reduced-motion", () => {
     test.use({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
 
     test("0 animations (tag index + single tag pages)", async ({ page }) => {
-        for (const url of ["/tags/", "/tags/DOCKER/"] as const) {
+        for (const url of ["/tags/", "/tags/MARKDOWN/"] as const) {
             await page.goto(url, { waitUntil: "load" });
             await page.evaluate(async () => {
                 await document.fonts.ready;
