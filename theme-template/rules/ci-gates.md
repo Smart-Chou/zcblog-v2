@@ -1,207 +1,209 @@
-# CI 门禁（ci-gates）
+# CI Gates (ci-gates)
 
-> 本文管：`scripts/gates/` 下 **20 个门禁脚本 + 1 个盘点工具**各自的判据、红意味着什么、怎么修，以及它们在 CI 里跑在哪一步、哪些阻断合并与部署。
-> **必读时机**：门禁红了、要加一个新门禁、要判断「这条能不能只跑本地」、或要解释「为什么 CI 绿了线上还是坏的」。
-> 与 `rules/project-rules.md` §7（提交前最小集）分工：那边说「什么时候跑哪条」，这边说「每条到底在查什么」。逐条判据的实现以脚本源码为准——本文写的是**读源码后的结论**。
-> **门禁的结论只看 exit code 与末尾汇总行**（`RESULT PASS …` / `结果：N/N PASS`），不看日志里有没有 FAIL 字样。用 `| tail` 会吞掉退出码，请 `node …; echo exit=$?`。
+> This doc covers: under `scripts/gates/`, **20 gate scripts + 1 inventory tool** — each's criteria, what red means, how to fix, where each runs in CI, and which block merge and deploy.
+> **Must-read when**: a gate turns red, adding a new gate, deciding "can this run only locally", or explaining "why CI is green but production is still broken".
+> Division with `rules/project-rules.md` §7 (pre-commit minimal set): that doc says "when to run which", this says "what each actually checks". Per-gate criteria implementation follows the script source — this doc states **conclusions from reading the source**.
+> **A gate conclusion depends only on the exit code and the final summary line** (`RESULT PASS …` / `N/N PASS`), not whether logs contain FAIL. Using `| tail` swallows the exit code; run `node …; echo exit=$?`.
 
 ---
 
-## 1. 名单
+## 1. List
 
-| # | 脚本 | 层 | 项数 |
+| # | Script | Layer | Item count |
 |---|---|---|---|
-| 1 | `check-tokens.mjs` | 源码 | 10 |
-| 2 | `verify-atoms.mjs` | 源码 | 18（P1–P10 + A1–A8） |
-| 3 | `verify-atom-docs.mjs` | 源码（`--dist` 加 D8） | 8 |
-| 4 | `verify-component-docs.mjs` | 源码（`--dist` 加 D8） | 10 |
-| 5 | `verify-component-inventory.mjs` | 源码 + git | 8（I1–I8） |
-| 6 | `verify-doc-drift.mjs` | 源码 | 4（D1–D4） |
-| 7 | `verify-surface-tokens.mjs` | 源码 | 9（P1–P3 + C1–C3 + X1–X3） |
-| 8 | `verify-entities.mjs` | 源码 | 14（E1–E11） |
-| 9 | `verify-i18n.mjs` | 源码（`VERIFY_I18N_DIST=1` 加 I9/I10） | 8+2 |
-| 10 | `verify-icon-sprite.mjs` | 生成物 | 9（S1–S8） |
-| 11 | `verify-package-boundary.mjs` | 源码 + 包 | 5（W0 + B1–B4） |
-| 12 | `verify-overlay.mjs` | git + 清单 | 8（O0–O7） |
-| 13 | `verify-og.mjs` | dist + 行为探针 | 7（O1–O7） |
-| 14 | `verify-deploy-artifacts.mjs` | dist | 8 组（A0–A7） |
-| 15 | `verify-theme-readiness.mjs` | 装配 + 真实安装 | 5（P1/P2/P3/P7/P10） |
-| 16 | `check-content-contract.py` | 内容（A2b） | 25 个允许键 |
-| 17 | `check-legacy-keys.py` | 内容（A2） | 14 个旧键 |
-| 18 | `check-relative-assets.py` | 内容（A3） | 1 类判据 |
-| 19 | `perf-budget.py` | dist | 3 个页面类型 |
-| 20 | `verify-waline-entry.mjs` | 源码 | 3 类判据 |
-| — | `content_inventory.py` | **工具，非门禁** | — |
+| 1 | `check-tokens.mjs` | Source | 10 |
+| 2 | `verify-atoms.mjs` | Source | 18 (P1–P10 + A1–A8) |
+| 3 | `verify-atom-docs.mjs` | Source (`--dist` adds D8) | 8 |
+| 4 | `verify-component-docs.mjs` | Source (`--dist` adds D8) | 10 |
+| 5 | `verify-component-inventory.mjs` | Source + git | 8 (I1–I8) |
+| 6 | `verify-doc-drift.mjs` | Source | 4 (D1–D4) |
+| 7 | `verify-surface-tokens.mjs` | Source | 9 (P1–P3 + C1–C3 + X1–X3) |
+| 8 | `verify-entities.mjs` | Source | 14 (E1–E11) |
+| 9 | `verify-i18n.mjs` | Source (`VERIFY_I18N_DIST=1` adds I9/I10) | 8+2 |
+| 10 | `verify-icon-sprite.mjs` | Generated artifacts | 9 (S1–S8) |
+| 11 | `verify-package-boundary.mjs` | Source + packages | 5 (W0 + B1–B4) |
+| 12 | `verify-overlay.mjs` | git + manifest | 8 (O0–O7) |
+| 13 | `verify-og.mjs` | dist + behavior probe | 7 (O1–O7) |
+| 14 | `verify-deploy-artifacts.mjs` | dist | 8 groups (A0–A7) |
+| 15 | `verify-theme-readiness.mjs` | Assembly + real install | 5 (P1/P2/P3/P7/P10) |
+| 16 | `check-content-contract.py` | Content (A2b) | 25 allowed keys |
+| 17 | `check-legacy-keys.py` | Content (A2) | 14 legacy keys |
+| 18 | `check-relative-assets.py` | Content (A3) | 1 criterion type |
+| 19 | `perf-budget.py` | dist | 3 page types |
+| 20 | `verify-waline-entry.mjs` | Source | 3 criteria |
+| — | `content_inventory.py` | **Tool, not a gate** | — |
 
-`content_inventory.py` 是内容盘点工具（`python3 scripts/gates/content_inventory.py <content-dir> [--json out.json]`），退出码不表达契约；A2/A3 通过 `import parse_frontmatter` 复用它。
+`content_inventory.py` is a content inventory tool (`python3 scripts/gates/content_inventory.py <content-dir> [--json out.json]`); its exit code does not express a contract. A2/A3 reuse it via `import parse_frontmatter`.
 
-## 2. `pnpm gates:all` 恰好包含 12 个
+## 2. `pnpm gates:all` contains exactly 12
 
-`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay` → `verify-waline-entry`。全是串行 `&&`，任一红即停。
+`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay` → `verify-waline-entry`. All are serial `&&`; any red stops the chain.
 
-顺序与 `package.json` 的 `gates:all` 一致：图标门禁位于清单层之前，`verify-overlay` 之后追加 `verify-waline-entry`。
+Order matches `gates:all` in `package.json`: icon gates come before the manifest layer, and `verify-waline-entry` is appended after `verify-overlay`.
 
-**不在这 12 个里的**：`verify-component-docs`、`verify-i18n`、`verify-og`、`verify-deploy-artifacts`、`verify-theme-readiness`、三道内容门禁、`perf-budget`。`gates:all` 通过只覆盖上述 12 条，内容与 dist 层要另外跑。
+**Not in these 12**: `verify-component-docs`, `verify-i18n`, `verify-og`, `verify-deploy-artifacts`, `verify-theme-readiness`, the three content gates, and `perf-budget`. A green `gates:all` only covers those 12; the content and dist layers must be run separately.
 
-## 3. 逐门判据
+## 3. Per-gate criteria
 
-### 3.1 `check-tokens.mjs` — token 契约（10 道）
+### 3.1 `check-tokens.mjs` — token contract (10 checks)
 
-| 项 | 查什么 | 红 = | 修 |
+| Item | What is checked | Red = | Fix |
 |---|---|---|---|
-| G-T1 | `build-tokens.mjs --check` 重新生成与 `tokens.css` 逐字节相同 | 手改了生成物，或改 JSON 没重编 | 跑 `node packages/tokens/scripts/build-tokens.mjs`，别手改 `tokens.css` |
-| G-T2 | `semantic.light` / `dark` 键集合相等 | 加语义色只加了一侧 | 两侧同加，深色值必须实测对比度 |
-| G-T3 | `DESIGN §3.4` 的 `--color-*` 行 = `tokens.json` semantic 键集合 | 文档与 JSON 两套口径 | 改文档或改 JSON，二者同源 |
-| G-T4 | `src/components`、`src/pages`、`src/styles/*.css` 里 `--palette-` 出现 0 次 | 绕过语义层直接用原始色 | 换成 `--color-*`；palette 只在 `tokens.css` |
-| G-S1 | palette 值域全 6 位 hex | 写了 alpha / 简写 / 命名色 | alpha 只允许出现在 semantic 的三个叠层字面量 |
-| G-S2 | primitive 键名均以 `--` 开头 | 写了不带前缀的键 | 键名 = CSS 变量名 |
-| G-S3 | semantic 值只引用 palette 且引用真实存在 | 引用了不存在的 palette 档 / 引用了别的 `--color-*` | 语义值只能引 palette 或 color-mix |
-| G-S4 | responsive 键只允许 `base` / `max-<bp>`，且只有 `--layout-header-height` | 新开 responsive token | 断点用 `--bp-*` 媒体查询，不要 responsive token |
-| G-S5 | 生成物每条 `--x:` 的出现次数与 JSON 期望完全相等 | 有重复声明 / 漏声明 | 查 JSON 是否有同键两处 |
-| G-S6 | `designDoc` 指针可解析（`docs/DESIGN.md` 为唯一真源） | `docs/DESIGN.md` 不存在或不可解析 | 补回 `docs/DESIGN.md`，或修 `tokens.json.designDoc` |
+| G-T1 | `build-tokens.mjs --check` regeneration is byte-identical to `tokens.css` | Manually edited generated artifacts, or changed JSON without rebuilding | Run `node packages/tokens/scripts/build-tokens.mjs`; do not manually edit `tokens.css` |
+| G-T2 | `semantic.light` / `dark` key sets are equal | Semantic color added to only one side | Add to both sides; dark values must have measured contrast |
+| G-T3 | `DESIGN §3.4` `--color-*` rows = `tokens.json` semantic key set | Two sources of truth, doc and JSON | Change doc or JSON, single-source both |
+| G-T4 | `src/components`, `src/pages`, `src/styles/*.css` contain 0 occurrences of `--palette-` | Bypassing semantic layer and using raw colors | Replace with `--color-*`; palette only in `tokens.css` |
+| G-S1 | palette values are all 6-digit hex | alpha / shorthand / named colors used | alpha allowed only in the three semantic overlay literals |
+| G-S2 | primitive key names all start with `--` | key written without prefix | key name = CSS variable name |
+| G-S3 | semantic values reference only palette entries that exist | non-existent palette step / another `--color-*` referenced | semantic values may only reference palette or color-mix |
+| G-S4 | responsive keys allow only `base` / `max-<bp>`, and only `--layout-header-height` | new responsive token | use `--bp-*` media queries for breakpoints, not responsive tokens |
+| G-S5 | occurrence count of each `--x:` in artifacts exactly equals JSON expectation | duplicate / missing declaration | check JSON for the same key in two places |
+| G-S6 | `designDoc` pointer resolves (`docs/DESIGN.md` is the sole source of truth) | `docs/DESIGN.md` missing or unresolvable | restore `docs/DESIGN.md` or fix `tokens.json.designDoc` |
 
-**红的意义**：token 是唯一的颜色/尺寸真源，这一门红说明代码与契约已经分叉，与格式无关。
+**Red meaning**: token is the sole source of truth for color and size; this red gate means code and contract have diverged, not a formatting issue.
 
-本门只判 `--palette-` 泄漏、生成物一致性与文档指针；字面 hex / rgb() / 命名色 / 尺寸 / 无单位 `line-height` 由 §3.5 的 `verify-surface-tokens.mjs` 判，两类失败信息不混。
+This gate only checks `--palette-` leakage, artifact consistency, and doc pointers; literal hex / rgb() / named colors / sizes / unitless `line-height` are checked by `verify-surface-tokens.mjs` in §3.5; the two failure types are not mixed.
 
-### 3.2 `verify-atoms.mjs` — DESIGN §5.6 自检（18 项）
+### 3.2 `verify-atoms.mjs` — DESIGN §5.6 self-check (18 items)
 
-文档侧 P1–P10：12 个小节都在 / 五个字段各 12 次 / 本节无字面颜色 / 无 palette / token 名都来自 `tokens.json` / 尺寸只剩 `1px`·`2px` / 状态词在 §5.4 八词闭集内 / 无 Tailwind / 无 utility 类名 / 白名单自洽。
+Doc side P1–P10: all 12 subsections present / five fields 12 times each / no literal colors in this section / no palette / all token names come from `tokens.json` / sizes only `1px`·`2px` / state words within the §5.4 eight-word closed set / no Tailwind / no utility class names / whitelist self-consistent.
 
-组件侧 A1–A8：12 个组件文件都在 / 0 字面颜色 / 0 Tailwind / token 都存在 / **0 JS（`<script>`、`client:*` 各 0）** / **交互组件统一焦点环（`outline: 2px solid var(--color-ring-focus)`）** / 尺寸字面量白名单 / 无硬编码中文。
+Component side A1–A8: all 12 component files present / 0 literal colors / 0 Tailwind / all tokens exist / **0 JS (`<script>`, `client:*` each 0)** / **interactive components share one focus ring (`outline: 2px solid var(--color-ring-focus)`)** / size-literal whitelist / no hard-coded Chinese.
 
-**修法**：渲染侧问题改组件源码；P 系列问题改 `DESIGN §5.6` 或该组件白名单，二者必须同时改。不要为了让 P10 变绿而扩大白名单——白名单即契约。
-**已知覆盖边界**：`SPECS` 只枚举核心 12 个 atom，`§5.6.13–15`（PageHero/SectionHead/DataState）不受这套扫描。
+**Fix**: fix component source for render-side issues; fix `DESIGN §5.6` or that component whitelist for P-series issues — both must change together. Do not expand the whitelist to make P10 green — the whitelist is the contract.
+**Known coverage boundary**: `SPECS` enumerates only the 12 core atoms; `§5.6.13–15` (PageHero/SectionHead/DataState) are outside this scan.
 
-### 3.3 文档三件套
+### 3.3 Doc triad
 
-- `verify-atom-docs.mjs`（8 项）：15 份数据都在 / 七项字段非空 / 15 个页面都在且用 `<AtomDoc>`+`<DemoFrame>` / token 可解析 / 文档层 0 字面色 / 0 Tailwind / px 只 `0·1px·2px` /（`--dist`）7 section 无空表。**红 = 文档与组件不同批交付**。
-- `verify-component-docs.mjs`（10 项，D0–D9）：22 个 legacy UI 各一份七章节文档，外加 registry 可解析（D0）、示例区有画框（D8）、与 `docs/component-inventory.json` 对账（D9）。**D5 的特殊口径**：数据 JSON 里的字面值与尺寸必须能在组件源码逐字找到——legacy 组件本来就有硬编码值，文档只能引用、不许发明。
-- `verify-doc-drift.mjs`（4 项，D1–D4）：改了 `DESIGN §5.6` 的 props/states/对比度却没同步 `_docs/data/*.json` 即红；只校验可机器判定的部分（对比度数字、token 名），文案语义靠评审。已知缺口冻结在 `FROZEN_TOKEN_GAPS`，**新增缺口即红**。
+- `verify-atom-docs.mjs` (8 items): all 15 data files present / seven fields non-empty / all 15 pages present and use `<AtomDoc>`+`<DemoFrame>` / tokens resolvable / 0 literal colors in doc layer / 0 Tailwind / px only `0·1px·2px` / (`--dist`) 7 sections have no empty tables. **Red = docs and components delivered in different batches**.
+- `verify-component-docs.mjs` (10 items, D0–D9): each of the 22 legacy UI has a seven-section doc, plus registry resolvable (D0), example area framed (D8), and reconciliation with `docs/component-inventory.json` (D9). **D5 special rule**: literal values and sizes in data JSON must be found verbatim in component source — legacy components already have hard-coded values; docs may only reference them, not invent.
+- `verify-doc-drift.mjs` (4 items, D1–D4): changing props/states/contrast in `DESIGN §5.6` without syncing `_docs/data/*.json` is red; only machine-checkable parts are validated (contrast numbers, token names), copy semantics rely on review. Known gaps are frozen in `FROZEN_TOKEN_GAPS`; **a new gap is red**.
 
-### 3.4 `verify-component-inventory.mjs` — P9 的分母（I1–I8）
+### 3.4 `verify-component-inventory.mjs` — P9 denominator (I1–I8)
 
-I1 registry ↔ 15 份 data 一一对应；I2 atoms 记录与 `data.source` 一致；I3 `src/components/UI/*.astro` 26 个文件都在清单（25 `ui` + 1 个 `layout` 壳 `PostCardShell`）；I4 `src/components/Pages/*.astro` 每个文件都必须登记（`status=debt`，不写文档）；I5 slug 全局唯一、与 atom 同名必须 `ui-` 前缀；I6 **三方一致**（`FROZEN_COUNTS` = 清单自报 = 源码实测）；I7 `usage_count` 是快照，0 引用且非 `dead` 即红（过期只告警）；I8 每条记录必须有 `design_layer` / `design_layer_basis`（DESIGN §4.2 四问），新增 `UI/*.astro` / `Pages/*.astro` 未在 `DESIGN_LAYERS` 归层即红。
+I1 registry ↔ 15 data files one-to-one; I2 atom records match `data.source`; I3 all 26 `src/components/UI/*.astro` files are in the manifest (25 `ui` + 1 `layout` shell `PostCardShell`); I4 every `src/components/Pages/*.astro` file must be registered (`status=debt`, no doc); I5 slug globally unique, same name as an atom must use the `ui-` prefix; I6 **three-way consistency** (`FROZEN_COUNTS` = manifest self-report = source measurement); I7 `usage_count` is a snapshot; 0 references and not `dead` is red (stale only warns); I8 every record must have `design_layer` / `design_layer_basis` (DESIGN §4.2 four questions); new `UI/*.astro` / `Pages/*.astro` not in `DESIGN_LAYERS` is red.
 
-**修法**：加组件就同批改清单与 `FROZEN_COUNTS`；清理死组件要显式标 `status: dead`，不能靠删记录；`usage` 漂移跑 `--update` 重写；新文件先在 `DESIGN_LAYERS` 补归层与判据。
+**Fix**: when adding a component, update the manifest and `FROZEN_COUNTS` in the same batch; to retire a dead component, explicitly mark `status: dead`, do not delete the record; `usage` drift → run `--update` to rewrite; for a new file, first add its layer and criteria in `DESIGN_LAYERS`.
 
-### 3.5 `verify-surface-tokens.mjs` — P5 棘轮（五 scope 分账）
+### 3.5 `verify-surface-tokens.mjs` — P5 ratchet (five scopes)
 
-- **五个 scope**：`pages`（`src/pages/**`）、`components`（`src/components/**`，排除 atom/molecule）、`config`（`src/config/**`）、`remark-plugin`（`src/remark-plugin/**`）、`theme-template`（`theme-template/src/**`）。每个 scope 的 `literals` 都出现八个键：`px` / `rem` / `em` / `vh` / `vw` / `line-height` / `colors` / `named-colors`；没有命中写 `[]`，计数从数组长度派生。
-- **判据**：所有条目写在 `docs/surface-token-baseline.json` 的 `scopes.<scope>.literals`，**只减不增**；`--update` 逐 scope、逐键比较，任一键变长即拒绝。`frozen_total=84` 是 v1 组件颜色历史上限（`FROZEN_COMPONENT_TOTAL`，不参与长度求和）。Tailwind / `@apply` / `@theme` 在 pages 与 components 中恒为 0。
-- **排除口径**：`@media` 行与整行注释（`//` / `/*` / `*` / `<!--` 开头）整行跳过，但**只作用于长度键**——`colors` / `named-colors` 在 `isCommentLine` 的 return 之前采集，注释行里的 hex / `rgb()` / 命名色仍计入。`var()` / `calc()` 内按括号配平的位置排除（不整行跳过）；`src/components/Icons/{index,sprite,icon-markup}.ts` 只排除长度，颜色仍扫。px 白名单按绝对值 `0/1/2`（`-1px` / `-2px` 放过，`-4px` 计入），rem/em/vh/vw 只放过数值零。
-- **`line-height` 两种桶**：`line-height: 14px` 进 `px` 桶；无单位 `line-height: 1.4` 进 `line-height` 桶。后者 `= 1` 不算、`= 0` 算、`var(...)` 不算。
-- **口径登记**：`config` / `remark-plugin` / `theme-template` 三个 scope 的颜色字面量只认 `style:` / `style=` 引号内的声明位置；`src/config/feature.ts` 的对象字段与 `src/remark-plugin/remark-code-blocks.ts` 的 SVG `fill` / `stroke` 不在扫描面内。长度正则为文本匹配，非 CSS 上下文与块注释续行的命中已含在基线内。
-- **冻结流程**：一次性 `--update` 冻结存量，之后沿用「只减不增」；不采用只对 diff 报新违规。评审发现直接点名的违规必须当场修掉，不许写进 baseline。`src/styles/**` 按既有口径排除。冻结前逐项人工确认 intentional。
+- **Five scopes**: `pages` (`src/pages/**`), `components` (`src/components/**`, excluding atom/molecule), `config` (`src/config/**`), `remark-plugin` (`src/remark-plugin/**`), `theme-template` (`theme-template/src/**`). Each scope's `literals` has eight keys: `px` / `rem` / `em` / `vh` / `vw` / `line-height` / `colors` / `named-colors`; no hit writes `[]`, counts derive from array length.
+- **Criteria**: all entries are written under `docs/surface-token-baseline.json`'s `scopes.<scope>.literals`, **decrease only, never increase**; `--update` compares per scope and per key and rejects any key that grows. `frozen_total=84` is the historical v1 component color ceiling (`FROZEN_COMPONENT_TOTAL`, not part of the length sum). Tailwind / `@apply` / `@theme` are always 0 in pages and components.
+- **Exclusion rules**: `@media` lines and full-line comments (starting with `//` / `/*` / `*` / `<!--`) are skipped as whole lines, but **only for length keys** — `colors` / `named-colors` are collected before the `isCommentLine` return, so hex / `rgb()` / named colors inside comment lines are still counted. Positions inside `var()` / `calc()` are excluded by bracket balancing (not by skipping the whole line); `src/components/Icons/{index,sprite,icon-markup}.ts` excludes length only, colors are still scanned. The px whitelist uses absolute values `0/1/2` (`-1px` / `-2px` pass, `-4px` counts); rem/em/vh/vw only allow zero.
+- **`line-height` has two buckets**: `line-height: 14px` goes into the `px` bucket; unitless `line-height: 1.4` goes into the `line-height` bucket. The latter's `= 1` is not counted, `= 0` is counted, `var(...)` is not counted.
+- **Scope registry**: color literals in the `config` / `remark-plugin` / `theme-template` scopes are recognized only inside `style:` / `style=` quoted declarations; object fields in `src/config/feature.ts` and SVG `fill` / `stroke` in `src/remark-plugin/remark-code-blocks.ts` are outside the scan surface. Length regexes are text matches; non-CSS-context hits and block-comment continuation lines are already included in the baseline.
+- **Freeze process**: a one-off `--update` freezes the existing inventory, then "decrease only" applies; no diff-only new-violation reporting. Violations directly named in a review finding must be fixed on the spot, not added to the baseline. `src/styles/**` is excluded per existing rules. Manually confirm every item is intentional before freezing.
 
-### 3.6 `verify-entities.mjs` — 展示层实体契约（E1–E11）
+### 3.6 `verify-entities.mjs` — presentation-layer entity contract (E1–E11)
 
-数据文件存在且导出数组 + `meta` / schema 通过 / 可选字段 present-only / `ENTITY_CONTRACT_VERSION` 等于期望值 / id 唯一 / zh+en 路由都在 / 导航入口在 / 空数组可构建 / 180 天新鲜度 WARN（**不 fail**）/ 负向自检（数据驱动 + 值级坏样例）/ 参照完整性 / **真实数据 `dropped = 0` 硬断言**。
+Data file exists and exports an array + `meta` / schema passes / optional fields present-only / `ENTITY_CONTRACT_VERSION` equals the expected value / ids unique / zh+en routes both present / navigation entry present / empty array builds / 180-day freshness WARN (**does not fail**) / negative self-check (data-driven + value-level bad samples) / referential integrity / **real-data `dropped = 0` hard assertion**.
 
-设计取舍：**运行时宽容、CI 严格**，共用同一份校验器——不要为让门禁变绿而在页面里吞异常，也不要为让页面能跑而放宽校验器。`--json` 会把 `SUMMARY {...}` 打在最后一行供 CI 归档。
+Design trade-off: **lenient at runtime, strict in CI**, sharing one validator — do not swallow exceptions in pages to make the gate green, and do not loosen the validator to make pages run. `--json` prints `SUMMARY {...}` on the last line for CI archival.
 
-### 3.7 `verify-i18n.mjs` — 注册表 / 回退链 / 路由（I1–I10）
+### 3.7 `verify-i18n.mjs` — registry / fallback chain / routing (I1–I10)
 
-I1 registry ↔ 词典双向一致 / I2 `astro.config.mjs` 的 i18n 段与 registry 一致 / I3 词典形状（键 ⊆ zh 基准、叶子是字符串、空串只在 zh 也为空时）/ **I4 路由关键键 100% 直译** / I5 任何键在任何语言下都能取到值 / I6 覆盖率 ≥45% 棘轮 / I7 5 个 `[locale]` 模板路由存在且不与静态语言目录撞名 / I8 `I18N_LOCALES` 开关语义 / I9·I10（`VERIFY_I18N_DIST=1`）dist 里各语言路由落盘、且产物无原始 key。
-**为什么跑真代码**：它把 `src/utils/i18n.ts` 复制成临时模块后真 import，纯正则扫描会在「改了逻辑但文本一样」时假绿。
-**现状**：词典位于 `src/data/i18n/`，基准键以 `zh.json` 为准；新增文案只加 zh+en 不会红，但 I4 的路由键必须直译。
+I1 registry ↔ dictionaries bidirectional consistency / I2 `astro.config.mjs` i18n section matches registry / I3 dictionary shape (keys ⊆ zh baseline, leaves are strings, empty strings only when zh is also empty) / **I4 route critical keys 100% literal translations** / I5 any key resolves to a value in any language / I6 coverage ≥45% ratchet / I7 the five `[locale]` template routes exist and do not collide with static language directories / I8 `I18N_LOCALES` switch semantics / I9·I10 (`VERIFY_I18N_DIST=1`) each language's routes exist in dist and artifacts contain no raw keys.
+**Why real code runs**: it copies `src/utils/i18n.ts` to a temporary module and imports it for real; pure regex scanning would falsely pass when "logic changed but text is the same".
+**Current state**: dictionaries live under `src/data/i18n/`; baseline keys come from `zh.json`; adding copy only to zh+en will not turn red, but I4 route keys must be literal translations.
 
-### 3.8 `verify-icon-sprite.mjs` — sprite 与清单漂移（S1–S8）
+### 3.8 `verify-icon-sprite.mjs` — sprite and manifest drift (S1–S8)
 
-`sprite` 文件存在且是 `<svg>`+`<g id>` / `SPRITE_VERSION` = sprite 的 sha256 前 8 位 / 清单每个图标在 sprite 里有同名 `<g>` / sprite 每个 `<g>` 在清单里查得到 / id 唯一不含 `:` / `ICON_INLINE_ONLY` 不在 sprite 里 / `_headers` 有 `/icons.svg` immutable / **S8 源码引用的图标都在清单里**。
-**红 = 忘了跑 `node scripts/generate-icons.js`**，症状是线上缺图或缓存不失效，而构建不报错。S8 覆盖「清单 ↔ sprite ↔ 源码」三方的引用一致性。
+`sprite` file exists and is `<svg>`+`<g id>` / `SPRITE_VERSION` = first 8 chars of sprite sha256 / every icon in the manifest has a same-named `<g>` in sprite / every `<g>` in sprite is found in the manifest / id unique and contains no `:` / `ICON_INLINE_ONLY` not in sprite / `_headers` has `/icons.svg` immutable / **S8 icons referenced in source code are all in the manifest**.
+**Red = forgot to run `node scripts/generate-icons.js`**, with symptoms of missing images online or stale cache while the build still succeeds. S8 covers three-way reference consistency across "manifest ↔ sprite ↔ source".
 
-### 3.8b `icons:check` — 生成物是否跟得上 `@iconify-json`
+### 3.8b `icons:check` — whether artifacts keep up with `@iconify-json`
 
-`node scripts/generate-icons.js --check`：按当前 `node_modules` 里的 iconify 数据**重新渲染一遍**，三个生成物（`public/icons.svg` / `Icons/index.ts` / `Icons/sprite.ts`）必须与磁盘逐字节相同。任何不等 = 生成物过期。
+`node scripts/generate-icons.js --check`: **re-renders** from the current iconify data in `node_modules`; the three artifacts (`public/icons.svg` / `Icons/index.ts` / `Icons/sprite.ts`) must be byte-identical to those on disk. Any mismatch = stale artifacts.
 
-**为什么 S1–S8 不够**：S1–S8 查的是「清单 ↔ sprite ↔ 源码」三方**内部**一致性；三者可以一起过期，内部依然自洽。`icons:check` 引入的是与**外部数据源**（`@iconify-json/*` 的实际版本）的一致性。
+**Why S1–S8 are not enough**: S1–S8 check **internal** consistency across "manifest ↔ sprite ↔ source"; all three can expire together and still be internally consistent. `icons:check` introduces consistency with the **external data source** (the actual version of `@iconify-json/*`).
 
-**红 = 跑 `pnpm run icons` 然后提交那三个文件**。
+**Why this hole is particularly subtle**: The visual job of `ci.yml` runs `scripts/visual/build-pages-baseline.mjs`, spawns `astro build` directly, and **bypasses `pnpm build`'s `fetch:all`**. Thus, if iconify is upgraded without re-running the generator, CI compares old icons against an old baseline → green; but deployment re-runs `fetch:all` to produce new ones → new graphics online. **Gate and production silently diverge**.
 
-### 3.9 `verify-package-boundary.mjs` — 包边界（W0 + B1–B4）
+**Red = run `pnpm run icons` and commit those three files**.
 
-W0 workspace 声明 + 三包 manifest/版本 lockstep + 发布状态合规；B1 包内 `~/` 别名 = 0；B2 包内站点身份串 = 0（唯一豁免：包自身 npm name）；B3 依赖 ⊆ 白名单且站内互引必须 `workspace:*`；B4 站点私有数据不进包。
-**红 = 主题已经偷偷依赖站点**，这是「能不能交给第二个客户」的判据。
+### 3.9 `verify-package-boundary.mjs` — package boundaries (W0 + B1–B4)
 
-### 3.9b `verify-waline-entry.mjs` — @waline/client 入口禁用（3 类判据）
+W0 workspace declaration + three-package manifest/version lockstep + release-status compliance; B1 zero `~/` aliases inside packages; B2 zero site identity strings inside packages (only exemption: the package's own npm name); B3 dependencies ⊆ whitelist and intra-site references must be `workspace:*`; B4 site-private data does not enter packages.
+**Red = the theme has secretly started depending on the site**, which is the criterion for "can this be handed to a second customer".
 
-- **扫描面**：`src/**`、`e2e/**`、`scripts/**`（排除本脚本自身）、`packages/**`、`theme-template/**`、`apps/**` 与根 `astro.config.mjs`；扩展名 `.astro` / `.ts` / `.tsx` / `.js` / `.mjs` / `.cjs` / `.html`，跳过 `node_modules` / `dist` / 缓存目录。
-- **入口白名单**：模块说明符（先剥 `?query` / `#hash`）只允许 `@waline/client`、`@waline/client/pageview`、`@waline/client/waline.css`、`@waline/client/waline-meta.css`、`@waline/client/style`、`@waline/client/meta`；其余 `@waline/client/...` 子路径一律 FAIL。
-- **禁用标识符**：`UserList`、`RecentComments`、`userList`、`recentComments` 在扫描文件中出现即 FAIL，覆盖属性访问与下标访问。
-- **CDN 脚本**：`.astro` / `.html` 中出现 `<script ... src="...waline...js">` 即 FAIL。
-- **负向测试**：`--root <dir>` 对临时副本运行；退出码 `0` / `1`，汇总行 `RESULT PASS  files=N violations=0`。
+### 3.9b `verify-waline-entry.mjs` — @waline/client entry points disabled (3 criteria)
 
-### 3.10 `verify-overlay.mjs` — T/O/X 契约（O0–O7）
+- **Scan surface**: `src/**`, `e2e/**`, `scripts/**` (excluding this script itself), `packages/**`, `theme-template/**`, `apps/**`, and root `astro.config.mjs`; extensions `.astro` / `.ts` / `.tsx` / `.js` / `.mjs` / `.cjs` / `.html`; skips `node_modules` / `dist` / cache directories.
+- **Entry whitelist**: module specifiers (strip `?query` / `#hash` first) allow only `@waline/client`, `@waline/client/pageview`, `@waline/client/waline.css`, `@waline/client/waline-meta.css`, `@waline/client/style`, `@waline/client/meta`; every other `@waline/client/...` subpath fails.
+- **Disabled identifiers**: `UserList`, `RecentComments`, `userList`, `recentComments` fail anywhere in scanned files, covering property access and subscript access.
+- **CDN scripts**: `<script ... src="...waline...js">` in `.astro` / `.html` files fails.
+- **Negative test**: `--root <dir>` runs against a temporary copy; exit codes `0` / `1`, summary line `RESULT PASS  files=N violations=0`.
 
-O0 清单自洽（`manifestVersion`/`theme`/`classes`/`anchors` 齐、`theme.version` 与根 `package.json` lockstep、`changeLog` 每条是中性变更标识 + 合法日期 + 非空说明）；**O1 `git ls-files` 每个文件恰好命中一类，`unclassified=0`**；O2 不得同时命中两类；O3 T/O 每条规则至少命中 1 个 tracked 文件（死规则即红，`reserved` 允许 0 命中）；O4 anchors 存在且分类符合声明；O5 `theme-sync --list` 与门禁同口径；O6 七个合成探针落对类；O7 `apps/<site>/` overlay 字段完整。
-**最常见的红**：新增了顶层文件/目录但没在 `site.manifest.json` 加规则（先 `git add` 才会被扫到）。**修法**：给新目录在清单里落一条规则，再跑 `--report` 看分类分布。**T 还是 X 有硬判据**：T（theme）会被 `theme-sync --apply` 覆盖并随主题包分发，只给「主题代码与主题工具链」；X（exclude）是「构建产物、缓存、评审档案与 Agent 上下文」。落进 T 的后果是下游站点执行 theme-sync 时被覆盖。`AGENTS.md`、`rules/**` 是给人读的治理文档 → T；Agent 上下文目录 → X。
+### 3.10 `verify-overlay.mjs` — T/O/X contract (O0–O7)
 
-### 3.11 dist 层三门
+O0 manifest self-consistency (`manifestVersion`/`theme`/`classes`/`anchors` present, `theme.version` in lockstep with root `package.json`, each `changeLog` entry is a neutral change ID + valid date + non-empty description); **O1 `git ls-files` every file matches exactly one class, `unclassified=0`**; O2 no file matches two classes; O3 every T/O rule matches at least 1 tracked file (a dead rule is red, `reserved` may match 0); O4 anchors exist and their classification matches the declaration; O5 `theme-sync --list` uses the same criteria as the gate; O6 seven synthetic probes land in the right classes; O7 `apps/<site>/` overlay fields are complete.
+**Most common red**: a new top-level file or directory without a rule in `site.manifest.json` (only scanned after `git add`). **Fix**: add a rule for the new directory in the manifest, then run `--report` to inspect the classification distribution. **T vs X has hard criteria**: T (theme) is overwritten by `theme-sync --apply` and distributed with the theme package, so only "theme code and theme toolchain" belongs there; X (exclude) covers "build artifacts, caches, review archives, and agent context". A wrong T causes downstream sites to be overwritten during theme-sync. `AGENTS.md` and `rules/**` are human-readable governance docs → T; agent context directories → X.
 
-- `verify-og.mjs [dist]`：`dist/og/*.png` 数 = 文章页数；slug 双向一致；每张是真 PNG 1200×630（读 IHDR）；每页 `og:image` 指向自己的图；包内 `~/` = 0；O6 字体契约探针（本地字体能出图 / 指错文件必须抛错不静默降级）；O7 未知 slug → 404。O6/O7 需要把包内 TS 复制到 `.astro/og-probe` 再 import，该目录为空就报「探针模块加载失败」——那是探针自身故障，不是图坏了。
-- `verify-deploy-artifacts.mjs <dist> [--target gh-pages|cloudflare|vercel] [--expect-site URL]`：规范域名注入、`/tag/:tag → /tags/:tag/` 三目标各自能力、两套平台跳转配置与构建期桩互为镜像（单跳、不链式）、缓存头、**root-only 部署（产物不得有 `<base href>`）**。汇总 `stubs=N/N`。它在 `demo` job 里是阻断项。
-- `perf-budget.py <dist>`：按 article/list/page 统计 HTML 原文与 JS/CSS gzip，与 `BUDGET` 比；`TARGET` 只报告不阻断；`--scale`/`PERF_BUDGET_SCALE` 只为负向验证存在。退出码 `0` 全在预算内 / `1` 超支 / `2` 用法或 dist 缺失。**预算是棘轮，只许往下调**。
+### 3.11 dist-layer three gates
 
-### 3.12 内容三道（详见 `rules/content-contract.md`）
+- `verify-og.mjs [dist]`: count of `dist/og/*.png` = number of article pages; slugs bidirectional; each file is a real 1200×630 PNG (reads IHDR); each page's `og:image` points to its own image; in-package `~/` = 0; O6 font-contract probe (local font can render; wrong file must throw, not silently degrade); O7 unknown slug → 404. O6/O7 copy in-package TS to `.astro/og-probe` then import; an empty directory reports "probe module load failed" — that is a probe failure, not a broken image.
+- `verify-deploy-artifacts.mjs <dist> [--target gh-pages|cloudflare|vercel] [--expect-site URL]`: canonical domain injection, `/tag/:tag → /tags/:tag/` capabilities per target, two platform redirect configs and build-time stubs mirror each other (single hop, no chaining), cache headers, **root-only deployment (artifacts must not contain `<base href>`)**. Summary `stubs=N/N`. It is a blocking item in the `demo` job.
+- `perf-budget.py <dist>`: per article/list/page, count raw HTML and gzip JS/CSS and compare with `BUDGET`; `TARGET` only reports, does not block; `--scale`/`PERF_BUDGET_SCALE` exist only for negative verification. Exit codes `0` all within budget / `1` over budget / `2` usage or missing dist. **Budget is a ratchet, decrease only**.
 
-- `check-content-contract.py`（**A2b 未知键**）：允许键 = `content.config.ts` 的 18 个 schema 键 ∪ `normalize-frontmatter.mjs` 消费的 7 个 = 25；两份清单都从源文件解析，不手抄。退出码 `0` 全认识 / `1` 有未知键（PR 的 `build` job 必须中断，合并前必须修复）/ `2` 门禁自身故障（含**空内容目录**）；公开 `deploy.yml` 不重复执行该检查。**必须在 normalize 之前跑**，否则 v1 旧键已被删掉、看不见。
-- `check-legacy-keys.py`（A2 已知旧键）：`LEGACY` 手抄清单（`mermaid mathjax katex plantuml chart markmap tabs fancybox reveal paid type palette rendering references`），只查有 `pubDate` 的真实文章。退出码 `0`/`1`。它是 A2b 的前身，**对没见过的新字段天生失明**——别把它当契约门禁。
-- `check-relative-assets.py`（A3 相对图）：三种形态（Markdown `![]()`、HTML `<img src>`、frontmatter `image.url`）都查，非 `http(s)://`、非 `/` 开头、非 `#`/`data:` 即命中；`--verify <code-repo>` 解析能否找到文件；`--expect <n>` 锁处数。退出码 `0`/`1`。
+### 3.12 Content three gates (see `rules/content-contract.md` for details)
 
-### 3.13 `verify-theme-readiness.mjs` — 主题出口五项（重活）
+- `check-content-contract.py` (**A2b unknown keys**): allowed keys = the 18 schema keys in `content.config.ts` ∪ 7 consumed by `normalize-frontmatter.mjs` = 25; both lists are parsed from source files, not hand-copied. Exit codes `0` all recognized / `1` unknown keys present (the PR's `build` job must abort; must be fixed before merge) / `2` gate self-failure (including an **empty content directory**); public `deploy.yml` does not repeat this check. **Must run before normalize**, otherwise v1 legacy keys are already removed and invisible.
+- `check-legacy-keys.py` (A2 known legacy keys): hand-copied `LEGACY` list (`mermaid mathjax katex plantuml chart markmap tabs fancybox reveal paid type palette rendering references`); only checks real articles with `pubDate`. Exit codes `0`/`1`. It is the predecessor of A2b and **inherently blind to unseen new fields** — do not treat it as a contract gate.
+- `check-relative-assets.py` (A3 relative images): all three forms (Markdown `![]()`, HTML `<img src>`, frontmatter `image.url`) are checked; hits are non-`http(s)://`, non-`/`, non-`#`/`data:`; `--verify <code-repo>` checks whether the file resolves; `--expect <n>` locks the count. Exit codes `0`/`1`.
 
-`--all` 或指定 `P1 P7`；P1 可安装（装配 + 真实 `pnpm install --frozen-lockfile` + `astro build`）、P2 可配置（改 overlay 标题/域名后主题 0 文件变化）、P3 可升级（dry-run 计数 + 真实 apply + 回滚）、P7 质量（clean clone 0 文章构建 + 四道门禁）、P10 客户零（装配产物每个 T 文件与发布 tag 的 blob 逐字节相同）。退出码 `0`/`1`/`2`（参数错），汇总行 `RESULT PASS  p1=PASS …`。
-**只在发布/里程碑前跑**：它要联网装依赖、要 `git`、要 drill refs（`docs/upgrade.md §6`），不适合每次提交。
+### 3.13 `verify-theme-readiness.mjs` — theme exit five items (heavy)
 
-## 4. CI 里各门的位置
+`--all` or specify `P1 P7`; P1 installable (assembly + real `pnpm install --frozen-lockfile` + `astro build`), P2 configurable (change overlay title/domain, theme 0 file changes), P3 upgradable (dry-run count + real apply + rollback), P7 quality (clean clone 0-article build + four gates), P10 customer-zero (each T file in assembly artifacts is byte-identical to the release tag blob). Exit codes `0`/`1`/`2` (bad arguments), summary line `RESULT PASS  p1=PASS …`.
+**Run only before release/milestone**: it needs network to install dependencies, `git`, and drill refs (`docs/upgrade.md §6`), so it is not suitable for every commit.
 
-`.github/workflows/ci.yml` 三个 job：
+## 4. Gate positions in CI
 
-| job | 步骤里的门禁 |
+`.github/workflows/ci.yml` has three jobs:
+
+| job | Gates in steps |
 |---|---|
 | `check` | `pnpm lint` → `pnpm type-check` → `pnpm test:unit` → `pnpm gates:all` |
 | `build` | `check-content-contract.py src/content/article` → `pnpm build:ci` → `node scripts/verify-build.mjs` → `node scripts/gates/verify-atom-docs.mjs --dist` → `python3 scripts/gates/perf-budget.py dist` |
 | `demo` | `node scripts/create-site.mjs --overlay apps/demo --out … --build` → `node scripts/gates/verify-deploy-artifacts.mjs … --target cloudflare --expect-site …` |
 
-`build` job 的内容契约检查排在最前（normalize 之前）；`demo` job 校验 Cloudflare Pages 部署产物。
+The content contract check is first in the `build` job (before normalize); the `demo` job validates Cloudflare Pages deploy artifacts.
 
-其余公开 workflow：
+Other public workflows:
 
-- `deploy.yml`：push `main` 或手动触发 → `pnpm build` → GitHub Pages；可选 IndexNow 提交失败不影响部署。
-- `release.yml`：tag `v*` 推送按真发布处理；`workflow_dispatch` 默认 `dry_run=true`，真发布需 `dry_run=false` 且 `confirm_publish=PUBLISH`；preflight 含 `pnpm gates:all`。
-- `friend-link.yml`：issue 自动化——`opened` 校验并回评；`approved` 更新 `src/data/friends.json` 后新开 PR 待人工合并。
+- `deploy.yml`: push to `main` or manual trigger → `pnpm build` → GitHub Pages; optional IndexNow submission failures do not affect deployment.
+- `release.yml`: tag `v*` pushes are treated as real releases; `workflow_dispatch` defaults to `dry_run=true`, a real release requires `dry_run=false` and `confirm_publish=PUBLISH`; preflight includes `pnpm gates:all`.
+- `friend-link.yml`: issue automation — `opened` validates and comments back; `approved` updates `src/data/friends.json` then opens a PR for manual merge.
 
-**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（未接入 workflow，需本地直接运行 `node scripts/gates/<name>.mjs`；`verify-theme-readiness` 另有 `pnpm gates:readiness`），以及内容层的 `check-legacy-keys.py`、`check-relative-assets.py`（本地运行 `python3 scripts/gates/check-legacy-keys.py <content-dir>` 与 `python3 scripts/gates/check-relative-assets.py <content-dir>`）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。
+**Gates not attached to any workflow**: `verify-i18n`, `verify-og`, `verify-component-docs`, `verify-theme-readiness` (not wired into any workflow; run `node scripts/gates/<name>.mjs` locally; `verify-theme-readiness` also has `pnpm gates:readiness`), plus content-layer `check-legacy-keys.py` and `check-relative-assets.py` (run `python3 scripts/gates/check-legacy-keys.py <content-dir>` and `python3 scripts/gates/check-relative-assets.py <content-dir>` locally). They are currently "local/milestone manual gates"; do not claim they block CI.
 
-## 5. 哪些是阻断性的
+## 5. Which gates are blocking
 
-- **阻断合并**（PR 上红）：`ci.yml` 的 `check` / `build` / `demo` 三个 job 的全部步骤。
-- **阻断部署**：`deploy.yml` 的 `build-and-deploy` 任一红即中断，不许注释、不许加 `|| true`；可选 IndexNow 步骤失败不影响部署。
-- **只报告不阻断**：`report-data-freshness.mjs`（数据新鲜度）、实体 E7 的 180 天 WARN、inventory 的过期快照告警、`perf-budget` 的 `TARGET` 列。
-- **里程碑门禁**：`verify-theme-readiness` 五项。
+- **Block merge** (red on PR): every step of all three `ci.yml` jobs `check` / `build` / `demo`.
+- **Block deploy**: any red in `deploy.yml`'s `build-and-deploy` aborts; no comments, no `|| true`; optional IndexNow step failures do not affect deployment.
+- **Report only, non-blocking**: `report-data-freshness.mjs` (data freshness), 180-day WARN in entity E7, stale snapshot warnings in inventory, `TARGET` column of `perf-budget`.
+- **Milestone gates**: the five `verify-theme-readiness` items.
 
-### 5.1 加门禁前先确认「它真的会跑」
+### 5.1 Before adding a gate, confirm "it actually runs"
 
-`pnpm gates:all` 是 `&&` 链，**一个长期 FAIL 的检查会静默吞掉它后面的一切**。
+`pnpm gates:all` is an `&&` chain — **one long-term FAIL silently swallows everything after it**.
 
-同时，`ci.yml` 是**手写步骤列表**，与 `package.json` 的 scripts 是两套独立事实源 —— 同一个脚本可能本地在跑、CI 却没写。
+Also, `ci.yml` is a **hand-written step list**, independent of `package.json` scripts — the same script may run locally but not be written into CI.
 
-所以新增门禁时：
+So when adding a gate:
 
-1. 不要无脑追加到 `gates:all` 末尾，先确认链上没有已知失败点；有的话修根因，修不了才临时挪到最后一步。
-2. 本地加完必须看**输出里有没有这个检查的判据行**，不能只看 exit code（exit 0 可能因为被短路而根本没跑）。
-3. CI 侧要单独加步骤，`ci.yml` 不会跟着 `package.json` 自动变。
-4. 已知长期红的检查用 `continue-on-error: true` 让它**可见但不阻断**，不要靠短路；根因修掉后立刻撤掉这个标记。
+1. Do not blindly append it to the end of `gates:all`; first confirm the chain has no known failure point. If one exists, fix the root cause; only move it to the last step temporarily if it cannot be fixed.
+2. After adding locally, confirm the **criterion line for this check appears in the output**; do not rely only on the exit code (exit 0 may be caused by short-circuiting and never running).
+3. Add a separate step on the CI side; `ci.yml` will not change automatically with `package.json`.
+4. For known long-term red checks, use `continue-on-error: true` to make them **visible but non-blocking**; do not rely on short-circuiting. Remove the marker immediately after fixing the root cause.
 
-### 5.2 分支保护的必需检查不要来自带 `paths` 过滤的 workflow
+### 5.2 Required checks for branch protection must not come from a workflow with `paths` filters
 
-若仓库把某个 workflow 设为必需检查，它的 `pull_request` 触发器不要带 `paths` 过滤：任何不匹配 glob 的 PR 都拿不到对应 check-run，会卡在 `BLOCKED`。判据是「一个 workflow 若要提供必需检查，它的 `paths` 必须覆盖全部可能的改动面」，那等于不用 `paths`。`ci.yml` 的 `pull_request` 没有 `paths` 过滤。
+If a workflow is set as a required check, its `pull_request` trigger must not have a `paths` filter: any PR that does not match the glob receives no corresponding check-run and gets stuck at `BLOCKED`. The criterion is "if a workflow provides a required check, its `paths` must cover all possible change surfaces", which is the same as not using `paths`. The `pull_request` trigger in `ci.yml` has no `paths` filter.
 
-## 6. 红了先做这五件事
+## 6. Five things to do first when red
 
-1. **看 exit code，不看日志末尾**：管道会吞状态；`RESULT FAIL` 之后紧跟 `exit=0` 的现场是假的。
-2. **确认你跑的是同一条命令**：CI 用 `node scripts/gates/<脚本名>.mjs`，本地别加包装，也别只跑 `pnpm gates:all` 就以为覆盖了内容层。
-3. **区分「门禁抓对了」与「门禁自己坏了」**：A2b 的退出码 `2`、`verify-og` 的探针加载失败、`verify-overlay` 的 `unclassified` 都属于「先修门禁/清单，再改业务」。
-4. **别为了让门禁变绿而放宽判据**：`FROZEN_COUNTS`、`FROZEN_COMPONENT_TOTAL`、`scopes.pages.literals.px`、`FROZEN_TOKEN_GAPS` 都是棘轮；动它们等于改契约，必须走 review。
-5. **`webServer` 起不来时先看 Node 版本**：e2e / 视觉用例报 `Error: Process from config.webServer was not able to start. Exit code: 1`，真实原因写在 `[WebServer]` 前缀的行里，通常是 Node 版本低于 Astro 要求（`>=22.23.4`）。先核对 `node -v` 与 CI 的 `node-version`。
+1. **Check the exit code, not the end of the log**: pipes swallow status; a `RESULT FAIL` immediately followed by `exit=0` is fake.
+2. **Confirm you are running the same command**: CI runs `node scripts/gates/<script-name>.mjs`; do not add wrappers locally, and do not assume `pnpm gates:all` covers the content layer.
+3. **Distinguish "the gate caught the right thing" from "the gate itself is broken"**: A2b exit code `2`, `verify-og` probe load failures, and `verify-overlay` `unclassified` all belong to "fix the gate/manifest first, then the business".
+4. **Do not relax criteria to make a gate green**: `FROZEN_COUNTS`, `FROZEN_COMPONENT_TOTAL`, `scopes.pages.literals.px`, and `FROZEN_TOKEN_GAPS` are all ratchets; changing them equals changing the contract and must go through review.
+5. **When `webServer` fails to start, check the Node version first**: e2e / visual cases report `Error: Process from config.webServer was not able to start. Exit code: 1`, and the real cause is in lines prefixed with `[WebServer]`, usually a Node version below Astro's requirement (`>=22.23.4`). Check `node -v` against CI's `node-version` first.
