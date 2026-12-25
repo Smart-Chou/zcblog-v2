@@ -309,8 +309,14 @@ const PATH_REWRITES = [
     {
         file: "src/pages/design/_docs/data/alert.json",
         id: "doc-drift-decision-marker",
-        from: /≥ 4\.5（D-0104）/g,
+        from: /≥ 4\.5\s*[（(]D-0104[）)]/g,
         to: "≥ 4.5（以既有决策为准）",
+    },
+    {
+        file: "src/pages/design/_docs/data/alert.json",
+        id: "doc-drift-decision-marker-note",
+        from: /(`--color-fg-default`)\s*[（(]D-0104[）)]/g,
+        to: "$1（以既有决策为准）",
     },
     {
         file: "scripts/verify-build.mjs",
@@ -331,7 +337,7 @@ const PATH_REWRITES = [
     {
         file: "scripts/gates/verify-overlay.mjs",
         id: "public-overlay-change-id",
-        from: /if \(!\/\^D-\\d\{4\}\$\/\.test\(entry\.decision\)\)\n\s+problems\.push\(`\$\{where\}\.decision=\$\{entry\.decision\} 不是 D-NNNN 形式`\);/,
+        from: /if \(!\/\^D-\\d\{4\}\$\/\.test\(entry\.decision\)\)\n\s+problems\.push\(`\$\{where\}\.decision=\$\{entry\.decision\} (?:不是 D-NNNN 形式|Not in D-NNNN format)`\);/,
         to: "if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry.decision))\n                problems.push(`${where}.decision=${entry.decision} 不是合法变更标识`);",
     },
     {
