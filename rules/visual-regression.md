@@ -50,7 +50,9 @@ Total Linux 168 + macOS 162 = **330**. Naming rule `<page>-<theme>-<width>.png` 
 
 <!-- e2e/pages.visual.spec.ts header comment · scripts/visual/build-pages-baseline.mjs · build-state-baseline.mjs -->
 
-## 4. Baseline update standard procedure (both platforms must re-generate)
+## 4. Baseline update standard procedure (CI criteria are the four Linux suites)
+
+**CI criteria are the four Linux suites only** (§1, `maxDiffPixels: 0`). macOS `pages/` (page-level) has been a non-gate since H-11 and is not regenerated for copy/text changes (owner decision 2026-12-24); for copy changes update only `e2e/__screenshots__/pages-linux/`. macOS sets that are still maintained locally follow step 2 below; macOS `pages/` is skipped unless the owner explicitly asks.
 
 ```bash
 # 1. Build with fixed content (overwrites dist/; re-run pnpm build for normal preview)
@@ -77,7 +79,7 @@ State-level swap to `pnpm visual:build:states` + `e2e/pages-states.visual.spec.t
 
 - **Manual diff review required before commit**: CI never auto-updates baselines.
 - **Linux suite cannot reuse host `node_modules`**: `rolldown` is native binary, macOS version crashes in Linux container (symptom `✗ empty 构建失败`). Use named volume `-v zcblog-linux-nm:/work/node_modules` to `pnpm install --frozen-lockfile` inside container. Image lacks corepack (`ci.yml` from v1.65.0 measured `corepack: not found`), container uses `npm i -g pnpm@12.10.1` to install pnpm, aligned with `packageManager`; `npm` occasional TLS `ECONNRESET` retry. <!-- D-0173 -->
-- Add/remove baseline page: change `e2e/pages.visual.spec.ts`'s `PAGES`, **reappear on both platforms**, and post diff screenshots in PR. `SEGMENTED_PAGES`'s continuation only adds Linux set (macOS set non-gate from H-11 onward).
+- Add/remove baseline page: change `e2e/pages.visual.spec.ts`'s `PAGES`, regenerate the **Linux** set (the CI criterion), and post diff screenshots in PR. macOS `pages/` is a non-gate from H-11 onward and is not regenerated; `SEGMENTED_PAGES`'s continuation only adds the Linux set.
 - `loading` and `filtered-empty` two states **currently not in matrix** (`EntityStatus` only has `ok|empty|error`, filter UI not merged). Generating those two states for `main` would only record `ok` layout as fake states — better missing than fake. <!-- D-0156 unresolved · scripts/visual/build-state-baseline.mjs -->
 
 ## 4.1 Browser version change inevitably turns entire baseline red (not a regression)
@@ -94,7 +96,7 @@ State-level swap to `pnpm visual:build:states` + `e2e/pages-states.visual.spec.t
 **When seeing this all-red pattern, do not hunt in business code.** Order is:
 
 1. Confirm whether browser version changed (compare `package.json`'s `@playwright/test` with workflow image tag)
-2. Version did change → **regenerate baselines on both platforms**, and note in PR "regenerated due to Chrome X→Y font rendering change"
+2. Version did change → **regenerate the Linux suites** (and any macOS set still maintained locally, except non-gate macOS `pages/`), and note in PR "regenerated due to Chrome X→Y font rendering change"
 3. Before regenerating, spot-check 2–3 diff images with vision to confirm differences only at text edges, no shifts, no spacing changes
 
 **Do not relax `maxDiffPixels: 0` to 0.01 to "fix" it.** That would make this gate miss real 1px shifts — exactly why it exists.

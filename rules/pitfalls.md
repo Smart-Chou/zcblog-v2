@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 10 chapters, 31 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
+> Full text: 10 chapters, 32 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -30,6 +30,16 @@
 **Root Cause**: Card status only proves "implementation passed," not "artifacts committed to repository." CI cannot access the spec and baseline images, making the gate non-existent in the pipeline, even though the local workspace appears normal.
 
 **Solution**: Split into three independent commits—icon fix + S8, gate script and spec (excluding images), and 72 baseline images; each commit can be rolled back independently. Rolling back `edaaec11` is "removing CI gates," and rolling back `71400eb2` is "having gates but no baselines." When accepting gate-related work, check `git ls-files` instead of card status. (D-0173)
+
+### 1.3 Visual baselines regenerated on Linux only while docs still require both platforms
+
+**Phenomenon**: `75adba78` regenerated 12 `e2e/__screenshots__/pages-linux/{albums,projects}-*` baselines for the English entity labels, while the same 12 macOS `e2e/__screenshots__/pages/` images stayed at the old copy (last changed `cd2e9d1b`, 2026-11-11). `rules/visual-regression.md:53` still said "both platforms must re-generate" and `README.md:448` said "regenerate both platforms", while `rules/visual-regression.md:31` and `:39` already recorded macOS `pages/` as non-gate since H-11. CI was green, so the contradiction stayed invisible.
+
+**Root Cause**: After macOS `pages/` stopped being a gate (H-11), the update procedure and README were not updated; only Linux is a CI criterion, so regenerating Linux alone passes every gate and the stale macOS images produce no signal.
+
+**Solution**: CI criteria are the four Linux suites only (`rules/visual-regression.md` §1). macOS `pages/` is a non-gate since H-11 and is not regenerated for copy changes; update only `pages-linux/`. Docs and procedure must say so; do not treat a green CI run as proof that macOS baselines match.
+
+Seen: 1 time (2026-12-24).
 
 ---
 
