@@ -23,9 +23,9 @@ import {
 const siteData = [
     {
         datetime: "2026/6/21 19:58:48",
-        display: "21小时前",
+        display: "21 hours ago",
         url: "https://memos.marxchou.com/share/lcnr822q",
-        content: "早上6点跑去珠海玩\n\n#四处逛逛 #四处逛逛/珠海 #旅行",
+        content: "Ran to Zhuhai at 6am\n\n#travel #travel/zhuhai #trip",
         images: [
             "https://memos.marxchou.com/api/file/a.jpg",
             "https://memos.marxchou.com/api/file/b.jpg",
@@ -34,7 +34,7 @@ const siteData = [
     {
         datetime: "2026/6/19 15:46:39",
         url: "https://memos.marxchou.com/share/qpnhxt0p",
-        content: "深圳这几天雨下的我发霉了\n\n#休闲/放空 #天气/下雨",
+        content: "Rain in Shenzhen for days, mold growing on me\n\n#leisure/relax #weather/rain",
     },
 ];
 
@@ -43,7 +43,7 @@ const apiShape = {
     items: [
         {
             id: "note-1",
-            content: "随手记一条 #想法",
+            content: "A quick note #ideas",
             createdAt: "2026-05-01T10:00:00.000Z",
             attachments: [{ url: "https://blinko.example/file/1.png" }],
         },
@@ -59,8 +59,8 @@ describe("normalizeTalk · single item normalization", () => {
     it("site shape: extracts topics, strips topic text, keeps images and external links, parses time to ISO", () => {
         const talk = normalizeTalk(siteData[0]);
         expect(talk).not.toBeNull();
-        expect(talk?.text).toBe("早上6点跑去珠海玩");
-        expect(talk?.tags).toEqual(["四处逛逛", "四处逛逛/珠海", "旅行"]);
+        expect(talk?.text).toBe("Ran to Zhuhai at 6am");
+        expect(talk?.tags).toEqual(["travel", "travel/zhuhai", "trip"]);
         expect(talk?.images).toHaveLength(2);
         expect(talk?.url).toBe("https://memos.marxchou.com/share/lcnr822q");
         expect(talk?.ts).toBeTypeOf("number");
@@ -70,33 +70,33 @@ describe("normalizeTalk · single item normalization", () => {
     it("API shape: createdAt + attachments[{url}], no empty url field when absent", () => {
         const talk = normalizeTalk((apiShape.items as unknown[])[0] as Record<string, unknown>);
         expect(talk?.id).toBe("note-1");
-        expect(talk?.tags).toEqual(["想法"]);
+        expect(talk?.tags).toEqual(["ideas"]);
         expect(talk?.images).toEqual(["https://blinko.example/file/1.png"]);
         expect("url" in (talk ?? {})).toBe(false);
     });
 
     it("dirty fields: non-http links, data: images, blank body — drop invalid, keep valid", () => {
         const talk = normalizeTalk({
-            content: "正文 #a",
+            content: "Body #a",
             url: "javascript:alert(1)",
             images: ["data:image/png;base64,AAA", "  ", "https://ok.example/x.jpg"],
         });
         expect(talk?.url).toBeUndefined();
         expect(talk?.images).toEqual(["https://ok.example/x.jpg"]);
-        expect(talk?.text).toBe("正文");
+        expect(talk?.text).toBe("Body");
     });
 
     it("unparseable time: keep entry, ts=null, preserve raw time string", () => {
-        const talk = normalizeTalk({ content: "没有时间", datetime: "某个下午" });
+        const talk = normalizeTalk({ content: "no time", datetime: "some afternoon" });
         expect(talk).not.toBeNull();
         expect(talk?.ts).toBeNull();
-        expect(talk?.time).toBe("某个下午");
+        expect(talk?.time).toBe("some afternoon");
     });
 
     it("missing body / non-object / array — always null (caller counts dropped)", () => {
         expect(normalizeTalk({ datetime: "2026-01-01" })).toBeNull();
         expect(normalizeTalk({ content: "   " })).toBeNull();
-        expect(normalizeTalk("一条字符串")).toBeNull();
+        expect(normalizeTalk("a string")).toBeNull();
         expect(normalizeTalk([])).toBeNull();
         expect(normalizeTalk(null)).toBeNull();
     });
@@ -108,19 +108,19 @@ describe("loadTalks · three states", () => {
         expectStatus(feed, "ok");
         expect(feed.total).toBe(2);
         expect(feed.dropped).toBe(0);
-        expect(feed.items[0].text).toContain("珠海");
-        expect(feed.items[1].text).toContain("深圳");
+        expect(feed.items[0].text).toContain("Zhuhai");
+        expect(feed.items[1].text).toContain("Shenzhen");
         expect(feed.newest).toBe(feed.items[0].time);
         // Each topic appears once → same count sorted by name, here only judging "aggregation pair, count pair".
         expect(feed.tags).toHaveLength(5);
         expect(feed.tags.every((tag) => tag.count === 1)).toBe(true);
-        expect(feed.tags.map((tag) => tag.name)).toContain("四处逛逛");
-        expect(feed.tags.map((tag) => tag.name)).toContain("天气/下雨");
+        expect(feed.tags.map((tag) => tag.name)).toContain("travel");
+        expect(feed.tags.map((tag) => tag.name)).toContain("weather/rain");
     });
 
     it("wrapper shapes: recognizes { items } / { data } / { notes }", () => {
         for (const key of ["items", "data", "notes", "talks"]) {
-            const feed = loadTalks({ [key]: [{ content: `来自 ${key} #t` }] });
+            const feed = loadTalks({ [key]: [{ content: `from ${key} #t` }] });
             expectStatus(feed, "ok");
             expect(feed.total).toBe(1);
         }
@@ -128,9 +128,9 @@ describe("loadTalks · three states", () => {
 
     it("stable id + same-id dedupe: anchors unchanged across two builds of the same data", () => {
         const duplicate = [
-            { id: "same", content: "第一条" },
-            { id: "same", content: "重复" },
-            { content: "无 id 的一条", datetime: "2026-01-02" },
+            { id: "same", content: "first entry" },
+            { id: "same", content: "duplicate" },
+            { content: "an entry without id", datetime: "2026-01-02" },
         ];
         const first = loadTalks(duplicate);
         const second = loadTalks(duplicate);
@@ -148,7 +148,7 @@ describe("loadTalks · three states", () => {
     });
 
     it("error state: non-array, wrapper value not an array, entire batch invalid", () => {
-        expectStatus(loadTalks("字符串"), "error", "source-not-array");
+        expectStatus(loadTalks("a string"), "error", "source-not-array");
         expectStatus(loadTalks({ items: "nope" }), "error", "source-not-array");
         expectStatus(loadTalks([{ foo: 1 }, { bar: 2 }]), "error", "no-valid-entries");
         expect(loadTalks([{ foo: 1 }]).dropped).toBe(0);
@@ -172,18 +172,22 @@ describe("loadTalks · three states", () => {
             expect(["ok", "empty", "error"]).toContain(loadTalks(value).status);
         }
         // Second-level timestamps must be recognized as seconds (×1000), must not fall to 1970.
-        const seconds = loadTalks([{ content: "秒级", createdAt: 1700000000 }]);
+        const seconds = loadTalks([{ content: "second-level", createdAt: 1700000000 }]);
         expect(seconds.items[0].ts).toBe(1700000000000);
     });
 
     it("entries with unparseable time sink to the bottom without loss and keep input order", () => {
         const feed = loadTalks([
-            { content: "无时间 A" },
-            { content: "有时间", datetime: "2026-03-01" },
-            { content: "无时间 B" },
+            { content: "no time A" },
+            { content: "with time", datetime: "2026-03-01" },
+            { content: "no time B" },
         ]);
         expectStatus(feed, "ok");
-        expect(feed.items.map((item) => item.text)).toEqual(["有时间", "无时间 A", "无时间 B"]);
+        expect(feed.items.map((item) => item.text)).toEqual([
+            "with time",
+            "no time A",
+            "no time B",
+        ]);
         expect(feed.newest).toBe(feed.items[0].time);
     });
 
