@@ -107,7 +107,7 @@ function decorateDialog(api: LightboxApi): void {
         const selected = slides.find((slide) => slide.classList.contains("is-selected"));
         const index = Number(selected?.getAttribute("index") ?? 0);
         const total = document.querySelectorAll(TRIGGER).length;
-        const caption = albumTitle() || (isZh() ? "相册大图" : "Photo");
+        const caption = albumTitle() || "Photo";
         for (const target of targets) {
             target.setAttribute(
                 "aria-label",
