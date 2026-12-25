@@ -17,32 +17,24 @@
  * Layout: ≥1100px right-side float (avoid main content column, stack on TOC/card column); narrow screen is bottom drawer
  * (overlay + scroll lock + focus trap + restore on close).
  */
-import { getLocale } from "~/utils/i18n";
-
 interface Props {
     /** Same slug as AnnotationLayer: docId derivation rule must match (`article:<slug>`). */
     slug: string;
     locale?: string;
 }
 
-const { slug, locale: rawLocale = "zh" } = Astro.props;
-const locale = getLocale(rawLocale);
-const isEn = locale === "en";
+const { slug } = Astro.props;
 const docId = `article:${slug}`;
 
 const copy = {
-    trigger: isEn ? "Annotations" : "批注",
-    title: isEn ? "Annotations" : "批注",
-    close: isEn ? "Close annotations" : "关闭批注",
-    empty: isEn
-        ? "No annotations yet. Select text in the article to highlight it."
-        : "还没有批注。在正文里选中文字即可划线。",
-    remove: isEn ? "Delete annotation" : "删除批注",
-    removed: isEn ? "Annotation deleted." : "已删除批注。",
-    missing: isEn
-        ? "That highlight is no longer in the page."
-        : "这条高亮当前不在正文里（正文可能已改动）。",
-    opened: isEn ? "Annotation list opened." : "批注列表已打开。",
+    trigger: "Annotations",
+    title: "Annotations",
+    close: "Close annotations",
+    empty: "No annotations yet. Select text in the article to highlight it.",
+    remove: "Delete annotation",
+    removed: "Annotation deleted.",
+    missing: "That highlight is no longer in the page.",
+    opened: "Annotation list opened.",
 };
 ---
 
@@ -51,7 +43,7 @@ const copy = {
     data-annotation-hud
     data-annotation-hud-doc={docId}
     data-annotation-hud-label={copy.trigger}
-    data-annotation-hud-sr={isEn ? ", {n} annotations, open list" : "，{n} 条批注，打开列表"}
+    data-annotation-hud-sr=", {n} annotations, open list"
     data-annotation-hud-empty-text={copy.empty}
     data-annotation-hud-remove={copy.remove}
     data-annotation-hud-removed={copy.removed}
