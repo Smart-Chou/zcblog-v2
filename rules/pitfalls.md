@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 10 chapters, 30 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
+> Full text: 10 chapters, 31 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -306,5 +306,15 @@ Promoted → `rules/project-rules.md` §10 (2026-12-24).
 **Root Cause**: The append-only rule lives only in the file header (`decision-log.md:3`); bulk translation and comment-cleanup passes treat the log as ordinary Markdown prose, and no gate detects edits to existing lines.
 
 **Solution**: Never translate, clean up or reword existing decision-log entries. Correct an old decision only by appending a new record that references the entry it overturns. When an English rendering is needed, add a new note or appendix instead of rewriting the original. Any bulk translation pass must exclude `docs/governance/decision-log.md` and check `git diff` for edits to existing lines before commit.
+
+Seen: 1 time (2026-12-24).
+
+### 10.3 Bulk translation rewrites technical literals and standard terms in comments and docs
+
+**Phenomenon**: Translation of comments and docs silently replaced technical literals: `src/styles/global.css:23` changed `(AA)` (WCAG contrast level) to `(A8)`, and `docs/governance/decision-log.md:137` changed `"noindex, nofollow"` to `"not indexed, not linked"`. Prettier and every gate stay green because comments and prose are not asserted.
+
+**Root Cause**: Translation treated technical literals, standard terms and directives as prose; no protected-term list exists to check them, and CI cannot detect semantic drift in comments or Markdown.
+
+**Solution**: Keep technical literals, standard terms and directives verbatim during translation — WCAG levels (`AA`, `AAA`), robots directives (`noindex, nofollow`), code identifiers, commands, attribute and property names — and check each file against a protected-term list instead of relying on prettier/CI. Correcting a mistranslated comment is allowed; a mistranslated historical decision-log entry is corrected only by appending a new record (see 10.2).
 
 Seen: 1 time (2026-12-24).

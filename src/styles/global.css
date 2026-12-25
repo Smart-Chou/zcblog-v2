@@ -20,7 +20,7 @@
 @import url(./align.css);
 @import url(./fonts.css);
 
-/* Expressive Code line numbers: the theme default #727980 on #24292e is only 3.3:1 (A8)
+/* Expressive Code line numbers: the theme default #727980 on #24292e is only 3.3:1 (AA)
    M2-13a: diff inserted line highlight bg (#254025) with #8b949e is only 3.71:1 — brighten to #b0b4bb (5.49:1)
    Must!important: EC declares a variable with the same name on.expressive-code, and the normal declaration on:root will be overridden by the nearest scope. */
 :root {
