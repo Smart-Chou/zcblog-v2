@@ -42,12 +42,12 @@ const role = pick(project.role, locale);
 const highlights = (project.highlights ?? []).map((item) => pick(item, locale)).filter(Boolean);
 const links = project.links ?? [];
 const statusLabel = projectStatusLabel(project.status, locale);
-const stackLabel = locale === "en" ? "Stack" : "技术栈";
-const highlightsLabel = locale === "en" ? "What it does" : "在做什么";
-const linksLabel = locale === "en" ? "Links" : "链接";
+const stackLabel = "Stack";
+const highlightsLabel = "What it does";
+const linksLabel = "Links";
 const ordinal = String(index).padStart(2, "0");
 const startedYear = project.started.slice(0, 4);
-const coverTag = locale === "en" ? "Project" : "项目";
+const coverTag = "Project";
 ---
 
 <article
