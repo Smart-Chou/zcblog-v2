@@ -21,7 +21,7 @@
             s.addEventListener("load", () => resolve(w.mermaid));
             s.addEventListener("error", () => {
                 loading = null;
-                reject(new Error("mermaid CDN 加载失败"));
+                reject(new Error("mermaid CDN failed to load"));
             });
             document.head.appendChild(s);
         });
@@ -46,10 +46,11 @@
                 m.__zcInited = true;
             }
             await m.run({ nodes: allNodes });
-            // axe 无法判定 foreignObject HTML 标签的对比度：标签 div 背景透明且落在 SVG 内，
-            // color-contrast 报 incomplete（pages-article axe 在 bitwarden 的 mermaid 图因此变红）。
-            // 标签本就压在节点形状上，把 div 背景设成节点形状的 computed fill 不改变视觉，
-            // 但让 axe 能直接算对比度；不用站点 token（dark 下会与 mermaid 默认浅色节点冲突）。
+            // axe cannot determine contrast for foreignObject HTML labels: the label div has a transparent
+            // background inside the SVG, so color-contrast reports incomplete (pages-article axe therefore
+            // failed on the bitwarden mermaid diagram). The label already sits on the node shape; setting the
+            // div background to the node shape's computed fill keeps the visual unchanged while letting axe
+            // compute contrast directly. Do not use site tokens (they clash with mermaid's default light nodes in dark mode).
             for (const el of allNodes) {
                 el.querySelectorAll<SVGGElement>("svg g.node").forEach((node) => {
                     const shape = node.querySelector<SVGElement>(
@@ -66,7 +67,7 @@
             for (const el of allNodes) delete el.dataset.mermaidPending;
         } catch (error) {
             for (const el of allNodes) delete el.dataset.mermaidPending;
-            console.error("[mermaid] 渲染失败:", error);
+            console.error("[mermaid] render failed:", error);
         }
     }
 

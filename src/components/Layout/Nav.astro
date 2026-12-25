@@ -3,7 +3,6 @@ import { getLocale } from "~/utils/i18n";
 import { getNavItems } from "~/utils/nav";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 const currentPath = Astro.url.pathname;
 const navItems = getNavItems(loc, currentPath);
@@ -12,7 +11,7 @@ const navItems = getNavItems(loc, currentPath);
 <button
     id="nav-menu-btn"
     class="nav-menu-btn"
-    aria-label={loc === "en" ? "Open menu" : "打开菜单"}
+    aria-label="Open menu"
     aria-expanded="false"
     type="button"
 >
@@ -21,15 +20,10 @@ const navItems = getNavItems(loc, currentPath);
         <span class="nav-menu-btn-bar"></span>
         <span class="nav-menu-btn-bar"></span>
     </span>
-    <span class="nav-menu-btn-label">{isEn ? "Menu" : "菜单"}</span>
+    <span class="nav-menu-btn-label">Menu</span>
 </button>
 
-<nav
-    id="nav-dropdown"
-    class="nav-dropdown"
-    aria-label={loc === "en" ? "Main navigation" : "主导航"}
-    inert
->
+<nav id="nav-dropdown" class="nav-dropdown" aria-label="Main navigation" inert>
     <ul class="nav-dropdown-list" role="list">
         {
             navItems.map(({ label, href, active }) => {
@@ -58,7 +52,7 @@ const navItems = getNavItems(loc, currentPath);
                 data-ovl-open="shortcuts"
                 data-ovl-locale={loc}
             >
-                {isEn ? "Shortcuts" : "快捷键"}
+                Shortcuts
             </button>
         </li>
         <li class="nav-dropdown-extra nav-dropdown-extra--gesture">
@@ -68,7 +62,7 @@ const navItems = getNavItems(loc, currentPath);
                 data-ovl-open="gestures"
                 data-ovl-locale={loc}
             >
-                {isEn ? "Gestures" : "手势"}
+                Gestures
             </button>
         </li>
     </ul>
