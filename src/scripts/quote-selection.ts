@@ -151,7 +151,7 @@ async function paint(ui: Roots, quote: string): Promise<void> {
         ui.canvas.setAttribute(
             "aria-label",
             `Quote card: ${quote} — from "${title}"${author ? `, ${author}` : ""}. ` +
-                `1080 × 1440, ${metrics.quote.lines.length} lines.`,
+                `1080×1440, ${metrics.quote.lines.length} lines.`,
         );
 
         const blob = await card.quoteCardBlob(ui.canvas);
