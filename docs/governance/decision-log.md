@@ -5058,3 +5058,81 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
   - `./node_modules/.bin/prettier --check .` → 11 files red, all uncommitted i18n refactor edits from the parallel card; none under `rules/`, `docs/governance/` or `AGENTS.md`.
 - **Reversibility**: Reversible. Revert §7, the two pointer lines, the README `--user` addition and this entry; no workflow, gate threshold, visual baseline or `site.manifest.json` change.
 - **References**: `rules/ci-gates.md` §7, `rules/project-rules.md` §8, `AGENTS.md` Validation, `README.md` (Visual Baselines), `playwright.config.ts` (`PW_PREVIEW_PORT`), `e2e/export-audit.spec.ts` (`AUDIT_ROUTES`, `AUDIT_BASELINE`, `AUDIT_DATA_DIR`), D-0173, D-0196, D-0297.
+
+## D-0299 · Decision log records settled facts only; `rules/project-rules.md` §10 clause and `rules/pitfalls.md` §10.1 (2026-12-25)
+
+- **Date**: 2026-12-25
+- **Gate**: Governance (decision-log record scope)
+- **Status**: Merged to `main` in PR #78 (`a219f4d3`; merge `afc0e3fd`).
+- **Background**: Daily retrospective 2026-12-24, suggestion 1 (Orca item 201). `docs/governance/decision-log.md` is append-only (`:3`), yet entries such as D-0297 (`:5004`) and D-0293–D-0295 recorded the delivery state as it stood when written; once the branch merged, the recorded state became permanently wrong. The same pattern was observed on three dates (2026-12-21, 2026-12-22, 2026-12-24), meeting the promotion threshold of `rules/pitfalls.md` §9.
+- **Decision**:
+  - `rules/project-rules.md` §10 "Where Governance Docs Live" gains the clause "Decision log records settled facts only" (`:118`): the decision log records decisions and landed outcomes that will not change; transient delivery state (local workspace, push state, branch or PR status) goes to Orca items or status files such as `.claude/state/CURRENT.md`, never into the decision log.
+  - `rules/pitfalls.md` gains chapter `## 10. Governance documents` and entry `### 10.1` "Writing transient state (uncommitted / not pushed / draft / `Implemented on dev`) into the append-only decision log" (Phenomenon / Root Cause / Solution; `Seen: 3 times (2026-12-21, 2026-12-22, 2026-12-24)`; `Promoted → rules/project-rules.md §10 (2026-12-24)`). The header count at `:6` becomes `10 chapters, 29 items`.
+  - Card `gov-decision-log-record-scope-20261224`.
+- **Alternatives**:
+  - Machine gate that rejects transient wording in new decision-log lines: not part of this change; left to the owner as a separate proposal.
+  - Clause only in the `decision-log.md` header: rejected, authors writing entries do not read the header in every context.
+- **Rationale**: A written rule is the lowest-cost fix and takes effect immediately; because the log is append-only, a wrong status can only be corrected by another appended record.
+- **Cost / What was given up**: Delivery status must be looked up in Orca items or `CURRENT.md` instead of the decision log; no automated enforcement exists.
+- **Verification**: PR #78 merged 2026-12-25 (head `a219f4d3`, merge `afc0e3fd`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On final main `630a49bf`: `grep -n 'Decision log records settled facts only' rules/project-rules.md` → `:118`; `grep -n '^### 10.1 ' rules/pitfalls.md` → `:301`; `rules/pitfalls.md:6` header reads `10 chapters, 32 items` after the four cards.
+- **Reversibility**: Reversible. Revert the two documentation edits; no workflow, gate, code or baseline change.
+- **References**: PR #78, `rules/project-rules.md` §10 (`:118`), `rules/pitfalls.md` §10.1, `.claude/state/cards/gov-decision-log-record-scope-20261224.md`, `docs/governance/decision-log.md:3`, D-0296, D-0297, D-0298.
+
+## D-0300 · Append-only decision-log history entries are never rewritten; `rules/pitfalls.md` §10.2 (2026-12-25)
+
+- **Date**: 2026-12-25
+- **Gate**: Governance (decision-log append-only)
+- **Status**: Merged to `main` in PR #79 (`a2fb3a24`; merge `90f163ce`).
+- **Background**: Daily retrospective 2026-12-24, suggestion 2 (Orca item 201). PR #76 (merge `9d56cb07`) translated `docs/governance/decision-log.md` wholesale (+4252 / −4227 lines against first parent `ff0c1c3f`), and `d1547ab4` changed old entries as well (e.g. `:137`, D-0012). Build, lint and gates stayed green because no check compares existing lines.
+- **Decision**:
+  - `rules/pitfalls.md` gains entry `### 10.2` "Bulk translation or comment cleanup rewrites append-only decision-log history entries" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-24)`); header count at `:6` becomes `10 chapters, 30 items`.
+  - Rule: existing entries are never translated, cleaned up or reworded; a correction is a new appended record referencing the old one; a bulk translation pass excludes `docs/governance/decision-log.md` and checks `git diff` for edits to existing lines before commit.
+  - Card `gov-decision-log-append-only-20261224`.
+- **Alternatives**:
+  - Machine gate that diffs existing lines: not part of this change; left to the owner as a separate proposal.
+  - Rewrite old entries to restore the original wording: forbidden by the append-only rule; the entry records the pitfall instead.
+- **Rationale**: The append-only rule lived only in the file header (`:3`); recording it as a pitfall gives translators and cleanup passes an explicit check.
+- **Cost / What was given up**: The mistranslated D-0012 line (`:137`) stays as written; correcting it requires a separate appended record.
+- **Verification**: PR #79 merged 2026-12-25 (head `a2fb3a24`, merge `90f163ce`); all required checks SUCCESS. On `630a49bf`: `grep -n '^### 10.2 ' rules/pitfalls.md` → `:312`; header `10 chapters, 32 items`.
+- **Reversibility**: Reversible. Revert the documentation edit.
+- **References**: PR #79, `rules/pitfalls.md` §10.2, `docs/governance/decision-log.md:3`, `:137` (D-0012), `.claude/state/cards/gov-decision-log-append-only-20261224.md`, D-0299.
+
+## D-0301 · Translation keeps technical literals verbatim; `rules/pitfalls.md` §10.3 and `src/styles/global.css:23` `(AA)` comment (2026-12-25)
+
+- **Date**: 2026-12-25
+- **Gate**: Governance (translation of comments and docs)
+- **Status**: Merged to `main` in PR #80 (`282668ed`; merge `32812266`).
+- **Background**: Daily retrospective 2026-12-24, suggestion 3 (Orca item 201). Translation of comments and docs silently replaced technical literals: `src/styles/global.css:23` had `(AA)` (WCAG contrast level) rewritten to `(A8)`, and `docs/governance/decision-log.md:137` (D-0012) had `"noindex, nofollow"` rewritten to `"not indexed, not linked"` (`d1547ab4`). Prettier and every gate stayed green because comments and prose are not asserted.
+- **Decision**:
+  - `rules/pitfalls.md` gains entry `### 10.3` "Bulk translation rewrites technical literals and standard terms in comments and docs" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-24)`); header count at `:6` becomes `10 chapters, 31 items`.
+  - Rule: keep technical literals, standard terms and directives verbatim during translation (WCAG levels `AA` / `AAA`, robots directives `noindex, nofollow`, code identifiers, commands, attribute and property names) and check each file against a protected-term list. A mistranslated comment may be corrected in place; a mistranslated historical decision-log entry is corrected only by an appended record (D-0300, §10.2).
+  - `src/styles/global.css:23` comment `(A8)` restored to `(AA)`; CSS declarations unchanged.
+  - Card `gov-translate-protected-literals-20261224`.
+- **Alternatives**:
+  - Machine gate with a protected-term list: not part of this change; left to the owner as a separate proposal.
+  - Correct the decision-log line `:137` in place: rejected, append-only (D-0300); the line stays as written.
+- **Rationale**: Comments and prose are not covered by any assertion, so the rule and a per-file protected-term check are the only safeguards; the comment fix restores the WCAG level reference.
+- **Cost / What was given up**: `docs/governance/decision-log.md:137` keeps the mistranslated `"not indexed, not linked"`; no automated protected-term check exists.
+- **Verification**: PR #80 merged 2026-12-25 (head `282668ed`, merge `32812266`); all required checks SUCCESS. On `630a49bf`: `grep -n '(A8)' src/styles/global.css` → no match; `:23` reads `(AA)`; `grep -n '^### 10.3 ' rules/pitfalls.md` → `:322`; header `10 chapters, 32 items`.
+- **Reversibility**: Reversible. Revert the documentation edit and the one-line comment fix.
+- **References**: PR #80, `rules/pitfalls.md` §10.3, `src/styles/global.css:23`, `docs/governance/decision-log.md:137`, `.claude/state/cards/gov-translate-protected-literals-20261224.md`, D-0012, D-0300.
+
+## D-0302 · CI visual criteria are the four Linux suites; macOS `pages/` is a non-gate since H-11; `rules/pitfalls.md` §1.3 (2026-12-25)
+
+- **Date**: 2026-12-25
+- **Gate**: Governance (visual baseline platform policy)
+- **Status**: Merged to `main` in PR #81 (`72a80cca`; merge `630a49bf`).
+- **Background**: Daily retrospective 2026-12-24, suggestion 4 (Orca item 201). `75adba78` regenerated 12 `e2e/__screenshots__/pages-linux/{albums,projects}-*` baselines for the English entity labels while the same 12 macOS `e2e/__screenshots__/pages/` images stayed at the old copy (last changed `cd2e9d1b`, 2026-11-11). `rules/visual-regression.md:53` still required both platforms and `README.md:448` still asked to regenerate both platforms, while `rules/visual-regression.md:31` and `:39` already recorded macOS `pages/` as a non-gate since H-11. CI was green throughout.
+- **Decision**:
+  - Owner decision 2026-12-24: macOS page-level baselines (`pages/`) are not regenerated; only the Linux suites are kept current. CI criteria are the four Linux suites (`maxDiffPixels: 0`).
+  - `rules/visual-regression.md` §4 title (`:53`), new note (`:55`), `:82`, `:99`, and `README.md` `:424` (page-level command comment only) and `:448` state the Linux-only criterion and the macOS `pages/` non-gate status.
+  - `rules/pitfalls.md` §1 gains entry `### 1.3` "Visual baselines regenerated on Linux only while docs still require both platforms" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-24)`); header count at `:6` becomes `10 chapters, 32 items`.
+  - Card `gov-visual-baseline-macos-non-gate-docs-20261224`.
+- **Alternatives**:
+  - Regenerate the 12 macOS `pages/` images: rejected by the owner on 2026-12-24; macOS `pages/` is a non-gate since H-11 and cannot run locally.
+  - Delete the macOS `pages/` images or bring them back into the gate: not part of this change; a separate card would be needed.
+- **Rationale**: Docs now match §1 of `rules/visual-regression.md` and the owner's decision; a green CI run no longer implies the macOS baselines match.
+- **Cost / What was given up**: The 12 macOS `pages/` images remain at the pre-`75adba78` copy and cannot be used as a reference.
+- **Verification**: PR #81 merged 2026-12-25 (head `72a80cca`, merge `630a49bf`); all required checks SUCCESS. On `630a49bf`: `grep -nE 'both platforms must re-generate|regenerate both platforms|reappear on both platforms|regenerate baselines on both platforms' rules/visual-regression.md README.md` → no match; `grep -n '^### 1.3 ' rules/pitfalls.md` → `:34`; `grep -cF 'macOS baselines (optional; macOS pages/' README.md` → 1; header `10 chapters, 32 items`.
+- **Reversibility**: Reversible. Revert the documentation edits; no baseline PNG, threshold, `e2e/**` or workflow change.
+- **References**: PR #81, `rules/visual-regression.md` §1, §4, `README.md` (Visual Baselines), `rules/pitfalls.md` §1.3, `.claude/state/cards/gov-visual-baseline-macos-non-gate-docs-20261224.md`, `75adba78`, `cd2e9d1b`, D-0298.
