@@ -184,6 +184,18 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
+            # `/og/*.png` and `/poster/*.png` embed Noto Sans SC OTF, fetched on first use into
+            # `<cwd>/.astro/fonts` by `packages/og-image/src/route.ts`. Restore it so builds do not depend on
+            # raw.githubusercontent.com (HTTP 503 flake). The key follows `route.ts`, so a font URL or cache
+            # naming change misses instead of reusing a stale file; bump `v1` to force a reset.
+            - name: Cache OG image fonts
+              uses: actions/cache@v6
+              with:
+                  path: .astro/fonts
+                  key: og-fonts-v1-${{ hashFiles('packages/og-image/src/route.ts') }}
+                  restore-keys: |
+                      og-fonts-v1-
+
             # Container images only provide system dependencies (fonts, libs); the browser itself must be installed freshly according to the
             # playwright version in the lockfile. Image tag is hardcoded to v1.66.1, but dependabot will bump
             # @playwright/test to a higher version: at that point, chromium_headless_shell-<build> in the image
@@ -575,6 +587,18 @@ jobs:
 
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
+
+            # `/og/*.png` and `/poster/*.png` embed Noto Sans SC OTF, fetched on first use into
+            # `<cwd>/.astro/fonts` by `packages/og-image/src/route.ts`. Restore it so builds do not depend on
+            # raw.githubusercontent.com (HTTP 503 flake). The key follows `route.ts`, so a font URL or cache
+            # naming change misses instead of reusing a stale file; bump `v1` to force a reset.
+            - name: Cache OG image fonts
+              uses: actions/cache@v6
+              with:
+                  path: .astro/fonts
+                  key: og-fonts-v1-${{ hashFiles('packages/og-image/src/route.ts') }}
+                  restore-keys: |
+                      og-fonts-v1-
 
             - name: Build
               env:
