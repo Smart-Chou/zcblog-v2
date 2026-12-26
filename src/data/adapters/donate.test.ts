@@ -22,14 +22,14 @@ const siteLedger = {
     donators: [
         {
             id: "1",
-            name: "张三",
+            name: "Alice",
             avatar: "",
             amount: 50,
             date: "2026-01-18",
-            message: "感谢你的分享！",
+            message: "Thanks for sharing!",
         },
-        { id: "2", name: "李四", avatar: "", amount: 100, date: "2026-01-20", message: "" },
-        { id: "3", name: "吴十", avatar: "", amount: 40, date: "2026-02-05", message: "" },
+        { id: "2", name: "Bob", avatar: "", amount: 100, date: "2026-01-20", message: "" },
+        { id: "3", name: "Carol", avatar: "", amount: 40, date: "2026-02-05", message: "" },
     ],
 };
 
@@ -39,10 +39,10 @@ const accounts = [
         id: "wechat",
         kind: "qr",
         qr: "wechat-pay.png",
-        label: "微信支付",
+        label: "WeChat Pay",
         icon: "mingcute:wechat-pay-line",
     },
-    { id: "alipay", kind: "qr", qr: "alipay.jpg", label: "支付宝", icon: "mingcute:alipay-line" },
+    { id: "alipay", kind: "qr", qr: "alipay.jpg", label: "Alipay", icon: "mingcute:alipay-line" },
     {
         id: "paypal",
         kind: "link",
@@ -61,21 +61,21 @@ const expectStatus = (feed: DonateFeed, status: DonateFeed["status"], code?: str
 describe("normalizeDonator · single ledger entry", () => {
     it("amount and date normalization: string amount, slash date, blank message produce no empty fields", () => {
         const donator = normalizeDonator({
-            name: " 王五 ",
+            name: " Dave ",
             amount: "￥ 66.50 ",
             date: "2026/2/9",
             message: "   ",
             avatar: "javascript:alert(1)",
         });
-        expect(donator).toEqual({ name: "王五", amount: 66.5, date: "2026-02-09" });
+        expect(donator).toEqual({ name: "Dave", amount: 66.5, date: "2026-02-09" });
     });
 
     it("missing name / invalid amount / negative — null; zero is kept but not displayed", () => {
         expect(normalizeDonator({ amount: 10 })).toBeNull();
-        expect(normalizeDonator({ name: "x", amount: "很多" })).toBeNull();
+        expect(normalizeDonator({ name: "x", amount: "many" })).toBeNull();
         expect(normalizeDonator({ name: "x", amount: -5 })).toBeNull();
         expect(normalizeDonator({ name: "x", amount: 0 })?.amount).toBe(0);
-        expect(normalizeDonator("字符串")).toBeNull();
+        expect(normalizeDonator("a string")).toBeNull();
     });
 });
 
@@ -114,7 +114,7 @@ describe("loadDonate · three states", () => {
         const feed = loadDonate(siteLedger, { accounts });
         expectStatus(feed, "ok");
         expect(feed.total).toBe(3);
-        expect(feed.donators.map((donator) => donator.name)).toEqual(["吴十", "李四", "张三"]);
+        expect(feed.donators.map((donator) => donator.name)).toEqual(["Carol", "Bob", "Alice"]);
         expect(feed.amountTotal).toBe(190);
         expect(feed.currency).toBe("¥");
         expect(feed.accounts).toHaveLength(3);
@@ -148,7 +148,7 @@ describe("loadDonate · three states", () => {
     });
 
     it("error state: non-array, wrapper value not an array, entire batch invalid (payment methods still passed through)", () => {
-        expectStatus(loadDonate("字符串"), "error", "source-not-array");
+        expectStatus(loadDonate("a string"), "error", "source-not-array");
         expectStatus(loadDonate({ donators: "nope" }), "error", "source-not-array");
         expectStatus(
             loadDonate([{ name: 1 }, { amount: "x" }], { accounts }),

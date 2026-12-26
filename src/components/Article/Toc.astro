@@ -18,7 +18,6 @@
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { tocNodes, type TocHeading } from "~/utils/toc";
-import { getLocale } from "~/utils/i18n";
 
 interface Props {
     headings?: TocHeading[];
@@ -29,9 +28,8 @@ const { headings = [] } = Astro.props;
 const nodes = tocNodes(headings);
 
 // M2-3: TOC box title and count present at build time (no longer rely on tocbot generation)
-const isEn = getLocale(Astro.currentLocale) === "en";
-const tocLabel = isEn ? "Contents" : "目录";
-const closeLabel = isEn ? "Close contents" : "关闭目录";
+const tocLabel = "Contents";
+const closeLabel = "Close contents";
 /** Same id as MarkdownLayout trigger button popovertarget */
 const drawerId = "post-toc-drawer";
 ---

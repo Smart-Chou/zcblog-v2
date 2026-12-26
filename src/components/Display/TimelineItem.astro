@@ -38,9 +38,9 @@ const title = pick(event.title, locale);
 const detail = pick(event.detail, locale);
 const tags = event.tags ?? [];
 const links = event.links ?? [];
-const monthOnly = locale === "en" ? " (month only)" : "（仅到月）";
-const tagsLabel = locale === "en" ? "Tags" : "标签";
-const linksLabel = locale === "en" ? "Links" : "链接";
+const monthOnly = " (month only)";
+const tagsLabel = "Tags";
+const linksLabel = "Links";
 ---
 
 <li

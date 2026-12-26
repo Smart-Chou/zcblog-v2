@@ -37,7 +37,7 @@ function parsePhotoText(text: string) {
     const time = match[2] ?? "00:00:00";
     const place = text
         .slice(0, match.index)
-        .replace(/\s*照片\s*$/, "")
+        .replace(/\s*(?:照片|photos?)\s*$/i, "")
         .trim();
     return {
         place,

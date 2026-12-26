@@ -25,7 +25,7 @@ export interface TalkEntry {
     ts: number | null;
     /** Body (topic tags removed). */
     text: string;
-    /** Topic tags (`#四处逛逛/深圳` preserve hierarchy and order, dedup). */
+    /** Topic tags (`#travel/zhuhai` preserve hierarchy and order, dedup). */
     tags: string[];
     /** Images: absolute http(s) or site-absolute paths; other shapes discarded. */
     images: string[];
@@ -148,7 +148,7 @@ function hashId(input: string): string {
     return `talk-${hash.toString(36)}`;
 }
 
-/** Extract `#话题`: preserve hierarchy (`#四处逛逛/深圳`), dedup and keep order. */
+/** Extract `#topic`: preserve hierarchy (`#travel/zhuhai`), dedup and keep order. */
 function extractTags(text: string): string[] {
     const tags: string[] = [];
     for (const match of text.matchAll(HASHTAG_RE)) {
@@ -394,7 +394,7 @@ export function loadTalks(raw: unknown, options: { minItems?: number } = {}): Ta
 /** Build-time fixture: CI/acceptance need to preview empty and error states, but must not modify site data. */
 export function staticFeed(state: "empty" | "error"): TalksFeed {
     return state === "error"
-        ? errorFeed("no-valid-entries", "PUBLIC_TALKS_STATE=error（构建期 fixture）")
+        ? errorFeed("no-valid-entries", "PUBLIC_TALKS_STATE=error (build-time fixture)")
         : emptyFeed("source-empty");
 }
 

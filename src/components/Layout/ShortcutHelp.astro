@@ -20,58 +20,36 @@ interface Props {
 }
 
 const { locale = "en" } = Astro.props;
-const isEn = locale === "en";
 
 /** combo key written as single string (space-separated); splitting multiple <kbd> triggers axe short-text color-contrast incomplete. */
 const KEYS = {
-    search: isEn ? "⌘ K" : "⌘ K",
+    search: "⌘ K",
     help: "?",
-    helpAlt: isEn ? "⌘ /" : "Ctrl /",
+    helpAlt: "⌘ /",
     close: "Esc",
     prevNext: "←/→",
 };
 
-const t = isEn
-    ? {
-          title: "Keyboard shortcuts",
-          close: "Close",
-          groups: [
-              {
-                  title: "Site",
-                  rows: [
-                      ["Search", KEYS.search],
-                      ["Open this sheet", KEYS.help],
-                      ["Open this sheet (alternative)", KEYS.helpAlt],
-                      ["Close overlays / lightbox", KEYS.close],
-                  ],
-              },
-              {
-                  title: "Image lightbox",
-                  rows: [["Previous / next", KEYS.prevNext]],
-              },
-          ],
-          hint: "Shortcuts stay out of the way while typing in a field.",
-      }
-    : {
-          title: "键盘快捷键",
-          close: "关闭",
-          groups: [
-              {
-                  title: "全站",
-                  rows: [
-                      ["搜索", KEYS.search],
-                      ["打开本速查", KEYS.help],
-                      ["打开本速查（备选）", KEYS.helpAlt],
-                      ["关闭弹层 / 灯箱", KEYS.close],
-                  ],
-              },
-              {
-                  title: "图片灯箱",
-                  rows: [["上一张 / 下一张", KEYS.prevNext]],
-              },
-          ],
-          hint: "在输入框里打字时，快捷键不会抢键。",
-      };
+const t = {
+    title: "Keyboard shortcuts",
+    close: "Close",
+    groups: [
+        {
+            title: "Site",
+            rows: [
+                ["Search", KEYS.search],
+                ["Open this sheet", KEYS.help],
+                ["Open this sheet (alternative)", KEYS.helpAlt],
+                ["Close overlays / lightbox", KEYS.close],
+            ],
+        },
+        {
+            title: "Image lightbox",
+            rows: [["Previous / next", KEYS.prevNext]],
+        },
+    ],
+    hint: "Shortcuts stay out of the way while typing in a field.",
+};
 
 /** close icon uses SVG (visible text "×" causes axe label-content-name-mismatch incomplete). */
 const CLOSE_ICON =
