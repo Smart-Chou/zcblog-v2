@@ -30,7 +30,8 @@ import { loadEnvFile } from "./scripts/lib/env.mjs";
 loadEnvFile();
 import { remarkEncrypted } from "./src/remark-plugin/remark-encrypted.ts";
 import { rehypeEncrypted } from "./src/remark-plugin/rehype-encrypted.ts";
-import expressiveCode from "astro-expressive-code";
+import expressiveCode, { ensureColorContrastOnBackground } from "astro-expressive-code";
+let ansiBackground = "";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import redirectAttributeByLink from "./src/integrations/redirect.ts";
@@ -408,6 +409,36 @@ export default defineConfig({
         expressiveCode({
             plugins: [pluginLineNumbers(), pluginCollapsibleSections()],
             themes: ["github-dark"],
+            customizeTheme: (theme) => {
+                // EC 以 frames.terminalBackground (= theme.colors["terminal.background"]) 作 ANSI 块底色；
+                // ANSI span 的颜色来自 Shiki 的 ANSI 路径（不经 minSyntaxHighlightingColorContrast），
+                // 需按此底色逐 token 提到 ≥4.6:1，否则 dark axe 报 color-contrast。
+                ansiBackground = theme.colors["terminal.background"] ?? theme.bg;
+            },
+            shiki: {
+                transformers: [
+                    {
+                        name: "ansi-contrast",
+                        tokens(lines) {
+                            if (this.options.lang !== "ansi" || !ansiBackground) return lines;
+                            return lines.map((line) =>
+                                line.map((token) =>
+                                    token.color
+                                        ? {
+                                              ...token,
+                                              color: ensureColorContrastOnBackground(
+                                                  token.color,
+                                                  ansiBackground,
+                                                  4.6,
+                                              ),
+                                          }
+                                        : token,
+                                ),
+                            );
+                        },
+                    },
+                ],
+            },
             useDarkModeMediaQuery: false,
             // Enable copy button
             enableCopyButton: true,
