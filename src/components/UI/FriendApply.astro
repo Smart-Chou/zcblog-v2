@@ -21,52 +21,31 @@ interface Props {
 
 const { locale = "en" } = Astro.props;
 const loc = getLocale(locale);
-const isEn = loc === "en";
 
 /** Pinned to the template file itself: changing the template only requires a repo change, no second field definition left in the frontend */
 const REPO = "Smart-Chou/zcblog";
 const ISSUE_TEMPLATE = "friend-link.yml";
 const issueUrl = `https://github.com/${REPO}/issues/new?template=${ISSUE_TEMPLATE}`;
 
-const copy = isEn
-    ? {
-          title: "Apply for a friend link",
-          lede: "This sheet only opens the GitHub issue form. Nothing is submitted for you, nothing is merged automatically, and no credentials are stored in your browser.",
-          close: "Close this sheet",
-          copyAll: "Copy all site info",
-          copyLabel: "Copy",
-          cta: "Open issue template",
-          steps: [
-              [
-                  "Add us first",
-                  "Put the four fields below on your own friend-links page — links are exchanged both ways.",
-              ],
-              [
-                  "Copy our info",
-                  "Use the copy button next to a field, or copy all four lines at once.",
-              ],
-              [
-                  "Submit the form",
-                  `The issue form comes from .github/ISSUE_TEMPLATE/${ISSUE_TEMPLATE}. Paste the info, submit, and the site owner reviews it by hand.`,
-              ],
-          ] as const,
-      }
-    : {
-          title: "申请友链",
-          lede: "这个弹层只负责打开 GitHub issue 表单：不代你提交、不自动合并，也不会在你的浏览器里存任何凭据。",
-          close: "关闭此弹层",
-          copyAll: "复制全部",
-          copyLabel: "复制",
-          cta: "打开 issue 模板",
-          steps: [
-              ["先添加本站友链", "把下面四个字段加到你的友链页面 —— 友链是互换的。"],
-              ["复制本站信息", "点字段右侧的复制按钮，或一次复制全部四行。"],
-              [
-                  "提交 issue 表单",
-                  `表单来自仓库里的 .github/ISSUE_TEMPLATE/${ISSUE_TEMPLATE}，粘贴信息后提交，站长人工审核后合并。`,
-              ],
-          ] as const,
-      };
+const copy = {
+    title: "Apply for a friend link",
+    lede: "This sheet only opens the GitHub issue form. Nothing is submitted for you, nothing is merged automatically, and no credentials are stored in your browser.",
+    close: "Close this sheet",
+    copyAll: "Copy all site info",
+    copyLabel: "Copy",
+    cta: "Open issue template",
+    steps: [
+        [
+            "Add us first",
+            "Put the four fields below on your own friend-links page — links are exchanged both ways.",
+        ],
+        ["Copy our info", "Use the copy button next to a field, or copy all four lines at once."],
+        [
+            "Submit the form",
+            `The issue form comes from .github/ISSUE_TEMPLATE/${ISSUE_TEMPLATE}. Paste the info, submit, and the site owner reviews it by hand.`,
+        ],
+    ] as const,
+};
 
 const fields = [
     { key: "siteName", label: t(loc, "friends.fieldLabels.siteName"), value: site.title },

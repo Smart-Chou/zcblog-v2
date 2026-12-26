@@ -26,13 +26,11 @@ function ensureFancyboxCss(): void {
  * Body image alts are mostly empty (decorative); after wrapping with <a> the link has no readable text (axe link-name).
  * Use alt when present; otherwise use a label like "View larger image".
  *
- * Keep only zh / en: this code lives in BaseLayout's common chunk, leaving just 0.2KB for list-page JS budget,
- * Ten language copy pushes the blog list page beyond budget (+0.2KB gz). Non‑Chinese/English pages default to English.
- * Main text fallback aligns with Chinese; only these two languages currently have main text fallback.
+ * Keep only en: this code lives in BaseLayout's common chunk, leaving just 0.2KB for list-page JS budget,
+ * Ten language copy pushes the blog list page beyond budget (+0.2KB gz).
  */
 function viewImageLabel(): string {
-    const lang = (typeof document !== "undefined" ? document.documentElement.lang : "") ?? "";
-    return lang.toLowerCase().startsWith("zh") ? "查看大图" : "View full-size image";
+    return "View full-size image";
 }
 
 /**
@@ -133,7 +131,7 @@ async function initDynamicFancybox(
     const debug = options.debug ?? !isProduction();
 
     try {
-        if (debug) console.log("初始化动态扫描模式 Fancybox");
+        if (debug) console.log("Initializing dynamic-scan mode Fancybox");
 
         const content = document.querySelector(contentSelector);
         if (!content) return;
@@ -141,7 +139,7 @@ async function initDynamicFancybox(
         const images = content.querySelectorAll<HTMLImageElement>("img");
         if (images.length === 0) return;
 
-        if (debug) console.log(`找到 ${images.length} 张图片`);
+        if (debug) console.log(`Found ${images.length} images`);
 
         images.forEach((img) => {
             if (img.closest("a")) return;
@@ -180,9 +178,9 @@ async function initDynamicFancybox(
             Carousel: { transition: "slide" },
         });
 
-        if (debug) console.log("Fancybox 绑定完成");
+        if (debug) console.log("Fancybox binding complete");
     } catch (error) {
-        console.error("初始化动态 Fancybox 时出错:", error);
+        console.error("Error initializing dynamic Fancybox:", error);
     }
 }
 
@@ -194,7 +192,7 @@ async function initStaticFancybox(options: Partial<FancyboxOptions> = {}): Promi
     const config = { ...DEFAULT_OPTIONS, ...options, debug };
 
     try {
-        if (debug) console.log("初始化静态画廊模式 Fancybox");
+        if (debug) console.log("Initializing static gallery mode Fancybox");
 
         const gallery = document.querySelector(config.gallerySelector);
         if (!gallery) return;
@@ -207,9 +205,9 @@ async function initStaticFancybox(options: Partial<FancyboxOptions> = {}): Promi
             Carousel: { transition: config.animationEffect as any },
         });
 
-        if (debug) console.log("Fancybox 静态画廊初始化完成");
+        if (debug) console.log("Fancybox static gallery initialization complete");
     } catch (error) {
-        console.error("初始化静态 Fancybox 时出错:", error);
+        console.error("Error initializing static Fancybox:", error);
     }
 }
 

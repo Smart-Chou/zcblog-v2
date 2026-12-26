@@ -40,7 +40,6 @@ const { title, description = "", image = "", slug = "", locale: rawLocale } = As
 const locale = getLocale(rawLocale ?? Astro.currentLocale ?? defaultLocale);
 
 interface Platform {
-    zh: string;
     en: string;
     icon: string;
     href?: string;
@@ -54,51 +53,44 @@ const canonical = new URL(canonicalUrl);
 const sharePath = `${canonical.host}${canonical.pathname}`;
 
 const PLATFORMS: Record<string, Platform> = {
-    wechat: { zh: "微信", en: "WeChat", icon: "tabler:brand-wechat", action: "wechat" },
+    wechat: { en: "WeChat", icon: "tabler:brand-wechat", action: "wechat" },
     weibo: {
-        zh: "微博",
         en: "Weibo",
         icon: "tabler:brand-weibo",
         href: `https://service.weibo.com/share/share.php?url=${enc(canonicalUrl)}&title=${enc(title)}${image ? `&pic=${enc(image)}` : ""}`,
     },
     qzone: {
-        zh: "QQ空间",
         en: "Qzone",
         icon: "tabler:brand-qq",
         href: `https://sns.qzone.qq.com/cgi-bin/qzshare/cgi_qzshare_onekey?url=${enc(canonicalUrl)}&title=${enc(title)}&desc=${enc(description)}&summary=${enc(description)}`,
     },
     douban: {
-        zh: "豆瓣",
         en: "Douban",
         icon: "tabler:brand-douban",
         href: `https://www.douban.com/share/service?href=${enc(canonicalUrl)}&name=${enc(title)}&comment=${enc(description)}${image ? `&image=${enc(image)}` : ""}`,
     },
     x: {
-        zh: "X",
         en: "X",
         icon: "tabler:brand-x",
         href: `https://x.com/intent/post?url=${enc(canonicalUrl)}&text=${enc(title)}`,
     },
     telegram: {
-        zh: "Telegram",
         en: "Telegram",
         icon: "tabler:brand-telegram",
         href: `https://t.me/share/url?url=${enc(canonicalUrl)}&text=${enc(title)}`,
     },
     facebook: {
-        zh: "Facebook",
         en: "Facebook",
         icon: "tabler:brand-facebook",
         href: `https://www.facebook.com/sharer/sharer.php?u=${enc(canonicalUrl)}`,
     },
     reddit: {
-        zh: "Reddit",
         en: "Reddit",
         icon: "tabler:brand-reddit",
         href: `https://www.reddit.com/submit?url=${enc(canonicalUrl)}&title=${enc(title)}`,
     },
-    copy: { zh: "复制链接", en: "Copy link", icon: "tabler:copy", action: "copy" },
-    native: { zh: "系统分享", en: "Share…", icon: "tabler:share-2", action: "native" },
+    copy: { en: "Copy link", icon: "tabler:copy", action: "copy" },
+    native: { en: "Share…", icon: "tabler:share-2", action: "native" },
 };
 
 const items = (share.enable ? share.sites : []).flatMap((id) => {
@@ -108,25 +100,20 @@ const items = (share.enable ? share.sites : []).flatMap((id) => {
 
 const shareToLabel = t(locale, "article.shareTo");
 const qrTitle = t(locale, "article.qrcode");
-const closeLabel = locale === "en" ? "Close" : "关闭";
+const closeLabel = "Close";
 /** Platform counts: purely decorative monospace small text ("10" flush against terracotta dot), language-agnostic. */
 const channelCount = String(items.length).padStart(2, "0");
 
 /* ── M7-3c: poster preview / download / short-link fallback (copy in component, no i18n dict expansion) ── */
-const isEn = locale === "en";
 /** Build-time static assets (M7-3b-2); `<img>` has no src, share.ts writes it on modal open. */
 const posterPath = slug ? `/poster/${slug}.png` : "";
-const posterAlt = isEn ? `${title} — share poster` : `${title} 分享海报`;
-const downloadLabel = isEn ? "Download poster" : "下载海报";
-const shortlinkLabel = isEn ? "Copy short link" : "复制短链";
-const shortlinkDegraded = isEn
-    ? "Short links aren’t available yet — copied the full article link."
-    : "暂无短链服务，已复制完整文章链接。";
-const shortlinkError = isEn
-    ? "Copy blocked by the browser — select the link at the foot of this card."
-    : "浏览器拒绝了复制，请手动选取卡片底部的链接。";
+const posterAlt = `${title} — share poster`;
+const downloadLabel = "Download poster";
+const shortlinkLabel = "Copy short link";
+const shortlinkDegraded = "Short links aren’t available yet — copied the full article link.";
+const shortlinkError = "Copy blocked by the browser — select the link at the foot of this card.";
 /** Mobile renames same entry to "Share Poster" (modal already shows poster sheet, not just QR). */
-const posterEntryLabel = isEn ? "Share card" : "分享海报";
+const posterEntryLabel = "Share card";
 /** Right-column platform direct links in modal (same href batch as bar, build-time, work without JS). */
 const platformLinks = items.filter((item) => Boolean(item.href));
 ---
@@ -152,7 +139,7 @@ const platformLinks = items.filter((item) => Boolean(item.href));
             </div>
             <div class="share-icons">
                 {items.map((item) => {
-                    const label = item.en ?? item.zh;
+                    const label = item.en;
                     const aria = `${shareToLabel} ${label}`;
                     const icon = iconMarkup(item.icon);
                     if (item.action === "wechat") {
@@ -235,9 +222,7 @@ const platformLinks = items.filter((item) => Boolean(item.href));
                                                                             item.icon,
                                                                         )}
                                                                     />
-                                                                    <span>
-                                                                        {item.en ?? item.zh}
-                                                                    </span>
+                                                                    <span>{item.en}</span>
                                                                 </a>
                                                             </li>
                                                         ))}

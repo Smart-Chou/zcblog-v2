@@ -35,15 +35,15 @@ const { articles } = snapshot;
 // Build-time trace (non-blocking): stale / fallback means "data exists but not fresh", must be visible in logs.
 if (snapshot.issue?.code === "snapshot-fallback") {
     console.warn(
-        `[friends] 友圈快照本轮不可用（${snapshot.issue.detail ?? "-"}），沿用 last-known-good`,
+        `[friends] Friend Circle snapshot unavailable (${snapshot.issue.detail ?? "-"}); using last-known-good`,
     );
 } else if (snapshot.status !== "ok") {
     console.warn(
-        `[friends] 友圈快照不可用：status=${snapshot.status} code=${snapshot.issue?.code ?? "-"}`,
+        `[friends] Friend Circle snapshot unavailable: status=${snapshot.status} code=${snapshot.issue?.code ?? "-"}`,
     );
 } else if (snapshot.stale) {
     console.warn(
-        `[friends] 友圈快照过期 ${snapshot.ageDays?.toFixed(1)} 天 (>${snapshot.maxAgeDays})，沿用 last-known-good`,
+        `[friends] Friend Circle snapshot stale (${snapshot.ageDays?.toFixed(1)} days > ${snapshot.maxAgeDays}); using last-known-good`,
     );
 }
 ---

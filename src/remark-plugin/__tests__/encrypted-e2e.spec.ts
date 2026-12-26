@@ -58,17 +58,23 @@ async function dec(b64: string, pwd: string, slug: string, version: string): Pro
 describe("Real artifact end-to-end decryption", () => {
     const has = existsSync(HTML_PATH);
 
-    it.skipIf(!has)("产物里的密文能用正确密码解出正文", async () => {
-        const html = readFileSync(HTML_PATH, "utf-8");
-        const block = readBlock(html);
-        expect(block, "No encrypted block found in artifact — run build:ci first").not.toBeNull();
+    it.skipIf(!has)(
+        "Ciphertext in the artifact decrypts to plaintext with the correct password",
+        async () => {
+            const html = readFileSync(HTML_PATH, "utf-8");
+            const block = readBlock(html);
+            expect(
+                block,
+                "No encrypted block found in artifact — run build:ci first",
+            ).not.toBeNull();
 
-        const out = await dec(block!.cipher, PASSWORD, block!.slug, block!.version);
-        expect(out).toContain("SECRET-MARKER-9f3a2b");
-        expect(out).toContain("加密内容");
-    });
+            const out = await dec(block!.cipher, PASSWORD, block!.slug, block!.version);
+            expect(out).toContain("SECRET-MARKER-9f3a2b");
+            expect(out).toContain("encrypted content");
+        },
+    );
 
-    it.skipIf(!has)("错误密码解不开", async () => {
+    it.skipIf(!has)("Wrong password fails to decrypt", async () => {
         const html = readFileSync(HTML_PATH, "utf-8");
         const block = readBlock(html)!;
         await expect(
@@ -76,13 +82,13 @@ describe("Real artifact end-to-end decryption", () => {
         ).rejects.toThrow();
     });
 
-    it.skipIf(!has)("产物里不含明文密码与明文正文", () => {
+    it.skipIf(!has)("Artifact contains no plaintext password or plaintext body", () => {
         const html = readFileSync(HTML_PATH, "utf-8");
         expect(html).not.toContain(PASSWORD);
         expect(html).not.toContain("SECRET-MARKER-9f3a2b");
     });
 
-    it.skipIf(!has)("产物声明 version=2（决定客户端用哪套参数）", () => {
+    it.skipIf(!has)("Artifact declares version=2 (determines which client parameter set)", () => {
         const html = readFileSync(HTML_PATH, "utf-8");
         expect(readBlock(html)?.version).toBe("2");
     });

@@ -41,7 +41,7 @@ The `FEATURE_KEYS` of `scripts/normalize-frontmatter.mjs` = `mermaid` / `mathjax
 - `xxx: true` → merged into `features: [...]` (deduplicated, output in fixed schema order to ensure readable diffs);
 - All seven boolean keys are **deleted** (default mode) because `.strict()` does not recognize them;
 - `sticky` is **retained** (schema contains fields with the same name, used by `blog-paths` for sorting);
-- `category`: valid v2 slugs are preserved; Chinese values from old sites (e.g., `日常`) are **discarded** in v2 builds and not automatically mapped — mapping would create an extra `/tags/日常/` page out of nowhere;
+- `category`: valid v2 slugs are preserved; Chinese values from old sites (e.g., a non-ASCII category slug) are **discarded** in v2 builds and not automatically mapped — mapping would create an extra `/tags/<category>/` page out of nowhere;
 - `--add-only`: only supplements `features` and deletes no legacy keys, used during migration when "old site is still running and both coexist."
 
 **Idempotency is a hard requirement**: running it twice must result in `rewrote 0 articles`; this is how it is verified during test. <!-- D-0174 addendum: measured 4 rewrites across 90 articles → 0 on the second pass -->

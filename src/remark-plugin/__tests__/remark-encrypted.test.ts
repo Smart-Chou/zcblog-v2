@@ -10,7 +10,10 @@ function encryptedTree(attributes: Record<string, string>, label?: string) {
             children: [{ type: "text", value: label }],
         });
     }
-    children.push({ type: "paragraph", children: [{ type: "text", value: "机密内容" }] });
+    children.push({
+        type: "paragraph",
+        children: [{ type: "text", value: "Confidential content" }],
+    });
 
     return {
         type: "root",
@@ -63,12 +66,12 @@ describe("remarkEncrypted", () => {
 
     it("Only label present: hint uses label, password falls back to env var", () => {
         process.env.ENCRYPTION_PASSWORD = "env-pw";
-        const tree: any = encryptedTree({}, "我的生日");
+        const tree: any = encryptedTree({}, "My birthday");
         plugin(tree);
 
         const props = tree.children[0].data.hProperties;
         expect(dataProp(props, "data-password")).toBe("env-pw");
-        expect(dataProp(props, "data-hint")).toBe("我的生日");
+        expect(dataProp(props, "data-hint")).toBe("My birthday");
     });
 
     it("Label does not override existing attribute values", () => {

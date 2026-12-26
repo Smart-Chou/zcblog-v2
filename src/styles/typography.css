@@ -306,7 +306,7 @@ sup {
     }
 
     & a.img-collapse::before {
-        content: "点击查看完整图片";
+        content: "View full-size image";
         position: absolute;
         bottom: 14px;
         left: 50%;

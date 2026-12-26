@@ -1,23 +1,23 @@
-# 不格式化 Markdown 内容文件
+# Do not format Markdown content files
 *.md
 *.mdx
 
-# 治理仓归档文档：保持迁入原文（含 schema/article.schema.ts）
+# Governance archive docs: keep the original imported text (including schema/article.schema.ts)
 docs/governance/**
 
-# 不格式化 JSON 数据文件
+# Do not format JSON data files
 src/data/*.json
 
-# 生成物：a11y 审计（e2e/export-audit.spec.ts）自己写的机器数据，2 空格缩进，
-# 格式化会被下一次审计覆写 → 永远红
+# Generated artifact: machine data written by the a11y audit (e2e/export-audit.spec.ts), 2-space indent;
+# formatting would be overwritten by the next audit → permanently red
 docs/_reviews/**/audit-data/*.json
 
-# 生成物：由 packages/tokens/scripts/build-tokens.mjs 输出，格式化会让 G-T1（逐字节一致）永远红
+# Generated artifact: output of packages/tokens/scripts/build-tokens.mjs; formatting would keep G-T1 (byte-for-byte) permanently red
 packages/tokens/tokens.css
 src/styles/tokens/tokens.css
 
-# 不格式化特定的 TypeScript 文件
+# Do not format specific TypeScript files
 src/components/Icons/index.ts
 
-# 忽略 pnpm-lock.yaml 文件
+# Ignore pnpm-lock.yaml
 pnpm-lock.yaml

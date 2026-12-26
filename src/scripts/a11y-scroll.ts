@@ -16,7 +16,9 @@ function markScrollable(): void {
                 el.setAttribute("role", "region");
                 el.setAttribute(
                     "aria-label",
-                    el.tagName === "TABLE" ? "表格（可横向滚动）" : "代码（可横向滚动）",
+                    el.tagName === "TABLE"
+                        ? "Table (scrollable horizontally)"
+                        : "Code (scrollable horizontally)",
                 );
             }
         }

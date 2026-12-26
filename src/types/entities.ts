@@ -1565,7 +1565,7 @@ export function formatSpan(
     const from = isIsoMonth(start) ? start.replace("-", ".") : "";
     const to = isIsoMonth(end) ? end.replace("-", ".") : "";
     if (!from && !to) return "";
-    if (!to) return `${from} — ${locale === "en" ? "now" : "至今"}`;
+    if (!to) return `${from} — now`;
     return from ? `${from} — ${to}` : to;
 }
 
