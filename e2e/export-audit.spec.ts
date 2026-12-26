@@ -197,6 +197,16 @@ async function openAs(page: Page, route: string, theme: Theme, width: number, he
             await new Promise<void>((resolve) =>
                 requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
             );
+            // Settle theme-switch transitions/animations before axe samples (e.g. Tag.astro
+            // background-color transition 150ms, sampled mid-flight as a blended background).
+            // Infinite animations cannot finish; ignore them.
+            for (const animation of document.getAnimations()) {
+                try {
+                    animation.finish();
+                } catch {
+                    /* infinite animation: cannot finish */
+                }
+            }
         },
         { value: theme },
     );
