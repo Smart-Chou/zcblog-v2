@@ -5136,3 +5136,98 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Verification**: PR #81 merged 2026-12-25 (head `72a80cca`, merge `630a49bf`); all required checks SUCCESS. On `630a49bf`: `grep -nE 'both platforms must re-generate|regenerate both platforms|reappear on both platforms|regenerate baselines on both platforms' rules/visual-regression.md README.md` → no match; `grep -n '^### 1.3 ' rules/pitfalls.md` → `:34`; `grep -cF 'macOS baselines (optional; macOS pages/' README.md` → 1; header `10 chapters, 32 items`.
 - **Reversibility**: Reversible. Revert the documentation edits; no baseline PNG, threshold, `e2e/**` or workflow change.
 - **References**: PR #81, `rules/visual-regression.md` §1, §4, `README.md` (Visual Baselines), `rules/pitfalls.md` §1.3, `.claude/state/cards/gov-visual-baseline-macos-non-gate-docs-20261224.md`, `75adba78`, `cd2e9d1b`, D-0298.
+
+## D-0304 · Dependabot bumping `@playwright/test` does not sync the Playwright image tag or Linux visual baselines; `rules/pitfalls.md` §4.6 (2026-12-26)
+
+- **Date**: 2026-12-26
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Merged to `main` in PR #87 (commit `b7c1eb5c`; merge `f6681539`).
+- **Background**: Daily retrospective 2026-12-25, suggestion 1 (Orca item 211). PR #77 (merge `00c31be5`, dependabot `minor-and-patch`, 2026-12-25T03:49:20Z) carried the `@playwright/test` bump 1.66.0 → 1.66.1 (`9562e270`, 2026-12-21). At `00c31be5`, `.github/workflows/ci.yml:168` and `.github/workflows/visual-baseline-linux.yml:41` still pinned `mcr.microsoft.com/playwright:v1.66.0-noble`; the same image-tag/browser drift pattern is recorded in D-0190. `60c711b6` aligned the tag to v1.66.1 in 9 files (both workflows, `e2e/design-atoms.visual.spec.ts`, `playwright.config.ts`, `README.md`, `CONTRIBUTING.md`, `docs/DESIGN.md`, `rules/ci-gates.md`, `rules/visual-regression.md`), and `7d4923da` regenerated 78 Linux baseline PNGs (`e2e/__screenshots__/pages-linux/` 42 + `pages-states-linux/` 36).
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.6` "Dependabot bumping `@playwright/test` does not sync the Playwright image tag or Linux visual baselines" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-25)`; no promotion); header count at `:6` becomes `10 chapters, 37 items`.
+  - Rule: a dependabot PR that bumps `@playwright/test` is not merge-ready on its own; sync every Playwright image tag in `.github/workflows/ci.yml`, `.github/workflows/visual-baseline-linux.yml`, docs and config, then regenerate the Linux baselines inside the matching image via `visual-baseline-linux.yml` (see `rules/visual-regression.md` §4.1).
+  - Card `gov-daily-review-20261225-pitfalls`.
+- **Alternatives**:
+  - Treat the dependabot PR as merge-ready: rejected; dependabot edits only `package.json` and the lockfile, while the image tag and Linux baselines are maintained by hand.
+  - Derive the workflow image tag from `package.json` automatically: not part of this change; left as a separate proposal.
+- **Rationale**: Linux baselines are compared pixel by pixel (`maxDiffPixels: 0`) against a specific browser build, and the image tag is maintained separately from the npm version; recording the sync steps next to the existing §4.1 procedure gives the follow-up commit an explicit checklist.
+- **Cost / What was given up**: Every dependabot bump of `@playwright/test` now requires a follow-up commit for the image tag plus a baseline regeneration run; no automated check prevents merging the bump alone.
+- **Verification**: PR #87 merged 2026-12-26 00:43 CST (`2026-12-25T16:43:42Z`) (commit `b7c1eb5c`, merge `f6681539`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On `f6681539`: `grep -n '^### 4\.6 ' rules/pitfalls.md` → `:172`; `grep -n 'mcr.microsoft.com/playwright:v1.66.1-noble' .github/workflows/ci.yml .github/workflows/visual-baseline-linux.yml` → `:168`, `:41`; `grep -n '"@playwright/test": "1.66.1"' package.json` → `:132`; `git grep -c 'v1\.66\.0' f6681539 -- .github/workflows/` → 0 files; `rules/pitfalls.md:6` header reads `10 chapters, 37 items`.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.6 entry and header count; no baseline PNG, workflow, threshold, `package.json` or test change.
+- **References**: PR #87, `rules/pitfalls.md` §4.6, `rules/visual-regression.md` §4.1, `.github/workflows/ci.yml`, `.github/workflows/visual-baseline-linux.yml`, `playwright.config.ts`, `00c31be5`, `9562e270`, `60c711b6`, `7d4923da`, `.claude/state/cards/gov-daily-review-20261225-pitfalls.md`, D-0190.
+
+## D-0305 · After switching to local articles and English-only routes, e2e, workflows and gates still hardcode the old content-repo snapshot; `rules/pitfalls.md` §4.7 (2026-12-26)
+
+- **Date**: 2026-12-26
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Merged to `main` in PR #87 (commit `b7c1eb5c`; merge `f6681539`).
+- **Background**: Daily retrospective 2026-12-25, suggestion 2 (Orca item 211); second date of the same pattern after the 2026-12-22 sighting (verify-build post-count snapshot). `0d786741` switched the site to English-only and local articles (removed 26 files under `src/pages/en/`, added 21 files under `src/content/article/`). `b07e98ed` changed `e2e/pages-archives.spec.ts:53`, `e2e/pages-tags.spec.ts` and `scripts/gates/perf-budget.py:45` from `/tags/DOCKER/` to `/tags/MARKDOWN/`, and rewrote `e2e/pages-404.spec.ts:103-117` to intersect `popular.json` with local articles and skip on an empty intersection. `5f728309` removed the legacy `/en/` route from `.github/workflows/a11y-pr.yml` `ROUTES` (`:88`) and `package.json:79` `audit:a11y:smoke`.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.7` "After switching to local articles and English-only routes, e2e, workflows and gates still hardcode the old content-repo snapshot" (Phenomenon / Root Cause / Solution; `Seen: 2 times (2026-12-22, 2026-12-25)`; one more date reaches the §9 promotion threshold); header count at `:6` becomes `10 chapters, 37 items`.
+  - Rule: derive expectations from the current build or the local content (or skip when the expected intersection is empty) instead of hardcoding old content-repo tags, route lists or post counts; after changing the content source or language routes, scan `e2e/`, `.github/workflows/` and `scripts/gates/` for old content and route references.
+  - Card `gov-daily-review-20261225-pitfalls`.
+- **Alternatives**:
+  - Keep patching hardcoded slugs and route lists whenever they break: rejected; the same break recurs on every content-source or language-route switch.
+  - Freeze a content fixture for tests and gates: not part of this change; would need a separate card.
+- **Rationale**: Concrete tags, route lists and counts were copied from the old private content repo; once the content source moved to local articles and the default locale became `en`, the old values no longer held and gates judged against a false premise.
+- **Cost / What was given up**: Tag assertions still rely on a tag present in local content (`MARKDOWN`); a future content change can break them again until the scan is done, and one dated sighting (2/3) is now carried in the entry.
+- **Verification**: PR #87 merged 2026-12-26 00:43 CST (`2026-12-25T16:43:42Z`) (commit `b7c1eb5c`, merge `f6681539`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On `f6681539`: `grep -n '^### 4\.7 ' rules/pitfalls.md` → `:182`; `grep -n '^Seen: 2 times (2026-12-22, 2026-12-25)' rules/pitfalls.md` → `:190`; `git grep -c '/tags/DOCKER/' f6681539 -- e2e/pages-archives.spec.ts e2e/pages-tags.spec.ts scripts/gates/perf-budget.py` → 0 each; `git grep -c '/en/' f6681539 -- .github/workflows/a11y-pr.yml package.json` → 0 each; `git ls-tree -d --name-only f6681539 src/pages/en` → empty; `git ls-tree --name-only f6681539 src/content/article/` → 21 files; `rules/pitfalls.md:6` header reads `10 chapters, 37 items`.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.7 entry and header count; no e2e, workflow, gate script, content or manifest change.
+- **References**: PR #87, `rules/pitfalls.md` §4.7, `rules/pitfalls.md` §9, `b07e98ed`, `5f728309`, `0d786741`, `e2e/pages-archives.spec.ts:53`, `e2e/pages-404.spec.ts:103-117`, `scripts/gates/perf-budget.py:45`, `.github/workflows/a11y-pr.yml`, `package.json`, `.claude/state/cards/gov-daily-review-20261225-pitfalls.md`.
+
+## D-0306 · Export rewrite rules match Chinese full-width parentheses and wording, leaving markers after documents are translated to English; `rules/pitfalls.md` §4.8 (2026-12-26)
+
+- **Date**: 2026-12-26
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Merged to `main` in PR #87 (commit `b7c1eb5c`; merge `f6681539`).
+- **Background**: Daily retrospective 2026-12-25, suggestion 3 (Orca item 211). `aeb061b9` changed `scripts/export-public.mjs:312` (`doc-drift-decision-marker`) from `/≥ 4\.5（D-0104）/g` to `/≥ 4\.5\s*[（(]D-0104[）)]/g` and added rule `doc-drift-decision-marker-note` at `:318` for `` `--color-fg-default` `` with `(D-0104)` (`scripts/export-public.mjs:317-319`). The English docs use half-width `(D-0104)` (`src/pages/design/_docs/data/alert.json:136,144`), which the old full-width-only pattern did not match, so the decision marker survived in the public export (`D-xxxx` is a residual category at `scripts/export-public.mjs:1600`). `src/scripts/__tests__/export-public.test.ts` has no case covering these rules.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.8` "Export rewrite rules match Chinese full-width parentheses and wording, leaving markers after documents are translated to English" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-25)`; no promotion); header count at `:6` becomes `10 chapters, 37 items`.
+  - Rule: do not depend on full-width punctuation or a single language in export rewrite and de-personalization rules; accept both `（` `(` and `）` `)`, or match structurally, cover both Chinese and English wording, add tests for the rules, and re-check the rules whenever the source documents are translated or reworded.
+  - Card `gov-daily-review-20261225-pitfalls`.
+- **Alternatives**:
+  - Add one regex per reported string only: rejected; the same gap returns with the next translation or wording change.
+  - Structural match for every decision marker in the export script: not part of this change; broader scope.
+- **Rationale**: The rewrite regexes were written against the Chinese source wording and full-width punctuation; translating the document changed the text while the rules stayed, and no test covered the English form.
+- **Cost / What was given up**: Only the two `(D-0104)` strings are covered; other decision markers in English docs remain uncovered until the rules are re-checked, and no unit test locks either rule yet.
+- **Verification**: PR #87 merged 2026-12-26 00:43 CST (`2026-12-25T16:43:42Z`) (commit `b7c1eb5c`, merge `f6681539`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On `f6681539`: `grep -n '^### 4\.8 ' rules/pitfalls.md` → `:192`; `grep -n 'doc-drift-decision-marker' scripts/export-public.mjs` → `:311`, `:317`; `sed -n '312p;318p' scripts/export-public.mjs` → both `[（(]...D-0104[）)]`; `grep -c '≥ 4.5（D-0104）' scripts/export-public.mjs` → 0; `grep -cE 'doc-drift|D-0104|alert.json' src/scripts/__tests__/export-public.test.ts` → 0; `rules/pitfalls.md:6` header reads `10 chapters, 37 items`.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.8 entry and header count; no export script or test change.
+- **References**: PR #87, `rules/pitfalls.md` §4.8, `scripts/export-public.mjs:311-319`, `:1600`, `src/pages/design/_docs/data/alert.json:136,144`, `src/scripts/__tests__/export-public.test.ts`, `aeb061b9`, `.claude/state/cards/gov-daily-review-20261225-pitfalls.md`.
+
+## D-0307 · Quote toolbar hides on `selectionchange` fired during `pointerdown`, and the click action is lost; `rules/pitfalls.md` §4.9 (2026-12-26)
+
+- **Date**: 2026-12-26
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Merged to `main` in PR #87 (commit `b7c1eb5c`; merge `f6681539`).
+- **Background**: Daily retrospective 2026-12-25, suggestion 4 (Orca item 211). `41837cd0` added a `holding` flag at `src/scripts/quote-selection.ts:210`, returns early in `onSelectionChange` while `holding` is true (`:230`), sets it in `onPointerDown` when the pointer lands inside the toolbar (`:242-243`) and clears it in `onPointerUp` (`:247-248`, listener at `:294`), and changed `onViewportChange` (`:251-260`) to re-show the toolbar while a selection exists instead of always hiding it; `e2e/pages-article.spec.ts:52` adds `animation:none !important` to the no-transition style injected before theme switches. Context: Deploy run `51765402917` on `863153bd` failed in its E2E stage with pages-article axe `color-contrast incomplete`; PR #85 (merge `27f1305d`) carried `41837cd0`.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.9` "Quote toolbar hides on `selectionchange` fired during `pointerdown`, and the click action is lost" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-25)`; no promotion); header count at `:6` becomes `10 chapters, 37 items`.
+  - Rule: a floating toolbar driven by selection state stays visible when `pointerdown` lands inside it (hold flag, released on `pointerup`) so `selectionchange` cannot hide it before `click`; on viewport changes, show the toolbar again when a selection still exists and hide it only when the selection is gone.
+  - Card `gov-daily-review-20261225-pitfalls`.
+- **Alternatives**:
+  - Hide the toolbar on every `selectionchange`: rejected; the browser fires `selectionchange` during the `pointerdown` phase, before `click`.
+  - Defer hiding with a timer: rejected; the hold flag limits the change to pointer presses that land inside the toolbar.
+- **Rationale**: The toolbar disappeared between `pointerdown` and `click`, so the quote click action was lost; the same commit disables animation in the spec's theme-switch style so axe timing is not affected.
+- **Cost / What was given up**: One module-level `holding` flag and a `pointerup` listener remain in `quote-selection.ts`; the spec injects `animation:none !important` for theme switches.
+- **Verification**: PR #87 merged 2026-12-26 00:43 CST (`2026-12-25T16:43:42Z`) (commit `b7c1eb5c`, merge `f6681539`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On `f6681539`: `grep -n '^### 4\.9 ' rules/pitfalls.md` → `:202`; `grep -n 'holding' src/scripts/quote-selection.ts` → `:210`, `:230`, `:242`, `:243`, `:248`; `grep -n 'animation:none !important' e2e/pages-article.spec.ts` → `:52`; `rules/pitfalls.md:6` header reads `10 chapters, 37 items`.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.9 entry and header count; no code or e2e change.
+- **References**: PR #87, `rules/pitfalls.md` §4.9, `src/scripts/quote-selection.ts:210-260`, `e2e/pages-article.spec.ts:52`, `41837cd0`, Deploy run `51765402917`, PR #85 (merge `27f1305d`), `.claude/state/cards/gov-daily-review-20261225-pitfalls.md`.
+
+## D-0308 · axe `color-contrast` cannot judge transparent HTML labels inside SVG `foreignObject`; mermaid labels turn pages-article axe red; `rules/pitfalls.md` §4.10 (2026-12-26)
+
+- **Date**: 2026-12-26
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Merged to `main` in PR #87 (commit `b7c1eb5c`; merge `f6681539`).
+- **Background**: Daily retrospective 2026-12-25, suggestion 5 (Orca item 211). `d3fde8a6` set the background of every `foreignObject > div` label to the computed `fill` of its node shape: comments at `src/components/Layout/MermaidRenderer.astro:49-52`, loop at `:53-64` (`getComputedStyle(shape).fill` at `:59`, skip empty/`none`/`transparent` at `:60`, `label.style.backgroundColor = fill` at `:61-62`). mermaid label divs are transparent and sit inside an SVG `foreignObject`; axe reports `color-contrast incomplete`, so the pages-article axe check fails on the diagram (Deploy run `51765402917` on `863153bd`). PR #86 (merge `a39546aa`) carried `d3fde8a6`.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.10` "axe `color-contrast` cannot judge transparent HTML labels inside SVG `foreignObject`; mermaid labels turn pages-article axe red" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2026-12-25)`; no promotion); header count at `:6` becomes `10 chapters, 37 items`.
+  - Rule: when axe reports `color-contrast incomplete` for HTML labels inside an SVG `foreignObject`, set the label background to the computed fill of the node shape underneath; this does not change the rendering; do not use site tokens (they conflict with mermaid's default light nodes in dark theme); skip shapes whose fill is empty, `none` or `transparent`.
+  - Card `gov-daily-review-20261225-pitfalls`.
+- **Alternatives**:
+  - Exclude mermaid diagrams from the axe scan: rejected; it would hide real contrast problems in diagram labels.
+  - Set the label background to a semantic site token: rejected; dark-theme tokens conflict with mermaid's default light nodes.
+- **Rationale**: The label already sits on its node shape, so the shape's computed fill is the real background; assigning it lets axe compute contrast without changing what is rendered.
+- **Cost / What was given up**: Every mermaid render runs one extra query over node shapes; gradients or patterns are not evaluated, only the computed `fill` value; no visual baseline PNG changed in `d3fde8a6`.
+- **Verification**: PR #87 merged 2026-12-26 00:43 CST (`2026-12-25T16:43:42Z`) (commit `b7c1eb5c`, merge `f6681539`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On `f6681539`: `grep -n '^### 4\.10 ' rules/pitfalls.md` → `:212`; `grep -n 'getComputedStyle(shape).fill' src/components/Layout/MermaidRenderer.astro` → `:59`; `grep -n 'foreignObject > div' src/components/Layout/MermaidRenderer.astro` → `:61`; `rules/pitfalls.md:6` header reads `10 chapters, 37 items`.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.10 entry and header count; no code or baseline change.
+- **References**: PR #87, `rules/pitfalls.md` §4.10, `src/components/Layout/MermaidRenderer.astro:49-64`, `d3fde8a6`, PR #86 (merge `a39546aa`), Deploy run `51765402917`, `.claude/state/cards/gov-daily-review-20261225-pitfalls.md`.
