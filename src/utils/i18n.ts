@@ -35,7 +35,7 @@ import ru from "~/data/i18n/ru.json";
  * keep them out of production artifacts, `dist` page count unchanged (this card does not change live page count).
  */
 
-/** Site locale. English only until the i18n rework; Chinese copy is not served. */
+/** Default site locale: served at the root; other locales are generated under their prefix when enabled. */
 export const defaultLocale = "en";
 
 /** Language registry: order = display order in language switcher. */

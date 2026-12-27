@@ -1,6 +1,6 @@
 # Dogeared
 
-Dogeared is a personal blog theme based on Astro 7, using native CSS and design tokens. It features built-in Pagefind search, PWA, an English UI dictionary, Markdown extensions, and optional support for comments, statistics, image hosting, and data scraping. The repository provides three releasable npm subpackages, along with overlay-based site assembly and theme upgrade tools.
+Dogeared is a personal blog theme based on Astro 7, using native CSS and design tokens. It features built-in Pagefind search, PWA, a 10-locale UI dictionary (English is the default build locale), Markdown extensions, and optional support for comments, statistics, image hosting, and data scraping. The repository provides three releasable npm subpackages, along with overlay-based site assembly and theme upgrade tools.
 
 Repo URL: <https://github.com/smart-chou/dogeared>
 
@@ -8,7 +8,7 @@ Repo URL: <https://github.com/smart-chou/dogeared>
 ![License](https://img.shields.io/badge/License-MIT-green.svg)
 ![Node](https://img.shields.io/badge/Node-22%2B-339933?logo=node.js&logoColor=white)
 ![pnpm](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)
-![i18n](https://img.shields.io/badge/i18n-en-blue)
+![i18n](https://img.shields.io/badge/i18n-10%20locales-blue)
 
 <p align="center">
   <picture>
@@ -29,7 +29,7 @@ Repo URL: <https://github.com/smart-chou/dogeared>
 
 - **Editorial Visuals**: Warm paper palette, serif headings, restrained typography; light and dark themes share the same semantic tokens.
 - **Static Search**: Pagefind build-time index, no backend required.
-- **Internationalization**: English UI dictionary at `src/data/i18n/`; locale plumbing stays in place so additional dictionaries can be added without touching call sites.
+- **Multilingual**: 10 UI locale dictionaries at `src/data/i18n/`; the default build serves English only, and `I18N_LOCALES` enables other locales (including template routes, language switcher and `hreflang` pairing).
 - **Markdown Extensions**: Callout, Tabs, Image Grid, GitHub Card, Mermaid, PlantUML, KaTeX, MathJax, Chart.js, Markmap, Expressive Code blocks, Encrypted Content.
 - **Optional Capabilities**: Waline / Twikoo comments, Umami analytics & popular posts, image-hosting thumbnails, friend-link applications, IndexNow push, donation page, announcement bar, site-wide watermark, post sharing, external link redirect.
 - **PWA**: Installable, with static asset precaching and offline page fallback.
@@ -122,7 +122,7 @@ node scripts/theme-sync.mjs --from <current-tag> --to <new-tag> --apply
 | `src/config/feature.ts` | Language, pagination, code folding, comments, search, analytics, announcement, watermark, sharing, donation, external link redirect |
 | `src/config/ui.ts` | Main nav, category entries, social links, friend-link / notes / donation page config, footer, sidebar |
 | `src/config/services.ts` | Service page entries and contact info |
-| `src/data/i18n/*.json` | UI copy dictionary (English) |
+| `src/data/i18n/*.json` | UI copy dictionary covering 10 locales |
 | `src/content/article/*.md` | Article content |
 | `src/content/pages/*.md` | Standalone page content |
 | `src/data/*.json` | Site data: friend links, gallery, Douban, Bangumi, notes, popular posts, stats, etc. |
@@ -151,12 +151,12 @@ tags:
 Body starts here.
 ```
 
-Articles use the following naming:
+Chinese and English posts use the following naming:
 
-- Default articles: `<slug>.md`, route `/article/<slug>/`
-- English-tagged articles: `<slug>-en.md`, frontmatter set to `lang: en`, route `/en/article/<slug>/`
+- Chinese articles: `<slug>.md`, default route `/article/<slug>/`
+- English articles: `<slug>-en.md`, frontmatter set to `lang: en`, route `/en/article/<slug>/`
 
-English-tagged articles use the `-en.md` suffix. The Astro content layer strips the period from `.en.md` filenames, resulting in the route `<slug>en`.
+English articles use the `-en.md` suffix. The Astro content layer strips the period from `.en.md` filenames, resulting in the route `<slug>en`.
 
 ## Optional Services
 

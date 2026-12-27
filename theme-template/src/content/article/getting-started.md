@@ -33,7 +33,7 @@ Everything you need to change lives in `src/config/`:
 | Feature toggles (comments, analytics, notice, donate) | `src/config/feature.ts`                        |
 | Navigation, social links, footer, sidebar            | `src/config/ui.ts`                              |
 | Services page content and contact details            | `src/config/services.ts`                        |
-| UI copy (English)                                    | `src/data/i18n/en.json` |
+| UI copy (10 locales, default build `en`)             | `src/data/i18n/*.json`   |
 
 :::tip
 The site subtitle exists in both `src/config/site.ts` and the `site` block of the i18n files. Change both for it to take full effect.

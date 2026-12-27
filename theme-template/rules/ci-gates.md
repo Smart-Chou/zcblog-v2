@@ -104,7 +104,7 @@ Design trade-off: **lenient at runtime, strict in CI**, sharing one validator �
 
 I1 registry ↔ dictionaries bidirectional consistency / I2 `astro.config.mjs` i18n section matches registry / I3 dictionary shape (keys ⊆ zh baseline, leaves are strings, empty strings only when zh is also empty) / **I4 route critical keys 100% literal translations** / I5 any key resolves to a value in any language / I6 coverage ≥45% ratchet / I7 the five `[locale]` template routes exist and do not collide with static language directories / I8 `I18N_LOCALES` switch semantics / I9·I10 (`VERIFY_I18N_DIST=1`) each language's routes exist in dist and artifacts contain no raw keys.
 **Why real code runs**: it copies `src/utils/i18n.ts` to a temporary module and imports it for real; pure regex scanning would falsely pass when "logic changed but text is the same".
-**Current state**: the public export ships a single English dictionary under `src/data/i18n/`; the registry and gate accept additional dictionaries without code changes, and I4 route keys must be literal translations.
+**Current state**: 10 dictionaries live under `src/data/i18n/` (default build locale is `en`); the registry and gate accept additional dictionaries without code changes, and I4 route keys must be literal translations.
 
 ### 3.8 `verify-icon-sprite.mjs` — sprite and manifest drift (S1–S8)
 

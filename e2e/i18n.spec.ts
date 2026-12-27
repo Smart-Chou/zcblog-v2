@@ -19,16 +19,16 @@ const LOCALES = [
     {
         code: "zh-TW",
         htmlLang: "zh-Hant-TW",
-        label: "ZH-TW",
-        archivesTitle: "Archives",
+        label: "繁中",
+        archivesTitle: "歸檔",
     },
-    { code: "ja", htmlLang: "ja", label: "JA", archivesTitle: "Archives" },
-    { code: "ko", htmlLang: "ko", label: "KO", archivesTitle: "Archives" },
+    { code: "ja", htmlLang: "ja", label: "日本語", archivesTitle: "アーカイブ" },
+    { code: "ko", htmlLang: "ko", label: "한국어", archivesTitle: "아카이브" },
     { code: "fr", htmlLang: "fr", label: "FR", archivesTitle: "Archives" },
     { code: "de", htmlLang: "de", label: "DE", archivesTitle: "Archiv" },
     { code: "es", htmlLang: "es", label: "ES", archivesTitle: "Archivo" },
     { code: "pt-BR", htmlLang: "pt-BR", label: "PT", archivesTitle: "Arquivo" },
-    { code: "ru", htmlLang: "ru", label: "RU", archivesTitle: "Archives" },
+    { code: "ru", htmlLang: "ru", label: "RU", archivesTitle: "Архив" },
 ];
 
 /** Whether the language has landed on disk (default build does not → skip entire test group instead of false red) */

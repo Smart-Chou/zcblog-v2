@@ -92,7 +92,7 @@ const PUBLIC_ALLOW = [
     "src/components/**",
     "src/content.config.ts",
     "src/data/adapters/**",
-    "src/data/i18n/en.json",
+    "src/data/i18n/**",
     "src/env.d.ts",
     "src/integrations/**",
     "src/layouts/**",
@@ -179,6 +179,30 @@ const TEMPLATE_ALLOW = [
 // Per-file replacements (i18n site copy, following snapshot-theme.mjs terminology)
 const FILE_REWRITES = [
     {
+        file: "src/data/i18n/zh.json",
+        id: "i18n-zh-title",
+        from: /"title": "Marx's Blog"/g,
+        to: '"title": "Dogeared"',
+    },
+    {
+        file: "src/data/i18n/zh.json",
+        id: "i18n-zh-subtitle",
+        from: /"subtitle": "这里没有答案，但有同路人。"/g,
+        to: '"subtitle": "写下你的想法，折起这一角。"',
+    },
+    {
+        file: "src/data/i18n/zh.json",
+        id: "i18n-zh-description",
+        from: /"description": "MarxChou 的个人博客。非科班独立开发者，记录工具调研、踩坑解法、想法验证与收入数据。"/g,
+        to: '"description": "Dogeared 主题的演示站点：记录工具、教程与想法。"',
+    },
+    {
+        file: "src/data/i18n/zh.json",
+        id: "i18n-zh-cover-alt",
+        from: /"coverImageAlt": "Marx's Blog Cover"/g,
+        to: '"coverImageAlt": "Dogeared Cover"',
+    },
+    {
         file: "src/data/i18n/en.json",
         id: "i18n-en-title",
         from: /"title": "Marx's Blog"/g,
@@ -201,429 +225,6 @@ const FILE_REWRITES = [
         id: "i18n-en-cover-alt",
         from: /"coverImageAlt": "Marx's Blog Cover"/g,
         to: '"coverImageAlt": "Dogeared Cover"',
-    },
-];
-
-// Whole-file replacements: public repo is English-only, so the i18n registry and its consumers are exported in an
-// English-only shape (the source repo keeps all 10 locale dictionaries).
-const ENGLISH_ONLY_FILES = [
-    {
-        file: "src/utils/i18n.ts",
-        id: "english-only-i18n-registry",
-        to: `import en from "~/data/i18n/en.json";
-
-/**
- * i18n registry (English-only public export)
- * ------------------------------------------------------------------
- * This layer does two things: language registry + missing-key fallback.
- * The public theme ships a single English dictionary; the locale plumbing stays so a site can add
- * dictionaries without touching call sites.
- */
-
-export const defaultLocale = "en";
-
-/** Language registry: order = display order in language switcher. */
-export const locales = ["en"] as const;
-export type Locale = (typeof locales)[number];
-
-/** Languages with independent content (value range of the \`lang\` field in article collection). */
-export const contentLocales = ["en"] as const;
-export type ContentLocale = (typeof contentLocales)[number];
-
-const defaultBuildLocales = ["en"] as const;
-
-interface LocaleMeta {
-    label: string;
-    tag: string;
-    hreflang: string;
-    name: string;
-}
-
-export const localeMeta: Record<Locale, LocaleMeta> = {
-    en: { label: "EN", tag: "en", hreflang: "en", name: "English" },
-};
-
-type Dict = typeof en;
-type DeepPartial<T> = {
-    [K in keyof T]?: T[K] extends string ? string : DeepPartial<T[K]>;
-};
-
-const translations: Record<Locale, DeepPartial<Dict>> = {
-    en,
-};
-
-/* ─────────────────── Build Switches ─────────────────── */
-
-function readLocalesEnv(): string {
-    try {
-        return String(process.env?.I18N_LOCALES ?? "").trim();
-    } catch {
-        return "";
-    }
-}
-
-/** Languages enabled for this build (single source for route generation, switcher, hreflang). */
-export function enabledLocales(): Locale[] {
-    const raw = readLocalesEnv();
-    if (!raw) return [...defaultBuildLocales];
-    if (raw.toLowerCase() === "all") return [...locales];
-    const wanted = raw
-        .split(",")
-        .map((item) => item.trim().toLowerCase())
-        .filter(Boolean);
-    const picked = locales.filter((locale) =>
-        wanted.includes(locale.toLowerCase() as Lowercase<Locale>),
-    );
-    return picked.length > 0 ? picked : [...defaultBuildLocales];
-}
-
-/** Languages taken over by \`src/pages/[locale]/**\`: every enabled language except the default one. */
-export function templateLocales(): Locale[] {
-    return enabledLocales().filter((locale) => locale !== defaultLocale);
-}
-
-/* ─────────────────── Resolution / Fallback ─────────────────── */
-
-export function matchLocale(value: string | undefined | null): Locale | null {
-    if (!value) return null;
-    const probe = value.trim().toLowerCase();
-    return locales.find((locale) => locale.toLowerCase() === probe) ?? null;
-}
-
-export function getLocale(locale: string | undefined | null): Locale {
-    return matchLocale(locale) ?? defaultLocale;
-}
-
-export function fallbackChain(locale: Locale): Locale[] {
-    return locale === defaultLocale ? [defaultLocale] : [locale, defaultLocale];
-}
-
-export function contentLocaleOf(_locale: Locale): ContentLocale {
-    return "en";
-}
-
-export function isFallbackContent(locale: Locale): boolean {
-    return contentLocaleOf(locale) !== locale;
-}
-
-export function articleLangOf(_locale: Locale): ContentLocale {
-    return "en";
-}
-
-export function htmlLangOf(locale: Locale): string {
-    return localeMeta[locale].tag;
-}
-
-export function hreflangOf(locale: Locale): string {
-    return localeMeta[locale].hreflang;
-}
-
-export function localeLabelOf(locale: Locale): string {
-    return localeMeta[locale].label;
-}
-
-/* ─────────────────── Routing Capabilities ─────────────────── */
-
-export function hasLocaleRoute(path: string): boolean {
-    const clean = (path.split(/[?#]/)[0] || "/").replace(/\\/{2,}/g, "/");
-    if (clean === "/" || clean === "") return true;
-    if (clean === "/archives/" || clean === "/tags/" || clean === "/culture/") return true;
-    if (/^\\/blog\\/\\d+\\/$/.test(clean)) return true;
-    return false;
-}
-
-export function stripLocalePrefix(path: string): string {
-    const prefixed: string | undefined = (locales as readonly string[])
-        .filter((locale) => locale !== defaultLocale)
-        .sort((a, b) => b.length - a.length)
-        .map((locale) => \`/\${locale}\`)
-        .find((prefix) => path === \`\${prefix}/\` || path.startsWith(\`\${prefix}/\`));
-    if (!prefixed) return path || "/";
-    const rest = path.slice(prefixed.length);
-    return rest === "" ? "/" : rest;
-}
-
-export function getLocalePath(locale: Locale, path: string = ""): string {
-    const suffix = path && path !== "/" ? (path.startsWith("/") ? path : \`/\${path}\`) : "/";
-    if (locale === defaultLocale) {
-        return suffix;
-    }
-    return \`/\${locale}\${suffix === "/" ? "/" : suffix}\`;
-}
-
-/* ─────────────────── Dictionary Lookup ─────────────────── */
-
-function lookup(dict: unknown, keys: string[]): unknown {
-    let value: unknown = dict;
-    for (const key of keys) {
-        if (value && typeof value === "object" && key in (value as Record<string, unknown>)) {
-            value = (value as Record<string, unknown>)[key];
-        } else {
-            return undefined;
-        }
-    }
-    return value;
-}
-
-function format(template: string, params?: Record<string, string | number>): string {
-    if (!params) return template;
-    return template.replace(
-        /\\{\\{?(\\w+)\\}\\}?/g,
-        (_, paramKey) => params[paramKey]?.toString() ?? \`{\${paramKey}}\`,
-    );
-}
-
-export function t(locale: Locale, key: string, params?: Record<string, string | number>): string {
-    const keys = key.split(".");
-    for (const candidate of fallbackChain(locale)) {
-        const value = lookup(translations[candidate], keys);
-        if (typeof value === "string") {
-            return format(value, params);
-        }
-    }
-    return key;
-}
-
-export function tSource(locale: Locale, key: string): Locale | null {
-    const keys = key.split(".");
-    for (const candidate of fallbackChain(locale)) {
-        if (typeof lookup(translations[candidate], keys) === "string") return candidate;
-    }
-    return null;
-}
-
-/* ─────────────────── Dictionary Health Check (Gate Consumer) ─────────────────── */
-
-function flatten(dict: unknown, prefix = ""): string[] {
-    if (!dict || typeof dict !== "object") return [];
-    return Object.entries(dict as Record<string, unknown>).flatMap(([key, value]) =>
-        typeof value === "object" && value !== null
-            ? flatten(value, \`\${prefix}\${key}.\`)
-            : [\`\${prefix}\${key}\`],
-    );
-}
-
-/** All keys of the default language dictionary (baseline set). */
-export const allKeys: string[] = flatten(en);
-
-/** Keys directly translated for a language (excluding fallback). */
-export function translatedKeys(locale: Locale): string[] {
-    return flatten(translations[locale]);
-}
-
-/** Missing key in a language (= fallback key). */
-export function missingKeys(locale: Locale): string[] {
-    const own = new Set(translatedKeys(locale));
-    return allKeys.filter((key) => !own.has(key));
-}
-
-/** Coverage (relative to default language). */
-export function coverage(locale: Locale): { translated: number; total: number; ratio: number } {
-    const total = allKeys.length;
-    const translated = allKeys.length - missingKeys(locale).length;
-    return { translated, total, ratio: total === 0 ? 1 : translated / total };
-}
-
-/** A key appears in the dictionary that is not in the baseline set (misspelled / expired), gate must be red. */
-export function unknownKeys(locale: Locale): string[] {
-    const base = new Set(allKeys);
-    return translatedKeys(locale).filter((key) => !base.has(key));
-}
-`,
-    },
-    {
-        file: "src/components/Pages/ServicesContent.astro",
-        id: "english-only-services-content",
-        from: /import \{ servicesZh, servicesEn, contactZh, contactEn \} from "~\/config\/services";[\s\S]*?const t = locale === "zh" \? zhI18n\.services : enI18n\.services;/,
-        to: `import { servicesEn, contactEn } from "~/config/services";
-import enI18n from "~/data/i18n/en.json";
-
-interface Props {
-    locale: "en";
-}
-
-const { locale: _locale } = Astro.props;
-const services = servicesEn;
-const contact = contactEn;
-const t = enI18n.services;`,
-    },
-    {
-        file: "src/remark-plugin/rehype-encrypted.ts",
-        id: "english-only-encrypted-copy",
-        from: /function readPluginMessages\(locale: "zh" \| "en"\): PluginMessages \{[\s\S]*?const DEFAULT_COPY = PLUGIN_COPY\.zh\.encrypted;/,
-        to: `function readPluginMessages(locale: "en"): PluginMessages {
-    const file = join(process.cwd(), "src/data/i18n", \`\${locale}.json\`);
-    return JSON.parse(readFileSync(file, "utf8")).plugin as PluginMessages;
-}
-
-const PLUGIN_COPY = { en: readPluginMessages("en") } as const;
-const PLUGIN_COPY_JSON = JSON.stringify(PLUGIN_COPY).replace(/</g, "\\\\u003c");
-const DEFAULT_COPY = PLUGIN_COPY.en.encrypted;`,
-    },
-    {
-        file: "src/remark-plugin/rehype-encrypted.ts",
-        id: "english-only-encrypted-script",
-        from: /var pack=\(document\.documentElement\.lang\|\|""\)\.toLowerCase\(\)\.indexOf\("en"\)===0\?\$\{PLUGIN_COPY_JSON\}\.en:\$\{PLUGIN_COPY_JSON\}\.zh;/,
-        to: "var pack=${PLUGIN_COPY_JSON}.en;",
-    },
-    {
-        file: "src/rehype-plugin/rehype-task-list-a11y.ts",
-        id: "english-only-task-list-fallback",
-        from: /function readTaskListFallback\(locale: "zh" \| "en"\): string \{[\s\S]*?const FALLBACK_LABEL = readTaskListFallback\("zh"\);\nconst FALLBACK_SCRIPT = `[^\n]*`;/,
-        to: `function readTaskListFallback(locale: "en"): string {
-    const file = join(process.cwd(), "src/data/i18n", \`\${locale}.json\`);
-    return JSON.parse(readFileSync(file, "utf8")).plugin.taskListFallback as string;
-}
-
-const FALLBACK_LABEL = readTaskListFallback("en");
-const FALLBACK_SCRIPT = \`(function(){var n=document.querySelectorAll("[data-task-list-fallback]");for(var i=0;i<n.length;i++)n[i].setAttribute("aria-label",\${JSON.stringify(FALLBACK_LABEL).replace(/</g, "\\\\u003c")})})();\`;`,
-    },
-    {
-        file: "src/components/Layout/LanguageSwitcher.astro",
-        id: "english-only-language-switcher",
-        from: /const currentLocale = getLocale\(Astro\.currentLocale \|\| defaultLocale\);[\s\S]*?const items = enabled\.map\(\(locale\) => \(\{/,
-        to: `const currentLocale = getLocale(Astro.currentLocale || defaultLocale);
-const currentPath = Astro.url.pathname;
-const enabled = enabledLocales();
-const basePath = stripLocalePrefix(currentPath);
-const items = enabled.map((locale) => ({`,
-    },
-    {
-        file: "src/components/Layout/LanguageSwitcher.astro",
-        id: "english-only-language-switcher-href",
-        from: /    href: targetPath\(locale\),/,
-        to: "    href: currentPath,",
-    },
-    {
-        file: "astro.config.mjs",
-        id: "english-only-astro-locales",
-        from: /        locales: \["zh", "en", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"\],/,
-        to: '        locales: ["en"],',
-    },
-    {
-        file: "scripts/gates/verify-i18n.mjs",
-        id: "english-only-verify-i18n-locales",
-        from: /const TEMPLATE_LOCALES = \["zh", "zh-TW", "ja", "ko", "fr", "de", "es", "pt-BR", "ru"\];/,
-        to: "const TEMPLATE_LOCALES = [];",
-    },
-    {
-        file: "scripts/gates/verify-i18n.mjs",
-        id: "english-only-verify-i18n-coverage",
-        from: /row\.ratio < MIN_COVERAGE && !\["zh", DEFAULT_LOCALE\]\.includes\(row\.locale\),/,
-        to: "row.ratio < MIN_COVERAGE && row.locale !== DEFAULT_LOCALE,",
-    },
-    {
-        file: "scripts/gates/verify-i18n.mjs",
-        id: "english-only-verify-i18n-subset",
-        from: /    const subset = probe\("ja,fr"\);[\s\S]*?const switchOk =[\s\S]*?fallbackChainOk;/,
-        to: `    const subset = probe("en");
-    const junk = probe("xx,yy");
-    const fallbackChainOk = locales.every((locale) => {
-        const chain = mod.fallbackChain(locale);
-        return locale === mod.defaultLocale
-            ? chain.join(",") === mod.defaultLocale
-            : chain.join(",") === \`\${locale},\${mod.defaultLocale}\`;
-    });
-    const switchOk =
-        dflt.enabled.join(",") === DEFAULT_LOCALE &&
-        dflt.templates.length === 0 &&
-        all.enabled.length === locales.length &&
-        all.templates.length === 0 &&
-        subset.enabled.join(",") === DEFAULT_LOCALE &&
-        subset.templates.length === 0 &&
-        junk.enabled.join(",") === DEFAULT_LOCALE &&
-        fallbackChainOk;`,
-    },
-    {
-        file: "src/utils/__tests__/i18n.test.ts",
-        id: "english-only-i18n-test",
-        to: `import { describe, it, expect } from "vitest";
-import {
-    coverage,
-    defaultLocale,
-    getLocale,
-    getLocalePath,
-    hasLocaleRoute,
-    matchLocale,
-    stripLocalePrefix,
-    t,
-    tSource,
-} from "../i18n";
-
-describe("getLocale", () => {
-    it("returns 'en' for 'en'", () => {
-        expect(getLocale("en")).toBe("en");
-    });
-
-    it("is case-insensitive but keeps the canonical form", () => {
-        expect(getLocale("EN")).toBe("en");
-        expect(matchLocale("EN")).toBe("en");
-    });
-
-    it("returns defaultLocale for unknown locale", () => {
-        expect(getLocale("xx")).toBe(defaultLocale);
-        expect(matchLocale("xx")).toBeNull();
-    });
-
-    it("returns defaultLocale for empty string", () => {
-        expect(getLocale("")).toBe(defaultLocale);
-    });
-});
-
-describe("getLocalePath", () => {
-    it("returns path without prefix for the default locale", () => {
-        expect(getLocalePath(defaultLocale, "/blog/")).toBe("/blog/");
-    });
-
-    it("returns '/' for empty path in the default locale", () => {
-        expect(getLocalePath(defaultLocale)).toBe("/");
-    });
-});
-
-describe("stripLocalePrefix", () => {
-    it("leaves unprefixed paths untouched", () => {
-        expect(stripLocalePrefix("/blog/1/")).toBe("/blog/1/");
-        expect(stripLocalePrefix("/")).toBe("/");
-    });
-});
-
-describe("hasLocaleRoute", () => {
-    it("accepts the five template routes", () => {
-        expect(hasLocaleRoute("/")).toBe(true);
-        expect(hasLocaleRoute("/blog/1/")).toBe(true);
-        expect(hasLocaleRoute("/archives/")).toBe(true);
-        expect(hasLocaleRoute("/tags/")).toBe(true);
-        expect(hasLocaleRoute("/culture/")).toBe(true);
-    });
-
-    it("rejects routes the template set does not build", () => {
-        expect(hasLocaleRoute("/talks/")).toBe(false);
-        expect(hasLocaleRoute("/article/foo/")).toBe(false);
-        expect(hasLocaleRoute("/douban/")).toBe(false);
-        expect(hasLocaleRoute("/blog/")).toBe(false);
-    });
-});
-
-describe("fallback chain", () => {
-    it("uses the English dictionary for known keys", () => {
-        expect(t("en", "blog.title")).toBe("Blog");
-        expect(tSource("en", "blog.title")).toBe("en");
-    });
-
-    it("returns the key itself when even the default locale has nothing", () => {
-        expect(t("en", "no.such.key")).toBe("no.such.key");
-        expect(tSource("en", "no.such.key")).toBeNull();
-    });
-
-    it("interpolates params", () => {
-        expect(t("en", "archives.postCount", { count: 12 })).toContain("12");
-    });
-
-    it("reports coverage per locale", () => {
-        expect(coverage("en").ratio).toBe(1);
-    });
-});
-`,
     },
 ];
 
@@ -1972,6 +1573,11 @@ const RESIDUAL_CHECKS = [
     {
         id: "Chinese/CJK characters",
         re: /[\u3400-\u4dbf\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/,
+        skipFile: (rel) =>
+            rel.startsWith("src/data/i18n/") ||
+            rel === "src/utils/i18n.ts" ||
+            rel === "e2e/i18n.spec.ts" ||
+            rel === "src/utils/__tests__/i18n.test.ts",
     },
     ...SECRET_RESIDUAL_CHECKS,
 ];
@@ -2141,15 +1747,6 @@ function applyRewrites(rel, buf, stats) {
         text = text.replace(rule.from, rule.to);
         record(rule.id, matches.length);
     };
-    for (const rule of ENGLISH_ONLY_FILES) {
-        if (rule.file !== rel) continue;
-        if (rule.to !== undefined && rule.from === undefined) {
-            text = rule.to;
-            record(rule.id, 1);
-            continue;
-        }
-        apply(rule);
-    }
     for (const rule of PATH_REWRITES) {
         if (rule.file === rel) apply(rule);
     }
@@ -2157,7 +1754,7 @@ function applyRewrites(rel, buf, stats) {
         for (const rule of FILE_REWRITES) {
             if (rule.file === rel) apply(rule);
         }
-        if (rel !== "src/data/i18n/en.json") {
+        if (rel !== "src/data/i18n/zh.json" && rel !== "src/data/i18n/en.json") {
             apply({
                 id: "i18n-title",
                 from: /"title": "Marx's Blog"/g,
@@ -2191,7 +1788,8 @@ function applyRewrites(rel, buf, stats) {
     }
     for (const rule of ACCEPTANCE_REF_REWRITES) apply(rule);
     const restored = guarded.restore(text);
-    if (rel !== "pnpm-lock.yaml" && CJK_PUNCTUATION.test(restored)) {
+    const preserveCjk = rel.startsWith("src/data/i18n/") || rel === "src/utils/i18n.ts";
+    if (!preserveCjk && rel !== "pnpm-lock.yaml" && CJK_PUNCTUATION.test(restored)) {
         const normalized = normalizeCjkPunctuation(restored);
         if (normalized !== restored) record("cjk-punctuation", 1);
         return normalized;
@@ -2209,7 +1807,7 @@ function rewritePackageJson(buf, droppedScripts) {
     const pkg = JSON.parse(buf.toString("utf8"));
     pkg.name = "dogeared";
     pkg.description =
-        "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, English i18n.";
+        "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, 10-locale i18n with English default.";
     for (const key of ["check:personal", "snapshot:theme", "test:roles", "preview:deploy"]) {
         if (pkg.scripts && key in pkg.scripts) {
             delete pkg.scripts[key];

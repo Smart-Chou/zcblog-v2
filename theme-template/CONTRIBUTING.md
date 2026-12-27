@@ -1,6 +1,6 @@
 # Contributing
 
-Dogeared is a personal blog theme using Astro 7, vanilla CSS, and design tokens. Repo includes theme source, three publishable npm sub-packages, overlay assembler, and minimal demo site.
+Dogeared is a personal blog theme using Astro 7, vanilla CSS, and design tokens, with 10 UI locale dictionaries and English as the default build locale. Repo includes theme source, three publishable npm sub-packages, overlay assembler, and minimal demo site.
 
 Repo URL: <https://github.com/smart-chou/dogeared>
 
