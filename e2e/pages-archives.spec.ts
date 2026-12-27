@@ -2,6 +2,27 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+// The archives heatmap window derives from `new Date()`; freeze at a UTC Sunday so the
+// 54-column / 372-cell layout (which triggers the month-label overflow) is always covered.
+const AXE_FROZEN_NOW = "2026-12-27T04:00:00.000Z";
+
+async function freezePageClock(page: Page, iso: string): Promise<void> {
+    await page.addInitScript((frozenIso) => {
+        const NativeDate = Date;
+        const fixed = NativeDate.parse(frozenIso);
+        class FrozenDate extends NativeDate {
+            constructor(...args: unknown[]) {
+                if (args.length === 0) super(fixed);
+                else super(...(args as [value: string | number]));
+            }
+            static now(): number {
+                return fixed;
+            }
+        }
+        window.Date = FrozenDate as unknown as DateConstructor;
+    }, iso);
+}
+
 /**
  * P-03 / P-04 Archive · Tag · 404 Acceptance (M2-4) — `19-m2-plan.md` §3.0 8 page-level criteria.
  *
@@ -238,8 +259,39 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
         for (const theme of THEMES) {
             test(`axe-${item.key}-${theme}`, async ({ page }) => {
                 test.setTimeout(90_000);
+                await freezePageClock(page, AXE_FROZEN_NOW);
                 await page.setViewportSize({ width: 1440, height: 900 });
                 await openPage(page, item.url, theme);
+
+                if (item.key === "archives") {
+                    const overflow = await page.evaluate(() => {
+                        const spans = Array.from(
+                            document.querySelectorAll<HTMLElement>(".heatmap-months > span"),
+                        );
+                        return spans
+                            .map((span) => {
+                                const range = document.createRange();
+                                range.selectNodeContents(span);
+                                const text = range.getBoundingClientRect();
+                                const box = span.getBoundingClientRect();
+                                return {
+                                    label: span.textContent ?? "",
+                                    over: Math.max(
+                                        0,
+                                        box.left - text.left,
+                                        text.right - box.right,
+                                        box.top - text.top,
+                                        text.bottom - box.bottom,
+                                    ),
+                                };
+                            })
+                            .filter((entry) => entry.over > 0.5);
+                    });
+                    expect(
+                        overflow,
+                        "heatmap month labels must stay inside their grid cell (axe color-contrast bgOverlap)",
+                    ).toEqual([]);
+                }
 
                 const shell = await runAxe(page, item.shell);
                 const doc = await runAxe(page);
