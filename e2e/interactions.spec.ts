@@ -37,12 +37,12 @@ test("Homepage essays use adapter dates and tag-stripped body", async ({ page })
     const first = page.locator(".talk-list .item").first();
     const dt = first.locator(".datetime");
     await expect(dt).toBeVisible();
-    await expect(dt).not.toHaveText(/前$/);
+    await expect(dt).not.toHaveText(/ago$/);
     await expect(dt).toHaveText(/2026/);
     await expect(dt).toHaveAttribute("title", /^2026-06-21T/);
     const linkText = ((await first.locator("a").textContent()) ?? "").trim();
     expect(linkText.length).toBeGreaterThan(0);
-    expect(linkText).not.toContain("#四处逛逛");
+    expect(linkText).not.toMatch(/#[a-z]/i);
 });
 
 // ── i18n Content Validation ──

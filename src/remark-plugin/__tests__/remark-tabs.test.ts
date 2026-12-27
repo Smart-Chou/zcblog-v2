@@ -24,10 +24,10 @@ describe("remarkTabs", () => {
 
     it("converts tabs container to tab group div", () => {
         const tree: any = makeTabsContainer([
-            makeParagraph("@tab:标签一"),
-            makeParagraph("标签一的内容"),
-            makeParagraph("@tab:标签二"),
-            makeParagraph("标签二的内容"),
+            makeParagraph("@tab:Tab One"),
+            makeParagraph("Content of Tab One"),
+            makeParagraph("@tab:Tab Two"),
+            makeParagraph("Content of Tab Two"),
         ]);
 
         expect(() => plugin(tree)).not.toThrow();
@@ -45,7 +45,7 @@ describe("remarkTabs", () => {
                     type: "containerDirective",
                     name: "other",
                     attributes: {},
-                    children: [makeParagraph("内容")],
+                    children: [makeParagraph("Content")],
                 },
             ],
         };
@@ -67,10 +67,10 @@ describe("remarkTabs", () => {
 
     it("adds tab/panel ARIA wiring and roving tabindex", () => {
         const tree: any = makeTabsContainer([
-            makeParagraph("@tab:标签一"),
-            makeParagraph("标签一的内容"),
-            makeParagraph("@tab:标签二"),
-            makeParagraph("标签二的内容"),
+            makeParagraph("@tab:Tab One"),
+            makeParagraph("Content of Tab One"),
+            makeParagraph("@tab:Tab Two"),
+            makeParagraph("Content of Tab Two"),
         ]);
         plugin(tree);
         const container = tree.children[0];
@@ -107,10 +107,10 @@ describe("remarkTabs", () => {
                 type: "paragraph",
                 children: [
                     { type: "text", value: "@tab" },
-                    { type: "textDirective", name: "标签一" },
-                    { type: "text", value: "\n标签一的内容\n@tab" },
-                    { type: "textDirective", name: "标签二" },
-                    { type: "text", value: "\n标签二的内容" },
+                    { type: "textDirective", name: "Tab One" },
+                    { type: "text", value: "\nContent of Tab One\n@tab" },
+                    { type: "textDirective", name: "Tab Two" },
+                    { type: "text", value: "\nContent of Tab Two" },
                 ],
             },
         ]);
@@ -119,7 +119,7 @@ describe("remarkTabs", () => {
         expect(container.data.hProperties.class).toContain("tabs-container");
         const nav = container.children[0];
         const panels = container.children[1];
-        expect(nav.children.map((b: any) => b.children[0].value)).toEqual(["标签一", "标签二"]);
+        expect(nav.children.map((b: any) => b.children[0].value)).toEqual(["Tab One", "Tab Two"]);
         expect(panels.children.length).toBe(2);
     });
 });

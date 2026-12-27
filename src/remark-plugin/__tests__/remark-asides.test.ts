@@ -9,7 +9,7 @@ describe("remarkAsides", () => {
      * Build tree traversable by unist-util-visit.
      * visit relies on children array to recurse nodes.
      */
-    function treeWithChild(name: string, textContent = "内容", label?: string) {
+    function treeWithChild(name: string, textContent = "Content", label?: string) {
         const child: any = {
             type: "containerDirective",
             name,
@@ -69,7 +69,7 @@ describe("remarkAsides", () => {
     });
 
     it("handles custom label in tip[text]", () => {
-        const tree: any = treeWithChild("tip", "提示内容", "自定义标题");
+        const tree: any = treeWithChild("tip", "Tip content", "Custom title");
         expect(() => plugin(tree)).not.toThrow();
         expect(tree.children[0]).toBeDefined();
     });
@@ -88,7 +88,7 @@ describe("remarkAsides", () => {
                     attributes: {},
                     children: [
                         { type: "paragraph", data: { directiveLabel: true }, children: [] },
-                        { type: "paragraph", children: [{ type: "text", value: "内容" }] },
+                        { type: "paragraph", children: [{ type: "text", value: "Content" }] },
                     ],
                 },
             ],
@@ -101,8 +101,8 @@ describe("remarkAsides", () => {
     });
 
     it("aria-label follows custom label", () => {
-        const tree: any = treeWithChild("tip", "内容", "为什么");
+        const tree: any = treeWithChild("tip", "Content", "Why");
         plugin(tree);
-        expect(tree.children[0].data.hProperties.ariaLabel).toBe("为什么");
+        expect(tree.children[0].data.hProperties.ariaLabel).toBe("Why");
     });
 });

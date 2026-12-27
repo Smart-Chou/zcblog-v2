@@ -21,7 +21,6 @@ import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 const feed = normalizeCollection(timeline, timelineMeta, timelineSpec, {
     force: import.meta.env.PUBLIC_TIMELINE_STATE,
@@ -37,45 +36,27 @@ const spanLabel =
             : `${oldestYear}–${newestYear}`
         : "";
 
-const copy = isEn
-    ? {
-          kicker: "TIMELINE · CHRONICLE",
-          title: "Timeline",
-          lede: "What happened when: self-hosting, the agent stack, and the rebuild of this site — every entry traceable to a project start date or a recorded decision.",
-          listTitle: "Chronology",
-          listMeta: "Newest first · grouped by year",
-          eventOne: "events",
-          yearOne: "years",
-          spanOne: "span",
-          updatedPrefix: "data updated",
-          precisionNote: "Entries only known to the month are marked as month only.",
-          emptyTitle: "Nothing on the timeline yet",
-          emptyText:
-              "This site has not recorded any timeline entries. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Timeline data could not be read",
-          errorText:
-              "The timeline file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-      }
-    : {
-          kicker: "时间线 · 编年",
-          title: "时间线",
-          lede: "哪一年发生了什么：自托管、Agent 底座，以及这个站点自己的重建过程。每条都能追到项目起点或一条留档的决定。",
-          listTitle: "编年表",
-          listMeta: "按年分组 · 同年日期倒序",
-          eventOne: "条事件",
-          yearOne: "个年份",
-          spanOne: "跨度",
-          updatedPrefix: "数据更新于",
-          precisionNote: "只知道月份的事件只标到月，不拿 1 号凑数。",
-          emptyTitle: "时间线还没有条目",
-          emptyText: "这个站点还没填时间线数据。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "时间线数据读取失败",
-          errorText: "时间线数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-      };
+const copy = {
+    kicker: "TIMELINE · CHRONICLE",
+    title: "Timeline",
+    lede: "What happened when: self-hosting, the agent stack, and the rebuild of this site — every entry traceable to a project start date or a recorded decision.",
+    listTitle: "Chronology",
+    listMeta: "Newest first · grouped by year",
+    eventOne: "events",
+    yearOne: "years",
+    spanOne: "span",
+    updatedPrefix: "data updated",
+    precisionNote: "Entries only known to the month are marked as month only.",
+    emptyTitle: "Nothing on the timeline yet",
+    emptyText:
+        "This site has not recorded any timeline entries. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Timeline data could not be read",
+    errorText:
+        "The timeline file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+};
 
-const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, "en");
 const countLabel = `${feed.total} ${copy.eventOne}`;
 const yearLabel = `${groups.length} ${copy.yearOne}`;
 const spanText = `${copy.spanOne} ${spanLabel}`;
@@ -85,7 +66,7 @@ const spanText = `${copy.spanOne} ${spanLabel}`;
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Timeline", "时间线", "编年", "Chronology"]}
+    keywords={["Timeline", "Chronology"]}
 >
     <article
         class="entities entities--timeline"
@@ -140,9 +121,7 @@ const spanText = `${copy.spanOne} ${spanLabel}`;
             {
                 feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                     <p class="entities-notice" data-timeline-dropped={feed.dropped}>
-                        {isEn
-                            ? `${feed.dropped} entries failed validation and are not listed below.`
-                            : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                        {`${feed.dropped} entries failed validation and are not listed below.`}
                     </p>
                 )
             }
@@ -188,7 +167,7 @@ const spanText = `${copy.spanOne} ${spanLabel}`;
                             {copy.errorText}
                         </Alert>
                         <p class="entities-state__hint">
-                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                            {copy.reason}: {feed.issue?.code ?? "unknown"}
                         </p>
                     </div>
                 )

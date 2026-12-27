@@ -18,7 +18,6 @@
  * nor touch `article.css` / `overlays.css`.
  */
 import "~/styles/pages/annotations.css";
-import { getLocale } from "~/utils/i18n";
 import AnnotationHud from "~/components/Article/AnnotationHud.astro";
 
 interface Props {
@@ -28,21 +27,17 @@ interface Props {
 }
 
 const { slug, locale: rawLocale = "zh" } = Astro.props;
-const locale = getLocale(rawLocale);
-const isEn = locale === "en";
 const docId = `article:${slug}`;
 
 const copy = {
-    group: isEn ? "Annotations" : "批注",
-    add: isEn ? "Highlight" : "高亮",
-    remove: isEn ? "Remove highlight" : "取消高亮",
-    added: isEn ? "Highlighted." : "已高亮。",
-    removed: isEn ? "Highlight removed." : "已取消高亮。",
-    duplicate: isEn ? "Already highlighted." : "这段已经高亮过了。",
-    rejected: isEn
-        ? "Cannot highlight this selection."
-        : "这段高亮不了（与已有高亮重叠或超出范围）。",
-    idle: isEn ? "Nothing to remove." : "没有可取消的高亮。",
+    group: "Annotations",
+    add: "Highlight",
+    remove: "Remove highlight",
+    added: "Highlighted.",
+    removed: "Highlight removed.",
+    duplicate: "Already highlighted.",
+    rejected: "Cannot highlight this selection.",
+    idle: "Nothing to remove.",
 };
 ---
 

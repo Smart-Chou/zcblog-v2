@@ -82,7 +82,7 @@ function resolve(): Hud | null {
 }
 
 function label(ui: Hud): string {
-    return ui.root.dataset.annotationHudLabel ?? "批注";
+    return ui.root.dataset.annotationHudLabel ?? "Annotations";
 }
 
 function copy(ui: Hud, key: string): string {

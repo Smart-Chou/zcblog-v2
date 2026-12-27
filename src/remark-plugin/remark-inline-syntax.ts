@@ -10,8 +10,10 @@ import { visit } from "unist-util-visit";
 
 const SPOILER = /\|\|(.+?)\|\|/g;
 
-const CJK_BOUNDARY_BEFORE = /(?:^|(?<=[\s一-龥，。；：！？、""''）\)\]】>]))/;
-const CJK_BOUNDARY_AFTER = /(?:$|(?=[\s一-龥，。；：！？、""''（\(\[【<]))/;
+const CJK_BOUNDARY_BEFORE =
+    /(?:^|(?<=[\s\u4e00-\u9fa5\uFF0C\u3002\uFF1B\uFF1A\uFF01\uFF1F\u3001""''\uFF09\)\]\u3011>]))/;
+const CJK_BOUNDARY_AFTER =
+    /(?:$|(?=[\s\u4e00-\u9fa5\uFF0C\u3002\uFF1B\uFF1A\uFF01\uFF1F\u3001""''\uFF08\(\[\u3010<]))/;
 
 const SUP_PATTERN = new RegExp(
     CJK_BOUNDARY_BEFORE.source + "\\^(.+?)\\^" + CJK_BOUNDARY_AFTER.source,

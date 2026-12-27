@@ -110,10 +110,10 @@ export function initHeatmap(postsData: PostData[]): void {
                     '<div class="heatmap-tooltip-content">' +
                     "<div>" +
                     dayData.wordCount +
-                    " 字</div>" +
-                    "<div>《" +
+                    " words</div>" +
+                    "<div>" +
                     dayData.title +
-                    "》</div>" +
+                    "</div>" +
                     "</div>";
                 document.body.appendChild(tooltip);
                 const rect = cell.getBoundingClientRect();

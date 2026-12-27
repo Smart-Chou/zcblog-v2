@@ -24,20 +24,18 @@ interface Props {
     locale?: Locale;
 }
 
-const { item, author, avatar, locale = "en" } = Astro.props;
-const isEn = locale === "en";
+const { item, author, avatar } = Astro.props;
 
 const dateLabel =
     item.ts === null
         ? item.time
-        : new Intl.DateTimeFormat(isEn ? "en-US" : "zh-CN", {
+        : new Intl.DateTimeFormat("en-US", {
               year: "numeric",
               month: "short",
               day: "numeric",
           }).format(new Date(item.ts));
 
-const imageAlt = (index: number) =>
-    isEn ? `${author} - talk photo ${index + 1}` : `${author} 的随笔配图 ${index + 1}`;
+const imageAlt = (index: number) => `${author} - talk photo ${index + 1}`;
 ---
 
 <article class="essay-card" data-talk-id={item.id}>
@@ -71,7 +69,7 @@ const imageAlt = (index: number) =>
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={isEn ? "Open this talk on the source" : "在原文站点打开这条随笔"}
+                    aria-label="Open this talk on the source"
                 >
                     <Icon name="tabler:arrow-up-right" size="xs" />
                 </a>

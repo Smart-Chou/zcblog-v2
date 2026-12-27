@@ -32,7 +32,6 @@ import { getLocale, getLocalePath } from "~/utils/i18n";
 import { site } from "~/config";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 const feed = normalizeCollection(albums, albumsMeta, albumSpec, {
     force: import.meta.env.PUBLIC_ALBUMS_STATE,
@@ -41,53 +40,32 @@ const feed = normalizeCollection(albums, albumsMeta, albumSpec, {
 const photoTotal = albumPhotoTotal(feed.items);
 const places = [...new Set(feed.items.map((album) => album.place))];
 /** Filter by **location**: uses the same label function as card data-tags; both sides always identical string. */
-const placeTags = places.map((place) => albumPlaceLabel(place, isEn ? "en" : "zh"));
+const placeTags = places.map((place) => albumPlaceLabel(place, "en"));
 
-const copy = isEn
-    ? {
-          kicker: "ALBUM · FIELD NOTES",
-          title: "Albums",
-          lede: "Trips kept as photo sets: the count, the place and the shooting date of each album come straight from the image-host manifest — the page does not retouch or reorder them.",
-          listTitle: "Album wall",
-          listMeta: "By collection order",
-          spotlightKicker: "LATEST ROLL",
-          spotlightLink: "Open the album",
-          allPlaces: "All",
-          filterLabel: "Filter by place",
-          countOne: "albums",
-          photoOne: "photos",
-          placeOne: "places",
-          updatedPrefix: "data updated",
-          emptyTitle: "No albums yet",
-          emptyText:
-              "The album data file has no entries, so nothing is listed here. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Album data could not be read",
-          errorText:
-              "The album file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-      }
-    : {
-          kicker: "ALBUM · 走走拍拍",
-          title: "相册",
-          lede: "一次出行一本相册：张数、地点、拍摄日期全部来自图床清单本身，页面不补拍、不改写、不重排。",
-          listTitle: "相册墙",
-          listMeta: "按收录顺序",
-          spotlightKicker: "最新一卷",
-          spotlightLink: "查看整本",
-          allPlaces: "全部",
-          filterLabel: "按地点筛选",
-          countOne: "本相册",
-          photoOne: "张照片",
-          placeOne: "个地点",
-          updatedPrefix: "数据更新于",
-          emptyTitle: "还没有相册",
-          emptyText: "相册数据文件里没有条目，这里暂不列出。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "相册数据读取失败",
-          errorText: "相册数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-      };
+const copy = {
+    kicker: "ALBUM · FIELD NOTES",
+    title: "Albums",
+    lede: "Trips kept as photo sets: the count, the place and the shooting date of each album come straight from the image-host manifest — the page does not retouch or reorder them.",
+    listTitle: "Album wall",
+    listMeta: "By collection order",
+    spotlightKicker: "LATEST ROLL",
+    spotlightLink: "Open the album",
+    allPlaces: "All",
+    filterLabel: "Filter by place",
+    countOne: "albums",
+    photoOne: "photos",
+    placeOne: "places",
+    updatedPrefix: "data updated",
+    emptyTitle: "No albums yet",
+    emptyText:
+        "The album data file has no entries, so nothing is listed here. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Album data could not be read",
+    errorText:
+        "The album file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+};
 
-const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, "en");
 
 /**
  * Latest volume (list page edit position): first in data order AND at least 3 photos.
@@ -95,8 +73,8 @@ const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh
  */
 const spotlight =
     feed.status === "ok" ? (feed.items.find((album) => album.photos.length >= 3) ?? null) : null;
-const spotlightName = spotlight ? spotlight.name[isEn ? "en" : "zh"] : "";
-const spotlightPlace = spotlight ? albumPlaceLabel(spotlight.place, isEn ? "en" : "zh") : "";
+const spotlightName = spotlight ? spotlight.name["en"] : "";
+const spotlightPlace = spotlight ? albumPlaceLabel(spotlight.place, "en") : "";
 const spotlightSpan = spotlight ? albumSpan(spotlight) : "";
 const spotlightHref = spotlight ? getLocalePath(loc, `/albums/${spotlight.id}/`) : "";
 const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
@@ -106,7 +84,7 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Albums", "相册", "照片", "Photos", "Gallery"]}
+    keywords={["Albums", "Photos", "Gallery"]}
 >
     <article
         class="entities entities--albums"
@@ -181,11 +159,7 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
                     <a
                         class="albums-spotlight__mosaic"
                         href={spotlightHref}
-                        aria-label={
-                            isEn
-                                ? `Open the album ${spotlightName} (${spotlight.photos.length} photos)`
-                                : `查看《${spotlightName}》整本（${spotlight.photos.length} 张）`
-                        }
+                        aria-label={`Open the album ${spotlightName} (${spotlight.photos.length} photos)`}
                     >
                         {spotlightPhotos.map((photo, index) => (
                             <span
@@ -217,9 +191,7 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
             {
                 feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                     <p class="entities-notice" data-albums-dropped={feed.dropped}>
-                        {isEn
-                            ? `${feed.dropped} albums failed validation and are not listed below.`
-                            : `有 ${feed.dropped} 本相册未通过校验，未在下方列出。`}
+                        {`${feed.dropped} albums failed validation and are not listed below.`}
                     </p>
                 )
             }
@@ -234,9 +206,9 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
                         />
                         <div class="albums-wall" data-albums-wall>
                             {feed.items.map((album) => {
-                                const name = album.name[isEn ? "en" : "zh"];
+                                const name = album.name["en"];
                                 const span = albumSpan(album);
-                                const place = albumPlaceLabel(album.place, isEn ? "en" : "zh");
+                                const place = albumPlaceLabel(album.place, "en");
                                 return (
                                     <AlbumCard
                                         id={album.id}
@@ -262,7 +234,7 @@ const spotlightPhotos = spotlight ? spotlight.photos.slice(0, 3) : [];
                             {copy.errorText}
                         </Alert>
                         <p class="entities-state__hint">
-                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                            {copy.reason}: {feed.issue?.code ?? "unknown"}
                         </p>
                     </div>
                 )

@@ -24,7 +24,7 @@ node scripts/gates/check-tokens.mjs && python3 scripts/gates/perf-budget.py dist
 git diff --stat -- src/config src/content src/data src/assets public/assets/note public/images   # ⑥ Must be 0 lines
 ```
 
-Any step red → `git reset --hard upgrade/rollback-<时间戳>` return (`node_modules` no rollback needed, just reinstall).
+Any step red → `git reset --hard upgrade/rollback-<timestamp>` return (`node_modules` no rollback needed, just reinstall).
 
 **Criteria**: `overlay_changed=0`, build exit 0, `check-tokens` 10/10, `perf-budget` 0 pages over-budget, O side `git diff` 0 lines, wall-clock ≤ 30 min.
 
@@ -150,7 +150,7 @@ Run `node scripts/gates/verify-theme-readiness.mjs P10` again: it requires "site
 ### 4.6 Rollback
 
 ```bash
-git reset --hard upgrade/rollback-<时间戳>
+git reset --hard upgrade/rollback-<timestamp>
 git status --porcelain     # Must be 0 lines
 pnpm install --frozen-lockfile
 ```
@@ -288,11 +288,11 @@ The route factory in `packages/og-image` accepts `fonts` overrides; if not provi
 | Symptom | Reason | Fix |
 |---|---|---|
 | `pnpm: command not found` | PATH does not include nvm/homebrew bin | `export PATH="$HOME/.nvm/versions/node/v22.22.0/bin:$PATH"`; `verify-theme-readiness` will automatically scan nvm as a fallback and error explicitly if not found |
-| `git ref 不存在：v2.1.0` | Target tag not created | `git tag v2.1.0 <release commit>`; `git tag -l` checks existing tags |
+| `git ref does not exist: v2.1.0` | Target tag not created | `git tag v2.1.0 <release commit>`; `git tag -l` checks existing tags |
 | `overlay_changed>0` | O-side changes in the range (config/content/data changes, or release metadata, see §7.3) | Split O-side changes into independent commits; run upgrade on T-side only |
 | `unclassified_changed>0` | New files not categorized (R-47) | Add `rules`/`overrides` to `site.manifest.json`, then run `verify-overlay` |
-| `拒绝应用：以下 T 路径有未提交改动` | Dirty workspace | Commit `git stash` or first commit; tools will not overwrite uncommitted T files |
-| `theme.version ≠ 根 package.json version` | Versions not in lockstep | Four `package.json` (root + three packages) + `site.manifest.json` changed together |
+| `Refusing to apply: the following T paths have uncommitted changes, commit / stash before upgrade` | Dirty workspace | Commit `git stash` or first commit; tools will not overwrite uncommitted T files |
+| `theme.version=… ≠ root package.json version=…` | Versions not in lockstep | Four `package.json` (root + three packages) + `site.manifest.json` changed together |
 | P1/P3 Exceeds 30 minutes | Network / font download / cold store | Warm up store with `pnpm install` first, then re-test at fixed scale; record actual numbers in this section, do not relax budget |
 | P10 reports 'theme files modified after <tag>' | Modified T files after release | Either roll back those T changes or bump minor and re-tag — this is exactly the 'private fork drift' P10 prevents |
 

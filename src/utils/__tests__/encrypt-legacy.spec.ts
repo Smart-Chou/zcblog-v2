@@ -69,13 +69,13 @@ describe("encrypt.ts security properties", () => {
     });
 
     it("② v2 ciphertext decryptable by WebCrypto with 310k iterations + slug as AAD", async () => {
-        const html = "<p>受保护内容</p>";
+        const html = "<p>Protected content</p>";
         const enc = encryptContent(html, "pw", "my-post");
         expect(await decryptWith(enc, "pw", { iterations: ITERATIONS, aad: "my-post" })).toBe(html);
     });
 
     it("③ AAD binding: changing slug must fail decryption (prevent ciphertext relocation)", async () => {
-        const enc = encryptContent("<p>属于 A 文章</p>", "pw", "article-a");
+        const enc = encryptContent("<p>Belongs to article A</p>", "pw", "article-a");
         await expect(
             decryptWith(enc, "pw", { iterations: ITERATIONS, aad: "article-b" }),
         ).rejects.toThrow();
@@ -100,7 +100,7 @@ describe("encrypt.ts security properties", () => {
     });
 
     it("v1 legacy ciphertext still decryptable with historical parameters (backward compatibility)", async () => {
-        const html = "<p>旧内容</p>";
+        const html = "<p>Legacy content</p>";
         const legacy = encryptContentLegacy(html, "pw", "old-post");
         expect(await decryptWith(legacy, "pw", { iterations: LEGACY_ITERATIONS })).toBe(html);
     });

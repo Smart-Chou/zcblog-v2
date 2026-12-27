@@ -160,7 +160,7 @@ export function watchLightbox(): void {
                 ? node
                 : node.querySelector<HTMLElement>("dialog.fancybox__dialog")
             : null;
-    const label = document.documentElement.lang.startsWith("en") ? "Image viewer" : "图片灯箱";
+    const label = "Image viewer";
     const mark = (dialog: HTMLElement) => {
         open(dialog, "lightbox", { passive: true, label });
         // Fancybox puts aria-label on container div (no role → aria-prohibited-attr),

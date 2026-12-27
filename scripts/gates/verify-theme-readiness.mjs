@@ -146,7 +146,7 @@ function run(cmd, args, { cwd = repoRoot, timeout = TIMEOUT_MS, label = null } =
 function digest(out, limit = 6) {
     return out
         .split("\n")
-        .filter((line) => /^RESULT |^\s*Result:|^\s*结果：|^SUMMARY /.test(line))
+        .filter((line) => /^RESULT |^\s*Result:|^SUMMARY /.test(line))
         .slice(0, limit);
 }
 

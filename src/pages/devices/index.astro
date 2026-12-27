@@ -29,7 +29,6 @@ import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 const feed = normalizeCollection(devices, devicesMeta, deviceSpec, {
     force: import.meta.env.PUBLIC_DEVICES_STATE,
@@ -59,51 +58,30 @@ const ordinalOf = new Map(
 const inUseCount = items.filter((device) => device.status === "in-use").length;
 const specCount = new Set(items.flatMap((device) => device.specs)).size;
 
-const copy = isEn
-    ? {
-          kicker: "DEVICES · THE RIG",
-          title: "Devices",
-          lede: "The machines this site is written and served from — a small server, a desk hub, a laptop that travels, and the router all of it hangs off.",
-          listMeta: "Grouped by role · in-use first",
-          filterLabel: "Filter by category",
-          allLabel: "All devices",
-          shownLabel: "Showing",
-          featuredLabel: "Daily driver",
-          ratingLabel: "Rating",
-          deviceOne: "devices",
-          inUseOne: "in use",
-          specOne: "distinct specs",
-          updatedPrefix: "data updated",
-          emptyTitle: "No devices listed yet",
-          emptyText:
-              "This site has not filled in its device data yet. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Device data could not be read",
-          errorText:
-              "The device file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-      }
-    : {
-          kicker: "设备 · 装备台",
-          title: "设备",
-          lede: "这个站点从哪几台机器上写出来、跑起来：一台小服务器、一个桌面中枢、一台随身笔电，还有撑着它们的路由器。",
-          listMeta: "按角色分组 · 在用的排在前面",
-          filterLabel: "按分类筛选",
-          allLabel: "全部设备",
-          shownLabel: "显示",
-          featuredLabel: "主力工位",
-          ratingLabel: "评分",
-          deviceOne: "台设备",
-          inUseOne: "台在用",
-          specOne: "项规格",
-          updatedPrefix: "数据更新于",
-          emptyTitle: "还没有设备记录",
-          emptyText: "这个站点还没填设备数据。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "设备数据读取失败",
-          errorText: "设备数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-      };
+const copy = {
+    kicker: "DEVICES · THE RIG",
+    title: "Devices",
+    lede: "The machines this site is written and served from — a small server, a desk hub, a laptop that travels, and the router all of it hangs off.",
+    listMeta: "Grouped by role · in-use first",
+    filterLabel: "Filter by category",
+    allLabel: "All devices",
+    shownLabel: "Showing",
+    featuredLabel: "Daily driver",
+    ratingLabel: "Rating",
+    deviceOne: "devices",
+    inUseOne: "in use",
+    specOne: "distinct specs",
+    updatedPrefix: "data updated",
+    emptyTitle: "No devices listed yet",
+    emptyText:
+        "This site has not filled in its device data yet. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Device data could not be read",
+    errorText:
+        "The device file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+};
 
-const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, "en");
 const countLabel = `${items.length} ${copy.deviceOne}`;
 const inUseLabel = `${inUseCount} ${copy.inUseOne}`;
 const specLabel = `${specCount} ${copy.specOne}`;
@@ -113,7 +91,7 @@ const specLabel = `${specCount} ${copy.specOne}`;
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Devices", "设备", "HomeLab", "装备"]}
+    keywords={["Devices", "HomeLab"]}
 >
     <article
         class="entities entities--devices"
@@ -200,9 +178,7 @@ const specLabel = `${specCount} ${copy.specOne}`;
         {
             feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                 <p class="entities-notice" data-devices-dropped={feed.dropped}>
-                    {isEn
-                        ? `${feed.dropped} entries failed validation and are not listed below.`
-                        : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                    {`${feed.dropped} entries failed validation and are not listed below.`}
                 </p>
             )
         }
@@ -259,7 +235,7 @@ const specLabel = `${specCount} ${copy.specOne}`;
                             {copy.errorText}
                         </Alert>
                         <p class="entities-state__hint">
-                            {copy.reason}：{feed.issue?.code ?? "unknown"}
+                            {copy.reason}: {feed.issue?.code ?? "unknown"}
                         </p>
                     </div>
                 )

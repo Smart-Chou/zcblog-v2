@@ -23,7 +23,6 @@ interface Props {
 }
 
 const { locale = "en" } = Astro.props;
-const isEn = locale === "en";
 
 // `envId` empty = cloud function not deployed. At this point render an "unconfigured" placeholder instead of an empty comment box,
 // so deployers can see at a glance that configuration is missing, not that functionality is broken.
@@ -34,7 +33,7 @@ const configured = twikoo.enable && twikoo.envId !== "";
     twikoo.enable && (
         <div id="comment-wrapper" data-twikoo-locale={locale}>
             <button id="twikoo-toggle" type="button" aria-expanded="false" aria-controls="twikoo">
-                {isEn ? "Show Comments" : "展开评论"}
+                Show Comments
             </button>
             {/* Mobile (≤640) bottom drawer, desktop (≥641) `display: contents` goes inline in main flow.
                 One DOM, two forms, fully isomorphic with WalineComment. */}
@@ -46,18 +45,18 @@ const configured = twikoo.enable && twikoo.envId !== "";
                         <div class="comment-drawer__head">
                             <div class="comment-drawer__heading">
                                 <h2 class="comment-drawer__title" id="twikoo-drawer-title">
-                                    {isEn ? "Comments" : "评论"}
+                                    Comments
                                 </h2>
                                 <p class="comment-drawer__meta">
                                     <span class="comment-drawer__dot" aria-hidden="true" />
-                                    Twikoo · {isEn ? "loaded on demand" : "按需加载"}
+                                    Twikoo · loaded on demand
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 class="comment-drawer__close"
                                 data-drawer-dismiss
-                                aria-label={isEn ? "Close comments" : "关闭评论"}
+                                aria-label="Close comments"
                             >
                                 <svg
                                     width="16"
@@ -79,39 +78,20 @@ const configured = twikoo.enable && twikoo.envId !== "";
                         {!configured && (
                             <div class="twikoo-unconfigured">
                                 <p class="twikoo-unconfigured__lead">
-                                    {isEn
-                                        ? "Comments are not enabled on this site."
-                                        : "本站暂未开通评论。"}
+                                    Comments are not enabled on this site.
                                 </p>
                                 <p class="twikoo-unconfigured__hint">
-                                    {isEn ? (
-                                        <>
-                                            The theme is ready for Twikoo — deploy the cloud
-                                            function yourself following the{" "}
-                                            <a
-                                                href="https://twikoo.js.org/"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                official docs
-                                            </a>
-                                            , then put the address into{" "}
-                                            <code>feature.ts → twikoo.envId</code>.
-                                        </>
-                                    ) : (
-                                        <>
-                                            主题侧已具备接入条件（组件、CSP、懒加载与体积预算均已就位），评论服务需自行部署。按{" "}
-                                            <a
-                                                href="https://twikoo.js.org/"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >
-                                                Twikoo 官方文档
-                                            </a>
-                                            部署云函数后，把地址填进{" "}
-                                            <code>feature.ts → twikoo.envId</code> 即可。
-                                        </>
-                                    )}
+                                    The theme is ready for Twikoo — deploy the cloud function
+                                    yourself following the{" "}
+                                    <a
+                                        href="https://twikoo.js.org/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        official docs
+                                    </a>
+                                    , then put the address into{" "}
+                                    <code>feature.ts → twikoo.envId</code>.
                                 </p>
                             </div>
                         )}
@@ -208,20 +188,19 @@ const configured = twikoo.enable && twikoo.envId !== "";
     }
 
     const toggleLabels: Record<string, { show: string; hide: string }> = {
-        zh: { show: "展开评论", hide: "收起评论" },
         en: { show: "Show Comments", hide: "Hide Comments" },
     };
 
     function getLocale(): string {
         const wrapper = document.getElementById("comment-wrapper");
-        return wrapper?.dataset.twikooLocale || "zh";
+        return wrapper?.dataset.twikooLocale || "en";
     }
 
     function syncCommentUi(visible: boolean) {
         const toggle = document.getElementById("twikoo-toggle");
         const twikooEl = document.getElementById("twikoo");
         if (!toggle || !twikooEl) return;
-        const labels = toggleLabels[getLocale()] || toggleLabels.zh;
+        const labels = toggleLabels[getLocale()] || toggleLabels.en;
         twikooEl.classList.toggle("visible", visible);
         toggle.classList.toggle("active", visible);
         toggle.textContent = visible ? labels.hide : labels.show;

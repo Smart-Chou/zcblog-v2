@@ -150,8 +150,8 @@ async function paint(ui: Roots, quote: string): Promise<void> {
         ui.canvas.dataset.quoteRender = String(Number(ui.canvas.dataset.quoteRender ?? "0") + 1);
         ui.canvas.setAttribute(
             "aria-label",
-            `金句卡：${quote} —— 出自《${title}》${author ? `，${author}` : ""}。` +
-                `1080×1440，引文 ${metrics.quote.lines.length} 行。`,
+            `Quote card: ${quote} — from "${title}"${author ? `, ${author}` : ""}. ` +
+                `1080×1440, ${metrics.quote.lines.length} lines.`,
         );
 
         const blob = await card.quoteCardBlob(ui.canvas);
@@ -163,12 +163,16 @@ async function paint(ui: Roots, quote: string): Promise<void> {
         ui.dialog.dataset.quoteState = "ready";
         announce(
             ui,
-            `已生成 1080 × 1440 · 引文 ${metrics.quote.lines.length} 行 / ` +
+            `Generated 1080 × 1440 · ${metrics.quote.lines.length} lines / ` +
                 `${metrics.quote.fontSize}px · ${(blob.size / 1024).toFixed(0)} KB PNG`,
         );
     } catch (error) {
         ui.dialog.dataset.quoteState = "error";
-        announce(ui, `生成失败：${error instanceof Error ? error.message : "未知错误"}`, "error");
+        announce(
+            ui,
+            `Generation failed: ${error instanceof Error ? error.message : "unknown error"}`,
+            "error",
+        );
     }
 }
 

@@ -46,7 +46,6 @@ import { getLocale, t } from "~/utils/i18n";
 import { navHref } from "~/utils/nav";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 /* ───────────────────── 1. Route Probe ─────────────────────────── */
 
@@ -141,19 +140,13 @@ const musicSharedTracks = musicTracks.filter((track) =>
 
 type Candidate = Omit<CultureEntry, "index">;
 
-const bangumiLabels = bangumiGroups.map((group) => group.label).join(isEn ? ", " : "、");
-const bangumiNote = isEn
-    ? `An export of my Bangumi account, split into ${bangumiLabels}${bangumiSnapshot ? ` (snapshot ${bangumiSnapshot})` : ""}.`
-    : `Bangumi 账号导出的收藏，按${bangumiLabels}分栏${bangumiSnapshot ? `（${bangumiSnapshot} 快照）` : ""}。`;
+const bangumiLabels = bangumiGroups.map((group) => group.label).join(", ");
+const bangumiNote = `An export of my Bangumi account, split into ${bangumiLabels}${bangumiSnapshot ? ` (snapshot ${bangumiSnapshot})` : ""}.`;
 
-const doubanLabels = doubanGroups.map((group) => group.label).join(isEn ? ", " : "、");
-const doubanNote = isEn
-    ? `${doubanLabels} recorded on Douban: rating, status and a link to each subject${doubanSnapshot ? ` (${doubanSnapshot} snapshot)` : ""}.`
-    : `豆瓣上的${doubanLabels}记录：评分、状态与条目链接${doubanSnapshot ? `（${doubanSnapshot} 快照）` : ""}。`;
+const doubanLabels = doubanGroups.map((group) => group.label).join(", ");
+const doubanNote = `${doubanLabels} recorded on Douban: rating, status and a link to each subject${doubanSnapshot ? ` (${doubanSnapshot} snapshot)` : ""}.`;
 
-const musicNote = isEn
-    ? `${musicTracks.length} records picked out of the Douban music list into their own playlist — links out, no hosted audio.`
-    : `从豆瓣音乐里挑出的 ${musicTracks.length} 张，独立成一页歌单 —— 有外链，不托管音频。`;
+const musicNote = `${musicTracks.length} records picked out of the Douban music list into their own playlist — links out, no hosted audio.`;
 
 const stat = (label: string, value: string): CultureStat => ({ label, value });
 
@@ -162,13 +155,13 @@ const candidates: Candidate[] = [
         id: "bangumi",
         href: navHref("/bangumi/", loc),
         count: bangumiTotal,
-        kicker: isEn ? "BANGUMI · ACCOUNT EXPORT" : "BANGUMI · 账号导出",
-        title: isEn ? "Bangumi" : "番剧",
+        kicker: "BANGUMI · ACCOUNT EXPORT",
+        title: "Bangumi",
         note: bangumiNote,
         stats: [
-            stat(isEn ? "records" : "记录", String(bangumiTotal)),
-            stat(isEn ? "categories" : "分类", String(bangumiGroups.length)),
-            stat(isEn ? "years" : "年份", bangumiSpan),
+            stat("records", String(bangumiTotal)),
+            stat("categories", String(bangumiGroups.length)),
+            stat("years", bangumiSpan),
         ],
         breakdown: bangumiGroups.map((group) => `${group.label} ${group.items.length}`),
     },
@@ -176,13 +169,13 @@ const candidates: Candidate[] = [
         id: "douban",
         href: navHref("/douban/", loc),
         count: doubanTotal,
-        kicker: isEn ? "DOUBAN · FETCHED SNAPSHOT" : "DOUBAN · 抓取快照",
-        title: isEn ? "Douban" : "豆瓣书影音",
+        kicker: "DOUBAN · FETCHED SNAPSHOT",
+        title: "Douban",
         note: doubanNote,
         stats: [
-            stat(isEn ? "records" : "记录", String(doubanTotal)),
-            stat(isEn ? "categories" : "分类", String(doubanGroups.length)),
-            stat(isEn ? "snapshot" : "快照", doubanSnapshot),
+            stat("records", String(doubanTotal)),
+            stat("categories", String(doubanGroups.length)),
+            stat("snapshot", doubanSnapshot),
         ],
         breakdown: doubanGroups.map((group) => `${group.label} ${group.items.length}`),
     },
@@ -190,17 +183,17 @@ const candidates: Candidate[] = [
         id: "music",
         href: navHref("/music/", loc),
         count: musicTracks.length,
-        kicker: isEn ? "DOUBAN MUSIC · HAND-PICKED" : "DOUBAN MUSIC · 人工挑选",
-        title: isEn ? "Playlist" : "歌单",
+        kicker: "DOUBAN MUSIC · HAND-PICKED",
+        title: "Playlist",
         note: musicNote,
         stats: [
-            stat(isEn ? "works" : "作品", String(musicTracks.length)),
-            stat(isEn ? "artists" : "主艺人", String(musicArtistCount(musicTracks))),
-            stat(isEn ? "years" : "年份", musicYearSpan(musicTracks)),
+            stat("works", String(musicTracks.length)),
+            stat("artists", String(musicArtistCount(musicTracks))),
+            stat("years", musicYearSpan(musicTracks)),
         ],
         breakdown: [
-            ...(musicSingles > 0 ? [`${isEn ? "Singles" : "单曲"} ${musicSingles}`] : []),
-            ...(musicAlbums > 0 ? [`${isEn ? "Albums" : "专辑"} ${musicAlbums}`] : []),
+            ...(musicSingles > 0 ? [`Singles ${musicSingles}`] : []),
+            ...(musicAlbums > 0 ? [`Albums ${musicAlbums}`] : []),
         ],
     },
 ];
@@ -231,15 +224,12 @@ const uniqueTotal = rawTotal - overlap;
 
 /* ───────────────────── 6. Copy ───────────────────────────────── */
 
-const ledeBase = isEn
-    ? "Anime, Douban books-and-screens, and the playlist — three entries pointing at three pages that already exist. If a source has no data, or its page is gone, its entry simply isn't here: this page only lists places you can actually go."
-    : "番剧、豆瓣书影音、歌单 —— 三个入口，指向站里已经存在的三页。哪个来源没有数据、或者那一页不在了，这里就不会出现它的入口：这一页只列真的能进去的地方。";
+const ledeBase =
+    "Anime, Douban books-and-screens, and the playlist — three entries pointing at three pages that already exist. If a source has no data, or its page is gone, its entry simply isn't here: this page only lists places you can actually go.";
 
 const ledeDedupe =
     overlap > 0
-        ? isEn
-            ? `${rawTotal} records counted; ${overlap} of them are the playlist and Douban music seeing the same entry twice, so ${uniqueTotal} unique.`
-            : `数下来 ${rawTotal} 条，其中 ${overlap} 条是歌单与豆瓣音乐的同一条记录，去重后 ${uniqueTotal} 条。`
+        ? `${rawTotal} records counted; ${overlap} of them are the playlist and Douban music seeing the same entry twice, so ${uniqueTotal} unique.`
         : "";
 
 /** Order description only lists entries actually on the page: if a source is missing, do not mention it in the title. */
@@ -294,7 +284,7 @@ const doubanCover = (cover?: string): string =>
 
 const bangumiMedia = (
     key: "anime" | "book" | "tv" | "music",
-    unit: "话" | "卷" | "",
+    unit: "episode" | "volume" | "",
     coverSize: "common" | "grid",
 ): CultureMedia[] =>
     [...(bgmCollection[key] ?? [])]
@@ -305,24 +295,15 @@ const bangumiMedia = (
             const href = bgmHref(subject.id);
             if (!title || !href) return [];
             const year = yearOf(subject.date);
-            const amount = unit === "卷" ? subject.volumes : unit === "话" ? subject.eps : 0;
+            const amount =
+                unit === "volume" ? subject.volumes : unit === "episode" ? subject.eps : 0;
             const parts = [year, amount && unit ? `${amount} ${unit}` : ""].filter(Boolean);
             return [
                 {
                     id: `bgm-${subject.id}`,
                     title,
-                    meta:
-                        parts.length > 0
-                            ? parts.join(" · ")
-                            : isEn
-                              ? "Year not recorded"
-                              : "年份未录",
-                    rating:
-                        (item.rate ?? 0) > 0
-                            ? isEn
-                                ? `My rating ${item.rate} / 10`
-                                : `我的评分 ${item.rate} / 10`
-                            : undefined,
+                    meta: parts.length > 0 ? parts.join(" · ") : "Year not recorded",
+                    rating: (item.rate ?? 0) > 0 ? `My rating ${item.rate} / 10` : undefined,
                     tag: pickTag(item.tags),
                     href,
                     source: "Bangumi",
@@ -331,11 +312,11 @@ const bangumiMedia = (
             ];
         });
 
-const DOUBAN_STATUS: Record<string, { zh: string; en: string }> = {
-    wish: { zh: "想读/想看", en: "wishlist" },
-    watching: { zh: "在看", en: "watching" },
-    watched: { zh: "看过", en: "watched" },
-    listened: { zh: "听过", en: "listened" },
+const DOUBAN_STATUS: Record<string, string> = {
+    wish: "wishlist",
+    watching: "watching",
+    watched: "watched",
+    listened: "listened",
 };
 
 const doubanMedia = (type: "book" | "movie" | "music"): CultureMedia[] =>
@@ -346,28 +327,16 @@ const doubanMedia = (type: "book" | "movie" | "music"): CultureMedia[] =>
             const title = (item.title ?? "").trim();
             if (!title || !href) return [];
             const status = DOUBAN_STATUS[item.status ?? ""];
-            const parts = [yearOf(item.date), status ? (isEn ? status.en : status.zh) : ""].filter(
-                Boolean,
-            );
+            const parts = [yearOf(item.date), status ?? ""].filter(Boolean);
             return [
                 {
                     id: `douban-${doubanSubjectId(href) || title}`,
                     title,
-                    meta:
-                        parts.length > 0
-                            ? parts.join(" · ")
-                            : isEn
-                              ? "Date not recorded"
-                              : "日期未录",
-                    rating:
-                        (item.rating ?? 0) > 0
-                            ? isEn
-                                ? `Douban ${item.rating} / 5`
-                                : `豆瓣 ${item.rating} / 5`
-                            : undefined,
-                    tag: isEn ? "Douban" : "豆瓣",
+                    meta: parts.length > 0 ? parts.join(" · ") : "Date not recorded",
+                    rating: (item.rating ?? 0) > 0 ? `Douban ${item.rating} / 5` : undefined,
+                    tag: "Douban",
                     href,
-                    source: isEn ? "Douban" : "豆瓣",
+                    source: "Douban",
                     cover: doubanCover(item.cover),
                 } satisfies CultureMedia,
             ];
@@ -381,9 +350,9 @@ const musicMedia: CultureMedia[] = musicTracks.flatMap((track) => {
             id: `music-${doubanSubjectId(href) || track.title}`,
             title: track.title,
             meta: [track.artist, track.year].filter(Boolean).join(" · "),
-            tag: track.format === "single" ? (isEn ? "Single" : "单曲") : isEn ? "Album" : "专辑",
+            tag: track.format === "single" ? "Single" : "Album",
             href,
-            source: isEn ? "Playlist" : "歌单",
+            source: "Playlist",
             cover: doubanCover(track.cover),
         } satisfies CultureMedia,
     ];
@@ -399,26 +368,26 @@ interface CultureRailData {
 const cultureRails: CultureRailData[] = [
     {
         id: "anime",
-        title: isEn ? "Anime" : "番剧",
-        meta: isEn ? "Bangumi collection · by my rating" : "Bangumi 收藏 · 按我的评分",
-        items: bangumiMedia("anime", "话", "common"),
+        title: "Anime",
+        meta: "Bangumi collection · by my rating",
+        items: bangumiMedia("anime", "episode", "common"),
     },
     {
         id: "bookshelf",
-        title: isEn ? "Bookshelf" : "书架",
-        meta: isEn ? "Bangumi manga + Douban books" : "Bangumi 漫画/小说 + 豆瓣图书",
-        items: [...bangumiMedia("book", "卷", "grid"), ...doubanMedia("book")],
+        title: "Bookshelf",
+        meta: "Bangumi manga + Douban books",
+        items: [...bangumiMedia("book", "volume", "grid"), ...doubanMedia("book")],
     },
     {
         id: "cinema",
-        title: isEn ? "Cinema" : "电影",
-        meta: isEn ? "Douban films + Bangumi series" : "豆瓣影视 + Bangumi 剧集",
-        items: [...doubanMedia("movie"), ...bangumiMedia("tv", "话", "common")],
+        title: "Cinema",
+        meta: "Douban films + Bangumi series",
+        items: [...doubanMedia("movie"), ...bangumiMedia("tv", "episode", "common")],
     },
     {
         id: "music",
-        title: isEn ? "Music" : "音乐",
-        meta: isEn ? "Playlist + Bangumi soundtracks" : "歌单 + Bangumi 原声",
+        title: "Music",
+        meta: "Playlist + Bangumi soundtracks",
         items: [...musicMedia, ...bangumiMedia("music", "", "grid")],
     },
 ].filter((rail) => rail.items.length > 0);
@@ -443,105 +412,46 @@ const heatmapDays = allHeatmapDays.filter((day) => day.date.startsWith(`${heatma
 const heatmapActiveDays = heatmapDays.filter((day) => day.count > 0).length;
 const heatmapTotal = heatmapDays.reduce((sum, day) => sum + day.count, 0);
 
-const MONTHS_ZH = [
-    "1月",
-    "2月",
-    "3月",
-    "4月",
-    "5月",
-    "6月",
-    "7月",
-    "8月",
-    "9月",
-    "10月",
-    "11月",
-    "12月",
-];
-const MONTHS_EN = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-];
-const WEEK_ZH = ["周一", "", "周三", "", "周五", "", "周日"];
-const WEEK_EN = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEK_ROWS = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
 
-const copy2 = isEn
-    ? {
-          railKicker: "CULTURAL LIFE · FOUR RAILS",
-          railsTitle: "What I'm reading, watching and listening to",
-          railsMeta: `Four rails · ${cultureRails.length} with content`,
-          heatmapTitle: `Douban entry dates · ${heatmapYear}`,
-          heatmapLegendLow: "few",
-          heatmapLegendHigh: "many",
-          heatmapLegendLabel: "Entry-count scale, light to dark",
-          heatmapSummary: `${heatmapTotal} entries on ${heatmapActiveDays} day(s) in ${heatmapYear}.`,
-          heatmapFootnote:
-              "Only the `date` field of douban.json (the day an entry entered the archive). Bangumi's updated_at is a fetch snapshot, so it is not used here.",
-          months: MONTHS_EN,
-          weekRows: WEEK_EN,
-      }
-    : {
-          railKicker: "文化生活 · 四段轨",
-          railsTitle: "正在追、正在读、正在看、正在听",
-          railsMeta: `四段轨 · ${cultureRails.length} 段有内容`,
-          heatmapTitle: `豆瓣入账日期 · ${heatmapYear}`,
-          heatmapLegendLow: "较少",
-          heatmapLegendHigh: "频繁",
-          heatmapLegendLabel: "入账条数色阶，由浅到深",
-          heatmapSummary: `${heatmapYear} 年累计 ${heatmapActiveDays} 天有入账，共 ${heatmapTotal} 条。`,
-          heatmapFootnote:
-              "只统计 douban.json 的 date 字段（条目进库的那一天）；bangumi 的 updated_at 是抓取快照，不用来做热力图。",
-          months: MONTHS_ZH,
-          weekRows: WEEK_ZH,
-      };
+const copy2 = {
+    railKicker: "CULTURAL LIFE · FOUR RAILS",
+    railsTitle: "What I'm reading, watching and listening to",
+    railsMeta: `Four rails · ${cultureRails.length} with content`,
+    heatmapTitle: `Douban entry dates · ${heatmapYear}`,
+    heatmapLegendLow: "few",
+    heatmapLegendHigh: "many",
+    heatmapLegendLabel: "Entry-count scale, light to dark",
+    heatmapSummary: `${heatmapTotal} entries on ${heatmapActiveDays} day(s) in ${heatmapYear}.`,
+    heatmapFootnote:
+        "Only the `date` field of douban.json (the day an entry entered the archive). Bangumi's updated_at is a fetch snapshot, so it is not used here.",
+    months: MONTHS,
+    weekRows: WEEK_ROWS,
+};
 
-const copy = isEn
-    ? {
-          kicker: "CULTURE · COLLECTIONS",
-          title: "Culture",
-          lede: ledeDedupe ? `${ledeBase} ${ledeDedupe}` : ledeBase,
-          listTitle: "Entries",
-          listMeta: orderLabel,
-          entriesLabel: `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`,
-          uniqueLabel: `${uniqueTotal} unique records`,
-          rawLabel: `${rawTotal} raw · ${overlap} shared`,
-          note: "Every entry comes from the source platform's public data; only pages that actually exist are listed here.",
-          emptyTitle: "None of the three sources has anything to show",
-          emptyText:
-              "The Bangumi, Douban and playlist data files are all empty, so there are no entries here. The empty state is part of the page: the route still resolves, and entries appear on their own once there is data.",
-          breakdownLabel: "Composition",
-      }
-    : {
-          kicker: "CULTURE · 收藏目录",
-          title: "文化",
-          lede: ledeDedupe ? `${ledeBase} ${ledeDedupe}` : ledeBase,
-          listTitle: "入口",
-          listMeta: orderLabel,
-          entriesLabel: `${entries.length} 个入口`,
-          uniqueLabel: `${uniqueTotal} 条记录（去重后）`,
-          rawLabel: `${rawTotal} 条原始 · ${overlap} 条同源`,
-          note: "每条入口都来自对应平台的公开数据，只列出真实可访问的页面。",
-          emptyTitle: "三个来源暂时都没有可展示的记录",
-          emptyText:
-              "番剧、豆瓣、歌单的数据文件都没数，所以这一页没有入口。空态也是页面的一部分：路由照常可访问，有数据时入口会自己出现。",
-          breakdownLabel: "分类构成",
-      };
+const copy = {
+    kicker: "CULTURE · COLLECTIONS",
+    title: "Culture",
+    lede: ledeDedupe ? `${ledeBase} ${ledeDedupe}` : ledeBase,
+    listTitle: "Entries",
+    listMeta: orderLabel,
+    entriesLabel: `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`,
+    uniqueLabel: `${uniqueTotal} unique records`,
+    rawLabel: `${rawTotal} raw · ${overlap} shared`,
+    note: "Every entry comes from the source platform's public data; only pages that actually exist are listed here.",
+    emptyTitle: "None of the three sources has anything to show",
+    emptyText:
+        "The Bangumi, Douban and playlist data files are all empty, so there are no entries here. The empty state is part of the page: the route still resolves, and entries appear on their own once there is data.",
+    breakdownLabel: "Composition",
+};
 ---
 
 <BaseLayout
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={ledeBase}
-    keywords={["Culture", "文化", "Bangumi", "番剧", "豆瓣", "Douban", "歌单", "Playlist"]}
+    keywords={["Culture", "Bangumi", "Douban", "Playlist"]}
 >
     <article
         class="entities entities--culture"

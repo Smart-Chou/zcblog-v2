@@ -44,64 +44,36 @@ const spanLabel = musicYearSpan(feed.items);
 const artistCount = musicArtistCount(feed.items);
 const audioCount = feed.items.filter((track) => Boolean(track.audio)).length;
 
-const copy = isEn
-    ? {
-          kicker: "PLAYLIST · LISTENING",
-          title: "Playlist",
-          lede: "Four releases, all of them real Douban music records: title, artist, release year and rating checked against the subject pages. No audio is hosted here — an entry without a source only links out.",
-          listTitle: "Releases",
-          listMeta: "Newest first · data-file order is page order",
-          countOne: "releases",
-          artistOne: "artists",
-          spanOne: "span",
-          updatedPrefix: "data updated",
-          sourceNote:
-              "None of the four entries has an `audio` field: M2 neither talks to a music API nor hosts audio, so this page ships outbound links plus a player that stays closed. Adding a source is a data change, not a code change.",
-          playerTitle: "Player",
-          playerMeta: "Loaded on demand · zero audio requests before it opens",
-          playerIdle:
-              "The player is not open: this page loads no player script and creates no audio element until you press “Preview”.",
-          playerNow: "Now playing",
-          playerClose: "Close player",
-          playerNoSource:
-              "No preview source for this entry — the site does not host audio. Listen on the linked release page.",
-          playerError: "The audio source failed to load (bad address or unsupported format).",
-          playerExternal: "Open the release page",
-          emptyTitle: "The playlist is empty",
-          emptyText:
-              "The music data file has no entries, so nothing is listed. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Playlist data could not be read",
-          errorText:
-              "The music file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-      }
-    : {
-          kicker: "歌单 · LISTENING",
-          title: "歌单",
-          lede: "四张作品，全部来自豆瓣的音乐记录：专辑名、表演者、发行年与评分都对过条目页。这里不托管音频 —— 有源的才试听，没源就去豆瓣。",
-          listTitle: "作品",
-          listMeta: "按发行年倒序 · 数据文件顺序即页面顺序",
-          countOne: "张作品",
-          artistOne: "位艺人",
-          spanOne: "跨度",
-          updatedPrefix: "数据更新于",
-          sourceNote:
-              "四条都没有 `audio` 字段：M2 既不接音乐 API、也不自托管音频，所以这一页只有外链和一个保持关闭的播放器。加试听源是改数据，不是改代码。",
-          playerTitle: "播放器",
-          playerMeta: "按需加载 · 未打开前 0 个音频请求",
-          playerIdle:
-              "播放器还没打开：点击某一条的「试听」之前，这个页面不加载播放器脚本，也不创建音频元素。",
-          playerNow: "正在播放",
-          playerClose: "关闭播放器",
-          playerNoSource: "这一条没有试听源 —— 本站不托管音频，请去条目页听。",
-          playerError: "音频加载失败：源地址或格式不对。",
-          playerExternal: "去豆瓣条目",
-          emptyTitle: "歌单还是空的",
-          emptyText: "音乐数据文件里没有条目，这里暂不列出。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "歌单数据读取失败",
-          errorText: "音乐数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-      };
+const copy = {
+    kicker: "PLAYLIST · LISTENING",
+    title: "Playlist",
+    lede: "Four releases, all of them real Douban music records: title, artist, release year and rating checked against the subject pages. No audio is hosted here — an entry without a source only links out.",
+    listTitle: "Releases",
+    listMeta: "Newest first · data-file order is page order",
+    countOne: "releases",
+    artistOne: "artists",
+    spanOne: "span",
+    updatedPrefix: "data updated",
+    sourceNote:
+        "None of the four entries has an `audio` field: M2 neither talks to a music API nor hosts audio, so this page ships outbound links plus a player that stays closed. Adding a source is a data change, not a code change.",
+    playerTitle: "Player",
+    playerMeta: "Loaded on demand · zero audio requests before it opens",
+    playerIdle:
+        "The player is not open: this page loads no player script and creates no audio element until you press “Preview”.",
+    playerNow: "Now playing",
+    playerClose: "Close player",
+    playerNoSource:
+        "No preview source for this entry — the site does not host audio. Listen on the linked release page.",
+    playerError: "The audio source failed to load (bad address or unsupported format).",
+    playerExternal: "Open the release page",
+    emptyTitle: "The playlist is empty",
+    emptyText:
+        "The music data file has no entries, so nothing is listed. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Playlist data could not be read",
+    errorText:
+        "The music file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+};
 
 const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
 const countLabel = `${feed.total} ${copy.countOne}`;
@@ -113,7 +85,7 @@ const spanText = `${copy.spanOne} ${spanLabel}`;
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Playlist", "歌单", "音乐", "Music", "Douban"]}
+    keywords={["Playlist", "Music", "Douban"]}
 >
     <article
         class="entities entities--music"
@@ -169,9 +141,7 @@ const spanText = `${copy.spanOne} ${spanLabel}`;
             {
                 feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                     <p class="entities-notice" data-music-dropped={feed.dropped}>
-                        {isEn
-                            ? `${feed.dropped} entries failed validation and are not listed below.`
-                            : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                        {`${feed.dropped} entries failed validation and are not listed below.`}
                     </p>
                 )
             }

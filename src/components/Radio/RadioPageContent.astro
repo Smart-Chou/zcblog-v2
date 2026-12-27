@@ -14,59 +14,35 @@ import PageHero from "~/components/UI/molecule/PageHero.astro";
 import SectionHead from "~/components/UI/atom/SectionHead.astro";
 import DataState from "~/components/UI/molecule/DataState.astro";
 import { radioStations } from "~/config/radio";
-import { contentLocaleOf, getLocale } from "~/utils/i18n";
 
 export interface Props {
     locale?: string;
 }
 
 const { locale = "en" } = Astro.props;
-const isEn = locale === "en";
-const contentLocale = contentLocaleOf(getLocale(locale));
 const hasStations = radioStations.length > 0;
 const leadStation = radioStations[0];
 
-const copy = isEn
-    ? {
-          kicker: "DOGEARED RADIO",
-          title: "Radio",
-          lede: "A live signal for the desk: one station, one small player, no algorithm. Tune in and leave it running while you read.",
-          ledeEmpty:
-              "Nothing is on air right now. The player is designed to disappear completely when there is no station to play — no empty shell, no dead button.",
-          open: "Open the player",
-          stationsTitle: "Stations",
-          stationsMeta: "LIVE · 24/7",
-          emptyTitle: "No station is on air",
-          emptyMessage:
-              "The station list is empty, so there is no player to open anywhere on this site. This page stays accessible, and the player comes back on its own once a station is available again.",
-          notesTitle: "Why this one",
-          notes: [
-              "Radio Paradise is the default: human curation, no ads, and a public 128 kbps stream meant for players like this one.",
-              "The player follows you across pages until you close it. Closing stops the stream and unloads the audio element.",
-          ],
-          play: "Play",
-          streamLinks: "Official stream links",
-      }
-    : {
-          kicker: "DOGEARED RADIO",
-          title: "电台",
-          lede: "给书桌的一条实时信号：一个电台，一个小播放器，没有算法。打开后可以一直放着，边读边听。",
-          ledeEmpty:
-              "现在没有电台在播。没有可播的台时，播放器整块不存在——不是隐藏，是不渲染：没有空壳，也没有点了没反应的按钮。",
-          open: "打开播放器",
-          stationsTitle: "电台",
-          stationsMeta: "LIVE · 24/7",
-          emptyTitle: "暂时没有电台在播",
-          emptyMessage:
-              "电台列表是空的，所以全站都没有可打开的播放器。这个页面照常可以访问；等重新有台可用，播放器会自己回来。",
-          notesTitle: "为什么是这个",
-          notes: [
-              "Radio Paradise 是默认台：人工策展、无广告，公开的 128 kbps 流本来就是给这类播放器用的。",
-              "播放器会跟着你换页，直到你按下关闭。关闭即停播并卸载音频元素。",
-          ],
-          play: "播放",
-          streamLinks: "官方流地址",
-      };
+const copy = {
+    kicker: "DOGEARED RADIO",
+    title: "Radio",
+    lede: "A live signal for the desk: one station, one small player, no algorithm. Tune in and leave it running while you read.",
+    ledeEmpty:
+        "Nothing is on air right now. The player is designed to disappear completely when there is no station to play — no empty shell, no dead button.",
+    open: "Open the player",
+    stationsTitle: "Stations",
+    stationsMeta: "LIVE · 24/7",
+    emptyTitle: "No station is on air",
+    emptyMessage:
+        "The station list is empty, so there is no player to open anywhere on this site. This page stays accessible, and the player comes back on its own once a station is available again.",
+    notesTitle: "Why this one",
+    notes: [
+        "Radio Paradise is the default: human curation, no ads, and a public 128 kbps stream meant for players like this one.",
+        "The player follows you across pages until you close it. Closing stops the stream and unloads the audio element.",
+    ],
+    play: "Play",
+    streamLinks: "Official stream links",
+};
 ---
 
 <div class="radio-page">
@@ -85,7 +61,7 @@ const copy = isEn
                   { label: "128 kbps · live", quiet: true },
                   { label: "site-wide player", quiet: true },
               ]
-            : [{ label: isEn ? "off air" : "停播中", quiet: true }]}
+            : [{ label: "off air", quiet: true }]}
     />
 
     {
@@ -94,14 +70,12 @@ const copy = isEn
                 <div>
                     <p class="radio-page__eyebrow">SIGNAL 01 · ON AIR</p>
                     <h2 class="radio-page__headline" id="radio-signal-title">
-                        {contentLocale === "en"
-                            ? "Leave a little room for the radio."
-                            : "给电台留一点位置。"}
+                        Leave a little room for the radio.
                     </h2>
                     <p class="radio-page__copy">
-                        {contentLocale === "en"
-                            ? "The player is deliberately quiet: one play button, a station name, a volume slider, and a link back to the station's own page. It keeps playing while you read other pages."
-                            : "播放器刻意做得很安静：一个播放键、一个电台名、一个音量条，以及回到电台自己页面的链接。你翻到别的页面时它不会停。"}
+                        The player is deliberately quiet: one play button, a station name, a volume
+                        slider, and a link back to the station's own page. It keeps playing while
+                        you read other pages.
                     </p>
                     <button class="radio-page__cta" type="button" data-radio-open>
                         {copy.open}
@@ -139,9 +113,7 @@ const copy = isEn
                                 <span class="radio-page__station-name">{station.name}</span>
                                 <span class="radio-page__station-meta">{station.detail}</span>
                                 <span class="radio-page__station-note">
-                                    {contentLocale === "en" && station.noteEn
-                                        ? station.noteEn
-                                        : station.note}
+                                    {station.noteEn ? station.noteEn : station.note}
                                 </span>
                                 <span class="radio-page__station-action">
                                     {copy.play} <span aria-hidden="true">↗</span>

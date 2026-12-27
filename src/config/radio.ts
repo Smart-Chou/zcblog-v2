@@ -42,7 +42,7 @@ const ALL_STATIONS: RadioStation[] = [
         id: "radioparadise",
         name: "Radio Paradise",
         detail: "Human-curated · Main Mix",
-        note: "人工策展、无广告，公开的 128 kbps 流本来就是给这类播放器用的。",
+        note: "Human-curated and ad-free; the public 128 kbps stream is meant for players like this one.",
         noteEn: "Human-curated and ad-free; the public 128 kbps stream is meant for players like this one.",
         url: "https://stream.radioparadise.com/mp3-128",
         home: "https://radioparadise.com/music/what-is-playing",

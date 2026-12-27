@@ -221,7 +221,7 @@ function gateP4() {
     section56.split(/\r?\n/).forEach((line, i) => {
         if (!line.includes("--palette-")) return;
         // Rule text (G2 lines, P4 self-check lines) says "prohibit palette", not reference
-        if (/违规|本节无 palette 引用|violations?|no palette references/i.test(line)) return;
+        if (/violations?|no palette references/i.test(line)) return;
         hits.push(`L${start56 + i + 1}: ${line.trim().slice(0, 100)}`);
     });
     return {
@@ -400,7 +400,7 @@ function gateP10() {
             if (i >= whitelistStart && i < whitelistEnd) return;
             if (banStart >= 0 && i >= banStart && (banEnd < 0 || i < banEnd)) return;
             if (
-                /不采用|不用|不能用|禁止|不要|\b(?:do not|don't|must not|never|prohibit(?:ed)?|forbidden|not allowed)\b/i.test(
+                /\b(?:do not|don't|must not|never|prohibit(?:ed)?|forbidden|not allowed)\b/i.test(
                     line,
                 )
             )

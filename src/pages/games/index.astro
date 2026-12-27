@@ -38,7 +38,6 @@ import { getLocale } from "~/utils/i18n";
 import { site } from "~/config";
 
 const loc = getLocale(Astro.currentLocale);
-const isEn = loc === "en";
 
 const feed = normalizeCollection(games, gamesMeta, gameSpec, {
     force: import.meta.env.PUBLIC_GAMES_STATE,
@@ -63,59 +62,34 @@ const ordinalOf = new Map(
 const finishedCount = items.filter((game) => game.status === "finished").length;
 const totalHours = items.reduce((sum, game) => sum + (game.hours ?? 0), 0);
 
-const copy = isEn
-    ? {
-          kicker: "GAMES · THE LOG",
-          title: "Games",
-          lede: "What I played and what happened to it. Grouped by state instead of a scoreboard: playing, finished, waiting, set aside.",
-          gameOne: "games",
-          finishedOne: "finished",
-          hoursOne: "hours logged",
-          updatedPrefix: "data updated",
-          emptyTitle: "No games logged yet",
-          emptyText:
-              "This site has not filled in its game data yet. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Game data could not be read",
-          errorText:
-              "The game file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-          topologyTitle: "Hardware & streaming topology",
-          topologyMeta: "The host stays wired; only clients go wireless",
-          topologyFoot: "Nodes come straight from the device log — no invented specs.",
-          topologyLink: "All devices",
-          roles: {
-              host: "HOST · streaming server",
-              routing: "ROUTING · network",
-              desk: "DESK · wired client",
-              portable: "PORTABLE · wireless client",
-          },
-      }
-    : {
-          kicker: "游戏 · 游玩记录",
-          title: "游戏",
-          lede: "玩过什么、后来怎么样了。按状态分组而不是排成就榜：在玩、已通关、待玩、搁置。",
-          gameOne: "款游戏",
-          finishedOne: "款通关",
-          hoursOne: "小时记录",
-          updatedPrefix: "数据更新于",
-          emptyTitle: "还没有游戏记录",
-          emptyText: "这个站点还没填游戏数据。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "游戏数据读取失败",
-          errorText: "游戏数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-          topologyTitle: "设备与串流拓扑",
-          topologyMeta: "服务端插网线，无线只做客户端",
-          topologyFoot: "节点取自设备清单的真实记录，不编参数。",
-          topologyLink: "查看全部设备",
-          roles: {
-              host: "宿主机 · 串流服务端",
-              routing: "网络骨干 · 路由",
-              desk: "工位桌面 · 有线客户端",
-              portable: "移动端 · 无线客户端",
-          },
-      };
+const copy = {
+    kicker: "GAMES · THE LOG",
+    title: "Games",
+    lede: "What I played and what happened to it. Grouped by state instead of a scoreboard: playing, finished, waiting, set aside.",
+    gameOne: "games",
+    finishedOne: "finished",
+    hoursOne: "hours logged",
+    updatedPrefix: "data updated",
+    emptyTitle: "No games logged yet",
+    emptyText:
+        "This site has not filled in its game data yet. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Game data could not be read",
+    errorText:
+        "The game file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+    topologyTitle: "Hardware & streaming topology",
+    topologyMeta: "The host stays wired; only clients go wireless",
+    topologyFoot: "Nodes come straight from the device log — no invented specs.",
+    topologyLink: "All devices",
+    roles: {
+        host: "HOST · streaming server",
+        routing: "ROUTING · network",
+        desk: "DESK · wired client",
+        portable: "PORTABLE · wireless client",
+    },
+};
 
-const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
+const updatedLabel = formatUpdated(feed.updated, feed.ageDays, "en");
 const issueCode = feed.issue?.code ?? "unknown";
 
 /**
@@ -158,7 +132,7 @@ const topology = (
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Games", "游戏", "游玩记录", "Steam"]}
+    keywords={["Games", "Steam"]}
 >
     <article
         class="entities entities--games"
@@ -180,9 +154,7 @@ const topology = (
         {
             feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                 <p class="entities-notice" data-games-dropped={feed.dropped}>
-                    {isEn
-                        ? `${feed.dropped} entries failed validation and are not listed below.`
-                        : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                    {`${feed.dropped} entries failed validation and are not listed below.`}
                 </p>
             )
         }

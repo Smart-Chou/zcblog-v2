@@ -237,34 +237,6 @@ const PATH_REWRITES = [
         to: "Example's Blog → Example / Blog",
     },
     {
-        file: "apps/demo/README.md",
-        id: "demo-deploy-section",
-        from: /## 部署到 Cloudflare Pages 预览（不动生产）[\s\S]*?(?=## 已知限制)/,
-        to: [
-            "## 部署到 Cloudflare Pages",
-            "",
-            "`apps/demo` 可作为 Cloudflare Pages 的示例站点：",
-            "",
-            "```bash",
-            'SITE_URL="https://demo.example.com" \\',
-            "  node scripts/create-site.mjs --overlay apps/demo --out /tmp/demo --build --install",
-            "node scripts/gates/verify-deploy-artifacts.mjs /tmp/demo/dist \\",
-            '  --target cloudflare --expect-site "https://demo.example.com"',
-            "npx wrangler pages deploy /tmp/demo/dist --project-name <pages-project> --branch demo",
-            "```",
-            "",
-            "`SITE_URL` 必须和站点实际域名一致，否则 canonical / sitemap 会指回默认域名。",
-            "",
-            "",
-        ].join("\n"),
-    },
-    {
-        file: "apps/demo/README.md",
-        id: "demo-identity-scan",
-        from: /命中 \*\*0\*\* 次（判据 `node scripts\/check-personalization\.mjs --mode=dist --dir=<dist\|overlay>`，\n  与 CI 同一条命令）；/,
-        to: "命中 **0** 次（由站点身份检查判定，与 CI 同一条命令）；",
-    },
-    {
         file: "scripts/gates/check-relative-assets.py",
         id: "usage-path",
         from: /scripts\/check-relative-assets\.py/g,
@@ -310,13 +282,13 @@ const PATH_REWRITES = [
         file: "src/pages/design/_docs/data/alert.json",
         id: "doc-drift-decision-marker",
         from: /≥ 4\.5\s*[（(]D-0104[）)]/g,
-        to: "≥ 4.5（以既有决策为准）",
+        to: "≥ 4.5 (existing decision)",
     },
     {
         file: "src/pages/design/_docs/data/alert.json",
         id: "doc-drift-decision-marker-note",
         from: /(`--color-fg-default`)\s*[（(]D-0104[）)]/g,
-        to: "$1（以既有决策为准）",
+        to: "$1 (existing decision)",
     },
     {
         file: "scripts/verify-build.mjs",
@@ -332,69 +304,19 @@ const PATH_REWRITES = [
         file: "scripts/gates/verify-doc-drift.mjs",
         id: "doc-drift-decision-marker",
         from: /\\bD-\\d\{4\}\\b/g,
-        to: "以既有决策为准",
+        to: "existing decision",
     },
     {
         file: "scripts/gates/verify-overlay.mjs",
         id: "public-overlay-change-id",
         from: /if \(!\/\^D-\\d\{4\}\$\/\.test\(entry\.decision\)\)\n\s+problems\.push\(`\$\{where\}\.decision=\$\{entry\.decision\} (?:不是 D-NNNN 形式|Not in D-NNNN format)`\);/,
-        to: "if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry.decision))\n                problems.push(`${where}.decision=${entry.decision} 不是合法变更标识`);",
-    },
-    {
-        file: "scripts/gates/verify-overlay.mjs",
-        id: "public-overlay-probe",
-        from: /\["docs\/_reviews\/probe\.md", "X", "评审档案排除"\],/,
-        to: '["docs/licenses/probe.md", "X", "许可证与归档文件排除"],',
+        to: "if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry.decision))\n                problems.push(`${where}.decision=${entry.decision} is not a valid change ID`);",
     },
     {
         file: "docs/overlay-contract.md",
         id: "overlay-friend-link-paths",
         from: /`friend-link\.mjs`、`ISSUE_TEMPLATE\/friend-link\.yml`/g,
         to: "`.github/scripts/friend-link.mjs`、`.github/ISSUE_TEMPLATE/friend-link.yml`",
-    },
-    {
-        file: "docs/package-boundary.md",
-        id: "public-package-boundary-ci",
-        from: /CI：`\.github\/workflows\/ci\.yml` 的 `contract` job（源码级契约，不读 `dist`、不需要构建），与 `check-tokens` \/ `surface-tokens` \/ `entities` 同源。/,
-        to: "CI：`.github/workflows/ci.yml` 的 `check` job 运行 `pnpm gates:all`，包含 `verify-package-boundary`；`check-tokens` / `surface-tokens` / `entities` 同属这套源码级契约（不读 `dist`、不需要构建）。",
-    },
-    {
-        file: "rules/ci-gates.md",
-        id: "public-ci-jobs-section",
-        from: /## 4\. CI 里各门的位置[\s\S]*?(?=## 5\. 哪些是阻断性的)/,
-        to: [
-            "## 4. CI 里各门的位置",
-            "",
-            "`.github/workflows/ci.yml` 三个 job：",
-            "",
-            "| job | 步骤里的门禁 |",
-            "|---|---|",
-            "| `check` | `pnpm lint` → `pnpm type-check` → `pnpm test:unit` → `pnpm gates:all` |",
-            "| `build` | `check-content-contract.py src/content/article` → `pnpm build:ci` → `verify-build.mjs` → `verify-atom-docs --dist` → `perf-budget.py dist` |",
-            "| `demo` | `create-site.mjs --overlay apps/demo --out … --build` → `verify-deploy-artifacts.mjs --target cloudflare` |",
-            "",
-            "其余 workflow：`deploy.yml` 在 push 到 `main` 或手动 dispatch 时执行 `pnpm build` 并发布 GitHub Pages；`release.yml` 负责三包发布，publish job 前运行 `pnpm gates:all`。",
-            "",
-            "**没接任何 workflow 的门禁**：`verify-i18n`、`verify-og`、`verify-component-docs`、`verify-theme-readiness`（只有 npm script）。它们目前是「本地/里程碑手动门禁」，不要声称它们挡住了 CI。<!-- grep .github/workflows + package.json -->",
-            "",
-            "",
-        ].join("\n"),
-    },
-    {
-        file: "rules/ci-gates.md",
-        id: "public-blocking-section",
-        from: /- \*\*阻断部署\*\*[\s\S]*?- \*\*阻断合并\*\*[^\n]*\n/,
-        to: [
-            "- **阻断部署**（`deploy.yml` 的 `build-and-deploy` job 任一红即中断，不许注释、不许加 `|| true`）：`pnpm build` 与 Pages 发布步骤；`build` 脚本里只有 `fetch:all` / `fetch:verify` 两步被显式容忍。",
-            "- **阻断合并**（PR 上红）：`check` / `build` / `demo` **三个 job 的全部步骤**。",
-            "",
-        ].join("\n"),
-    },
-    {
-        file: "rules/ci-gates.md",
-        id: "public-icons-check-rationale",
-        from: /\*\*为什么这个洞特别隐蔽\*\*[\s\S]*?(?=\n\n\*\*红 = 跑 `pnpm run icons`)/,
-        to: "**为什么这个洞特别隐蔽**：视觉基线构建脚本直接 spawn `astro build`，**绕过 `pnpm build` 的 `fetch:all`**。所以只升 iconify 不重跑生成器时，CI 拿旧图标比旧基线 → 绿；而部署会重跑 `fetch:all` 出新的 → 线上是新图形。**门禁与线上静默分叉**。",
     },
 ];
 
@@ -419,7 +341,7 @@ const GLOBAL_REWRITES = [
     { id: "brand", from: /zcblog/g, to: "dogeared" },
     { id: "old-brand", from: /Marx's Blog/g, to: "Dogeared" },
     { id: "old-design-name", from: /marx_s_blog/g, to: "dogeared" },
-    { id: "owner-name", from: /周聪/g, to: "项目负责人" },
+    { id: "owner-name", from: /周聪/g, to: "site owner" },
     { id: "npm-org-url", from: /npmjs\.com\/org\/marxchou/g, to: "npmjs.com/org/<npm-scope>" },
     { id: "memos-domain", from: /memos\.marxchou\.com/g, to: "memos.example.com" },
     { id: "umami-domain", from: /umami\.marxchou\.com/g, to: "umami.example.com" },
@@ -435,20 +357,20 @@ const GLOBAL_REWRITES = [
 // Dangling references: unexported workflows / private scripts / non-existent script paths replaced with neutral wording
 // Already exported (PUBLIC_ALLOW / TEMPLATE_ALLOW) ci.yml, deploy.yml, release.yml, friend-link.yml are not in the table.
 const WORKFLOW_LABELS = {
-    perf: "性能流水线",
-    "a11y-pr": "无障碍 PR 流水线",
-    "a11y-nightly": "无障碍夜间流水线",
-    "deploy-matrix": "部署矩阵流水线",
-    demo: "示例站流水线",
-    "visual-baseline-linux": "Linux 视觉基线流水线",
-    notify: "通知流水线",
+    perf: "performance workflow",
+    "a11y-pr": "a11y PR workflow",
+    "a11y-nightly": "a11y nightly workflow",
+    "deploy-matrix": "deploy-matrix workflow",
+    demo: "demo workflow",
+    "visual-baseline-linux": "Linux visual baseline workflow",
+    notify: "notify workflow",
 };
 
 const DANGLING_REWRITES = [
     {
         id: "workflow-ref",
         from: /`\.github\/workflows\/\{ci,perf,a11y-pr,a11y-nightly,friend-link,deploy-matrix\}\.yml`/g,
-        to: "`.github/workflows/ci.yml`、`.github/workflows/friend-link.yml` 与其余辅助流水线",
+        to: "`.github/workflows/ci.yml`, `.github/workflows/friend-link.yml`, and the other auxiliary workflows",
     },
     {
         id: "workflow-ref",
@@ -463,47 +385,47 @@ const DANGLING_REWRITES = [
     {
         id: "dangling-script",
         from: /scripts\/check-personalization\.mjs/g,
-        to: "站点身份检查脚本",
+        to: "site identity check script",
     },
     {
         id: "dangling-script",
         from: /check-personalization/g,
-        to: "站点身份检查",
+        to: "site identity check",
     },
     {
         id: "dangling-script",
         from: /（真跑，`scripts\/probe-player-contrast\.py` 复现）/g,
-        to: "（按 §3.4.7 的算法实测）",
+        to: "(measured with the §3.4.7 algorithm)",
     },
     {
         id: "dangling-script",
         from: /scripts\/probe-player-contrast\.py/g,
-        to: "对比度校验脚本",
+        to: "contrast check script",
     },
     {
         id: "dangling-script",
         from: /放在 `scripts\/gates\/design-tokens-check\.py`（M1-5 落地），`python3` 直接跑/g,
-        to: "把下面的脚本存为本地文件，`python3` 直接跑",
+        to: "save the script below to a local file and run it directly with `python3`",
     },
     {
         id: "dangling-script",
         from: /scripts\/gates\/design-tokens-check\.py/g,
-        to: "内联校验脚本",
+        to: "inline check script",
     },
     {
         id: "dangling-doc",
         from: /docs\/28\b/g,
-        to: "实体契约文档",
+        to: "entity contract doc",
     },
     {
         id: "dangling-doc",
         from: /docs\/27\b/g,
-        to: "赞赏页规格",
+        to: "donate page spec",
     },
     {
         id: "dangling-doc",
         from: /docs\/26-m8-4-player-spec\.md/g,
-        to: "播放器规格",
+        to: "player spec",
     },
 ];
 
@@ -1498,14 +1420,14 @@ const ACCEPTANCE_REF_REWRITES = [
     {
         id: "acceptance-ref",
         from: /（acceptance-standard §2\.2 页面专项 \+ §3\.4 M-01…M-16 中\n \* 本页新增的部分）/g,
-        to: "（本页新增的部分）",
+        to: "(the part added by this page)",
     },
     { id: "acceptance-ref", from: /\/\* \/ M-\d{2}：/g, to: "/* " },
     { id: "acceptance-ref", from: /\/\* M-\d{2}：/g, to: "/* " },
     { id: "acceptance-ref", from: /\/\/ M-\d{2}：/g, to: "// " },
     { id: "acceptance-ref", from: /（M-\d{2}）/g, to: "" },
     { id: "acceptance-ref", from: /M-\d{2}：/g, to: "" },
-    { id: "acceptance-ref", from: /acceptance-standard/g, to: "验收标准" },
+    { id: "acceptance-ref", from: /acceptance-standard/g, to: "acceptance standard" },
     { id: "acceptance-ref", from: /（QA §[^）\n]*）/g, to: "" },
     { id: "acceptance-ref", from: /QA §[^\s，。；）]*/g, to: "" },
 ];
@@ -2087,7 +2009,7 @@ function buildPublicManifest(files) {
     return {
         manifestVersion: 1,
         $comment:
-            "站点 overlay 清单：T = 主题代码（升级时整体替换）；O = 站点 overlay（升级永不触碰）；X = 排除（构建产物、缓存与非主题文件）。判据：node scripts/gates/verify-overlay.mjs --report → unclassified=0。契约：docs/overlay-contract.md。",
+            "Site overlay manifest: T = theme code (replaced wholesale on upgrade); O = site overlay (never touched on upgrade); X = excluded (build artifacts, cache, and non-theme files). Criteria: node scripts/gates/verify-overlay.mjs --report → unclassified=0. Contract: docs/overlay-contract.md.",
         theme: {
             name: "dogeared",
             package: "dogeared",
@@ -2097,13 +2019,14 @@ function buildPublicManifest(files) {
         },
         planBaseline: {
             files: files.length,
-            source: "公开导出基线",
+            source: "public export baseline",
         },
         changeLog: [
             {
                 decision: `public-${today}`,
                 date: today,
-                summary: "公开源码导出：补齐 overlay 基线、公开清单与可运行门禁。",
+                summary:
+                    "Public source export: complete the overlay baseline, public manifest, and runnable gates.",
             },
         ],
         classes,

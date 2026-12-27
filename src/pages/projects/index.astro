@@ -41,10 +41,10 @@ const activeCount = items.filter((project) => project.status === "active").lengt
 // C21: Category filter options derived from data at runtime (category is an open set, options not hard-coded).
 // Labels only mapped for known categories; unknown slugs displayed as-is, at least they don't vanish.
 const CATEGORY_LABELS: Record<string, { zh: string; en: string }> = {
-    website: { zh: "网站", en: "Website" },
+    website: { zh: "Website", en: "Website" },
     agent: { zh: "Agent", en: "Agent" },
-    infrastructure: { zh: "基础设施", en: "Infrastructure" },
-    tool: { zh: "工具", en: "Tool" },
+    infrastructure: { zh: "Infrastructure", en: "Infrastructure" },
+    tool: { zh: "Tool", en: "Tool" },
 };
 const categoryLabel = (category: string) =>
     CATEGORY_LABELS[category] ? CATEGORY_LABELS[category][isEn ? "en" : "zh"] : category;
@@ -56,58 +56,34 @@ const categories = [
 const hasUncategorized = items.some((project) => !project.category);
 const filterOptions = [
     ...categories.map((category) => ({ value: category, label: categoryLabel(category) })),
-    ...(hasUncategorized ? [{ value: "other", label: isEn ? "Uncategorised" : "未分类" }] : []),
+    ...(hasUncategorized ? [{ value: "other", label: "Uncategorised" }] : []),
 ];
 
-const copy = isEn
-    ? {
-          kicker: "PROJECTS · BUILD LOG",
-          title: "Projects",
-          lede: "Things I built and still maintain — a blog rebuilt around a design system, the agent stack that runs my daily work, and the services behind them.",
-          listTitle: "All projects",
-          listMeta: "Newest first",
-          featuredTitle: "Featured",
-          featuredMeta: "Pinned build",
-          restTitle: "More projects",
-          restMeta: "Newest first",
-          filterLabel: "Filter by category",
-          allLabel: "All projects",
-          shownLabel: "Showing",
-          countOne: "project",
-          activeOne: "active",
-          stackOne: "technologies",
-          updatedPrefix: "data updated",
-          emptyTitle: "No projects yet",
-          emptyText:
-              "This site has not filled in its project data yet. The empty state is part of the page: the route still resolves.",
-          errorTitle: "Project data could not be read",
-          errorText:
-              "The project file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
-          reason: "Reason code",
-      }
-    : {
-          kicker: "项目 · 施工记录",
-          title: "项目",
-          lede: "做过并在维护的东西：围绕设计系统重写的博客、跑日常工作的 Agent 底座，以及撑住它们的那几台机器。",
-          listTitle: "全部项目",
-          listMeta: "按开始时间倒序",
-          featuredTitle: "精选",
-          featuredMeta: "置顶项目",
-          restTitle: "其余项目",
-          restMeta: "按开始时间倒序",
-          filterLabel: "按分类筛选",
-          allLabel: "全部作品",
-          shownLabel: "显示",
-          countOne: "个项目",
-          activeOne: "个进行中",
-          stackOne: "项技术",
-          updatedPrefix: "数据更新于",
-          emptyTitle: "还没有项目",
-          emptyText: "这个站点还没填项目数据。空态也是页面的一部分：路由照常可访问。",
-          errorTitle: "项目数据读取失败",
-          errorText: "项目数据文件存在但格式不合法，这里暂不列出。页面其余部分不受影响。",
-          reason: "原因代码",
-      };
+const copy = {
+    kicker: "PROJECTS · BUILD LOG",
+    title: "Projects",
+    lede: "Things I built and still maintain — a blog rebuilt around a design system, the agent stack that runs my daily work, and the services behind them.",
+    listTitle: "All projects",
+    listMeta: "Newest first",
+    featuredTitle: "Featured",
+    featuredMeta: "Pinned build",
+    restTitle: "More projects",
+    restMeta: "Newest first",
+    filterLabel: "Filter by category",
+    allLabel: "All projects",
+    shownLabel: "Showing",
+    countOne: "project",
+    activeOne: "active",
+    stackOne: "technologies",
+    updatedPrefix: "data updated",
+    emptyTitle: "No projects yet",
+    emptyText:
+        "This site has not filled in its project data yet. The empty state is part of the page: the route still resolves.",
+    errorTitle: "Project data could not be read",
+    errorText:
+        "The project file exists but its shape is invalid, so nothing is listed here. The rest of the page still works.",
+    reason: "Reason code",
+};
 
 const updatedLabel = formatUpdated(feed.updated, feed.ageDays, isEn ? "en" : "zh");
 const countLabel = `${items.length} ${copy.countOne}`;
@@ -119,7 +95,7 @@ const stackLabel = `${stackCount} ${copy.stackOne}`;
     locale={loc}
     title={`${copy.title} - ${site.title}`}
     description={copy.lede}
-    keywords={["Projects", "项目", "作品", "Astro"]}
+    keywords={["Projects", "Astro"]}
 >
     <article
         class="entities entities--projects"
@@ -252,9 +228,7 @@ const stackLabel = `${stackCount} ${copy.stackOne}`;
             {
                 feed.status === "ok" && feed.issue?.code === "entry-dropped" && (
                     <p class="entities-notice" data-projects-dropped={feed.dropped}>
-                        {isEn
-                            ? `${feed.dropped} entries failed validation and are not listed below.`
-                            : `有 ${feed.dropped} 条数据未通过校验，未在下方列出。`}
+                        {`${feed.dropped} entries failed validation and are not listed below.`}
                     </p>
                 )
             }

@@ -34,7 +34,7 @@ const {
 } = Astro.props;
 
 if (src && !decorative && !alt?.trim()) {
-    throw new Error("Avatar: 有 src 时必须给 alt 或设 decorative（DESIGN §5.6.7）");
+    throw new Error("Avatar: when src is set, provide alt or set decorative (DESIGN §5.6.7)");
 }
 
 const SIZE_TOKEN: Record<Size, string> = {

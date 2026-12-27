@@ -7,14 +7,13 @@ interface Props {
 }
 
 const { locale = "en" } = Astro.props;
-const isEn = locale === "en";
 ---
 
 <!-- Style baseline in src/styles/article.css (D-0085); M7-2a mobile drawer shell in src/styles/comments.css -->{
     waline.enable && (
         <div id="comment-wrapper" data-waline-locale={locale}>
             <button id="waline-toggle" type="button" aria-expanded="false" aria-controls="waline">
-                {isEn ? "Show Comments" : "展开评论"}
+                Show Comments
             </button>
             {/* M7-2a: mobile (≤640) bottom drawer, desktop (≥641) entire shell
                 `display: contents`, comments remain inline block in content flow — one DOM, two forms. */}
@@ -26,18 +25,18 @@ const isEn = locale === "en";
                         <div class="comment-drawer__head">
                             <div class="comment-drawer__heading">
                                 <h2 class="comment-drawer__title" id="waline-drawer-title">
-                                    {isEn ? "Comments" : "评论"}
+                                    Comments
                                 </h2>
                                 <p class="comment-drawer__meta">
                                     <span class="comment-drawer__dot" aria-hidden="true" />
-                                    Waline · {isEn ? "loaded on demand" : "按需加载"}
+                                    Waline · loaded on demand
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 class="comment-drawer__close"
                                 data-drawer-dismiss
-                                aria-label={isEn ? "Close comments" : "关闭评论"}
+                                aria-label="Close comments"
                             >
                                 <svg
                                     width="16"
@@ -90,13 +89,12 @@ const isEn = locale === "en";
     }
 
     const toggleLabels: Record<string, { show: string; hide: string }> = {
-        zh: { show: "展开评论", hide: "收起评论" },
         en: { show: "Show Comments", hide: "Hide Comments" },
     };
 
     function getWalineLocale(): string {
         const wrapper = document.getElementById("comment-wrapper");
-        return wrapper?.dataset.walineLocale || "zh";
+        return wrapper?.dataset.walineLocale || "en";
     }
 
     async function doInitWaline() {
@@ -149,8 +147,8 @@ const isEn = locale === "en";
                 reaction: true as boolean | string[],
                 codeSyntaxHighlight: true,
                 imageUploader: () => {
-                    console.warn("Waline 图片上传功能暂未开放");
-                    return Promise.reject(new Error("图片上传功能暂未开放"));
+                    console.warn("Image upload is not available yet");
+                    return Promise.reject(new Error("Image upload is not available yet"));
                 },
             };
 
@@ -193,7 +191,7 @@ const isEn = locale === "en";
         const toggle = document.getElementById("waline-toggle");
         const walineEl = document.getElementById("waline");
         if (!toggle || !walineEl) return;
-        const labels = toggleLabels[getWalineLocale()] || toggleLabels.zh;
+        const labels = toggleLabels[getWalineLocale()] || toggleLabels.en;
         walineEl.classList.toggle("visible", visible);
         toggle.classList.toggle("active", visible);
         toggle.textContent = visible ? labels.hide : labels.show;

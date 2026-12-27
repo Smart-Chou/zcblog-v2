@@ -15,12 +15,11 @@ const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const searchPlaceholder = t(loc, "common.searchPlaceholder");
 // M7-1a: status chip and footer keycap copy. The i18n data files are outside this card's file boundary;
-// only provide binary zh/en fallback (other languages fall back to Chinese, matching defaultLocale).
-const isEn = loc === "en";
-const statusLabel = isEn ? "Pagefind · local index" : "Pagefind · 本地索引";
-const hintNav = isEn ? "navigate" : "导航";
-const hintOpen = isEn ? "open" : "打开";
-const hintClose = isEn ? "close" : "关闭";
+// only provide English fallback for other languages.
+const statusLabel = "Pagefind · local index";
+const hintNav = "navigate";
+const hintOpen = "open";
+const hintClose = "close";
 ---
 
 <script is:inline data-swup-ignore-script>
@@ -29,13 +28,13 @@ const hintClose = isEn ? "close" : "关闭";
     //
     // Background:
     //   Pagefind uses a Rust indexer at build time, and the browser's Intl.Segmenter at search time.
-    //   The two results can disagree: "好家伙" is indexed as "好家"+"伙" but segmented by
-    //   Intl.Segmenter as "好"+"家伙", so searching "好家伙" misses while "好" matches.
+    //   The two results can disagree: "foobar" is indexed as "foo"+"bar" but segmented by
+    //   Intl.Segmenter as "fo"+"obar", so searching "foobar" misses while "fo" matches.
     //
     // Fix strategy:
     //   Override Intl.Segmenter and post-process word segmentation for CJK locales: split
     //   words containing CJK characters into single characters; leave non-CJK words as-is.
-    //   Effect: "好家伙" → "好 家 伙", "LobeChat 导出" → "LobeChat 导 出"
+    //   Effect: words matching the CJK regex are split into single characters; other words are left as-is.
     //
     // Note: this fix is only needed until Pagefind aligns index and search tokenization.
     // ============================================================
@@ -274,7 +273,7 @@ const hintClose = isEn ? "close" : "关闭";
         <div class="search-hints">
             <span class="search-hint"><kbd>↑</kbd><kbd>↓</kbd>{hintNav}</span>
             <span class="search-hint"><kbd>↵</kbd>{hintOpen}</span>
-            <span class="search-hint"><kbd>Tab</kbd>{isEn ? "filter" : "切换"}</span>
+            <span class="search-hint"><kbd>Tab</kbd>filter</span>
             <span class="search-hint"><kbd>Esc</kbd>{hintClose}</span>
         </div>
         <div class="footer-brand">

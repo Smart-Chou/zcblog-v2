@@ -10,25 +10,21 @@
  * Closed state: no `data-overlay`, no element `hidden`, 0 requests; open state handled by `overlay.ts`.
  * Focus return / Tab trap / overlay scroll lock / Esc — not reimplemented here.
  */
-import { getLocale } from "~/utils/i18n";
-
 interface Props {
     title: string;
     author?: string;
     locale?: string;
 }
 
-const { title, author = "", locale: rawLocale = "zh" } = Astro.props;
-const locale = getLocale(rawLocale);
-const isEn = locale === "en";
+const { title, author = "" } = Astro.props;
 
 const copy = {
-    toolbar: isEn ? "Make a quote card" : "做成金句卡",
-    dialogTitle: isEn ? "Quote card" : "金句卡",
-    close: isEn ? "Close" : "关闭",
-    download: isEn ? "Download PNG" : "下载 PNG",
-    pending: isEn ? "Rendering…" : "正在渲染…",
-    canvasLabel: isEn ? `Quote card preview, 1080 × 1440.` : `金句卡预览，1080 × 1440。`,
+    toolbar: "Make a quote card",
+    dialogTitle: "Quote card",
+    close: "Close",
+    download: "Download PNG",
+    pending: "Rendering…",
+    canvasLabel: "Quote card preview, 1080 × 1440.",
     size: "3:4 · 1080 × 1440",
 };
 ---

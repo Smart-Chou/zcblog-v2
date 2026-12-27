@@ -231,7 +231,7 @@ Publish command literal sourced from single source of truth `scripts/release/lib
 
 workflow defaults to publish with attestation (`inputs.provenance` default `true`):
 
-- Success: step summary logs `provenance：成功`.
+- Success: step summary logs `provenance: success`.
 - Failure: step `continue-on-error`, next "Record provenance outcome" step prints `::warning::` +
   into step summary, then "Publish without provenance (fallback)" retries with same command, same pack dir
   Disable provenance and re-run (`changeset publish` idempotent: already-published versions skipped).
@@ -280,7 +280,7 @@ lockstep reminder: three packages same version, rollback must handle **all three
 ### 6.2 Past 72 hours / has dependents: deprecate (recommended)
 
 ```bash
-npm deprecate @marxchou/dogeared-og-image@2.1.1 "2.1.1 有已知问题（见 <issue>），请升级到 2.1.2"
+npm deprecate @marxchou/dogeared-og-image@2.1.1 "2.1.1 has known issues (see <issue>), please upgrade to 2.1.2"
 npm deprecate @marxchou/dogeared-og-image "Package moved to @marxchou/xxx" # Whole package
 ```
 
@@ -291,7 +291,7 @@ Effect: package still installable but prints your warning on install; whole-pack
 If fixable, **publish new version**; only way to change content:
 
 ```bash
-pnpm changeset --patch @marxchou/dogeared-tokens -m "fix: 回滚 2.1.1 的回归"
+pnpm changeset --patch @marxchou/dogeared-tokens -m "fix: roll back the 2.1.1 regression"
 pnpm version-packages     # Three packages arrive together 2.1.2
 git tag v2.1.2 && git push origin main --tags
 ```
@@ -318,7 +318,7 @@ Trusted Publishing broken (config expired, environment name typo, npm-side OIDC 
 in **one revert** fall back to old token auth — `NPM_TOKEN` stays in `npm-publish` environment
 secret (not deleted, value is granular token, only two packages read-write, expires 2027-02-04):
 
-1. `git revert <M5-3 的 commit>`: restore `release.yml` to "inject `secrets.NPM_TOKEN` + Credential gate" version.
+1. `git revert <the M5-3 commit>`: restore `release.yml` to "inject `secrets.NPM_TOKEN` + Credential gate" version.
    `verify-workflow` / `verify-guards` W9/G5 assertions will revert to the old scope along with the revert; no manual changes required.
 2. Revert npm-side package **Settings → Publishing access** to allow tokens (if previously set to §3.1 "Recommended Practice"
    *Require two-factor authentication and disallow tokens*); this must be reverted first, otherwise tokens cannot be issued.
@@ -515,7 +515,7 @@ Exit codes: `0` pass / `1` drift (handling column in table below) / `3` less tha
 | `R4/R5` tarball or integrity | CDN unavailable / bytes mismatch integrity | Retry first; if persistent mismatch roll back per §6 (do not recompute integrity locally to accommodate) |
 | `R6` provenance missing | That release did not use OIDC or was re-published with downgrade | Record and bump version; provenance cannot be backfilled |
 | `R9` package outside manifest published | `PUBLISH_DIRS` inconsistent with reality | Either update `PUBLISH_DIRS` + docs, or roll back per §6 |
-| `R10` placeholder targeted by tag | `latest` or a tag points to `0.0.0-stage` | **Immediately** `npm dist-tag add <pkg>@<真实版本> latest` (this is a blocker, not noise) |
+| `R10` placeholder targeted by tag | `latest` or a tag points to `0.0.0-stage` | **Immediately** `npm dist-tag add <pkg>@<actual version> latest` (this is a blocker, not noise) |
 
 ### 12.3 `0.0.0-stage` placeholder (deleted 2026-11-06)
 
