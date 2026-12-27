@@ -1,40 +1,40 @@
 ---
-title: 家庭内网 DNS 分层：AdGuard Home 与上游解析的取舍
-description: "内网 DNS 该不该接管全部解析？记录一次 AdGuard Home + 上游 DoH 的分层实践，以及设备分区策略带来的实际收益。"
-summary: "AdGuard Home 拦截、上游 DoH 解析、设备分组与故障回退的组合方案，包含实测的解析延迟对比。"
+title: "Home DNS tiers: AdGuard Home and upstream resolvers"
+description: "Should one container take over every DNS query? Notes from a layered AdGuard Home + upstream DoH setup, and what device zoning actually buys."
+summary: "AdGuard Home blocking, upstream DoH resolution, device groups and fallback behavior, with measured latency."
 pubDate: 2026-05-02
 upDate: 2026-05-09
 tags:
   - DNS
-  - 家庭网络
-  - 自托管
+  - Home network
+  - Self-hosting
 waline: false
 draft: false
 ---
 
-## 分层而不是全接
+## Layering instead of taking everything over
 
-把全屋 DNS 一股脑指向一个容器，容器一挂全家断网。分层之后：
+Pointing every device at one container means the whole house goes offline when it fails. With tiers:
 
-1. 路由器 DHCP 下发两个 DNS：AdGuard 与路由器自身
-2. AdGuard 的上游走 DoH，绕开运营商劫持
-3. 关键设备（NAS、监控）直连上游，不受拦截规则影响
+1. The router hands out two DNS servers over DHCP: AdGuard and the router itself
+2. AdGuard forwards upstream over DoH, bypassing ISP hijacking
+3. Critical devices (NAS, monitoring) query upstream directly and skip blocklists
 
-## 实测延迟
+## Measured latency
 
-| 解析路径 | 平均延迟 |
+| Resolver path | Average latency |
 | --- | --- |
-| 运营商 DNS | 12 ms |
-| AdGuard 本地缓存 | 1 ms |
-| AdGuard → DoH 上游 | 48 ms |
+| ISP DNS | 12 ms |
+| AdGuard local cache | 1 ms |
+| AdGuard -> DoH upstream | 48 ms |
 
-缓存命中率上来以后，体感差异基本消失。
+Once the cache hit rate is high, the perceived difference disappears.
 
-## 回退
+## Fallback
 
 ```bash
-# 容器挂了也能上网：DHCP 的第二 DNS 就是兜底
+# The house stays online if the container dies: the second DHCP DNS is the safety net
 docker restart adguardhome
 ```
 
-拦截规则宁少勿多，误杀一个支付域名，排查成本远大于广告收益。
+Fewer blocking rules are safer than more: one false positive on a payment domain costs far more to debug than ads ever pay.

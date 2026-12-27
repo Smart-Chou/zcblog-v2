@@ -344,7 +344,7 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
         // CJK characters are approx. 2x Latin width: in a 1200px container, OG's 80px font size fits approx. 12-14 CJK characters,
         // while the poster's 92px font size fits approx. 10. Truncation budget follows the layout (see OG_LAYOUT / POSTER_LAYOUT),
         // ensuring budgets accommodate the "worst case" to prevent text from hitting the footer or overflowing the canvas.
-        const isCJK = /[一-鿿㐀-䶿]/.test(title);
+        const isCJK = /[\u4e00-\u9fff\u3400-\u4dbf]/.test(title);
         const maxLen = isCJK ? layout.titleMaxCjk : layout.titleMaxLatin;
         const displayTitle = title.length > maxLen ? title.slice(0, maxLen) + "…" : title;
         const displayDesc =

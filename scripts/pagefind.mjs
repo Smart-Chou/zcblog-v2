@@ -18,7 +18,7 @@ const CONFIG = {
     excludeSelectors: ["nav", "footer", ".post-copyright", ".donate", ".toc", "script", "style"],
     keepIndexUrl: false,
     writePlayground: false,
-    includeCharacters: `，。！？；：""''（）【】[]`,
+    includeCharacters: `\uFF0C\u3002\uFF01\uFF1F\uFF1B\uFF1A""''\uFF08\uFF09\u3010\u3011[]`,
     verbose: false,
     logfile: undefined,
     glob: "**/*.{html}", // Full-site scan, gated by rootSelector (both Chinese and English posts indexed)

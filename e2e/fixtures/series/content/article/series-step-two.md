@@ -1,20 +1,20 @@
 ---
-title: 系列第 2 篇：异地备份与恢复演练
-description: "系列测试夹具：seriesOrder=2，pubDate 更早 —— 排序必须以 seriesOrder 为准。"
-summary: "seriesOrder 优先于 pubDate 的对照样本。"
-pubDate: 2026-06-01
-upDate: 2026-06-01
+title: "Series post 2: offsite backup and restore drills"
+description: "Series fixture: seriesOrder=2 with an earlier pubDate than post 1."
+summary: "Control sample where seriesOrder takes precedence over pubDate."
+pubDate: 2026-07-01
+upDate: 2026-07-01
 tags:
-  - 备份
+  - Self-hosting
 series: self-hosted
 seriesOrder: 2
 draft: false
 ---
 
-## 一、这篇更早发布
+## 1. Why post 2 comes second
 
-`pubDate: 2026-06-01` 早于第 1 篇，但编号是 2，所以必须排在后面。
+This post's `pubDate` is earlier than post 1's, but `seriesOrder: 2` means it must be second on `/series/self-hosted/`.
 
-## 二、正文
+## 2. Body
 
-正文不参与系列断言。
+The body is not part of the series assertions; it only fills space.

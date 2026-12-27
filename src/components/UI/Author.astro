@@ -6,7 +6,7 @@ import { author, categories, socialLinks, site } from "~/config";
 
 // Author one-liner bio: take second sentence of site description to avoid duplicate with hero slogan
 const bioParts = site.description
-    .split(/(?:。|\.(?=\s|$))/)
+    .split(/(?:\u3002|\.(?=\s|$))/)
     .map((s) => s.trim())
     .filter(Boolean);
 const authorBio = bioParts[1] ? `${bioParts[1]}.` : site.subtitle;

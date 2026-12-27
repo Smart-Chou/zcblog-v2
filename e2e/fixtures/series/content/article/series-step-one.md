@@ -1,20 +1,20 @@
 ---
-title: 系列第 1 篇：把服务搬进自家机柜
-description: "系列测试夹具：seriesOrder=1，但 pubDate 比第 2 篇更晚 —— 用来证明列表按 seriesOrder 排序而不是按日期。"
-summary: "seriesOrder 优先于 pubDate 的对照样本。"
+title: "Series post 1: moving services into the home rack"
+description: "Series fixture: seriesOrder=1 but a later pubDate than post 2, proving the list sorts by seriesOrder rather than date."
+summary: "Control sample where seriesOrder takes precedence over pubDate."
 pubDate: 2026-07-05
 upDate: 2026-07-05
 tags:
-  - 自托管
+  - Self-hosting
 series: self-hosted
 seriesOrder: 1
 draft: false
 ---
 
-## 一、为什么先写第 1 篇
+## 1. Why post 1 comes first
 
-这篇的 `pubDate` 比同系列第 2 篇晚，但 `seriesOrder: 1`，所以在 `/series/self-hosted/` 里必须排第一。
+This post's `pubDate` is later than post 2's, but `seriesOrder: 1` means it must be first on `/series/self-hosted/`.
 
-## 二、正文
+## 2. Body
 
-正文不参与系列断言，只用来占位。
+The body is not part of the series assertions; it only fills space.

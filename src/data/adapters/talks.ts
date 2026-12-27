@@ -152,7 +152,7 @@ function hashId(input: string): string {
 function extractTags(text: string): string[] {
     const tags: string[] = [];
     for (const match of text.matchAll(HASHTAG_RE)) {
-        const tag = match[1]?.replace(/[)）\]】,，。.!！?？:：;；"']+$/u, "").trim();
+        const tag = match[1]?.replace(/[)\uFF09\]\u3011,\uFF0C\u3002.!\uFF01?\uFF1F:\uFF1A;\uFF1B"']+$/u, "").trim();
         if (!tag) continue;
         if (!tags.includes(tag)) tags.push(tag);
     }

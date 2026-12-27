@@ -129,7 +129,7 @@
         "description": "Post archives",
         "allPosts": "All posts",
         "postCount": "{count} posts in total",
-        "subtitle": "(｡･∀･)ﾉﾞ Since {startYear}, I've published {totalPosts} posts with a total of {totalWords} words."
+        "subtitle": "Since {startYear}, I've published {totalPosts} posts with a total of {totalWords} words."
     },
     "tags": {
         "title": "Tags",

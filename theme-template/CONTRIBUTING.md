@@ -1,6 +1,6 @@
 # Contributing
 
-Dogeared is a Chinese-first personal blog theme using Astro 7, vanilla CSS, and design tokens. Repo includes theme source, three publishable npm sub-packages, overlay assembler, and minimal demo site.
+Dogeared is a personal blog theme using Astro 7, vanilla CSS, and design tokens. Repo includes theme source, three publishable npm sub-packages, overlay assembler, and minimal demo site.
 
 Repo URL: <https://github.com/smart-chou/dogeared>
 
@@ -75,7 +75,7 @@ Public CI consists of three jobs:
 - Use only semantic tokens for colors; `--palette-*` is only allowed in `tokens.css`. Use `--space-*`, `--text-*`, `--radius-*`, and `--shadow-*` for dimensions, except for `0`, `1px`, `2px`, percentages, and `auto`.
 - Component layering is unidirectional: atoms must not import molecules, organisms, or pages; components must not import `layouts/`; L1–L3 must not import `~/config`, `~/data`, or `~/content`.
 - Keep atoms and molecules at 0 JS. Components requiring interactive logic should be implemented as organisms per `docs/DESIGN.md` specifications.
-- User-facing copy goes into `src/data/i18n/*.json`; do not hard-code Chinese text within components.
+- User-facing copy goes into `src/data/i18n/*.json`; do not hard-code user-visible text within components.
 - Content frontmatter follows [`rules/content-contract.md`](rules/content-contract.md); overlay paths follow [`docs/overlay-contract.md`](docs/overlay-contract.md).
 - Do not manually edit generated files: `packages/tokens/tokens.css`, `src/styles/tokens/tokens.css`, `public/icons.svg`, `src/components/Icons/index.ts`, `src/components/Icons/sprite.ts`, `dist/`.
 - See [`rules/css-important.md`](rules/css-important.md) for `!important` usage conditions.

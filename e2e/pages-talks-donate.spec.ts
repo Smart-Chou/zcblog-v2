@@ -138,7 +138,7 @@ test("Exactly 1 h1, heading hierarchy no skipping (both pages bilingual)", async
 /* ───────────────────────── 3. Horizontal Overflow ───────────────────────── */
 
 for (const page_ of PAGES) {
-    test(`overflow ${page_.key}（light/dark × 390/768/1440）`, async ({ page }) => {
+    test(`overflow ${page_.key} (light/dark x 390/768/1440)`, async ({ page }) => {
         for (const theme of THEMES) {
             for (const width of VIEWPORTS) {
                 await page.setViewportSize({ width, height: 900 });
@@ -720,7 +720,7 @@ test("P4-06: Annual Ledger = table + caption + th[scope], with zero amount and z
 
     const text = await ledger.innerText();
     // No real data → do not render amounts, do not render progress overlays, do not write 0, do not copy numbers from design mockups
-    expect(text, "ledger must not contain amounts").not.toMatch(/[¥￥$]\s?\d/);
+    expect(text, "ledger must not contain amounts").not.toMatch(/[\u00A5\uFFE5$]\s?\d/);
     expect(text, "ledger must not contain percentage progress").not.toMatch(/\d\s?%/);
     expect(text).not.toContain("1,420");
     expect(text).not.toContain("68%");

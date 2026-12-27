@@ -71,12 +71,12 @@ function parseItem(itemXml) {
         if (creator) {
             name = creator;
         } else {
-            const sepIdx = rawTitle.search(/[：:]\s/);
+            const sepIdx = rawTitle.search(/[\uFF1A:]\s/);
             if (sepIdx > 0) {
                 name = rawTitle.slice(0, sepIdx).trim();
                 title = rawTitle
                     .slice(sepIdx + 1)
-                    .replace(/^[：:]\s*/, "")
+                    .replace(/^[\uFF1A:]\s*/, "")
                     .trim();
             }
         }

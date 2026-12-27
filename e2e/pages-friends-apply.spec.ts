@@ -159,7 +159,7 @@ test.describe("open / close / focus", () => {
     });
 });
 
-test.describe("copy paths（stub navigator.clipboard）", () => {
+test.describe("copy paths (stub navigator.clipboard)", () => {
     async function stubClipboard(page: Page, mode: "ok" | "reject") {
         await page.evaluate((kind) => {
             const sink: string[] = [];

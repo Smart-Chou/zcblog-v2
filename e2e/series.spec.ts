@@ -34,10 +34,10 @@ const ARTICLE = {
 
 /** titles of the three fixture posts (one-to-one with e2e/fixtures/series/content/article/*.md) */
 const TITLES = {
-    stepOne: "系列第 1 篇：把服务搬进自家机柜",
-    stepTwo: "系列第 2 篇：异地备份与恢复演练",
-    astroNotes: "另一个系列：Astro 内容层笔记",
-    plain: "不属于任何系列的文章",
+    stepOne: "Series post 1: moving services into the home rack",
+    stepTwo: "Series post 2: offsite backup and restore drills",
+    astroNotes: "Another series: Astro content layer notes",
+    plain: "An article without any series",
 } as const;
 
 async function open(page: Page, url: string): Promise<void> {
@@ -318,7 +318,7 @@ test.describe("Series navigation on article pages", () => {
         // Body renders normally (series nav does not change article rendering); `.post-content` first h2 is
         // sr-only title (aid); check the actual first section of the body
         await expect(page.locator(".post-content .article-content h2").first()).toContainText(
-            "没有 series 的文章",
+            "An article without any series",
         );
     });
 });

@@ -68,7 +68,7 @@ This gate only checks `--palette-` leakage, artifact consistency, and doc pointe
 
 Doc side P1–P10: all 12 subsections present / five fields 12 times each / no literal colors in this section / no palette / all token names come from `tokens.json` / sizes only `1px`·`2px` / state words within the §5.4 eight-word closed set / no Tailwind / no utility class names / whitelist self-consistent.
 
-Component side A1–A8: all 12 component files present / 0 literal colors / 0 Tailwind / all tokens exist / **0 JS (`<script>`, `client:*` each 0)** / **interactive components share one focus ring (`outline: 2px solid var(--color-ring-focus)`)** / size-literal whitelist / no hard-coded Chinese.
+Component side A1–A8: all 12 component files present / 0 literal colors / 0 Tailwind / all tokens exist / **0 JS (`<script>`, `client:*` each 0)** / **interactive components share one focus ring (`outline: 2px solid var(--color-ring-focus)`)** / size-literal whitelist / no hard-coded natural language.
 
 **Fix**: fix component source for render-side issues; fix `DESIGN §5.6` or that component whitelist for P-series issues — both must change together. Do not expand the whitelist to make P10 green — the whitelist is the contract.
 **Known coverage boundary**: `SPECS` enumerates only the 12 core atoms; `§5.6.13–15` (PageHero/SectionHead/DataState) are outside this scan.
@@ -104,7 +104,7 @@ Design trade-off: **lenient at runtime, strict in CI**, sharing one validator �
 
 I1 registry ↔ dictionaries bidirectional consistency / I2 `astro.config.mjs` i18n section matches registry / I3 dictionary shape (keys ⊆ zh baseline, leaves are strings, empty strings only when zh is also empty) / **I4 route critical keys 100% literal translations** / I5 any key resolves to a value in any language / I6 coverage ≥45% ratchet / I7 the five `[locale]` template routes exist and do not collide with static language directories / I8 `I18N_LOCALES` switch semantics / I9·I10 (`VERIFY_I18N_DIST=1`) each language's routes exist in dist and artifacts contain no raw keys.
 **Why real code runs**: it copies `src/utils/i18n.ts` to a temporary module and imports it for real; pure regex scanning would falsely pass when "logic changed but text is the same".
-**Current state**: dictionaries live under `src/data/i18n/`; baseline keys come from `zh.json`; adding copy only to zh+en will not turn red, but I4 route keys must be literal translations.
+**Current state**: the public export ships a single English dictionary under `src/data/i18n/`; the registry and gate accept additional dictionaries without code changes, and I4 route keys must be literal translations.
 
 ### 3.8 `verify-icon-sprite.mjs` — sprite and manifest drift (S1–S8)
 

@@ -18,10 +18,10 @@ zcblog-v2 = a publishable Astro blog theme "Dogeared", package name `@marxchou/d
 
 | Allowed | Version Anchors |
 |---|---|
-| Astro | `astro ^7.5.0`（`package.json`） |
+| Astro | `astro ^7.5.0` (`package.json`) |
 | CSS | Native CSS + CSS custom properties, layered in `src/styles/` |
 | Package Management | `pnpm`, `packageManager: pnpm@12.10.1`, and `preinstall` are strictly enforced by `only-allow pnpm` against npm/yarn |
-| Language | TypeScript（`pnpm type-check` = `tsc --noEmit`） |
+| Language | TypeScript (`pnpm type-check` = `tsc --noEmit`) |
 
 **Tailwind Prohibited**: Do not write utility classes, `@apply`, or `@theme`, and do not introduce `tailwindcss` / `@tailwindcss/vite`. Three gates—P8 (DESIGN §5.6.13-C), A3 (component), and C2 (`src/components/**`)—scan for these terms; any match is a failure. <!-- D-0100 · DESIGN §6.1 N1/N3 -->
 
@@ -88,7 +88,7 @@ Minimal set before local commit (all must exit 0 to pass):
 | `python3 scripts/gates/perf-budget.py dist` | A6 performance budget | Additional before deploy |
 
 `pnpm gates:all` contains exactly 12 (order = execution order):
-`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay` → `verify-waline-entry`。<!-- package.json scripts.gates:all -->
+`verify-atoms` → `verify-atom-docs` → `verify-component-inventory` → `verify-doc-drift` → `check-tokens` → `verify-surface-tokens` → `verify-entities` → `verify-package-boundary` → `icons:check` → `verify-icon-sprite` → `verify-overlay` → `verify-waline-entry`. <!-- package.json scripts.gates:all -->
 
 - New theme files must **run `git add` first, then `gates:all`**: `verify-overlay`'s O1 only scans `git ls-files`; untracked new files count as neither categorized nor violations; only after run finishes are `unclassified=1` discovered. <!-- D-0144 -->
 - New directories (e.g., `rules/`) must also have a T/O/X rule in `site.manifest.json`, otherwise O1 will fail. <!-- site.manifest.json classes · verify-overlay O1 -->

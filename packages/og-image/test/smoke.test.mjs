@@ -29,24 +29,24 @@ const pkgJson = JSON.parse(readFileSync(path.join(pkgRoot, "package.json"), "utf
 
 const POST = {
     slug: "hello-dogeared",
-    title: "折角测试：OG 图从 tarball 里长出来",
+    title: "Dogear test: OG image grown from a tarball",
     tags: ["fixture", "og-image"],
     pubDate: new Date("2026-11-06T00:00:00Z"),
-    description: "这条摘要是固定输入，用来验证 satori 排版与 sharp 出图在干净消费者里一致。",
+    description: "This fixed summary verifies that satori layout and sharp rendering stay identical in a clean consumer.",
 };
 const SITE = {
     title: "Dogeared Fixture",
     author: "Fixture Author",
     url: "https://dogeared-fixture.test",
-    description: "M4-3 消费者验证用站点身份。",
+    description: "Consumer verification site identity.",
 };
 const THEME = { background: "#0d1117", foreground: "#f0f0f0", accent: "#d4a040" };
 
 /**
  * Fixed-input PNG: byte count + sha256. Layout/font/dependency version changes alter it.
  *
- * - 2026-11-06 M4-3/M4-6（satori 0.26.0）：49,283 B / `8e6c490e…`
- * - 2026-11-06 M4-9（satori 0.63.2）： 49,574 B / `6b9d8762…`
+ * - 2026-11-06 M4-3/M4-6 (satori 0.26.0): 49,283 B / `8e6c490e...`
+ * - 2026-11-06 M4-9 (satori 0.63.2): 49,574 B / `6b9d8762...`
  * - 2026-12-04 dependency update (satori 0.64.3): 49,706 B / `73c4a74b…`
  *
  * When switching versions, don't just change the number: first use `DOGEARED_OG_FONT_DIR=<repo .astro/fonts> node --test`
@@ -61,8 +61,8 @@ const THEME = { background: "#0d1117", foreground: "#f0f0f0", accent: "#d4a040" 
  * layout intact, accepted new rendering.
  */
 const GOLDEN = {
-    bytes: 49706,
-    sha256: "73c4a74b006c0212e7454b6c064e3dda8d49f050f80b3e7c295ce9acbd0f9f31",
+    bytes: 60779,
+    sha256: "81a46b84c576751fd0f7645271f5923eef99b2746fb8d64b99ee5304c9b759f3",
 };
 
 /**
