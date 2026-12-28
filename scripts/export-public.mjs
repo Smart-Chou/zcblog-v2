@@ -761,7 +761,10 @@ const GOVERNANCE_REWRITES = [
     },
     {
         id: "gov-id-combined",
-        from: new RegExp(String.raw`\b${GOV_M}[ \t]*[/\uff0f][ \t]*[0-9]+[a-z]?(?![0-9A-Za-z_-])`, "g"),
+        from: new RegExp(
+            String.raw`\b${GOV_M}[ \t]*[/\uff0f][ \t]*[0-9]+[a-z]?(?![0-9A-Za-z_-])`,
+            "g",
+        ),
         to: "this phase",
     },
     {
@@ -823,7 +826,10 @@ const GOVERNANCE_REWRITES = [
     // Pure numbered parentheses and range parentheses removed entirely
     {
         id: "gov-id-paren",
-        from: new RegExp(String.raw`[\uff08(]\s*(?:${GOV_ANY}\s*(?:[/\uff0f\u3001,\uff0c·]\s*)?)+[\uff09)]`, "g"),
+        from: new RegExp(
+            String.raw`[\uff08(]\s*(?:${GOV_ANY}\s*(?:[/\uff0f\u3001,\uff0c·]\s*)?)+[\uff09)]`,
+            "g",
+        ),
         to: "",
     },
     {
@@ -1261,9 +1267,17 @@ const INTERNAL_CODE_CLEANUP = [
 // Convert internal process terminology (task cards / kanban / collaborative roles) to neutral phrasing during export
 const WORKFLOW_WORDING_REWRITES = [
     // This card
-    { id: "workflow-wording", from: /\uff08\u672c\u5361\u6838\u5fc3\uff09/g, to: " (core constraint)" },
+    {
+        id: "workflow-wording",
+        from: /\uff08\u672c\u5361\u6838\u5fc3\uff09/g,
+        to: " (core constraint)",
+    },
     { id: "workflow-wording", from: /\u672c\u5361\u6838\u5fc3/g, to: "core constraint" },
-    { id: "workflow-wording", from: /\uff08\u672c\u5361\u7684\u6838\u5fc3\u5224\u636e\uff09/g, to: " (core criterion)" },
+    {
+        id: "workflow-wording",
+        from: /\uff08\u672c\u5361\u7684\u6838\u5fc3\u5224\u636e\uff09/g,
+        to: " (core criterion)",
+    },
     { id: "workflow-wording", from: /\uff08\u672c\u5361\uff09/g, to: "" },
     { id: "workflow-wording", from: /\u672c\u5361\u4e13\u9879/g, to: "this task" },
     { id: "workflow-wording", from: /\u672c\u5361\u9a8c\u6536/g, to: "this acceptance" },
@@ -1274,9 +1288,21 @@ const WORKFLOW_WORDING_REWRITES = [
     { id: "workflow-wording", from: /\u672c\u5361\u7684\u4e3b\u573a/g, to: "focus of this change" },
     { id: "workflow-wording", from: /(?<!\u8d26)\u672c\u5361/g, to: "this change" },
     // Card face / Card face §...
-    { id: "workflow-wording", from: /\u5224\u636e\uff08\u5361\u9762 §\u9a8c\u6536\uff09\uff1a/g, to: "Criterion: " },
-    { id: "workflow-wording", from: /\u5224\u636e\uff08\u5361\u9762\uff09\uff1a/g, to: "Criterion: " },
-    { id: "workflow-wording", from: /\uff08\u5361\u9762\u786c\u8981\u6c42\uff09/g, to: " (hard requirement)" },
+    {
+        id: "workflow-wording",
+        from: /\u5224\u636e\uff08\u5361\u9762 §\u9a8c\u6536\uff09\uff1a/g,
+        to: "Criterion: ",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u5224\u636e\uff08\u5361\u9762\uff09\uff1a/g,
+        to: "Criterion: ",
+    },
+    {
+        id: "workflow-wording",
+        from: /\uff08\u5361\u9762\u786c\u8981\u6c42\uff09/g,
+        to: " (hard requirement)",
+    },
     {
         id: "workflow-wording",
         from: /\uff08\u5361\u9762 §\u9636\u6bb5 a-1 \/ \u9a8c\u6536\u6807\u51c6 §3\.4 M-05\u3001M-09\uff09/g,
@@ -1285,7 +1311,11 @@ const WORKFLOW_WORDING_REWRITES = [
     { id: "workflow-wording", from: /\uff08\u5361\u9762[^\uff09\n]*\uff09/g, to: "" },
     { id: "workflow-wording", from: /\u5361\u9762/g, to: "" },
     // Task card / Kanban process
-    { id: "workflow-wording", from: /\uff08\u5361\u7c92\u5ea6\uff09/g, to: " (single-change granularity)" },
+    {
+        id: "workflow-wording",
+        from: /\uff08\u5361\u7c92\u5ea6\uff09/g,
+        to: " (single-change granularity)",
+    },
     { id: "workflow-wording", from: /\u5361\u7c92\u5ea6/g, to: "single-change granularity" },
     { id: "workflow-wording", from: /\u5361\u7eaa\u5f8b/g, to: "change discipline" },
     { id: "workflow-wording", from: /\u5361\u8bc4\u8bba/g, to: "review comment" },
@@ -1308,7 +1338,11 @@ const WORKFLOW_WORDING_REWRITES = [
         from: /\u5728\u5361\u5185\u5220\u9664\u8be5\u6587\u4ef6/g,
         to: "delete the file in this change",
     },
-    { id: "workflow-wording", from: /\u56db\u5f20\u5361\u5404\u81ea/g, to: "each of the four changes" },
+    {
+        id: "workflow-wording",
+        from: /\u56db\u5f20\u5361\u5404\u81ea/g,
+        to: "each of the four changes",
+    },
     { id: "workflow-wording", from: /\u6765\u6e90\u5361/g, to: "source change" },
     { id: "workflow-wording", from: /\u5404\u5361/g, to: "each change" },
     {
@@ -1316,9 +1350,21 @@ const WORKFLOW_WORDING_REWRITES = [
         from: /\u6bcf\u5f20\u5361\u7684\u7b2c\u4e00\u6b21\u95e8\u7981\u675f/g,
         to: "the first gate bundle for each change",
     },
-    { id: "workflow-wording", from: /\u6bcf\u5361\u95e8\u7981\u675f/g, to: "the gate bundle for each change" },
-    { id: "workflow-wording", from: /\u4e00\u5f20\u5361 = \u4e00\u4e2a\u8def\u7531/g, to: "one change = one route" },
-    { id: "workflow-wording", from: /\u4e00\u5f20\u5361\u628a\u72b6\u6001\u7ea7\u57fa\u7ebf/g, to: "one change updates the state-level baseline" },
+    {
+        id: "workflow-wording",
+        from: /\u6bcf\u5361\u95e8\u7981\u675f/g,
+        to: "the gate bundle for each change",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u4e00\u5f20\u5361 = \u4e00\u4e2a\u8def\u7531/g,
+        to: "one change = one route",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u4e00\u5f20\u5361\u628a\u72b6\u6001\u7ea7\u57fa\u7ebf/g,
+        to: "one change updates the state-level baseline",
+    },
     { id: "workflow-wording", from: /\u53f6\u5b50\u5361/g, to: "leaf change" },
     { id: "workflow-wording", from: /\u53d1\u5e03\u5361/g, to: "release process" },
     { id: "workflow-wording", from: /\u5305\u5361/g, to: "package release process" },
@@ -1327,24 +1373,56 @@ const WORKFLOW_WORDING_REWRITES = [
     { id: "workflow-wording", from: /\u5e76\u884c\u5361/g, to: "parallel change" },
     { id: "workflow-wording", from: /\u540e\u7eed\u5361/g, to: "follow-up change" },
     { id: "workflow-wording", from: /\u7b2c 14 \u5361\u9a8c\u6536/g, to: "acceptance item 14" },
-    { id: "workflow-wording", from: /\u628a\u503a\u5199\u5728\u5361\u4e0a/g, to: "record tech debt in docs" },
-    { id: "workflow-wording", from: /\uff08\u5361 \+ \u7406\u7531\uff09/g, to: " (change + rationale)" },
-    { id: "workflow-wording", from: /\u4f46\u8981\u6709\u5361 \+ \u8bc1\u636e/g, to: "but with a change + evidence" },
-    { id: "workflow-wording", from: /\uff08\u5c5e\u8be5\u9636\u6bb5\u5361\uff09/g, to: " (part of this phase)" },
-    { id: "workflow-wording", from: /\u8be5\u9636\u6bb5\u7684\u9875\u9762\u5361/g, to: "page changes in this phase" },
+    {
+        id: "workflow-wording",
+        from: /\u628a\u503a\u5199\u5728\u5361\u4e0a/g,
+        to: "record tech debt in docs",
+    },
+    {
+        id: "workflow-wording",
+        from: /\uff08\u5361 \+ \u7406\u7531\uff09/g,
+        to: " (change + rationale)",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u4f46\u8981\u6709\u5361 \+ \u8bc1\u636e/g,
+        to: "but with a change + evidence",
+    },
+    {
+        id: "workflow-wording",
+        from: /\uff08\u5c5e\u8be5\u9636\u6bb5\u5361\uff09/g,
+        to: " (part of this phase)",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u8be5\u9636\u6bb5\u7684\u9875\u9762\u5361/g,
+        to: "page changes in this phase",
+    },
     {
         id: "workflow-wording",
         from: /\u53e6\u5f00\u6309 CSS \u58f0\u660e\u4f4d\u7f6e\u89e3\u6790\u7684\u5361/g,
         to: "track separately to resolve by CSS declaration order",
     },
     { id: "workflow-wording", from: /\u5144\u5f1f\u5361/g, to: "sibling task" },
-    { id: "workflow-wording", from: /\u591a\u5f20\u5361\u540c\u65f6/g, to: "multiple changes at once" },
+    {
+        id: "workflow-wording",
+        from: /\u591a\u5f20\u5361\u540c\u65f6/g,
+        to: "multiple changes at once",
+    },
     { id: "workflow-wording", from: /\u5361\u7684\u72b6\u6001/g, to: "task status" },
     { id: "workflow-wording", from: /\u6309\u5361\u62c6\u5f00/g, to: "split by change" },
     { id: "workflow-wording", from: /\u540c\u5361\u5220\u9664/g, to: "delete in the same change" },
-    { id: "workflow-wording", from: /\u65e2\u6709\u5361\u7ef4\u62a4/g, to: "existing workflow maintenance" },
+    {
+        id: "workflow-wording",
+        from: /\u65e2\u6709\u5361\u7ef4\u62a4/g,
+        to: "existing workflow maintenance",
+    },
     { id: "workflow-wording", from: /\u5176\u5b83\u5361/g, to: "other changes" },
-    { id: "workflow-wording", from: /\u6539\u4e4b\u524d\u5148\u8bfb\u5361/g, to: "read the docs before changing" },
+    {
+        id: "workflow-wording",
+        from: /\u6539\u4e4b\u524d\u5148\u8bfb\u5361/g,
+        to: "read the docs before changing",
+    },
     { id: "workflow-wording", from: /\u9875\u5934\u5c40\u90e8\u5361/g, to: "header-local change" },
     {
         id: "workflow-wording",
@@ -1356,15 +1434,35 @@ const WORKFLOW_WORDING_REWRITES = [
         from: /`\u534f\u4f5c\u89c4\u8303` §5\.2 \u7684\u4ea4\u63a5\u4e09\u4ef6\u5957\u540c\u53e3\u5f84/g,
         to: "consistent delivery wording",
     },
-    { id: "workflow-wording", from: /\u5df2\u5728 report\.md \u8bb0\u4e3a\u9057\u7559/g, to: "recorded as legacy" },
-    { id: "workflow-wording", from: /\u5df2\u5728 report\.md \u8bb0\u4e3a\u5f85\u51b3\u9879/g, to: "recorded as pending" },
+    {
+        id: "workflow-wording",
+        from: /\u5df2\u5728 report\.md \u8bb0\u4e3a\u9057\u7559/g,
+        to: "recorded as legacy",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u5df2\u5728 report\.md \u8bb0\u4e3a\u5f85\u51b3\u9879/g,
+        to: "recorded as pending",
+    },
     { id: "workflow-wording", from: /\u4f9b report\.md \u5f15\u7528/g, to: "for report reference" },
     // Process completion point
-    { id: "workflow-wording", from: /docs-misc-sync \u6536\u53e3\u65f6/g, to: "at the most recent inventory" },
-    { id: "workflow-wording", from: /\u4ece\u8be5\u9636\u6bb5\u6536\u53e3\u7684/g, to: "from the completion of this phase" },
+    {
+        id: "workflow-wording",
+        from: /docs-misc-sync \u6536\u53e3\u65f6/g,
+        to: "at the most recent inventory",
+    },
+    {
+        id: "workflow-wording",
+        from: /\u4ece\u8be5\u9636\u6bb5\u6536\u53e3\u7684/g,
+        to: "from the completion of this phase",
+    },
     { id: "workflow-wording", from: /\u6536\u53e3\u65f6/g, to: "on completion" },
     // Collaborative roles and internal kanban names
-    { id: "workflow-wording", from: /PO\uff08\u9879\u76ee\u8d1f\u8d23\u4eba\uff09/g, to: "site owner" },
+    {
+        id: "workflow-wording",
+        from: /PO\uff08\u9879\u76ee\u8d1f\u8d23\u4eba\uff09/g,
+        to: "site owner",
+    },
     {
         id: "workflow-wording",
         from: /PO[ \t]+(?=[\u4e00-\u9fff\uff08\u300c])/g,
@@ -1458,7 +1556,10 @@ const SECRET_RESIDUAL_CHECKS = [
         id: "Secrets/credentials: AWS access key",
         re: /\b(?:AKIA|ASIA|AIDA|AROA|AIPA|ANPA|ANVA|APKA|ASCA)[A-Z0-9]{16}\b/,
     },
-    { id: "Secrets/credentials: Slack token", re: /\bxox[baprs]-[0-9A-Za-z-]{10,}(?![0-9A-Za-z-])/ },
+    {
+        id: "Secrets/credentials: Slack token",
+        re: /\bxox[baprs]-[0-9A-Za-z-]{10,}(?![0-9A-Za-z-])/,
+    },
     {
         id: "Secrets/credentials: Google API key",
         re: /\bAIza[0-9A-Za-z_-]{30,}(?![A-Za-z0-9_-])/,
@@ -1708,7 +1809,6 @@ function protectCode(text) {
     };
 }
 
-
 const CJK_PUNCTUATION = /[\u3000-\u303f\uff00-\uffef]/;
 
 function normalizeCjkPunctuation(text) {
@@ -1918,7 +2018,11 @@ function refreshPublicIconArtifacts() {
     if (!existsSync(script)) return { ok: true, skipped: true };
     const sourceModules = path.join(ROOT, "node_modules");
     if (!existsSync(sourceModules)) {
-        return { ok: false, skipped: false, reason: "source repo has no node_modules; cannot regenerate icons" };
+        return {
+            ok: false,
+            skipped: false,
+            reason: "source repo has no node_modules; cannot regenerate icons",
+        };
     }
     const outModules = path.join(OUT, "node_modules");
     const createdLink = !existsSync(outModules);
@@ -2110,7 +2214,9 @@ if (!DRY_RUN) {
     }
     if (existsSync(OUT) && readdirSync(OUT).length > 0) {
         if (!FORCE) {
-            console.error(`✗ Output directory is not empty: ${OUT} (use --force to clear and rewrite)`);
+            console.error(
+                `✗ Output directory is not empty: ${OUT} (use --force to clear and rewrite)`,
+            );
             process.exit(1);
         }
         rmSync(OUT, { recursive: true, force: true });
@@ -2186,7 +2292,9 @@ if (!iconRefresh.ok) {
 }
 const surfaceBaselineRefresh = refreshPublicSurfaceBaseline();
 if (!surfaceBaselineRefresh.ok) {
-    console.error(`✗ Public surface-token baseline refresh failed: ${surfaceBaselineRefresh.reason}`);
+    console.error(
+        `✗ Public surface-token baseline refresh failed: ${surfaceBaselineRefresh.reason}`,
+    );
     process.exit(1);
 }
 for (const rel of [
@@ -2214,7 +2322,10 @@ const push = (s = "") => lines.push(s);
 
 push("# Public export report");
 push("");
-const sourceNote = source === "git ls-files" ? "tracked files" : "files (filesystem walk fallback when git is unavailable)";
+const sourceNote =
+    source === "git ls-files"
+        ? "tracked files"
+        : "files (filesystem walk fallback when git is unavailable)";
 push(`- Source: ${source} (${repoFiles.length} ${sourceNote})`);
 push(
     `- Export: ${exportedFiles.length} files (allowlist ${selected.length} + template overlay ${overlay.length} + overlay baseline ${baseline.length} + public manifest 1, deduped by path)`,
@@ -2251,7 +2362,9 @@ for (const [id, s] of rewriteStats) push(`| \`${id}\` | ${s.files.size} | ${s.co
 if (rewriteStats.size === 0) push("| — | 0 | 0 |");
 if (droppedScripts.length > 0) {
     push("");
-    push(`- Private scripts removed from \`package.json\`: ${droppedScripts.map((s) => `\`${s}\``).join(", ")}`);
+    push(
+        `- Private scripts removed from \`package.json\`: ${droppedScripts.map((s) => `\`${s}\``).join(", ")}`,
+    );
 }
 push("");
 push("## Residual scan (post-export)");
@@ -2276,13 +2389,17 @@ push(
 push(
     "- `.github/workflows/`: exports `ci.yml` (public template), `deploy.yml` (template), `release.yml` and `friend-link.yml`; other workflows bind to the personal site or private content repo and are not exported; references in docs are rewritten to neutral names.",
 );
-push("- `.changeset/`: only `config.json` required by the release chain is exported; `README.md` is private workflow documentation and not exported.");
-push("- `CONTRIBUTING.md` / `AGENTS.md` / root `README.md`: taken from the public version in `theme-template/`.");
+push(
+    "- `.changeset/`: only `config.json` required by the release chain is exported; `README.md` is private workflow documentation and not exported.",
+);
+push(
+    "- `CONTRIBUTING.md` / `AGENTS.md` / root `README.md`: taken from the public version in `theme-template/`.",
+);
 push(
     "- `theme-template/package.json` is stale (includes `tailwindcss` dependency) and not exported; the public repo exports only `theme-template/{src,public}` as the overlay baseline.",
 );
 push(
-    "- The secrets/credentials residual scan covers text files in the export tree (binary files skipped), matching private key blocks, GitHub/npm/AWS/Slack/Google/sk-/JWT tokens, connection strings with usernames, URL basic auth, and hardcoded credential assignments; hardcoded assignments cover `[A-Z][A-Z0-9]*_` PASSWORD/TOKEN/SECRET/KEY/PAT constants and skip placeholder values, test fixtures, `pnpm-lock.yaml` (to avoid integrity hash false positives), quoted values shorter than 12 characters consisting only of letters (e.g. `token: \"primary\"`), and non-credential key names such as `STORAGE_KEY` / `CACHE_KEY` / `STATION_KEY` / `VOLUME_KEY`.",
+    '- The secrets/credentials residual scan covers text files in the export tree (binary files skipped), matching private key blocks, GitHub/npm/AWS/Slack/Google/sk-/JWT tokens, connection strings with usernames, URL basic auth, and hardcoded credential assignments; hardcoded assignments cover `[A-Z][A-Z0-9]*_` PASSWORD/TOKEN/SECRET/KEY/PAT constants and skip placeholder values, test fixtures, `pnpm-lock.yaml` (to avoid integrity hash false positives), quoted values shorter than 12 characters consisting only of letters (e.g. `token: "primary"`), and non-credential key names such as `STORAGE_KEY` / `CACHE_KEY` / `STATION_KEY` / `VOLUME_KEY`.',
 );
 push("");
 push("## Overlay baseline");
@@ -2302,7 +2419,9 @@ push(
 );
 push(
     `- Icon artifacts \`src/components/Icons/{index.ts,sprite.ts}\` and \`public/icons.svg\`: ${
-        iconRefresh.skipped ? "dry-run skipped; a real export regenerates from public source" : "regenerated from public source"
+        iconRefresh.skipped
+            ? "dry-run skipped; a real export regenerates from public source"
+            : "regenerated from public source"
     }.`,
 );
 push("");
@@ -2318,7 +2437,7 @@ push(
     "- The npm account and bare scope references in `docs/release.md` are rewritten to `<npm-account>` / `<npm-scope>` on export; published package names are preserved.",
 );
 push(
-    "- `Smart-Chou`, `dogeared-v2`, `Marx's Blog`, `marx_s_blog` are rewritten on export to `smart-chou`, `dogeared`, `Dogeared`, `dogeared`; repo slug placeholders `yourname/dogeared` and `yourname/dogeared-articles` become `smart-chou/dogeared` and `smart-chou/dogeared-articles`; the owner name becomes \"site owner\".",
+    '- `Smart-Chou`, `dogeared-v2`, `Marx\'s Blog`, `marx_s_blog` are rewritten on export to `smart-chou`, `dogeared`, `Dogeared`, `dogeared`; repo slug placeholders `yourname/dogeared` and `yourname/dogeared-articles` become `smart-chou/dogeared` and `smart-chou/dogeared-articles`; the owner name becomes "site owner".',
 );
 push("");
 push("## Internal governance reference rules");
@@ -2409,7 +2528,9 @@ const failedExport = gatePass === false || workflowViolations.length > 0 || resi
 const summary = `RESULT ${failedExport ? "FAIL" : "PASS"} files=${exportedFiles.length} overlay=${overlay.length} rewrites=${rewriteStats.size} residuals=${residualFiles.size} workflowViolations=${workflowViolations.length}`;
 console.log(summary);
 if (residualFiles.size > 0) {
-    console.error(`✗ Residual scan hit ${residualFiles.size} files (see report section "Residual scan (post-export)")`);
+    console.error(
+        `✗ Residual scan hit ${residualFiles.size} files (see report section "Residual scan (post-export)")`,
+    );
 }
 if (workflowViolations.length > 0) {
     console.error("✗ Exported workflow paths were rewritten by rules:");

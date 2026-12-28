@@ -32,7 +32,8 @@ const POST = {
     title: "Dogear test: OG image grown from a tarball",
     tags: ["fixture", "og-image"],
     pubDate: new Date("2026-11-06T00:00:00Z"),
-    description: "This fixed summary verifies that satori layout and sharp rendering stay identical in a clean consumer.",
+    description:
+        "This fixed summary verifies that satori layout and sharp rendering stay identical in a clean consumer.",
 };
 const SITE = {
     title: "Dogeared Fixture",

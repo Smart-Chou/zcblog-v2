@@ -24,7 +24,11 @@ if (!hitokoto) return;
     <blockquote class="hitokoto-text" id="hitokoto-text">{hitokoto}</blockquote>
     <p class="hitokoto-source" id="hitokoto-source">
         {fromWho || from ? "—— " : ""}{fromWho}{
-            fromWho && from ? "\u300a" + from + "\u300b" : from && !fromWho ? "\u300a" + from + "\u300b" : ""
+            fromWho && from
+                ? "\u300a" + from + "\u300b"
+                : from && !fromWho
+                  ? "\u300a" + from + "\u300b"
+                  : ""
         }
     </p>
 </div>
