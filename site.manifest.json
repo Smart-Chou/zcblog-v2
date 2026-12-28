@@ -10,7 +10,7 @@
     },
     "planBaseline": {
         "files": 998,
-        "source": "docs/governance/21-m3-plan.md §4.1（2026-11 计划冻结时的 `git ls-files` 计数）",
+        "source": "docs/governance/21-m3-plan.md §4.1 (count of `git ls-files` frozen at plan time, 2026-11)",
         "note": "998 is the measured value at plan time; later M3-1..M3-4 each card's new T files count toward classified, delta printed by gate."
     },
     "changeLog": [

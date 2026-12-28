@@ -1,14 +1,14 @@
 ---
-title: 不属于任何系列的文章
-description: "系列测试夹具：没有 series 字段。它必须不出现在 /series/ 索引与任何系列目录里 —— 这是「无 series 不渲染」的对照组。"
-summary: "对照组：没有 series 的文章。"
-pubDate: 2026-09-01
-upDate: 2026-09-01
+title: "An article without any series"
+description: "Series fixture: no series field, so it must not appear on any series surface."
+summary: "Plain article fixture."
+pubDate: 2026-06-20
+upDate: 2026-06-20
 tags:
-  - 对照
+  - Astro
 draft: false
 ---
 
-## 没有 series 的文章
+## Body
 
-本站有系列，但这篇不属于任何系列。
+The body is not part of the series assertions; it only fills space.

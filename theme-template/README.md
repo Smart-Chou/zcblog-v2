@@ -1,6 +1,6 @@
 # Dogeared
 
-Dogeared is a Chinese-first personal blog theme based on Astro 7, using native CSS and design tokens. It features built-in Pagefind search, PWA, multi-language dictionary, Markdown extensions, and optional support for comments, statistics, image hosting, and data scraping. The repository provides three releasable npm subpackages, along with overlay-based site assembly and theme upgrade tools.
+Dogeared is a personal blog theme based on Astro 7, using native CSS and design tokens. It features built-in Pagefind search, PWA, a 10-locale UI dictionary (English is the default build locale), Markdown extensions, and optional support for comments, statistics, image hosting, and data scraping. The repository provides three releasable npm subpackages, along with overlay-based site assembly and theme upgrade tools.
 
 Repo URL: <https://github.com/smart-chou/dogeared>
 
@@ -29,7 +29,7 @@ Repo URL: <https://github.com/smart-chou/dogeared>
 
 - **Editorial Visuals**: Warm paper palette, serif headings, restrained typography; light and dark themes share the same semantic tokens.
 - **Static Search**: Pagefind build-time index, no backend required.
-- **Multilingual**: 10 UI locale dictionaries at `src/data/i18n/`; post content supports `zh` / `en` bilingual with language switcher and `hreflang` pairing.
+- **Multilingual**: 10 UI locale dictionaries at `src/data/i18n/`; the default build serves English only, and `I18N_LOCALES` enables other locales (including template routes, language switcher and `hreflang` pairing).
 - **Markdown Extensions**: Callout, Tabs, Image Grid, GitHub Card, Mermaid, PlantUML, KaTeX, MathJax, Chart.js, Markmap, Expressive Code blocks, Encrypted Content.
 - **Optional Capabilities**: Waline / Twikoo comments, Umami analytics & popular posts, image-hosting thumbnails, friend-link applications, IndexNow push, donation page, announcement bar, site-wide watermark, post sharing, external link redirect.
 - **PWA**: Installable, with static asset precaching and offline page fallback.

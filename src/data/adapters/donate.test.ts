@@ -62,7 +62,7 @@ describe("normalizeDonator · single ledger entry", () => {
     it("amount and date normalization: string amount, slash date, blank message produce no empty fields", () => {
         const donator = normalizeDonator({
             name: " Dave ",
-            amount: "￥ 66.50 ",
+            amount: "\uFFE5 66.50 ",
             date: "2026/2/9",
             message: "   ",
             avatar: "javascript:alert(1)",

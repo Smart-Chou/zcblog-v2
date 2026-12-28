@@ -1,35 +1,35 @@
 ---
-title: N100 小主机做软路由：半年使用复盘
-description: "双网口 N100 顶掉一台老路由器之后，功耗、发热和稳定性到底怎么样？半年之后回看当初的选择。"
-summary: "N100 软路由的选型理由、OpenWrt 配置要点与半年稳定性记录，包含一次故障的归因过程。"
+title: "N100 mini PC as a software router: six-month review"
+description: "After a dual-NIC N100 replaced an old router, how were power draw, heat and stability? Looking back at the choice six months later."
+summary: "Why an N100 software router, key OpenWrt settings, and a six-month stability log including one incident postmortem."
 pubDate: 2026-02-20
 upDate: 2026-02-20
 tags:
-  - 软路由
-  - 硬件
-  - 家庭网络
+  - Router
+  - Hardware
+  - Home network
 waline: false
 draft: false
 ---
 
-## 选型
+## Choosing the box
 
-老路由器的问题不是性能，是内存泄漏：跑上三周必崩，重启就好。换成 N100 之后，第一件事是把它当服务器对待——写监控、留日志、别指望它自己好起来。
+The old router's problem was not performance but a memory leak: three weeks up and it crashed, a reboot fixed it. With the N100 the first change is to treat it as a server: add monitoring, keep logs, and do not expect it to heal itself.
 
-## 配置要点
+## Key settings
 
-- 双网口直通，WAN/LAN 物理隔离，别用单网口 VLAN
-- 关闭不需要的服务，OpenWrt 默认开的东西比想象中多
-- 内核日志与 conntrack 表都做监控，OOM 会先在这两处留痕
+- Pass both NICs through; keep WAN and LAN physically separate instead of a single-NIC VLAN
+- Disable unused services; OpenWrt ships more enabled than you would guess
+- Monitor kernel logs and the conntrack table; OOM leaves traces in both first
 
-## 半年记录
+## Six-month log
 
-| 项目 | 数值 |
+| Item | Value |
 | --- | --- |
-| 平均功耗 | 9 W |
-| 机身温度 | 42 ℃ |
-| 非计划重启 | 1 次 |
+| Average power draw | 9 W |
+| Chassis temperature | 42 C |
+| Unplanned reboots | 1 |
 
-那次重启的原因是 conntrack 表被 UDP 流量打满，与硬件无关。加上限额之后没再出现。
+That reboot came from UDP traffic filling the conntrack table, not from hardware. Limiting it stopped the issue.
 
-> 软路由的稳定，八成靠监控，两成靠配置。
+> Software router stability is 80% monitoring and 20% configuration.

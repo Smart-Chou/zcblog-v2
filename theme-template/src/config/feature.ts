@@ -38,7 +38,7 @@ export interface DonateConfig {
  */
 export interface WalineConfig {
     enable: boolean; // Enable
-    serverUrl: string; // Comment server URL (required when enabled, e.g. https://waline.your-domain.com）)
+    serverUrl: string; // Comment server URL (required when enabled, e.g. https://waline.your-domain.com)
     lang: string; // Comment language
     pageSize: number; // Comment page size
     reaction: string[]; // Enable emoji

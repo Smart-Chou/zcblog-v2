@@ -1,20 +1,20 @@
 ---
-title: 用 systemd timer 替掉一半 cron 任务
-description: "cron 没错，但它不告诉你上次跑成没成。把定时任务迁到 systemd timer 之后，日志、失败重试和依赖关系都变成了原生能力。"
-summary: "systemd timer 的迁移步骤、OnCalendar 语法、失败告警与持久化补跑，附一份常见 crontab 对照表。"
+title: "Replacing half your cron jobs with systemd timers"
+description: "cron is fine, but it will not tell you whether the last run worked. Moving scheduled jobs to systemd timers makes logs, retries and dependencies native."
+summary: "Migration steps for systemd timers, OnCalendar syntax, failure alerts and persistent catch-up, plus a crontab comparison table."
 pubDate: 2026-04-11
 upDate: 2026-04-11
 tags:
   - systemd
   - Linux
-  - 运维
+  - Operations
 waline: false
 draft: false
 ---
 
-## 迁移的最小单位
+## The smallest unit
 
-一条 crontab 对应一对 service + timer。service 只负责跑命令，timer 只负责什么时候跑。
+One crontab line becomes a service + timer pair. The service runs the command; the timer decides when.
 
 ```ini
 # /etc/systemd/system/backup.service
@@ -40,15 +40,15 @@ RandomizedDelaySec=120
 WantedBy=timers.target
 ```
 
-## 对比
+## Comparison
 
-| 能力 | cron | systemd timer |
+| Capability | cron | systemd timer |
 | --- | --- | --- |
-| 结构化日志 | 自己重定向 | journalctl 原生 |
-| 错过补跑 | 无 | `Persistent=true` |
-| 依赖顺序 | 靠 sleep | `After=` |
-| 失败可见 | 无 | `systemctl --failed` |
+| Structured logs | Redirect manually | Native journalctl |
+| Catch-up after downtime | None | `Persistent=true` |
+| Ordering | Sleep hacks | `After=` |
+| Failure visibility | None | `systemctl --failed` |
 
-## 检查
+## Checking
 
-`systemctl list-timers --all` 一眼能看出下次触发时间和上次结果，这是 cron 给不了的。
+`systemctl list-timers --all` shows the next trigger and the last result at a glance, which cron cannot do.

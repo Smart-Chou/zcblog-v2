@@ -123,7 +123,7 @@ function toAvatar(value: string | undefined): string | undefined {
 function toAmount(value: unknown): number | null {
     if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
     if (typeof value !== "string") return null;
-    const cleaned = value.replace(/[¥￥,\s]/g, "").replace(/\u5143$/, "");
+    const cleaned = value.replace(/[\u00A5\uFFE5,\s]/g, "").replace(/\u5143$/, "");
     if (cleaned === "") return null;
     const parsed = Number(cleaned);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;

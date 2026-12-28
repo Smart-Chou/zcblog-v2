@@ -410,9 +410,9 @@ export default defineConfig({
             plugins: [pluginLineNumbers(), pluginCollapsibleSections()],
             themes: ["github-dark"],
             customizeTheme: (theme) => {
-                // EC 以 frames.terminalBackground (= theme.colors["terminal.background"]) 作 ANSI 块底色；
-                // ANSI span 的颜色来自 Shiki 的 ANSI 路径（不经 minSyntaxHighlightingColorContrast），
-                // 需按此底色逐 token 提到 ≥4.6:1，否则 dark axe 报 color-contrast。
+                // EC uses frames.terminalBackground (= theme.colors["terminal.background"]) as the ANSI block background;
+                // ANSI span colors come from Shiki's ANSI path (bypassing minSyntaxHighlightingColorContrast),
+                // so each token must be lifted against this background to >= 4.6:1 or dark axe reports color-contrast.
                 ansiBackground = theme.colors["terminal.background"] ?? theme.bg;
             },
             shiki: {

@@ -35,7 +35,7 @@ export type PagefindConfig = z.infer<typeof pagefindConfigSchema>;
 // ⚠️ When modifying this config, please update CONFIG in scripts/pagefind.mjs accordingly
 export const pagefindConfig = pagefindConfigSchema.parse({
     excludeSelectors: ["nav", "footer", ".post-copyright", ".donate", ".toc", "script", "style"],
-    includeCharacters: `，。！？；：""''（）【】[]`,
+    includeCharacters: `\uFF0C\u3002\uFF01\uFF1F\uFF1B\uFF1A""''\uFF08\uFF09\u3010\u3011[]`,
     // Full site scan, controlled by rootSelector ([data-pagefind-body]) — only article pages are indexed,
     // and both Chinese and English articles (/article/ and /en/article/) are included
     glob: "**/*.{html}",

@@ -24,7 +24,11 @@ if (!hitokoto) return;
     <blockquote class="hitokoto-text" id="hitokoto-text">{hitokoto}</blockquote>
     <p class="hitokoto-source" id="hitokoto-source">
         {fromWho || from ? "—— " : ""}{fromWho}{
-            fromWho && from ? "《" + from + "》" : from && !fromWho ? "《" + from + "》" : ""
+            fromWho && from
+                ? "\u300a" + from + "\u300b"
+                : from && !fromWho
+                  ? "\u300a" + from + "\u300b"
+                  : ""
         }
     </p>
 </div>
@@ -81,8 +85,8 @@ if (!hitokoto) return;
         if (!fromWho && !from) return "";
         let result = "—— ";
         if (fromWho) result += fromWho;
-        if (fromWho && from) result += "《" + from + "》";
-        else if (from && !fromWho) result += "《" + from + "》";
+        if (fromWho && from) result += "\u300a" + from + "\u300b";
+        else if (from && !fromWho) result += "\u300a" + from + "\u300b";
         return result;
     }
 

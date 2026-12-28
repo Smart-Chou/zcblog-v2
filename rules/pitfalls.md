@@ -191,11 +191,11 @@ Seen: 2 times (2026-12-22, 2026-12-25).
 
 ### 4.8 Export rewrite rules match Chinese full-width parentheses and wording, leaving markers after documents are translated to English
 
-**Phenomenon**: `aeb061b9` changed `scripts/export-public.mjs:312` from `/≥ 4\.5（D-0104）/g` to `/≥ 4\.5\s*[（(]D-0104[）)]/g` and added rule `doc-drift-decision-marker-note` at `:318` for `` `--color-fg-default` `` with `(D-0104)`. The English docs use half-width `(D-0104)` (`src/pages/design/_docs/data/alert.json:136,144`), which the old regex did not match, so the decision marker survived in the public export (`D-xxxx` is a residual category, `scripts/export-public.mjs:1600`).
+**Phenomenon**: `aeb061b9` changed `scripts/export-public.mjs:312` from `/≥ 4\.5(D-0104)/g` to `/≥ 4\.5\s*[(]D-0104[)]/g` and added rule `doc-drift-decision-marker-note` at `:318` for `` `--color-fg-default` `` with `(D-0104)`. The English docs use half-width `(D-0104)` (`src/pages/design/_docs/data/alert.json:136,144`), which the old regex did not match, so the decision marker survived in the public export (`D-xxxx` is a residual category, `scripts/export-public.mjs:1600`).
 
 **Root Cause**: The rewrite regexes were written against the Chinese source wording and full-width punctuation; translating the document changes the text while the rules stay, and no test covers the English form.
 
-**Solution**: Do not depend on full-width punctuation or a single language in export rewrite and de-personalization rules; accept both `（` `(` and `）` `)`, or match structurally, cover both Chinese and English wording, add tests for the rules, and re-check the rules whenever the source documents are translated or reworded.
+**Solution**: Do not depend on full-width punctuation or a single language in export rewrite and de-personalization rules; accept both full-width and half-width parentheses (or match structurally), cover both Chinese and English wording, add tests for the rules, and re-check the rules whenever the source documents are translated or reworded.
 
 Seen: 1 time (2026-12-25).
 

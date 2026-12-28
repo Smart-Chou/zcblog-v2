@@ -41,23 +41,24 @@ const SITE = {
     title: "Dogeared Fixture",
     author: "Fixture Author",
     url: "https://dogeared-fixture.test",
-    description: "M4-3 消费者验证用站点身份。",
+    description: "Consumer verification site identity.",
 };
 const THEME = { background: "#0d1117", foreground: "#f0f0f0", accent: "#d4a040" };
 
 /** Input identical to smoke — proves default branch pixel baseline untouched by this refactor. */
 const SMOKE_POST = {
     slug: "hello-dogeared",
-    title: "折角测试：OG 图从 tarball 里长出来",
+    title: "Dogear test: OG image grown from a tarball",
     tags: ["fixture", "og-image"],
     pubDate: new Date("2026-11-06T00:00:00Z"),
-    description: "这条摘要是固定输入，用来验证 satori 排版与 sharp 出图在干净消费者里一致。",
+    description:
+        "This fixed summary verifies that satori layout and sharp rendering stay identical in a clean consumer.",
 };
 
 /** smoke's golden (`test/smoke.test.mjs`'s GOLDEN constant, same source; satori 0.64.3 re-baselined). */
 const GOLDEN = {
-    bytes: 49706,
-    sha256: "73c4a74b006c0212e7454b6c064e3dda8d49f050f80b3e7c295ce9acbd0f9f31",
+    bytes: 60779,
+    sha256: "81a46b84c576751fd0f7645271f5923eef99b2746fb8d64b99ee5304c9b759f3",
 };
 
 /**
@@ -66,14 +67,16 @@ const GOLDEN = {
  */
 const LONG_POST = {
     slug: "poster-worst-case",
-    title: "折角海报：把一篇长文章压进一张 3:4 的纸——从构建期 Satori 渲染到微信扫码分享的全链路取舍与像素预算复盘",
+    title: "Dogear poster: compressing a long article onto a 3:4 sheet, from build-time Satori rendering to QR-code sharing tradeoffs and pixel budget review",
     tags: ["Engineering", "Astro", "AI-Pair", "Systems", "Longform", "Satori"],
     pubDate: new Date("2026-11-09T00:00:00Z"),
     description:
-        "一张竖版海报要把标题、摘要、标签、站点标识四样东西同时塞进 3:4 的画面，而浏览器不该为此打包 satori" +
-        "。所以渲染留在构建期，站点只下载生成好的 PNG。这条 fixture 故意把标题写到必须截断、把摘要写到必" +
-        "须截断、把 tags 写到必须换行，用来证明最坏情况下页脚仍然在自己的底部留白里，文字既不撞边也不溢出" +
-        "画布；同时也证明默认的 1200×630 OG 图没有被这次变体重构动到任何一个像素。",
+        "A portrait poster must fit a title, a summary, tags and the site mark onto a 3:4 canvas at once, and the " +
+        "browser should not bundle satori for that. So rendering stays at build time and the site only downloads the " +
+        "finished PNG. This fixture deliberately pushes the title past truncation, the summary past truncation and " +
+        "the tags past wrapping, proving the footer still sits inside its own bottom padding in the worst case, " +
+        "with no text hitting an edge or overflowing the canvas; it also proves the default 1200x630 OG image did " +
+        "not move a single pixel during this variant refactor.",
 };
 
 /* ───────────────────────── Fonts ───────────────────────── */

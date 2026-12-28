@@ -14,7 +14,7 @@ import path from "node:path";
  *  5. Collapse/expand, Esc dismiss, close unloads (after close 0 nodes + markers cleared)
  *  6. ARIA contract: play button name flips with state, **without** `aria-pressed`; mute key `aria-pressed` flips
  *  7. light/dark × 390/768/1440 no horizontal overflow; player does not intersect BottomTabs (≤640)
- *  8. axe（wcag2a/aa + wcag21a/aa + wcag22aa）：serious/critical = 0
+ *  8. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious/critical = 0
  *
  * True audio output (`readyState` / `currentTime` monotonic increase / swup cross-page continuous playback) requires external broadcast stream,
  * Unsure on CI, so run locally via `docs/_reviews/radio-dock/site-player-check.cjs`,

@@ -1,34 +1,34 @@
 ---
-title: 笔记本电池健康：三个月一次的真实校准
-description: "电池续航掉得快，多半不是损耗而是电量计漂移。记录一次完整的校准流程，以及校准前后容量读数的对比。"
-summary: "从放电到满充的完整校准步骤、校准的适用边界，以及为什么不要每月都做一次。"
+title: "Laptop battery health: a real recalibration every three months"
+description: "Fast-draining batteries are usually a drifting fuel gauge rather than wear. A complete recalibration procedure with before and after capacity readings."
+summary: "Full discharge-to-full-charge recalibration steps, when it applies, and why not to repeat it monthly."
 pubDate: 2026-03-07
 upDate: 2026-03-08
 tags:
-  - 硬件
-  - 笔记本
+  - Hardware
+  - Laptop
 waline: false
 draft: false
 ---
 
-## 什么时候该校准
+## When to recalibrate
 
-电量从 40% 直接跳到 8%，或者插着电也显示「正在充电」很久不掉——这才是电量计漂移的信号。
+The gauge jumps from 40% to 8%, or it sits on "charging" for ages while plugged in. That is a drifting fuel gauge.
 
-## 步骤
+## Steps
 
-1. 正常使用到机器自动关机，不要中途插电
-2. 静置 3 小时，让电芯电压稳定
-3. 关机状态下连续充满，再多充 2 小时
-4. 开机查看设计容量与实际容量
+1. Use the machine normally until it shuts itself down; do not plug in midway
+2. Leave it off for 3 hours so cell voltage settles
+3. Charge continuously while powered off, then keep charging for 2 more hours
+4. Boot and compare design capacity with actual capacity
 
 ```bash
-# macOS 上读原始读数
+# Read raw values on macOS
 ioreg -rn AppleSmartBattery | grep -i capacity
 ```
 
-## 边界
+## Boundaries
 
-- 每季度一次足够，频繁深放反而加速损耗
-- 长期插电使用的人，把充电上限压在 80% 更有意义
-- 校准不会让老化电芯变新，它只是让读数说实话
+- Once a quarter is enough; frequent deep discharges accelerate wear
+- If it stays plugged in, capping charge at 80% makes more sense
+- Recalibration does not rejuvenate an aged cell; it only makes the reading honest

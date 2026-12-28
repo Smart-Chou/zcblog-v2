@@ -38,6 +38,19 @@ const THEMES = ["light", "dark"] as const;
 const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
+/**
+ * Third-party QR service detection: match hostname/pathname only, never the query string.
+ * Article HTML embeds random cover URLs `pic-api.marxchou.com/api/random?<10 chars>`; a random
+ * query containing "qr" (e.g. ?ncXQRHQSzC) is a cover image, not a QR service request.
+ */
+const QR_URL_PATTERN = /qr|qrcode|chart\.googleapis|api\.qrserver/i;
+
+function isThirdPartyQrRequest(url: string, origin: string): boolean {
+    if (url.startsWith(origin)) return false;
+    const { hostname, pathname } = new URL(url);
+    return QR_URL_PATTERN.test(hostname) || QR_URL_PATTERN.test(pathname);
+}
+
 const EVIDENCE_DIR =
     process.env.ARTICLE_EVIDENCE_DIR ??
     path.resolve(process.cwd(), "docs/governance/_reviews/article");
@@ -596,9 +609,25 @@ test("Share overlay closed state: 0 extra network requests (QR code generated lo
     // Same-origin is determined by page.url() origin: baseURL is 127.0.0.1, only excluding localhost would cause same-origin
     // chunks containing "qr" hashes (e.g., feature.DkFqrIlh.js) to be misidentified as third-party services.
     const origin = new URL(page.url()).origin;
-    const qrRequests = requests.filter(
-        (url) => !url.startsWith(origin) && /qr|qrcode|chart\.googleapis|api\.qrserver/i.test(url),
-    );
+    // Random cover URL query must not be classified as a QR request (deterministic guard; the
+    // build-time random suffix makes the live requests check fail only ~1% of builds).
+    expect(
+        isThirdPartyQrRequest("https://pic-api.marxchou.com/api/random?ncXQRHQSzC", origin),
+        "random cover image query containing qr is not a QR request",
+    ).toBe(false);
+    expect(
+        isThirdPartyQrRequest("https://api.qrserver.com/v1/create-qr-code/?data=x", origin),
+        "known QR service hostname must still match",
+    ).toBe(true);
+    expect(
+        isThirdPartyQrRequest("https://chart.googleapis.com/chart?cht=qr", origin),
+        "known QR service hostname must still match",
+    ).toBe(true);
+    expect(
+        isThirdPartyQrRequest("https://example.com/static/qrcode.png", origin),
+        "third-party path containing qrcode must still match",
+    ).toBe(true);
+    const qrRequests = requests.filter((url) => isThirdPartyQrRequest(url, origin));
     expect(
         qrRequests,
         "share QR must be generated locally, no third-party QR service requests",

@@ -10,10 +10,10 @@
 
 | Layer | Directory | Allowed import | prohibitions |
 |---|---|---|---|
-| L1 atom | `src/components/UI/atom/` | `tokens.css`、`Icons/*`、`~/types` | Other components, `~/config`, `~/data`, `~/content`, `layouts/` |
+| L1 atom | `src/components/UI/atom/` | `tokens.css`, `Icons/*`, `~/types` | Other components, `~/config`, `~/data`, `~/content`, `layouts/` |
 | L2 molecule | `src/components/UI/molecule/` | atom, `~/types`, `~/utils` (pure functions) | organism / page, data sources, browser persistence |
 | L3 organism | `src/components/UI/organism/` | atom + molecule + `~/utils` + `~/scripts` | page, `~/content` (data injected via props) |
-| L4 page | `src/pages/`、`src/layouts/` | All | Reverse imported by any L1–L3 |
+| L4 page | `src/pages/`, `src/layouts/` | All | Reverse imported by any L1–L3 |
 | infra | `src/components/BaseHead/` | Configuration | Renders visible UI |
 
 **Four classification questions** (no approval needed, just judge): Access site data/config? → not component layer. Has behavior/lifecycle? → at least organism (unless falls in §2's "local" slot). Composed of two or more system components? → molecule or above. All no → atom. <!-- DESIGN §4.4 -->

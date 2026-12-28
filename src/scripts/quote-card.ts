@@ -58,9 +58,10 @@ const FONT_SERIF =
     '"DM Serif Display", "Songti SC", "Songti TC", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif';
 
 /** Line-start prohibitions: these characters must not appear at the start of a line. */
-const NO_LINE_START = "、。，．,.：:；;！!？?）)］]｝}」』〉》”’…—～%·";
+const NO_LINE_START =
+    "\u3001\u3002\uFF0C\uFF0E,.\uFF1A:\uFF1B;\uFF01!\uFF1F?\uFF09)\uFF3D]\uFF5D}\u300D\u300F\u3009\u300B\u201D\u2019\u2026\u2014\uFF5E%\u00B7";
 /** Line-end prohibition: these characters cannot appear at the end of a line. */
-const NO_LINE_END = "（(［[｛{「『〈《“‘";
+const NO_LINE_END = "\uFF08(\uFF3B[\uFF5B{\u300C\u300E\u3008\u300A\u201C\u2018";
 
 /* ───────────────────────── Types ───────────────────────── */
 
@@ -388,7 +389,7 @@ export function renderQuoteCard(
         wrapped.lines = wrapped.lines.slice(0, maxLines);
         const last = wrapped.lines[wrapped.lines.length - 1] ?? "";
         wrapped.lines[wrapped.lines.length - 1] =
-            `${last.replace(/[\s、。，．,.：:；;！!？?]*$/u, "")}…`;
+            `${last.replace(/[\s\u3001\u3002\uFF0C\uFF0E,.\uFF1A:\uFF1B;\uFF01!\uFF1F?]*$/u, "")}…`;
         wrapped.widths = wrapped.lines.map((line) => ctx.measureText(line).width);
     }
 
@@ -429,11 +430,12 @@ export function renderQuoteCard(
 
     /* Source (article title): max two lines, ellipsis overflow */
     ctx.font = fontString(TITLE_SIZE, FONT_SANS, 500);
-    const titleWrapped = wrapText(ctx, `— 《${title}》`, CONTENT_WIDTH);
+    const titleWrapped = wrapText(ctx, `\u2014 \u300a${title}\u300b`, CONTENT_WIDTH);
     let titleLines = titleWrapped.lines.slice(0, TITLE_MAX_LINES);
     if (titleWrapped.lines.length > TITLE_MAX_LINES) {
         const last = titleLines[titleLines.length - 1] ?? "";
-        titleLines[titleLines.length - 1] = `${last.replace(/[\s、。，．,.：:；;！!？?]*$/u, "")}…`;
+        titleLines[titleLines.length - 1] =
+            `${last.replace(/[\s\u3001\u3002\uFF0C\uFF0E,.\uFF1A:\uFF1B;\uFF01!\uFF1F?]*$/u, "")}…`;
     }
     ctx.fillStyle = palette.muted;
     const titleTop = dividerTop + 10 + TITLE_MARGIN_TOP;

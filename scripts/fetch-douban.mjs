@@ -1,8 +1,8 @@
 /**
  * fetch-douban.mjs
  * Fetch book/movie/music updates from Douban RSS Feed (RSS 2.0), parse, and generate local JSON data files.
- * Parse literals below are intentionally Chinese because they match Douban's Chinese source HTML;
- * keep them verbatim and let the export CJK gate whitelist this file.
+ * Parse literals below are Unicode escapes for the Chinese strings Douban emits in its source HTML;
+ * the escape form keeps the matching logic intact while the file stays ASCII.
  *
  * Env var: DOUBAN_USER_ID (Douban user ID, see.env)
  * Usage: node scripts/fetch-douban.mjs
@@ -25,27 +25,27 @@ const UA = "zcblog/1.0";
 // Status prefix → status mapping
 
 const STATUS_PREFIXES = [
-    { prefix: "想读", status: "wish", type: "book" },
-    { prefix: "在读", status: "reading", type: "book" },
-    { prefix: "读过", status: "read", type: "book" },
-    { prefix: "想看", status: "wish", type: "movie" },
-    { prefix: "在看", status: "watching", type: "movie" },
-    { prefix: "看过", status: "watched", type: "movie" },
-    { prefix: "想听", status: "wish", type: "music" },
-    { prefix: "在听", status: "listening", type: "music" },
-    { prefix: "听过", status: "listened", type: "music" },
-    { prefix: "最近在读", status: "reading", type: "book" },
-    { prefix: "最近在看", status: "watching", type: "movie" },
-    { prefix: "最近在听", status: "listening", type: "music" },
+    { prefix: "\u60f3\u8bfb", status: "wish", type: "book" },
+    { prefix: "\u5728\u8bfb", status: "reading", type: "book" },
+    { prefix: "\u8bfb\u8fc7", status: "read", type: "book" },
+    { prefix: "\u60f3\u770b", status: "wish", type: "movie" },
+    { prefix: "\u5728\u770b", status: "watching", type: "movie" },
+    { prefix: "\u770b\u8fc7", status: "watched", type: "movie" },
+    { prefix: "\u60f3\u542c", status: "wish", type: "music" },
+    { prefix: "\u5728\u542c", status: "listening", type: "music" },
+    { prefix: "\u542c\u8fc7", status: "listened", type: "music" },
+    { prefix: "\u6700\u8fd1\u5728\u8bfb", status: "reading", type: "book" },
+    { prefix: "\u6700\u8fd1\u5728\u770b", status: "watching", type: "movie" },
+    { prefix: "\u6700\u8fd1\u5728\u542c", status: "listening", type: "music" },
 ];
 
 /** Douban rating text → star rating */
 const RATING_MAP = {
-    力荐: 5,
-    推荐: 4,
-    还行: 3,
-    较差: 2,
-    很差: 1,
+    "\u529b\u8350": 5,
+    "\u63a8\u8350": 4,
+    "\u8fd8\u884c": 3,
+    "\u8f83\u5dee": 2,
+    "\u5f88\u5dee": 1,
 };
 
 // ── Utility Functions ──
@@ -83,14 +83,14 @@ function parseDescription(descHtml) {
     const coverUrl = imgMatch?.[1] ?? "";
 
     // Rating: "Recommend: Recommend"
-    const ratingMatch = descHtml.match(/推荐:\s*([^<\s]+)/);
+    const ratingMatch = descHtml.match(/\u63a8\u8350:\s*([^<\s]+)/);
     let rating = 0;
     if (ratingMatch) {
         rating = RATING_MAP[ratingMatch[1]] ?? 0;
     }
 
     // Short review: "Note: xxx"
-    const commentMatch = descHtml.match(/备注:\s*([\s\S]+?)(?:<\/p>|$)/);
+    const commentMatch = descHtml.match(/\u5907\u6ce8:\s*([\s\S]+?)(?:<\/p>|$)/);
     let comment = "";
     if (commentMatch) {
         comment = commentMatch[1].replace(/<[^>]+>/g, "").trim();

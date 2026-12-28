@@ -3,7 +3,7 @@
 > This doc covers: under `scripts/gates/`, **20 gate scripts + 1 inventory tool** — each's criteria, what red means, how to fix, which CI step they run in, and which block deploy.
 > **Must-read when**: gate turns red, adding a new gate, deciding "can this run only locally", or explaining "why CI green but prod broken".
 > Division with `rules/project-rules.md` §7 (pre-commit minimal set): they say "when to run which", this says "what each actually checks". Per-gate criteria implementation per script source — this doc states **conclusions from reading source**.
-> **Gate conclusion looks only at exit code and final summary line** (`RESULT PASS …` / `结果：N/N PASS`), not whether logs contain FAIL. Using `| tail` swallows exit code, please `node …; echo exit=$?`.
+> **Gate conclusion looks only at exit code and final summary line** (`RESULT PASS ...` / `result: N/N PASS`), not whether logs contain FAIL. Using `| tail` swallows exit code, please `node …; echo exit=$?`.
 
 ---
 
@@ -12,20 +12,20 @@
 | # | Scripts | Layer | Item count | Current |
 |---|---|---|---|---|
 | 1 | `check-tokens.mjs` | Source | 10 | **10/10 PASS** |
-| 2 | `verify-atoms.mjs` | Source | 18（P1–P10 + A1–A8） | **18/18 PASS** |
+| 2 | `verify-atoms.mjs` | Source | 18(P1-P10 + A1-A8) | **18/18 PASS** |
 | 3 | `verify-atom-docs.mjs` | Source (`--dist` plus D8) | 8 | **8/8 PASS** |
 | 4 | `verify-component-docs.mjs` | Source (`--dist` plus D8) | 10 | **10/10 PASS** (37 docs = 22 UI + 15 atom) |
-| 5 | `verify-component-inventory.mjs` | Source + git | 8（I1–I8） | PASS `page-organism=10 total=51` |
-| 6 | `verify-doc-drift.mjs` | Source | 4（D1–D4） | PASS `mismatch=0` |
-| 7 | `verify-surface-tokens.mjs` | Source | 9（P1–P3 + C1–C3 + X1–X3） | PASS `components_colors=34/84` |
-| 8 | `verify-entities.mjs` | Source | 14（E1–E11） | **14/14 PASS** |
+| 5 | `verify-component-inventory.mjs` | Source + git | 8(I1-I8) | PASS `page-organism=10 total=51` |
+| 6 | `verify-doc-drift.mjs` | Source | 4(D1-D4) | PASS `mismatch=0` |
+| 7 | `verify-surface-tokens.mjs` | Source | 9(P1-P3 + C1-C3 + X1-X3) | PASS `components_colors=34/84` |
+| 8 | `verify-entities.mjs` | Source | 14(E1-E11) | **14/14 PASS** |
 | 9 | `verify-i18n.mjs` | Source (`VERIFY_I18N_DIST=1` plus I9/I10) | 8+2 | **8/8 PASS** (10 locales / 300 keys) |
-| 10 | `verify-icon-sprite.mjs` | Generated artifacts | 9（S1–S8） | **9/9 PASS** (58 referenced) |
-| 11 | `verify-package-boundary.mjs` | Source + package | 5（W0 + B1–B4） | PASS `packages=3 violations=0` |
-| 12 | `verify-overlay.mjs` | git + checklist | 8（O0–O7） | **PASS** `unclassified=0` |
-| 13 | `verify-og.mjs` | dist + behavior probe | 7（O1–O7） | 5/7: O6/O7 red due to probe module load failure |
+| 10 | `verify-icon-sprite.mjs` | Generated artifacts | 9(S1-S8) | **9/9 PASS** (58 referenced) |
+| 11 | `verify-package-boundary.mjs` | Source + package | 5 (W0 + B1-B4) | PASS `packages=3 violations=0` |
+| 12 | `verify-overlay.mjs` | git + checklist | 8 (O0-O7) | **PASS** `unclassified=0` |
+| 13 | `verify-og.mjs` | dist + behavior probe | 7 (O1-O7) | 5/7: O6/O7 red due to probe module load failure |
 | 14 | `verify-deploy-artifacts.mjs` | dist | 8 groups (A0–A7) | PASS `stubs=276/276` |
-| 15 | `verify-theme-readiness.mjs` | Assembly + real install | 5（P1/P2/P3/P7/P10） | Not run locally (requires `pnpm`/`git`, per-item wall-clock ≤30:00) |
+| 15 | `verify-theme-readiness.mjs` | Assembly + real install | 5(P1/P2/P3/P7/P10) | Not run locally (requires `pnpm`/`git`, per-item wall-clock ≤30:00) |
 | 16 | `check-content-contract.py` | Content (A2b) | 25 allowed keys | PASS (87 pages 0 unknown keys) |
 | 17 | `check-legacy-keys.py` | Content (A2) | 14 legacy keys | PASS (87 pages 0 legacy keys) |
 | 18 | `check-relative-assets.py` | Content (A3) | 1 criterion type | PASS (22/22 resolvable) |
@@ -239,7 +239,7 @@ When adding a new top-level directory, **no longer need** to sync the paths of t
 3. **Distinguish "gate caught the right thing" from "gate itself is broken"**: A2b exit code `2`, `verify-og` probe load failure, `verify-overlay`'s `unclassified` all belong to "fix gate/checklist first, not business logic first".
 4. **Don't relax criteria to make gate green**: `FROZEN_COUNTS`, `FROZEN_COMPONENT_TOTAL`, `scopes.pages.literals.px`, `FROZEN_TOKEN_GAPS` are all ratchets; changing them equals changing the contract, must go through review and record in `decision-log.md`.
 5. **When `webServer` won't start, check node version** first: any e2e / visual case reports
-   `Error: Process from config.webServer was not able to start. Exit code: 1`，
+   `Error: Process from config.webServer was not able to start. Exit code: 1`,
    real cause is written in lines prefixed with `[WebServer]`, usually:
 
        [WebServer] Node.js v22.23.1 is not supported by Astro!

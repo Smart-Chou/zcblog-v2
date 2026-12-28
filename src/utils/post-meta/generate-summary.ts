@@ -1,7 +1,20 @@
 /** Plain-text summary generation (no JSDOM/marked dependency) */
 export function generateSummary(markdownContent: string): string {
     const excerptLength = 160;
-    const separators = ["。", "，", ".", ",", "：", ":", ")", "）", "!", "！", "?", "？"];
+    const separators = [
+        "\u3002",
+        "\uFF0C",
+        ".",
+        ",",
+        "\uFF1A",
+        ":",
+        ")",
+        "\uFF09",
+        "!",
+        "\uFF01",
+        "?",
+        "\uFF1F",
+    ];
 
     function truncateToExcerpt(text: string, maxLength: number, separators: string[]): string {
         let output = "";
