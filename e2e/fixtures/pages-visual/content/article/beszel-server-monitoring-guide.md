@@ -1,6 +1,6 @@
 ---
 title: "Beszel: lightweight server monitoring in 5 minutes, without Prometheus config hell"
-description: "Beszel is an MIT-licensed lightweight server monitoring platform. Two components come up in five minutes, and each host uses under 10MB of memory. A hands-on guide covering quick deployment, option comparison, key settings, reverse proxy, alerting, and common pitfalls."
+description: "MIT-licensed lightweight server monitoring in five minutes. Two components, under 10MB per host. Covers deployment, options, key settings, reverse proxy, alerting, and common pitfalls."
 summary: "From Prometheus config hell to Beszel in five minutes: selection criteria and a full deployment walkthrough, covering Docker Compose, binary and systemd options, reverse proxy settings, alerting policy and troubleshooting."
 pubDate: 2026-05-22
 upDate: 2026-05-22
