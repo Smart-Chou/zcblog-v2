@@ -5,15 +5,15 @@
  * Provide unified image gallery initialization supporting two modes: dynamic scanning and static gallery.
  */
 
-import fancyboxCssUrl from "@fancyapps/ui/dist/fancybox/fancybox.css?url";
-
 /**
  * Lazy-inject lightbox styles (D-0057)
  * Previously static imports in MarkdownLayout / Gallery / Talks caused all 85 article pages
  * to carry a 1.35s blocking stylesheet — yet it is only useful when the user actually opens an image.
  */
-function ensureFancyboxCss(): void {
+async function ensureFancyboxCss(): Promise<void> {
     if (typeof document === "undefined") return;
+    const { default: fancyboxCssUrl } =
+        await import("@fancyapps/ui/dist/fancybox/fancybox.css?url");
     if (document.querySelector(`link[href="${fancyboxCssUrl}"]`)) return;
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -171,7 +171,7 @@ async function initDynamicFancybox(
 
         if (options.articleMode) bindCollapseResizeHandler();
 
-        ensureFancyboxCss();
+        await ensureFancyboxCss();
         const { Fancybox } = await import("@fancyapps/ui");
         Fancybox.bind(contentSelector + " img[src]", {
             groupAll: true,
@@ -197,7 +197,7 @@ async function initStaticFancybox(options: Partial<FancyboxOptions> = {}): Promi
         const gallery = document.querySelector(config.gallerySelector);
         if (!gallery) return;
 
-        ensureFancyboxCss();
+        await ensureFancyboxCss();
         const { Fancybox } = await import("@fancyapps/ui");
 
         Fancybox.bind(`${config.gallerySelector} a[href]`, {
