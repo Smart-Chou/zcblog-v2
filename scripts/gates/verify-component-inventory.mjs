@@ -1,33 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-component-inventory.mjs — M2-1 component list gate (denominator of P9)
- *
- * Determine the first two things of `docs/governance/19-m2-plan.md` §3 M2-1:
- *  ① Infer component list from source code, freeze P9 denominator: 15 atoms (11 atom + 4 molecule)
- *  + 25 legacy UI + 10 page-organism debt (plus 1 layout shell, see I3);
- *  ② `docs/component-inventory.json` is the sole denominator; list vs source mismatch = red.
- *
- * Criterion
- *  I1 registry parsable: `src/pages/design/_docs/index.ts` DOCS one-to-one with 15 data/*.json
- *  I2 atoms: atom/molecule records in list = registry 15 entries; file matches data.source;
- *  doc_url = /design/atoms/<slug>/ and page exists
- *  I3 legacy UI: every src/components/UI/*.astro file listed (25 ui + 1 layout shell),
- *  ui record must have slug/file/layer/usage_count/doc_url/status, doc_url = /design/components/<slug>/;
- *  src/components/Content/ must be empty (pass if dir missing or empty)
- *  I4 page-organism: all 10 src/components/Pages/*.astro registered (status=debt, no docs)
- *  I5 slug: globally unique; legacy UI sharing atom name must add `ui-` prefix (ui-button / ui-card)
- *  I6 counts: list self-reported counts = gate frozen denominator = source measured
- *  I7 usage: usage_count / usage_tags are snapshots; 0 refs and status not dead = red,
- *  page-organism only exempt if in PENDING_PAGE_ORGANISMS allowlist
- *  I8 design layer: every record must have design_layer / design_layer_basis (§4.2 four questions),
- *  new UI/Pages file unclassified = FAIL; extra files in map = FAIL
- *
- * Usage
- *  node scripts/gates/verify-component-inventory.mjs # validate
- *  node scripts/gates/verify-component-inventory.mjs --update # recompute usage and rewrite list
- *  node scripts/gates/verify-component-inventory.mjs --root <dir> # run on temp copy (negative testing)
- *
- * Exit codes: 0 = all PASS; 1 = any FAIL
+ * Component inventory gate: `docs/component-inventory.json` is the sole denominator; list vs source mismatch = red.
+ * Usage: `node scripts/gates/verify-component-inventory.mjs [--update] [--root <dir>]`; exit 0 = all PASS, 1 = any FAIL.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -58,24 +32,8 @@ const LEGACY_UI_SLUG_PREFIX = "ui-";
 
 /** Frozen denominator: change here = change P9 caliber, must go through decision-log. */
 /**
- * 2026-11-04 M2-2 (D-0110): `Pages/HomeContent.astro` dissolved as pure template shell into
- * `src/pages/index.astro` / `src/pages/en/index.astro` and deleted, page-organism debt
- * 12 → 11, total 48 → 47. This is a **tightening** (denominator only decreases), per `19-m2-plan.md`
- * §3 M2-2 "dissolve into route and delete file in card; §4.4 page-organism debt -1".
- */
-/**
- * Frozen denominator (P9). Changing this line = one explicit denominator change, must also state what was added/removed.
- *
- * N-2b (2026-11-20) ui 24 → 26, total 51 → 53, two new components:
- *  · `UI/Comments.astro` — comment provider routing (waline / twikoo),
- *  replaces duplicate `waline.enable &&` checks at four call sites
- *  · `UI/TwikooComment.astro` — Twikoo comment area implementation (N-2b)
- * Both are **runtime assembly shells**, not visual components, so status=pending, no atom ownership.
- */
-/**
- * dead-code-inventory (2026-12-12, D-0250): delete 0-ref `Pages/AlbumsContent.astro`,
- * page-organism 11 → 10, total 52 → 51. Same card deletes `Content/TableOfContents.astro`
- * never entered scan surface or denominator, no count impact.
+ * Frozen denominator: change = one explicit denominator change, must state what was added/removed.
+ * `UI/Comments.astro` / `UI/TwikooComment.astro` are runtime assembly shells: status=pending, no atom ownership.
  */
 const FROZEN_COUNTS = { atom: 11, molecule: 4, ui: 25, layout: 1, "page-organism": 10, total: 51 };
 
@@ -92,12 +50,8 @@ const LAYOUT_SHELLS = {
 };
 
 /**
- * Design layer (DESIGN §4.2 classification four questions), added 2026-12-07.
- *
- * Difference from `layer`: `layer` is P9's frozen denominator bucket (atom/molecule/ui/layout/page-organism),
- * `design_layer` Answer "which layer it should belong to" to prioritize spec completion and token replacement.
- * The 15 documented atom/molecule are taken directly from `data.layer` and are not included in this table; the remaining 36 must be listed here.
- * Explicit layering: adding a new `UI/*.astro` or `Pages/*.astro` without I8 is an error.
+ * `design_layer` is the layer a component should belong to, distinct from `layer` (the inventory bucket);
+ * documented atom/molecule entries come from `data.layer`, and any other UI/Pages component must be listed here.
  */
 const DESIGN_LAYERS = {
     "src/components/UI/Archive.astro": ["atom", "Single-line date + title (Q4)"],
@@ -762,7 +716,7 @@ addCheck(
     [...usageProblems, ...staleUsage.map((item) => `snapshot expired ${item}`)],
 );
 
-/* ───────────────────────── I8 Design Layer (§4.2 Four Questions) ───────────────────────── */
+/* ───────────────────────── I8 Design Layer ───────────────────────── */
 
 const designProblems = [];
 const designCounts = {};

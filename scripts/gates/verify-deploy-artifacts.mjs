@@ -1,17 +1,7 @@
 #!/usr/bin/env node
 /**
- * M3-7 Three deployment artifact assertions (T paths, pure Node, no network, no deploy)
- *
- * Assert that "same source × three env sets" produces artifacts that actually honor the platform contract:
- *  · Canonical domain injection (canonical / sitemap consistent with SITE_URL)
- *  · /tag/:tag → /tags/:tag/ three targets' capabilities: GH Pages stub, CF _redirects, Vercel redirects
- *  · Two platform redirect configs and build-time stubs are mirrors of each other (one-to-one alignment, single hop, no chaining)
- *  · Cache headers: CF _headers, Vercel headers
- *  · Root-only deployment prerequisite (artifact must not contain <base href>)
- *
- * Usage: node scripts/gates/verify-deploy-artifacts.mjs <dist> [--target gh-pages|cloudflare|vercel]
- *                                    [--expect-site https://host] [--repo .]
- * Exit codes: 0 = all pass; 1 = failures present
+ * Deployment artifact assertions (pure Node, no network): canonical domain injection, `/tag/:tag` → `/tags/:tag/`
+ * redirects across GH Pages / Cloudflare / Vercel, cache headers, no `<base href>`; exit 0 = pass, 1 = failures.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -126,9 +116,9 @@ if (siteOrigin && sitemapIdx) {
 }
 if (EXPECT_SITE) {
     // Only assert injection points owned by this layer; no full-site domain scan:
-    //   · <link rel="sitemap"> currently hard-coded in layout component (src layer, outside this card boundary)
+    //   · <link rel="sitemap"> currently hard-coded in layout component (src layer)
     //   · https://marxchou.com/cdn-cgi/image/... in posts/galleries are content-side CDN assets
-    // Neither is affected by SITE_URL; see docs/deploy-matrix.md §7.
+    // Neither is affected by SITE_URL; see docs/deploy-matrix.md.
     const expected = new URL(EXPECT_SITE).origin;
     siteOrigin === expected
         ? ok("Artifact domain injection effective (canonical / sitemap / og:url all consistent)")

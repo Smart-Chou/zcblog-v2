@@ -1,25 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-doc-drift.mjs — R-40: DESIGN.md §5.6 ↔ Component Doc Data Drift Gate
- *
- * Determine `docs/governance/19-m2-plan.md` §7.2 / §3 M2-1:
- * Change DESIGN.md §5.6 (props / states / contrast) without syncing `_docs/data/*.json` → red;
- * This card only validates **machine-decidable parts**: contrast numbers and token names; does not validate copy semantics (semantics via M2-10 review).
- *
- * Criterion
- *  D1 spec parseable: each JSON's `spec` points to DESIGN.md's §5.6.N, and subsection titles match `name`
- *  D2 source consistent: `data.source` file exists, and directory level (atom / molecule) matches `layer`
- *  D3 contrast numbers: every light / dark number must be in §5.6.13-B table's measured column (incl. "≥" threshold values via threshold column);
- *  "—"/"N/A" are explicit exemptions; values tagged with decision ID (D-XXXX) not booked in §5.6.13-B, listed separately as exemptions
- *  D4 token names: JSON token allowlist must be findable in corresponding §5.6 subsection (supports `--space-1 / 3 / 4`
- *  compact syntax and `--color-status-{info|success}-{bg|fg}` brace expansion); known gaps frozen in FROZEN_TOKEN_GAPS,
- *  new gap → red, gap resolved → print "can tighten"
- *
- * Usage
- *   node scripts/gates/verify-doc-drift.mjs
- * node scripts/gates/verify-doc-drift.mjs --root <dir> # Run on temporary copy (negative test use)
- *
- * Exit codes: 0 = all PASS; 1 = any FAIL
+ * Component doc drift gate: DESIGN.md §5.6 ↔ `_docs/data/*.json`; changing DESIGN.md without syncing the data → red.
+ * Checks only machine-decidable contrast numbers (§5.6.13-B) and token names (§5.6 subsections), not copy semantics.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -41,9 +23,8 @@ const DESIGN_REL = "docs/DESIGN.md";
 const DATA_DIR_REL = "src/pages/design/_docs/data";
 
 /**
- * 2026-11-04 actual token name gap (JSON wrote, DESIGN.md section didn't write verbatim).
- * These are M2-10 rewrite 23 documents while adding DESIGN.md work; this card border is not allowed to modify DESIGN.md.
- * Only decrease, not increase: adding one will FAIL; after resolution, delete from this table (script will prompt).
+ * Known token name gaps (JSON wrote a token DESIGN.md does not state verbatim). Only decrease, never increase:
+ * adding one will FAIL; after resolution, delete from this table (the script will prompt).
  */
 const FROZEN_TOKEN_GAPS = {
     "breadcrumb.json": ["--ease-standard"],
@@ -56,13 +37,12 @@ const FROZEN_TOKEN_GAPS = {
     "tag.json": ["--color-fg-muted", "--font-sans", "--ease-standard"],
 };
 
-/** Mark the contrast row with decision number (value from decision-log, not in §5.6.13-B table). Freeze 1 row. */
+/** Contrast row exempted by decision-log value (not in the §5.6.13-B table). Freeze 1 row. */
 const FROZEN_DECISION_ROWS = 1;
 
 /**
- * Only in §5.6 body, not in §5.6.13-B table's measured values (6 measured 2026-11-04).
- * Table is "rows actually referenced by spec"; body-supplemented rows only booked in body for now; M2-10 rewrites docs to complete table.
- * Only subtract, never add: adding a "not in table, only in body" value → FAIL.
+ * Measured values that appear only in §5.6 body text, not in the §5.6.13-B table. Only subtract, never add:
+ * adding a "not in table, only in body" value → FAIL.
  */
 const FROZEN_SECTION_ONLY = 4;
 
