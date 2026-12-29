@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M5-6 · Consumer Compatibility Matrix Aggregator
+// Consumer Compatibility Matrix Aggregator
 //
 // Responsibilities:
 //   1. Use prepare-next-minor-fixture.mjs to run a local dry-run of the "next minor" package (default 2.2.0)

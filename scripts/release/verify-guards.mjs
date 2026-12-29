@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M4-4 · Negative self-check: prove these gates actually fail (not just assertions that never trigger)
+// Negative self-check: prove these gates actually fail (not just assertions that never trigger)
 //
 //   node scripts/release/verify-guards.mjs [--json]
 //
@@ -114,8 +114,7 @@ expectFail(
 }
 
 // ---- G4d‑G4g temporary workspace: publish state (packages in publish manifest private:false + pending changeset) ----
-// M5-8 (D-0139) onward the publish manifest is three packages; repo no longer has any "outside manifest" packages. In legacy cases
-// "outside manifest private → INFO + D-0120" and "outside manifest non-private → WARN suspected mistranslation" branches
+// Publish manifest is three packages; legacy "outside manifest private → INFO" and "outside manifest non-private → WARN suspected mistranslation" branches
 // remain P1 semantics; they must not become dead code just because no real samples exist now: negative cases use publishSet param
 // to revert copy's PUBLISH_DIRS to M4 two-package scope, then run those combos.
 const p1Lines = (out) =>
@@ -184,7 +183,7 @@ const buildPublishWorkspace = (
 const flipTargets = [...PUBLISH_DIRS];
 const nameOf = (dir) =>
     JSON.parse(readFileSync(path.join(REPO_ROOT, dir, "package.json"), "utf8")).name;
-// M4 two-package scope (D-0120): used only as "outside manifest package" samples for negative cases, does not represent current publish scope.
+// Legacy two-package scope: used only as "outside manifest package" samples for negative cases, does not represent current publish scope.
 const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
 
 // G4a: Package in manifest still private → publish mode must reject (using copy, independent of real repo state).
@@ -205,7 +204,7 @@ const LEGACY_PUBLISH_SET = ["packages/tokens", "packages/og-image"];
 
 // G4b: Package in manifest already flipped, but version already on registry (2.1.0) and no pending changeset
 // → publish-plan empty, must stop to avoid "looks successful but nothing published".
-// ui has never appeared on registry (publishable from D-0139 onward), so keep it outside manifest + private,
+// ui has never appeared on registry (publishable), so keep it outside manifest + private,
 // otherwise plan always contains ui and "empty plan" state cannot be produced.
 {
     const ws = buildPublishWorkspace("empty-plan", {
@@ -318,7 +317,7 @@ const releaseWsRun = runSync(
         );
 }
 
-// ---- G4g off-manifest packs remain private → INFO + D-0120 (not FAIL, not silent) ----
+// ---- G4g off-manifest packs remain private → INFO (not FAIL, not silent) ----
 {
     const ws = buildPublishWorkspace("out-of-set-private", {
         publishSet: LEGACY_PUBLISH_SET,

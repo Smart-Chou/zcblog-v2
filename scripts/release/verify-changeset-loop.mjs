@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// M4-4 · changeset closed-loop verification (run in a temporary monorepo, **without touching the repo or registry**)
+// changeset closed-loop verification (run in a temporary monorepo, **without touching the repo or registry**)
 //
 //   node scripts/release/verify-changeset-loop.mjs [--keep] [--json]
 //
 // Verifies: changeset configuration drives "add changeset → status → version (three-package lockstep) → pack (after private is enabled) → publish-plan (all three packages aligned)"
 // the entire chain. In the temporary replica, the private status of the three packages is flipped to false to prove that the chain can actually produce tarballs and a publish plan after flipping;
-// The private status in the real repo is determined by the publish manifest (lib.mjs's PUBLISH_DIRS, starting with the three packages from M5-8), which L8 will verify.
+// The private status in the real repo is determined by the publish manifest (lib.mjs's PUBLISH_DIRS, starting with the three packages), which L8 will verify.
 import {
     cpSync,
     existsSync,
@@ -228,7 +228,7 @@ try {
         readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"),
     ).version;
     const realVersionsOk = real.every((p) => p.version === themeVersion);
-    // Real repo private state must match publish manifest (M5-8 manifest is three packages)
+    // Real repo private state must match publish manifest (three packages)
     const publishStateOk = real.every((p) =>
         PUBLISH_DIRS.includes(p.dir) ? !p.private : p.private,
     );
