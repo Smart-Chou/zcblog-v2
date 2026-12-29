@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方页头选择器与 L1-11 布局说明已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -25,7 +26,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方分区外壳选择器已表达
 - 风险: 低
 - 原文:
@@ -40,7 +42,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方友链网格选择器已表达
 - 风险: 低
 - 原文:
@@ -55,7 +58,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方空态/错误态选择器与 L291 错误态说明已表达
 - 风险: 低
 - 原文:
@@ -70,7 +74,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方申请两栏选择器已表达
 - 风险: 低
 - 原文:
@@ -85,7 +90,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方站点信息选择器已表达
 - 风险: 低
 - 原文:
@@ -100,7 +106,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方三步流程选择器与 L504-506 说明已表达
 - 风险: 低
 - 原文:
@@ -115,7 +122,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方申请模板选择器已表达
 - 风险: 低
 - 原文:
@@ -130,7 +138,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方注意事项选择器已表达
 - 风险: 低
 - 原文:
@@ -145,7 +154,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方 `@media` 块已表达
 - 风险: 低
 - 原文:

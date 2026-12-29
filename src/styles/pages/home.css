@@ -15,8 +15,6 @@
    - reduced-motion: only disables animations and transitions, does not hide content (§3.0-6).
    ============================================================ */
 
-/* ── Page Shell ─────────────────────────────────────────────── */
-
 /* `.main` is already 1140 outer frame + 24 padding (M6-1 base.css), home page no longer re-constrains width,
    otherwise hero / grid would be offset 30px left/right vs header brand block. */
 .main > .content:has(> .home) {
@@ -32,8 +30,6 @@
     margin-inline: auto;
     padding-block: var(--space-2) var(--space-16);
 }
-
-/* ── Hero ─────────────────────────────────────────────────── */
 
 .home-hero {
     display: flex;
@@ -273,8 +269,6 @@
     outline-offset: 2px;
 }
 
-/* ── 8/4 main grid ───────────────────────────────────────────── */
-
 .home-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -376,8 +370,6 @@
         color: var(--color-fg-link);
     }
 }
-
-/* ── Recent posts: featured + list ────────────────────────────── */
 
 .post-featured {
     position: relative;
@@ -590,8 +582,6 @@
     margin-top: 0;
 }
 
-/* ── Recent Light & Shadow ─────────────────────────────────────────────── */
-
 .photos-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -784,8 +774,6 @@
     content: "▶";
 }
 
-/* ── Sidebar Card: unified padding (Card atom passes padding="none") ────── */
-
 /* Must carry.card--pad-none to reach (0,5,0): Card component scoped
    `.card--pad-none .card__body[data-astro-cid-*]` is (0,3,0), flattened and wins by load order,
    Result: 24px overridden by component's 0, all three cards' content flush to borders. */
@@ -854,8 +842,6 @@
     }
 }
 
-/* ── Sidebar: Culture & Life (Media × 2) ──────────────────────────── */
-
 .culture-section .media-panel + .media-panel {
     margin-top: var(--space-5);
     padding-top: var(--space-4);
@@ -905,8 +891,6 @@
 .home .home-side .media-grid .media-item-title {
     font-size: var(--text-xs);
 }
-
-/* ── Sidebar: Friend Links ───────────────────────────────────────── */
 
 .friends-note {
     margin: 0 0 var(--space-3);
@@ -986,8 +970,6 @@
     font-style: normal;
     font-variant-numeric: tabular-nums;
 }
-
-/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (min-width: 768px) {
     .post-featured {

@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方 banner 选择器已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -25,7 +26,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方统计区选择器已表达
 - 风险: 低
 - 原文:
@@ -40,7 +42,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方分类构成选择器已表达
 - 风险: 低
 - 原文:
@@ -55,7 +58,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方脚注选择器已表达
 - 风险: 低
 - 原文:
@@ -70,7 +74,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方宽屏目录布局选择器与 L1-17 布局说明已表达
 - 风险: 低
 - 原文:
@@ -85,7 +90,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方 `prefers-reduced-motion` 媒体查询已表达
 - 风险: 低
 - 原文:
@@ -100,7 +106,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方页头选择器与 L1-12 布局说明已表达
 - 风险: 低
 - 原文:
@@ -115,7 +122,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方项目网格选择器已表达
 - 风险: 低
 - 原文:
@@ -130,7 +138,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方技能分组选择器已表达
 - 风险: 低
 - 原文:
@@ -145,7 +154,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方空态/错误态选择器与 L823 降级提示说明已表达
 - 风险: 低
 - 原文:
@@ -160,7 +170,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a16-culture-friends-home-styles-20261229
 - 代码事实: 分隔标题；下方 `@media` 块已表达
 - 风险: 低
 - 原文:
