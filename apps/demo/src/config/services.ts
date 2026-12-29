@@ -1,4 +1,4 @@
-// Service page configuration (M3-6 example overlay: service items are example content, contact info is example value)
+// Service page configuration (example overlay: service items are example content, contact info is example value)
 
 /**
  * Pricing model

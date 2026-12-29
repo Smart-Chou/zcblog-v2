@@ -1,4 +1,4 @@
-// Website basic information configuration (M3-6 example overlay: isomorphic to theme `src/config/site.ts`, only values are changed)
+// Website basic information configuration (example overlay: isomorphic to theme `src/config/site.ts`, only values are changed)
 
 export interface SiteConfig {
     title: string;

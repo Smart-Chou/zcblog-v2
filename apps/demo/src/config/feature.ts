@@ -1,4 +1,4 @@
-// Feature flag configuration (M3-6 example overlay: all external services are turned off, the example site can be built with zero configuration)
+// Feature flag configuration (example overlay: all external services are turned off, the example site can be built with zero configuration)
 
 export interface FeaturesConfig {
     lang: string; // Default website language en | zh-CN
