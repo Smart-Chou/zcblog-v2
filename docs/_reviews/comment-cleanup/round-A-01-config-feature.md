@@ -12,7 +12,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 模块标题与 L152 的 `export const config` 注释逐字重复；interface 名 `FeaturesConfig` 已表达同一信息
 - 风险: 低：无测试或门禁逐字匹配该文本（已用 rg 在 e2e/、scripts/gates/ 检索为空）
 - 原文:
@@ -29,7 +30,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: L6 与 L7 都是字段名直译；`PageSize` 的实际消费点是 `src/utils/blog-paths.ts:35` 与 `src/components/BaseHead/SeoLinks.astro:65`
 - 风险: 低
 - 原文:
@@ -45,7 +47,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段的联合类型 `string | false` 已表达「填 GA-ID 或 false 关闭」；文字为用法叮嘱，无约束
 - 风险: 低
 - 原文:
@@ -60,7 +63,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 三个字段名 `redirect` / `redirectIncludeClass` / `redirectExcludeClass` 自解释；消费点 `src/scripts/redirect-handler.ts`
 - 风险: 低
 - 原文:
@@ -77,7 +81,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 分隔性标题，interface 名 `ViewConfig` 已表达；同类标题在 L173 再次出现
 - 风险: 低
 - 原文:
@@ -94,7 +99,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: L18/L19 是字段名直译（`backtotop`、`author`）；e2e/pages-article.spec.ts:436-482 中的 "Back to Top" 出现在测试标题与分节，不匹配本行原文
 - 风险: 低：已确认测试锚点为 e2e 自身文本
 - 原文:
@@ -110,7 +116,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L181-183 逐字重复；interface 名 `DonateConfig` 已表达
 - 风险: 低
 - 原文:
@@ -127,7 +134,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名直译（`enable`、`tip`）
 - 风险: 低
 - 原文:
@@ -143,7 +151,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名直译（`paypalUrl`）
 - 风险: 低
 - 原文:
@@ -159,7 +168,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: interface 名 `WalineConfig` 已表达
 - 风险: 低
 - 原文:
@@ -176,7 +186,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 七行均为字段名直译；`whiteList` 的「always enabled」语义由消费点 `src/components/UI/WalineComment.astro` 决定，注释未给出约束
 - 风险: 低
 - 原文:
@@ -197,7 +208,8 @@
 - 分级: P2
 - 动作: compress
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 设计动因已在 L47-57 的 `CommentProvider` 注释中完整说明，此处只是指针
 - 风险: 低：压缩后保留同一指针，不丢信息
 - 原文:
@@ -216,7 +228,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L233-235 逐字重复；interface 名 `SearchConfig` 已表达
 - 风险: 低
 - 原文:
@@ -233,7 +246,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: interface 名 `UmamiConfig` 已表达
 - 风险: 低
 - 原文:
@@ -250,7 +264,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 三行为字段名直译；L105 `shareSlug` 的「留空则隐藏页脚」是真实行为约束，保留不动
 - 风险: 低
 - 原文:
@@ -267,7 +282,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名直译（`limit`）；L112 `enable` 的「数据缺失时自动隐藏」是真实行为，保留不动
 - 风险: 低
 - 原文:
@@ -282,7 +298,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: interface 名 `NoticeConfig` 已表达；L123-127 五个字段注释各含真实行为（path 匹配、localStorage key、storage 类型、确认按钮），全部保留
 - 风险: 低
 - 原文:
@@ -299,7 +316,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: interface 名 `WatermarkConfig` 已表达
 - 风险: 低
 - 原文:
@@ -316,7 +334,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L280-282 逐字重复；interface 名 `ShareConfig` 已表达
 - 风险: 低
 - 原文:
@@ -333,7 +352,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名直译（`enable`）；L149 `sites` 列出可选平台与顺序，属真实信息，保留不动
 - 风险: 低
 - 原文:
@@ -348,7 +368,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L1-3 逐字重复的模块标题；const 名 `config` 与其类型标注已表达
 - 风险: 低
 - 原文:
@@ -365,7 +386,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 分隔性标题；const 名 `pageView` 与该类型 `ViewConfig` 已表达
 - 风险: 低
 - 原文:
@@ -382,7 +404,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 分隔性标题；const 名 `postView` 已表达
 - 风险: 低
 - 原文:
@@ -399,7 +422,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L22-24 逐字重复；const 名 `donate` 与该类型 `DonateConfig` 已表达
 - 风险: 低
 - 原文:
@@ -416,7 +440,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L91-93 逐字重复；const 名 `search` 已表达
 - 风险: 低
 - 原文:
@@ -433,7 +458,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 分隔性标题；const 名 `umami` 与该类型 `UmamiConfig` 已表达
 - 风险: 低
 - 原文:
@@ -450,7 +476,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 分隔性标题；const 名 `popular` 已表达；数据来源说明在 L108-110 的 interface 注释中，保留不动
 - 风险: 低
 - 原文:
@@ -467,7 +494,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `f34b17b6`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 与 L144-146 逐字重复；const 名 `share` 已表达
 - 风险: 低
 - 原文:

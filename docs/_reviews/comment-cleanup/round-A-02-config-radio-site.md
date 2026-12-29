@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名 `name` 已表达；L21 的 id 注释给出真实约束（localStorage/API 稳定键），L25-35 的其余字段注释分别说明展示位置或格式约束
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -25,7 +26,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: L7-8 文件头已完整说明 `live: true` 的语义（无时长、不可 seek、不渲染进度条）；此处只重复该约束
 - 风险: 低：重复约束，文件头保留原文
 - 原文:
@@ -40,7 +42,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L62-64 逐字重复；interface 名 `SiteConfig` 与导出名 `site` 已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -57,7 +60,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 九行均为字段名直译（title/subtitle/description/keywords/favicon/logo/coverImage/coverImageAlt/url），类型签名已表达；L14 `domains` 的真实约束（redirect allowlist 与 Umami 域名过滤）保留
 - 风险: 低：字段名与类型自解释
 - 原文:
@@ -80,7 +84,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名直译；消费点见 `src/utils/site-meta.ts` 等站点头部元数据生成
 - 风险: 低
 - 原文:
@@ -95,7 +100,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 字段名直译；L16 `beian` 的政策依据（Chinese site policy）保留
 - 风险: 低
 - 原文:
@@ -110,7 +116,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L85-87 逐字重复；interface 名 `ImageServiceConfig` 已表达
 - 风险: 低
 - 原文:
@@ -127,7 +134,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 三行均为字段名直译（baseUrl/randomPath/picPath）；L29-33 的 Cloudflare Transform 约束与默认值保留
 - 风险: 低
 - 原文:
@@ -144,7 +152,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L106-108 逐字重复；interface 名 `AuthorConfig` 已表达
 - 风险: 低
 - 原文:
@@ -161,7 +170,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 两行均为字段名直译（motto/avatar）；L40-41 对 `type`/`url` 的说明保留
 - 风险: 低
 - 原文:
@@ -177,7 +187,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L98-100 逐字重复；interface 名 `TwitterConfig` 已表达
 - 风险: 低
 - 原文:
@@ -194,7 +205,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，interface 名 `PageConfig` 已表达；各页面导出（L119/L127/L135/L143）的标题注释同样只复述导出名
 - 风险: 低
 - 原文:
@@ -211,7 +223,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 两行均为字段名直译（title/description）
 - 风险: 低
 - 原文:
@@ -227,7 +240,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L1-3 重复，导出名 `site` 已表达
 - 风险: 低
 - 原文:
@@ -244,7 +258,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L22-24 重复，导出名 `imageService` 已表达
 - 风险: 低
 - 原文:
@@ -261,7 +276,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L46-48 重复，导出名 `twitter` 已表达
 - 风险: 低
 - 原文:
@@ -278,7 +294,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，与 L36-38 重复，导出名 `author` 已表达
 - 风险: 低
 - 原文:
@@ -295,7 +312,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，只复述导出名 `notFoundPage` 与 `PageConfig` 类型
 - 风险: 低
 - 原文:
@@ -312,7 +330,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，只复述导出名 `tagsPage` 与 `PageConfig` 类型
 - 风险: 低
 - 原文:
@@ -329,7 +348,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，只复述导出名 `archivesPage` 与 `PageConfig` 类型
 - 风险: 低
 - 原文:
@@ -346,7 +366,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a01-config-core-20261229
 - 代码事实: 信息性标题，只复述导出名 `redirectPage` 与 `PageConfig` 类型
 - 风险: 低
 - 原文:

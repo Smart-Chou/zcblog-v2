@@ -20,7 +20,6 @@
 export interface RadioStation {
     /** Stable id (used by localStorage and API, does not change with display name). */
     id: string;
-    /** Display name. */
     name: string;
     /** One-line subtitle (shown in expanded state). */
     detail: string;
@@ -32,7 +31,6 @@ export interface RadioStation {
     url: string;
     /** Station's own page, for "official site" external link fallback. */
     home: string;
-    /** Infinite stream. */
     live: boolean;
 }
 
