@@ -1,27 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-package-boundary.mjs — M3-1 package boundary gate
- *
- * Turn the four prohibitions (B1–B4) for `docs/governance/21-m3-plan.md` §3.4 from docs into runnable criteria,
- * plus W0 (skeleton prerequisite): workspace declaration, three package manifests and version lockstep.
- *
- *  W0 workspace skeleton: `pnpm-workspace.yaml` has `packages:`; all three package dirs are members;
- *  `package.json` name / version (lockstep with theme) / publish status compliant
- *  (tokens/og-image publishable + publishConfig.access=public; ui stays private).
- *  B1 No `~/` alias imports inside packages (packages cannot reverse-read site code).
- *  B2 No site identity strings inside packages (author name / personal domain / account ID / analytics site ID).
- * Sole exemption: package's own npm name (`@marxchou/dogeared-*`, appearing in README install example
- *  is package identity, not site identity; other author names still caught).
- *  B3 Packages must not declare dependencies outside whitelist; internal cross-refs must be `workspace:*`.
- *  B4 Site private data must not enter packages: `src/data`, `src/config`, `src/assets/qr`,
- *  `public/assets/note` (sample 10) per-file sha256; any hit inside package = FAIL.
- *
- * Usage
- *  node scripts/gates/verify-package-boundary.mjs # validate
- *  node scripts/gates/verify-package-boundary.mjs --root <dir> # run on temp copy (negative test)
- *
- * Exit codes: 0 = all PASS; 1 = any violation.
- * Summary line fixed as `RESULT PASS  packages=N violations=0`, for CI / card acceptance grep.
+ * Package boundary gate: W0 workspace skeleton (three package manifests, version lockstep) plus B1–B4 prohibitions.
+ * Usage: `node scripts/gates/verify-package-boundary.mjs [--root <dir>]`; exit 0 = all PASS, 1 = any violation; summary line `RESULT PASS  packages=N violations=0` is what CI greps.
  */
 
 import { createHash } from "node:crypto";
@@ -40,19 +20,19 @@ const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".
 const repoRoot = path.resolve(argValue("--root") ?? scriptRoot);
 const rel = (p) => path.relative(repoRoot, p) || ".";
 
-/** Three packages: dir name → expected package.json name. M3 §3.1–§3.3 frozen. */
+/** Three packages: dir name → expected package.json name. */
 const REQUIRED = new Map([
     ["tokens", "@marxchou/dogeared-tokens"],
     ["ui", "@marxchou/dogeared-ui"],
     ["og-image", "@marxchou/dogeared-og-image"],
 ]);
 
-/** Publish manifest (D-0120 → D-0139): all three packages published from M5-8. */
+/** Publish manifest: all three packages are published. */
 const RELEASE_PACKAGES = new Set(["tokens", "ui", "og-image"]);
 
 /**
- * B3 whitelist: dependency directions from §3.4 (tokens leaf zero deps; ui only astro as peer;
- * og-image only allows satori/sharp for images + astro as peer, and must not depend on tokens/ui).
+ * B3 whitelist: allowed dependency directions per package (tokens zero deps; ui astro peer only;
+ * og-image satori/sharp + astro peer, never tokens/ui).
  */
 const DEP_WHITELIST = {
     tokens: {
@@ -247,7 +227,7 @@ for (const pkg of REQUIRED.keys()) {
         w0.push(
             `packages/${pkg} version=${value.version}, with theme ${themeVersion} not lockstep`,
         );
-    // M4 publish stance (D-0120): tokens/og-image publishable, ui stays private.
+    // Publish stance: the three release packages are publishable; all others stay private.
     // M3 "all three packages private / no publishConfig" expired with publish card, cannot remain a gate.
     if (RELEASE_PACKAGES.has(pkg)) {
         if (value.private !== false)
