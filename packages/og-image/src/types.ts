@@ -1,19 +1,6 @@
 /**
- * Public types of package `dogeared-og-image`.
- *
- * Interface frozen according to `docs/governance/21-m3-plan.md` §3.3:
- *
- * ```ts
- * createOgImageRoute(options: {
- *   posts: Array<{ slug: string; title: string; tags: string[]; pubDate: Date }>;
- *   site: { title: string; author: string; url: string };
- *   theme: { background: string; foreground: string; accent: string };
- *   fonts?: { regular: string; bold: string };
- * }): APIRoute
- * ```
- *
- * The four frozen keys are required. Only **optional** fields (marked `optional extension` below) are allowed outside the freeze,
- * used for "extract without modifying images"—layout defaults match pre-extraction pixel-by-pixel; sites only need to pass values if they want to change.
+ * Public types of package `dogeared-og-image`; `createOgImageRoute` requires `posts`, `site` and `theme` (only `fonts` is optional).
+ * Only **optional** fields marked `optional extension` are allowed beyond this contract; layout defaults match pre-extraction pixel output.
  */
 
 /** Single article (OG image rendering only needs slug/title/optional description; tags/pubDate reserved for downstream consumers). */
@@ -35,10 +22,7 @@ export interface OgImageSite {
     description?: string;
 }
 
-/**
- * Palette. Theme color must not be imported from the tokens package (dependency direction §3.4),
- * only passed as a literal by the theme side.
- */
+/** Palette: theme colors are passed as literals by the theme side, not imported from the tokens package. */
 export interface OgImageTheme {
     /** Canvas background color; generates a 135° gradient when `gradient` is not provided. */
     background: string;
@@ -74,11 +58,8 @@ export interface OgImageOptions {
     /** Optional extension: CDN font cache directory, default `<cwd>/.astro/fonts`. */
     fontCacheDir?: string;
     /**
-     * Optional extension (M7-3b): when `true`, same template renders **3:4 portrait share poster 1200×1600**
-     *  — Top site/date meta row, larger title, excerpt block, tags pill row, footer url + author.
-     *
-     * Default (or `false`) keeps existing **1200×630** OG image; default branch render tree, font sizes, margins
-     * pixel-identical to pre-extraction (see package smoke test golden sha256).
+     * Optional extension: when `true`, renders a **3:4 portrait share poster 1200×1600** (top site/date meta row,
+     * larger title, excerpt block, tags pill row, footer url + author); default keeps the **1200×630** OG image.
      */
     poster?: boolean;
 }
