@@ -5231,3 +5231,23 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Verification**: PR #87 merged 2026-12-26 00:43 CST (`2026-12-25T16:43:42Z`) (commit `b7c1eb5c`, merge `f6681539`); all required checks SUCCESS (`deploy preview (demo branch)` skipped). On `f6681539`: `grep -n '^### 4\.10 ' rules/pitfalls.md` → `:212`; `grep -n 'getComputedStyle(shape).fill' src/components/Layout/MermaidRenderer.astro` → `:59`; `grep -n 'foreignObject > div' src/components/Layout/MermaidRenderer.astro` → `:61`; `rules/pitfalls.md:6` header reads `10 chapters, 37 items`.
 - **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.10 entry and header count; no code or baseline change.
 - **References**: PR #87, `rules/pitfalls.md` §4.10, `src/components/Layout/MermaidRenderer.astro:49-64`, `d3fde8a6`, PR #86 (merge `a39546aa`), Deploy run `51765402917`, `.claude/state/cards/gov-daily-review-20261225-pitfalls.md`.
+
+## D-0309 · Comment cleanup drops governance/process metadata from source comments; overturns D-0295 retention of contract references (2026-12-29)
+
+- **Date**: 2026-12-29
+- **Gate**: Governance (comment cleanup criteria)
+- **Status**: Implemented on `dev`
+- **Background**: Owner review of the comment-cleanup bot on 2026-12-29 found the criteria too permissive: source comments still carry many project-unrelated references (card/milestone IDs, plan `§` pointers, acceptance criteria, change history), which pollute context. `comment-cleanup.md` Must Retain listed "historical decisions (e.g., `D-xxxx`)" and "contract references", and D-0295's cleanup scope said "retain Why explanations, contract references, tool directives, test anchors, and user-visible descriptions". Measured at `d58e38f2`: 153 `D-xxxx` matches and 1773 `M<n>-<n>` / card / plan / `§` matches in `src scripts e2e packages theme-template apps` source files; no gate or test matches those identifiers in source comments.
+- **Decision**:
+  - `comment-cleanup.md` gains a Principle section: default no comment; necessity test; governance/process metadata (decision numbers, milestone/card IDs, round names, plan/`§` pointers, acceptance wording, PR/issue numbers, commit SHAs, change-history narration) is not code-adjacent information. Whole-comment metadata → P1 delete; metadata wrapped around a real constraint → P2 compress (keep the constraint, drop the identifiers).
+  - Must Retain narrows to code-adjacent Why, third-party/browser/CSS/a11y/security constraints, tool directives, test-matched comments, actionable TODO/FIXME, user-visible descriptions, and declaration docs that carry contract beyond types. A decision number alone no longer justifies retention.
+  - Adds a `rg` scan-focus pattern for candidates and a truth-first judgment rule; Reviewer checks that no governance identifiers remain in code comments; Pre-commit wording aligned.
+  - `AGENTS.md`, `rules/project-rules.md` §5, `CONTRIBUTING.md`, `theme-template/AGENTS.md`, `theme-template/CONTRIBUTING.md`, `.claude/roles/souls/bot-5.md` wording updated from "contract references" to "code-adjacent Why; drop governance/card/decision metadata".
+- **Alternatives**:
+  - Keep D-xxxx / contract pointers for traceability: rejected; the decision log and plans already hold that history, and copies go stale.
+  - Ban all comments in code: rejected; browser/third-party/a11y constraints cannot be recovered from code.
+- **Rationale**: A competent maintainer at HEAD reads the code and tests, not the decision log; identifiers from cards and plans add context cost without changing how the code is safely modified.
+- **Cost / What was given up**: Existing source comments still carry governance identifiers; they become P1/P2 findings for the comment-cleanup bot and Builder cards, not an immediate repo-wide sweep. Decision numbers remain in docs, plans, and archives.
+- **Verification**: `npx prettier --check` on the 7 changed Markdown files → `All matched files use Prettier code style!` (exit 0); `rg` for the old "contract references" wording across tracked docs (excluding `docs/_reviews/**` and the append-only decision log) → 0 hits; `diff -q .claude/roles/souls/bot-5.md ~/.orca/bots/bot-5/SOUL.md` → identical. Source code not modified, so build/e2e not run.
+- **Reversibility**: Reversible. Revert the 7 Markdown changes and this entry; no code, gate, baseline, or workflow change.
+- **References**: `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`, `.claude/roles/souls/bot-5.md`, `AGENTS.md`, `rules/project-rules.md` §5, `CONTRIBUTING.md`, `theme-template/AGENTS.md`, `theme-template/CONTRIBUTING.md`, D-0295, `.claude/roles/bin/soul-sync.py`.

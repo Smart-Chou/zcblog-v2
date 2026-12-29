@@ -58,7 +58,7 @@ infra src/components/BaseHead/ non-visual (meta/JSON-LD/CSP), must not render vi
 ## 5. Commit Conventions
 
 - **Conventional Commits**: `feat|fix|docs|test|chore|style|perf|ci|refactor(scope): summary`, prefix, scope, and summary all in English; scope uses subsystem names (`gates` / `deploy` / `visual` / `components`). <!-- CONTRIBUTING.md -->
-- **Clean up unnecessary comments before commit**: keep only explanations of Why, contract references, tool directives, and test anchors; scope per `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`.
+- **Clean up unnecessary comments before commit**: keep only code-adjacent Why, tool directives, and test anchors; drop governance/card/decision metadata (`D-xxxx`, milestone IDs, plan `§`, change history); scope per `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`.
 - **One commit does one verifiable thing** (CONTRIBUTING's "single purpose"); gate work must be split so "scripts and spec" and "baseline artifacts" can roll back independently. <!-- D-0173 -->
 - Don't `git add -A` bring in temporary artifacts; only add files you actually changed; **confirm with a person before commit**.
 - Article changes committed here must also pass `pnpm lint` (`prettier --check .`). <!-- D-0175 -->

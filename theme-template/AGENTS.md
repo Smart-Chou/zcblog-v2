@@ -21,6 +21,6 @@ For AI coding tools working in this repo. Human contributors start from [`CONTRI
 - User-visible copy goes into `src/data/i18n/*.json`.
 - When modifying design contract or tokens, sync `packages/tokens/tokens.json` and run `pnpm gates:tokens`.
 - After adding files, run `git add` first, then run `pnpm gates:all`.
-- Before commit, clean up unnecessary comments (keep only Why explanations, contract references, tool directives, and test anchors); commit message in English.
+- Before commit, clean up unnecessary comments (keep only code-adjacent Why, tool directives, and test anchors; drop governance/card/decision metadata); commit message in English.
 - Before commit run `pnpm lint`, `pnpm type-check`, `pnpm test:unit`, `pnpm gates:all`; after source changes run `pnpm build:ci` and `node scripts/verify-build.mjs`.
 - Visual baselines generated per platform; public repo does not distribute `e2e/__screenshots__/`; see `rules/visual-regression.md` for details.
