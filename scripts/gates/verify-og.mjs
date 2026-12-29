@@ -1,27 +1,7 @@
 #!/usr/bin/env node
 /**
- * Background: OG image rendering extracted from verify-og.mjs into M3-4
- *
- * Background: OG image rendering moved from `src/integrations/og-image-route.ts` into `packages/og-image`
- * (route factory). Acceptance cannot just be "build passes" — OG images are **static artifacts**,
- * referenced by the article page's `dist/`. So criteria are artifact-first plus two interface-contract behavior probes.
- * `og:image` points to. So verify by artifact, plus two interface-contract behavioral probes.
- *
- * Criteria:
- *  O1 dist artifact count: `dist/og/*.png` count == `dist/article/<slug>/index.html` count (png == article_pages)
- *  O2 slug set bidirectional consistency: list any article without image, any image without article
- *  O3 Each image is a **real PNG** and 1200×630 (read width/height from IHDR; 0 bytes/truncated = fail)
- *  O5 package-internal `og:image` alias imports = 0 (`/og/<slug>.png` "must sever coupling" criterion on package side)
- *  O5 Package-internal `~/` alias imports = 0 (§3.3 "must-break coupling" criterion on package side)
- *  O6 Font contract (behavioral probe, real import of package source):
- *  a) `fonts` given local file → produces 1200×630 PNG (overridable, no CDN dependency)
- *  b) `fonts` given non-existent file → must **throw** with message showing override hint (no silent fallback)
- *  O7 Unknown slug → 404 (not serving another article's image / not 500)
- *
- * Usage
- * Exit codes: 0 all green / 1 any red. Summary line node scripts/gates/verify-og.mjs.
- *
- * Exit code: 0 all green / 1 any red. Summary line `RESULT PASS  png==article_pages 85/85`.
+ * OG images are static artifacts in `dist/og/` produced by `packages/og-image`, so the gate verifies the
+ * artifact set plus two interface-contract probes; exit 0 all green / 1 any red; summary line `RESULT PASS  png==article_pages N/N`.
  */
 import {
     existsSync,
