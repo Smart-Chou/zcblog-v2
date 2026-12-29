@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M5-6 · "next minor" upgrade preview package (local build, no registry entry)
+// "next minor" upgrade preview package (local build, no registry entry)
 //
 // Registry currently has 2.1.0 / 2.1.1 / 2.1.2; next minor (2.2.0) is not yet released.
 // To prove upgrade doc steps are not just theoretical for "minor upgrades," this script copies two packages
