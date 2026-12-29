@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方入口条选择器已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -25,7 +26,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方左栏海报预览选择器已表达
 - 风险: 低
 - 原文:
@@ -40,7 +42,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方右栏二维码/平台/操作选择器已表达
 - 风险: 低
 - 原文:

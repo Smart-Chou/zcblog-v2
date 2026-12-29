@@ -68,8 +68,6 @@
     outline-offset: 2px;
 }
 
-/* ── Two-column layout ─────────────────────────────────────────────── */
-
 .talks-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -105,8 +103,6 @@
         inset-block-start: calc(var(--layout-header-height) + var(--space-6));
     }
 }
-
-/* ── Tag atom (neutral / sm) ─────────────────────── */
 
 .talks-topics {
     display: flex;
@@ -152,8 +148,6 @@
     color: var(--color-fg-default);
     font-variant-numeric: tabular-nums;
 }
-
-/* ── Timeline ───────────────────────────────────────────────── */
 
 .talks-track {
     position: relative;
@@ -234,8 +228,6 @@
 .talks-state {
     min-inline-size: 0;
 }
-
-/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
     .talks-layout {

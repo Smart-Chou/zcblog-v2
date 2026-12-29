@@ -12,7 +12,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方两栏布局选择器与 L95-96 说明已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方标签原子选择器已表达
 - 风险: 低
 - 原文:
@@ -42,7 +44,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方时间线选择器与 L175-177 说明已表达
 - 风险: 低
 - 原文:
@@ -57,7 +60,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方 `@media` 块已表达
 - 风险: 低
 - 原文:
@@ -72,7 +76,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方外壳选择器与 L49 工具栏说明已表达
 - 风险: 低
 - 原文:
@@ -87,7 +92,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方主体选择器已表达
 - 风险: 低
 - 原文:
@@ -102,7 +108,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方目标解析卡片选择器与 L310 说明已表达
 - 风险: 低
 - 原文:
@@ -117,7 +124,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方声明列表选择器已表达
 - 风险: 低
 - 原文:
@@ -132,7 +140,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方操作行选择器与 L492 说明已表达
 - 风险: 低
 - 原文:
@@ -147,7 +156,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方路由页脚选择器已表达
 - 风险: 低
 - 原文:
@@ -162,7 +172,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方无 JS 提示选择器已表达
 - 风险: 低
 - 原文:
@@ -177,7 +188,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a19-share-talks-redirect-search-styles-20261229
 - 代码事实: 分隔标题；下方 `@media` 块与 L650/L661 说明已表达
 - 风险: 低
 - 原文:

@@ -86,9 +86,6 @@ pagefind-modal {
     --pf-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cpath d='m20.5 20.5-4.7-4.7'/%3E%3C/svg%3E");
 }
 
-/* ============================================
-   Overlay shell
-   ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
     border: 1px solid var(--search-border);
     border-radius: var(--search-modal-radius);
@@ -102,9 +99,6 @@ pagefind-modal {
     backdrop-filter: blur(3px);
 }
 
-/* ============================================
-   Header: icon block + input + index status + close button
-   ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-header,
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header {
     display: flex;
@@ -274,9 +268,6 @@ pagefind-modal-header pagefind-input {
     outline-offset: 1px;
 }
 
-/* ============================================
-   Body: summary + results
-   ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-body,
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-body {
     padding: 12px 12px 14px;
@@ -323,7 +314,6 @@ pagefind-modal-header pagefind-input {
     border-color: var(--search-border);
 }
 
-/* ---- Title row (file icon + title link) ---- */
 .custom-header {
     display: flex;
     align-items: center;
@@ -435,7 +425,6 @@ pagefind-modal-header pagefind-input {
     border-radius: 1px;
 }
 
-/* ---- Main Summary ---- */
 .custom-excerpt {
     margin: 6px 0 0 13px;
     font-size: var(--text-sm);
@@ -444,7 +433,6 @@ pagefind-modal-header pagefind-input {
     line-height: 1.65;
 }
 
-/* ---- Highlight ---- */
 .custom-excerpt mark {
     color: var(--search-highlight-color);
     background: var(--search-highlight-bg);
@@ -453,7 +441,6 @@ pagefind-modal-header pagefind-input {
     padding: 0 3px;
 }
 
-/* ---- Sub-results Tree ---- */
 .custom-tree {
     position: relative;
 }
@@ -544,9 +531,6 @@ pagefind-modal-header pagefind-input {
     padding: 0 3px;
 }
 
-/* ============================================
-   Footer: keyboard hints (keycaps) + brand
-   ============================================ */
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) pagefind-modal-footer,
 :is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-footer {
     justify-content: space-between;
