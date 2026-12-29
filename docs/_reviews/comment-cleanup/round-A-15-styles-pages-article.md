@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方页面容器选择器已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -25,7 +26,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方面包屑选择器已表达
 - 风险: 低
 - 原文:
@@ -40,7 +42,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方标题选择器已表达
 - 风险: 低
 - 原文:
@@ -55,7 +58,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方元信息选择器已表达
 - 风险: 低
 - 原文:
@@ -70,7 +74,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方 `.post-sheet` 选择器与 L223-225 的 M6-3 说明已表达
 - 风险: 低
 - 原文:
@@ -85,7 +90,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方封面选择器已表达
 - 风险: 低
 - 原文:
@@ -100,7 +106,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方导语选择器已表达
 - 风险: 低
 - 原文:
@@ -115,7 +122,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方正文选择器与 L328 宽度说明已表达
 - 风险: 低
 - 原文:
@@ -130,7 +138,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方页脚标签/版权选择器与 L353-354 说明已表达
 - 风险: 低
 - 原文:
@@ -145,7 +154,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方分享栏选择器已表达
 - 风险: 低
 - 原文:
@@ -160,7 +170,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方上一篇/下一篇选择器与 L738-739 说明已表达
 - 风险: 低
 - 原文:
@@ -175,7 +186,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方相关文章选择器与 L826-827 说明已表达
 - 风险: 低
 - 原文:
@@ -190,7 +202,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方右栏卡片选择器已表达
 - 风险: 低
 - 原文:
@@ -205,7 +218,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a15-article-styles-20261229
 - 代码事实: 分隔标题；下方 `@media` 块已表达
 - 风险: 低
 - 原文:
