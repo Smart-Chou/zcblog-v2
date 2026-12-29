@@ -1,48 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build the state-level variants that `e2e/pages-states.visual.spec.ts` screenshots (§7.2).
- *
- * The three C-1 entity pages expose their empty / error branch through a build-time flag
- * (`PUBLIC_{PROJECTS,DEVICES,SKILLS}_STATE`). Those branches only exist in a build that was
- * made with the flag set, so a pixel gate needs one build per state — this script makes them
- * and nothing else.
- *
- * ## Layout
- *
- *   .visual-states/empty/     projects/index.html  devices/index.html  skills/index.html
- *   .visual-states/error/     …
- *
- * One build per **state** (all three pages inside it), not one per page×state: each page reads
- * only its own `PUBLIC_*_STATE`, so setting the three at once produces exactly the same HTML as
- * three separate builds would, at a third of the cost.
- *
- * The spec serves these directories itself (ports 4401+) — they are never copied into `dist/`,
- * and `astro preview` is not used, so a running preview cannot be disturbed.
- *
- * ## Why the build is reproducible
- *
- * Same three knobs as `build-pages-baseline.mjs`, and for the same reason: article content and
- * "today's date" must not reach the pixels. The footer prints the article count, so a build
- * against the changing local articles would make these baselines drift with every new post.
- *
- *   CONTENT_ARTICLE_BASE → e2e/fixtures/pages-visual/content/article
- *   ARTICLE_REPO_PATH    → a path that does not exist (git-date fallback must be identical
- *                          on macOS and in the CI container)
- *  NODE_OPTIONS → scripts/visual/freeze-clock.cjs (relative "N days ago" never enters pixels)
- *
- * ## Which states exist
- *
- * `EntityStatus` is `ok | empty | error` — there is no `loading` value in the contract, and the
- * three pages have no loading branch. §7.2 also lists `filtered-empty`, which needs the filter
- * UI; neither is buildable here. Both are tracked on the `m8-wip-20261110` branch (unmerged, see
- * decision-log D-0156 "undecided"). When it lands, add the state to STATES below and regenerate —
- * nothing else in this script changes.
- *
- * Usage:
- *   node scripts/visual/build-state-baseline.mjs            # every state in STATES
- *   node scripts/visual/build-state-baseline.mjs --only=error
- *
- *   (pnpm visual:build:states)
+ * Build the empty / error variants that `e2e/pages-states.visual.spec.ts` screenshots: the
+ * `PUBLIC_*_STATE` branches need a flag build, and one build per state covers all three pages.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -61,9 +20,8 @@ const PAGES = [
 
 /**
  * Only the states the entity contract actually defines (`EntityStatus = ok | empty | error`).
- * `loading` is a §7.2 spec-only preview value that never landed on `main`; adding it here
- * before the page templates grow that branch would just record the `ok` layout under a
- * misleading name — the marker assertion below is what refuses to let that happen.
+ * `loading` has no page branch yet; adding it would record the `ok` layout under a misleading
+ * name, which the marker assertion below refuses.
  */
 const STATES = ["empty", "error"];
 
