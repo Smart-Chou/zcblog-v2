@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 14 条编号标题清单与 L37-182 各段内联标题逐条重复，且与变量值不紧邻；保留 L1-17 的命名约定与设计规格指针
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -40,7 +41,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，只复述下方 `--font-*` 变量名
 - 风险: 低
 - 原文:
@@ -55,7 +57,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，只复述下方 `--text-*` 变量名；比例（1.25）可从数值看出
 - 风险: 低
 - 原文:
@@ -70,7 +73,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，只复述下方 `--leading-*` 变量名
 - 风险: 低
 - 原文:
@@ -85,7 +89,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--color-*` 与 `[data-theme="dark"]` 结构已表达
 - 风险: 低
 - 原文:
@@ -100,7 +105,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，紧随 `&[data-theme="dark"]` 选择器
 - 风险: 低
 - 原文:
@@ -115,7 +121,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--color-success` / `--color-warning` / `--color-error` 名称已表达
 - 风险: 低
 - 原文:
@@ -130,7 +137,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--status-*` 变量名已表达；L125-126 对比度依据保留
 - 风险: 低
 - 原文:
@@ -145,7 +153,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--space` / `--header-*` / `--content-*` / `--toast-width` 名称已表达
 - 风险: 低
 - 原文:
@@ -160,7 +169,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--space-*` 变量名与 4px 步进值已表达
 - 风险: 低
 - 原文:
@@ -175,7 +185,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--shadow-*` 变量名已表达
 - 风险: 低
 - 原文:
@@ -190,7 +201,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--duration-*` 变量名已表达
 - 风险: 低
 - 原文:
@@ -205,7 +217,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--ease-*` 变量名已表达
 - 风险: 低
 - 原文:
@@ -220,7 +233,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方 `--radius-*` 变量名已表达
 - 风险: 低
 - 原文:
@@ -235,7 +249,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，只复述下方 `--primary-color` 变量名
 - 风险: 低
 - 原文:
@@ -250,7 +265,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题，下方三个 `@media` 块已表达响应式覆盖
 - 风险: 低
 - 原文:

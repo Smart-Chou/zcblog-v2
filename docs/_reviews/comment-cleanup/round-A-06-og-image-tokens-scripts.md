@@ -12,7 +12,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `SITE` / `THEME` / `SMOKE_POST` / `GOLDEN` / `LONG_POST` 常量名已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `resolveFonts` 函数名已表达
 - 风险: 低
 - 原文:
@@ -42,7 +44,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `test(...)` 标题已说明分组与是否依赖字体
 - 风险: 低
 - 原文:
@@ -57,7 +60,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `test(...)` 标题已说明分组与是否依赖字体
 - 风险: 低
 - 原文:
@@ -72,7 +76,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `test(...)` 标题已说明像素结构断言
 - 风险: 低
 - 原文:
@@ -87,7 +92,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `test(...)` 标题已说明产物与指标
 - 风险: 低
 - 原文:
@@ -102,7 +108,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `sha256` / `md5` / `lineCount` / `orderedSteps` 名称已表达
 - 风险: 低
 - 原文:
@@ -117,7 +124,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `loadTokens` / `parseResponsive` / `structureChecks` 名称已表达
 - 风险: 低
 - 原文:
@@ -132,7 +140,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `renderCss` 名称已表达
 - 风险: 低
 - 原文:
@@ -147,7 +156,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 步骤编号注释；输出顺序已在文件头 L15-17 与产物生成字符串中说明，下方紧接 palette 段生成代码
 - 风险: 低
 - 原文:
@@ -162,7 +172,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 步骤编号注释；输出顺序已在文件头 L15-17 与产物生成字符串中说明，下方紧接 primitive 段生成代码
 - 风险: 低
 - 原文:
@@ -177,7 +188,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 步骤编号注释；输出顺序已在文件头 L15-17 与产物生成字符串中说明，下方紧接 semantic.light 段生成代码
 - 风险: 低
 - 原文:
@@ -192,7 +204,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 步骤编号注释；输出顺序已在文件头 L15-17 与产物生成字符串中说明，下方紧接 semantic.dark 段生成代码
 - 风险: 低
 - 原文:
@@ -207,7 +220,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 步骤编号注释；输出顺序已在文件头 L15-17 与产物生成字符串中说明，下方紧接 responsive 段生成代码
 - 风险: 低
 - 原文:
@@ -222,7 +236,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `expectedDeclarations` / `declarationCheck` 名称与 JSDoc 已表达
 - 风险: 低
 - 原文:
@@ -237,7 +252,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `designDocCandidates` / `resolveDesignDoc` 名称已表达
 - 风险: 低
 - 原文:
@@ -252,7 +268,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `firstDiff` 名称已表达
 - 风险: 低
 - 原文:
@@ -267,7 +284,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a05-packages-20261229
 - 代码事实: 信息性分隔标题；下方 `USAGE` / `build` 与直接执行分支已表达
 - 风险: 低
 - 原文:

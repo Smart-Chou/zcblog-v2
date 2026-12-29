@@ -79,8 +79,6 @@ export const repoRoot = resolveRepoRoot();
 /** v1.0 allows only this one token to use responsive override (DESIGN.md §3.12.1 constraint 5) */
 const RESPONSIVE_ALLOWED_TOKENS = new Set(["--layout-header-height"]);
 
-/* ─────────────────────────── Tooling ─────────────────────────── */
-
 export function sha256(buf) {
     return createHash("sha256").update(buf).digest("hex");
 }
@@ -102,8 +100,6 @@ function orderedSteps(group) {
     const allNumeric = keys.every((k) => /^\d+$/.test(k));
     return allNumeric ? [...keys].sort((a, b) => Number(a) - Number(b)) : keys;
 }
-
-/* ─────────────────────────── Load / Validate ─────────────────────────── */
 
 export function loadTokens(file = tokensPath) {
     const raw = readFileSync(file);
@@ -299,8 +295,6 @@ export function structureChecks(tokens) {
     return results;
 }
 
-/* ─────────────────────────── Rendering ─────────────────────────── */
-
 function declList(pairs, indent) {
     return pairs.map(([k, v]) => `${indent}${k}: ${v};`);
 }
@@ -321,7 +315,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("   ========================================================================== */");
     out.push("");
 
-    // 1. palette
     out.push(
         "/* ---------- L0 · palette (only tokens.css self-references --palette-*) ---------- */",
     );
@@ -335,7 +328,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("}");
     out.push("");
 
-    // 2. primitive
     out.push(
         "/* ---------- L2 · primitive (metrics / font families, key names are CSS variable names) ---------- */",
     );
@@ -346,7 +338,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("}");
     out.push("");
 
-    // 3. semantic.light
     out.push(
         "/* ---------- L1 · semantic · light (sole color source for components) ---------- */",
     );
@@ -355,14 +346,12 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("}");
     out.push("");
 
-    // 4. semantic.dark
     out.push("/* ---------- L1 · semantic · dark (key set identical to light) ---------- */");
     out.push('[data-theme="dark"] {');
     out.push(...declList(Object.entries(tokens.semantic?.dark ?? {}), "  "));
     out.push("}");
     out.push("");
 
-    // 5. responsive
     if (groups.length > 0) {
         out.push(
             "/* ---------- responsive (§3.10 upper-bound semantics: width <= Npx means max-width: Npx) ---------- */",
@@ -384,8 +373,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     while (out.length > 0 && out[out.length - 1] === "") out.pop();
     return `${out.join("\n")}\n`;
 }
-
-/* ─────────────────────────── Artifact Self-check ─────────────────────────── */
 
 function expectedDeclarations(tokens) {
     const expected = new Map();
@@ -418,8 +405,6 @@ export function declarationCheck(tokens, css) {
     const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
     return { ok: problems.length === 0, total: sum(actual), expected: sum(expected), problems };
 }
-
-/* ─────────────────────────── designDoc Parsing ─────────────────────────── */
 
 export function designDocCandidates(tokens, root = repoRoot) {
     const raw = typeof tokens.designDoc === "string" ? tokens.designDoc.trim() : "";
@@ -457,8 +442,6 @@ export function resolveDesignDoc(tokens, root = repoRoot) {
     return { ok: true, path: hit, candidates };
 }
 
-/* ─────────────────────────── Diff Localization ─────────────────────────── */
-
 export function firstDiff(expected, actual) {
     const len = Math.min(expected.length, actual.length);
     let offset = 0;
@@ -492,8 +475,6 @@ export function firstDiff(expected, actual) {
         expectedTotal: expLines.length,
     };
 }
-
-/* ─────────────────────────── CLI ─────────────────────────── */
 
 const USAGE = `tokens.json → tokens.css
 

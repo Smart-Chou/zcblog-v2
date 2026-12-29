@@ -32,8 +32,6 @@ const OVERRIDE_HINT = "options.fonts option accepts local font file path for off
 const FONT_MAX_ATTEMPTS = 3;
 const FONT_RETRY_BASE_DELAY_MS = 1000;
 
-/* ───────────────────────── Layout ───────────────────────── */
-
 /**
  * A set of layout parameters. `OG_LAYOUT` maps one-to-one with the pre-extraction literal (pixel-perfect baseline),
  * `POSTER_LAYOUT` is a 3:4 variant of M7-3b: same template, same tree, only changing size/font size/spacing
@@ -143,8 +141,6 @@ const POSTER_LAYOUT: CardLayout = {
     footerPaddingTop: 28,
 };
 
-/* ───────────────────────── Colors ───────────────────────── */
-
 /**
  * Translucent versions derived from the accent color (for decorative circles).
  * Only parses `#rgb` / `#rrggbb`; other formats (`rgba()`, `hsl()`) are returned as-is without guessing.
@@ -166,8 +162,6 @@ function withAlpha(color: string, alpha: number): string {
     const b = Number.parseInt(full.slice(4, 6), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
-
-/* ───────────────────────── Fonts ───────────────────────── */
 
 const isRemote = (source: string) => /^https?:\/\//i.test(source);
 
@@ -262,8 +256,6 @@ async function loadFont(source: string, label: string, cacheDir: string): Promis
     }
     return fetchFont(source, dest, label);
 }
-
-/* ───────────────────────── Entry Points ───────────────────────── */
 
 function assertOptions(options: OgImageOptions): void {
     const missing: string[] = [];
