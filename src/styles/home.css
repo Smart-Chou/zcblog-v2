@@ -3,10 +3,6 @@
    Bold typography · Geometric precision · Dramatic hierarchy
    ======================================== */
 
-/* ========================================
-   1. Page Container & Geometric Background
-   ======================================== */
-
 /* Defer rendering of cards below the fold */
 .home-page .post-card:nth-child(n + 4) {
     content-visibility: auto;
@@ -27,7 +23,6 @@
     position: relative;
 }
 
-/* Subtle geometric grid pattern */
 .home-page .hero-background {
     position: absolute;
     inset: 0;
@@ -47,7 +42,6 @@
     }
 }
 
-/* Main content wrapper */
 .home-page .main-content {
     flex: 1;
     display: flex;
@@ -58,9 +52,6 @@
     padding: 0 24px;
 }
 
-/* ========================================
-   2. Hero Masthead
-   ======================================== */
 .home-page .hero-masthead {
     position: relative;
     padding: 4.5rem 0 2.5rem;
@@ -115,7 +106,6 @@
     margin: 0 0 1.5rem;
 }
 
-/* Decorative divider */
 .home-page .hero-divider {
     display: flex;
     align-items: center;
@@ -141,7 +131,6 @@
     flex-shrink: 0;
 }
 
-/* Stats row */
 .home-page .hero-stats {
     display: flex;
     justify-content: center;
@@ -175,9 +164,6 @@
     min-height: 1.8em;
 }
 
-/* ========================================
-   3. Talk Ticker
-   ======================================== */
 .home-page .talk-container {
     width: 100%;
     max-width: 720px;
@@ -269,9 +255,6 @@
     }
 }
 
-/* ========================================
-   4. Section Headers
-   ======================================== */
 .home-page .section-header {
     display: flex;
     align-items: baseline;
@@ -329,9 +312,6 @@
     }
 }
 
-/* ========================================
-   5. Posts — Editorial Layout
-   ======================================== */
 .home-page .posts-home {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -489,9 +469,6 @@
     color: var(--color-text-muted);
 }
 
-/* ========================================
-   6. Photos — Variable Grid
-   ======================================== */
 .home-page .photos-section {
     margin-bottom: 4rem;
 }
@@ -562,9 +539,6 @@
     font-family: var(--font-body);
 }
 
-/* ========================================
-   7. Friends — Floating Pills
-   ======================================== */
 .home-page .friends-section {
     /* Full-width breakout from the parent container: 100vw fills the viewport + negative margin to center. */
     /* scrollbar-gutter is desktop-only; mobile does not overflow because of it. */
@@ -651,9 +625,6 @@
     font-style: italic;
 }
 
-/* ========================================
-   9. Media — Side by Side
-   ======================================== */
 .home-page .media-duo {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -679,9 +650,6 @@
     gap: 0.25rem;
 }
 
-/* ========================================
-   10. Scroll Animations
-   ======================================== */
 @media (prefers-reduced-motion: no-preference) {
     /* Translate only, no opacity (D-0094).
      *
@@ -735,9 +703,6 @@
     }
 }
 
-/* ========================================
-   12. Responsive
-   ======================================== */
 @media (max-width: 768px) {
     .home-page .hero-masthead {
         padding: 3rem 0 2rem;
@@ -866,9 +831,6 @@
     }
 }
 
-/* ========================================
-   13. Dark mode — calm bright imagery
-   ======================================== */
 html[data-theme="dark"] .post-featured-cover,
 html[data-theme="dark"] .photo-item img,
 html[data-theme="dark"] .home-page .media-panel img {

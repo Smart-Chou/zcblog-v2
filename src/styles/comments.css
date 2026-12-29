@@ -19,8 +19,6 @@
    without modifying `article.css` or `overlays.css`.
    ========================================= */
 
-/* ---------- Desktop Baseline: Zero-footprint shell ---------- */
-
 .comment-drawer,
 .comment-drawer__sheet,
 .comment-drawer__body {
@@ -68,10 +66,6 @@
 #comment-wrapper #waline label[for="wl-image-upload"] {
     display: none;
 }
-
-/* =========================================
-   Mobile drawer (≤640)
-   ========================================= */
 
 @media screen and (max-width: 640px) {
     /* On open, lock page scroll: scroll position recorded/restored in JS, restored on close.
@@ -149,8 +143,6 @@
             transform: translateY(100%);
         }
     }
-
-    /* ---------- Top Toolbar ---------- */
 
     .comment-drawer__bar {
         display: block;
@@ -243,8 +235,6 @@
         outline-offset: 2px;
     }
 
-    /* ---------- Scrollable Body ---------- */
-
     .comment-drawer__body {
         display: block;
         flex: 1 1 auto;
@@ -273,8 +263,6 @@
         display: block;
     }
 }
-
-/* ---------- Reduce Motion Preference ---------- */
 
 @media (prefers-reduced-motion: reduce) {
     .comment-drawer,

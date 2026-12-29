@@ -21,8 +21,6 @@
     width: 100%;
 }
 
-/* ── Album Wall (list page) ─────────────────────────────────────── */
-
 /* Column count is a breakpoint contract (M8-3a): < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols.
    3-col starts at 1280 instead of 1024: under a 1200 frame, 3 cols ≈ 384px each,
    if 3 cols started at 1024 the cover would shrink to 240×180, degrading cards from "photos" to "stamps".
@@ -182,8 +180,6 @@
         grid-row: 1 / span 2;
     }
 }
-
-/* ── Album Detail Page Header ─────────────────────────────────────────── */
 
 .album-detail__back {
     display: inline-flex;

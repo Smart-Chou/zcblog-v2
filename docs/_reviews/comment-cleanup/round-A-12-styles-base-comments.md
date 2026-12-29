@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 信息性分隔标题；下方 `.sr-only` 等类名与 L244-246 的用途说明已表达
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 信息性分隔标题；桌面端 `display: contents` 零占位设计已在文件头 L7-10 说明
 - 风险: 低
 - 原文:
@@ -42,7 +44,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 信息性分隔标题，与文件头 L5「Mobile comment drawer (≤640)」重复
 - 风险: 低
 - 原文:
@@ -59,7 +62,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 信息性分隔标题；下方工具栏规则的选择器与 L163 grip bar 说明已表达
 - 风险: 低
 - 原文:
@@ -74,7 +78,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 信息性分隔标题；下方滚动容器规则与 L259-260 说明已表达
 - 风险: 低
 - 原文:
@@ -89,7 +94,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 信息性分隔标题；紧随其后的 `@media (prefers-reduced-motion: reduce)` 已表达
 - 风险: 低
 - 原文:

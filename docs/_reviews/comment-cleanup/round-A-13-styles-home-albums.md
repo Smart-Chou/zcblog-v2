@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方选择器与 L30 说明已表达分区内容
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 只复述下方 `.hero-background` 的 `background-image: linear-gradient(...)` 网格效果
 - 风险: 低
 - 原文:
@@ -42,7 +44,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 只复述下方 `.main-content` 选择器
 - 风险: 低
 - 原文:
@@ -57,7 +60,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方 `.hero-*` 选择器已表达
 - 风险: 低
 - 原文:
@@ -74,7 +78,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 只复述下方分隔线元素/选择器；L69 的装饰元素说明保留
 - 风险: 低
 - 原文:
@@ -89,7 +94,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 只复述下方 `.hero-stats` 选择器
 - 风险: 低
 - 原文:
@@ -104,7 +110,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方 `.ticker*` / `.talk-*` 选择器已表达
 - 风险: 低
 - 原文:
@@ -121,7 +128,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方 section 标题选择器已表达
 - 风险: 低
 - 原文:
@@ -138,7 +146,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方文章卡片选择器已表达
 - 风险: 低
 - 原文:
@@ -155,7 +164,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方照片网格选择器与 L505 布局说明已表达
 - 风险: 低
 - 原文:
@@ -172,7 +182,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方友链胶囊选择器与 L569-570 说明已表达
 - 风险: 低
 - 原文:
@@ -189,7 +200,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方媒体区选择器已表达
 - 风险: 低
 - 原文:
@@ -206,7 +218,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方滚动动画规则与 L686-693 D-0094 说明已表达
 - 风险: 低
 - 原文:
@@ -223,7 +236,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方 `@media` 块已表达
 - 风险: 低
 - 原文:
@@ -240,7 +254,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 编号分隔标题；下方 `html[data-theme="dark"]` 规则已表达
 - 风险: 低
 - 原文:
@@ -257,7 +272,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 分隔标题；下方相册墙选择器与 L26-29 列数契约已表达
 - 风险: 低
 - 原文:
@@ -272,7 +288,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a12-shell-home-styles-20261229
 - 代码事实: 分隔标题；下方详情页头选择器已表达
 - 风险: 低
 - 原文:
