@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M4-4 · Version lockstep + tag consistency check (read-only)
+// Version lockstep + tag consistency check (read-only)
 //
 // Usage:
 //   node scripts/release/verify-versions.mjs # Three packs same version + config cross-check

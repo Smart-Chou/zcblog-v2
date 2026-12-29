@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M4-4 · Release workflow contract check (parse YAML, do not execute workflow)
+// Release workflow contract check (parse YAML, do not execute workflow)
 //
 //   node scripts/release/verify-workflow.mjs [--json]
 //

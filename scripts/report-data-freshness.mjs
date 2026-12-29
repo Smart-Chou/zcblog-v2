@@ -366,7 +366,6 @@ rows.sort((a, b) => GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade] || b.ageDays - a
 const counts = { STALE: 0, WARN: 0, OK: 0 };
 for (const row of rows) counts[row.grade] += 1;
 const staticCount = rows.filter((r) => r.static).length;
-// CI refreshes D-0181 on every commit, so failures can also show as "just now". Freshness ≠ fetch health.
 // CI refreshes git time on every commit, so failures can also show as "just now". Freshness does not indicate fetch health.
 const buildCounts = { ok: 0, skipped: 0, empty: 0, failed: 0, static: 0, unknown: 0 };
 for (const row of rows) buildCounts[row.buildKind] = (buildCounts[row.buildKind] || 0) + 1;
