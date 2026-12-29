@@ -12,7 +12,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；紧随其后的 `ProjectStatus` / `Project` 类型名已表达同一分区
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；`SkillLevel` / `Skill` / `SkillGroup` 类型名已表达
 - 风险: 低
 - 原文:
@@ -42,7 +44,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；`Device*` 类型名已表达
 - 风险: 低
 - 原文:
@@ -57,7 +60,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；`GamePlatform` / `GameStatus` / `Game` 类型名已表达
 - 风险: 低
 - 原文:
@@ -72,7 +76,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；`TimelineKind` / `TimelineEvent` 类型名已表达
 - 风险: 低
 - 原文:
@@ -87,7 +92,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；`MusicFormat` / `MusicTrack` 类型名已表达
 - 风险: 低
 - 原文:
@@ -102,7 +108,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；`AlbumPlace` / `Album` 类型名已表达
 - 风险: 低
 - 原文:
@@ -117,7 +124,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；紧随其后的 `EntityMeta` 类型名已表达
 - 风险: 低
 - 原文:
@@ -132,7 +140,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方均为 `validate*` 函数
 - 风险: 低
 - 原文:
@@ -147,7 +156,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方 `OptionalField` / `EntitySpec` 类型名已表达
 - 风险: 低
 - 原文:
@@ -162,7 +172,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为 `*Sample` / `*Neg` 夹具构造函数
 - 风险: 低
 - 原文:
@@ -177,7 +188,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为 `normalize*` 函数
 - 风险: 低
 - 原文:
@@ -192,7 +204,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为 `pick` / `format*` 等展示辅助函数
 - 风险: 低
 - 原文:
@@ -207,7 +220,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为设备与游戏展示辅助函数
 - 风险: 低
 - 原文:
@@ -222,7 +236,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为时间线展示辅助函数
 - 风险: 低
 - 原文:
@@ -237,7 +252,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为音乐展示辅助函数
 - 风险: 低
 - 原文:
@@ -252,7 +268,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a04-entities-20261229
 - 代码事实: 信息性分隔标题；下方为相册展示辅助函数
 - 风险: 低
 - 原文:

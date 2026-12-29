@@ -86,8 +86,6 @@ export interface EntityCollection<T> {
     issue?: EntityIssue;
 }
 
-/* ───────────────────────── Project ───────────────────────── */
-
 export type ProjectStatus = "active" | "maintained" | "archived";
 
 /** Link semantic tag (v2, optional): visual grouping only; defaults to plain external link. Closed set is intentionally small. */
@@ -137,8 +135,6 @@ export interface Project {
     updated: string;
 }
 
-/* ───────────────────────── Skills ───────────────────────── */
-
 /** Four-tier closed set; does not start at 0 to avoid treating "knows a little" as a skill. */
 export type SkillLevel = "exploring" | "working" | "solid" | "deep";
 
@@ -169,8 +165,6 @@ export interface SkillGroup {
     items: Skill[];
     updated: string;
 }
-
-/* ───────────────────────── Devices ───────────────────────── */
 
 /** Six-category closed set; display order per `DEVICE_CATEGORY_ORDER`. */
 export type DeviceCategory = "computer" | "display" | "audio" | "peripheral" | "network" | "other";
@@ -218,8 +212,6 @@ export interface Device {
     updated: string;
 }
 
-/* ───────────────────────── Games ───────────────────────── */
-
 export type GamePlatform = "pc" | "switch" | "playstation" | "xbox" | "mobile" | "vr";
 
 /** Four states; "dropped" not separate — use shelved + note for honesty. */
@@ -242,8 +234,6 @@ export interface Game {
     note: LocalizedText;
     updated: string;
 }
-
-/* ───────────────────────── Timeline ───────────────────────── */
 
 /**
  * Four closed tags; only visual badges for "what kind of event", not used for grouping (grouped by year).
@@ -270,8 +260,6 @@ export interface TimelineEvent {
     /** Entry last verified `YYYY-MM-DD`. */
     updated: string;
 }
-
-/* ───────────────────────── Music ───────────────────────── */
 
 /** Work type: album / single. EP, live, compilation etc. not included yet — fewer tiers more stable. */
 export type MusicFormat = "album" | "single";
@@ -306,8 +294,6 @@ export interface MusicTrack {
     updated: string;
 }
 
-/* ───────────────────────── Album ───────────────────────── */
-
 /**
  * Location keys (closed set): only cities that actually appear in the data; each additional entry must have a corresponding image.
  * Display name follows `ALBUM_PLACE_LABEL`; Chinese names written as-is, English uses standard spelling.
@@ -339,8 +325,6 @@ export interface Album {
     updated: string;
 }
 
-/* ───────────────────────── Collection Meta ───────────────────────── */
-
 /**
  * Each data file exports exactly one meta.
  * `owner` is Rule 4 of 14 §7 "assigned to person"; `source` explains data provenance (hand-written / imported / imported then manually edited).
@@ -358,8 +342,6 @@ export interface EntityMeta {
 
 /** Meta required fields; gate E8 per-field deletion self-check must stay in sync with `validateMeta`. */
 export const META_REQUIRED_FIELDS = ["updated", "owner"] as const;
-
-/* ───────────────────────── Validators ───────────────────────── */
 
 const ISO_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -925,8 +907,6 @@ export function validateMeta(value: unknown): string[] {
     return problems;
 }
 
-/* ───────────────────────── Entity Spec ───────────────────────── */
-
 /**
  * Optional field declaration (v2, for gate E2b / E9), symmetric with `requiredFields`: contract only declares boundaries and bad values,
  * gate assembles fixtures based on this — mandatory "must fail if deleted", optional "must pass if missing + must validate if present". */
@@ -968,8 +948,6 @@ export interface EntitySpec<T> {
      */
     negatives(): ReadonlyArray<readonly [string, Record<string, unknown>]>;
 }
-
-/* ───────────────────────── Examples (for gate) ───────────────────────── */
 
 const projectMetricList = (count: number, value = "42"): Record<string, unknown>[] =>
     Array.from({ length: count }, (_, index) => ({
@@ -1356,8 +1334,6 @@ export const albumSpec: EntitySpec<Album> = {
     ],
 };
 
-/* ───────────────────────── Normalization ───────────────────────── */
-
 export interface NormalizeOptions {
     /**
      * Build-time enforced state (`PUBLIC_*_STATE`).
@@ -1495,8 +1471,6 @@ export function normalizeCollection<T>(
     return { ...collection, status: "ok" };
 }
 
-/* ───────────────────────── Display Helpers ───────────────────────── */
-
 /** Get bilingual fields by locale; missing falls back to other language, then empty string (no throw). */
 export function pick(text: LocalizedText | undefined | null, locale: EntityLocale): string {
     if (!text) return "";
@@ -1553,8 +1527,6 @@ export function formatUpdated(
     if (locale === "en") return `${updated} · ${ageDays} days ago`;
     return `${updated} · ${ageDays} days ago`;
 }
-
-/* ───────────────────────── Device / Game Display Helpers ───────────────────────── */
 
 /** `2024-05` + empty → `2024.05 — now`; show only the side that exists when only one is present (do not fabricate the other half). */
 export function formatSpan(
@@ -1641,8 +1613,6 @@ export function gamePlatformLabel(platform: GamePlatform, locale: EntityLocale):
     return pick(GAME_PLATFORM_LABEL[platform] ?? GAME_PLATFORM_LABEL.pc, locale);
 }
 
-/* ───────────────────────── Timeline Display Helpers ───────────────────────── */
-
 const TIMELINE_KIND_LABEL: Record<TimelineKind, LocalizedText> = {
     build: { zh: "engineering", en: "Build" },
     site: { zh: "site", en: "Site" },
@@ -1715,8 +1685,6 @@ export function timelineDateLabel(date: string): string {
     return date.split("-").join(".");
 }
 
-/* ───────────────────────── Music Display Helpers ───────────────────────── */
-
 const MUSIC_FORMAT_LABEL: Record<MusicFormat, LocalizedText> = {
     album: { zh: "album", en: "Album" },
     single: { zh: "single", en: "Single" },
@@ -1754,8 +1722,6 @@ export function musicArtistCount(tracks: readonly MusicTrack[]): number {
             .filter((name) => name !== ""),
     ).size;
 }
-
-/* ───────────────────────── Gallery Display Helpers ───────────────────────── */
 
 const ALBUM_PLACE_LABEL: Record<AlbumPlace, LocalizedText> = {
     shenzhen: { zh: "Shenzhen", en: "Shenzhen" },
