@@ -1,19 +1,7 @@
 #!/usr/bin/env node
 /**
- * Normalize v1 legacy frontmatter fields into v2 schema syntax (build-time only).
- *
- * Background: historical local articles carried v1 boolean switches
- * (`mathjax` / `mermaid` / `plantuml` / `katex` / `chart` / `markmap` / `reveal`) and `sticky`.
- * v2 content schema is `.strict()` (D-0020); these keys are treated as unknown fields and cause build failure;
- * but a few `true` are meaningful — dropping them equals "articles that should render mermaid silently stop rendering" (D-0045).
- *
- * Approach:
- *  - `xxx: true` → merge into `features: [...]` (dedupe, in v2 fixed order)
- *  - delete all seven boolean keys
- *  - `sticky` retained (schema has same-named field for pin sorting)
- * Idempotent: running twice yields the same result.
- *
- * Usage: node scripts/normalize-frontmatter.mjs <content-directory>
+ * Normalize v1 frontmatter boolean switches into v2 `features: [...]` and drop the legacy keys;
+ * `sticky` is retained. The v2 schema is `.strict()`, so unknown keys fail the build. Idempotent.
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -65,7 +53,7 @@ function normalizeFile(path) {
             if (ADD_ONLY) kept.push(line); // Migration mode: keep original keys, old site still needs them
             continue; // Default (CI copy): delete all seven boolean keys
         }
-        // v1 single-value category: v2 collects `category` into schema from M8-7a onward (optional kebab slug).
+        // v1 single-value category: v2 schema accepts an optional kebab slug.
         // Valid v2 slugs are kept as-is; legacy localized values are dropped in the v2 build.
         // Mapping them to tags would create an unintended localized tag page.
         // `--add-only` is old-site migration mode; unknown values kept as-is.

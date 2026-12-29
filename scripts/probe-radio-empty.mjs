@@ -1,35 +1,7 @@
 #!/usr/bin/env node
 /**
- * probe-radio-empty.mjs — Build-time regression probe for "0 stations" (M8-4 / D-0172)
- *
- * Guards this contract: **`radioStations = []` is a valid state**. Previously in `radio.ts`
- * `radioDefaultStation = radioStations[0].id` threw on empty array
- * `TypeError: Cannot read properties of undefined (reading 'id')`,
- * Make `astro build` crash the entire site at **config module evaluation time** — not "no render when source missing",
- * but "site build fails". Three weeks later no one remembers how to verify, so codify as script.
- *
- * Why not an assertion inside `verify-build.mjs`: that chain runs on dist, verifies
- * "artifact with data". Empty data slot must **swap data and rebuild once** to verify,
- * cost is a full build, cannot stuff into every CI dist assertion. Hence a separate probe.
- *
- * Does four things:
- *  1. Real build with `PUBLIC_RADIO_STATE=empty` once (no type-check, real build)
- *  2. `dist/` full-site grep `site-player` (HTML) = 0 files
- *  3. Player chunk referenced by no page (0-byte player)
- *  4. `/radio/` and `/en/radio/`: has empty state, **no** `data-radio-open` button,
- *  no `data-radio-station`, no `data-radio-list` empty grid
- *
- *  Usage:
- *  node scripts/probe-radio-empty.mjs # Full (includes one real build, ~2 min)
- *  node scripts/probe-radio-empty.mjs --no-build # Verify existing dist only (built first with PUBLIC_RADIO_STATE=empty)
- *  node scripts/probe-radio-empty.mjs --keep-dist # Keep dist after verify (default keep, as-is)
- *
- * Exit codes: 0 = all pass; 1 = any failure (build crash counts)
- *
- * Note: This script**does not modify any source files in the repo**. The empty state is provided in `radio.ts`, matching games / culture
- * 's build-time hook `import.meta.env.PUBLIC_RADIO_STATE`, so no
- *  need for the "temporarily edit files → restore after verification" workflow (it leaves a dirty working tree if interrupted).
- *  After verification, rebuild normal dist with `pnpm build`.
+ * Build-time regression probe for "0 stations": `radioStations = []` is a valid state and must not
+ * crash `astro build` at config evaluation; rebuilds with `PUBLIC_RADIO_STATE=empty` and checks `dist/`.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";

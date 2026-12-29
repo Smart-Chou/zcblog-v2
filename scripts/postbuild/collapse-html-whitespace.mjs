@@ -1,36 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build wrap-up: HTML whitespace collapsing (M2-11a).
- *
- * ── Why it's needed ─────────────────────────────────────────────────────────────
- * `perf-budget.py`'s list bucket is 105 KB (raw bytes) for `archives/index.html`,
- * archives page grows linearly with posts; after this card (i18n switcher +4 languages) it's 106.1–106.3 KB, over the line.
- *
- * Measured conclusion (measure first, don't trust "indentation costs 5 KB" intuition):
- *  Astro defaults `compressHTML: true`; that kind of indentation in `>\n\s+<` **does not exist in the artifact at all**,
- *  so literally "collapse whitespace between tags" saves 0 bytes. Real redundancy is three other categories:
- *  ① HTML comments (e.g. `<!-- Global Meta -->`, ~800 B/page);
- *  ② Superfluous quotes on attribute values (`class="foo"` → `class=foo`, ~1.7 KB/page);
- *  ③ Astro scope markers `data-astro-cid-xxx="true"`'s `="true"`
- *  (scoped CSS uses `[data-astro-cid-xxx]` existence selector; value is meaningless).
- *
- * ── Safety boundary (each item maps to an assertion/test) ─────────────────────────────────────
- * 1. `script/style/pre/textarea/code` internals: **not a single byte touched**; block-by-block diff before/after,
- *  mismatch → exit 1, no write (machine guarantee that JSON-LD, inline script bytes unchanged).
- * 2. Only collapse **entirely whitespace** text nodes, and collapse them to a single space (rather than removing them)—
- *  This keeps word spacing unchanged even when inline elements are on both sides. Mixed text nodes are left untouched.
- * 3. Remove quotes only when the value contains only conservative characters + is not in a self-closing tag + does not end with /,
- *  to avoid `<img src=x/>` absorbing `/` into the value (a classic HTML5 unquoted attribute-value pitfall).
- * 4. Keep conditional comments (`<!--[if`, `<!--<`, `<!--!`); remove all other comments.
- * 5. Idempotence: a second run for the same artifact reports 0 bytes changed (in the build chain, integration and
- *  package.json each run once and must not conflict with each other).
- *
- *  Usage:
- *   node scripts/postbuild/collapse-html-whitespace.mjs [dist] [--dry-run] [--verbose]
- *   import { collapseDist } from "./collapse-html-whitespace.mjs";
- *   await collapseDist("dist", { logger });
- *
- * Elements whose internal bytes must be preserved verbatim (allowlist: only these elements' content copied as-is).
+ * Collapse HTML whitespace and drop redundant attribute quotes/comments in `dist/` to keep
+ * `archives/index.html` under the 105 KB perf budget; `script/style/pre/textarea/code` bytes are kept verbatim.
  */
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";

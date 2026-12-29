@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Site build (M4-4) not in release chain: depends on the local articles in this repo, emits dist/ static site,
+// Site build not in release chain: depends on the local articles in this repo, emits dist/ static site,
 //
 //   node scripts/release/build-packages.mjs [--json]
 //
@@ -7,7 +7,7 @@
 // And npm package artifacts are handled by deploy-matrix / deploy workflow. The release chain only cares about "what the package ships".
 //
 // None of the three packages currently has a build script (source only); this script states that explicitly,
-// and validates that every exports / main / types target actually exists on disk—once build is in place (M4-6), this automatically starts the build.
+// and validates that every exports / main / types target actually exists on disk—once build is in place, this automatically starts the build.
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { loadPackages, makeCollector, pnpmEnv, report, runSync } from "./lib.mjs";
