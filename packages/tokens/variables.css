@@ -52,7 +52,7 @@ html {
     --color-title: #1a1714;
     --color-link: #c2413b;
     --color-accent: #c2413b;
-    /* M2-13a: text on accent background. Light (#c2413b) on paper white 5.1:1; dark accent is bright coral
+    /* Text on accent background. Light (#c2413b) on paper white 5.1:1; dark accent is bright coral
        (#e8736a), white text only 2.96:1, must switch to dark ink — see dark block below. */
     --color-on-accent: #fffcf8;
     --color-code-accent: #8b3a36;
@@ -98,7 +98,7 @@ html {
     --status-on-hold: #eab308;
     --status-dropped: #ef4444;
     --status-unknown: #6b7280;
-    /* M2-13a: badge text color. Status backgrounds are light (viz semantics), white text only 1.9–3.5:1;
+    /* Badge text color. Status backgrounds are light (viz semantics), white text only 1.9–3.5:1;
        dark ink achieves 4.7–9.3:1 on five status colors (passes AA 4.5). Unknown gray #6b7280 conversely only works with white text (4.83). */
     --status-badge-fg: #15181e;
     --status-badge-fg-inverse: #ffffff;

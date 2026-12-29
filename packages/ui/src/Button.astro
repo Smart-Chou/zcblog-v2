@@ -29,7 +29,7 @@ const { href, variant = "primary", target, rel, class: className } = Astro.props
 
     .btn-primary {
         background: var(--btn-primary-bg, var(--color-accent));
-        /* M2-13a: White text on dark accent (bright coral) is only 2.96:1; on-accent semantic = light paper white / dark ink.
+        /* White text on dark accent (bright coral) is only 2.96:1; on-accent semantic = light paper white / dark ink.
            (Light 5.1:1 / Dark 6.0:1). */
         color: var(--btn-primary-color, var(--color-on-accent));
     }
