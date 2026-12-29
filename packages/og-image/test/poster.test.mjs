@@ -1,24 +1,7 @@
 #!/usr/bin/env node
 /**
- * 3:4 share poster (1200×1600) render variant test.
- *
- *   node --test test/poster.test.mjs
- *
- * Note: `package.json`'s `test` script still `node --test test/smoke.test.mjs` (this card forbids changing
- * package.json), so this case must run separately; `pnpm --filter ./packages/og-image test`
- * still only runs smoke (default OG golden baseline on that chain).
- *
- * Test subject is **release artifact** `dist/`, same as smoke. Image assertions require real fonts:
- * `DOGEARED_OG_FONT_DIR` → repo `.astro/fonts`, skip entire set if not found.
- *
- * Assertions in three layers:
- *  1. Dimensions/baseline: default branch still 1200×630, byte-identical to smoke golden sha256;
- *  2. Variant: `poster: true` is 1200×1600, strict 3:4;
- *  3. Pixel structure (sharp decode then scan rows/cols): footer within bottom padding, text not exceeding right padding,
- *  top padding clean, middle has flexGrow gap (indicates no block squeezed/clipped), tags pill row present.
- *
- * Also write poster.png / og-1200x630.png to `docs/_reviews/poster/`, and print
- * `POSTER_METRICS` (elapsed / RSS / bytes / sha256) for evidence.
+ * 3:4 share poster (1200×1600) render variant test: run `node --test test/poster.test.mjs` separately (package `test` script runs smoke only);
+ * image assertions need real fonts (`DOGEARED_OG_FONT_DIR` → repo `.astro/fonts`, else skip).
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

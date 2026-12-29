@@ -25,7 +25,7 @@ const distEntry = path.join(pkgRoot, "dist", "index.js");
 const pkg = await import(distEntry);
 const pkgJson = JSON.parse(readFileSync(path.join(pkgRoot, "package.json"), "utf8"));
 
-/* ───────────────────────── Fixed Input (Identical to M4-3 Consumer Fixture) ───────────────────────── */
+/* ───────────────────────── Fixed Input (Identical to Consumer Fixture) ───────────────────────── */
 
 const POST = {
     slug: "hello-dogeared",
@@ -44,22 +44,8 @@ const SITE = {
 const THEME = { background: "#0d1117", foreground: "#f0f0f0", accent: "#d4a040" };
 
 /**
- * Fixed-input PNG: byte count + sha256. Layout/font/dependency version changes alter it.
- *
- * - 2026-11-06 M4-3/M4-6 (satori 0.26.0): 49,283 B / `8e6c490e...`
- * - 2026-11-06 M4-9 (satori 0.63.2): 49,574 B / `6b9d8762...`
- * - 2026-12-04 dependency update (satori 0.64.3): 49,706 B / `73c4a74b…`
- *
- * When switching versions, don't just change the number: first use `DOGEARED_OG_FONT_DIR=<repo .astro/fonts> node --test`
- * to render one image under each satori version, compare advance widths and positions, and confirm it is
- * glyph advance sub-pixel drift, not layout collapse (footer, decorative circles, separators, line-break positions).
- *
- * 0.63.2 → 0.64.3 forensics (2026-12-04, local linux): this fixture pixel-diff
- * 804 px / 756,000 (0.106%) different, bbox only on site name "Dogeared Fixture" + accent dots
- * (x 970–1111, y 554–573), max channel delta 27; all 86 real posters re-rendered (~2.5%–2.7% pixels,
- * text overall shifted down ~1px), poster pixel-structure assertions (footer whitespace, right whitespace, tags row,
- * flexGrow gap) all green under 0.64.3 — classified as glyph advance / line-box rounding drift,
- * layout intact, accepted new rendering.
+ * Fixed-input PNG: byte count + sha256. Layout/font/dependency version changes alter it; when switching satori
+ * versions, render under both via `DOGEARED_OG_FONT_DIR=<repo .astro/fonts> node --test` and compare advance widths/positions to confirm glyph drift, not layout collapse.
  */
 const GOLDEN = {
     bytes: 60779,
