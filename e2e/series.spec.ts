@@ -318,7 +318,7 @@ test.describe("Series navigation on article pages", () => {
         // Body renders normally (series nav does not change article rendering); `.post-content` first h2 is
         // sr-only title (aid); check the actual first section of the body
         await expect(page.locator(".post-content .article-content h2").first()).toContainText(
-            "An article without any series",
+            "Body",
         );
     });
 });
