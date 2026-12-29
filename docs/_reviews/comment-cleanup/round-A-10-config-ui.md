@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L111-113 逐字重复；L1 overlay 说明保留
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题；`categories` 的 Navbar 用途由 L140-142 说明保留
 - 风险: 低
 - 原文:
@@ -44,7 +46,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 五行均为字段名直译（url/title/style/target/svg）；`target` 的 `// Goal` 为误译，无行为约束
 - 风险: 低
 - 原文:
@@ -63,7 +66,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题；interface 名 `SocialLinkItem` 已表达
 - 风险: 低
 - 原文:
@@ -80,7 +84,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 四行均为字段名直译（url/title/style/svg）
 - 风险: 低
 - 原文:
@@ -98,7 +103,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L211-213 重复；interface 名 `FriendsPageConfig` 已表达
 - 风险: 低
 - 原文:
@@ -115,7 +121,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（title/note）；L38 隐藏行为与 L39-44 数据槽契约保留
 - 风险: 低
 - 原文:
@@ -131,7 +138,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L222-224 重复；后者含内容不放进配置的约束，保留
 - 风险: 低
 - 原文:
@@ -148,7 +156,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译；同块其余字段注释给出默认值、路径或格式约束，保留
 - 风险: 低
 - 原文:
@@ -163,7 +172,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L231-238 重复；后者含 i18n label、二维码文件名与 demo 限制的 Why，保留
 - 风险: 低
 - 原文:
@@ -180,7 +190,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题；interface 名 `FooterItem` 已表达
 - 风险: 低
 - 原文:
@@ -197,7 +208,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（title/text）；L104 `color` 与 L105 `logo` 说明保留
 - 风险: 低
 - 原文:
@@ -213,7 +225,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 三行均为字段名直译（logoColor/labelColor/url）
 - 风险: 低
 - 原文:
@@ -230,7 +243,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L3-5 重复；导出名 `navLinks` 已表达；L117-129 的 M2/M8-4 决策引用保留
 - 风险: 低
 - 原文:
@@ -247,7 +261,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L22-24 重复；导出名 `socialLinks` 已表达
 - 风险: 低
 - 原文:
@@ -264,7 +279,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，与 L32-34 重复；导出名 `friendsPage` 已表达；L218 数据槽指针说明保留
 - 风险: 低
 - 原文:
@@ -281,7 +297,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题；导出名 `footerList` 与类型 `FooterItem[]` 已表达
 - 风险: 低
 - 原文:
@@ -298,7 +315,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，只复述 interface 名 `SidebarItem`
 - 风险: 低
 - 原文:
@@ -315,7 +333,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 信息性标题，只复述导出名 `sidebarConfig` 与类型 `SidebarItem[]`
 - 风险: 低
 - 原文:

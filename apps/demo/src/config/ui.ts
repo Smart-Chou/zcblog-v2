@@ -1,40 +1,28 @@
 // UI related configuration (M3-6 Example overlay: navigation inherits theme default, social/friend links/essays/donation entries are replaced with example values)
 
-/**
- * Main navigation links
- */
 export interface NavLink {
     label: string;
     href: string;
 }
 
-/**
- * Navigation bar configuration items
- */
 export interface CategoryItem {
-    url: string; // Link
-    title: string; // Title
-    style?: string; // Color style
-    target: string; // Goal
-    svg: string; // icon
+    url: string;
+    title: string;
+    style?: string;
+    target: string;
+    svg: string;
 }
 
-/**
- * Social links configuration items
- */
 export interface SocialLinkItem {
-    url: string; // Link
-    title: string; // Title
-    style: string; // Color style
-    svg: string; // icon
+    url: string;
+    title: string;
+    style: string;
+    svg: string;
 }
 
-/**
- * Friend links page configuration
- */
 export interface FriendsPageConfig {
-    title: string; // Title
-    note: string; // Description
+    title: string;
+    note: string;
     friendLinkApplyUrl?: string; // Friend link application entry (e.g., GitHub Issue form link; leave empty to hide button)
     /**
      * Friend link data slot (injection point, P-05): Site places its friend link JSON in `src/data/<dataFile>`.
@@ -45,9 +33,6 @@ export interface FriendsPageConfig {
     dataFile?: string;
 }
 
-/**
- * Essay page configuration (P-06 injection point)
- */
 export interface TalksPageConfig {
     /**
      * Essay data slot: The site places its Blinko / memos fetch artifact in `src/data/<dataFile>`.
@@ -76,12 +61,9 @@ export interface DonateAccountItem {
     qr?: string; // QR code filename (under src/assets/qr/)
     href?: string; // Jump target (absolute http(s))
     account?: string; // Account text (e.g., email)
-    note?: string; // A brief description
+    note?: string;
 }
 
-/**
- * Donation page configuration (P-07 injection point)
- */
 export interface DonatePageConfig {
     /**
      * Ledger slot: Location of the site's donation records JSON (defaults to donators.json).
@@ -95,22 +77,16 @@ export interface DonatePageConfig {
     accounts?: DonateAccountItem[];
 }
 
-/**
- * Footer configuration item
- */
 export interface FooterItem {
-    title: string; // Title
-    text: string; // Description
+    title: string;
+    text: string;
     color: string; // Background color style
     logo: string; // Iconify-json icons
-    logoColor: string; // Icon color style
-    labelColor: string; // Tag background color
-    url: string; // Link
+    logoColor: string;
+    labelColor: string;
+    url: string;
 }
 
-/**
- * Main navigation links
- */
 export const navLinks: NavLink[] = [
     { label: "Home", href: "/" },
     { label: "Blog", href: "/blog/1/" },
@@ -178,9 +154,6 @@ export const categories: CategoryItem[] = [
     },
 ];
 
-/**
- * Social links configuration
- */
 export const socialLinks: SocialLinkItem[] = [
     {
         url: "//demo.example.com",
@@ -208,9 +181,6 @@ export const socialLinks: SocialLinkItem[] = [
     },
 ];
 
-/**
- * Friend links page configuration
- */
 export const friendsPage: FriendsPageConfig = {
     title: "Friends",
     note: "Friend links are open: leave your blog details in the comments.",
@@ -244,9 +214,6 @@ export const donatePage: DonatePageConfig = {
     ],
 };
 
-/**
- * Footer configuration
- */
 export const footerList: FooterItem[] = [
     {
         title: "Astro",
@@ -268,9 +235,6 @@ export const footerList: FooterItem[] = [
     },
 ];
 
-/**
- * Sidebar navigation configuration item
- */
 export interface SidebarItem {
     label: string;
     link?: string;
@@ -280,9 +244,6 @@ export interface SidebarItem {
     items?: SidebarItem[];
 }
 
-/**
- * Sidebar navigation configuration
- */
 export const sidebarConfig: SidebarItem[] = [
     {
         label: "Navigation",

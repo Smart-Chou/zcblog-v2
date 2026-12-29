@@ -10,7 +10,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 模块标题与 L136-138 逐字重复；interface 名 `FeaturesConfig` 已表达；L1 示例 overlay 说明保留
 - 风险: 低：e2e/ 与 scripts/gates/ 无逐字匹配
 - 原文:
@@ -27,7 +28,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 六行均为字段名直译（PageSize/codeFoldingStartLines/ga/redirect/redirectIncludeClass/redirectExcludeClass）；L7 `lang` 取值约束保留
 - 风险: 低
 - 原文:
@@ -47,7 +49,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；interface 名 `ViewConfig` 已表达
 - 风险: 低
 - 原文:
@@ -64,7 +67,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（backtotop/author）
 - 风险: 低
 - 原文:
@@ -80,7 +84,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；与 L165-167 逐字重复；interface 名 `DonateConfig` 已表达
 - 风险: 低
 - 原文:
@@ -97,7 +102,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（enable/tip）；L30-32 二维码路径说明保留（其与路径取值的矛盾已在 A-01 P3 报告）
 - 风险: 低
 - 原文:
@@ -113,7 +119,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（paypalUrl）
 - 风险: 低
 - 原文:
@@ -128,7 +135,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；interface 名 `WalineConfig` 已表达
 - 风险: 低
 - 原文:
@@ -145,7 +153,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 七行均为字段名直译（enable/serverUrl/lang/pageSize/reaction/search/whiteList），与 A-01 对 src/config/feature.ts 的结论一致
 - 风险: 低
 - 原文:
@@ -166,7 +175,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 只复述 interface 名 `CommentsConfig`；本副本无 src/config/feature.ts 中的 Why 段落
 - 风险: 低
 - 原文:
@@ -183,7 +193,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；interface 名 `SearchConfig` 已表达
 - 风险: 低
 - 原文:
@@ -200,7 +211,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；interface 名 `UmamiConfig` 已表达
 - 风险: 低
 - 原文:
@@ -217,7 +229,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 三行均为字段名直译（enable/umamiBaseUrl/umamiId）；L89 `shareSlug` 空值隐藏行为保留
 - 风险: 低
 - 原文:
@@ -234,7 +247,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（limit）；L96 `enable` 的数据缺失隐藏行为保留
 - 风险: 低
 - 原文:
@@ -249,7 +263,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；interface 名 `NoticeConfig` 已表达
 - 风险: 低
 - 原文:
@@ -266,7 +281,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；interface 名 `WatermarkConfig` 已表达
 - 风险: 低
 - 原文:
@@ -283,7 +299,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；与 L255-257 逐字重复；interface 名 `ShareConfig` 已表达
 - 风险: 低
 - 原文:
@@ -300,7 +317,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 字段名直译（enable）；L133 `sites` 的平台枚举与顺序约束保留
 - 风险: 低
 - 原文:
@@ -315,7 +333,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；与 L3-5 逐字重复；导出名 `config` 与类型 `FeaturesConfig` 已表达
 - 风险: 低
 - 原文:
@@ -332,7 +351,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；导出名 `pageView` 与类型 `ViewConfig` 已表达
 - 风险: 低
 - 原文:
@@ -349,7 +369,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；导出名 `postView` 与类型 `ViewConfig` 已表达
 - 风险: 低
 - 原文:
@@ -366,7 +387,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；与 L24-26 逐字重复；导出名 `donate` 与类型 `DonateConfig` 已表达
 - 风险: 低
 - 原文:
@@ -383,7 +405,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；导出名 `search` 与类型 `SearchConfig` 已表达
 - 风险: 低
 - 原文:
@@ -400,7 +423,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；导出名 `umami` 与类型 `UmamiConfig` 已表达
 - 风险: 低
 - 原文:
@@ -417,7 +441,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；导出名 `popular` 与类型 `PopularConfig` 已表达
 - 风险: 低
 - 原文:
@@ -434,7 +459,8 @@
 - 分级: P1
 - 动作: delete
 - 原 commit: `148f7f8c`
-- 状态: archived
+- 状态: applied
+- 应用: card/comment-cleanup-a09-demo-config-20261229
 - 代码事实: 分隔性标题；与 L128-130 逐字重复；导出名 `share` 与类型 `ShareConfig` 已表达
 - 风险: 低
 - 原文:

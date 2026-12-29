@@ -1,49 +1,37 @@
 // Feature flag configuration (M3-6 example overlay: all external services are turned off, the example site can be built with zero configuration)
 
-/**
- * Website Feature Configuration
- */
 export interface FeaturesConfig {
     lang: string; // Default website language en | zh-CN
-    PageSize: number; // Number of articles on the article page
-    codeFoldingStartLines: number; // Starting line number for code folding
-    ga: string | false; // If you want to integrate with Google Analytics, just enter your GA-ID here
-    redirect: boolean; // Whether to enable link redirection
-    redirectIncludeClass: string[]; // Classes included in link redirection
-    redirectExcludeClass: string[]; // Classes excluded from link redirection
+    PageSize: number;
+    codeFoldingStartLines: number;
+    ga: string | false;
+    redirect: boolean;
+    redirectIncludeClass: string[];
+    redirectExcludeClass: string[];
 }
 
-/**
- * Page View Configuration
- */
 export interface ViewConfig {
-    backtotop: boolean; // Back to Top
-    author: boolean; // Show Author
+    backtotop: boolean;
+    author: boolean;
 }
 
-/**
- * Donation Configuration
- */
 export interface DonateConfig {
-    enable: boolean; // Whether to enable donation feature
-    tip: string; // Donation prompt
+    enable: boolean;
+    tip: string;
     wechatQRCode: string; // WeChat QR code image URL, image URL should be placed in the public directory
     alipayQRCode: string; // Alipay QR code image URL, image URL should be placed in the public directory
     paypalQRCode: string; // PayPal QR code image URL, image URL should be placed in the public directory
-    paypalUrl: string; // PayPal donation address
+    paypalUrl: string;
 }
 
-/**
- * Waline comment feature configuration
- */
 export interface WalineConfig {
-    enable: boolean; // Enable
-    serverUrl: string; // Comment server address
-    lang: string; // Comment language
-    pageSize: number; // Comment page size
-    reaction: string[]; // Enable emoji
-    search: boolean; // Enable search
-    whiteList: string[]; // Whitelist always enabled
+    enable: boolean;
+    serverUrl: string;
+    lang: string;
+    pageSize: number;
+    reaction: string[];
+    search: boolean;
+    whiteList: string[];
 }
 
 /**
@@ -55,9 +43,6 @@ export interface WalineConfig {
  */
 export type CommentProvider = "none" | "waline" | "twikoo";
 
-/**
- * Comment system routing configuration.
- */
 export interface CommentsConfig {
     provider: CommentProvider;
 }
@@ -72,20 +57,14 @@ export interface TwikooConfig {
     lang: string;
 }
 
-/**
- * Search feature configuration
- */
 export interface SearchConfig {
     enable: boolean; // pagefind enable
 }
 
-/**
- * Umami statistics configuration
- */
 export interface UmamiConfig {
-    enable: boolean; // Enable
-    umamiBaseUrl: string; // Umami server address
-    umamiId: string; // Umami website ID
+    enable: boolean;
+    umamiBaseUrl: string;
+    umamiId: string;
     shareSlug: string; // Public Share link slug (footer count and statistics entry; leave empty to hide footer)
 }
 
@@ -94,12 +73,9 @@ export interface UmamiConfig {
  */
 export interface PopularConfig {
     enable: boolean; // Enable status (block automatically hides if data is missing or empty)
-    limit: number; // Number of articles to display on the homepage
+    limit: number;
 }
 
-/**
- * Notice board configuration
- */
 export interface NoticeConfig {
     enable: boolean;
     title: string;
@@ -111,9 +87,6 @@ export interface NoticeConfig {
     confirmText?: string; // Confirmation button text
 }
 
-/**
- * Watermark configuration
- */
 export interface WatermarkConfig {
     enable: boolean;
     content: string;
@@ -125,17 +98,11 @@ export interface WatermarkConfig {
     gapY: number;
 }
 
-/**
- * Article sharing configuration
- */
 export interface ShareConfig {
-    enable: boolean; // Enable article sharing
+    enable: boolean;
     sites: string[]; // Platforms and order to display: wechat/weibo/qzone/douban/x/telegram/bluesky/facebook/linkedin/reddit/copy/native
 }
 
-/**
- * Website Feature Configuration
- */
 export const config: FeaturesConfig = {
     lang: "zh-CN",
     PageSize: 9,
@@ -146,25 +113,16 @@ export const config: FeaturesConfig = {
     redirectExcludeClass: ["modal-mask", "friends-container", "author"],
 };
 
-/**
- * Blog view configuration
- */
 export const pageView: ViewConfig = {
     backtotop: true,
     author: true,
 };
 
-/**
- * Article page view configuration
- */
 export const postView: ViewConfig = {
     backtotop: true,
     author: true,
 };
 
-/**
- * Donation Configuration
- */
 export const donate: DonateConfig = {
     enable: false,
     tip: "Thank you for your support!",
@@ -205,16 +163,10 @@ export const twikoo: TwikooConfig = {
     lang: "zh-CN",
 };
 
-/**
- * Search feature configuration
- */
 export const search: SearchConfig = {
     enable: true,
 };
 
-/**
- * Statistics configuration
- */
 export const umami: UmamiConfig = {
     enable: false,
     umamiBaseUrl: "",
@@ -222,9 +174,6 @@ export const umami: UmamiConfig = {
     shareSlug: "",
 };
 
-/**
- * Popular articles configuration
- */
 export const popular: PopularConfig = {
     enable: false,
     limit: 5,
@@ -252,9 +201,6 @@ export const watermark: WatermarkConfig = {
     gapY: 150,
 };
 
-/**
- * Article sharing configuration
- */
 export const share: ShareConfig = {
     enable: true,
     sites: [
