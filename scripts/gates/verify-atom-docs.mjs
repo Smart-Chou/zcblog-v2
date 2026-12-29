@@ -1,24 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-atom-docs.mjs — M1-6 component documentation gate
- *
- * Determine 16-m1-brief §5 item 5 (15 atom documentation pages: props/slots/states/a11y/example)
- * Acceptance terms for M1-6 card. Pure node + repository files, no browser needed:
- *
- * D1 15 document data points are in (src/pages/design/_docs/data/<slug>.json)
- *  D2 All seven fields present and non-empty: purpose/when not to use, Props, Slots, States, a11y, token allowlist, example
- *  D3 All 15 doc pages present (src/pages/design/atoms/<slug>.astro), and all use <AtomDoc> + <DemoFrame>
- *  D4 All token names resolvable in tokens.json (data + doc pages + _docs layout)
- *  D5 No hex / rgb() / hsl() literal colors in doc layer
- *  D6 No Tailwind / @apply / @theme in doc layer
- *  D7 Doc layer size literals only allow 0 / 1px / 2px / percentage / auto
- *  D8 If dist exists (build artifacts): every doc page rendered 7 sections, and no empty tables
- *
- * Usage:
- *  node scripts/gates/verify-atom-docs.mjs # source gate (CI test job also uses this)
- *  node scripts/gates/verify-atom-docs.mjs --dist # extra verification of build artifacts (requires astro build first)
- *
- * Exit codes: 0 = all PASS; 1 = any FAIL
+ * Atom documentation gate: checks the 15 atom doc data files and pages, their token names and
+ * doc-layer color/size/Tailwind rules; `--dist` also checks rendered sections and empty tables.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

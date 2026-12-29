@@ -1,26 +1,7 @@
 #!/usr/bin/env node
 /**
- * check-tokens.mjs — token contract gate (DESIGN.md §3.12.3 four machine gates + schema self-check)
- *
- * Usage:
- *  node scripts/gates/check-tokens.mjs run all 10 gates
- *  node scripts/gates/check-tokens.mjs --check run G-T1 only: tokens.css and tokens.json byte-for-byte identical
- *
- * Exit codes: 0 = all PASS; 1 = any FAIL
- *
- * Gate checklist
- *  G-T1 artifact consistency node build-tokens.mjs --check byte-for-byte compare tokens.css
- *  G-T2 deep/shallow key alignment semantic.light / dark key sets equal
- *  G-T3 table—code consistency DESIGN.md §3.4 52 --color-* rows = tokens.json semantic key set
- *  G-T4 no palette leak src/components, src/pages, src/styles/*.css contain --palette- zero times
- *  G-S1 palette value domain full 6-digit hex (§3.12.1 constrains 2)
- *  G-S2 primitive key names all start with -- (constraint 3)
- *  G-S3 semantic value syntax only reference palette, and references must exist (constraint 4)
- *  G-S4 responsive keys base / max-<bp>, and only --layout-header-height (constraint 5)
- *  G-S5 declaration conservation every --x: in artifact matches JSON expectation exactly
- *  G-S6 designDoc parsable repo-relative paths, parsable (docs/DESIGN.md is the sole source of truth)
- *
- * This script does not depend on any paths outside the repo (CI only needs to checkout the code repo to run).
+ * Token contract gate: artifact consistency, key alignment, table/code sync, palette leak and schema
+ * self-checks; exit 0 = all PASS, 1 = any FAIL. `--check` runs the artifact comparison only.
  */
 
 import { spawnSync } from "node:child_process";
@@ -42,7 +23,7 @@ import {
     tokensRel,
 } from "../../packages/tokens/scripts/build-tokens.mjs";
 
-/** Token source of truth and compiler are both in the `@marxchou/dogeared-tokens` package (from M3-2 onward); gate stays in the repo. */
+/** Token source of truth and compiler live in the `@marxchou/dogeared-tokens` package; this gate stays in the repo. */
 const builderRel = "packages/tokens/scripts/build-tokens.mjs";
 
 const results = [];
@@ -92,7 +73,7 @@ function gateGenerateConsistency() {
 
 /* ───────────────────────── G-T3 Table-Code Consistency ───────────────────────── */
 
-/** Extract DESIGN.md's §3.4 section (from `### 3.4` to before the next `### x`) */
+/** Extract the DESIGN.md table section (from `### 3.4` to before the next `### x`) */
 export function extractSection34(markdown) {
     const lines = markdown.split(/\r?\n/);
     const start = lines.findIndex((line) => /^###\s+3\.4\s/.test(line));
@@ -107,7 +88,7 @@ export function extractSection34(markdown) {
     return { lines: lines.slice(start, end), start, end };
 }
 
-/** §3.4 table first column's `--color-*` key (doc is contract, DESIGN.md §3.12.3 parsing suggestion) */
+/** First column's `--color-*` key from the DESIGN.md table (the doc is the contract). */
 export function designDocKeys(markdown) {
     const section = extractSection34(markdown);
     if (!section) return null;
@@ -265,7 +246,7 @@ function gateDesignDoc(tokens) {
 /* ───────────────────────── Main Flow ───────────────────────── */
 
 function main() {
-    // `--check`: only run G-T1 (artifact byte-for-byte match), for card acceptance / quick regression
+    // `--check`: only run G-T1 (artifact byte-for-byte match) for quick regression
     if (process.argv.slice(2).includes("--check")) {
         const g = gateGenerateConsistency();
         console.log(`  ${g.ok ? "PASS" : "FAIL"}  ${g.id} ${g.title}  —  ${g.detail}`);
