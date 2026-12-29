@@ -1513,7 +1513,7 @@ const WORKFLOW_WORDING_REWRITES = [
     },
 ];
 
-// Remove acceptance item IDs (M-xx) and QA document section references during export
+// Remove item IDs (M-xx) and QA document section references during export
 const ACCEPTANCE_REF_REWRITES = [
     {
         id: "acceptance-ref",

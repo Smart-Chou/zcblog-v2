@@ -469,7 +469,7 @@ async function main() {
 
 main().catch((err) => {
     // Don't just call console.error: uncaught exceptions are swallowed, and the process still exits with 0,
-    // so the gate reports green without finishing — this is exactly the failure mode D-0186 recorded.
+    // so the gate reports green without finishing.
     console.error(err);
     process.exitCode = 1;
 });
