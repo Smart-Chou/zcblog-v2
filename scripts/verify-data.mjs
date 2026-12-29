@@ -16,7 +16,7 @@ import { loadEnvFile } from "./lib/env.mjs";
 
 loadEnvFile();
 
-/** Data directory root (default `src/data`); acceptance injection three-state uses `VERIFY_DATA_ROOT` to point to fixture directory. */
+/** Data directory root (default `src/data`); `VERIFY_DATA_ROOT` points to a fixture directory. */
 const DATA_ROOT = process.env.VERIFY_DATA_ROOT ?? "";
 
 const DATA_FILES = [
@@ -37,7 +37,7 @@ const DATA_FILES = [
         label: "Friend links articles",
         requires: [],
         maxAgeDays: 7,
-        /** M8-5b: shape validated per adapter spec; snapshot only has "17 hours ago" relative strings, freshness by file mtime. */
+        /** Shape validated per adapter spec; snapshot only has "17 hours ago" relative strings, freshness by file mtime. */
         shape: "friends-articles",
         freshnessFrom: "mtime",
     },
@@ -106,7 +106,7 @@ function getRecordCount(data) {
 const isConfigured = (requires) => requires.every((key) => Boolean(process.env[key]));
 
 /**
- * Friends snapshot shape validation (M8-5b), same caliber as `src/data/adapters/friends.ts` normalizeFriendsArticle:
+ * Friends snapshot shape validation, same caliber as `src/data/adapters/friends.ts` normalizeFriendsArticle:
  * Top level must be an array; entries need non-empty name/title and url must be http(s), otherwise they count as "discarded" dirty entries.
  */
 function validateFriendsArticles(data) {

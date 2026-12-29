@@ -1,22 +1,7 @@
 #!/usr/bin/env node
 /**
- * Series frontmatter backfill (M5-13 · N-1b)
- *
- * This script per `series` editorial plan adds `series` / `seriesOrder` keys to local articles
- * under `src/content/article/` according to `scripts/series/series-map.json`.
- *
- * Four hard rules:
- *  2. **Idempotent**: an already written matching value is a `noop`; the second run must produce 0 changes (the script re-verifies).
- *  3. **Never overwrite**: existing `series`/`seriesOrder` mismatching plan → `conflict`,
- *  report only, do not modify, exit with 1 (human decides, don't let script decide post ownership).
- *  4. **Only touch frontmatter**: insert two lines; body, other keys, key order unchanged.
- *
- * Usage
- *   node scripts/series/backfill-series.mjs <content-directory>                 # dry-run
- *  node scripts/series/backfill-series.mjs <content-directory> --apply # write
- *  node scripts/series/backfill-series.mjs <directory> --map <map.json> # change plan
- *
- * Exit codes: 0 = all add/noop; 1 = conflict / missing / post-write re-verification not idempotent; 2 = usage error.
+ * Adds `series` / `seriesOrder` keys to local articles under `src/content/article/` according to `scripts/series/series-map.json`.
+ * Idempotent; never overwrite mismatches (report and exit 1); only touch frontmatter; exit codes: 0 = all add/noop, 1 = conflict/missing/not idempotent, 2 = usage error.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
