@@ -29,8 +29,6 @@
     min-inline-size: 0;
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
-
 .archives-hero {
     display: flex;
     flex-wrap: wrap;
@@ -117,8 +115,6 @@
     }
 }
 
-/* ── View capsule (mobile only) ──────────────────────────────────── */
-
 .archives-switch {
     display: none;
     gap: var(--space-1);
@@ -151,8 +147,6 @@
     background-color: var(--color-accent-solid);
     color: var(--color-fg-on-accent);
 }
-
-/* ── KPI row ───────────────────────────────────────────────── */
 
 .archives-kpis {
     display: grid;
@@ -223,8 +217,6 @@
     line-height: var(--leading-snug);
     color: var(--color-fg-muted);
 }
-
-/* ── Heatmap card ─────────────────────────────────────────────── */
 
 .archives-heatmap {
     display: flex;
@@ -385,8 +377,6 @@
     color: var(--color-fg-muted);
 }
 
-/* ── Section header ───────────────────────────────────────────────── */
-
 .archives-section-header {
     display: flex;
     align-items: baseline;
@@ -400,8 +390,6 @@
     margin: 0;
     white-space: nowrap;
 }
-
-/* ── 8/4 main grid ───────────────────────────────────────────── */
 
 .archives-columns {
     display: grid;
@@ -420,8 +408,6 @@
     flex-direction: column;
     gap: var(--space-4);
 }
-
-/* ── Year accordion group ───────────────────────────────────────────── */
 
 .archives-years {
     display: flex;
@@ -529,8 +515,6 @@
     border-block-start: 1px solid var(--color-border-subtle);
 }
 
-/* ── Month grouping ─────────────────────────────────────────────── */
-
 .archives-month {
     display: flex;
     flex-direction: column;
@@ -565,8 +549,6 @@
     font-weight: var(--font-weight-regular);
     color: var(--color-fg-muted);
 }
-
-/* ── Article row (Archive.astro): date + title + (word count · duration)───── */
 
 .archives .archive-meta {
     display: flex;
@@ -615,8 +597,6 @@
         color: var(--color-fg-link);
     }
 }
-
-/* ── Right sidebar panel ─────────────────────────────────────────────── */
 
 .archives-panel {
     display: flex;
@@ -683,7 +663,6 @@
     margin-block-start: var(--space-1);
 }
 
-/* Tag layering */
 .archives-tiers {
     display: flex;
     flex-direction: column;
@@ -742,7 +721,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Tag cloud */
 .archives-cloud {
     display: flex;
     flex-wrap: wrap;
@@ -793,7 +771,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Export */
 .archives-export {
     display: flex;
     flex-direction: column;
@@ -832,7 +809,6 @@
     flex: none;
 }
 
-/* Preamble */
 .archives-quote {
     display: flex;
     flex-direction: column;
@@ -877,8 +853,6 @@
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;
 }
-
-/* ── Breakpoints ─────────────────────────────────────────────────── */
 
 /* 8/4 → single column; mobile capsule enters (seamless with M6-1 shell breakpoint 1024) */
 @media (max-width: 1024px) {
