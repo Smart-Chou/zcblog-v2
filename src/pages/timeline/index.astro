@@ -1,12 +1,7 @@
 ---
 /**
- * C-2 timeline (M2-8a, Chinese route)
- * ------------------------------------------------------------------
- * Page does three things: fetch data (entity contract normalize) → group by year to display layer entries → provide page-level states.
- * Sorting fixed in `groupTimeline()` (year desc, same-year date desc, same-day fallback by id),
- * page must not sort itself — otherwise e2e assertions and page render would be two different orders.
- * Empty/error states are page states: route always 200, navigation and comments unaffected.
- * Build-time `PUBLIC_TIMELINE_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ * Sorting is fixed in `groupTimeline()` (year desc, same-year date desc, same-day fallback by id); the page must not sort itself, or e2e assertions and rendered order would diverge.
+ * Empty/error are page states (route always 200, navigation and comments unaffected); `PUBLIC_TIMELINE_STATE=empty|error` previews both at build time without mutating data.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
