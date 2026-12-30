@@ -10,27 +10,8 @@ import {
 import path from "node:path";
 
 /**
- * M2-12b · Exit audit (V-01 dark per-page / P-09 mobile / axe site-wide)
- *
- * Criteria sources: `docs/governance/19-m2-plan.md` §3 M2-12 ②③, §4 exit mapping (V-01 / P-09 line),
- * `20-m2-resplit.md` §3 Card 14 acceptance:
- *  1. Site-wide pages dark per-page check (theme actually effective + dark surfaces not light + 1440 no horizontal overflow)
- *  2. axe (WCAG 2.x A/AA) per-page: serious/critical = 0; incomplete only recorded not counted as red
- *  3. 4 pages × 2 themes × 3 viewports mobile matrix: 390/768/1440 no horizontal overflow
- *
- * Page denominator from build artifacts `dist/` (not handwritten route table): any page that enters dist must be audited,
- * new pages will not slip through due to "forgot to add to manifest". `pagefind/` (search index shards) and `_*` catalog are not pages, skip.
- *
- * Output (all rerunnable):
- *  docs/_reviews/a11y-audit/audit-data/dark-pages.jsonl One line per page: theme / brightness / overflow / axe count
- *  docs/_reviews/a11y-audit/audit-data/axe.jsonl Per-page axe details (including incomplete nodes)
- *  docs/_reviews/a11y-audit/audit-data/mobile.jsonl P-09 24 combos
- *  docs/_reviews/a11y-audit/screenshots/** Screenshots (written only when AUDIT_SHOTS=1, CI does not write to disk)
- *
- * Common runs:
- *  npx playwright test e2e/export-audit.spec.ts # Full (approx 30–40 min, single worker)
- *  AUDIT_ROUTES='/ /blog/1/ /culture/' npx playwright test e2e/export-audit.spec.ts # Run only specified routes
- *  AUDIT_SHOTS=1 npx playwright test e2e/export-audit.spec.ts -g 'v01-shots' # Screenshots only
+ * Exit audit: site-wide dark per-page check (theme effective, dark surfaces, 1440 no horizontal overflow), per-page axe WCAG 2.x A/AA serious/critical = 0 (incomplete recorded only), and 4-page × 2-theme × 3-viewport mobile matrix (390/768/1440 no horizontal overflow).
+ * Page denominator comes from build artifacts `dist/` (not a handwritten route table; skip `pagefind/` and `_*`); outputs in `docs/_reviews/a11y-audit/audit-data/*.jsonl`, screenshots only with `AUDIT_SHOTS=1` (CI writes none), route filter via `AUDIT_ROUTES`.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -145,7 +126,7 @@ const SHOT_ROUTES = [
     "/404.html",
 ].filter((r) => ALL_PAGES.includes(r));
 
-/** P-09 mobile matrix: 4 page families (home / post / archive / aggregation). */
+/** Mobile matrix: 4 page families (home / post / archive / aggregation). */
 const MOBILE_ROUTES = ["/", "/blog/1/", "/archives/", "/culture/"].filter((r) =>
     ALL_PAGES.includes(r),
 );
@@ -157,9 +138,8 @@ const VIEWPORTS = [390, 768, 1440] as const;
 type Theme = (typeof THEMES)[number];
 
 /**
- * Theme for full-site per-page scan. Default dark (V-01 is dark-mode acceptance);
- * `AUDIT_THEME=light` can run the same checklist against light mode (to determine if an issue is "dark-only" or "both modes").
- * light not in scope for this acceptance, only as attribution evidence.
+ * Theme for full-site per-page scan. Default dark; `AUDIT_THEME=light` runs the same checklist in light mode
+ * to attribute whether an issue is dark-only or affects both modes.
  */
 const AUDIT_THEME: Theme = process.env.AUDIT_THEME === "light" ? "light" : "dark";
 
@@ -353,7 +333,7 @@ test.describe("v01-all-pages", () => {
     );
 
     test("denominator", () => {
-        // Denominator and redirect stub self-proof: report §2 588 = 586 pages + 2 meta refresh stubs, persisted by this line
+        // Denominator and redirect stub self-proof, persisted to denominator.json
         ensureDir(AUDIT_DIR);
         writeFileSync(
             path.join(AUDIT_DIR, "denominator.json"),
@@ -459,7 +439,7 @@ test.describe("v01-all-pages", () => {
     }
 });
 
-/* ───────────────────────── 2. P-09 Mobile matrix ───────────────────────── */
+/* ───────────────────────── 2. Mobile matrix ───────────────────────── */
 
 test.describe("p09-mobile-matrix", () => {
     test.beforeAll(() => ensureDir(AUDIT_DIR));

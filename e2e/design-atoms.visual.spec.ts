@@ -1,32 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Visual regression baseline for /design/atoms — DESIGN.md §5.6.
- *
- * 12 specimens × 3 viewports × 2 themes = 72 baselines, stored at
- *   e2e/__screenshots__/design-atoms/<name>-<theme>-<width>.png
- * (path convention from DESIGN.md §5.6 / §5.2 "visual baseline").
- *
- * Rules encoded here (DESIGN.md §5.6.0 + M1-4 card):
- *  - production build served by `astro preview` (playwright.config webServer), never the dev server
- *  - element screenshots of each `[data-specimen]`, never a full-page screenshot
- *  - fixed viewport + DPR=1, no window-size randomness
- *  - `document.fonts.ready` awaited before every shot
- *  - animations disabled twice: `animations: "disabled"` + `prefers-reduced-motion: reduce`
- *  - the diff threshold is NOT set here: it lives in playwright.config.ts per project
- *    (macOS keeps M1-4's maxDiffPixelRatio 0.01; the Linux CI project demands maxDiffPixels 0)
- *
- * Baselines are platform-specific (the fixture loads no @font-face, so glyph metrics come
- * from the OS font stack), so each platform has its own set and its own Playwright project:
- *
- *   macOS → e2e/__screenshots__/design-atoms/*.png       (project `chromium`, generated locally)
- *   Linux → e2e/__screenshots__/design-atoms-linux/*.png (project `chromium-linux`, generated
- *           inside mcr.microsoft.com/playwright:v1.66.1-noble — the same image CI uses)
- *
- * Regenerate the Linux set only inside that image:
- *   docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-noble \
- *     bash -lc 'npm i -g pnpm@12.10.1 && pnpm install --frozen-lockfile && pnpm exec astro build && \
- *               pnpm exec playwright test e2e/design-atoms.visual.spec.ts --update-snapshots'
+ * Visual regression baseline for /design/atoms: 12 specimens × 3 viewports × 2 themes = 72 baselines at `e2e/__screenshots__/design-atoms/<name>-<theme>-<width>.png`; production `astro preview` only, element shots of `[data-specimen]` (never full-page), fixed viewport + DPR=1, `document.fonts.ready`, animations disabled via `animations: "disabled"` + reduced-motion, diff thresholds in playwright.config.ts (macOS 0.01 ratio, Linux CI 0 pixels).
+ * Baselines are platform-specific (no `@font-face`, OS font stack): macOS → `design-atoms/*.png` (`chromium`, local); Linux → `design-atoms-linux/*.png` (`chromium-linux`, regenerate only inside `mcr.microsoft.com/playwright:v1.66.1-noble`, the CI image).
  */
 
 const SPECIMENS = [
