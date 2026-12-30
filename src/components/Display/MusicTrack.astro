@@ -1,20 +1,7 @@
 ---
 /**
- * MusicTrack — presentation layer (M2-8b) single work in playlist
- *
- * Contract: consumes only `MusicTrack` (src/types/entities.ts) + locale, zero data, zero site-private copy.
- * Structure: index → cover → work name · performer/type/year → one-liner → preview / external link.
- * Styles in `src/styles/pages/music.css` (`.music-track*`); this component carries no <style>.
- * Same criterion as ProjectCard / GameCard — list aligns via line-height and tracks; scattering styles into components drifts row spacing.
- *
- * "Preview" button **always rendered**, but carries no audio: real player module loaded by page script on first click
- * then `import()`, `<audio>` also created at that moment. When entry lacks `audio` button only makes player show
- * "This track has no preview source" — site does not self-host audio (M2 boundary), no source means no pretend playback.
- * Overlay handled by `~/scripts/music-player.ts`, this component only supplies data attributes:
- *   data-music-track / data-music-id / data-music-title / data-music-artist / data-music-audio
- *
- * a11y: index and cover are decorative (aria-hidden / alt="", title right next to it);
- * "No preview source" in visible text, not just disabled button; external links always target=_blank + rel.
+ * MusicTrack — playlist entry: consumes only `MusicTrack` + locale, styles in `src/styles/pages/music.css` (no <style>), supplies data-music-* for `~/scripts/music-player.ts`.
+ * "Preview" always renders but loads the player on first click; index/cover decorative (aria-hidden/alt=""), visible "No preview source" text, external links target=_blank + rel.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import { musicFormatLabel, pick, type EntityLocale, type MusicTrack } from "~/types/entities";
