@@ -1,20 +1,5 @@
-/**
- * Unified overlay base (M2-5 · O-01)
- *
- * All six share the same semantics and lifecycle, **closed state = 0 nodes / 0 requests / 0 initialization**:
- *  Search spotlight (Pagefind dialog, declarative hook via watchSearch)
- *  Share sheet (PostShare overlay, declarative hook, see ~/scripts/share)
- *  Lightbox (Fancybox container, declarative hook via watchLightbox)
- *  Navigation guard (/redirect/ page-level rectangle, see redirect.astro)
- *  Shortcut cheatsheet / gesture cheatsheet (panel in overlay-sheets.ts, lazy second import)
- *
- * Conventions:
- *  · Open state must have `[data-overlay="<name>"]`, closed state must not — sole e2e criterion.
- *  · Focus: record trigger element → restore on close; Tab traps inside scrim (native dialog delegated to browser).
- *  · Scroll: non-passive scrim locks html scroll (base.css scrollbar-gutter prevents jitter).
- *  · Close broadcasts `ovl:close`, host (e.g. share) syncs its own class / aria accordingly.
- * Hand-written focus trap (no third-party focus-trap lib): see trap(), line 13.
- */
+/** Unified overlay base (search, share, lightbox, navigation guard, cheatsheets): closed state = 0 nodes / 0 requests / 0 initialization;
+ *  open state's sole e2e criterion is `[data-overlay="<name>"]`; focus restores to the trigger and traps in hand-written `trap()` (no third-party lib); close broadcasts `ovl:close` for hosts to sync. */
 
 type Opts = {
     /** Element to restore focus after close (defaults to activeElement before open) */

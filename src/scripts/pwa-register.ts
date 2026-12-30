@@ -1,15 +1,5 @@
-/**
- * Register Service Worker (D-0068).
- *
- * Background: vite-plugin-pwa does not automatically inject the registration script in this repo (Astro 7 / Vite 7),
- * and we manually supplemented the sw.js generation in `astro:build:done` using `api.generateSW()`,
- * consequently, sw.js has been shipped in every version for a long time without ever being registered—offline capabilities were dead code.
- *
- * Preview builds (PREVIEW_BUILD=1) must skip this: they write a "self-destructing sw.js"
- * (clears cache on activate → unregisters itself → reloads window), which would cause an infinite loop if registered.
- * `__PWA_ENABLED__` is replaced during build time by astro.config.mjs's vite.define;
- * in preview builds, the entire block is compiled out, leaving no trace in the artifacts.
- */
+/** Register the sw.js generated in `astro:build:done` (vite-plugin-pwa does not inject registration here).
+ *  Preview builds (`PREVIEW_BUILD=1`) compile this out via `__PWA_ENABLED__` (astro.config.mjs vite.define): their self-destructing sw.js loops infinitely if registered. */
 declare const __PWA_ENABLED__: boolean;
 
 const pwaEnabled = typeof __PWA_ENABLED__ === "boolean" ? __PWA_ENABLED__ : true;
