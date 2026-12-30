@@ -223,7 +223,7 @@
                     "src/components/UI/CardGrid.astro:64:4px",
                     "src/components/UI/EmptyState.astro:34:80px",
                     "src/components/UI/EmptyState.astro:35:80px",
-                    "src/components/UI/FriendCard.astro:42:64px",
+                    "src/components/UI/FriendCard.astro:35:64px",
                     "src/components/UI/Hitokoto.astro:39:640px",
                     "src/components/UI/Hitokoto.astro:41:32px",
                     "src/components/UI/Hitokoto.astro:41:96px",
@@ -239,9 +239,9 @@
                     "src/components/UI/ServiceCard.astro:71:24px",
                     "src/components/UI/ServiceCard.astro:87:10px",
                     "src/components/UI/ServiceCard.astro:87:4px",
-                    "src/components/UI/TwikooComment.astro:135:4px",
-                    "src/components/UI/TwikooComment.astro:136:3px",
-                    "src/components/UI/TwikooComment.astro:253:640px",
+                    "src/components/UI/TwikooComment.astro:123:4px",
+                    "src/components/UI/TwikooComment.astro:124:3px",
+                    "src/components/UI/TwikooComment.astro:241:640px",
                     "src/components/UI/WalineComment.astro:182:640px"
                 ],
                 "rem": [
@@ -335,11 +335,11 @@
                     "src/components/UI/PageHeader.astro:56:1rem",
                     "src/components/UI/PageHeader.astro:61:0.8rem",
                     "src/components/UI/PageHeader.astro:66:0.25rem",
-                    "src/components/UI/QrCard.astro:109:10rem",
-                    "src/components/UI/QrCard.astro:110:10rem",
-                    "src/components/UI/QrCard.astro:148:18rem",
-                    "src/components/UI/QrCard.astro:98:10rem",
-                    "src/components/UI/QrCard.astro:99:10rem"
+                    "src/components/UI/QrCard.astro:104:10rem",
+                    "src/components/UI/QrCard.astro:105:10rem",
+                    "src/components/UI/QrCard.astro:143:18rem",
+                    "src/components/UI/QrCard.astro:93:10rem",
+                    "src/components/UI/QrCard.astro:94:10rem"
                 ],
                 "em": [
                     "src/components/Article/AnnotationHud.astro:133:0.35em",
@@ -363,7 +363,7 @@
                     "src/components/UI/Hitokoto.astro:53:0.03em",
                     "src/components/UI/Hitokoto.astro:66:0.75em",
                     "src/components/UI/Hitokoto.astro:67:0.9em",
-                    "src/components/UI/TwikooComment.astro:139:0.95em"
+                    "src/components/UI/TwikooComment.astro:127:0.95em"
                 ],
                 "vh": [],
                 "vw": [
@@ -385,7 +385,7 @@
                     "src/components/UI/Notice.astro:192:1.3",
                     "src/components/UI/Notice.astro:233:1.3",
                     "src/components/UI/ServiceCard.astro:91:1.4",
-                    "src/components/UI/TwikooComment.astro:114:1.6"
+                    "src/components/UI/TwikooComment.astro:102:1.6"
                 ],
                 "colors": [
                     "src/components/Bangumi/Card.astro:136:rgba(0,0,0,0.5)",
