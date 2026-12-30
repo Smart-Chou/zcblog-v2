@@ -108,8 +108,8 @@ const { filters, activeFilter, sectionId } = Astro.props;
     @media (hover: hover) {
         .filter-btn:hover {
             background: var(--color-accent);
-            /* M2-13a: white text on dark accent (bright coral) only 2.96:1; on-accent is
-               "text on accent" dedicated semantic (light paper-white / dark deep-ink). */
+            /* White text on dark accent (bright coral) is only 2.96:1; use the dedicated
+               on-accent semantic (light paper-white / dark deep-ink). */
             color: var(--color-on-accent);
         }
     }
@@ -120,8 +120,8 @@ const { filters, activeFilter, sectionId } = Astro.props;
     }
 
     .filter-count {
-        /* M2-13a: original opacity.7 on active (accent background) blends to pale pink, only 2.17:1;
-           changed to inherit button text color, no opacity reduction (dark 6.0:1 / light 5.0:1). */
+        /* opacity.7 on the active accent background blends to pale pink at 2.17:1; inherit the
+           button text color without opacity reduction (dark 6.0:1 / light 5.0:1). */
         color: inherit;
         margin-left: 2px;
     }
