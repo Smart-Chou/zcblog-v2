@@ -1,11 +1,6 @@
 ---
 /**
- * Related posts (M2-3 / P-02, M6-3 consolidated to rail layout)
- *
- * Keep only rail layout (M6-3, 8/4 right rail): vertical entries in one card (date + small tag → title)
- * Corresponds to `screens/marx_s_blog_toc` right rail "Related Reading". Old grid branch only referenced by default
- * values, never passed by pages, deleted.
- *
+ * Rail layout (8/4 right rail): vertical entries in one card (date + small tag → title).
  * Data fetched by MarkdownLayout tag matching; copy and date rendered by locale, no JS.
  */
 import type { CollectionEntry } from "astro:content";
@@ -59,4 +54,4 @@ const heading = t(loc, "article.related");
     </ul>
 </section>
 
-<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->
+<!-- Styles live in src/styles/pages/article.css (article page's own page-level stylesheet). -->

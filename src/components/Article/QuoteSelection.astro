@@ -1,14 +1,7 @@
 ---
 /**
- * M7-3d-2 · Article text selection → quote card overlay
- *
- * Shell and styles live here; behavior is in `~/scripts/quote-selection.ts` and **only appears in the body copy
- * Only immediately after a non-empty selection `import()`** — users who have never selected text don't download this script,
- * Quote-card renderer (`~/scripts/quote-card.ts`) loads only when "Make Quote Card" is clicked.
- *
- * Modal reuses overlays.css base (`.ovl` + `[data-overlay="quote"]`):
- * Closed state: no `data-overlay`, no element `hidden`, 0 requests; open state handled by `overlay.ts`.
- * Focus return / Tab trap / overlay scroll lock / Esc — not reimplemented here.
+ * Shell and styles live here; `~/scripts/quote-selection.ts` is imported only after a non-empty selection and
+ * `~/scripts/quote-card.ts` only when "Make Quote Card" is clicked. Modal reuses overlays.css `.ovl` base (closed: no `data-overlay`, no `hidden`, 0 requests); focus return, Tab trap, scroll lock and Esc are handled by `overlay.ts`.
  */
 interface Props {
     title: string;
