@@ -4,7 +4,7 @@ import { config, waline, twikoo, umami } from "~/config";
 // Only add enabled services with configured addresses to allowlist (avoid empty strings / disabled domains polluting CSP)
 const extraOrigins = [
     waline.enable && waline.serverUrl ? waline.serverUrl : null,
-    // Twikoo (N-2b): only allow `connect-src`, **not `script-src`**.
+    // Twikoo: only allow `connect-src`, **not `script-src`**.
     // Reason: this project uses npm package + `import("twikoo")`, script bundled by Vite into `'self'`;
     // only official CDN-style `<script src="https://cdn.jsdelivr.net/...">` would need relaxation
     // `script-src`, which equals allowing arbitrary third-party JS, plus SRI required — see H-12, not adopted.
@@ -32,28 +32,14 @@ const scriptSrc = [
     .join(" ");
 
 // `/radio/` only live stream origin in use: Radio Paradise.
-// Its official stream-links page publishes URLs to third-party players (D-0170 PO approved A2).
+// Its official stream-links page publishes URLs to third-party players.
 // New origins require separate PO approval, prohibit `*` and broad `https:`.
-// Note: this string only delivered via `<meta http-equiv>`, changing `_headers` ineffective (see m80-csp-media-src-20261112.md §1).
+// Note: this string only delivered via `<meta http-equiv>`, changing `_headers` ineffective.
 const mediaSrc = ["'self'", "https://stream.radioparadise.com"].join(" ");
 
 /**
  * `frame-src` deliberately keeps strictest `'self'` — **do not relax for Giscus (or any comment/embed service)**.
- *
- * D-0197 (2026-11-20, PO approved) closed: this project does not support Giscus.
- *
- *  · Giscus must inject `giscus.app` iframe (official Enable giscus text), so opening
- *  `frame-src` is hard prerequisite, no alternative integration;
- *  · **Self-hosting doesn't avoid this cost**: check `SELF-HOSTING.md` confirms, self-hosting only changes origin to
- *  own domain, iframe mechanism unchanged, `frame-src` still must be opened;
- *  · No gap on the demand side: Twikoo uses npm package + `import()`, script goes into `'self'`,
- *  `script-src` unchanged, only add cloud function domain in `connect-src`.
- *
- * In other words: allowing `frame-src` gains no capability Twikoo cannot provide; it just turns "this site can embed
- * If Giscus must be restarted later: a new decision record must be opened and PO approval obtained,
- *
- * If Giscus really needs to be restarted later: create a new decision log entry and obtain PO approval,
- * **Must not be slipped into other cards as a "quick add-on".**
+ * Giscus requires a `giscus.app` iframe even when self-hosted; Twikoo uses npm package + `import()`, so it needs no `frame-src`.
  */
 const frameSrc = "'self'";
 

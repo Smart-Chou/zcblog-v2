@@ -12,9 +12,8 @@ interface Props {
     nextUrl?: string | null;
     noEnAlternate?: boolean;
     /**
-     * M5-12: inverse toggle. `noEnAlternate` covers "Chinese pages without an English counterpart",
-     * Series pages can also have English pages without Chinese counterparts (English series contain only English posts).
-     * Both are 'the other side does not have this page', so the output side shares one rule: null = do not output alternate.
+     * Inverse toggle. `noEnAlternate` covers Chinese pages without an English counterpart, and series pages can have
+     * English pages without Chinese counterparts; null = do not output alternate.
      */
     noZhAlternate?: boolean;
 }

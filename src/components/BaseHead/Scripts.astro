@@ -21,7 +21,7 @@ const { mathjax, katex, mermaid } = Astro.props;
     )
 }
 {
-    // mermaid is no longer loaded synchronously here (S3 / D-0055): the 3.3MB CDN script would block parsing,
+    // mermaid is no longer loaded synchronously here: the 3.3MB CDN script would block parsing,
     // Local measurement: 26s for a single resource. MermaidRenderer instead loads mermaid when the page actually has a ```mermaid block
     // Dynamic loading: render body content first, then add charts.
 }
