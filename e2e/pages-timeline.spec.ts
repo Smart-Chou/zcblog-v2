@@ -5,23 +5,8 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-2 Timeline acceptance (M2-8a)
- *
- * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
- *  1. Route 200: `/timeline/`, `/timeline/`
- *  2. Chinese/English same source: status / counts / year groups identical, and en page h1 is actually English (locale wiring intact)
- *  3. Exactly 1 <h1>; heading levels no skipping (h1 → h2 → h3 → h4)
- *  4. light/dark × 390/768/1440: no horizontal overflow
- * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page body serious=0 critical=0 incomplete=0 (dual theme)
- *  6. **Sorting contract** (core of this card): year groups strictly descending; within same year dates descending; same day fallback to id ascending;
- *  year label matches year of dates in group; entry count = `data-timeline-total`
- *  7. Contract: each entry has title / one-sentence fact / valid kind; `data-timeline-precision` matches date length;
- *  "month-only" entries must have screen-reader text (precision difference cannot be conveyed by visual format alone)
- * 8. Decorative elements (dots) aria-hidden — semantics carried by date and title
- * 9. Navigation: new entry does not overflow at desktop/mobile breakpoints, click 200
- * 10. Empty data: **isolated build** (`PUBLIC_TIMELINE_STATE=empty`, `--outDir test-results/timeline-empty`)
- *  Prove "empty data buildable", does not cover deployment `dist/`
- * 11. Evidence screenshots (light/dark 1440 + light 390) for review card reference
+ * Timeline page checks: route 200, bilingual status/count/year-group contract, h1 hierarchy, overflow, axe, sorting contract
+ * (year desc, same-year date desc, same-day id asc, year label + `data-timeline-total`), precision/aria-hidden/nav, and isolated empty build.
  */
 
 const ROOT = process.cwd();
@@ -237,8 +222,6 @@ for (const theme of THEMES) {
         );
     });
 }
-
-/* ───────────────────────── 6. Sorting Contract (core of this card) ───────────────────────── */
 
 type Group = { year: string; items: Array<{ id: string; date: string }> };
 

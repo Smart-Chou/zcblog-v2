@@ -3,19 +3,8 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-3d-1 · Quote card Canvas renderer + internal demo page
- *
- * This cut does not involve article selection, so all criteria land on demo page `/design/components/quote-card/`:
- *  1. Generation state: canvas intrinsic 1080×1440, CSS ratio 3:4, metrics say no clipping or overflow;
- *  quote lines map back to source (`lines.join("")` === normalized quote) — machine criterion for "no char truncation";
- *  2. Quote area right edge must have no ink: targets bugs where "ctx.font polluted by previous block's 132px quote"
- *  measure correct, draw wrong (observed: measureText 840px, fillText overflows canvas);
- *  3. Download: `<a download>` href is blob:, filename contains `quote`, click actually yields PNG
- *  (bytes start with \x89PNG, not empty blob);
- * 4. 0 third-party requests, 0 console errors, 0 canvas pollution (getImageData does not throw SecurityError);
- *  5. 390/1440 no horizontal overflow; axe serious/critical = 0 (light/dark).
- *
- * Screenshots (docs/_reviews/quote-card/screens) are skipped by default; only `QUOTE_CARD_SHOTS=1` is persisted.
+ * Quote card Canvas renderer demo page `/design/components/quote-card/`: canvas 1080×1440 at 3:4 with no clipping or overflow,
+ * quote lines map back to source, right edge ink-free (guards stale `ctx.font`), blob PNG download, 0 third-party requests/console errors/taint, 390/1440 no overflow, axe serious/critical = 0; screenshots require `QUOTE_CARD_SHOTS=1`.
  */
 
 const PAGE_PATH = "/design/components/quote-card/";
