@@ -3,20 +3,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-4b · Article body selection highlight + annotation toolbar
- *
- * Criteria split into four groups:
- *  A. **Selected state**: Select text in body paragraph → toolbar appears near selection without leaving viewport; navigation / heading /
- *  empty selection / cross-paragraph selection never show toolbar; text outside body not processed;
- *  B. **Highlight state**: Click 'Highlight' → selection becomes `mark.annotation-mark`, text unchanged,
- *  paragraph height unchanged (zero layout shift); click highlighted text → button becomes 'Remove highlight' → mark disappears on click;
- *  persists after refresh, deleted after refresh does not reappear;
- *  C. **Cost**: Closed state 0 annotation-layer requests; only 1 extra after first selection;
- * `perf-budget.py` article JS growth rate is recorded separately in the report (this spec only checks for "no new static chains");
- * D. **Coexistence and Accessibility**: No overlap with the quote card toolbar; axe open/highlight state serious = 0
- * (light/dark); 1440 / 390 viewports.
- *
- * Screenshots (docs/_reviews/annotations-article/screens) are skipped by default; only `ANNOTATIONS_ARTICLE_SHOTS=1` is persisted.
+ * Article body selection highlight + annotation toolbar: selection/highlight behavior, zero layout shift,
+ * request cost (no new static chains), coexistence/a11y (1440/390); screenshots only with `ANNOTATIONS_ARTICLE_SHOTS=1`.
  */
 
 const ARTICLE = "/article/blog-as-a-product/";

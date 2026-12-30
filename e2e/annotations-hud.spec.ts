@@ -3,19 +3,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-4c · Annotation HUD (list / jump / delete)
- *
- * Criteria grouped into five:
- *  A. **Closed state**: no annotations → entry button not rendered, 0 annotation-hud JS requests;
- *  B. **List**: when annotations exist, entry shows count → open list with "text summary + time", items ordered by paragraph;
- *  click item → panel closes, scroll to corresponding highlight and briefly emphasize;
- *  C. **Delete**: delete one → list and highlight disappear in sync, refresh does not reappear; delete all → empty state +
- *  entry disappears + refresh still 0 requests;
- *  D. **Desktop 1440**: right-side overlay does not horizontally overlap main column; Esc / close key both close, focus returns to entry;
- *  E. **Mobile 390**: drawer sticks to bottom, overlay visible, scroll lock restored after close and returns to original scroll position,
- *  click overlay to close, focus returns, no horizontal overflow; axe serious = 0 (light/dark).
- *
- * Screenshots (docs/_reviews/annotations-hud/screens) are skipped by default; only `ANNOTATIONS_HUD_SHOTS=1` is persisted.
+ * Annotation HUD (list / jump / delete): closed state, list ordering, delete sync, desktop 1440
+ * overlay/focus, mobile 390 drawer/scroll lock; screenshots only with `ANNOTATIONS_HUD_SHOTS=1`.
  */
 
 const ARTICLE = "/article/blog-as-a-product/";
