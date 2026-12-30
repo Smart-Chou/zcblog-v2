@@ -1,19 +1,7 @@
 ---
 /**
- * C-2 music (M2-8b, Chinese route)
- * ------------------------------------------------------------------
- * Page does three things: fetch (entity contract normalize) → feed to display layer in data order → provide player mount point.
- * No sorting: playlist order = data file order (manual descending release year); page sort makes
- * e2e assertions and human view two different orders (same criterion as timeline: sorting source must be single).
- *
- * Player boundary (card core):
- * - No `<audio>`, no audio URL, no player code in first-screen HTML;
- * - The player module `~/scripts/music-player` initializes `import()` only on the first "Preview" click;
- * - Entry has no `audio` source → panel says "no preview source" + external link, no `<audio>`, thus 0 requests;
- * - Close player = cut source + `load()` + remove DOM, no further requests.
- *
- * Empty/error states are page states: route always 200, navigation and comments unaffected.
- * Build-time `PUBLIC_MUSIC_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ * Playlist order = data file order (manual descending release year); keep the sort source single so page sort does not diverge from e2e assertions. First-screen HTML carries no `<audio>`, no audio URL and no player code; `~/scripts/music-player` dynamic-imports on the first "Preview" click; entries without an `audio` source show "no preview source" and an external link (0 requests).
+ * Closing cuts the source, calls `load()` and removes the DOM (no further requests). Empty/error are page states (route always 200); `PUBLIC_MUSIC_STATE=empty|error` previews them.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
