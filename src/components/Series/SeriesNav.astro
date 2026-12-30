@@ -1,19 +1,7 @@
 ---
 /**
- * Post page series navigation (M5-13 · N-1b)
- *
- * Three info blocks, order matches reading order:
- *  1. Head: series name (links to `/series/<slug>/`) + "Part 02 / 05"
- *  2. TOC: all members of this series, current marked with `aria-current="page"`, not clickable
- *  3. Prev/Next: adjacent two posts in `seriesOrder`, first has no prev, last has no next
- *
- * Three hard constraints:
- *  · **Zero DOM without series**: whether to render decided by caller (MarkdownLayout) via `seriesContextOf`,
- *  component writes no "empty-state" branch — if no series, it shouldn't appear in HTML (N-1 acceptance 1).
- *  · **Zero client JS**: no collapse animation, no script injection, `<ol>` outputs full content directly.
- *  `swup` navigation swaps `reloadScripts` independently; navigation won't "break after page change".
- *  · **Single source of ordering**: member order comes from `collectSeries` (= same list `/series/<slug>/` uses),
- *  here we only take adjacent by index, no re-sorting.
+ * Post page series navigation: series head, member TOC (`aria-current="page"`), prev/next in `seriesOrder`.
+ * No DOM without series (caller decides via `seriesContextOf`), zero client JS, order comes from `collectSeries`.
  */
 import type { SeriesContext } from "~/utils/series";
 import { seriesHref, seriesStepLabel, seriesTotalLabel } from "~/utils/series";
