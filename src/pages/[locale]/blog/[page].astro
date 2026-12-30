@@ -1,15 +1,6 @@
 ---
-/**
- * P-02 list pagination ([locale] template route, M2-11a)
- *
- * The only paginated route among the 5 template routes. Deliberately does **not** rewrite the fetch/sort/enrich logic:
- * `makeBlogGetStaticPaths(lang)` already generates `/blog/N/` and `/en/blog/N/`,
- * here we just wrap its `paginate` and stuff `locale` into params —
- * copying 20 lines of selection logic means three places will eventually drift (the other side of this card's "route conflict" risk).
- *
- * New language has no articles: `contentLocaleOf()` falls back to zh articles, so page count matches `/blog/`,
- * each page's canonical points back to the corresponding Chinese list page via SeoLinks.
- */
+/* The only paginated route; wraps `makeBlogGetStaticPaths(lang)` paginate and passes `locale` instead of
+   rewriting fetch/sort/enrich logic; new language falls back to zh via `contentLocaleOf()`, canonical points to the Chinese list page. */
 import BlogContent from "~/components/Pages/BlogContent.astro";
 import { makeBlogGetStaticPaths } from "~/utils/blog-paths";
 import { articleLangOf, templateLocales } from "~/utils/i18n";
