@@ -4,26 +4,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
-/**
- * C-2 Culture Aggregation Entry Acceptance (M2-9)
- *
- * Coverage (this card criteria + page-level common criteria):
- *  1. Route 200: `/culture/`, `/culture/`
- *  2. CN/EN same source: entry id / count / dedup scope identical; en page h1 is English, entry links to `/…`
- *  3. Exactly 1 <h1>; heading levels no skip (h1 → h2 → h3)
- *  4. light/dark × 390/768/1440: no horizontal overflow
- *  5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious/critical=0, incomplete=0 (both themes)
- *  6. **Contract**: Each card has source / title / one-line description / 3 stats / category composition; only 1 link per card
- *  (whole card is stretched link, not two tab stops for same target); raw = sum of three cards,
- *  unique = raw − overlap, overlap ≤ playlist count
- *  7. **Only link existing routes**: Every entry `maxRedirects:0` request must 200, no 404 for internal links in page
- *  no 404
- *  8. **Legacy routes retained**: `/bangumi/`, `/douban/`, `/music/` 200 and no 301/302
- *  9. Nav: New "Culture" entry fits on desktop/mobile breakpoints, click 200
- * 10. **Conditional render** (core of this card): Real build `PUBLIC_CULTURE_OMIT=music` → Music entry entire card
- *  not rendered, `dist` has 0 card links, other two cards unchanged dedup scope; then restore normal build
- * 11. Evidence screenshots (light/dark 1440 + light 390) for review card reference
- */
+/** Culture aggregation contract: CN/EN share dedup scope; cards expose source/title/description/3 stats/category and one stretched link;
+ * routes resolve 200 without legacy redirects, `PUBLIC_CULTURE_OMIT=music` removes the card, and axe serious/critical/incomplete is 0 in both themes. */
 
 const ROOT = process.cwd();
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
@@ -42,7 +24,7 @@ const CULTURE = {
 /** Fixed order: Bangumi → Douban → Playlist. Order change = product change, not random. */
 const ORDER = ["bangumi", "douban", "music"] as const;
 
-/** Legacy routes: this card only adds aggregation entry; no body migration, no 301. */
+/** Legacy routes add only an aggregation entry: no body migration and no 301. */
 const LEGACY_ROUTES = ["/bangumi/", "/douban/", "/music/"] as const;
 
 const EVIDENCE_DIR = process.env.CULTURE_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/culture");
@@ -544,12 +526,7 @@ test("Evidence screenshots: culture light/dark 1440 + light 390", async ({ page 
     console.log(`[evidence] ${shots.length} screenshots → ${EVIDENCE_DIR}`);
 });
 
-/* ═════════════ 12. Culture page redo (four tracks / Douban heatmap / mobile four) ═════════════
- *
- * This section covers culture-page-specific criteria: acceptance-standard §2.2 P2-06 plus the
- * newly added items in §3.4. Sections 1–11 above are legacy entry contracts, still valid after the redesign
- * (`article.entities.entities--culture` + 3 × `.culture-card`).
- */
+/* Culture page specifics (four tracks / Douban heatmap / mobile four); legacy entry contracts above still apply to `article.entities.entities--culture` + 3 × `.culture-card`. */
 
 /** Fixed order of four tracks: Bangumi → Bookshelf → Movies → Music. Order change = product change, not random. */
 const RAIL_ORDER = ["anime", "bookshelf", "cinema", "music"] as const;
@@ -722,7 +699,7 @@ test("M8-6-2 heatmap scope: only consumes douban.json's date, title reads 'Douba
         "updated_at",
     );
 
-    // Color steps 0–4 all present (5 legend items); per-cell aria-hidden omitted from M8-9 onward (HTML budget),
+    // Color steps 0–4 all present (5 legend items); per-cell aria-hidden omitted for the HTML budget,
     // Accessibility handled by ancestor role='img' + aria-label for whole block: cells must not expose readable text.
     expect(await heatmap.locator(".culture-heatmap__swatch").count()).toBe(5);
     const body = heatmap.locator(".culture-heatmap__body");
@@ -744,7 +721,7 @@ test("M8-6-2 structure: no error state, culture-note both numbers reported, card
 }) => {
     await page.goto(CULTURE.url, { waitUntil: "load" });
 
-    // Page acceptance criteria: only ok / empty, no error branch (missing entity = whole card not rendered)
+    // Only ok / empty states exist, no error branch (missing entity = whole card not rendered)
     const root = page.locator(CULTURE.shell);
     expect(["ok", "empty"]).toContain(await root.getAttribute("data-culture-status"));
     expect(await page.locator("[data-culture-error]").count()).toBe(0);
@@ -763,7 +740,7 @@ test("M8-6-2 structure: no error state, culture-note both numbers reported, card
     const note = (await page.locator(".culture-note").first().innerText()).trim();
     expect(note.length, "culture-note scope explanation removed").toBeGreaterThan(20);
 
-    // Top border: 2px → 1px border-subtle (M8-6-2 visual deviation fix)
+    // Top border: 1px border-subtle
     const edge = await page
         .locator(".culture-card")
         .first()

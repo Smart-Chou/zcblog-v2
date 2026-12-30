@@ -2,17 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 
-/**
- * Bangumi status badge i18n (D-0211 P1 #7)
- *
- * `Bangumi/Card.astro`'s `getStatusText` previously hard-coded "Want to watch/Read/Reading/On hold..." in
- * In component, `/bangumi/`'s badge still displays Chinese. After fix, badge copy uses
- * `bangumi.status.*` dictionary, asserted once against the English badge set:
- *  1. `/bangumi/` badge non-empty and free of CJK characters
- *  2. `/bangumi/` badge belongs to the dictionary's English set
- *
- * Do not assert a fixed count: collection data changes, one badge is enough to assert.
- */
+/** Bangumi badges use the `bangumi.status.*` English set: assert badges are non-empty, CJK-free, and in the set,
+ * without assuming a fixed count because collection data changes. */
 const CJK_BADGE = /[\u3400-\u9fff]/;
 const EN_BADGE =
     /^(Want to watch|Want to read|Want to listen|Want to play|Watched|Read|Listened|Played|Watching|Reading|Listening|Playing|On hold|Dropped|Unknown)$/;

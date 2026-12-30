@@ -2,18 +2,8 @@ import { readFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 
-/**
- * M7-2a · Mobile comment drawer (≤640) acceptance
- *
- * Criteria (card face):
- *  1. 390 open: drawer appears from bottom, scrollable, scroll position restored on close; `#waline-toggle` still operable; horizontal overflow 0
- *  2. 390 closed: no Waline JS/CSS request; loads on open; 0 new requests after close (retain existing lazy-load behavior)
- *  3. 1440 open/close: still inline comment area, no fixed overlay; desktop layout unchanged
- *  4. axe open serious/critical = 0 (scope `#comment-wrapper`)
- *  5. Screenshots: 390 open/closed × light/dark, 1440 closed light (write to docs/_reviews/comments/screens/ when `COMMENTS_SHOTS=1`)
- *
- * This file runs only the comment drawer and does not touch search / visual baseline / gate (each of those suites is managed by its own card).
- */
+/** Mobile comment drawer (≤640): preserve bottom-sheet scroll/restore, lazy Waline loading, and inline desktop layout;
+ * axe scope is `#comment-wrapper`, screenshots use `COMMENTS_SHOTS=1`, and search/visual suites stay separate. */
 
 const ARTICLE = "/article/bitwarden/";
 const MOBILE = { width: 390, height: 844 } as const;
@@ -24,7 +14,7 @@ type Theme = (typeof THEMES)[number];
 const SHOTS = process.env.COMMENTS_SHOTS === "1";
 const SHOT_DIR = path.join(process.cwd(), "docs/_reviews/comments/screens");
 
-/** M7-2b: desktop 1440 open-state evidence screenshot (written to docs/_reviews/comments-desktop/screens/ at `COMMENTS_DESKTOP_SHOTS=1`) */
+/** Desktop 1440 open-state evidence screenshot, written to docs/_reviews/comments-desktop/screens/ when `COMMENTS_DESKTOP_SHOTS=1`. */
 const SHOTS_B = process.env.COMMENTS_DESKTOP_SHOTS === "1";
 const SHOT_DIR_B = path.join(process.cwd(), "docs/_reviews/comments-desktop/screens");
 
@@ -454,10 +444,8 @@ for (const theme of THEMES) {
     });
 }
 
-/* Desktop (1440) open state axe gate (M7-2b):
-   M7-2a puts Waline skin token and dead upload hidden only at ≤640; desktop inline comments therefore still have
-   8 color-contrast (#999 / #27ae60, 2.7–2.9:1) + 1 aria-prohibited-attr.
-   M7-2b promotes same overlay to all breakpoints (only change color vars + hide dead entry), desktop also gated. */
+/* Desktop (1440) open-state axe gate: Waline skin overrides and hidden dead upload apply at all breakpoints;
+   desktop comments remain inline and must have no serious/critical violations. */
 
 for (const theme of THEMES) {
     test(`1440 open state axe (${theme})serious/critical = 0`, async ({ page }) => {
