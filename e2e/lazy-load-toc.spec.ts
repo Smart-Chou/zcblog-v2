@@ -1,12 +1,6 @@
 /**
- * N-7 / M5-14 · Lazy loading regression (Toc highlight + share module)
- *
- * This spec protects a property that is **very easy to silently degrade**: after changing two modules from static import to
- * on-demand `import()`, functionality must remain unchanged, and **no requests must be sent before entering the viewport**.
- *
- * Why it is necessary: `perf-budget.py` only measures weight, not "buttons becoming unclickable after lazy loading changes."
- * The failure mode for such changes is exactly "budget looks better, functionality is broken" — tocbot's
- * `skipRendering` is the cut that hands build-time directories over to runtime management; an incorrect directory causes it to disappear.
+ * Lazy-loaded Toc highlight and share modules must behave unchanged and make no requests before entering the viewport.
+ * `perf-budget.py` checks weight only; runtime-managed TOC directories must remain valid so tocbot does not disappear.
  */
 
 import { expect, test } from "@playwright/test";
@@ -48,7 +42,7 @@ test.describe("N-7 lazy loading", () => {
         // Desktop Chrome is 1280×720, toc is entirely above the fold (measured on 2026-12-06 at top 128.6 /
         // bottom 558.8, vh 720), hitting the Toc.astro "already in viewport → load immediately"
         // branch; there are no "before scroll / after scroll" states. Therefore, this asserts that the **chunk is dynamically
-        // requested** (N-7 exit), while the old `scrollIntoViewIfNeeded()` was a no-op, and the old assertion
+        // requested**, while the old `scrollIntoViewIfNeeded()` was a no-op, and the old assertion
         // `activeCount >= 0` was always true — both have been deleted. True "zero requests before opening" is protected by
         // the narrow screen drawer use case below.
         await expect
@@ -193,25 +187,8 @@ test.describe("N-7 lazy loading", () => {
         page,
     }) => {
         /**
-         * This assertion **used to be the opposite** ("no share chunk without scroll, available only after scroll"),
-         * 2026-11-18 real test proved that design wrong, reverted:
-         *
-         *  e2e/overlays.spec.ts's `prepare()` only `page.goto` + font/animation frames,
-         *  **no scroll**, then directly click `[data-share-action='wechat']`.
-         *  Share area at article end (below fold); after lazy load button has neither chunk nor delegation →
-         *  click ineffective. Regression test (same scope overlays only):
-         *
-         *  b8803a0a (before N-7) 2 failed / 19 passed
-         *  after N-7 4 failed / 17 passed ← extra failures are share @light/@dark
-         *
-         *  And benefit disproportionate: `share.ts` body 13,645B / gzip **4,977B**, N-7 only patches
-         * PostShare shell reduced from 2,195B to 476B, saving 1.7KB but regaining a real feature.
-         *  `pointerdown` / `focusin` / `keydown` three fallback loads — **ineffective**:
-         *  `import()` is async; playwright click completes in same frame
-         * pointerdown⇒pointerup⇒click, the first click inevitably can't keep up (tested 4 failed unchanged).
-         *
-         * So `PostShare` reverts to static `import "~/scripts/share"`; this case now guards
-         * the real user path "can open without scrolling".
+         * `PostShare` stays statically imported: the below-fold share button can be clicked without scrolling, and async
+         * `import()` or input-event fallbacks cannot load the chunk before that click, so the share feature would break.
          */
         await page.goto(ARTICLE, { waitUntil: "load" });
 
@@ -226,7 +203,7 @@ test.describe("N-7 lazy loading", () => {
     });
 
     test("Budget ratchet: tocbot no longer enters the post page static JS graph (N-7 exit)", async () => {
-        // Mechanism-based exit for N-7: tocbot (4.6KB gz) must disappear from the static graph and become a lazy-loaded chunk.
+        // tocbot (4.6KB gz) must disappear from the static graph and become a lazy-loaded chunk.
         // This fits e2e better than "measuring p95" — p95 is measured in CI by perf-budget.py,
         // The assertion here is that "the change itself holds": <script src> in the static HTML no longer contains tocbot links.
         const html = await readFile(

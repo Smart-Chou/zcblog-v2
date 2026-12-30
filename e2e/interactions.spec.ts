@@ -156,7 +156,7 @@ test("Keyboard Tab can reach theme toggle and language switcher", async ({ page 
     expect(foundTheme || foundLang).toBe(true);
 });
 
-// ── Talk pause / resume (new on this card) ──
+// ── Talk pause / resume ──
 
 test("Talk pause button exists, accessible, and focusable", async ({ page }) => {
     await page.goto("/");
