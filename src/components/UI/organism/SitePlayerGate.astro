@@ -1,15 +1,7 @@
 ---
 /**
- * SitePlayerGate — player gate script (M8-4 · spec §6.3: ≤0.5KB gz)
- *
- * Separate component for one reason only: to keep `<script>` at the **file top level**.
- * It must be **conditionally** rendered by the parent component (`SitePlayer.astro`) — no radio means no output at all,
- * the player chunk is never requested. If `<script>` were wrapped in the parent file's `{cond && (...)}` expression,
- * Prettier's astro parser would fail to parse (`SyntaxError: Unexpected token`), and
- * `pnpm lint` is the CI gate; moving it to a separate file satisfies both.
- *
- * The condition is written here rather than in the player module so that visitors who have never pressed play download
- * zero player code: only if localStorage has an armed flag, or the site is configured always, is the chunk fetched.
+ * Separate component only to keep `<script>` at the file top level; it is conditionally rendered by `SitePlayer.astro` (no radio = no output and the player chunk is never requested), because wrapping `<script>` in the parent's `{cond && (...)}` expression breaks Prettier's Astro parser and `pnpm lint` is the CI gate.
+ * The condition lives here rather than in the player module so visitors who never press play download zero player code: the chunk is fetched only if localStorage has an armed flag or the site is configured always. Budget: ≤0.5KB gz.
  */
 ---
 

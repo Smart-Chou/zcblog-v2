@@ -1,32 +1,15 @@
 ---
 /**
- * SitePlayer — site-level floating player (M8-4, implemented per `26-m8-4-player-spec.md`).
- *
- * Differences from `/radio/` prototype page's `RadioDock`:
- *  - **Site-level**: mounted in BaseLayout, node outside `main`, not destroyed on swup navigation → continuous playback across pages;
- *  - **arm-on-play**: before visitor presses play, zero nodes site-wide (spec §2.2 S0: not hidden, but non-existent);
- *  - **Three-state machine** `idle` / `expanded` / `error`; `data-playing` / `data-busy` for assertions only;
- *  - Play/pause **toggles by name**, not `aria-pressed` (§4.2); `aria-pressed` only for mute key.
- *
- * This file **outputs no DOM**: the root node is created by `scripts/site-player.ts` when needed.
- * It does only two things: attach styles to the page (`:global()` see N12) and register module loading.
- * Thus a "page without a player" has no shell at all; visuals and baseline remain unchanged (§3.3 hard requirement).
- *
- * **No radio (`radioStations = []`) = valid state**: the gate script does not render at all,
- * the player chunk emits no reference. This step is deliberately placed at **build time** (not a runtime null check):
- * If the null check were in the script, `~/config/radio` would have to be pulled into the gate module, and the radio stream URL would enter
- * the JS of every page on the site — which is exactly why `radio-flags.ts` exists separately.
+ * Site-level floating player mounted in BaseLayout outside `main`, surviving swup navigation; arm-on-play renders zero nodes before play; states `idle` / `expanded` / `error`; `data-playing` / `data-busy` for assertions only; play/pause toggles by name (`aria-pressed` only for mute).
+ * Outputs no DOM (`scripts/site-player.ts` creates the root); only attaches `:global()` styles and registers module loading. No radio (`radioStations = []`) renders no gate or player chunk — decided at build time so `~/config/radio` and the stream URL never enter every page's JS (`radio-flags.ts` stays separate).
  */
 import { radioHasStations } from "~/config/radio";
 import SitePlayerGate from "./SitePlayerGate.astro";
 ---
 
 <style is:global>
-    /* ============================================================
-       SitePlayer · Site-level floating player (M8-4)
-       All values come from token; literals only 0 / 1px / 2px / % / auto / env().
-       z-index takes --z-overlay: must be above --z-sticky(20), below --z-modal(50).
-       ============================================================ */
+    /* SitePlayer · site-level floating player.
+       Values come from tokens (literals only 0 / 1px / 2px / % / auto / env()); z-index uses --z-overlay, above --z-sticky(20) and below --z-modal(50). */
 
     .site-player {
         position: fixed;
@@ -226,10 +209,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
     }
 
     /*
-     * Avoidance (spec §3.3 V1–V3).
-     * `--site-player-block-size` is a **component-local variable**, not a design token;
-     * written by the script via ResizeObserver with the real height (no guessing formula values like 132/100),
-     * so it holds for all three states and any copy length.
+     * `--site-player-block-size` is a component-local variable, not a design token; written by the script via ResizeObserver with the real height (no guessed formula values like 132/100), so it holds for all three states and any copy length.
      */
     body:has(.site-player) #back-to-top {
         inset-block-end: calc(
@@ -259,7 +239,7 @@ import SitePlayerGate from "./SitePlayerGate.astro";
 
     @media (max-width: 640px) {
         .site-player {
-            /* BottomTabs occupies 60px at ≤640 (M8-6-6); the player must sit above it with breathing room */
+            /* BottomTabs occupies 60px at ≤640; the player must sit above it with breathing room */
             inset-block-end: calc(60px + var(--space-6) + env(safe-area-inset-bottom, 0px));
         }
     }
