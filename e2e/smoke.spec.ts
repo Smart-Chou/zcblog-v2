@@ -68,7 +68,7 @@ test("Umami data-domains overlays production site zcblog-v2.pages.dev", async ({
         .split(",")
         .map((host) => host.trim())
         .filter(Boolean);
-    // D-0174 / D-0175: Online is zcblog-v2.pages.dev; if host isn't in this list, Umami script drops events on client.
+    // Online is zcblog-v2.pages.dev; if host isn't in this list, Umami script drops events on client.
     expect(hosts, "Umami domain whitelist must include the production site host.").toContain(
         "zcblog-v2.pages.dev",
     );
