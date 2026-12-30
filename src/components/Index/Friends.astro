@@ -1,12 +1,7 @@
 ---
 /**
- * Friends — Home sidebar "Friends links"
- *
- * M2-2 (D-0110): up to 5 friend updates, wrapped in Card atom; list items still reuse FriendCard
- * (keeps component at 1 reference, P9 manifest produces no 0-ref debt). Styles in pages/home.css.
- *
- * M8-5b: no longer static-import snapshot — static import on broken JSON syntax crashes **entire site build**,
- * home page goes 500; switch to friends adapter, broken snapshot degrades to empty list (block not rendered), page builds fine.
+ * Home sidebar "Friends links": up to 5 friend updates in Card atom, list items reuse FriendCard (1 reference, P9 manifest produces no 0-ref debt); styles in pages/home.css.
+ * Uses friends adapter instead of a static snapshot import: broken JSON syntax would crash the entire site build (home page 500); adapter degrades to an empty list (block not rendered).
  */
 import FriendCard from "~/components/UI/FriendCard.astro";
 import { loadSnapshotArticles } from "~/data/adapters/friends";
