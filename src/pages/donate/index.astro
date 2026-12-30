@@ -1,16 +1,7 @@
 ---
 /**
- * P-07 Appreciation (Chinese route)
- * M2-6b: All page visuals go through src/styles/pages/donate.css + tokens.css;
- * This file only handles "data fetching + parsing QR code assets + passing to components".
- *
- * Two input types:
- * - Ledger: `src/data/<donatePage.dataFile>` (default donators.json) → donate adapter
- * - Payment methods: `donatePage.accounts` injection point → QR filename parsed into ImageMetadata here
- *
- * Two gates for "no empty <img> rendering": adapter drops entries without QR images or without http(s) links;
- * QrCard only outputs an image when it receives ImageMetadata. Build-time available
- * `PUBLIC_DONATE_STATE=empty|error|no-accounts` preview/acceptance for three other states.
+ * Visuals live in src/styles/pages/donate.css + tokens.css; this file only handles data fetching, QR asset parsing, and passing to components.
+ * No empty `<img>` rendering: the adapter drops entries missing QR images or http(s) links, and QrCard renders an image only given ImageMetadata; `PUBLIC_DONATE_STATE=empty|error|no-accounts` previews other states at build time.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/donate.css";
