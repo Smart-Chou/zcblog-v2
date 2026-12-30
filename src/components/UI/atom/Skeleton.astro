@@ -1,9 +1,7 @@
 ---
 /**
- * Skeleton — DESIGN.md §5.6.12 (atom)
- *
- * Reserve layout position before content arrives (CLS). Outer role="status" + aria-busy, shape aria-hidden.
- * After content arrives parent replaces whole block; component runs no timers. Dependency allowlist: none. 0 bytes JS.
+ * Reserve layout position before content arrives (CLS); outer role="status" + aria-busy, shape aria-hidden.
+ * Parent replaces whole block when content arrives; no timers; dependency allowlist none; 0 bytes JS.
  */
 type Size = "xs" | "sm" | "md" | "lg" | "xl";
 type Ratio = "16/9" | "4/3" | "1/1" | "3/4";
