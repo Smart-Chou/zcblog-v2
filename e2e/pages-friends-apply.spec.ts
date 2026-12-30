@@ -3,20 +3,8 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-5c · Friend link application modal (steps / copy / issue template)
- *
- * Criteria:
- * 1. Open: Click "Apply via GitHub" → native dialog opens (`[hidden]` removed + `data-overlay`).
- * Focus moves into close button; sheet centered at 1440, bottom at 390.
- * 2. Close via three paths: close button / Esc / click backdrop; all three must return focus to the trigger link.
- * 3. Copy via two paths (stub navigator.clipboard): success shows visible "Copied"; failure shows visible failure text.
- * and source text is selected (not silent). "Copy all" yields 4 lines.
- * 4. 0 horizontal overflow (dialog open state, 1440 / 390).
- * 5. axe: dialog itself serious/critical = 0 (light + dark × 1440 / 390).
- * 6. Frontend does not persist token, does not call API: CTA only points to .github/ISSUE_TEMPLATE/friend-link.yml.
- * Dialog rect + top panel padding (used to judge center / bottom)
- *
- * Run: PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-apply.spec.ts --reporter=list --retries=0 (requires built dist/).
+ * Friend link application modal: open/close/copy flows. Frontend never persists a token or calls an API;
+ * the CTA points only to the issue template. Requires built dist/.
  */
 
 const ROOT = process.cwd();
@@ -353,7 +341,7 @@ test("EN page: same dialog + English copy.", async ({ page }) => {
 /* ───────────────── Network / Template Link Contract ───────────────── */
 
 test("0 requests + only point to template files", async ({ page }) => {
-    // Third-party tracking on the page (umami / GTM) is unrelated to this card: it exists in the baseline, so focus only on
+    // Third-party tracking (umami / GTM) exists in the baseline and is ignored; focus only on
     // additional requests from opening modals / copying / clicking CTAs, especially avoid GitHub.
     const ANALYTICS = /(umami\.|googletagmanager\.com|google-analytics\.com)/;
     const outbound: string[] = [];

@@ -4,25 +4,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 
 /**
- * P-05 friend links page acceptance (M2-6a) — `19-m2-plan.md` §3.0 8 page-level criteria + this card special items.
- *
- * Coverage:
- * 1. Route 200: `/friends/`, `/friends/` (same adapter, same data).
- * 2. Exactly 1 <h1>; heading levels do not skip (three page states share one template, levels must be consistent).
- *  3. light/dark × 390/768/1440: no horizontal overflow
- *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
- *  5. Keyboard: Tab order matches DOM; focusable elements in page have focus ring ≥2px and color = --color-ring-focus
- *  6. prefers-reduced-motion: 0 running animations, block displacement <0.5px
- * 7. Page-level CLS (2s after load) ≤ 0.05 @1440 / 390.
- * 8. This card adds no new overlay: closed state produces no extra requests (friend links page 0 interaction scripts, only copy button event delegation).
- *
- * Specialized (evidence for this card):
- *  · Card contract: count = adapter total, all http(s), target=_blank, rel includes noopener,
- *  Avatar alt="" (name is already link text, must not be read twice)
- *  · Empty / error states: asserted with real build output (`PUBLIC_FRIENDS_STATE=empty|error`),
- *  Proves "delete site data → empty state still 200" is not a mock, but the same build chain
- *  · Copy button: focusable without JS, has aria-label; aria-label switches to "Copied" on click
- *  · 3 evidence screenshots (light-1440 / dark-1440 / light-390)
+ * Friend links page: route, heading, overflow, axe, keyboard, reduced-motion, CLS, and closed-state zero requests.
+ * Empty/error states assert real build output; avatars use alt="" and the copy button toggles aria-label to "Copied".
  */
 
 const ROOT = process.cwd();
