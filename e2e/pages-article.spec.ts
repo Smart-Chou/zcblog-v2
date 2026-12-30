@@ -3,25 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * P-02 Article details acceptance (M2-3) — 8 page-level criteria for `19-m2-plan.md` §3.0 + article page special checks.
- *
- * Coverage:
- *  1. Route 200 (`/article/bitwarden/` and `/article/blog-seo-practice/`)
- *  2. Exactly 1 <h1>; heading hierarchy does not skip levels
- * 3. light/dark × 390/768/1440 no horizontal overflow
- * 4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): `.post` and `.toc.post-toc`
- * serious=0 critical=0 incomplete=0 (dual themes)
- * 5. Tab order = DOM order; focus ring ≥2px and color = --color-ring-focus for each focusable element within `.post` / `.toc`
- * 6. prefers-reduced-motion: 0 running animations, block shifts <0.5px
- * 7. Page-level CLS (≤ 2s after load) ≤ 0.05
- * 8. Closed state: 0 extra network requests when share modal is closed (QR code is inline SVG at build time)
- *
- * Specialized (evidence for this card):
- * · D-0082 TOC build-time render: read `dist/article/<slug>/index.html` directly, assert TOC nodes match anchors
- * · TOC links navigable: click TOC links in JS on/off states to land on corresponding headings
- * · D-0089 reading progress: `.reading-progress` scaleX increases (0 → >0.1) on scroll
- * · D-0090 views: `.waline-pageview-count[data-path="/article/bitwarden/"]` exists
- * · Share/copyright/related sections in 390/1440, light/dark screenshots (saved when ARTICLE_SHOTS=1)
+ * Article details acceptance: single h1, no overflow, axe on `.post`/`.toc`, tab order + focus ring ≥2px, reduced-motion,
+ * CLS ≤0.05, no extra requests when share modal closed; TOC rendered into build artifact and links navigate, reading progress advances, view-count placeholder present.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -31,7 +14,7 @@ const AXE_SOURCE = readFileSync(
 
 const ARTICLE = "/article/bitwarden/";
 const ARTICLE_EN = "/article/blog-seo-practice/";
-/** Same article in build artifacts (D-0082 static evidence) */
+/** Same article in build artifacts (static evidence) */
 const ARTICLE_FILE = path.join(process.cwd(), "dist", "article", "bitwarden", "index.html");
 
 const THEMES = ["light", "dark"] as const;
@@ -723,7 +706,7 @@ test("Logo sprite: icons use /icons.svg and all resolve to graphics (no missing 
     expect(report.zeroBox, "all icons must render non-zero size").toBe(0);
 });
 
-/* ───────────────────────── D-0082 · TOC build artifact ───────────────────────── */
+/* ───────────────────────── TOC build artifact ───────────────────────── */
 test("D-0082: TOC is written into the build artifact", async () => {
     expect(existsSync(ARTICLE_FILE), `missing build artifact ${ARTICLE_FILE}`).toBe(true);
     const html = readFileSync(ARTICLE_FILE, "utf8");
@@ -820,7 +803,7 @@ test.describe("No JS: TOC still renders and navigable (D-0082)", () => {
     });
 });
 
-/* ───────────────────── M6-3 · Mobile TOC Drawer (390) ───────────────────── */
+/* ───────────────────── Mobile TOC Drawer (390) ───────────────────── */
 
 test.describe("M6-3: Mobile TOC drawer", () => {
     test.use({ viewport: { width: 390, height: 844 } });
@@ -937,7 +920,7 @@ test.describe("No JS: Mobile TOC drawer still works (declarative popover)", () =
     });
 });
 
-/* ───────────────────────── D-0089 · Reading Progress ───────────────────────── */
+/* ───────────────────────── Reading Progress ───────────────────────── */
 
 test("D-0089: Reading progress bar advances on scroll", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -968,8 +951,6 @@ test("D-0089: Reading progress bar advances on scroll", async ({ page }) => {
 
     console.log(`[progress] scaleX: top=${atTop} mid=${mid}`);
 });
-
-/* ───────────────────────── D-0090 · View Count ───────────────────────── */
 
 test("D-0090: View count placeholder with data-path", async ({ page }) => {
     await page.goto(ARTICLE, { waitUntil: "load" });

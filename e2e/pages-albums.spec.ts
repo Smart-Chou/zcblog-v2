@@ -5,28 +5,8 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-2 gallery acceptance (M2-8c)
- *
- * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
- *  1. Route 200: `/albums/`, `/albums/`, Chinese and English gallery details
- *  2. CN/EN parity: status / gallery count / photo count / location count match, en page h1 is actually English
- *  3. Exactly 1 h1; heading levels don't skip (list page + detail page)
- *  4. Data order: page order = data file order (SSR-determined), unchanged after reload
- *  5. **Direct image host URLs** (this card core): `img[src]` and `a[href]` both point at `pic-api.marxchou.com`;
- *  both sets count equal photos.length, carry unique image-host URLs, and contain no `/cdn-cgi/image/` transform
- *  6. **Three viewport column counts** (this card core): 390 → 1, 768 → 2, 1440 → 3;
- *  Both list and detail pages assert `grid-template-columns` track count (from M8-3b detail page is also grid)
- *  7. **Lightbox reuse** (this card core): click photo → Fancybox opens and shows **original image**;
- *  Esc closes → focus returns to the clicked photo (without focus return, keyboard users lose their place)
- *  8. light/dark × 390/768/1440: no horizontal overflow (list page + detail page)
- *  9. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious/critical = 0, incomplete = 0 (both themes)
- * 10. Empty data: **real build** (`PUBLIC_ALBUMS_STATE=empty`) proves buildable, then restore regular build
- * 11. Navigation: gallery entry exists, no overflow, clickable
- * 12. Evidence screenshots (list page light/dark 1440 + light 390, detail page light 1440 + lightbox open state)
- *
- * All images are covered by `route()` (1×1 PNG): the image host is an external domain,
- * Having e2e actually download 12 original images is both flaky and pointless — this card aims to prove **address shape and count**,
- * Not whether the image host is online today.
+ * Gallery acceptance: direct image-host URLs (no `/cdn-cgi/image/` transform), column counts 390→1 / 768→2 / 1440→3,
+ * Fancybox lightbox with focus return, no overflow, axe clean; images routed to 1×1 PNG to prove address shape/count only.
  */
 
 const ROOT = process.cwd();
@@ -386,8 +366,8 @@ test("Three viewport column counts: 390 → 1, 768 → 2, 1440 → 3 (list page 
         expect(wall.tracks, `${width}px: Album wall column count`).toBe(expected[width]);
 
         await openPage(page, DETAIL, "light", width);
-        /* M8-3b: Change detail page from multi-column masonry to a grid matching the index page's scale,
-           Column count is therefore determined by grid-template-columns, not column-count. */
+        /* Detail page is a grid matching the index page's scale, so column count comes from
+           grid-template-columns, not column-count. */
         const grid = await page.locator(GRID.container).evaluate((node) => {
             const style = getComputedStyle(node);
             return {

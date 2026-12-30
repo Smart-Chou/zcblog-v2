@@ -3,21 +3,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-3c album lightbox (album third cut)
- * ------------------------------------------------------------------
- * Contract (`docs/governance/28-m8-card-split.md` §5.3 M8-3c):
- *  1. Desktop (1440): lightbox centered, max viewport 92%; bottom thumbnail bar horizontally scrollable.
- *  2. Mobile (390): full-screen sheet (image edge-to-edge, overlay uses theme background, no arrow floating indicators).
- *  3. Keyboard: ←/→ navigate, Esc close; Tab focus trap; focus returns to clicked image on close.
- *  4. Semantics: `role=dialog` + `aria-modal=true` + readable title (updates on image change).
- *  5. reduced-motion: 0 running animations inside lightbox (same criteria as M7 modal).
- *  6. Touch: mobile swipe left/right to navigate (real CDP touch sequence, not mouse simulation).
- *  7. 0 horizontal overflow (1440 / 390, lightbox open).
- * 8. axe light/dark: serious/critical = 0.
- * 9. Evidence screenshots → `docs/_reviews/albums-lightbox/screens/`.
- *
- * Images are all routed to 1600×1200 SVG: lightbox uses "contain at original aspect ratio",
- * a box measured with a 1×1 PNG is only 1px, which means nothing was tested.
+ * Album lightbox: desktop centered lightbox with scrollable thumbnail bar; mobile full-screen sheet with swipe;
+ * ←/→ navigate, Esc close, Tab focus trap + focus restore; dialog semantics; no overflow; axe clean.
  */
 
 const ROOT = process.cwd();
