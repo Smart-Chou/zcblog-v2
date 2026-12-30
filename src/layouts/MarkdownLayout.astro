@@ -4,7 +4,7 @@ import { sortByPubDate } from "~/utils/date-utils";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
 import { articleLang } from "~/utils/article-url";
 import { articleLangOf, getLocale, t } from "~/utils/i18n";
-// Lightbox styles are injected on demand (see src/utils/fancybox.ts / D-0057)
+// Lightbox styles are injected on demand (see src/utils/fancybox.ts)
 
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PostMeta from "~/components/Article/PostMeta.astro";
@@ -74,9 +74,8 @@ const articlePrefix = "/article";
 const contentLang = articleLangOf(getLocale(Astro.currentLocale));
 
 /**
- * features[] → render switches (G4 / A13)
- * The v4 contract merges 7 render boolean keys into features[]; the template performs a single mapping here.
- * All 89 articles have been migrated, so we no longer fallback to old mathjax/mermaid boolean keys (D-0045).
+ * features[] → render switches: the v4 contract merges 7 render boolean keys into features[]; the template maps them here.
+ * Old mathjax/mermaid boolean keys are not read.
  */
 const features: string[] = frontmatter.features ?? [];
 const hasMathjax = features.includes("mathjax");
@@ -96,9 +95,8 @@ const allPosts = (await getAllArticles()).filter((post) => articleLang(post) ===
 const sorted = sortByPubDate(allPosts);
 
 /**
- * Series context (M5-13 · N-1b): Only articles with `series` trigger aggregation — articles without a series
- * do not even enter `collectSeries`, leaving no `.series-nav` empty shells in the page.
- * Sorting/members come from `~/utils/series`, sharing the same data as `/series/<slug>/` pages.
+ * Series context: Only articles with `series` trigger aggregation — articles without a series do not enter `collectSeries`,
+ * leaving no `.series-nav` empty shells. Sorting/members come from `~/utils/series`, shared with `/series/<slug>/` pages.
  */
 const seriesContext = frontmatter.series ? seriesContextOf(allPosts, slug) : null;
 
@@ -150,10 +148,8 @@ const relatedPosts = sorted
 const firstTag = currentTags[0] || "";
 
 /**
- * M6-3: Two derivatives of 8/4 layout.
- * - `tocCount`: Section count on mobile "TOC N" button — same scope as TOC card (`~/utils/toc`),
- *  Both compute separately so they inevitably diverge;
- * - `showRail`: Right column not rendered when all three blocks empty (no empty column, main spans full width).
+ * Two derivatives of 8/4 layout. `tocCount` is the mobile "TOC N" section count (`~/utils/toc`), computed separately
+ * from the TOC card and may diverge. `showRail` hides the right column when all three blocks are empty (main spans full width).
  */
 const tocCount = tocNodes(headings).length;
 const showToc = Boolean(frontmatter.toc) && tocCount > 0;
@@ -275,11 +271,11 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
                     />
                     <PostNavigation slug={slug} />
                     {
-                        /* M6-3: Related reading moved to end of body, switched to vertical list items (toc draft right column card layout) */
+                        /* Related reading moved to end of body, switched to vertical list items (toc draft right column card layout) */
                     }
                     <RelatedPosts relatedPosts={relatedPosts} locale={locale} />
                     {
-                        /* M6-3: Comments only repositioned (bottom of main column, consistent with toc draft), interaction still owned by M7-2 */
+                        /* Comments only repositioned (bottom of main column, consistent with toc draft) */
                     }
                     {
                         frontmatter.waline && (
@@ -306,14 +302,14 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
             }
         </div>
     </article>
-    {/* M7-3d-2: Select body text → quote card overlay (script and renderer both lazy-loaded) */}
+    {/* Select body text → quote card overlay (script and renderer both lazy-loaded) */}
     <QuoteSelection
         title={frontmatter.title}
         author={siteAuthor.type}
         locale={isEn ? "en" : "zh"}
     />
     {
-        /* M7-4b: Body selection highlight + annotation toolbar (zero requests when no annotations or no selection) */
+        /* Body selection highlight + annotation toolbar (zero requests when no annotations or no selection) */
     }
     <AnnotationLayer slug={slug} locale={isEn ? "en" : "zh"} />
     {postView.backtotop && <BackToTop />}
@@ -321,7 +317,7 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
     {hasMermaid && <MermaidRenderer />}
 </BaseLayout>
 
-<!-- Styles moved to src/styles/article.css (D-0085: merged into global stylesheet to avoid duplicate CSS on article pages). -->
+<!-- Styles live in src/styles/article.css to avoid duplicate CSS on article pages. -->
 
 {hasMarkmap && <script>import "~/scripts/markmap-renderer.ts";</script>}
 {hasChart && <script>import "~/scripts/chart-renderer.ts";</script>}

@@ -5,7 +5,7 @@ import "~/styles/global.css";
 // old scale (2/4px radius, 30/36px font-size scale, full-width shell). Loaded once here;
 // Generated output is unlayered, taking precedence over the old values in global.css's @layer(variables).
 import "~/styles/tokens/tokens.css";
-// Page-level styles are consolidated into the global style chain (D-0083 / D-0085):
+// Page-level styles are consolidated into the global style chain:
 // No longer fetch a fresh CSS copy on page navigation — on slow links, that request was the root cause of content appearing before styles arrived.
 // home.css rules are now all scoped under.home-page; article.css is last, and component rules still follow base styles.
 import "~/styles/home.css";
@@ -44,13 +44,12 @@ interface Props {
     nextUrl?: string | null;
     noindex?: boolean;
     noEnAlternate?: boolean;
-    /** M5-12: This page has no Chinese copy (English series page only, see BaseHead/SeoLinks) */
+    /** This page has no Chinese copy (English series page only, see BaseHead/SeoLinks) */
     noZhAlternate?: boolean;
     template?: "default" | "splash" | "doc";
     /**
-     * M6-1: Shell columns. `auto` (default) = wrapper only when `template="doc"` exists or `columns` is explicitly passed;
-     * `8-4` / `4-8` = optional 12-col grid columns for 1140 shell (main 8 / sidebar 4),
-     * For direct use by pages refactored for M6-2; pages without props output byte-for-byte unchanged.
+     * Shell columns. `auto` (default) = wrapper only when `template="doc"` exists or `columns` is explicitly passed;
+     * `8-4` / `4-8` = optional 12-col grid columns for 1140 shell (main 8 / sidebar 4); pages without props output byte-for-byte unchanged.
      */
     columns?: "auto" | "8-4" | "4-8";
 }
@@ -88,9 +87,8 @@ const hasColumns = columns === "8-4" || columns === "4-8";
 const useWrapper = isDoc || hasColumns;
 
 /**
- * `<html lang>` sourced only from i18n registry (M2-11a): previously was `locale === "en" ? "en" : "zh-CN"`,
- * Newly added ja/ko/fr/zh-TW gets coerced to zh-CN — screen readers and browser hyphenation both pick wrong language.
- * Unknown locale falls back to zh-CN (default behavior of getLocale), zh/en output remains byte-for-byte unchanged.
+ * `<html lang>` sourced only from i18n registry: locale === "en" ? "en" : "zh-CN" would coerce ja/ko/fr/zh-TW to zh-CN,
+ * picking wrong language for screen readers/hyphenation. Unknown locale falls back to zh-CN (getLocale default); zh/en output unchanged.
  */
 const lang = htmlLangOf(loc);
 // This cleanup script is only bundled during preview builds (PUBLIC_PREVIEW=1); it is not included in the production site.
@@ -156,19 +154,19 @@ const lang = htmlLangOf(loc);
             {!isSplash && <Footer />}
         </div>
         {
-            /* M8-6-6: Bottom main navigation for ≤640. Defaults to display:none, controlled purely by CSS breakpoints, safe without JS. */
+            /* Bottom main navigation for ≤640. Defaults to display:none, controlled purely by CSS breakpoints, safe without JS. */
         }
         {!isSplash && <BottomTabs locale={locale} />}
         {
             /*
-            M8-4: site-level floating player. Mounted outside #app (outside main), so swup does not destroy it on navigation →
+            Site-level floating player. Mounted outside #app (outside main), so swup does not destroy it on navigation →
             playback continues across pages. Gating lives inside the component: visitors who never pressed play get 0 nodes, 0 requests.
         */
         }
         {!isSplash && <SitePlayer />}
         <Watermark />
         {
-            /* M7-5a: Global keyboard shortcut cheat sheet (`?` / Ctrl-Cmd + /). When disabled = display:none, zero layout impact and zero requests. */
+            /* Global keyboard shortcut cheat sheet (`?` / Ctrl-Cmd + /). When disabled = display:none, zero layout impact and zero requests. */
         }
         <ShortcutHelp locale={locale} />
         {config.redirect && <script>import "~/scripts/redirect-handler";</script>}
@@ -176,9 +174,9 @@ const lang = htmlLangOf(loc);
             import "~/scripts/a11y-scroll";
             import "~/scripts/anchor-scroll";
             import "~/scripts/tab-nav";
-            // Article view count: Persistent module + on-demand dynamic import (D-0090; module does not re-execute after SPA navigation).
+            // Article view count: Persistent module + on-demand dynamic import (module does not re-execute after SPA navigation).
             import "~/scripts/pageview";
-            // Reading progress bar (D-0089): Persistent listener; SPA navigation replaces the element, not the listener.
+            // Reading progress bar: Persistent listener; SPA navigation replaces the element, not the listener.
             import "~/scripts/reading-progress";
             import "~/scripts/pwa-register";
             // Lightbox: Persistent module + astro:page-load listener. Page-level <script> during swup navigation
@@ -195,14 +193,14 @@ const lang = htmlLangOf(loc);
             loadAlbumLightbox();
             document.addEventListener("astro:page-load", loadAlbumLightbox);
 
-            // The player on `/radio/` pages is handled by BaseLayout's SitePlayer (M8-4):
+            // The player on `/radio/` pages is handled by BaseLayout's SitePlayer:
             // It is a site-level node and is not loaded per route here.
         </script>
     </body>
 </html>
 
 <style is:global>
-    /* M6-1: shell container. Width follows 1140 (`--layout-content-wide`), margin 24;
+    /* Shell container. Width follows 1140 (`--layout-content-wide`), margin 24;
        Old `--content-width-max` (1440) is reserved only for full-width templates. */
     .page-wrapper {
         display: grid;
@@ -220,7 +218,7 @@ const lang = htmlLangOf(loc);
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     }
 
-    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly from M6-2) */
+    /* Optional 12-column grid: Main 8 / Sidebar 4 (use columns="8-4" directly) */
     .page-wrapper--8-4 {
         grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
     }
