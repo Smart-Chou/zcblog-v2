@@ -1,24 +1,6 @@
 /**
- * Annotation data layer (M7-4a)
- *
- * Only handles "data", not DOM: where the selection comes from and how mark is rendered are both M7-4b's responsibility. What this gives is
- * a stable contract that can be tested independently and reused by any page:
- *
- *  · **Storage**: a versioned key in `localStorage` (`zcblog:annotations:v1`),
- *  The value is an envelope `{ schema, version, updatedAt, records }`. On read, any failed check
- *  (non-JSON, version mismatch, records is not an array) is treated as "no annotations" and **proactively cleaned**
- *  — bad data left on disk only makes M7-4b fail with it every time.
- *  · **Locating**: An annotation records `docId + blockIndex + [start, end)`; the offset unit is
- *  **UTF-16 code unit**, the exact same convention as `Selection` / `String.prototype.slice`,
- *  so getting offsets from the selection and slicing the source text back out needs no conversion. `quote` is also stored, used to
- *  re-locate when the offset is invalid (body text edited): only a unique match in the source text is accepted; multiple or zero matches are not.
- *  Always treat as unlinked — better to draw one fewer highlight than put a highlight on another sentence.
- *  · **No dirty data**: empty selection, zero length, out of bounds, overlap with existing annotations, duplicate same entry, all fall under this.
- *  Blocked in `add()` with `reason` returned; callers don't need to re-check.
- *  · **Limit**: max `ANNOTATIONS_MAX_PER_DOC` items per post; over limit returns `limit`; never silently drops.
- *
- * When default storage is unavailable (Safari private mode, quota full, SSR), automatically falls back to in-process memory; API unchanged.
- * The page won't blank-screen just because a single localStorage read throws.
+ * Annotation data layer (DOM-free, independently testable): versioned `localStorage` key with envelope `{ schema, version, updatedAt, records }`, corrupt/old data cleaned on read.
+ * Offsets are UTF-16 code units with `quote` re-location (unique match only), dirty input rejected in `add()`, max `ANNOTATIONS_MAX_PER_DOC` per post, in-process memory fallback when storage is unavailable.
  */
 
 /* ───────────────────────── Constants ───────────────────────── */
@@ -26,10 +8,10 @@
 /** Store a schema version. Bump it when the structure changes: old-version data becomes unrecognizable and gets cleaned up. */
 export const ANNOTATIONS_SCHEMA_VERSION = 1;
 
-/** Versioned key: `…:v1`. M7-4b only recognizes this one; stop reading bare keys without a version. */
+/** Versioned key: `…:v1`; only this versioned key is recognized, bare unversioned keys are not read. */
 export const ANNOTATIONS_STORAGE_KEY = `zcblog:annotations:v${ANNOTATIONS_SCHEMA_VERSION}`;
 
-/** Historically seen unversioned/old-version keys are cleaned on first read (acceptance: "old versions safely ignored and cleaned"). */
+/** Unversioned/old-version keys are cleaned on first read. */
 export const ANNOTATIONS_LEGACY_KEYS = ["zcblog:annotations", "zcblog:annotations:v0"] as const;
 
 /** Maximum annotations per document. */
@@ -444,7 +426,7 @@ export function createAnnotationStore(options: AnnotationStoreOptions = {}): Ann
 
 let singleton: AnnotationStore | null = null;
 
-/** Page-level singleton. M7-4b directly `getAnnotationStore()`; do not new another one. */
+/** Page-level singleton; callers use `getAnnotationStore()`, do not create another instance. */
 export function getAnnotationStore(options: AnnotationStoreOptions = {}): AnnotationStore {
     if (!singleton) singleton = createAnnotationStore(options);
     return singleton;
