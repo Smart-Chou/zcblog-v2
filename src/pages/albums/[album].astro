@@ -1,19 +1,7 @@
 ---
 /**
- * C-2 gallery detail (M2-8c, Chinese route)
- * ------------------------------------------------------------------
- * Structure: header (gallery name / count / location / shoot date) + photo masonry + lightbox hint.
- *
- * This card's three hard boundaries are all here:
- * 1. **Direct image host URLs**: in `AlbumGrid`, `<img>` and `<a href>` both point at the image host
- *  (site transform is disabled, so thumbnail and original may resolve to the same URL); e2e reconciles count and shape directly.
- * 2. **Lightbox reuse**: container id `#fancybox-gallery`, bound to BaseLayout's resident
- *  `~/scripts/fancybox-album` (`~/utils/fancybox.ts`). This page has 0 lines of lightbox code.
- * 3. **Column count is a breakpoint contract**: in albums.css 390→1, 768→2, 1440→3; no auto-fill
- *  lucky guess (e2e asserts computed columnCount).
- *
- * Routes generated only from validated entries (bad data yields no 200 empty-shell page);
- * gallery id keeps existing URL (`shenzhen_feng-huang-shan`), no slug rewrite.
+ * Gallery detail: `AlbumGrid` `<img>` and `<a href>` point at image host URLs directly (site transform disabled); lightbox reuses BaseLayout's `#fancybox-gallery` (`~/scripts/fancybox-album`), no local lightbox code; albums.css columnCount contract 390→1, 768→2, 1440→3, no auto-fill.
+ * Routes generated only from validated entries (bad data yields no 200 empty-shell page); gallery id keeps existing URL (`shenzhen_feng-huang-shan`), no slug rewrite.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
