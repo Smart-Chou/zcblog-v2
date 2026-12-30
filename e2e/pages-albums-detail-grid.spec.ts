@@ -2,25 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-/**
- * M8-3b gallery detail grid (gallery second cut)
- * ------------------------------------------------------------------
- * Contract (`docs/governance/28-m8-card-split.md` §5.3 M8-3b):
- *  1. Column count **same caliber as index**: < 768 → 1 col · 768 → 2 col · ≥ 1280 → 3 col.
- *  Breakpoints on both sides (767/768, 1279/1280), proving column count is CSS breakpoint driven, not coincidence.
- *  2. Aspect lock: each tile `aspect-ratio` constant 4/3 (three viewports, two themes),
- *  tiles in same row equal width/height, row-top aligned — grid must not have masonry stagger.
- *  3. **Zero layout shift** (core of this card): hold all image requests, measure layout; release, measure again — tile positions/sizes must match pixel-perfect. No width/height in data,
- *  so this only passes when "box height does not depend on image".
- *  4. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (full-page scrollWidth + out-of-bounds elements, two ways).
- *  4. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (two checks: full-page scrollWidth + out-of-bounds elements).
- *  5. Lightbox unaffected (must not regress before M8-3c takes over): click photo → Fancybox opens and main view is **original image**;
- *  After closing with Esc, focus returns to the clicked photo.
- *  6. No regression in direct image host URLs: `a[href]` = `img[src]` = photos.length, all point at `pic-api.marxchou.com`.
- *
- * All images route to a 1×1 PNG: the image host is an external domain,
- * This card proves typography and layout stability, not whether the image host is online today.
- */
+/* Gallery detail grid: <768→1, 768→2, ≥1280→3 columns (check 767/768, 1279/1280; CSS breakpoint driven, no masonry stagger); tiles lock 4:3 with equal row dimensions;
+   zero layout shift when images load (box height independent of image); 375/768/1280 × light/dark no overflow (scrollWidth + out-of-bounds); lightbox original image + Esc focus return; direct pic-api.marxchou.com URLs count = photos.length; 1×1 PNG routes avoid host dependency. */
 
 const ROOT = process.cwd();
 

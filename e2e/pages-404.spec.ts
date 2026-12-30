@@ -2,20 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-/**
- * P-04 · 404 single-page visual acceptance (M6-5a · Stitch v2 · 404_2 desktop / 404_1 mobile)
- *
- * Criteria (card §acceptance):
- *  1. `/404/` 200; exactly 1 <h1>, heading levels do not skip
- *  2. 1440 / 1024 / 390 × light/dark: no horizontal overflow (scrollWidth ≤ clientWidth)
- * 3. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious = 0, critical = 0
- *  4. Zero-JS readable: terminal diagnostic copy + 3 beacons + back home / archive / search hints all present
- *  5. Zero bitmap: 404 page loads no <img>
- *  6. prefers-reduced-motion: running animations 0 (terminal cursor breath only when motion allowed)
- *  7. Breakpoint forms: ≥1025 beacons 3-col; ≤640 404 becomes watermark behind title (absolute)
- *
- * Screenshots (default skip, written to docs/_reviews/not-found/screens/ when `NF404_SHOTS=1`).
- */
+/* 404 acceptance: `/404/` 200, exactly one h1 with no skipped heading levels; 1440/1024/390 × light/dark no overflow; axe WCAG 2.x A/AA serious/critical 0;
+   zero-JS diagnostic copy + 3 beacons + home/archive/search hints; no <img>; reduced-motion 0 animations; ≥1025 beacons 3-col, ≤640 watermark behind title. */
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
@@ -193,8 +181,7 @@ test.describe("404 · Layout & accessibility", () => {
 
             // axe runs once at 1440 (same DOM, breakpoints only change layout).
             // Scope = page main `.not-found`: shell header search placeholder / menu label at 4.4:1 in light mode
-            // (--color-fg-muted on --color-bg-canvas), belongs to M6-1 shared shell,
-            // not within this card's 3-file boundary — logged as legacy in report.md.
+            // (--color-fg-muted on --color-bg-canvas) is in the shared shell.
             await open404(page, theme, VIEWPORTS[0]);
             await page.addScriptTag({ content: AXE_SOURCE });
             const result = await page.evaluate(async () => {

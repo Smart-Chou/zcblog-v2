@@ -2,24 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-/**
- * M8-3a Album index grid (initial album cut).
- * ------------------------------------------------------------------
- * Contract (`docs/governance/28-m8-card-split.md` §5.3 M8-3a):
- *  1. Columns: < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols (**not auto-fill**;
- *  column count is determined by breakpoints, making the resulting number contractually significant).
- *  2. 375 / 768 / 1280 × light / dark: 0 horizontal overflow (verified via page scrollWidth and overflowing elements).
- *  3. Correct card count after filtering: clicking each location button must show cards where data-tags include that location;
- *  clicking "All" (reset) must restore all cards — filtering must not regress due to grid changes.
- *  card height unchanged (test with long title + long place name to prove truncation actually works, not just short data).
- *  Card height unchanged (stress-test with a long title + long place name to prove truncation is working, not that the data just happens to be short).
- *  5. Empty state: with an empty-data build (`PUBLIC_ALBUMS_STATE=empty`), `[data-albums-empty]` is visible,
- *  6. Evidence screenshots → `ALBUMS_BUILD=empty`.
- * Images all routed to 1×1 PNG: image host is external domain, this card proves layout not whether image host is up today.
- *  6. Evidence screenshot → `docs/_reviews/albums-grid/screens/`.
- *
- * All images route to 1×1 PNG: the image host is an external domain; this card proves the layout, not whether the image host is online today.
- */
+/* Album index grid: <768→1, 768→2, ≥1280→3 columns (not auto-fill; CSS breakpoint driven); 375/768/1280 × light/dark no overflow (scrollWidth + overflowing elements);
+   filtering matches data-tags and "All" restores all; card height stays fixed with long title/place truncation; empty-data build shows `[data-albums-empty]`; 1×1 PNG routes avoid host dependency. */
 
 const ROOT = process.cwd();
 const VARIANT = process.env.ALBUMS_BUILD ?? "full"; // full | empty
