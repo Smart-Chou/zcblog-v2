@@ -1,68 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Armed-visitor element baselines for the site-wide player — DESIGN.md §5.7.1.
- *
- * `pages.visual.spec.ts` deliberately does not cover the player: arm-on-play means a visitor
- * who never pressed play has **zero** `.site-player` nodes (`dist/` proves it: 0 of 151 built
- * HTML files contain the element). That reasoning only covers S0. A visitor who *has* pressed
- * play (or is on `/radio/`) sees one of three shapes, and until now none of them had pixels
- * under a gate — `docs/_reviews/radio-dock/shots/` are hand-taken screenshots, not assertions.
- *
- * 3 shapes × 2 themes × 2 viewports = 12 element shots per platform:
- *
- *   idle | expanded | error   ×   light | dark   ×   375 | 1440
- *
- * ## Why element-level, not page-level
- *
- * The player is a `position: fixed` overlay pinned to the bottom-right corner. A page-level
- * screenshot would be ~3600px tall to include a 46px pill, and every unrelated page change
- * (an article edit, a hero rotation) would redden the player gate. `expect(locator)` captures
- * exactly the box the component owns, so a red shot can only mean the component moved.
- *
- * ## Why 1440 and not 768
- *
- * 768 is the shape-switch boundary (`@media (max-width: 768px)` widens the pill to a bar) and
- * `pages-radio.spec.ts` already asserts the 375/768/1440 overflow + BottomTabs contracts
- * there. This suite is about pixels of the three shapes, so it takes one narrow phone width
- * (375, where the ≤640 BottomTabs offset applies) and one desktop width (1440).
- *
- * ## How each shape is forced (and what is deliberately *not* pinned)
- *
- * - **armed**: `localStorage["dogeared-radio-armed"] = "1"` via `addInitScript`, i.e. the
- *   same gate `SitePlayer.astro` reads, not a CSS override. The player really mounts itself.
- * - **station**: `localStorage["dogeared-radio-station"] = "radioparadise"` + the volume key,
- *   so the title, subtitle, LIVE badge and slider position are fixed. Without this the shot
- *   depends on whatever station/volume the previous run left behind.
- * - **`currentTime` is not pinned**: the stream is live (no duration, no progress bar), so
- *   there is no time-derived pixel in the box. Pinning it would need a real stream.
- * - **error**: `page.route("**://stream.radioparadise.com/**", abort)` — the request fails,
- *   `audio.error` fires, `setError()` runs. No CSP change, no network, no real stream.
- * - **playback is not started** for `expanded`: the toggle button expands the card without
- *   touching `audio`, so the shot never depends on a stream. `data-playing` stays `false` and
- *   the play icon stays a play triangle — that is deterministic, which is the point.
- *
- * ## Non-pixel assertions run alongside every shot (§5.3)
- *
- * 1. `data-state` agrees with `<audio>.paused` (a player that *looks* playing while the audio
- *    element is paused is the failure mode the icon cannot express).
- * 2. V1: the player rectangle does not intersect `#back-to-top`, with `--space-3` (12px) of
- *    clearance on one axis. `KNOWN_V1_OVERLAP` is a ratchet, not a whitelist: see below.
- * 3. No horizontal overflow (`scrollWidth - clientWidth ≤ 1`).
- *
- * ## `KNOWN_V1_OVERLAP` — an existing defect this suite found, recorded not hidden
- *
- * Measured on the fixture build (151 pages) at `≤640px`, the player **does** cover
- * `#back-to-top`: the CSS raises the button by `--space-4 + --space-3 + block-size` while the
- * player's own bottom offset at `≤640` is `60px (BottomTabs) + --space-6`, so the button lands
- * inside the player band. At 375 `expanded` the player is `[708,816]` and the button
- * `[722,764]` — 42px of vertical overlap, and `elementFromPoint` at the button's centre
- * resolves to the player's `<svg>`, i.e. it is covered *and* unclickable.
- *
- * Fixing it means changing `SitePlayer.astro`'s avoidance arithmetic, which is outside this
- * card (guard-rail only, no behaviour change). So the two failing cells are recorded here by
- * exact `state@width`, and the suite **fails if a recorded cell stops failing** — a fix
- * cannot silently leave a stale exemption behind.
+ * Armed-visitor element baselines for the site-wide player: idle/expanded/error × light/dark × 375/1440
+ * (768 is the shape-switch boundary, covered by pages-radio.spec.ts), forced via localStorage and an aborted
+ * stream, with expanded never starting playback; element-level so a red shot means the component moved.
+ * Also assert data-state matches `<audio>.paused`, V1 clearance from `#back-to-top`, overflow ≤1, and
+ * `KNOWN_V1_OVERLAP` as a ratchet for the existing ≤640 overlap (fix belongs in `SitePlayer.astro`).
  */
 
 type Shape = "idle" | "expanded" | "error";
@@ -214,7 +157,7 @@ async function assertInvariants(page: Page, shape: Shape, label: string): Promis
         };
     });
 
-    // §5.3.4 — the icon must not claim playback the audio element is not doing. `idle` and
+    // The icon must not claim playback the audio element is not doing. `idle` and
     // `error` are always paused; `expanded` here is expanded-but-not-started, also paused.
     expect(result.state, `${label}: data-state`).toBe(shape === "expanded" ? "expanded" : shape);
     expect(result.paused, `${label}: <audio>.paused consistent with data-state`).toBe(true);
