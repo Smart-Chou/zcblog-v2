@@ -1,10 +1,7 @@
 ---
 /**
- * Avatar — DESIGN.md §5.6.7 (atom)
- *
- * Identity: Use <img> if src exists, otherwise fallback to first letter (build-time branch, no runtime onerror).
- * width/height attributes derived from tokens.json's --space-* to prevent CLS without copying values.
- * Dependency whitelist: None. 0 bytes JS.
+ * Avatar — atom. Identity: Use <img> if src exists, otherwise fallback to first letter (build-time branch, no runtime onerror).
+ * width/height attributes derived from tokens.json's --space-* to prevent CLS without copying values. Dependency whitelist: None. 0 bytes JS.
  */
 import tokens from "~/styles/tokens/tokens.json";
 
