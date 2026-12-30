@@ -1,19 +1,7 @@
 ---
 /**
- * P-06 · Notes page (M2-6b v1; M8-6-3 visual redo = `talks_blinko_1` desktop / `talks_blinko_2` mobile)
- *
- * Structure (M8-6-3):
- *  1. Page header — `PageHero` (kicker / h1 / lede / stat row / source site entry); h1 retains semantic class `.talks-title`
- *  2. Two-column — ≥1024: left 3.5-col sticky filter (topic cloud) + right timeline; <1024: filter degrades to top horizontal scroll, content single-column
- *  3. Timeline — `SectionHead` (meta "newest on top") + `<ol>` + track + date column + `EssayItem`
- *  4. Empty/error — `DataState` (error state includes Alert warning + reason code)
- *
- * Constraints:
- * - Data only from props.feed (talks adapter artifact); this component 0 data, 0 site-private copy.
- * - Styles are in src/styles/pages/talks.css (0 color literals, all dimensions use tokens).
- * - Heading hierarchy h1 → h2, no level skipping in any state (e2e covered).
- * - Empty/error states are page states: route remains 200, comment section renders normally.
- * - **0 client JS**: sticky and top horizontal scroll are pure CSS (R4: list page JS budget 28 KB).
+ * Notes page: `PageHero` header (h1 keeps `.talks-title`), two-column ≥1024 with sticky left topic cloud and right timeline (below: top horizontal scroll, single column), timeline `SectionHead` + `<ol>` + track + date + `EssayItem`, empty/error via `DataState` (Alert + reason code, route 200, comments render).
+ * Data only from `props.feed`; styles in talks.css (tokens only); h1 → h2 without level skipping (e2e); 0 client JS — sticky/scroll are pure CSS within the 28 KB list page JS budget.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PageHero from "~/components/UI/molecule/PageHero.astro";
