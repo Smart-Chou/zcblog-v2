@@ -2,20 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * a11y + structure gate for the 12 atom docs pages — M1-6.
- *
- * Same criteria as design-atoms.a11y.spec.ts (axe WCAG 2.x A/AA + 0 serious/critical +
- * Contrast undeterminable also counts as red), but the target is `/design/atoms/<slug>/`:
- *  1. All 7 required sections are present (purpose/props/slots/states/a11y/tokens/example)
- *  2. No empty tables (<tr> < 2 considered empty)
- *  3. The example area has at least one bounding box (real component instance)
- *  4. Doc page 0 runtime JS (no <script>)
- *  5. Run axe once each for light + dark themes
- *  6. No horizontal overflow at 390px width (wide tables scroll themselves)
- *
- * Report lands in test-results/axe-atom-docs/<slug>-<theme>.json for review.
- */
+/* a11y + structure gate for the 12 atom docs pages at `/design/atoms/<slug>/`: axe WCAG 2.x A/AA, 0 serious/critical (undeterminable contrast = red), light + dark themes.
+   7 required sections, no empty tables, example area bounding box, 0 runtime JS, no horizontal overflow at 390px; report lands in test-results/axe-atom-docs/<slug>-<theme>.json. */
 
 const DOCS = [
     "button",

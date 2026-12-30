@@ -2,22 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * a11y gate for /design/atoms — M1-5.
- *
- * Three layers, all against the production build served by `astro preview`:
- *  1. axe-core (already a devDependency — injected as a script, no new package):
- *     WCAG 2.0/2.1/2.2 A+AA tags, 2 themes × 3 viewports. serious/critical = red.
- *     moderate/minor are attached to the report and printed, not silently ignored.
- *  2. keyboard walk: every focusable element in DOM order must be reachable with Tab and
- *     show a ≥2px solid focus ring (Input's ring lives on its .field__control wrapper);
- *     Enter / Space / Esc are exercised on real controls.
- *  3. prefers-reduced-motion: no running animations, no non-zero transition durations,
- *     no layout shift on :active.
- *
- * The computed `--color-ring-focus` is compared as a resolved rgb() value, so a token
- * regression (ring switching to a low-contrast colour) fails here as well as visually.
- */
+/* a11y gate for /design/atoms (production build via `astro preview`): axe WCAG 2.0/2.1/2.2 A+AA across 2 themes × 3 viewports, serious/critical red, moderate/minor reported.
+   Keyboard walk requires every focusable element reachable by Tab with a ≥2px solid focus ring (Input's ring on `.field__control`); prefers-reduced-motion forbids running animations, non-zero transitions, `:active` layout shift; `--color-ring-focus` compared as resolved rgb(). */
 
 const SPECIMENS = [
     "button",
