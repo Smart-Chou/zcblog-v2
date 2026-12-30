@@ -1,23 +1,7 @@
 ---
 /**
- * Album photo grid (M2-8c → M8-3b)
- * ------------------------------------------------------------------
- * Does one thing: renders an album entity into "thumbnail grid + original image link".
- *
- * Image URLs are built from the image host path:
- *  <a href={original}> ← lightbox reads it (image host original)
- *  <img src={thumbnail}> ← page reads it (image host URL; with site transform disabled, thumbnail may equal original)
- * e2e direct reconciliation: `a[href]` count = `img[src]` count = photos.length, all pointing directly at the image host.
- *
- * M8-3b changes layout from "multi-column waterfall by intrinsic aspect ratio" to "aspect-ratio-locked 1/2/3-column grid":
- * Data lacks dimensions (`photos` stores only image host relative paths), waterfall means page height depends on image download speed
- * — image arrives, whole page shifts down. After tiles unified to `aspect-ratio: 4/3`, box size consistent before and after image arrival
- * (0 layout shift), column count also aligns with index page: < 768 → 1, 768 → 2, ≥ 1280 → 3.
- * Aspect ratio and column count both in `albums.css` (layout belongs to CSS, this component 0 lines JS layout calc),
- * Component only exposes contract as data attributes, so e2e has assertions.
- *
- * Lightbox is reused: container id `#fancybox-gallery` resident in BaseLayout
- * `~/scripts/fancybox-album` binding (`a[href]` whole group), this component imports no lightbox code.
+ * Album photo grid: renders an album entity as "thumbnail grid + original image link"; `<a href={original}>` is read by lightbox, `<img src={thumbnail}>` by page, and `a[href]` count = `img[src]` count = photos.length, all pointing directly at the image host.
+ * Aspect-ratio 4/3, 1/2/3-column grid (< 768 → 1, 768 → 2, ≥ 1280 → 3) and 0 layout shift live in `albums.css`; component 0 JS layout calc, exposes contract as data attributes. Lightbox `#fancybox-gallery` reused from BaseLayout (`~/scripts/fancybox-album` binds whole `a[href]` group), no lightbox import here.
  */
 import { getPicImageUrl } from "~/utils";
 import { albumPhotoAlt, albumPhotoTakenOn } from "~/types/entities";
