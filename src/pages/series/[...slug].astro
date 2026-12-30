@@ -1,14 +1,7 @@
 ---
 /**
- * P-05 series (Chinese) · `/series/` + `/series/<slug>/` — M5-12 · N-1a · D-0145
- *
- * **Why `[...slug].astro` not `index.astro` + `[slug].astro`**:
- * Static `index.astro` emits an HTML page regardless of series, so it gives "sites without series"
- * an empty-shell route (demo/theme baseline 118 pages also +1). Rest param route can
- * return `[]` inside `getStaticPaths` — zero series = zero routes, this is acceptance 1's implementation.
- *
- * Routing and data layer separation: aggregate/sort in `~/utils/series`, render in `~/components/Series/*`,
- * this file only does "get collection → generate routes → hand to BaseLayout".
+ * Rest param route lets `getStaticPaths` return `[]` for zero series; a static index route would emit an empty-shell page.
+ * Aggregate/sort in `~/utils/series`, render in `~/components/Series/*`; this file only reads the collection, generates routes, and hands data to `BaseLayout`.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/series.css";
