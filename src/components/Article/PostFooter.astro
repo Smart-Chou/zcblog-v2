@@ -1,9 +1,7 @@
 ---
 /**
- * Article footer: tags + copyright (M2-3 / P-02)
- *
- * Tags now use M1's Tag atom (same chip language as home/archive); `.post-tags-link`
- * class retained on link — e2e/article.spec's "article page tag exists" counts by it.
+ * Article footer: tags + copyright. Tags use the Tag atom (same chip language as home/archive);
+ * `.post-tags-link` class is retained — e2e/article.spec's "article page tag exists" counts by it.
  */
 import { normalizeTag } from "~/utils/article-stats";
 import Tag from "~/components/UI/atom/Tag.astro";
@@ -39,4 +37,4 @@ const { tags } = Astro.props;
     </div>
 </div>
 
-<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->
+<!-- Styles live in src/styles/pages/article.css (article page's own page-level stylesheet). -->

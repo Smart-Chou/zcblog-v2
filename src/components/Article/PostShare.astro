@@ -1,31 +1,14 @@
 ---
 /**
- * Article sharing (build-time static + minimal client enhancement).
- * - External share links assembled at build time into <a>, work without JS.
- * - WeChat QR generated on click only (share.ts dynamic import("uqr"), closed state 0 bytes / 0 requests).
- * - Interaction enhancements in ~/scripts/share.ts (modal / copy / system share / WeChat hint / Umami).
- *
- * M7-3a: share bar + WeChat QR modal visual reskin (selection §4.17 shell, no poster generation).
- * Structure and class hooks fixed in contract by share.ts / overlay.ts (D-0xxx):
- *   [data-post-share] · .share-label · .share-icons · .share-icon[--native|--copy]
- *   .share-wechat-wrap[.open|.share-hidden|data-in-wechat] · .share-pop · .share-card
- *   .share-close[data-share-close] · .share-qr / .share-qr-img[data-share-qr]
- *   .share-qr-title · .share-qr-help · .share-in-wechat · .share-copied-chip
- *
- * M7-3c: modal receives M7-3b-2 build-time poster `/poster/<slug>.png` (3:4 / 1200×1600).
- *  · Desktop two-column (left poster preview + right QR/platform/actions), mobile single-column sheet.
- *  · Preview image has **no src**; `data-share-poster="<slug>"` written by share.ts when modal opens.
- *  src — closed state 0 requests (e2e/share-poster.spec.ts assertion).
- *  · Download link is static href + download (attribute triggers no request).
- *  · "Copy short link" has no short-link backend: copies canonical URL and states fallback in [data-share-note].
- *  Copy passed via data-* to share.ts, no i18n dictionary changes.
+ * Sharing: build-time links and poster download work without JS; WeChat QR is generated on click only (`share.ts` dynamic-imports `uqr`, closed state 0 requests); modal gets `/poster/<slug>.png` (3:4 / 1200×1600), preview `<img>` has no src (`data-share-poster` written on open), "copy short link" falls back to canonical URL.
+ * `share.ts` / `overlay.ts` fix these hooks: `[data-post-share]` · `.share-label` · `.share-icons` · `.share-icon[--native|--copy]` · `.share-wechat-wrap[.open|.share-hidden|data-in-wechat]` · `.share-pop` · `.share-card` · `.share-close[data-share-close]` · `.share-qr` / `.share-qr-img[data-share-qr]` · `.share-qr-title` · `.share-qr-help` · `.share-in-wechat` · `.share-copied-chip`; desktop two-column, mobile single-column.
  */
 import { share } from "~/config";
 import { iconMarkup } from "~/components/Icons/icon-markup";
 import { defaultLocale, t, getLocale } from "~/utils/i18n";
-// M2-5: share sheet skin ([data-overlay="share"] rules in overlays.css).
+// Share sheet skin ([data-overlay="share"] rules in overlays.css).
 import "~/styles/pages/overlays.css";
-// M7-3a: bar + QR modal reskin styles (additive only, no changes to overlays.css / article.css).
+// Share bar + QR modal styles (additive only, no changes to overlays.css / article.css).
 import "~/styles/pages/share.css";
 
 interface Props {
@@ -104,8 +87,8 @@ const closeLabel = "Close";
 /** Platform counts: purely decorative monospace small text ("10" flush against terracotta dot), language-agnostic. */
 const channelCount = String(items.length).padStart(2, "0");
 
-/* ── M7-3c: poster preview / download / short-link fallback (copy in component, no i18n dict expansion) ── */
-/** Build-time static assets (M7-3b-2); `<img>` has no src, share.ts writes it on modal open. */
+/* ── Poster preview / download / short-link fallback (copy in component, no i18n dict expansion) ── */
+/** Build-time static assets; `<img>` has no src, share.ts writes it on modal open. */
 const posterPath = slug ? `/poster/${slug}.png` : "";
 const posterAlt = `${title} — share poster`;
 const downloadLabel = "Download poster";
@@ -307,7 +290,7 @@ const platformLinks = items.filter((item) => Boolean(item.href));
     )
 }
 
-<!-- Style chain: article.css (legacy skeleton) → overlays.css (modal base) → share.css (M7-3a reskin). -->
+<!-- Style chain: article.css (skeleton) → overlays.css (modal base) → share.css. -->
 
 <script>
     import "~/scripts/share";
