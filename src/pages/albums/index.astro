@@ -1,14 +1,7 @@
 ---
 /**
- * C-2 gallery list (M2-8c, Chinese route)
- * ------------------------------------------------------------------
- * Page does three things: fetch data (entity contract normalize) → gallery wall → three states.
- * Gallery order = data file order (manual maintenance ordered by most recent trip backward); page does not sort:
- * e2e asserts "page order = data order"; two sort orders would make the assertion self-referential.
- *
- * Thumbnail/original separation not on this page (only cover thumbnails here); detail page is this card's main arena.
- * Empty/error states are page states: route always 200, navigation and comments unaffected.
- * Build-time `PUBLIC_ALBUMS_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ * Gallery list: cover thumbnails only (no thumbnail/original separation); gallery order = data file order (manual, most recent trip first), page does not sort because e2e asserts "page order = data order".
+ * Empty/error are page states (route always 200, navigation and comments unaffected); build-time `PUBLIC_ALBUMS_STATE=empty|error` previews them without mutating data.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";
