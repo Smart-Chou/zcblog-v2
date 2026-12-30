@@ -3,24 +3,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * P-06 Essays / P-07 Kudos acceptance (M2-6b)
- *
- * Coverage (page-level criteria for `19-m2-plan.md` §3.0 + card-specific):
- *  1. Route 200: `/talks/`, `/talks/`, `/donate/`, `/donate/`
- * 2. Exactly 1 <h1>; title hierarchy doesn't skip (both pages, dual languages)
- *  3. light/dark × 390/768/1440: no horizontal overflow
- *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
- * 5. Keyboard: Tab enters page body; focusable elements in shell have ≥2px focus ring, color = --color-ring-focus
- *  6. prefers-reduced-motion: 0 running animations, block displacement <0.5px
- * 7. Page-level CLS (2s after load) ≤ 0.05 @1440 / 390.
- *  8. Contract:
- *  · Essays — card count = adapter total; external links use target="_blank" + rel="noopener"; images include dimensions
- *  · Support — payment method count = injected count and each QR code has alt/src; zero empty src in page
- *  9. Empty state / error state: Assert using real build artifacts (`PUBLIC_TALKS_STATE` / `PUBLIC_DONATE_STATE`),
- *  proving "data missing/corrupted → still 200" is not a mock, but the same build chain
- * 10. 6 evidence screenshots (two pages × light/dark 1440 + light 390)
- */
+/** Essays (`/talks/`) and support (`/donate/`) pages: one h1, no overflow, axe serious/critical/incomplete = 0 in both themes,
+ * focus rings, reduced-motion, CLS ≤ 0.05, card/link/QR contracts, real empty/error builds via `PUBLIC_*_STATE`, 6 evidence screenshots. */
 
 const ROOT = process.cwd();
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
@@ -540,7 +524,7 @@ test("Appreciation contract: payment method = injection count, each QR code has 
     const total = Number(await page.locator(DONATE.shell).getAttribute("data-donate-total"));
     const status = await page.locator(DONATE.shell).getAttribute("data-donate-status");
     expect(accounts, "injection point has 3 payment methods").toBe(3);
-    // M8-6-4: The 4 placeholder names (Zhang San / Li Si / Wu Ten / Zheng Eleven) in the ledger have been cleared according to acceptance → default build goes to real empty state
+    // The ledger has no placeholder entries → default build is a real empty state.
     // Here we no longer assume 'the ledger must have data', but assert on status branch (ok must have entries, empty must total=0)
     if (status === "ok") {
         expect(total, "ok state: ledger must actually have entries").toBeGreaterThan(0);
@@ -611,7 +595,7 @@ test("All icons from closed set: 0 fallback? in page body", async ({ page }) => 
     }
 });
 
-/* ───────────────── 9c. M8-6-4 Sponsorship Page Structure Contract (P4-01...P4-06) ───────────────── */
+/* Sponsorship page structure contract */
 
 test("P4-01/02: Container properties complete, exactly one h1.donations-title#donate-title", async ({
     page,
@@ -632,7 +616,7 @@ test("P4-01/02: Container properties complete, exactly one h1.donations-title#do
         ).not.toBeNull();
     }
 
-    // M8-6-4 replaces header with PageHero: h1 semantic class appended via titleClass, id passed via id prop →
+    // PageHero appends the h1 semantic class via titleClass and the id via prop;
     // Legacy contract selectors `h1.donations-title#donate-title` remain valid.
     await expect(page.locator("h1.donations-title#donate-title")).toHaveCount(1);
     await expect(page.locator(`${DONATE.shell} .page-hero__title`)).toHaveCount(1);
@@ -863,7 +847,7 @@ test("Mobile (375 / 390): Payment cards and Q&A in single column, Ledger cardifi
     }
 });
 
-/* ───────────────── 9d. M8-6-3 Essay Page Structure Contract (P3-01...P3-07) ───────────────── */
+/* Essays page structure contract */
 
 test("P3-01/02: Container properties complete, exactly one h1.talks-title#talks-title", async ({
     page,
@@ -879,7 +863,7 @@ test("P3-01/02: Container properties complete, exactly one h1.talks-title#talks-
         ).not.toBeNull();
     }
 
-    // M8-6-3 Replace page header with PageHero: h1 semantic class appended via titleClass, id passed via id →
+    // PageHero appends the h1 semantic class via titleClass and the id via prop;
     // Legacy contract selectors `h1.talks-title#talks-title` remain valid.
     await expect(page.locator("h1.talks-title#talks-title")).toHaveCount(1);
     await expect(page.locator(`${TALKS.shell} .page-hero__title`)).toHaveCount(1);
@@ -1164,11 +1148,8 @@ function readBuilt(outDir: string, route: string): string {
     return readFileSync(file, "utf8");
 }
 
-/**
- * Attribute assertions on artifact HTML must be **quote-agnostic** (QA §5.5-4):
- * `postbuild/collapse-html-whitespace.mjs` folds `data-x="ok"` into `data-x=ok`
- * (`class`/`id`/`href`/`src`/`rel` etc. semantic attributes keep quotes), writing literal `data-x="ok"` causes false red.
- */
+/** Attribute assertions on artifact HTML must be quote-agnostic: `postbuild/collapse-html-whitespace.mjs` folds
+ * `data-x="ok"` into `data-x=ok` (semantic attributes keep quotes), so matching literal `data-x="ok"` causes false red. */
 function hasAttr(html: string, name: string, value: string): boolean {
     return new RegExp(`\\s${name}=["']?${value}["']?(?=[\\s>])`).test(html);
 }
@@ -1264,7 +1245,7 @@ test("Appreciation no-accounts state (fifth state): build succeeds, 0 code image
 
     for (const route of ["donate"]) {
         const html = readBuilt(outDir, route);
-        // Current fixture also empties ledger → status=empty, accounts=0 (QA §2.4 explicitly states this constraint)
+        // Current fixture also empties the ledger → status=empty, accounts=0.
         expectAttr(html, "data-donate-status", "empty", `${route}: no-accounts status`);
         expectAttr(
             html,
@@ -1299,7 +1280,7 @@ for (const page_ of PAGES) {
             { name: `${page_.key}-light-1440.png`, theme: "light" as Theme, width: 1440 },
             { name: `${page_.key}-dark-1440.png`, theme: "dark" as Theme, width: 1440 },
             { name: `${page_.key}-light-390.png`, theme: "light" as Theme, width: 390 },
-            // M8-6-3 / M8-6-4 onward both pages require 375 evidence (QA §3.5 mobile minimum)
+            // Both pages require 375px evidence (mobile minimum).
             { name: `${page_.key}-light-375.png`, theme: "light" as Theme, width: 375 },
         ];
 
