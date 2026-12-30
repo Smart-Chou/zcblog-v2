@@ -1,12 +1,7 @@
 ---
 /**
- * CultureGrid — display layer (M2-9) culture entry list
- *
- * Contract: consumes `CultureEntry[]`, only responsible for "one item per row" layout container; no data filtering, no empty-state fallback.
- * Empty state decided by page (component not rendered at 0 items) — putting empty-state copy in component means
- * "entry list" learns page state, then every new source requires component change.
- *
- * Styles in `src/styles/pages/culture.css` (`.culture-grid*`); this component carries no <style>.
+ * CultureGrid — layout container for `CultureEntry[]`; no data filtering or empty-state fallback (the page decides).
+ * Styles live in `src/styles/pages/culture.css`; this component carries no <style>.
  */
 import CultureCard from "~/components/Culture/CultureCard.astro";
 import type { CultureEntry } from "~/components/Culture/CultureCard.astro";

@@ -1,21 +1,7 @@
 ---
 /**
- * CultureCard — presentation layer (M2-9) a culture aggregation entry card
- *
- * Contract: consumes only `CultureEntry` (exported here) + a group title, 0 data fetching, 0 site-private copy.
- * Counts, year spans, category composition all computed by page and passed in — card recomputing would cause
- * Two sets of counts: "page shows 31, card shows 30".
- *
- * Structure: index (decorative) / source · title / one-line description / stats (dl) / category breakdown (ul).
- * One link per card (title), use `::after` to cover the whole card as hit area:
- * Whole card clickable, but Tab stops once, screen reader announces title once (not "two links to same target").
- *
- * Styles in `src/styles/pages/culture.css` (`.culture-card*`); this component carries no <style>.
- * Same criterion as ProjectCard / DeviceCard — display-layer card rhythm belongs to page stylesheet.
- *
- * Arrow uses icon instead of `→` glyph: bare symbol is "non-text character", axe color-contrast
- * cannot judge (reports incomplete: nonBmp), both themes flag a11y gate red. Switch to registered
- * `tabler:chevron-right` (path only, no text node) and judgment passes.
+ * CultureCard — presentation card consuming only `CultureEntry` + a group title; counts and breakdown are computed by the page.
+ * Styles live in `src/styles/pages/culture.css`; keep one `::after` hit area link and icon arrows (axe cannot judge `→` contrast).
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 

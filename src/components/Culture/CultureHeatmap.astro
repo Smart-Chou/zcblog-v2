@@ -1,17 +1,7 @@
 ---
 /**
- * CultureHeatmap — display layer (M8-6-2) Douban intake heatmap
- *
- * **Data scope (hard-coded here, read card before changing)**: only consumes `douban.json`'s `date` field
- * (entry ingest/scrape timestamp), title must read "Douban intake date".
- * **Prohibited** to use bangumi's `updated_at` as proxy for consumption date — that's the same scrape snapshot
- * (entire library concentrated on 2026-05-14), renders as a vertical line, not a check-in.
- *
- * Form: GitHub-style 7 rows × 53 columns grid, year-aligned; grid accessibility delegated to entire
- * `role="img"` + aria-label summary (reading 365 cells individually is noise, and decorative color blocks
- * should not participate in contrast judgment). Levels 0–4 binned by daily count, legend on title row right.
- *
- * Styles in `src/styles/pages/culture.css` (`.culture-heatmap*`); this component carries no <style>.
+ * CultureHeatmap — Douban intake heatmap from `douban.json`'s `date` field only; never use bangumi `updated_at` as a proxy.
+ * 7×53 year-aligned grid with a `role="img"` summary; levels 0–4; styles live in `src/styles/pages/culture.css`.
  */
 export interface HeatmapDay {
     /** `YYYY-MM-DD` (local scope, timezone already sliced by page). */
@@ -159,12 +149,8 @@ const activeDays = inYear.filter((day) => day.count > 0).length;
             </div>
             <div class="culture-heatmap__grid">
                 {
-                    /* Cell attributes are kept as short as possible (M8-9, the 105KB HTML budget is the tightest):
-                    · Level 0 emits no class — culture.css has no cell--0 rule and 370 of 371 cells are 0;
-                    · Value 0 emits no title — "2025-12-28 · 0" carries no information yet costs 8.7KB;
-                      days with content keep the full title, which makes hover hints more accurate;
-                    · Per-cell aria-hidden is omitted — the ancestor .culture-heatmap__body is role="img"
-                      + aria-label, so per ARIA its subtree is already hidden from assistive technology. */
+                    /* Keep cell attributes minimal for the HTML budget: level 0 emits no class, value 0 emits no title,
+                       and per-cell aria-hidden is omitted because the `role="img"` ancestor already hides the subtree. */
                 }
                 {
                     cells.map((cell) => (
