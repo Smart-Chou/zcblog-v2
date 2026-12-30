@@ -1,14 +1,7 @@
 ---
 /**
- * EssayItem — Essay card (P-06 · M2-6b)
- *
- * Only render the `TalkEntry` normalized by the adapter: this component does not read data sources or make state decisions.
- * All colors from tokens; spacing/font-size follow --space-* / --text-*; styles scoped to this file.
- *
- * a11y:
- * - Avatar is decorative (author name adjacent), alt=""; time uses <time datetime>, only included when parsing succeeds.
- * - Original link opens in new tab, rel=noopener noreferrer; accessible name via aria-label.
- * - Images carry width/height (prevent CLS) and per-image alt (content images, not decorative).
+ * EssayItem — Essay card. Renders only the adapter-normalized `TalkEntry` (no data-source reads or state decisions); colors from tokens, spacing/font-size via `--space-*`/`--text-*`, styles scoped.
+ * a11y: decorative avatar `alt=""`; `<time datetime>` only when parsing succeeds; original link opens in new tab with `rel=noopener noreferrer` and `aria-label`; images carry width/height (prevent CLS) and per-image alt (content images).
  */
 import { Image } from "astro:assets";
 import Icon from "~/components/UI/atom/Icon.astro";

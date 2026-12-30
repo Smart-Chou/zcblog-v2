@@ -13,12 +13,11 @@ interface Props {
     rel?: string;
     class?: string;
     /**
-     * Surface language (M6-1, optional). Default omitted = byte-for-byte identical output to before M6-1.
-     * - `media` (default): card brings its own surface (radius + shadow), for standalone media cards.
-     * - `plain`: no own surface, delegated to outer card / list row.
+     * Surface language (optional). Default omitted = byte-for-byte identical output to previous default.
+     * `media` (default) brings its own surface (radius + shadow); `plain` delegates to outer card / list row.
      */
     variant?: "media" | "plain";
-    /** Flush grid (M6-1, optional): remove radius/shadow, image fills cell (gallery 3-col flush use). */
+    /** Flush grid (optional): remove radius/shadow, image fills cell (gallery 3-col flush use). */
     flush?: boolean;
     "data-tags"?: string;
 }

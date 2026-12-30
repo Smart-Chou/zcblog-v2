@@ -1,15 +1,7 @@
 ---
 /**
- * Comment routing component (N-2b).
- *
- * Why not duplicate routing logic at four call sites (`MarkdownLayout` / `FriendsContent` /
- * `TalksContent` / `DonateContent`): all four originally wrote `waline.enable && <WalineComment>`,
- * each would need three-branch condition; risk of fixing one but missing three is too high. One routing component
- * converges "provider → concrete implementation" mapping in one place; call sites only write `<Comments locale>`.
- *
- * Why use `Astro.props.provider` instead of reading `comments.provider` in template:
- * `apps/demo` tsconfig lacks `vite/client` types; `import.meta.env` unavailable there
- * (N-2a already hit this snag, O7 gate caught it). So we read the constant from `src/config`, not env.
+ * Comment routing: centralizes provider → implementation mapping so call sites only write `<Comments locale>`,
+ * avoiding duplicated three-branch conditions. Reads `provider` from `src/config` rather than `import.meta.env` because `apps/demo` lacks `vite/client` types.
  */
 import { comments } from "~/config";
 import WalineComment from "~/components/UI/WalineComment.astro";
