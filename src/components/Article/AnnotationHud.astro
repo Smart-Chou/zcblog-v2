@@ -1,22 +1,6 @@
 ---
-/**
- * M7-4c · Annotation HUD (list / jump / delete)
- *
- * Component only ships "shell": a persistent but hidden-by-default entry button + an empty list container + an empty-state slot.
- * Entries rendered by `~/scripts/annotation-hud.ts` reading localStorage — annotations not on server,
- * Prerender only produces a fake entry that should never be seen.
- *
- * Three cost tiers (same discipline as AnnotationLayer bootstrap):
- *  1. **No annotations**: component-inlined bootstrap (~0.4 KB gz) does one string containment check,
- *  behavior module emits zero `import()` → closed state 0 requests;
- *  2. **Has historical annotations**: `localStorage` contains this docId then `import()`, entry button
- *  immediately shows count;
- *  3. **First highlight added on this page** (previously no annotations): watch `[data-annotation-layer]`
- *  `data-annotation-count`, only `import()` when it changes from "0" to non-zero.
- *
- * Layout: ≥1100px right-side float (avoid main content column, stack on TOC/card column); narrow screen is bottom drawer
- * (overlay + scroll lock + focus trap + restore on close).
- */
+/** Annotation HUD shell (list / jump / delete): prerender emits no entries; `~/scripts/annotation-hud.ts` renders them from localStorage and the inline bootstrap stays at 0 requests until annotations exist.
+ * ≥1100px right-side float, narrow screens use a bottom drawer (overlay + scroll lock + focus trap + restore on close). */
 interface Props {
     /** Same slug as AnnotationLayer: docId derivation rule must match (`article:<slug>`). */
     slug: string;
