@@ -1,21 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * N-1a series page acceptance (M5-12 · D-0145)
- *
- * Run: `pnpm series:e2e`
- *  (the local articles currently have 0 posts with `series`; series fixtures live in `e2e/fixtures/series/`, backfill falls under M5-13)
- *  2. Playwright's webServer starts via `astro preview`; this file asserts against 4321
- *
- * Acceptance checklist coverage:
- *  · Articles without `seriesOrder` do not appear in any series surface → "no series, no render"
- *  · Posts without `series` do not appear on any series page → "no series, no render"
- *  · Bilingual: `/series/` has English posts only; zh-only series do not emit `/series/<slug>/`
- *  · Reciprocal hreflang only when both locales have a same-name series; language switcher creates no dead links
- *  · Layout: exactly 1 h1, no horizontal overflow at 390px width (`.series-step` grid overflows most easily on narrow screens)
- *  · M5-13 (N-1b) post page series navigation: `.series-nav` progress, current post in the series TOC,
- *  prev/next post boundaries (first post has no previous / last post has no next / single-post series has no pagination area),
- *  and posts without `series` have **zero DOM** (not hidden; not rendered at all)
+ * Series page e2e (`pnpm series:e2e`); fixtures live in `e2e/fixtures/series/`, webServer uses `astro preview` on 4321.
  */
 
 const FIXTURE = {
@@ -24,7 +10,7 @@ const FIXTURE = {
     astroNotes: "/series/astro-notes/",
 } as const;
 
-/** Three fixture article titles (match M5-13/*.md one-to-one) */
+/** Three fixture article titles (match *.md one-to-one) */
 const ARTICLE = {
     stepOne: "/article/series-step-one/",
     stepTwo: "/article/series-step-two/",
@@ -82,7 +68,7 @@ test.describe("Series index /series/", () => {
         // Counts from series member counts: self-hosted 2 posts, astro-notes 1 post
         expect(rows[0].meta).toContain("1 posts");
         expect(rows[1].meta).toContain("2 posts");
-        // Index header stats (M8-6-5 structure: PageHero meta = total posts, SectionHead meta = series count)
+        // Index header stats (PageHero meta = total posts, SectionHead meta = series count)
         const heroMeta = (await page.locator(".series-hub .page-hero__meta").textContent()) ?? "";
         expect(heroMeta.replace(/\s+/g, "")).toContain("3posts");
         const sectionMeta =
@@ -212,7 +198,7 @@ test.describe("Single-locale output", () => {
     });
 });
 
-/* ──────────────── 5. Post page series nav (M5-13 · N-1b)─────────────── */
+/* ──────────────── 5. Post page series nav ──────────────── */
 
 test.describe("Series navigation on article pages", () => {
     test("First post: progress, TOC highlights current, only next link, series directory reachable", async ({

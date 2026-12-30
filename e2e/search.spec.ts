@@ -4,10 +4,8 @@ import { test, expect, type Page } from "@playwright/test";
 
 // Note: Search UI migrated to Pagefind Component UI (pagefind-modal-* Web Components).
 // 2026-10 audit selector update: legacy button[data-open-modal] / dialog /.pagefind-ui__result no longer valid.
-//
-// M7-1a (2026-11-09): Added "spotlight visual + breakpoint + axe + evidence screenshots" four test groups.
 // Existing 8 behavior tests (entry / open / Esc / input results / closed state 0 requests / close 0 new requests / ⌘K)
-// Preserve as-is — this card only swaps the shell, Pagefind behavior untouched.
+// Preserve as-is — Pagefind behavior untouched.
 
 test("Search button exists on page", async ({ page }) => {
     await page.goto("/");
@@ -50,7 +48,7 @@ test("Results appear after entering query", async ({ page }) => {
     await expect(results.first()).toBeVisible({ timeout: 15000 });
 });
 
-/* ───────── M2-5: Search spotlight wired into overlay base ───────── */
+/* ───────── Search spotlight wired into overlay base ───────── */
 
 test("Closed: 0 [data-overlay], and no pagefind / overlay modules downloaded", async ({ page }) => {
     const requested: string[] = [];
@@ -104,7 +102,7 @@ test("mod+k can open even when the module is not loaded (warm-up hook)", async (
     await expect(page.locator('[data-overlay="search"]')).toHaveCount(1, { timeout: 8000 });
 });
 
-/* ───────── M7-1a: spotlight visual (desktop command panel / mobile narrow version)───────── */
+/* ───────── spotlight visual (desktop command panel / mobile narrow version) ───────── */
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
