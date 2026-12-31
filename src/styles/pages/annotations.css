@@ -1,19 +1,8 @@
 /**
- * Annotation highlight (M7-4a)
- *
- * Defines only this one render state `mark.annotation-mark`: data layer (`src/scripts/annotations.ts`)
- * decides "which segment, which characters"; here decides "what it looks like". No global layout changes, no touching `article.css`,
- * Do not add default styles to `mark` either — `mark` without a class name keeps native browser rendering, avoiding accidental impact on 
- * `<mark>` written by the author in body copy.
- *
- * Three hard constraints:
- *  1. **No layout shift**: change only `background-color` and radius; `padding/margin/border/font`
- *  remains untouched — paragraph height must be identical before and after highlighting (e2e asserts this).
- *  2. **Continuous across line wraps**: When a long sentence wraps, `box-decoration-break: clone` gives each line its own complete
- *  rounded corners and background color, rather than stretching the first and last lines' rounded corners into a single strip.
- *  3. **light/dark always visible**: Use `color-mix` to mix the background color from the theme palette, following
- *  `[data-theme]`; raise the strength slightly in dark mode, otherwise it is barely visible on the ink-950 background.
- *      a 1px accent underline provides a non-color redundancy so color-blind users can still tell it apart.
+ * Annotation highlight: only the `mark.annotation-mark` render state is styled here, keeping `mark` without a class at native browser rendering.
+ * No layout shift (only background-color and radius change; paragraph height is identical before and after).
+ * box-decoration-break: clone keeps each wrapped line's corners and background complete; color-mix follows [data-theme] and a 1px accent
+ * underline provides non-color redundancy for color-blind users.
  */
 
 mark.annotation-mark {
@@ -40,7 +29,7 @@ mark.annotation-mark {
     --annotation-mark-line: color-mix(in oklab, var(--palette-accent-300) 65%, transparent);
 }
 
-/* Keyboard-accessible annotation (from M7-4b onward, mark has tabindex): focus ring uses the global ring token. */
+/* Keyboard-accessible annotation (mark has tabindex): focus ring uses the global ring token. */
 mark.annotation-mark:focus-visible {
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;

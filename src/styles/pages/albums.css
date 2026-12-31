@@ -1,30 +1,13 @@
-/* ============================================================
-   C-2 · Gallery (M2-8c)
-   ------------------------------------------------------------
-   Layout: editorial page header (reuse entities.css) → gallery wall (1/2/3 card columns)
-        → Gallery detail: page header + photo grid (1/2/3 columns, tile aspect ratio locked to 4/3).
-   Constraints:
-   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
-   - Sizing follows --space-* / --text-* / --radius-*; px appears only in 1px/2px borders and breakpoints.
-   - Column count is **breakpoint-driven** (not auto-fill): < 768 → 1, 768 → 2, ≥ 1280 → 3.
-     With auto-fill, "exactly 2 columns at 768" is coincidental; the e2e-asserted number has no contract meaning.
-   - Detail page photo grid uses CSS grid (M8-3b): tile aspect ratio locked to 4/3, images cover-cropped.
-     Previously a multi-column masonry (column-count) — each tile flowed at its own aspect ratio, column heights staggered, at the cost of
-     "image height unknown before arrival", causing the whole page to shift down when the first image loads. Measured photo ratios are mixed.
- (1920×1301 / 1920×1440 / 1554×2943 / 1920×2778 / 1920×1663), 
-     Only locking the tile aspect ratio achieves 0 layout shift; the full view is provided by the lightbox (original image has no width parameter).
-   - This file handles layout only: lightbox styles are injected on demand by fancybox (D-0057).
-   ============================================================ */
+/* Gallery: editorial header → 1/2/3-column wall → detail photo grid. Semantic tokens only (no hex / rgb() / hsl() / --palette-*; px only for 1px/2px borders and breakpoints).
+   Column count is breakpoint-driven (no auto-fill); detail grid locks tile aspect ratio to 4/3 for zero layout shift, full view via the fancybox lightbox (layout only, lightbox styles injected on demand). */
 
 /* Both album detail and list require a 1200 outer frame (same criterion as C-1/C-2 other pages). */
 .main:has(> .content > .entities--albums) {
     width: 100%;
 }
 
-/* Column count is a breakpoint contract (M8-3a): < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols.
-   3-col starts at 1280 instead of 1024: under a 1200 frame, 3 cols ≈ 384px each,
-   if 3 cols started at 1024 the cover would shrink to 240×180, degrading cards from "photos" to "stamps".
-   No masonry (R3): the index needs scannable equal-height equal-width cells, not a staggered puzzle. */
+/* Column count is a breakpoint contract: < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols.
+   3-col starts at 1280 (not 1024) so covers stay ≈384px under the 1200 frame; no masonry, the index needs scannable equal-height cells. */
 .albums-wall {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -209,9 +192,7 @@
     }
 }
 
-/* ── Photo Grid (detail page) ─────────────────────────────────────
-   Column count matches the index page (M8-3b): < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols,
-   determined by the breakpoint blocks below (no auto-fill; "exactly 2 cols at 768" is the contract). */
+/* Photo grid (detail page): column count matches the index page, set by the breakpoint blocks below (no auto-fill). */
 
 .album-grid {
     display: grid;
@@ -264,9 +245,7 @@
     color: var(--color-fg-muted);
 }
 
-/* ── Breakpoints: Column Count Is a Contract (375 / 768 / 1280 three-tier e2e assertions) ─────
-   Index and detail pages share the same criterion (M8-3a / M8-3b):
-   < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols; gap 16 / 20 / 24 tiers. */
+/* Breakpoints: column count is a contract, index and detail pages share < 768 → 1 col · 768 → 2 cols · ≥ 1280 → 3 cols, with gap 16 / 20 / 24 tiers. */
 
 @media (min-width: 768px) {
     .albums-wall {
