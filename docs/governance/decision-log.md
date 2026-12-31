@@ -5271,6 +5271,7 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Cost / What was given up**: Owner loses per-PR visibility before merge for these PRs; mitigated by the Manager's post-merge report (PR number, merge commit SHA, alert state, main workflow result).
 - **Verification**: `.claude/roles/playbook.md` §0.5 and §7.2 updated; `.claude/roles/souls/bot-6.md` iron rule and §4 updated; `python3 .claude/roles/bin/soul-sync.py --check` bot-6 no longer drifted (planner/builder/content-ops drift is from owner's commit `c83a6302`, untouched).
 - **Reversibility**: Reversible. Revert the playbook/soul lines and this entry; no code, gate, workflow or baseline change.
+- **Rollback trigger**: if a main workflow on the merged head fails (CI / Deploy / Deploy matrix / Perf / A11y PR smoke / Demo site), production shows an anomaly, or an after-the-fact gate blind spot is found, the Manager reverts the merge commit immediately, reports to the owner, and pauses the D-0310 exception until the owner re-authorizes.
 - **References**: item 255 (e2379), `.claude/roles/playbook.md` §0.5/§7, `.claude/roles/souls/bot-6.md`, `.github/dependabot.yml`, PR #97/#98/#99, D-0275, D-0304, D-0280.
 
 ## D-0311 · Comment-cleanup-type card batches with Reviewer + Gate double PASS merge to `origin/dev` without a per-batch needs-you card; overturns the D-0310 exclusion for these batches (2026-12-31)
@@ -5290,4 +5291,5 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Cost / What was given up**: Owner loses per-batch pre-visibility for these `dev`-only merges; mitigated by the Manager's post-merge report.
 - **Verification**: `.claude/roles/playbook.md` §0.5 and §7.2 updated; `.claude/roles/souls/bot-6.md` iron rule and §4 updated and synced to `~/.orca/bots/bot-6/SOUL.md`; `npx prettier --check` on the updated Markdown files exit 0.
 - **Reversibility**: Reversible. Revert the playbook/soul lines and this entry; no code, gate, workflow or baseline change.
+- **Rollback trigger**: if the integration tree checks fail after a batch push to `origin/dev`, or an after-the-fact gate blind spot is found, the Manager reverts the batch commits on `dev` immediately, reports to the owner, and pauses the D-0311 exception until the owner re-authorizes.
 - **References**: D-0310, item 232, item 255, `.claude/roles/playbook.md` §0.5/§7, `.claude/roles/souls/bot-6.md`, D-0275, D-0309.
