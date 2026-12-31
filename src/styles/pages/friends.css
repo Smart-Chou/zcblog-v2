@@ -1,14 +1,5 @@
-/* ============================================================
-   P-05 · Friends (M2-6a)
-   ------------------------------------------------------------
-   Layout: editorial header (mono kicker + serif title + accent short rule) → friends card grid
-        → two-column application (site info / three-step process) → precautions grid.
-   Constraints:
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - All rules are scoped to `.friends` (plus two:has() rules to cap page width).
-   - Empty and error states are page states, not exceptions: both retain the apply entry and comment area.
-   ============================================================ */
+/* Friends page: editorial header -> card grid -> two-column application -> precautions grid. All rules scoped to
+   `.friends` (plus two:has() width caps). Tokens only, px only 1px/2px and breakpoints; empty/error states keep the apply entry. */
 
 /* Default.content is article body width; friends page needs 1200 two-column.
    `.main` with margin-inline:auto (auto margin eats stretch), width falls back to
@@ -178,7 +169,7 @@
     list-style: none;
 }
 
-/* ── Friends Articles (M8-5a) ────────────────────────────────────── */
+/* ── Friends Articles ────────────────────────────────────────────── */
 
 .friends-articles {
     display: grid;
@@ -560,7 +551,7 @@
     border: 1px solid var(--color-border-default);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    /* M8-5c: dark fg-muted on bg-canvas only 3.49:1, apply entry is <a> text → default foreground color. */
+    /* Dark fg-muted on bg-canvas is 3.49:1, and the apply entry is <a> text -> default foreground color. */
     color: var(--color-fg-default);
     text-decoration: none;
     transition:
@@ -660,7 +651,7 @@
     }
 }
 
-/* ── Friends Apply Modal (M8-5c) ─────────────────────────────────────
+/* ── Friends Apply Modal ──────────────────────────────────────────────
    Desktop = centered card; ≤640 = bottom sheet (with safe-area fallback).
    Closed state uses `[hidden]` explicit display:none: UA only has `dialog:not([open])`,
    author style setting display overrides "closed".

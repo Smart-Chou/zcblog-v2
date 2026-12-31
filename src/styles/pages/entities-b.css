@@ -1,20 +1,5 @@
-/* ============================================================
-   C-1 · Device / Game (M2-7b)
-   ------------------------------------------------------------
-   This file only adds the "card system"; shells like header / block / three-state / dropped prompts are excluded.
-   Derived from `pages/entities.css` (import two copies across two pages simultaneously without duplicating shells:
-   duplicating would cause them to drift apart during future changes). This assumes the root elements of both pages
-   must include `.entities` (`.entities--devices` / `.entities--games`).
-
-   Layout (since M8-6-1, only devices remain; `.game-*` from the game page has been migrated into `pages/games.css`):
-   - Device = spec sheet (device-card): index / name / category·span / status → spec short tag → one-liner.
-     Two-column grid; single items span the full row (prevents placing a 352px card in a 1200px grid).
-
-   Constraints (same criteria as entities.css):
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - Scales, indices, and rating grids are decorative (aria-hidden); semantics are carried by text.
-   ============================================================ */
+/* Adds only the device card system; header / block / three-state / empty prompts come from `pages/entities.css`
+   (importing twice without duplicating shells). Root must carry `.entities`; tokens only; decorative grids aria-hidden. */
 
 /* ── Page Block Container ─────────────────────────────────────────── */
 
