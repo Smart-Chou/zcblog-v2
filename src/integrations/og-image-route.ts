@@ -1,7 +1,7 @@
 /**
  * `/og/[...og].png`'s site-side route shell (render logic in `packages/og-image`).
  *
- * This file handles three theme-side responsibilities (21-m3-plan.md §3.3 "assembled by theme injecting options"):
+ * This file handles three theme-side responsibilities:
  *  1. Palette: `OG_IMAGE_THEME` — literals from original route, moved out verbatim, pixel-for-pixel identical output;
  *  2. `buildOgImageOptions()` — reads site identity (`~/config`) and article collection
  *  (`~/utils/article-stats`), assembles into `createOgImageRoute()`'s input params,
@@ -17,7 +17,7 @@ import type { OgImageOptions, OgImageTheme } from "../../packages/og-image/src/t
 import { author, site } from "~/config";
 import { getAllArticles } from "~/utils/article-stats";
 
-/** OG image layout palette. The package must not depend on `@marxchou/dogeared-tokens` (§3.4); colors can only be injected as values. */
+/** OG image layout palette. The package must not depend on `@marxchou/dogeared-tokens`; colors can only be injected as values. */
 export const OG_IMAGE_THEME: OgImageTheme = {
     background: "#0d1117",
     foreground: "#f0f0f0",

@@ -1,12 +1,12 @@
 /**
- * Presentation-layer entity contract (M2-7a; M2-7b only adds devices / games)
+ * Presentation-layer entity contract
  * ------------------------------------------------------------------
  * Why a separate type layer: presentation pages (projects / skills / devices / games / timeline...) do not go through
  * content collections (`src/content.config.ts` is the article contract; mixing is not allowed); data is hand-written
  * typed files (`src/data/entities/*.ts`). So "where is the schema" must have a definitive answer:
  * It is this file — **type + validation + normalization** all share one source; pages and gates both read from here.
  *
- * Three-state semantics (following the M2-6a/M2-6b adapter convention):
+ * Three-state semantics:
  * ok Data available
  * empty File exists but has no entries (including site explicitly disabled) → Page shows empty state, route returns 200
  * error Invalid data shape (or all entries discarded) → Page shows error state + reason code
@@ -20,21 +20,20 @@
 
 /**
  * Contract version; increment +1 on breaking schema changes; the gate will log this.
- * v2 (M8-1a) is additive only: 17 optional fields for Project / Device / Skill + `EntityLink.kind?`,
- * all present-only—missing fields default to v1 behavior, old data passes as-is (`dropped = 0` is a hard assertion).
+ * Additive only: 17 optional fields for Project / Device / Skill + `EntityLink.kind?`,
+ * all present-only—missing fields default to old behavior, old data passes as-is (`dropped = 0` is a hard assertion).
  * Two subtractions: no `Device.yearPurchased` (`since` now calculates years), and `links` does not change shape.
  */
 export const ENTITY_CONTRACT_VERSION = 2;
 
-/** Data freshness threshold (days). Exceeding this triggers a warning, not a fail (14 §7 hard rule 3). */
+/** Data freshness threshold (days). Exceeding this triggers a warning, not a fail. */
 export const ENTITY_FRESHNESS_DAYS = 180;
 
 /**
  * Language of entity data (`LocalizedText` only contains zh / en fields).
  *
- * ⚠️ M2-11a: Relaxed from `"zh" | "en"` to **any UI language string**. Reason: entity page
- * `locale` parameters come from `getLocale()`; after registry adds zh-TW / ja / ko / fr, it becomes 6
- * values; M2-11b expands to 10 (+ de / es / pt-BR / ru) similarly. Meanwhile, `pick()` and each
+ * Relaxed from `"zh" | "en"` to **any UI language string**. Reason: entity page
+ * `locale` parameters come from `getLocale()`, so any registered UI language is accepted. Meanwhile, `pick()` and each
  * `*Label()` implementation already follow "non-en defaults to zh".
  * Relaxing types does not change rendering (zh/en is byte-for-byte consistent; new languages fallback to Chinese).
  * Data side still only has zh/en bilingual fields—`LocalizedText` and validation logic remain unchanged.
@@ -254,7 +253,7 @@ export interface TimelineEvent {
     /** One sentence stating what happened; no emotion, facts only. */
     detail: LocalizedText;
     kind: TimelineKind;
-    /** Technical name / version / number (untranslated), e.g. `Astro`, `D-0098`. */
+    /** Technical name / version / number (untranslated), e.g. `Astro`. */
     tags?: string[];
     links?: EntityLink[];
     /** Entry last verified `YYYY-MM-DD`. */
@@ -327,14 +326,14 @@ export interface Album {
 
 /**
  * Each data file exports exactly one meta.
- * `owner` is Rule 4 of 14 §7 "assigned to person"; `source` explains data provenance (hand-written / imported / imported then manually edited).
+ * `owner` is the responsible person; `source` explains data provenance (hand-written / imported / imported then manually edited).
  */
 export interface EntityMeta {
     /** `YYYY-MM-DD`; freshness gate anchor. */
     updated: string;
     /**
-     * **Required** (M2-7b co-sign requirement): broken data must have someone who can be @-mentioned.
-     * Optional would let "two copies written, new data missed" rely forever on conscience; E2 now judges directly.
+     * **Required**: broken data must have someone who can be @-mentioned.
+     * Optional would let "two copies written, new data missed" rely forever on conscience.
      */
     owner: string;
     source?: string;
@@ -354,7 +353,7 @@ const SITE_IMAGE = /^\/[a-z0-9][a-z0-9/_.-]*\.(?:webp|avif|png|jpe?g|svg)$/i;
 /** Icon sprite id (`collection:name` shape); closed-set membership checked by gate, contract zero-dependency. */
 const ICON_ID = /^[a-z0-9][a-z0-9-]*:[a-z0-9][a-z0-9-]*$/;
 
-/** v2 display cap; same source as docs/28 §2.1, changing here requires doc update (gate report quotes these numbers verbatim). */
+/** Display cap; changing here requires doc update (gate report quotes these numbers verbatim). */
 const CATEGORY_MAX = 24;
 const METRIC_MAX = 6;
 const METRIC_VALUE_MAX = 12;
@@ -899,7 +898,7 @@ export function validateMeta(value: unknown): string[] {
     if (!isRecord(value)) return ["meta is not an object"];
     const problems: string[] = [];
     if (!isIsoDay(value.updated)) problems.push("meta.updated must be YYYY-MM-DD");
-    // Attribution to person (14 §7 rule 4): M2-7b is mandatory; cannot rely on "just writing it down".
+    // Attribution to person is mandatory; cannot rely on "just writing it down".
     if (!isNonEmptyString(value.owner))
         problems.push("meta.owner required (Rule 14 §7 4: assign to a person)");
     if (value.source !== undefined && !isNonEmptyString(value.source))
@@ -1337,7 +1336,7 @@ export const albumSpec: EntitySpec<Album> = {
 export interface NormalizeOptions {
     /**
      * Build-time enforced state (`PUBLIC_*_STATE`).
-     * Only for acceptance/screenshots: `empty` / `error`. Other values ignored.
+     * Only for screenshots: `empty` / `error`. Other values ignored.
      */
     force?: string | null;
     /** Time baseline (`YYYY-MM-DD`); defaults to today. Tests use it to pin freshness. */
