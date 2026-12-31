@@ -1,17 +1,5 @@
-/**
- * SitePlayer (M8-4 site-level floating player) · Runtime
- *
- * Contract see `docs/governance/26-m8-4-player-spec.md`. Only one difference from the spec, and it is data-driven:
- * **Both sources are live streams** (`live: true`, no duration, not seekable), therefore
- *  - No progress bar rendered (spec §4.3 progress bar contract does not hold for infinite streams; painting a bar stuck at 0 is a false state);
- *  - `ended` sub-state (S3b) never occurs, but handling code is retained; switching to an on-demand source activates it.
- *
- * Three hard requirements (each has a corresponding post-mortem):
- *  1. **Singleton lives on DOM / window**, not just module scope — swup `reloadScripts: true`
- *  re-runs the module on every page transition, resetting module-level `let instance` (spec §1.2).
- *  2. **Node sits outside `main`**, created by this script; persists across page transitions, playback continues uninterrupted.
- *  3. **Close = stop + revoke stream + unload** (clear `src`, `load()`, remove node), not CSS hide.
- */
+/** Site player: both sources are live streams (no progress bar, `ended` never fires though handled), singleton lives on
+ *  DOM/window because swup `reloadScripts` re-runs the module, node sits outside `main` so playback persists, close = stop + revoke + unload. */
 import { radioStations, radioDefaultStation } from "~/config/radio";
 import { radioArmedKey as ARMED_KEY, radioPersistMode } from "~/config/radio-flags";
 
@@ -29,14 +17,8 @@ interface Station {
     live: boolean;
 }
 
-/**
- * UI copy (M8-4 follow-up / DESIGN §5.7.1 prohibits clause 11 G1).
- *
- * Source of truth written by server per-page locale into `<script type="application/json" id="site-player-copy">`
- * (`BaseHead/SitePlayerCopy.astro` + `utils/player-copy.ts`). Here we **keep only one zh copy
- * Fallback** — scripts must still work when markup is missing (old artifacts, stripped by CSP/sanitization, unit test environments).
- * Why not import dictionary: this module is a lazy-loaded chunk; 10 dictionaries would blow the §7 4KB gz budget.
- */
+/** UI copy: server writes per-page locale into `#site-player-copy`; this lazy chunk keeps one zh fallback so it still works
+ *  when that markup is missing, and imports no dictionary (10 of them would blow the 4KB gz budget). */
 interface Copy {
     player: string;
     play: string;
@@ -163,7 +145,7 @@ function write(storageKey: string, value: string | null): void {
     }
 }
 
-/** Volume is read-only on iOS — use feature detection, not UA sniffing (spec §2.3). */
+/** Volume is read-only on iOS — use feature detection, not UA sniffing. */
 function volumeIsWritable(audio: HTMLAudioElement): boolean {
     try {
         const probe = audio.volume;
@@ -244,7 +226,7 @@ function build(
     toggleButton.setAttribute("aria-expanded", "false");
     toggleButton.setAttribute("aria-controls", "site-player-extras");
     // `title` must be present on initial render: `syncToggleLabel` is only written on state changes; if the first frame is empty,
-    // "the collapse button's hint text" does not exist at all before expansion (M8-4's later i18n assertion catches exactly this).
+    // "the collapse button's hint text" does not exist at all before expansion.
     toggleButton.title = copy.expand;
 
     const headline = document.createElement("span");
@@ -402,7 +384,7 @@ function mount(): void {
     if (w.__sitePlayer) return;
     // Empty dataset = site-wide no player rendering (valid state, see `~/config/radio` file header).
     // Must return here **before creating any nodes**: S0's "0 bytes / 0 nodes" is guaranteed by code,
-    // Not backed by a "data is always non-empty" guarantee (D-0172).
+    // Not backed by a "data is always non-empty" guarantee.
     if (radioStations.length === 0) return;
 
     const station = stationById(read(STATION_KEY));
@@ -437,7 +419,7 @@ function setState(player: Player, state: State): void {
     player.toggleButton.setAttribute("aria-expanded", String(expanded));
     const extras = player.root.querySelector<HTMLElement>("[data-player-extras]");
     if (extras) extras.hidden = !expanded;
-    // Collapsed state does not render the volume slider (spec §2.3: "do not render").
+    // Collapsed state does not render the volume slider.
     if (player.volumeWrap) player.volumeWrap.hidden = !expanded || !player.volumeWritable;
     syncToggleLabel(player);
 }
@@ -453,7 +435,7 @@ function render(player: Player): void {
 function setPlaying(player: Player, playing: boolean): void {
     player.playing = playing;
     player.root.dataset.playing = String(playing);
-    // §4.2: Name flip, no aria-pressed
+    // Name flip, no aria-pressed
     player.playButton.removeAttribute("aria-pressed");
     player.playButton.setAttribute(
         "aria-label",
@@ -541,7 +523,7 @@ function bind(player: Player): void {
     player.muteButton.addEventListener("click", () => {
         const muted = !audio.muted;
         audio.muted = muted;
-        // spec §4.2 A4: Mute key is a true toggle – label remains constant, aria-pressed toggles.
+        // Mute key is a true toggle – label remains constant, aria-pressed toggles.
         // Renaming (Mute → Unmute) changes both screen-reader "Name" and "Pressed State",
         // and also violates A4's "same aria-label" criterion.
         player.muteButton.setAttribute("aria-pressed", String(muted));
@@ -575,7 +557,7 @@ function bind(player: Player): void {
     });
     audio.addEventListener("error", () => setError(player));
 
-    // Only one audio source site-wide (spec §6.2 item 12: must not play at the same time as the in-page player on /music/).
+    // Only one audio source site-wide: must not play at the same time as the in-page player on /music/.
     // The in-page player (`music-player.ts`) is outside this component's control, so listen here for **any** other
     // Media element play event (capture, received across shadow/subtree); stops itself first.
     player.onDocPlay = (event) => {
