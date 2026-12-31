@@ -2,21 +2,8 @@ import type { CollectionEntry } from "astro:content";
 import { articleSlug, filterByLang, type ArticleLang } from "~/utils/article-url";
 
 /**
- * Data layer for series / columns (M5-12 · D-0145)
- *
- * Contract (only two frontmatter fields; see `src/content.config.ts`):
- *  · `series` = URL slug, ASCII lowercase kebab; **not display name**
- *  · `seriesOrder` = ascending sequence number within series, defaults after already-numbered posts
- *
- * Display name derived from slug (`seriesNameOf`): no "series registry" config at site level,
- * and no third field in frontmatter — fewer fields means fewer mistakes when backfilling posts.
- *
- * Three hard rules:
- *  1. **Zero series = zero series**: `collectSeries` returns only groups with posts; upstream with empty array
- *  (`getStaticPaths`) returns `[]` directly, so sites without series get no extra routes/shells.
- *  2. **Drafts excluded from series**: posts in `draft: true` neither counted nor sorted (consistent with list page).
- *  3. **Stable sort**: `seriesOrder` → pubDate asc → slug lexicographic, three-tier fallback,
- *  duplicate numbers won't cause different order across builds (visual baseline stays steady).
+ * Use only `series` (lowercase kebab URL slug) and `seriesOrder`; derive display names from slugs instead of adding a registry or third frontmatter field.
+ * Exclude drafts and empty groups, and sort by `seriesOrder`, publication date, then slug for stable routes and builds.
  */
 
 /** Same origin as `content.config.ts` zod regex; change one must change the other. */
@@ -115,16 +102,8 @@ export function collectSeries(posts: ArticleEntry[]): SeriesGroup[] {
 }
 
 /**
- * Post page series context (M5-13 · N-1b): current post's series + its position in series + prev/next.
- *
- * Shares same `collectSeries` sort result as list page — post page "next" must match
- * next step in `/series/<slug>/`; two separate sort implementations will eventually drift.
- *
- * Returns `null` in four cases (caller **renders no DOM**, leaves no shell):
- *  1. Passed collection lacks this post (id mismatch)
- *  2. Post has no `series`
- *  3. Aggregation lacks this series (defense: theoretically impossible)
- *  4. Current post not in series members (draft / dirty data from concurrent build)
+ * Return the current post's series context (position, previous, and next) using `collectSeries`'s shared sort so list and post-page navigation cannot drift.
+ * Return `null` when the post, series, or membership is missing, including draft or concurrent-build data; callers render no DOM or shell.
  */
 export interface SeriesContext {
     group: SeriesGroup;
