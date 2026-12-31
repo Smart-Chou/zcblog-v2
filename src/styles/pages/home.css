@@ -1,22 +1,8 @@
-/* ============================================================
-   P-01 · Home (M6-2 / marx_s_blog_2 + marx_s_blog_mobile_home)
-   ------------------------------------------------------------
-   Layout: 1140 shell with 8/4 two-column (desktop), single-column (mobile, D-0110).
-   Visual language (on top of M6-1 base):
-   - Card = paper-white surface + 1px border + --shadow-1, hover lifts 2px to --shadow-3;
-   - Section header = terracotta vertical bar + sans-serif subheading + right-aligned equal-width small link (no underline);
-   - Meta = monospace 12px, heading = serif, body/UI = DM Sans;
-   - Mobile follows mobile mockup (marx_s_blog_mobile_home) **does not show** Popular / Friends,
-     footer still keeps both entries.
-   Constraints:
-   - Only consumes tokens (tokens package semantic layer); this file contains no hex / rgb() / hsl().
-   - All rules scoped inside `.home`, no cross-pollution with shared styles.
-   - Breakpoints: 1024 (two-column → single-column), 768 (card horizontal → vertical / shrink spacing), 450 (narrow).
-   - reduced-motion: only disables animations and transitions, does not hide content (§3.0-6).
-   ============================================================ */
+/* Home: 1140 shell, 8/4 two-column collapsing to one at 1024 / 768 / 450; tokens only (no hex/rgb()/hsl()),
+   all rules scoped to .home, reduced-motion only drops animation and transitions. */
 
-/* `.main` is already 1140 outer frame + 24 padding (M6-1 base.css), home page no longer re-constrains width,
-   otherwise hero / grid would be offset 30px left/right vs header brand block. */
+/* `.main` is already the 1140 outer frame with 24 padding; re-constraining width here would offset
+   hero / grid by 30px against the header brand block. */
 .main > .content:has(> .home) {
     max-width: none;
 }
@@ -123,7 +109,7 @@
     display: none;
 }
 
-/* Typewriter slogan (keep TypewriterText, LCP copy arrives with HTML, see D-0087) */
+/* Typewriter slogan: keep TypewriterText so the LCP copy arrives with the HTML. */
 .home-hero__motto {
     margin: var(--space-4) auto 0;
     min-block-size: 1.8em;
@@ -288,7 +274,7 @@
     gap: var(--space-6);
 }
 
-/* Mobile order follows marx_s_blog_mobile_home: Posts → Notes → Photos (D-0110) */
+/* Mobile order follows the mobile mockup: Posts → Notes → Photos. */
 .home-main .posts-section {
     order: 1;
 }
@@ -609,19 +595,8 @@
     background-color: var(--color-bg-sunken);
 }
 
-/* Album originals have a camera-straight-out white EXIF watermark at bottom (content 4:3 ≈ 1442px high,
-   plus 221px white bar, total 1663px @1920 wide; measured white bar starts at y=1442).
-   Direct cover into square crops: landscape leaves white bar in frame, portrait crops it out,
-   so bottom edges of 4 images don't align.
-   M2-2b once used "image frame stretched to 133.334% width + left offset -66.667%" to simulate cropping:
-   Visually equivalent to cover, but <img>'s actual rect is wider than the viewport —
-   e2e/pages-home.spec.ts's horizontal overflow assertion fails at the 768 tier (content flush to edges):
-   `img right=770 > 768`. M6-2 rewritten to native syntax with the same cropping semantics:
-   Box = 100% width/height, object-fit: cover scales to height, horizontally centered, crops sides,
-   White strip falls outside the frame and is clipped by.photo-frame's overflow:hidden, bottom-aligned;
-   img rect no longer overflows. Vertical direction not cropped (object-position: center top),
-   Image bottom edge therefore won't press onto figcaption (pressing would cause axe to flag caption as
-   color-contrast incomplete: background obscured by other elements, cannot compute). */
+/* Album originals carry a camera white EXIF bar along the bottom; square cover cropping clips it under
+   .photo-frame's overflow:hidden so the image rect stays in the viewport and never presses onto figcaption. */
 .photo-image {
     display: block;
     inline-size: 100%;
@@ -1166,13 +1141,13 @@
     }
 }
 
-/* ── Focus ring: page content unified to design system token (§3.0-5) ──────── */
+/* ── Focus ring: page content uses the design-system focus token ──────────── */
 
 .home :focus-visible {
     outline-color: var(--color-ring-focus);
 }
 
-/* ── reduced-motion: 0 animation / 0 transition (§3.0-6) ────────────── */
+/* ── reduced-motion: no animation / no transition ─────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
     .home *,
@@ -1183,7 +1158,7 @@
         scroll-behavior: auto !important;
     }
 
-    /* TypewriterText component has built-in cursor blink animation; component not within this card boundary, disabled at page level here */
+    /* TypewriterText's built-in cursor blink animation is disabled at page level. */
     .home .typewriter::after {
         animation: none !important;
     }

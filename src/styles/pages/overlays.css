@@ -1,21 +1,12 @@
-/* ============================================================
-   M2-5 · O-01 overlay base (search / share / redirect guard / shortcuts / gestures / lightbox)
-
-   One semantic, six reuses:
-     [data-overlay="<name>"] open-state marker (closed state must have 0 — e2e criterion)
-     .ovl__scrim scrim layer (click to close)
-     .ovl__panel panel (tokenized surface / radius / shadow)
-     .ovl__close close control (≥ 44px hit area beyond visual size)
-
-   Constraints: 0 color literals (all tokens.css), px only in 1px/2px border and breakpoints.
-   ============================================================ */
+/* Overlay base for search / share / redirect guard / shortcuts / gestures / lightbox, sharing one semantic:
+   [data-overlay="<name>"] open-state marker (closed = 0, an e2e criterion), .ovl__scrim click-to-close scrim,
+   .ovl__panel tokenized surface, .ovl__close control with a ≥ 44px hit area; 0 color literals. */
 
 /* ---------- Base: scrim + panel ---------- */
 
 /* `[data-overlay]` is only "open" marker; `.ovl` is the in-page scrim shell (redirect guard is page-level rect, no.ovl) */
-/* z-axis: must cover existing article layers — TOC toc.css 90, back-to-top 100, reading progress 1000.
-   tokens' --z-modal = 50 is below them (overlay penetrated by TOC card, verified on M2-5),
-   tokens.json not in this card boundary; use literal here as fallback, z-axis closure left to M2-12. */
+/* z-axis: must sit above existing article layers — TOC (90), back-to-top (100), reading progress (1000);
+   tokens' --z-modal = 50 is below them, so a literal is used here as fallback. */
 [data-overlay].ovl {
     position: fixed;
     inset: 0;
