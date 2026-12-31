@@ -54,8 +54,16 @@ export async function buildOgImageOptions(): Promise<OgImageOptions> {
 
 const prepared = (async () => {
     const options = await buildOgImageOptions();
+    /**
+     * Articles with a cover use that cover directly as the share card (see MarkdownLayout),
+     * so `/og/<slug>.png` is generated only for the remaining cover-less articles; the
+     * generated card stays their fallback and keeps the artifact set equal to its consumers.
+     */
+    const coverless = new Set(
+        (await getAllArticles()).filter((entry) => !entry.data.image?.url).map((entry) => entry.id),
+    );
     return {
-        posts: options.posts,
+        posts: options.posts.filter((post) => coverless.has(post.slug)),
         route: createOgImageRoute(options),
     };
 })();

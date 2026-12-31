@@ -1,24 +1,7 @@
 #!/usr/bin/env node
 /**
- * 3:4 share poster (1200×1600) render variant test.
- *
- *   node --test test/poster.test.mjs
- *
- * Note: `package.json`'s `test` script still `node --test test/smoke.test.mjs` (this card forbids changing
- * package.json), so this case must run separately; `pnpm --filter ./packages/og-image test`
- * still only runs smoke (default OG golden baseline on that chain).
- *
- * Test subject is **release artifact** `dist/`, same as smoke. Image assertions require real fonts:
- * `DOGEARED_OG_FONT_DIR` → repo `.astro/fonts`, skip entire set if not found.
- *
- * Assertions in three layers:
- *  1. Dimensions/baseline: default branch still 1200×630, byte-identical to smoke golden sha256;
- *  2. Variant: `poster: true` is 1200×1600, strict 3:4;
- *  3. Pixel structure (sharp decode then scan rows/cols): footer within bottom padding, text not exceeding right padding,
- *  top padding clean, middle has flexGrow gap (indicates no block squeezed/clipped), tags pill row present.
- *
- * Also write poster.png / og-1200x630.png to `docs/_reviews/poster/`, and print
- * `POSTER_METRICS` (elapsed / RSS / bytes / sha256) for evidence.
+ * 3:4 share poster (1200×1600) render variant test: run `node --test test/poster.test.mjs` separately (package `test` script runs smoke only);
+ * image assertions need real fonts (`DOGEARED_OG_FONT_DIR` → repo `.astro/fonts`, else skip).
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -34,8 +17,6 @@ const outDir = path.join(repoRoot, "docs", "_reviews", "poster");
 
 const pkg = await import(path.join(pkgRoot, "dist", "index.js"));
 const { default: sharp } = await import("sharp");
-
-/* ───────────────────────── FIXED INPUT ───────────────────────── */
 
 const SITE = {
     title: "Dogeared Fixture",
@@ -79,8 +60,6 @@ const LONG_POST = {
         "not move a single pixel during this variant refactor.",
 };
 
-/* ───────────────────────── Fonts ───────────────────────── */
-
 function resolveFonts() {
     const candidates = [
         process.env.DOGEARED_OG_FONT_DIR,
@@ -116,8 +95,6 @@ const render = async (route, slug) => {
     return { res, body: Buffer.from(await res.arrayBuffer()) };
 };
 
-/* ───────────────────────── 1. Package shape (no fonts required) ───────────────────────── */
-
 test("exports: poster is an optional switch on options and adds no runtime export", () => {
     assert.deepEqual(
         Object.keys(pkg),
@@ -137,8 +114,6 @@ test("dist: satori/sharp appear only in the route module", () => {
     assert.deepEqual(importsOf('from "satori"'), ["route.js"]);
     assert.deepEqual(importsOf('from "sharp"'), ["route.js"]);
 });
-
-/* ───────────────────────── 2. Dimensions and default baseline (fonts required) ───────────────────────── */
 
 test(
     "default branch: 1200×630, byte-identical to the smoke golden",
@@ -182,8 +157,6 @@ test("poster:true: 1200×1600, exactly 3:4", { skip: needsFonts }, async () => {
     assert.equal(height, 1600, "height");
     assert.equal(width * 4, height * 3, "aspect ratio must be exactly 3:4");
 });
-
-/* ───────────────────────── 3. Pixel Structure (No Glyph Clipping / No Overflow) ───────────────────────── */
 
 /** Layout constants (aligned with src/route.ts POSTER_LAYOUT; changing this triggers tests first). */
 const P = { width: 1200, height: 1600, paddingX: 96, paddingBottom: 80, borderLeft: 6 };
@@ -310,8 +283,6 @@ test(
         );
     },
 );
-
-/* ───────────────────────── 4. Artifacts + Metrics ───────────────────────── */
 
 test(
     "writes poster.png / og-1200x630.png and reports timing and memory",

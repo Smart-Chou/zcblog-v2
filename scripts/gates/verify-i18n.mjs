@@ -1,28 +1,5 @@
 #!/usr/bin/env node
-/**
- * verify-i18n.mjs — Executable criteria for i18n registry / fallback chain / routing capability (M2-11a build · M2-11b 10-gate closing)
- *
- * Why run real code: the registry's semantics (who falls back to whom, which languages are enabled in this build)
- * are **behaviors**, not text. Therefore, `src/utils/i18n.ts` is copied into a temporary module here
- * (only replacing `~/data/...` aliases with relative paths and adding Node-required extensions to JSON imports
- * for `with { type: "json" }`), then imported to call real functions — regex-only source scanning
- * would result in false positives when 'logic changes but text remains the same'.
- *
- * Criteria:
- *  I1 registry ↔ dictionary file bidirectional consistency (all registered have JSON, all JSON are registered)
- *  I2 astro.config.mjs i18n section matches registry (locales / fallback / default)
- *  I3 Dictionary shape: keys ⊆ zh baseline set, leaves are strings, empty strings only allowed if zh key is also empty
- *  I4 Route critical keys must be 100% literal (nav/site/common/footer/article/blog/archives/tags/home/douban/bangumi)
- *  I5 Fallback chain: any key must return a value in any language (never return the key itself); missing words must fallback to the default language
- *  I6 Coverage reporting (ratchet floor 45%)
- *  I7 Five [locale] template routes exist and use templateLocales(); must not conflict with static language directories
- *  I8 I18N_LOCALES switch semantics (unset = en only; all = 10; list = subset)
- *  I9 (Optional, VERIFY_I18N_DIST=1) dist artifact assertion: 5 routes for 8 languages are written, no site-wide duplication
- *  I10 (Optional, VERIFY_I18N_DIST=1) dist artifacts must **not contain raw keys** (like `site.title`
- * missing translation markers) — scan every HTML against the full baseline key set; any hit is an error
- *
- * Exit code: 0 for all green / 1 for errors.
- */
+/** Registry/fallback semantics are behavior, so `src/utils/i18n.ts` is copied to a temp module and imported rather than regex-scanned. */
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

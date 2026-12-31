@@ -71,8 +71,7 @@ if (!hitokoto) return;
         transition: opacity 0.3s ease;
     }
 
-    /* M2-13a: Original color is light-surface warm gray; on dark surface (canvas / doc site panel) only 3.0–3.1:1.
-       Dark mode uses muted warm gray, tested at 6.7–6.9:1; light mode retains original value 5.3:1. */
+    /* Light-surface warm gray reaches only 3.0–3.1:1 on dark surfaces (canvas / doc site panel); dark mode uses muted warm gray at 6.7–6.9:1, light mode keeps 5.3:1. */
     :global([data-theme="dark"]) .hitokoto-source {
         color: var(--color-muted);
     }

@@ -1,17 +1,7 @@
 ---
 /**
- * BottomTabs — bottom main navigation for ≤640 (M8-6-6).
- *
- * Form derived from `mobile_home` / `mobile_albums_gallery` / `mobile_culture_hub` three mobile comps
- * The same `<nav>`: 4 'icon + small text' entries, translucent surface + top hairline, `pb-safe`.
- *
- * Three hard constraints (phase a-1 / acceptance criteria §3.4):
- * 1. **Default `display:none`, only visible in `≤640`** — pure CSS, safe without JS;
- * The container does not exist on desktop, so the 478-page desktop layout and baseline are unaffected;
- * 2. **`env(safe-area-inset-bottom)`** — notch-screen bottom gesture bar does not overlap the hit area;
- * 3. **Hit area ≥44×44, spacing ≥8px** — 4 entries split width equally, `gap` fixed at 8.
- *
- * Render timing matches Header/Footer (only appears in `!isSplash`) to avoid splash template being hung with a nav item.
+ * BottomTabs — bottom main navigation for ≤640: default `display:none`, visible only in `≤640` (pure CSS).
+ * Uses `env(safe-area-inset-bottom)`; hit area ≥44×44 with 8px gap; renders only when `!isSplash`.
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { getLocale, stripLocalePrefix, t } from "~/utils/i18n";

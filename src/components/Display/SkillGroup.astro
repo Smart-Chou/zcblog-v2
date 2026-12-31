@@ -1,15 +1,7 @@
 ---
 /**
- * SkillGroup — display layer (M2-7a) a group of skills
- *
- * Contract: only consumes `SkillGroup` (src/types/entities.ts) + locale.
- * Structure: group title / one-line description / item count → skill rows (icon · name · tier · scale · note).
- *
- * v2 wiring (C27): `icon` rendered before name (decorative, name is semantic); `highlight` pinned and marked
- * "Mainline" label. Label copy passed by page, component does not embed a second dictionary.
- *
- * a11y: tier provides both text (Exploring / Regular / Proficient / Deep) and 4-segment scale; scale is purely decorative
- * (aria-hidden), text label is semantic — relying only on color/length to express level gets swallowed by screen readers.
+ * SkillGroup — skills group: consumes only `SkillGroup` + locale; `icon` before the semantic name, `highlight` pinned with a page-supplied "Mainline" label;
+ * a11y: tier renders text (Exploring / Regular / Proficient / Deep) plus a decorative 4-segment scale (aria-hidden).
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import {

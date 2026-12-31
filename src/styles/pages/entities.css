@@ -34,8 +34,6 @@
     min-inline-size: 0;
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
-
 .entities-hero {
     display: flex;
     flex-direction: column;
@@ -146,8 +144,6 @@
     letter-spacing: var(--tracking-wide);
     color: var(--color-fg-muted);
 }
-
-/* ── Project Grid / Cards ──────────────────────────────────────── */
 
 .project-grid {
     display: grid;
@@ -587,8 +583,6 @@
     }
 }
 
-/* ── Skill Grouping ─────────────────────────────────────────────── */
-
 .skill-legend {
     display: flex;
     flex-wrap: wrap;
@@ -818,8 +812,6 @@
     content: " · ";
 }
 
-/* ── Empty State / Error State ────────────────────────────────────────── */
-
 /* Degraded prompt when some items are discarded (`entry-dropped`): prevents "one is missing" from being silent. */
 .entities-notice {
     margin: 0;
@@ -886,8 +878,6 @@
     /* Status block background is sunken: small text uses default foreground color. */
     color: var(--color-fg-default);
 }
-
-/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (max-width: 768px) {
     .project-card {

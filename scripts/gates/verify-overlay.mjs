@@ -1,36 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-overlay.mjs — M3-5 overlay gate contract (criteria + classifier)
- *
- * Turn the three path categories (T / O / X) in `docs/governance/21-m3-plan.md` §4.1 from docs into runnable criteria:
- * Every rule in site manifest `site.manifest.json` must map to a real file; any tracked file
- * must not be missed (unclassified) nor claimed by two categories at once (ambiguous).
- *
- *  O0 manifest self-consistency: `site.manifest.json` parseable; manifestVersion / theme / classes / anchors present;
- *  theme.version lockstep with root `package.json` version; `changeLog` each entry is
- *  `D-NNNN` + valid date + non-empty description (manifest changes leave trace, R-47 "write decision log" criterion).
- *  O1 full coverage: every file in `git ls-files` hits exactly one category → `classified=N unclassified=0`.
- *  O2 unique ownership: same path must not match both T/O/X → `ambiguous=0`.
- *  O3 rule liveness: every `rules` in T/O hits at least 1 tracked file (dead rule = contract drift, fail);
- *  `reserved` allows 0 hits (reserved for "future" paths, info only).
- *  O4 anchors: each `anchors` in manifest exists and classification matches declaration (covers representative paths for all three sides of T/O/X).
- *  O5 tool parity: `scripts/theme-sync.mjs --list theme|overlay` matches gate counts exactly
- *  (upgrading tool and gate must not each hold a separate source of truth).
- *  O6 probes: 7 synthetic paths (T / O / override / X / unclassified / build dir) must land in expected categories.
- *  O7 example overlay: `apps/<site>/` each overlay field completeness (config 4-piece export set isomorphic with
- *  `theme-template/src/config/*`, ≥1 frontmatter v4 post, ≥1 valid JSON,
- *  no theme code paths) — criteria shared with `scripts/create-site.mjs` via this file's `validateOverlay()` (R-50).
- *
- * Usage
- *  node scripts/gates/verify-overlay.mjs # run O0–O7
- *  node scripts/gates/verify-overlay.mjs --report # extra: print category distribution & planned baseline diff
- *  node scripts/gates/verify-overlay.mjs --root <dir> # run against temp copy (negative tests)
- *
- * Exports (`scripts/theme-sync.mjs` reuses same classifier, `scripts/create-site.mjs` reuses overlay validation):
- *   loadManifest / compileManifest / classifyWith / readTrackedFiles / classifyTracked / validateOverlay
- *
- * Exit codes: 0 = all PASS; 1 = any violation.
- * Summary line fixed as `RESULT PASS  classified=N unclassified=0`, for CI / card acceptance grep.
+ * Every rule in `site.manifest.json` maps to a real file and every tracked file hits exactly one of T / O / X (no unclassified, no ambiguous); `theme-sync.mjs` and `create-site.mjs` reuse the classifier.
+ * Summary line `RESULT PASS  classified=N unclassified=0` is what CI greps; exit 0 = all PASS, 1 = any violation.
  */
 
 import { execFileSync } from "node:child_process";
@@ -235,7 +206,7 @@ export function classifyTracked(root, manifest, compiled) {
 
 /* ───────────────────────── Overlay Field Completeness (O7 / create-site shared) ───────────────────────── */
 
-/** Site overlay must include 4 config files (§4.2: theme reads only the **values** of these 4 objects). */
+/** Site overlay must include 4 config files: the theme reads only the **values** of these 4 objects. */
 export const OVERLAY_CONFIGS = ["site.ts", "feature.ts", "ui.ts", "services.ts"];
 
 /** Theme code paths forbidden inside overlay (overlay holds identity/content/data only, no implementation). */

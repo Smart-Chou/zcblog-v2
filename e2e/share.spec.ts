@@ -194,9 +194,9 @@ test("1440 closed: 10 share hooks unchanged order, external links retain real sh
         const count = el.querySelector(".share-count") as HTMLElement;
         return {
             /**
-             * Vertical bar changed from `::before` pseudo-element to **real border** (`share.css:35`
+             * Vertical bar changed from `::before` pseudo-element to **real border** (`share.css:33`
              * `border-inline-start: 2px solid var(--color-accent-solid)`).
-             * Reason for change documented in `share.css:40` comments: pseudo-element would cover
+             * Reason for change documented in `share.css:38` comments: pseudo-element would cover
              * `.share-label` / `.share-count`, **axe reports color-contrast incomplete**.
              *
              * Therefore must read border width, not `::before` width — pseudo-element already

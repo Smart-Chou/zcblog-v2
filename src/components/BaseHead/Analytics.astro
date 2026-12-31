@@ -3,15 +3,8 @@ import { config, umami, site } from "~/config";
 
 const gaId = config.ga ?? null;
 
-/**
- * gtag deferred to "idle or first interaction" (D-0086).
- *
- * gtag.js single file ~178KB, previously loaded via async directly from head: it competes with critical resources for bandwidth,
- * and blocks main thread for 200–400ms (Lighthouse mobile TBT from ~50ms to ~300ms).
- * Delaying analytics by a few hundred ms has no meaningful loss, but FCP is real. Change to:
- *  · load only on first real interaction (pointerdown / keydown / scroll / touchstart);
- *  · no idle fallback: Lighthouse's window still runs ~485ms long task in idle callback, equals no deferral.
- */
+/* gtag loads only on first real interaction (pointerdown / keydown / scroll / touchstart), no idle fallback:
+   gtag.js (~178KB) would otherwise block main thread 200–400ms and compete for bandwidth (mobile TBT ~50ms → ~300ms); idle callbacks still run a ~485ms long task. */
 const gtagLoader = gaId
     ? `(function () {
     var loaded = false;

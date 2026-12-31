@@ -1,56 +1,38 @@
 // UI configuration (template placeholder values — replace social links with your own)
 
-/**
- * Main navigation links
- */
 export interface NavLink {
     label: string;
     href: string;
 }
 
-/**
- * Navigation bar configuration items
- */
 export interface CategoryItem {
-    url: string; // Link
-    title: string; // Title
-    style?: string; // Color style
-    target: string; // Goal
-    svg: string; // icon
+    url: string;
+    title: string;
+    style?: string;
+    target: string;
+    svg: string;
 }
 
-/**
- * Social links configuration items
- */
 export interface SocialLinkItem {
-    url: string; // Link
-    title: string; // Title
-    style: string; // Color style
-    svg: string; // icon
+    url: string;
+    title: string;
+    style: string;
+    svg: string;
 }
 
-/**
- * Friend links page configuration
- */
 export interface FriendsPageConfig {
-    title: string; // Title
-    note: string; // Description
+    title: string;
+    note: string;
     friendLinkApplyUrl?: string; // Friend link application entry (e.g., GitHub Issue form link; leave empty to hide button)
     dataFile?: string; // Friends links data slot: JSON filename under src/data/
 }
 
-/**
- * Notes page configuration
- */
 export interface TalksPageConfig {
     dataFile?: string; // Notes data slot: JSON filename under src/data/
     sourceUrl?: string; // Notes source entry link; empty = not rendered
     sourceName?: string; // Source name (default Blinko)
 }
 
-/**
- * Donation payment methods
- */
 export interface DonateAccountItem {
     id?: string; // Stable key (i18n fallback/deduplication)
     label?: string; // Display name; defaults to page looking up i18n by id
@@ -59,33 +41,24 @@ export interface DonateAccountItem {
     qr?: string; // QR code filename (under src/assets/qr/)
     href?: string; // Jump target (absolute http(s))
     account?: string; // Account text (e.g., email)
-    note?: string; // A brief description
+    note?: string;
 }
 
-/**
- * Donation page configuration
- */
 export interface DonatePageConfig {
     dataFile?: string; // Ledger slot: src/data/ JSON filename
     accounts?: DonateAccountItem[]; // Payment methods; an empty array = render none of them
 }
 
-/**
- * Footer configuration item
- */
 export interface FooterItem {
-    title: string; // Title
-    text: string; // Description
+    title: string;
+    text: string;
     color: string; // Background color style
     logo: string; // Iconify-json icons
-    logoColor: string; // Icon color style
-    labelColor: string; // Tag background color
-    url: string; // Link
+    logoColor: string;
+    labelColor: string;
+    url: string;
 }
 
-/**
- * Main navigation links
- */
 export const navLinks: NavLink[] = [
     { label: "Home", href: "/" },
     { label: "Blog", href: "/blog/1/" },
@@ -140,9 +113,6 @@ export const categories: CategoryItem[] = [
     },
 ];
 
-/**
- * Social links configuration
- */
 export const socialLinks: SocialLinkItem[] = [
     {
         url: "//github.com/yourname",
@@ -164,9 +134,6 @@ export const socialLinks: SocialLinkItem[] = [
     },
 ];
 
-/**
- * Friend links page configuration
- */
 export const friendsPage: FriendsPageConfig = {
     title: "Friends",
     note: "Friend links are open: leave your blog details in the comments.",
@@ -175,18 +142,12 @@ export const friendsPage: FriendsPageConfig = {
     dataFile: "friends.json",
 };
 
-/**
- * Notes page configuration
- */
 export const talksPage: TalksPageConfig = {
     dataFile: "talks.json",
     sourceUrl: "",
     sourceName: "Blinko",
 };
 
-/**
- * Donation page configuration
- */
 export const donatePage: DonatePageConfig = {
     dataFile: "donators.json",
     accounts: [
@@ -195,9 +156,6 @@ export const donatePage: DonatePageConfig = {
     ],
 };
 
-/**
- * Footer configuration
- */
 export const footerList: FooterItem[] = [
     {
         title: "Astro",
@@ -219,9 +177,6 @@ export const footerList: FooterItem[] = [
     },
 ];
 
-/**
- * Sidebar navigation configuration item
- */
 export interface SidebarItem {
     label: string;
     link?: string;
@@ -231,9 +186,6 @@ export interface SidebarItem {
     items?: SidebarItem[];
 }
 
-/**
- * Sidebar navigation configuration
- */
 export const sidebarConfig: SidebarItem[] = [
     {
         label: "Navigation",

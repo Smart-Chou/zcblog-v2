@@ -1,11 +1,7 @@
 ---
 /**
- * P-03 · Tag detail (M2-4 build, M6-4 reskin)
- *
- * Layout: same page header as /tags/ (badge + serif title + lede + monospace count), article list **reused**
- * `TagsPostCard` (`.post-card` / `.post-card-link` contract unchanged, e2e depends on them).
- * - Render layer only: tag page routing and pagination URL rules unchanged (G2 contract, see utils/tag-paths).
- * - Styles in src/styles/pages/tags.css.
+ * Layout: same page header as /tags/ (badge, serif title, lede, monospace count); list reuses `TagsPostCard` (`.post-card` / `.post-card-link` e2e contract).
+ * Render layer only: routing and pagination URL rules live in utils/tag-paths; styles in src/styles/pages/tags.css.
  */
 import type { CollectionEntry } from "astro:content";
 import BaseLayout from "~/layouts/BaseLayout.astro";

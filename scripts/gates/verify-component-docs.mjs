@@ -1,32 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-component-docs.mjs — legacy UI component doc gate (M2-10a)
- *
- * Determine which half of the doc clauses for `docs/governance/19-m2-plan.md` §3 M2-10 fall within this card's scope:
- * 22 legacy UI components (`src/components/UI/*.astro`) each with a 7-chapter doc (M2-10a 11 +
- * M2-10b 11, criteria unchanged).
- *
- *  D0 registry parsable: components.ts import / COMPONENT_DOCS order / data files all consistent
- *  D1 all 22 doc data present in `_docs/data/components/<slug>.json`
- *  D2 seven fields complete and non-empty (purpose/when not to use, Props, Slots, States, a11y, token allowlist, example),
- *  and `layer` must be `ui`
- *  D3 all 22 doc pages in `src/pages/design/components/<slug>.astro`, all use <ComponentDoc>,
- *  at least one <DemoFrame>, read data via byComponentSlug("<slug>"), and import real component file
- *  D4 all token names resolvable in tokens.json (data + pages + layout + registry)
- *  D5 doc layer forbids inventing visual values: pages/layout hex / rgb() / hsl() = 0; **data JSON occurrences
- *  Color and size literals must be found verbatim in the corresponding component source code **— documentation may reference implementation
- *  Hard-coded values (the core fact of this component set), but do not invent your own
- *  D6 No Tailwind / @apply / @theme
- *  D7 Page px literals are only allowed to be 0 / 1px / 2px (consistent with verify-surface-tokens pages rule)
- *  D8 If dist exists (or pass --dist): 7 sections per page, no empty tables, demo area must have a border
- *  D9 Reconcile with `docs/component-inventory.json`: slug exists, layer=ui, doc_url matches,
- *  doc_page points to this page
- *
- * Usage
- *  node scripts/gates/verify-component-docs.mjs # Source code gate
- *  node scripts/gates/verify-component-docs.mjs --dist # Additional build artifact verification
- *
- * Exit codes: 0 = all PASS; 1 = any FAIL
+ * Legacy UI component doc gate: checks the 22 UI component docs (data, pages, token names, doc-layer
+ * color/size/Tailwind rules, inventory); `--dist` also checks rendered sections, tables and frames.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -47,8 +22,7 @@ const TOKENS_REL = "src/styles/tokens/tokens.json";
 const INVENTORY_REL = "docs/component-inventory.json";
 
 /**
- * This card covers 22 items (11 from M2-10a + 11 from M2-10b).
- * Order = Doc page prev/next order = registry order.
+ * 22 legacy UI components; order = doc page prev/next order = registry order.
  * Slug rules see `legacyUiSlug()` of `_docs/index.ts`: add `ui-` prefix only if it matches the atom name.
  */
 const LEGACY_SLUGS = [
@@ -76,7 +50,7 @@ const LEGACY_SLUGS = [
     "emptystate",
 ];
 
-/** 12 docs from M1-6 + 3 atom doc pages from M8-6-0 (count together on dist side, total 37 docs). */
+/** 15 atom doc pages; counted with the 22 UI docs on the dist side (37 total). */
 const ATOM_PAGES = [
     "button",
     "link",
@@ -573,7 +547,7 @@ if (wantDist && existsSync(distDir)) {
         const tables = html.match(/<table\b[\s\S]*?<\/table>/g) ?? [];
         const empty = tables.filter((table) => (table.match(/<tr\b/g) ?? []).length < 2).length;
         if (empty > 0) distProblems.push(`${slug}: has ${empty} empty tables`);
-        // 5 tables per page: Props / Slots / States / Contrast / Appendix A Dimensions (acceptance criteria for M2-10)
+        // 5 tables per page: Props / Slots / States / Contrast / Appendix A Dimensions
         if (tables.length < 5) {
             distProblems.push(
                 `${slug}: only ${tables.length} tables (expected 5: props/slots/states/contrast/size)`,
@@ -587,7 +561,7 @@ if (wantDist && existsSync(distDir)) {
         );
     }
 
-    // 37 items = 22 legacy UI + 12 M1-6 atom + 3 M8-6-0 atom (atom pages are not written in this card, but must match in total)
+    // 37 items = 22 legacy UI + 15 atom pages (all must be present in dist)
     const missingAtoms = [];
     for (const slug of ATOM_PAGES) {
         const htmlFile = path.join(distDir, "design/atoms", slug, "index.html");

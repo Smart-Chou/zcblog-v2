@@ -1,18 +1,7 @@
 ---
 /**
- * Photos — Homepage "Recent Shots"
- *
- * M2-2 (D-0110): 4-col square grid (<768 two cols), pick latest 4 dated photos
- * Images keep width/height to prevent CLS; styles in src/styles/pages/home.css
- *
- * M2-2b (visual cleanup):
- *  - Camera JPG album images have white EXIF watermark bar at bottom (content 4:3 ≈ 1442px + 221px white bar,
- *  total 1663px @1920 width), `object-fit: cover` after square crop first 3 show white bar,
- *  portrait one gets cropped, bottom edges misaligned. Unified strategy = crop bar on all 4
- *  (see home.css `.photo-frame` / `.photo-image` 4:3 framing).
- *  - Caption no longer stuffed entirely into alt (`Location photo 2026-02-08 16:07:00`), keep only
- *  "Location + Date"; date is independent non-shrinking element, won't be cut by ellipsis
- *  - alt still retains full original description (incl. time), for screen readers and lightbox
+ * 4-col square grid (<768 two cols), latest 4 dated photos; width/height prevent CLS. Styles in src/styles/pages/home.css.
+ * Crop the white EXIF watermark bar via 4:3 framing (`.photo-frame` / `.photo-image`); caption keeps "Location + Date" (date non-shrinking), alt keeps full description.
  */
 import albums from "~/data/albums.json";
 import { getPicImageUrl } from "~/utils";

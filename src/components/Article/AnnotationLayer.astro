@@ -1,22 +1,6 @@
 ---
-/**
- * M7-4b · Article body selection highlight layer + annotation toolbar
- *
- * Component only provides the "shell": a hidden toolbar + a `role="status"` live region. Highlight is not pre-rendered
- * (data lives in browser localStorage), so there is no body content here — all `<mark>`
- * are wrapped by `~/scripts/annotation-layer.ts` at runtime.
- *
- * Three cost tiers, loaded progressively:
- *  1. **Closed state** (no annotations, no selection): only this component's inline bootstrap (~0.5 KB gz)
- *  attached to the page static chain, `import()` never fires → 0 extra requests;
- *  2. **Has historical annotations**: `localStorage` loads behavior module only when docId appears in `import()`,
- *  highlights repainted on refresh;
- *  3. **First text selection in body**: same, `import()` fires once, then stays resident.
- *
- * Highlight appearance reuses `src/styles/pages/annotations.css`'s `mark.annotation-mark`
- * (M7-4a finalized render state: only changes background color and an inner shadow, zero layout shift). This component does not rewrite it,
- * nor touch `article.css` / `overlays.css`.
- */
+/** Annotation layer shell: hidden toolbar + `role="status"` live region; no body content is prerendered — `~/scripts/annotation-layer.ts` wraps `<mark>` at runtime, and the inline bootstrap stays at 0 requests until annotations or a selection exist.
+ * Highlight appearance comes from `mark.annotation-mark` in `src/styles/pages/annotations.css`; this component must not rewrite it or touch `article.css` / `overlays.css`. */
 import "~/styles/pages/annotations.css";
 import AnnotationHud from "~/components/Article/AnnotationHud.astro";
 
@@ -73,7 +57,7 @@ const copy = {
         </button>
     </div>
     <p class="sr-only" role="status" aria-live="polite" data-annotation-status></p>
-    {/* M7-4c: annotation list HUD (entry hidden when no annotations, 0 requests) */}
+    {/* Annotation list HUD (entry hidden when no annotations, 0 requests) */}
     <AnnotationHud slug={slug} locale={rawLocale} />
 </div>
 

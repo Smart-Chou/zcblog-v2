@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Package build: src/*.ts → dist/*.js + dist/*.d.ts
 //
-// Why build (M4-6 · F1): when `exports["."]` points to.ts source, bare Node `import` will error
+// Why build: when `exports["."]` points to.ts source, bare Node `import` will error
 // ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING (node only strips types in its own source tree, no node_modules stripping).
 // After dist output, `exports`/`main`/`types` point to dist; bare Node, bundler, tsc all resolve.
 //

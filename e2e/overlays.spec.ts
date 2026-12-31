@@ -2,19 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * O-01 Overlay group acceptance (M2-5) — `19-m2-plan.md` §3.0 + \"closed state 0 nodes / 0 requests\".
- *
- * Six-piece set: search spotlight (Pagefind dialog) / share sheet / navigation guard / shortcut cheatsheet / gesture cheatsheet / lightbox.
- * Each overlay's sole open-state criterion = `[data-overlay="<name>"]` exists; closed state must have 0.
- *
- * Definition (hard-coded here, do not reinterpret during review):
- *  · \"Closed state 0 requests\" = `performance.getEntriesByType('resource')` increment 0 within 600ms silent window after close;
- *  Resources fetched on open (Pagefind 38KB module / lightbox original image) are excluded — that's open-state cost,
- *  determined by D-0053 (Pagefind on-demand) and lightbox semantics, printed individually in tests as evidence.
- *  · Overlay base itself is on-demand `import()`: pages that never clicked any overlay don't even request `overlay.*.js`.
- *  · axe only scans overlay subtree (document-level legacy debt is in shared Header/Footer, belongs to M2-12).
- */
+/* Overlay group covers six overlays; open state is `[data-overlay="<name>"]` present, closed state 0 nodes and 0 resource entries within 600ms after close.
+   Exclude resources fetched on open (Pagefind module / lightbox image); overlay base uses on-demand `import()`, and axe scans only the overlay subtree. */
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
@@ -140,7 +129,7 @@ async function prepare(page: Page, recipe: Recipe, theme: Theme): Promise<void> 
     });
 }
 
-/** Overlay's own resources (other noise from site prefetch / tracking / lazy images not part of this card's criteria) */
+/** Overlay's own resources; site prefetch, tracking, and lazy-image noise are excluded from resource checks. */
 const OVERLAY_ASSET = /pagefind|fancybox|overlay[\w-]*\.[\w-]+\.js/;
 
 async function overlayAssets(page: Page): Promise<string[]> {
@@ -210,23 +199,8 @@ for (const theme of THEMES) {
                         : ""),
             );
             expect(axe.serious, `axe serious: ${axe.violations.join(",")}`).toBe(0);
-            /**
-             * `incomplete` only records, does not fail — this is the policy text set by this project's M2-12
-             * (`docs/_reviews/a11y-audit/audit.md:14`: 'incomplete listed separately, not failed').
-             * Originally `expect(axe.incomplete).toBe(0)` here, conflicts with policy, actual test in
-             * `b8803a0a` already had 2 failures (search @light / @dark).
-             *
-             * 2026-11-20 diagnosis confirmed red cause **not insufficient contrast**:
-             *  VIOLATIONS: [] ← zero violations
-             *   INCOMPLETE color-contrast × 3
-             *     <kbd>↑</kbd> / <kbd>↓</kbd> / <kbd>↵</kbd>
-             * This is exactly the cause ① recorded in M2-12 §6.2: "content contains only non-text characters / content is too short to determine" —
-             * axe cannot compute foreground/background colors for a single arrow glyph, so the result is classified as incomplete.
-             * In other words: turning it red means making "keyboard hints use kbd symbols" fail.
-             *
-             * Preserve visibility: counts and targets are still printed in the log, and an increase in anomalies will surface in the log,
-             * But no longer gate CI (gate CI on serious violations, the item above).
-             */
+            /* `incomplete` is logged, not failed: axe cannot compute contrast for single arrow glyphs (`<kbd>↑</kbd>` / `<kbd>↓</kbd>` / `<kbd>↵</kbd>`) and classifies them as incomplete.
+               Gate CI on serious violations; counts and targets remain visible in logs. */
             if (axe.incomplete > 0) {
                 console.log(
                     `[axe] ${recipe.name} @${theme} incomplete=${axe.incomplete} (not a red flag, see M2-12 §6.2)` +
@@ -320,7 +294,7 @@ test("Keyboard shortcuts cheat sheet opens from the nav menu (entry in Nav, no e
     await expect(page.locator('[data-overlay="shortcuts"] .ovl__row')).toHaveCount(3);
 });
 
-/* Overlay must cover article page floating layers (TOC 90 / back-to-top 100) — M2-5 fixed after measured penetration */
+/* Overlay must cover article page floating layers (TOC 90 / back-to-top 100). */
 test("Layering: after opening share dialog on article page, TOC card and back-to-top are covered by overlay", async ({
     page,
 }) => {

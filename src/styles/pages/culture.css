@@ -29,8 +29,6 @@
     min-inline-size: 0;
 }
 
-/* ── Banner ─────────────────────────────────────────────────── */
-
 .culture-card {
     position: relative;
     display: grid;
@@ -152,8 +150,6 @@
     color: var(--color-fg-default);
 }
 
-/* ── Stats ─────────────────────────────────────────────────── */
-
 .culture-card__stats {
     grid-area: stats;
     display: flex;
@@ -186,8 +182,6 @@
     color: var(--color-fg-heading);
 }
 
-/* ── Category composition ─────────────────────────────────────────────── */
-
 .culture-card__breakdown {
     grid-area: foot;
     display: flex;
@@ -210,8 +204,6 @@
     color: var(--color-border-strong);
 }
 
-/* ── Footnotes ─────────────────────────────────────────────────── */
-
 .culture-note {
     margin: 0;
     max-inline-size: var(--measure-prose);
@@ -221,8 +213,6 @@
     letter-spacing: var(--tracking-wide);
     color: var(--color-fg-muted);
 }
-
-/* ── Wide screen: directory banner (index | main column | stats right column) ─────────────── */
 
 @media (min-width: 1024px) {
     .culture-card {
@@ -256,8 +246,6 @@
         align-self: end;
     }
 }
-
-/* ── Reduce motion ─────────────────────────────────────────────── */
 
 /* ── Cultural life four-track (M8-6-2) ─────────────────────────────── */
 

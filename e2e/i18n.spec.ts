@@ -1,18 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * i18n e2e (M2-11a build · M2-11b closeout 8 gate template languages)
- *
- * Two run modes, same assertions:
- * - Default build (only zh/en): new language tests `test.skip`, first 5 still run;
- * - `I18N_LOCALES=all` build then `astro preview`: 8 new languages' 5 template routes
- *  assert each (/, /blog/1/, /archives/, /tags/, /culture/).
- *
- * Criteria all land on **user-perceivable signals**: `<html lang>`, page title, canonical /
- * hreflang, nav link targets, switcher current item — no assertions on build-time internals.
- *
- * M2-11b addendum: de / ru horizontal overflow assertions at 390 width (German long compounds and Cyrillic long words
- * are the two languages most likely to break titles/nav, short-label languages won't reveal the issue they blow up first).
+ * Default build runs the first five languages and skips new ones; `I18N_LOCALES=all` asserts the eight new languages across five template routes.
+ * Assertions use user-perceivable signals (`<html lang>`, title, canonical/hreflang, nav targets, switcher state); de/ru also cover 390px overflow.
  */
 
 const LOCALES = [

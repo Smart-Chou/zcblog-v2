@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// M5-6 · Consumer upgrade drill probe (single cell)
+// Consumer upgrade drill probe (single cell)
 //
 // Scaffold a minimal Astro consumer from scratch in a temporary directory, then run the full lifecycle in the order given in the release docs:
 //   2. build: `npm install`, assert tokens CSS vars + OG PNG

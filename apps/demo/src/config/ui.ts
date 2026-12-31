@@ -1,53 +1,36 @@
-// UI related configuration (M3-6 Example overlay: navigation inherits theme default, social/friend links/essays/donation entries are replaced with example values)
+// UI related configuration (Example overlay: navigation inherits theme default, social/friend links/essays/donation entries are replaced with example values)
 
-/**
- * Main navigation links
- */
 export interface NavLink {
     label: string;
     href: string;
 }
 
-/**
- * Navigation bar configuration items
- */
 export interface CategoryItem {
-    url: string; // Link
-    title: string; // Title
-    style?: string; // Color style
-    target: string; // Goal
-    svg: string; // icon
+    url: string;
+    title: string;
+    style?: string;
+    target: string;
+    svg: string;
 }
 
-/**
- * Social links configuration items
- */
 export interface SocialLinkItem {
-    url: string; // Link
-    title: string; // Title
-    style: string; // Color style
-    svg: string; // icon
+    url: string;
+    title: string;
+    style: string;
+    svg: string;
 }
 
-/**
- * Friend links page configuration
- */
 export interface FriendsPageConfig {
-    title: string; // Title
-    note: string; // Description
+    title: string;
+    note: string;
     friendLinkApplyUrl?: string; // Friend link application entry (e.g., GitHub Issue form link; leave empty to hide button)
     /**
-     * Friend link data slot (injection point, P-05): Site places its friend link JSON in `src/data/<dataFile>`.
-     * - Empty string = disable data → page goes to empty state (build still passes)
-     * - Missing file = empty state; corrupted file content = error state (see src/data/adapters/friends.ts)
-     * Only "slot pointers" are placed here, no friend link content itself.
+     * Friend link data slot: `src/data/<dataFile>`. Empty/missing = empty state (build still passes); corrupted = error state (see src/data/adapters/friends.ts).
+     * Slot pointers only, no friend link content itself.
      */
     dataFile?: string;
 }
 
-/**
- * Essay page configuration (P-06 injection point)
- */
 export interface TalksPageConfig {
     /**
      * Essay data slot: The site places its Blinko / memos fetch artifact in `src/data/<dataFile>`.
@@ -63,10 +46,8 @@ export interface TalksPageConfig {
 }
 
 /**
- * Donation payment methods (one from P-07 injection point).
- *
- * Shape consistent with `src/data/adapters/donate.ts`'s `DonateAccountConfig`, but **intentionally not imported**
- * Adapter type: config is the upstream of the data layer, should not depend on the data adapter layer.
+ * Donation payment methods. Shape consistent with `src/data/adapters/donate.ts`'s `DonateAccountConfig`,
+ * intentionally not imported: config is upstream of the data layer and should not depend on the adapter layer.
  */
 export interface DonateAccountItem {
     id?: string; // Stable key (i18n fallback/deduplication)
@@ -76,12 +57,9 @@ export interface DonateAccountItem {
     qr?: string; // QR code filename (under src/assets/qr/)
     href?: string; // Jump target (absolute http(s))
     account?: string; // Account text (e.g., email)
-    note?: string; // A brief description
+    note?: string;
 }
 
-/**
- * Donation page configuration (P-07 injection point)
- */
 export interface DonatePageConfig {
     /**
      * Ledger slot: Location of the site's donation records JSON (defaults to donators.json).
@@ -95,38 +73,30 @@ export interface DonatePageConfig {
     accounts?: DonateAccountItem[];
 }
 
-/**
- * Footer configuration item
- */
 export interface FooterItem {
-    title: string; // Title
-    text: string; // Description
+    title: string;
+    text: string;
     color: string; // Background color style
     logo: string; // Iconify-json icons
-    logoColor: string; // Icon color style
-    labelColor: string; // Tag background color
-    url: string; // Link
+    logoColor: string;
+    labelColor: string;
+    url: string;
 }
 
-/**
- * Main navigation links
- */
 export const navLinks: NavLink[] = [
     { label: "Home", href: "/" },
     { label: "Blog", href: "/blog/1/" },
-    // C-1 (M2-7a): Projects / Skills pages.
+    // Projects / Skills pages.
     { label: "Projects", href: "/projects/" },
     { label: "Skills", href: "/skills/" },
-    // C-1 (M2-7b): Devices / Games pages.
+    // Devices / Games pages.
     { label: "Devices", href: "/devices/" },
     { label: "Games", href: "/games/" },
-    // C-2 (M2-8a): Timeline.
     { label: "Timeline", href: "/timeline/" },
-    // C-2 (M2-8b): Music.
     { label: "Music", href: "/music/" },
-    // M8-4: Live radio (SitePlayer + /radio/ landing page).
+    // Live radio (SitePlayer + /radio/ landing page).
     { label: "Radio", href: "/radio/" },
-    // C-2 (M2-9): Culture aggregation entry (Anime / Douban / Music).
+    // Culture aggregation entry (Anime / Douban / Music).
     { label: "Culture", href: "/culture/" },
     { label: "Talks", href: "/talks/" },
     { label: "Albums", href: "/albums/" },
@@ -178,9 +148,6 @@ export const categories: CategoryItem[] = [
     },
 ];
 
-/**
- * Social links configuration
- */
 export const socialLinks: SocialLinkItem[] = [
     {
         url: "//demo.example.com",
@@ -208,9 +175,6 @@ export const socialLinks: SocialLinkItem[] = [
     },
 ];
 
-/**
- * Friend links page configuration
- */
 export const friendsPage: FriendsPageConfig = {
     title: "Friends",
     note: "Friend links are open: leave your blog details in the comments.",
@@ -220,7 +184,7 @@ export const friendsPage: FriendsPageConfig = {
 };
 
 /**
- * Essay page configuration (P-06): Only slot pointers and source entries, essay content is in site data files
+ * Essay page configuration: only slot pointers and source entries, essay content is in site data files.
  */
 export const talksPage: TalksPageConfig = {
     dataFile: "talks.json",
@@ -229,12 +193,8 @@ export const talksPage: TalksPageConfig = {
 };
 
 /**
- * Donation page configuration (P-07): Ledger slot + payment method injection
- *
- * Payment method display name intentionally left blank: page looks up i18n by id (donate.wechatPay / donate.alipay),
- * Only those passing all languages (PayPal) have a hardcoded label. QR codes only use filenames, parsed by the page (astro:assets).
- *
- * Demo site only uses QR codes, no real donation links attached.
+ * Donation page configuration: ledger slot + payment method injection. Payment method display name intentionally left blank:
+ * page looks up i18n by id (donate.wechatPay / donate.alipay); only all-language labels (PayPal) are hardcoded. QR codes use filenames (astro:assets); demo uses QR only, no real links.
  */
 export const donatePage: DonatePageConfig = {
     dataFile: "donators.json",
@@ -244,9 +204,6 @@ export const donatePage: DonatePageConfig = {
     ],
 };
 
-/**
- * Footer configuration
- */
 export const footerList: FooterItem[] = [
     {
         title: "Astro",
@@ -268,9 +225,6 @@ export const footerList: FooterItem[] = [
     },
 ];
 
-/**
- * Sidebar navigation configuration item
- */
 export interface SidebarItem {
     label: string;
     link?: string;
@@ -280,9 +234,6 @@ export interface SidebarItem {
     items?: SidebarItem[];
 }
 
-/**
- * Sidebar navigation configuration
- */
 export const sidebarConfig: SidebarItem[] = [
     {
         label: "Navigation",

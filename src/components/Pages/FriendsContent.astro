@@ -1,20 +1,5 @@
 ---
-/**
- * P-05 · Friends Page (M2-6a)
- *
- * Structure (follows M2-2/M2-4 editorial layout: mono kicker + serif heading + accent short rule):
- *  1. hero — h1 / one-sentence positioning / friend count / jump to application
- *  2. Friends' Sites — Three states: ok (card grid) / empty (empty state block) / error (warning block)
- *  3. Apply for Link — This site info (copyable) + three-step process + template + GitHub entry
- *  4. Precautions — Four mutual exchange rules
- *  5. Comments — Placed outside `.friends`: third-party components are outside the page body's style/accessibility scope
- *
- * Constraints:
- * - Data comes exclusively from props.feed (friends adapter artifact); this component has 0 data and 0 site-private copy.
- * - Styles are in src/styles/pages/friends.css (0 color literals, all dimensions use tokens).
- * - Heading hierarchy h1 → h2 → h3; no skipping levels in any state (e2e covered).
- * - Empty/error states are page states: route remains 200, apply entry and comments unaffected.
- */
+/** Friends page: data only from props.feed (friends adapter); styles in src/styles/pages/friends.css; h1 → h2 → h3 without skipping; empty/error keep route 200 with apply entry and comments unaffected; comments live outside .friends to stay outside page body style/accessibility scope. */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import Card from "~/components/UI/atom/Card.astro";
 import Icon from "~/components/UI/atom/Icon.astro";
@@ -32,10 +17,7 @@ interface Props {
     locale?: string;
     /** Friends adapter three-state artifact; defaults to empty state (component does not crash when rendered alone). */
     feed?: FriendsFeed;
-    /**
-     * Friends articles (build-time snapshot normalized artifact). M8-5a: empty array = snapshot missing/empty/all entries invalid
-     * → Entire "Friends" section not rendered (no empty shell), rest of page works normally.
-     */
+    /** Friends articles (build-time snapshot normalized artifact); empty array = snapshot missing/empty/all entries invalid → entire "Friends" section not rendered, rest of page works normally. */
     articles?: readonly FriendsArticle[];
 }
 
@@ -351,7 +333,7 @@ const countLabel = `${resolved.total} friends`;
     </article>
 
     {
-        /* M8-5c: apply dialog (native dialog, hidden when closed; trigger = "Apply via GitHub" in the card above) */
+        /* apply dialog (native dialog, hidden when closed; trigger = "Apply via GitHub" in the card above) */
     }
     <FriendApply locale={loc} />
 

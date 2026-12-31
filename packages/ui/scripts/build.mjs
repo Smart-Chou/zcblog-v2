@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Package build: src/ `.astro` components + TS barrel files → dist/
 //
-// Why build (M4-6 · F1): when `exports["."]` references `.ts` source, bare Node `import` throws
+// Why build: when `exports["."]` references `.ts` source, bare Node `import` throws
 // ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING. Published components in this package are `.astro`—they only compile in
 // Astro/Vite pipeline, **never** importable in bare Node (see README "Requirements").
 // Build does two things:

@@ -3,25 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * a11y + structure gate for the 22 legacy UI docs pages — M2-10a (11 pages) + M2-10b (11 pages).
- *
- * Same criteria as `design-atom-docs.a11y.spec.ts`, but **example area exception**:
- *
- *  1. All 7 required sections are present (purpose/props/slots/states/a11y/tokens/example)
- *  2. No empty tables (`<tr>` < 2 treated as empty), and 5 tables per page (props/slots/states/contrast/size)
- *  3. The example area has at least one bounding box (real component instance)
- *  4. Docs layout 0 runtime JS: no hydration island; inline `<script>` allowed only from displayed components
- *  (7 out of 22 have built-in scripts: TypewriterText / Notice / Watermark / WalineComment /
- *  Search / Hitokoto / Donate that actually produce scripts, see COMPONENTS_WITH_SCRIPT)
- *  5. Run axe once for each of the light and dark themes:
- *  · **Outside `#example`** (document layout itself) = 0 serious/critical, and 0 color-contrast incomplete
- *  · **Inside `#example`** (legacy component artifacts) = allow color-contrast violations (this group's contrast debt is recorded here,
- *  contrast table in doc body already itemized), but structural/tag/ARIA violations still not allowed
- *  6. No horizontal overflow at 390px width (wide tables scroll themselves)
- *
- * Also `/design/` home page and 3 tutorials have structural + axe assertions (same spec, avoids another test file).
- *
- * Each page's axe report goes to `test-results/axe-component-docs/<slug>-<theme>.json`, example zone debt also inside.
+ * a11y + structure gate for 22 legacy UI docs pages (same criteria as `design-atom-docs.a11y.spec.ts` plus the example-area exception): 7 required sections, no empty tables and 5 tables/page, real example bounding box, 0 runtime JS in layout (inline `<script>` only from displayed components, see `COMPONENTS_WITH_SCRIPT`), no horizontal overflow at 390px; also covers `/design/` home and 3 tutorials.
+ * Axe once per light/dark theme: outside `#example` 0 serious/critical and 0 color-contrast incomplete; inside `#example` color-contrast debt is allowed (itemized in the doc body contrast table) but structural/tag/ARIA violations are not. Reports go to `test-results/axe-component-docs/<slug>-<theme>.json`.
  */
 
 const DOCS = [
@@ -67,11 +50,8 @@ const COMPONENTS_WITH_SCRIPT = new Map<string, number>([
 ]);
 
 /**
- * Example zone exception registry (corresponds to DESIGN.md §6.2 "only allow violations after registration, no silent violations").
- *
- * Only register violations **unfixable in this doc page environment**, with reason and fix; count is exact—
- * After component fixed, must tighten here (extra = red, fewer = red). Contrast debt not listed here: that's this group's components'
- * real debt, itemized in doc body contrast table, `#example` inside all allowed.
+ * Example zone exception registry: only register violations unfixable in this doc page environment, with reason and fix; counts are exact, so tighten after a component is fixed (extra or fewer = red).
+ * Contrast debt is not listed here; it is itemized in the doc body contrast table and allowed inside `#example`.
  */
 const DEMO_EXCEPTIONS: Record<string, Record<string, { count: number; why: string }>> = {};
 
@@ -344,7 +324,7 @@ test.describe("legacy UI docs · cross-links", () => {
     });
 });
 
-/* ───────────────────── /design/ home page and 3 tutorials (M2-10b) ───────────────────── */
+/* ───────────────────── /design/ home page and 3 tutorials ───────────────────── */
 
 const DOC_ENTRIES = [
     { path: "/design/", name: "docs home" },

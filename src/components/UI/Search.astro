@@ -4,7 +4,7 @@
  * Requires `pnpm build` once to generate public/pagefind/ for dev server.
  */
 import { t, getLocale, type Locale } from "~/utils/i18n";
-// M2-5: overlay base styles (shared by search / share / cheatsheet / lightbox / redirect guard)
+// overlay base styles (shared by search / share / cheatsheet / lightbox / redirect guard)
 import "~/styles/pages/overlays.css";
 
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 const searchPlaceholder = t(loc, "common.searchPlaceholder");
-// M7-1a: status chip and footer keycap copy. The i18n data files are outside this card's file boundary;
+// status chip and footer keycap copy.
 // only provide English fallback for other languages.
 const statusLabel = "Pagefind · local index";
 const hintNav = "navigate";
@@ -93,7 +93,7 @@ const hintClose = "close";
 
         Intl.Segmenter.prototype = _Orig.prototype;
 
-        // Load the Pagefind Component UI module on demand (S3 / D-0053)
+        // Load the Pagefind Component UI module on demand
         // This module is 38.3KB gz, larger than the whole site's first-screen JS. It used to be appended unconditionally at parse time,
         // making every visitor pay a full download for a search they never click. Now load on first interaction:
         //   hover/finger over the search button, press ⌘K/Ctrl+K, or click the button
@@ -110,7 +110,7 @@ const hintClose = "close";
             document.head.appendChild(l);
         }
         function loadPagefind() {
-            // M2-5: overlay base shares the same warm-up timing as pagefind (hover / ⌘K / tap),
+            // overlay base shares the same warm-up timing as pagefind (hover / ⌘K / tap),
             // both load on demand — closed state = 0 requests / 0 initialization.
             if (window.__ovlWarm) window.__ovlWarm();
             if (pfPromise) return pfPromise;
@@ -232,12 +232,8 @@ const hintClose = "close";
 <pagefind-modal-trigger placeholder={searchPlaceholder} shortcut="mod+k">
     {
         /*
-        Static first-screen placeholder (D-0066 / D-0071).
-        The pagefind component JS loads on demand, so before upgrade <pagefind-modal-trigger> is an empty element (0×0),
-        meaning "the search box is gone" on first paint. This reuses pagefind's own class structure
-        with styling from its bundled CSS, so it matches the upgraded real button pixel for pixel —
-        the earlier custom-class placeholder differed in width, height, colors and shortcut badge from the real UI.
-        Once the element is upgraded, `pagefind-modal-trigger:defined .search-trigger-fallback{display:none}` removes it.
+        Static first-screen placeholder: pagefind JS loads on demand, so before upgrade the trigger is 0×0 and the search box appears gone on first paint.
+        Reuses pagefind's own class structure and bundled CSS so it matches the real button pixel for pixel; once upgraded, `pagefind-modal-trigger:defined .search-trigger-fallback{display:none}` removes it.
     */
     }
     <button
@@ -257,7 +253,7 @@ const hintClose = "close";
 <pagefind-modal reset-on-close>
     <pagefind-modal-header>
         {
-            /* M7-1a: icon block + bare input + index status; all three parts are pulled into .pf-modal-header-content by pagefind */
+            /* icon block + bare input + index status; all three parts are pulled into .pf-modal-header-content by pagefind */
         }
         <span class="search-head-icon" aria-hidden="true"></span>
         <pagefind-input></pagefind-input>
@@ -287,9 +283,8 @@ const hintClose = "close";
     import { applyResultTemplate } from "~/utils/search-template.js";
 
     /**
-     * M2-5: overlay base loads on demand (closed state = 0 requests / 0 initialization).
-     * Same warm-up timing as pagefind — the is:inline block calls __ovlWarm() on hover / ⌘K / tap,
-     * so anyone who never touches search pays no bytes for this behavior; imports are browser-cached, so repeat calls do not re-download.
+     * Overlay base loads on demand (closed state = 0 requests / 0 initialization) with the same warm-up timing as pagefind:
+     * the is:inline block calls __ovlWarm() on hover / ⌘K / tap, so untouched search pays no bytes; imports are browser-cached.
      */
     (window as unknown as { __ovlWarm?: () => void }).__ovlWarm = () =>
         void import("~/scripts/overlay").then((mod) => mod.watchSearch());
@@ -329,7 +324,7 @@ const hintClose = "close";
         const newTrigger = document.createElement("pagefind-modal-trigger");
         newTrigger.setAttribute("placeholder", placeholder);
         newTrigger.setAttribute("shortcut", "mod+k");
-        // ⚠️ The first-screen static placeholder must be moved along (D-0071): this handler creates a new,
+        // ⚠️ The first-screen static placeholder must be moved along: this handler creates a new,
         // empty <pagefind-modal-trigger> on every navigation, and the pagefind module loads on demand,
         // so nobody upgrades the new one → the search box disappears after navigation (observed 0×0, empty innerHTML).
         const fallback = oldTrigger.querySelector(".search-trigger-fallback");

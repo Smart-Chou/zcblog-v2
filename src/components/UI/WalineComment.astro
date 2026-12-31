@@ -9,13 +9,13 @@ interface Props {
 const { locale = "en" } = Astro.props;
 ---
 
-<!-- Style baseline in src/styles/article.css (D-0085); M7-2a mobile drawer shell in src/styles/comments.css -->{
+<!-- Style baseline in src/styles/article.css; mobile drawer shell in src/styles/comments.css -->{
     waline.enable && (
         <div id="comment-wrapper" data-waline-locale={locale}>
             <button id="waline-toggle" type="button" aria-expanded="false" aria-controls="waline">
                 Show Comments
             </button>
-            {/* M7-2a: mobile (≤640) bottom drawer, desktop (≥641) entire shell
+            {/* mobile (≤640) bottom drawer, desktop (≥641) entire shell
                 `display: contents`, comments remain inline block in content flow — one DOM, two forms. */}
             <div id="waline-drawer" class="comment-drawer" data-state="closed">
                 <div class="comment-drawer__scrim" data-drawer-dismiss aria-hidden="true" />
@@ -99,7 +99,7 @@ const { locale = "en" } = Astro.props;
 
     async function doInitWaline() {
         if (walineInitializing || walineInstance) return;
-        // Config fetched here (M8-9): `~/config` static import would drag entire site config
+        // Config fetched here: `~/config` static import would drag entire site config
         // (including feature table, 4.1KB gz) into first screen of every page with comments, but it's only needed in
         // Read once during actual comment initialization. Dynamic import does not change any value semantics.
         const { waline } = await import("~/config");
@@ -178,7 +178,7 @@ const { locale = "en" } = Astro.props;
         }
     }
 
-    // ── M7-2a: Mobile comment drawer (≤640). Desktop uses original inline expansion; behavior remains unchanged ──
+    // ── Mobile comment drawer (≤640). Desktop uses original inline expansion; behavior remains unchanged ──
     const MOBILE_QUERY = "(max-width: 640px)";
 
     function isMobileDrawer() {

@@ -1,9 +1,7 @@
 ---
 /**
  * Media — Book/Movie/Music panel (two subsections in homepage sidebar "Cultural Life")
- *
- * M2-2 (D-0110): add level (default 2), sidebar uses 3 to avoid two same-level h2
- * Internally still CardGrid (legacy UI, M3 to be atomized later)
+ * `level` defaults to 2; sidebar passes 3 to avoid two same-level h2. Internally still CardGrid (legacy UI).
  */
 import CardGrid from "~/components/UI/CardGrid.astro";
 import { t, type Locale } from "~/utils/i18n";

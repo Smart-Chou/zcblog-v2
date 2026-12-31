@@ -1,13 +1,7 @@
 ---
 /**
- * FriendPill — site card for the friend links page (part of the design system from P-05 onward)
- *
- * Semantics: the whole card is an external link (`<a>`), with the name as link text and description/host as the secondary line;
- * Avatar is decorative only (`alt=""` + initial fallback), so screen readers do not announce the site name twice.
- *
- * Constraints: 0 color literals, all sizing uses tokens (consistent with verify-surface-tokens C1);
- * JS 0 bytes — avatar load failure handled by CSS background fallback, no onerror.
- * Data shape comes from `src/data/adapters/friends.ts`; this component does not do its own empty/duplicate checks.
+ * FriendPill — friend-links site card. Whole card is an external `<a>` (name as link text, description/host as secondary line); avatar is decorative (`alt=""` + initial fallback) so screen readers do not announce the site name twice.
+ * 0 color literals, all sizing via tokens; 0 JS bytes (avatar failure handled by CSS background fallback, no `onerror`); data shape comes from `src/data/adapters/friends.ts` and this component does no own empty/duplicate checks.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import { getLocalImage } from "~/utils/image-map";
@@ -23,8 +17,7 @@ interface Props {
 const { name, url, avatar, description } = Astro.props;
 
 /**
- * M8-5a: Avatars allowed only from "local site / data: URI" — external avatars (avatars.githubusercontent.com
- * etc.) no longer rendered directly, avoiding third-party requests on friend page open; fallback to initial when no local image.
+ * Avatars allowed only from "local site / data: URI"; external avatars (e.g. avatars.githubusercontent.com) are not rendered directly, avoiding third-party requests on friend page open, and fall back to the initial when no local image exists.
  */
 const localAvatar = avatar ? getLocalImage(avatar)?.src : undefined;
 const inlineAvatar = avatar && /^data:image\//i.test(avatar) ? avatar : undefined;
@@ -141,8 +134,7 @@ const caption = description ?? host;
         font-size: var(--text-lg);
         font-weight: var(--font-weight-semibold);
         line-height: var(--leading-none);
-        /* M8-5a: Initial is visible text, must meet 4.5:1 — --color-fg-muted on bg-muted only
-           ~3.4 (light) / 3.3 (dark), switched to heading foreground (≈13:1 / 11:1). */
+        /* Initial is visible text and must meet 4.5:1; --color-fg-muted on bg-muted is only ~3.4 (light) / 3.3 (dark), so use heading foreground (≈13:1 / 11:1). */
         color: var(--color-fg-heading);
     }
 

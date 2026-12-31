@@ -1,33 +1,27 @@
 // Site basic info configuration (template placeholder values — replace all with your own info)
 
-/**
- * Website basic information configuration
- */
 export interface SiteConfig {
-    title: string; // Website title
-    subtitle: string; // Website subtitle
-    description: string; // Website description
-    keywords: string; // Website keywords
-    favicon: string; // Website favicon URL
-    logo: string; // Website logo
-    coverImage: string; // Website cover image
-    coverImageAlt: string; // Website cover image alt text
+    title: string;
+    subtitle: string;
+    description: string;
+    keywords: string;
+    favicon: string;
+    logo: string;
+    coverImage: string;
+    coverImageAlt: string;
     url: string; // Site URL (replace with real domain after deployment)
     domains: string[]; // Website domain list, for redirect whitelist and statistics
-    startYear: string; // Website start year
+    startYear: string;
     beian: string; // China policy / Moe ICP (leave empty to hide)
-    beianURL: string; // ICP filing link
+    beianURL: string;
     shortName?: string; // PWA short name (optional, defaults to title)
     pwaDescription?: string; // PWA description (optional, defaults to description)
 }
 
-/**
- * Image hosting service configuration
- */
 export interface ImageServiceConfig {
     baseUrl: string; // Image host base URL (empty = covers use local placeholder /cover.png)
-    randomPath: string; // Random image path
-    picPath: string; // Specific image path
+    randomPath: string;
+    picPath: string;
     /** Optional: Cloudflare Image Transformations edge thumbnailing (requires the zone where the site domain is located to have this feature enabled) */
     transform?: {
         enable: boolean; // Enable status (original image is kept when disabled or zone not enabled)
@@ -35,35 +29,23 @@ export interface ImageServiceConfig {
     };
 }
 
-/**
- * Author information configuration
- */
 export interface AuthorConfig {
     type: string; // Name used in profile
     url: string; // Author's personalized independent page, if any
-    motto: string; // Motto used in personal profile
-    avatar: string; // Avatar used in personal profile
+    motto: string;
+    avatar: string;
 }
 
-/**
- * Meta Twitter configuration
- */
 export interface TwitterConfig {
     type: string; // Twitter account
     link: string; // Twitter name
 }
 
-/**
- * Page configuration
- */
 export interface PageConfig {
-    title: string; // Page title
-    description: string; // Page description
+    title: string;
+    description: string;
 }
 
-/**
- * Basic website information
- */
 export const site: SiteConfig = {
     title: "Dogeared",
     subtitle: "Write it down, fold the corner.",
@@ -82,9 +64,6 @@ export const site: SiteConfig = {
     pwaDescription: "A warm editorial blog theme built with Astro.",
 };
 
-/**
- * Image hosting service
- */
 export const imageService: ImageServiceConfig = {
     baseUrl: "", // Example: "https://img.example.com"; empty = covers/gallery use local placeholders
     randomPath: "/api/random",
@@ -96,17 +75,11 @@ export const imageService: ImageServiceConfig = {
     },
 };
 
-/**
- * Meta Twitter configuration
- */
 export const twitter: TwitterConfig = {
     type: "@yourname",
     link: "@yourname",
 };
 
-/**
- * Author information
- */
 export const author: AuthorConfig = {
     type: "Your Name",
     url: "https://your-domain.com",
@@ -114,33 +87,21 @@ export const author: AuthorConfig = {
     avatar: "logo.webp",
 };
 
-/**
- * 404 page configuration
- */
 export const notFoundPage: PageConfig = {
     title: "404 - Page Not Found",
     description: "The page you are looking for does not exist.",
 };
 
-/**
- * Tag page configuration
- */
 export const tagsPage: PageConfig = {
     title: "Tags",
     description: "All Tags",
 };
 
-/**
- * Archive page configuration
- */
 export const archivesPage: PageConfig = {
     title: "Archives",
     description: "All Archives",
 };
 
-/**
- * Redirect page configuration
- */
 export const redirectPage: PageConfig = {
     title: "Redirect",
     description: "Redirect Website",

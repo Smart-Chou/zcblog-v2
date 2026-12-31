@@ -1,27 +1,10 @@
 #!/usr/bin/env node
 /**
- * Background: OG image rendering extracted from verify-og.mjs into M3-4
- *
- * Background: OG image rendering moved from `src/integrations/og-image-route.ts` into `packages/og-image`
- * (route factory). Acceptance cannot just be "build passes" — OG images are **static artifacts**,
- * referenced by the article page's `dist/`. So criteria are artifact-first plus two interface-contract behavior probes.
- * `og:image` points to. So verify by artifact, plus two interface-contract behavioral probes.
- *
- * Criteria:
- *  O1 dist artifact count: `dist/og/*.png` count == `dist/article/<slug>/index.html` count (png == article_pages)
- *  O2 slug set bidirectional consistency: list any article without image, any image without article
- *  O3 Each image is a **real PNG** and 1200×630 (read width/height from IHDR; 0 bytes/truncated = fail)
- *  O5 package-internal `og:image` alias imports = 0 (`/og/<slug>.png` "must sever coupling" criterion on package side)
- *  O5 Package-internal `~/` alias imports = 0 (§3.3 "must-break coupling" criterion on package side)
- *  O6 Font contract (behavioral probe, real import of package source):
- *  a) `fonts` given local file → produces 1200×630 PNG (overridable, no CDN dependency)
- *  b) `fonts` given non-existent file → must **throw** with message showing override hint (no silent fallback)
- *  O7 Unknown slug → 404 (not serving another article's image / not 500)
- *
- * Usage
- * Exit codes: 0 all green / 1 any red. Summary line node scripts/gates/verify-og.mjs.
- *
- * Exit code: 0 all green / 1 any red. Summary line `RESULT PASS  png==article_pages 85/85`.
+ * Share-image gate: an article's og:image is either its own cover (absolute URL pointing at the
+ * original asset Astro emits under `/_astro/`) or, for cover-less articles, the generated
+ * `/og/<slug>.png` card (1200×630). O1–O4 verify that contract against the built HTML and the
+ * files it references; O5–O7 keep probing the `packages/og-image` public interface; exit 0 all
+ * green / 1 any red.
  */
 import {
     existsSync,
@@ -34,6 +17,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIST = path.resolve(ROOT, process.argv[2] ?? "dist");
@@ -64,8 +48,6 @@ const pngSlugs = () =>
               .map((name) => name.slice(0, -4))
               .sort()
         : [];
-const articleSlugs = () =>
-    subdirs(ARTICLE_DIR).filter((slug) => existsSync(path.join(ARTICLE_DIR, slug, "index.html")));
 
 /** Read PNG dimensions and size from the IHDR header; rejects files that are not PNG. */
 function pngMeta(file) {
@@ -83,96 +65,162 @@ function pngMeta(file) {
     };
 }
 
-/** Extract the og:image content from the HTML (tolerating unquoted attributes after HTML collapsing). */
-function ogImageOf(html) {
+/** Read one meta tag content by exact property/name (won't match prefixed siblings like og:image:width). */
+function metaContent(html, prop) {
+    const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matcher = new RegExp(`(?:property|name)\\s*=\\s*["']?${escaped}["']?(?![\\w:-])`, "i");
     for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-        if (!/property\s*=\s*["']?og:image["']?(?![:\w-])/i.test(tag)) continue;
+        if (!matcher.test(tag)) continue;
         const content = /content\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
         if (content) return (content[1] ?? content[2] ?? content[3] ?? "").trim();
     }
     return null;
 }
 
-/* ───────────────────────── O1 ~ O4: Artifacts ───────────────────────── */
-
-const pngs = pngSlugs();
-const articles = articleSlugs();
-
-if (!existsSync(OG_DIR) || !existsSync(ARTICLE_DIR)) {
-    record("O1", "dist artifact count (png == article_pages)", false, "Dir missing", [
-        `${!existsSync(OG_DIR) ? "dist/og is missing" : ""} ${!existsSync(ARTICLE_DIR) ? "dist/article is missing" : ""}`.trim(),
-    ]);
-} else {
-    record(
-        "O1",
-        "dist artifact count (png == article_pages)",
-        pngs.length === articles.length && pngs.length > 0,
-        `png=${pngs.length} article_pages=${articles.length} → ${pngs.length}/${articles.length}`,
-        pngs.length === 0 ? ["No PNG under dist/og"] : [],
-    );
+/** Article pages under dist/article and, when English routes exist, dist/en/article. */
+function articlePages() {
+    const pages = [];
+    for (const root of [ARTICLE_DIR, path.join(DIST, "en", "article")]) {
+        for (const slug of subdirs(root)) {
+            const file = path.join(root, slug, "index.html");
+            if (existsSync(file)) pages.push({ slug, file });
+        }
+    }
+    return pages;
 }
 
-/* O2 — slug set bidirectional consistency */
-if (existsSync(OG_DIR) && existsSync(ARTICLE_DIR)) {
-    const pngSet = new Set(pngs);
-    const articleSet = new Set(articles);
-    const missing = articles.filter((slug) => !pngSet.has(slug));
-    const orphan = pngs.filter((slug) => !articleSet.has(slug));
-    record(
-        "O2",
-        "Slug sets bidirectional consistent (missing images / orphan images)",
-        missing.length === 0 && orphan.length === 0,
-        `missing=${missing.length} orphans=${orphan.length}`,
-        [
-            ...missing.slice(0, 10).map((slug) => `Articles without OG image:${slug}`),
-            ...orphan.slice(0, 10).map((slug) => `OG images without article:${slug}`),
-        ],
-    );
-
-    /* O3 — real PNG + 1200×630 */
-    const bad = [];
-    for (const slug of pngs) {
-        const file = path.join(OG_DIR, `${slug}.png`);
-        const meta = pngMeta(file);
-        if (!meta.ok) bad.push(`${slug}.png: ${meta.reason}`);
-        else if (meta.width !== EXPECTED_WIDTH || meta.height !== EXPECTED_HEIGHT)
-            bad.push(
-                `${slug}.png: ${meta.width}×${meta.height}, expected ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
-            );
+async function imageInfo(file) {
+    try {
+        const meta = await sharp(file).metadata();
+        return {
+            ok: true,
+            width: meta.width ?? 0,
+            height: meta.height ?? 0,
+            format: meta.format ?? "",
+        };
+    } catch (error) {
+        return { ok: false, reason: String(error?.message ?? error) };
     }
-    record(
-        "O3",
-        `Each image is true PNG and ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
-        bad.length === 0,
-        `Check ${pngs.length} count`,
-        bad.slice(0, 10),
-    );
+}
 
-    /* O4 — post og:image points to its own image */
-    const mismatched = [];
-    let checked = 0;
-    for (const slug of articles) {
-        const html = readFileSync(path.join(ARTICLE_DIR, slug, "index.html"), "utf8");
-        const image = ogImageOf(html);
-        checked += 1;
+/* ───────────────────────── O1 ~ O4: Share image contract ───────────────────────── */
+
+const pages = articlePages();
+const pngs = pngSlugs();
+const fallback = [];
+const covers = [];
+
+if (pages.length === 0) {
+    for (const id of ["O1", "O2", "O3", "O4"]) {
+        record(id, "Share image contract", false, "dist/article is missing or empty", [
+            "Build dist before running the gate",
+        ]);
+    }
+} else {
+    const o1 = [];
+    const o2 = [];
+    const o3 = [];
+
+    for (const page of pages) {
+        const html = readFileSync(page.file, "utf8");
+        const image = metaContent(html, "og:image");
         if (!image) {
-            mismatched.push(`${slug}: no og:image`);
+            o1.push(`${page.slug}: no og:image`);
             continue;
         }
-        let pathname = image;
+        let url;
         try {
-            pathname = new URL(image, "https://example.invalid").pathname;
+            url = new URL(image);
         } catch {
-            /* Relative paths compared as-is */
+            o1.push(`${page.slug}: og:image is not an absolute URL: ${image}`);
+            continue;
         }
-        if (pathname !== `/og/${slug}.png`) mismatched.push(`${slug}: og:image=${image}`);
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+            o1.push(`${page.slug}: og:image protocol ${url.protocol}`);
+            continue;
+        }
+        const pathname = decodeURIComponent(url.pathname);
+        const file = path.join(DIST, pathname);
+        if (
+            !pathname.startsWith("/") ||
+            !file.startsWith(DIST + path.sep) ||
+            !existsSync(file) ||
+            !statSync(file).isFile()
+        ) {
+            o1.push(`${page.slug}: og:image target missing in dist: ${pathname}`);
+            continue;
+        }
+
+        const info = await imageInfo(file);
+        const declaredWidth = Number(metaContent(html, "og:image:width"));
+        const declaredHeight = Number(metaContent(html, "og:image:height"));
+        const declaredType = metaContent(html, "og:image:type");
+        if (!info.ok) {
+            o2.push(`${page.slug}: unreadable image ${pathname}: ${info.reason}`);
+        } else {
+            const type = `image/${info.format}`;
+            if (
+                declaredWidth !== info.width ||
+                declaredHeight !== info.height ||
+                declaredType !== type
+            ) {
+                o2.push(
+                    `${page.slug}: meta ${declaredWidth}×${declaredHeight} ${declaredType} vs file ${info.width}×${info.height} ${type}`,
+                );
+            }
+        }
+
+        const fallbackMatch = pathname.match(/^\/og\/([^/]+)\.png$/);
+        if (fallbackMatch) {
+            fallback.push({ page: page.slug, png: fallbackMatch[1] });
+            const meta = pngMeta(file);
+            if (!meta.ok) o3.push(`${page.slug}: ${meta.reason}`);
+            else if (meta.width !== EXPECTED_WIDTH || meta.height !== EXPECTED_HEIGHT)
+                o3.push(`${page.slug}: ${fallbackMatch[1]}.png ${meta.width}×${meta.height}`);
+            // zh pages generate /og/<id>.png where id == page slug; a future en tree adds the -en suffix
+            if (fallbackMatch[1] !== page.slug && fallbackMatch[1] !== `${page.slug}-en`)
+                o3.push(`${page.slug}: fallback points to ${pathname}`);
+        } else {
+            covers.push(page.slug);
+        }
     }
+
+    record(
+        "O1",
+        "Article og:image is absolute and exists in dist",
+        o1.length === 0,
+        `pages=${pages.length} ok=${pages.length - o1.length}`,
+        o1.slice(0, 10),
+    );
+    record(
+        "O2",
+        "og:image width/height/type match the real file",
+        o2.length === 0,
+        `checked ${pages.length} pages`,
+        o2.slice(0, 10),
+    );
+    record(
+        "O3",
+        `Cover-less pages use own /og PNG ${EXPECTED_WIDTH}×${EXPECTED_HEIGHT}`,
+        o3.length === 0,
+        `fallback=${fallback.length} cover=${covers.length}`,
+        o3.slice(0, 10),
+    );
+
+    const referenced = new Set(fallback.map((entry) => entry.png));
+    const missing = fallback.filter((entry) => !existsSync(path.join(OG_DIR, `${entry.png}.png`)));
+    const orphan = pngs.filter((slug) => !referenced.has(slug));
+    const duplicated = fallback.length !== referenced.size;
     record(
         "O4",
-        "Article page og:image points to /og/<slug>.png",
-        mismatched.length === 0 && checked > 0,
-        `Check ${checked} article pages`,
-        mismatched.slice(0, 10),
+        "dist/og PNG set == cover-less page set (missing / orphan)",
+        missing.length === 0 && orphan.length === 0 && !duplicated,
+        `png=${pngs.length} fallback_pages=${fallback.length}`,
+        [
+            ...missing.slice(0, 10).map((entry) => `${entry.page}: /og/${entry.png}.png missing`),
+            ...orphan.slice(0, 10).map((slug) => `Orphan /og/${slug}.png`),
+            ...(duplicated ? ["Two pages reference the same /og card"] : []),
+        ],
     );
 }
 
@@ -210,8 +258,9 @@ const FONT_BOLD = path.join(ROOT, ".astro", "fonts", "NotoSansSC-Bold.otf");
 const PROBE_DIR = path.join(ROOT, ".astro", "og-probe");
 
 /**
- * Package source is TS + extensionless relative imports (Vite/tsc bundler resolution), Node direct import
- * Need to add extensions — copy to `.astro/og-probe` and rewrite, leaving source untouched (verify-i18n same method).
+ * Package source is TS; its relative imports use ESM `.js` specifiers (bundlers map them back to `.ts`),
+ * which bare Node cannot resolve. Copy to `.astro/og-probe` and rewrite every relative specifier to its
+ * `.ts` file, leaving source untouched (verify-i18n same method).
  */
 function prepareProbeModule() {
     const srcDir = path.join(PKG_DIR, "src");
@@ -220,9 +269,12 @@ function prepareProbeModule() {
     mkdirSync(PROBE_DIR, { recursive: true });
     for (const file of files) {
         const text = readFileSync(file, "utf8").replace(
-            /(from\s+|import\s*\(\s*)["'](\.\/[^"']+?)["']/g,
-            (whole, lead, specifier) =>
-                /\.[a-z]+$/.test(specifier) ? whole : `${lead}"${specifier}.ts"`,
+            /(from\s+|import\s*\(\s*)(["'])(\.\/[^"']+?)\2/g,
+            (whole, lead, quote, specifier) => {
+                const base = specifier.replace(/\.js$/, "");
+                const resolved = /\.(ts|json)$/.test(base) ? base : `${base}.ts`;
+                return `${lead}${quote}${resolved}${quote}`;
+            },
         );
         writeFileSync(path.join(PROBE_DIR, path.basename(file)), text, "utf8");
     }
@@ -401,6 +453,6 @@ if (failed > 0) {
     process.exit(1);
 }
 console.log(
-    `RESULT PASS  png==article_pages ${pngs.length}/${articles.length} · gates=${results.length}/${results.length}`,
+    `RESULT PASS  og_pages ${pages.length} (cover ${covers.length} / fallback ${fallback.length}) · gates=${results.length}/${results.length}`,
 );
 process.exit(0);

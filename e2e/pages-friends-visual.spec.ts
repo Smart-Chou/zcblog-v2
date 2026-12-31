@@ -4,21 +4,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-5a · Visual alignment for links page (friend cards grid + circle articles list)
- *
- * Criteria (acceptance for this card):
- * 1. 375 / 768 / 1440 × light / dark: site cards = `data-friends-total`,
- * circle entries = `data-friends-feed` (first 6 in snapshot), 6 evidence screenshots.
- * 2. No horizontal overflow in any viewport (scrollWidth ≤ clientWidth + 1, no out-of-bounds elements).
- * 3. axe (wcag2a/aa + wcag21a/aa + wcag22aa) on page body: serious=0 critical=0 incomplete=0 (both themes).
- * 4. Circle list contract: source site name → article title external link (http(s) / rel noopener / target=_blank) → time;
- * 0 external images on page (avatars use local / data: URI, fallback to initials).
- * 5. Empty state: in `PUBLIC_FRIENDS_STATE=empty`'s actual build artifact, 0 link cards, empty state block visible,
- * circle section (snapshot independent of links data) renders normally — only empty snapshot doesn't render (see index.astro normalization).
- *
- * Run: after building pnpm build:ci (or fixture)
- *   PW_PREVIEW_PORT=<port> pnpm exec playwright test e2e/pages-friends-visual.spec.ts --reporter=list --retries=0
- * Empty state built into test-results/friends-visual-empty per spec.
+ * Visual alignment for links page: friend cards grid + circle articles list across 375/768/1440 and light/dark.
+ * Requires built dist/ (`pnpm build:ci`); empty-state artifact is built into test-results/friends-visual-empty.
  */
 
 const ROOT = process.cwd();

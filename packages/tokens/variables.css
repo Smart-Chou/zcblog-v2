@@ -16,25 +16,7 @@
    See: .claude/DESIGN.md (design spec and value source)
    ========================================= */
 
-/* =========================================
-   1. Typography — Font Families
-   ========================================= */
-/* 2. Type Scale (1.25 Major Third) */
-/* 3. Line Heights */
-/* 4. Colors — Light Mode (Warm Editorial) */
-/* 5. Colors — Dark Mode (Warm Charcoal) */
-/* 6. Semantic Colors (Both Modes) */
-/* 7. Bangumi Status Colors (Data Visualization) */
-/* 8. Layout */
-/* 9. Spacing Scale (4pt-based) */
-/* 10. Shadow / Elevation */
-/* 11. Transition Durations */
-/* 12. Easing Curves */
-/* 13. Border Radii */
-/* 14. Hero / Page Surface Tokens */
-
 html {
-    /* ---- Typography — Font Families ---- */
     --font-body:
         "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
         "Source Han Sans SC", "Noto Sans CJK SC", "Sarasa Gothic SC", "Microsoft YaHei", sans-serif,
@@ -46,7 +28,6 @@ html {
         "JetBrains Mono", "IBM Plex Mono", "Ubuntu Mono", Consolas, "Liberation Mono", Menlo,
         monospace;
 
-    /* ---- Type Scale (1.25 Major Third) ---- */
     --text-xs: 12px;
     --text-sm: 14px;
     --text-base: 16px;
@@ -57,12 +38,10 @@ html {
     --text-4xl: 36px;
     --base-font-size: var(--text-base);
 
-    /* ---- Line Heights ---- */
     --leading-relaxed: 1.75;
     --leading-snug: 1.3;
     --leading-code: 1.5;
 
-    /* ---- Colors — Light Mode (Warm Editorial) ---- */
     --color-bg: #fbf8f4;
     --color-surface: #fffcf8;
     --color-surface-translucent: #fffcf8ee;
@@ -73,7 +52,7 @@ html {
     --color-title: #1a1714;
     --color-link: #c2413b;
     --color-accent: #c2413b;
-    /* M2-13a: text on accent background. Light (#c2413b) on paper white 5.1:1; dark accent is bright coral
+    /* Text on accent background. Light (#c2413b) on paper white 5.1:1; dark accent is bright coral
        (#e8736a), white text only 2.96:1, must switch to dark ink — see dark block below. */
     --color-on-accent: #fffcf8;
     --color-code-accent: #8b3a36;
@@ -86,7 +65,6 @@ html {
     --color-surface-hover: #f5f1ea;
     --color-heading: #1a1714;
 
-    /* ---- Colors — Dark Mode (Warm Charcoal) ---- */
     &[data-theme="dark"] {
         --color-bg: #1c1917;
         --color-surface: #262220;
@@ -110,24 +88,21 @@ html {
         --color-heading: #faf7f2;
     }
 
-    /* ---- Semantic Colors ---- */
     --color-success: #4d7c4d;
     --color-warning: #b0803c;
     --color-error: #c2413b;
 
-    /* ---- Bangumi Status Colors ---- */
     --status-wish: #ec4899;
     --status-watched: #22c55e;
     --status-watching: #f97316;
     --status-on-hold: #eab308;
     --status-dropped: #ef4444;
     --status-unknown: #6b7280;
-    /* M2-13a: badge text color. Status backgrounds are light (viz semantics), white text only 1.9–3.5:1;
+    /* Badge text color. Status backgrounds are light (viz semantics), white text only 1.9–3.5:1;
        dark ink achieves 4.7–9.3:1 on five status colors (passes AA 4.5). Unknown gray #6b7280 conversely only works with white text (4.83). */
     --status-badge-fg: #15181e;
     --status-badge-fg-inverse: #ffffff;
 
-    /* ---- Layout ---- */
     --space: 3.5rem;
     --header-width: 1440px;
     --header-height: 64px;
@@ -136,7 +111,6 @@ html {
     --content-width-medium: 668px;
     --toast-width: 400px;
 
-    /* ---- Spacing Scale (4pt-based) ---- */
     --space-2xs: 4px;
     --space-xs: 8px;
     --space-sm: 12px;
@@ -146,25 +120,21 @@ html {
     --space-2xl: 48px;
     --space-3xl: 64px;
 
-    /* ---- Shadow / Elevation ---- */
     --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
     --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
     --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
 
-    /* ---- Transition Durations ---- */
     --duration-fast: 150ms;
     --duration-normal: 200ms;
     --duration-slow: 300ms;
     --duration-slower: 500ms;
 
-    /* ---- Easing Curves ---- */
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-    /* ---- Border Radii ---- */
     --radius: 4px;
     --radius-sm: 2px;
     --radius-md: 4px;
@@ -172,14 +142,12 @@ html {
     --radius-xl: 12px;
     --radius-full: 9999px;
 
-    /* ---- Primary color ---- */
     --primary-color: #c2413b;
 
     &[data-theme="dark"] {
         --primary-color: #e8736a;
     }
 
-    /* ---- Responsive Overrides ---- */
     @media screen and (max-width: 1024px) {
         --content-width: 90vw;
     }

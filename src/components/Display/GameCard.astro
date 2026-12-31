@@ -1,23 +1,7 @@
 ---
 /**
- * GameCard — presentation layer (M2-7b; M8-6-1 visual rework) single game record
- *
- * Contract: consumes only `Game` (src/types/entities.ts) + locale, zero data, zero site-private copy.
- * Shell reuses `UI/atom/Card.astro` (D-0149 one-page-one-main): **no props added to Card**,
- * semantic hooks `.game-card` and `data-game-*` land on `<li>`, Card only handles paper and hover.
- *
- * Structure (`gaming_hub_2` no-image variant):
- *  media — 16:9 color banner: index (decorative) + platform·year (sole factual source, no third-party cover)
- *  header — title + rating (5 stars + "n/5" only when rating has value)
- *  content— one-liner review
- *  footer — status copy + duration text
- *
- * Two honesty red lines:
- *  1. Card has no cover field (`Game` lacks `cover`) → banner uses color block, no external cover fetch, no empty `<img>`.
- *  2. No denominator (only `hours`, no total) → **do not render** `role="progressbar"`, only duration text.
- *
- * a11y: index and 5-star ticks are decorative (aria-hidden); rating has "4/5" text, so screen-reader users
- * get the score without counting stars. No rating block rendered when rating absent, no fake 0.
+ * GameCard — presentation layer single game record: consumes only `Game` (src/types/entities.ts) + locale, zero data, zero site-private copy; reuses `UI/atom/Card.astro` with no props added, semantic hooks `.game-card` and `data-game-*` on `<li>`, Card handles paper/hover only.
+ * Structure: 16:9 color banner (decorative index + platform·year) / title + rating (5 stars + "n/5" only when rating has value) / one-liner review / status copy + duration text; no cover field → color block, no external cover fetch or empty `<img>`; no total → no `role="progressbar"`, only duration text; index and star ticks aria-hidden, rating has "4/5" text, no fake 0 when absent.
  */
 import Card from "~/components/UI/atom/Card.astro";
 import {

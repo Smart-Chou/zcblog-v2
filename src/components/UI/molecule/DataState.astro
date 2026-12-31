@@ -1,20 +1,7 @@
 ---
 /**
- * DataState — DESIGN.md §5.6.15 (molecule, M8-6-0)
- *
- * Two data terminal states: `empty` (true empty set) and `error` (fetch failed). Mutually exclusive (G-14).
- * **No loading variant**: all 6 pages fetch at build time, no client loading state (O5).
- *
- *  empty circular icon base (--space-12 / bg-muted / pill) + h2 + description + action
- *  error Alert tone="warning" (title + description) + optional mono reason code line
- *
- * Breakpoint contract (@media only 450 / 768 / 1024):
- *  ≥768 vertical padding --space-12, icon diameter --space-12
- *  ≤450 padding --space-8, icon diameter --space-10; sub-copy stays --text-sm (no downgrade to xs)
- *
- * a11y: static empty state adds no `role="status"` (exists at load, not a live region); icons always decorative;
- * Reason code is text not color (N5); title level h2 (follows page h1).
- * Dependency allowlist: Icon, Alert. 0 bytes JS.
+ * `empty` (true empty set) and `error` (fetch failed) are mutually exclusive; no loading variant because pages fetch at build time. Empty: circular icon base (`--space-12` / bg-muted / pill) + h2 + description + action; error: Alert `tone="warning"` + optional mono reason code.
+ * Breakpoints (`@media` only 450 / 768 / 1024): ≥768 vertical padding and icon diameter `--space-12`; ≤450 padding `--space-8`, icon `--space-10`, sub-copy `--text-sm`. a11y: no `role="status"` on static empty state, decorative icons, reason code as text, h2 title follows page h1; allowlist Icon/Alert; 0 bytes JS.
  */
 import Alert from "../atom/Alert.astro";
 import Icon from "../atom/Icon.astro";
@@ -126,12 +113,8 @@ const codeSeparator = loc === "en" ? ": " : "\uFF1A";
         line-height: var(--leading-relaxed);
     }
 
-    /* No longer hard-code `color: var(--color-fg-muted)`: this code lives in `<Alert tone="warning">`
-       internally, it should inherit the container's alert semantic color (`--color-status-warning-fg`).
-       Using fg-muted yields only **4.40** contrast in dark mode (required 4.5):
-       #8c867a on #2c1f1b — 0.1 short, flagged serious by a11y nightly.
-       After inheritance: dark 4.97 / light 4.58, both themes pass.
-       (D-0196, all axe-core measured values) */
+    /* Inherit alert semantic color `--color-status-warning-fg` instead of hard-coding `--color-fg-muted`:
+       fg-muted is 4.40 in dark (<4.5; #8c867a on #2c1f1b), while inherited color passes at dark 4.97 / light 4.58. */
     .data-state__code {
         margin: var(--space-2) 0 0;
         font-family: var(--font-mono);

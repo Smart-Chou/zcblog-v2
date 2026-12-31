@@ -24,10 +24,8 @@ const loc = getLocale(Astro.currentLocale);
 const primaryNav = getPrimaryNavItems(loc, Astro.url.pathname);
 
 /**
- * M6-1: avatar group. Checklist (`selection.md` §9.2 #8) requires header right side to have "theme / language / avatar" group.
- * Avatar follows theme package asset convention (`~/assets/logo.*`, same glob as Logo.astro).
- * Also supports overlay to configure `author.avatar` as remote URL; both absent falls back to initial badge,
- * no extra requests.
+ * Header right-side avatar group ("theme / language / avatar"): follows `~/assets/logo.*` (same glob as Logo.astro),
+ * supports remote `author.avatar`, otherwise falls back to initial badge with no extra requests.
  */
 const avatarModules = import.meta.glob<{ default: ImageMetadata }>("~/assets/logo.*", {
     eager: true,
@@ -137,7 +135,7 @@ const avatarInitial = (author.type || site.title).trim().slice(0, 1).toUpperCase
 </script>
 
 <style>
-    /* Full-width sticky shell (M6-1): translucent canvas + backdrop blur + 1px bottom border.
+    /* Full-width sticky shell: translucent canvas + backdrop blur + 1px bottom border.
        Height follows `--layout-header-height` (64 / 56 / 52), same source as base.css.main offset. */
     #progress-container {
         position: fixed;

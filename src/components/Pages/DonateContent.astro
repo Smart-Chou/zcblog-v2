@@ -1,24 +1,5 @@
 ---
-/**
- * P-07 · donate page (M2-6b v1; M8-6-4 visual redesign = `donate_supporters_2` desktop / `donate_supporters_1` mobile)
- *
- * Structure (M8-6-4):
- *  1. Page header — `PageHero` (kicker / h1 / lede / stat row); h1 retains semantic class `.donations-title`
- *  2. Payment methods — `SectionHead` + 3-column payment cards (wechat / alipay / paypal); unavailable / no payment method falls back to Alert
- *  3. Annual ledger — `SectionHead` + `<table>` (caption + `th[scope]`); card list at 375
- *  4. Name roll — `SectionHead` + `DonatorsList` (ok) / `DataState` (empty / error)
- *  5. Sponsor FAQ — `SectionHead` + 3 Q&A (copy from `donate_supporters_2/code.html` L521+)
- *  6. Acknowledgements — closing block (renders in any state)
- *
- * Constraints:
- * - Data comes exclusively from props.feed (donate adapter) + props.qr (page-parsed QR resource);
- *  This component has 0 data fetching and 0 site-private data logic.
- * - Styles are in src/styles/pages/donate.css (0 color literals, all dimensions use tokens).
- * - Heading hierarchy h1 → h2 → h3; no skipping levels in any state (e2e covered).
- * - **Zero-amount ledger**: Amount columns and "Annual Coverage Progress" only render when PO provides real values. Currently no data source.
- *  → Only display expense items (name + purpose); do not write 0 or copy mockup numbers (¥1,420 / 68%).
- * - Zero client-side JS: This component has `<script>`; neither FAQ nor ledger requires interaction.
- */
+/** Donate page: data only from props.feed (donate adapter) + props.qr; styles in src/styles/pages/donate.css; h1 → h2 → h3 without skipping; ledger amounts only with real settlement data (none yet, so expense items only — never 0 or mockup numbers); zero client-side JS. */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import PageHero from "~/components/UI/molecule/PageHero.astro";
 import SectionHead from "~/components/UI/atom/SectionHead.astro";
@@ -89,11 +70,7 @@ if (resolved.accounts.length > 0) {
     heroMeta.push({ label: methodLabel, quiet: true });
 }
 
-/**
- * Annual Ledger (structural block): Expense items + purpose, **excluding amounts**.
- * `amount` only renders when PO provides real settlement data — currently no data source, so no fields exist here,
- * eliminating any path to "writing 0" or copying mockup numbers (see docs/27 §5.6).
- */
+/** Annual Ledger: expense items + purpose, excluding amounts; `amount` renders only when real settlement data exists (currently none), so never write 0 or copy mockup numbers. */
 const ledger = {
     title: "Annual operations ledger",
     meta: "Expense items only — amounts and coverage are published after each settlement period",

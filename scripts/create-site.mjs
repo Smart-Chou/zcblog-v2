@@ -1,29 +1,7 @@
 #!/usr/bin/env node
 /**
- * create-site.mjs — M3-6 site assembler (theme T + overlay O → a buildable site)
- *
- * Based on `docs/governance/21-m3-plan.md` §4.4 (minimal runnable directory tree) + §6.2 (P1 installable) + D-E ①
- * (`theme-template/` downgraded to "example overlay baseline", replaced by this tool instead of `snapshot-theme.mjs`).
- *
- * Usage
- *   node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build
- *   node scripts/create-site.mjs --overlay apps/demo --out /tmp/zcd --build --install
- *   node scripts/create-site.mjs --check-overlay apps/demo
- *
- * `--install` detects package manager in order `pnpm` → `corepack pnpm`; only machines with corepack need no manual enable.
- *
- * Assembly layers (bottom-up, later layers override earlier per file, all written by relative path)
- *  1 theme `site.manifest.json` files classified as T, skipping NON_RUNTIME (docs / e2e / CI / baseline snapshots)
- *  2 baseline `theme-template/{src,public}` — placeholder overlay baseline (35 files, D-E ①)
- *  3 shim `src/data/{adapters,entities}/**` — imported directly by theme pages, manifest belongs to O but no baseline copy;
- *  build fails if missing, so a copy is taken from repo root (divergence logged in this card comment)
- *  4 overlay `--overlay <dir>` (apps/demo): site identity, highest priority
- *
- * Classification source of truth is unique: T file list comes from `scripts/gates/verify-overlay.mjs` classifier (consistent with theme-sync),
- * this tool does not re-implement wildcard semantics (R-47). overlay field integrity also reuses `validateOverlay()` from this module.
- *
- * Exit codes: 0 = assembly (+ build) success; 1 = overlay invalid / assembly or build failed; 2 = parameter error.
- * Summary line: `RESULT PASS  out=<dir> html=<n> …`, for card acceptance / CI grep.
+ * Assemble a site bottom-up from theme T, `theme-template` baseline, data shim and `--overlay <dir>` using the
+ * `scripts/gates/verify-overlay.mjs` classifier; exit 0/1/2, CI greps the `RESULT PASS` summary line.
  */
 
 import { execFileSync } from "node:child_process";

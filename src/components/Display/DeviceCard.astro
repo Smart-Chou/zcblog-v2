@@ -1,16 +1,7 @@
 ---
 /**
- * DeviceCard — presentation layer (M2-7b) single device
- *
- * Contract: consumes only `Device` (src/types/entities.ts) + locale, zero data, zero site-private copy.
- * Structure: index / name · category·timespan / status → specs (short tags or key-value) → one-liner → external link.
- * v2 wiring (C28): `featured` adds layout and text markers; `specPairs` takes precedence over `specs` to render as
- * key-value spec table; `rating` renders as "tick + number", tick is decorative, number is semantic.
- * Styles in `src/styles/pages/entities-b.css` (`.device-card*`); this component carries no <style>.
- * Same criterion as ProjectCard — presentation cards must align in a grid on a page; scattering styles into components breaks grid rhythm.
- *
- * a11y: index (.device-card__index) and status dot are decorative (aria-hidden); status has text label,
- * not conveyed by color alone; external links always target=_blank + rel="noopener noreferrer" (e2e asserts).
+ * DeviceCard — presentation layer single device: consumes only `Device` (src/types/entities.ts) + locale, zero data, zero site-private copy; structure index / name · category·timespan / status → specs (short tags or key-value) → one-liner → external link.
+ * `featured` adds layout/text markers, `specPairs` takes precedence over `specs` for key-value table, `rating` renders decorative tick + semantic number; styles in `src/styles/pages/entities-b.css` (`.device-card*`) to keep grid alignment with ProjectCard, no `<style>`. Index (`.device-card__index`) and status dot are aria-hidden, status has text label, external links `target=_blank` + `rel="noopener noreferrer"` (e2e asserts).
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import {

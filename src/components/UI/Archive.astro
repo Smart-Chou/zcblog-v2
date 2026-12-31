@@ -1,18 +1,7 @@
 ---
 /**
- * Archive — a post in the archive timeline (M2-4 built, M6-4 reskinned)
- *
- * One line, two segments: date (monospace, terracotta) + title. When the date is malformed, show `Invalid date` and do not output the date.
- * `datetime` — the bad-data example for `/design/components/archive/` depends on this branch.
- *
- * **Why not use large cards in the design (tag + word count + intro)**: `/archives/` list all at once
- * 85 posts. Measured: adding tag pills (506 <a>) ≈ 37KB, intro ≈ 17KB, word count line ≈ 5KB,
- * HTML grows from 57KB to 167KB, directly blowing past the list page 105KB budget
- * (`scripts/gates/perf-budget.py`; D-0052 ratchet only allows lowering, not raising). So timeline keeps
- * compact "date + title" row; tags delegated to right-column tag cloud and `/tags/`; word count to KPI card and post page.
- *
- * Component carries no `<style>`: row appearance belongs to page (`src/styles/pages/archives.css`'s
- * `.archives` scope), consistent with existing M2-4 convention.
+ * Archive timeline row: date (monospace, terracotta) + title; malformed dates render `Invalid date` without the date, which `/design/components/archive/` bad-data example relies on.
+ * Keeps a compact row to stay within the 105KB list budget (`scripts/gates/perf-budget.py`, ratchet only lowers); no `<style>`, row appearance belongs to `src/styles/pages/archives.css`'s `.archives` scope.
  */
 interface Props {
     key?: string;

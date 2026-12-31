@@ -31,7 +31,7 @@ const getStatusColor = (type: number) => {
     }
 };
 
-/** M2-13a: status background is light viz color, white text only 1.9–3.5:1. 5 known states changed to deep ink (4.7–9.3:1),
+/** Status background is a light viz color, so white text reaches only 1.9–3.5:1. Known states use deep ink (4.7–9.3:1),
     unknown gray (viz-unknown) only passes with white text (4.83:1). */
 const getStatusFg = (type: number) =>
     type >= 1 && type <= 5 ? "var(--status-badge-fg)" : "var(--status-badge-fg-inverse)";
@@ -122,7 +122,7 @@ const hiddenCoverTagCount = Math.max(displayTags.length - visibleCoverTags.lengt
         padding: 4px 8px;
         border-radius: 20px;
         font-size: 0.7rem;
-        /* M2-13a inlines script, calling onPageReady inside inline script is ReferenceError, */
+        /* Calling onPageReady inside an inline script is a ReferenceError. */
         color: var(--status-badge-fg);
         font-weight: 500;
     }

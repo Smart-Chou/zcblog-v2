@@ -1,17 +1,7 @@
 ---
 /**
- * CultureItemCard — presentation layer (M8-6-2) a single entry card on the cultural life track
- *
- * Contract: consumes only `CultureMedia` (exported here). Zero data fetching, zero site-private copy —
- * Title / meta / rating / tags all computed from real JSON by the page and passed in.
- * Data honesty: bangumi's `ep_status` full library is 0 (no watch progress), so **no**
- * progress bar; design's "Ep 09 / 12" "75%" does not exist in real data, not rendered.
- *
- * Structure: cover (poster / thumbnail, missing or load failure leaves only placeholder layer) / source kicker /
- * Title + arrow (external link) / meta / my rating.
- * One link per card, `::after` covers entire card as hit area (same criterion as CultureCard).
- *
- * Styles in `src/styles/pages/culture.css` (`.culture-media*`); this component carries no <style>.
+ * CultureItemCard — single entry card consuming only `CultureMedia`; no progress bar because bangumi `ep_status` is 0.
+ * Styles live in `src/styles/pages/culture.css`; one external link with `::after` hit area.
  */
 export interface CultureMedia {
     /** Stable keys (`bgm-1773` / `douban-35517044` / `music-3711014`). */

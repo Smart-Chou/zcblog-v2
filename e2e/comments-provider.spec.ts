@@ -1,35 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-/**
- * N-2a / N-2b · Comment provider contract (`none` / `waline` / `twikoo`)
- *
- * Criteria (card face):
- *  1. When `provider=none`, article page **zero** comment requests (no comment runtime loaded, no comment server touched),
- *  and DOM has no `#comment-wrapper` (zero DOM when closed)
- *  2. When `provider=waline`, "Expand Comments" button exists but runtime is **not loaded by default** (lazy load unchanged)
- *  3. Same as `provider=twikoo` (N-2b), and **does not load twikoo.min.js**
- *  4. Contract self-consistency: each provider's `enable` is derived from `comments.provider`, contradiction impossible
- *
- * `giscus` not yet implemented (requires releasing `frame-src 'self'`, see deferred items log H-12).
- * **Twikoo does not need this decision**: this project uses npm package + `import("twikoo")`, script bundled by Vite
- * into `'self'`, `script-src` unchanged, only cloud function domain added at `connect-src`.
- *
- * Runtime mode — **three-way mutex**, one artifact can only be one provider:
- *   PUBLIC_COMMENTS_PROVIDER=none   pnpm run build:ci && playwright test e2e/comments-provider.spec.ts
- *   PUBLIC_COMMENTS_PROVIDER=waline pnpm run build:ci && playwright test e2e/comments-provider.spec.ts
- *   PUBLIC_COMMENTS_PROVIDER=twikoo pnpm run build:ci && playwright test e2e/comments-provider.spec.ts
- *  (defaults to waline if env not set)
- *
- * That means **only half actually runs in a single run**, the other half is `test.skip`. Both halves must run to pass acceptance:
- *  - Item 3 "Contract self-consistency" **runs on both artifacts**, asserts "DOM matches provider",
- *  also guarantees `waline.enable` is not hard-coded anywhere;
- *  - Full coverage of both halves requires **two builds + two runs** (see above). CI not yet wired to this spec
- *  (only 6 of 51 existing e2e specs enter workflow, see deferred items log H-13),
- *  so acceptance is manual: run twice on the card and paste both run counts.
- *
- * Earlier approach was "assert red if wrong artifact runs"; in practice that demanded one source tree produce two HTMLs,
- * impossible to satisfy simultaneously, changed to skip.
- */
+/* Comment provider contract (`none` / `waline` / `twikoo`): `enable` derives from `comments.provider`.
+   `none` = zero comment requests and no `#comment-wrapper`; waline/twikoo lazy-load (twikoo: npm `import("twikoo")` bundled into `'self'`, no `twikoo.min.js`, cloud domain in `connect-src`); giscus needs `frame-src 'self'`; `PUBLIC_COMMENTS_PROVIDER` selects one provider per build, the other half `test.skip`. */
 
 const ARTICLE = "/article/bitwarden/";
 
@@ -46,7 +18,7 @@ function isCommentTraffic(url: string): boolean {
     if (/TwikooComment/i.test(url)) return false;
     if (/\?url(?:&|$)/.test(url)) return false;
     if (/@waline[+/]client/i.test(url)) return true;
-    // Twikoo runtime (361 KB chunk, N-2b): must not appear in collapsed state
+    // Twikoo runtime must not appear in collapsed state
     if (/twikoo\.min\./i.test(url)) return true;
     if (/waline(?:[-.][\w-]+)?\.(?:js|css)(?:\?|$)/i.test(url)) return true;
     // Comment zone's true interface is `/api/comment`

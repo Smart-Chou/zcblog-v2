@@ -1,18 +1,7 @@
 ---
 /**
- * P-03 · archive page (M6-4 / marx_s_blog_archives_tags_1 + archives_tags_2).
- *
- * layout (desktop ≥1024): header → 4 KPI cards → 52-week heatmap card → 8/4 two-column
- *  (left: year collapse group + month group + article cards; right: tag hierarchy / tag cloud / export / intro).
- * layout (mobile <1024): single column; top "timeline / tag map" capsules link archive and tag existing routes
- *  Wired up (**no new mobile-only routes, also 0 lines of JS**: the capsule is two links, aria-current marks the current view).
- *
- * data scope unchanged: article collection / word count / reading time still via enrichPost, tag stats still via
- * getAllTags + normalizeTag, heatmap data source still postsData (Heatmap.astro with
- * src/scripts/heatmap.ts byte-for-byte unchanged; mobile 26-week window decided by existing <768 branch.
- *
- * styles: src/styles/pages/archives.css. this component doesn't write `<style>` (272 tags / 89 articles page
- * no duplicate scoped fingerprint), nor hex / rgb.
+ * Archive page. Desktop ≥1024: header → 4 KPI cards → 52-week heatmap → 8/4 two-column (year/month groups + article cards; tag hierarchy/cloud, export, intro). Mobile <1024: single column; "timeline / tag map" capsules are two links (0 JS, no new mobile-only routes, aria-current marks current view).
+ * Data: enrichPost for collection/word count/reading time, getAllTags + normalizeTag for tag stats, postsData for heatmap (Heatmap.astro; existing <768 branch sets mobile 26-week window). Styles in archives.css; no `<style>`, no hex/rgb.
  */
 import { getAllArticles, getAllTags, normalizeTag } from "~/utils/article-stats";
 import { filterByLang, articleUrl } from "~/utils/article-url";
@@ -43,7 +32,7 @@ interface PostWithMeta extends CollectionEntry<"article"> {
     slug: string;
 }
 
-// only count / display current language articles (bilingual full 2026-10; M2-11a: new language no body → fallback zh articles).
+// only count / display current language articles (new language with no body falls back to zh articles).
 const allPosts = filterByLang(await getAllArticles(), articleLangOf(loc));
 
 const postsWithMeta = sortByPubDate(allPosts.map((post) => enrichPost(post))) as PostWithMeta[];

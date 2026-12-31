@@ -1,13 +1,6 @@
 /**
- * OG image route factory (Satori → SVG → Sharp → PNG).
- *
- * Extracted from `src/integrations/og-image-route.ts` (M3-4). Difference from original **only in dependency direction**:
- * Post list, site identity, palette no longer `import` site code (`src/config`, `src/utils/article-stats`),
- * All injected by theme via `options` (§3.3). Render tree, font size, spacing, cache headers preserved verbatim,
- * PNGs for same post before/after extraction are byte-identical.
- *
- * Font: `options.fonts` overridable (URL or local path). CDN failure **throws** and suggests override,
- * No silent fallback to fontless rendering.
+ * OG image route factory (Satori → SVG → Sharp → PNG); post list, site identity, palette injected via `options` (no site-code imports).
+ * `options.fonts` overridable (URL or local path); CDN failure throws, no silent fallback to fontless rendering.
  */
 import type { APIRoute } from "astro";
 import satori from "satori";
@@ -32,12 +25,9 @@ const OVERRIDE_HINT = "options.fonts option accepts local font file path for off
 const FONT_MAX_ATTEMPTS = 3;
 const FONT_RETRY_BASE_DELAY_MS = 1000;
 
-/* ───────────────────────── Layout ───────────────────────── */
-
 /**
- * A set of layout parameters. `OG_LAYOUT` maps one-to-one with the pre-extraction literal (pixel-perfect baseline),
- * `POSTER_LAYOUT` is a 3:4 variant of M7-3b: same template, same tree, only changing size/font size/spacing
- * and appending a "top meta info row" and "tags capsule row". The default branch does not render these two blocks.
+ * `OG_LAYOUT` maps one-to-one with the pre-extraction literal (pixel-perfect baseline); `POSTER_LAYOUT` is a 3:4 variant
+ * with the same template/tree plus a "top meta info row" and "tags capsule row" (the default branch renders neither).
  */
 interface CardLayout {
     width: number;
@@ -143,8 +133,6 @@ const POSTER_LAYOUT: CardLayout = {
     footerPaddingTop: 28,
 };
 
-/* ───────────────────────── Colors ───────────────────────── */
-
 /**
  * Translucent versions derived from the accent color (for decorative circles).
  * Only parses `#rgb` / `#rrggbb`; other formats (`rgba()`, `hsl()`) are returned as-is without guessing.
@@ -166,8 +154,6 @@ function withAlpha(color: string, alpha: number): string {
     const b = Number.parseInt(full.slice(4, 6), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
-
-/* ───────────────────────── Fonts ───────────────────────── */
 
 const isRemote = (source: string) => /^https?:\/\//i.test(source);
 
@@ -262,8 +248,6 @@ async function loadFont(source: string, label: string, cacheDir: string): Promis
     }
     return fetchFont(source, dest, label);
 }
-
-/* ───────────────────────── Entry Points ───────────────────────── */
 
 function assertOptions(options: OgImageOptions): void {
     const missing: string[] = [];
@@ -388,7 +372,7 @@ export function createOgImageRoute(options: OgImageOptions): APIRoute {
                         // satori 0.27+ changed the default box model from border-box to CSS default content-box:
                         // Without explicit declaration, a 1200×630 canvas is expanded by padding(88/72/56)+borderLeft(6) to
                         // 1382×758, pushing the footer row and bottom-right decorative dot off-canvas. Explicit border-box in 0.26
-                        // is a no-op (output is byte-for-byte identical to pre-upgrade, see docs/_reviews/M4-9/report.md).
+                        // is a no-op (output is byte-for-byte identical to pre-upgrade).
                         boxSizing: "border-box",
                         padding: `${layout.paddingTop}px ${layout.paddingX}px ${layout.paddingBottom}px`,
                         backgroundImage: background,

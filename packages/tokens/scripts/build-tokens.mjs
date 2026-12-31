@@ -1,33 +1,7 @@
 #!/usr/bin/env node
 /**
- * build-tokens.mjs — tokens.json → tokens.css (zero dependencies · Node ESM)
- *
- * Location: this file belongs to the tokens package (packages/tokens/scripts/),
- *  tokens.json / tokens.css are both at the package root; the package has **zero runtime dependencies**.
- *
- * Usage:
- *  node packages/tokens/scripts/build-tokens.mjs # generate / update tokens.css
- *  node packages/tokens/scripts/build-tokens.mjs --check # only verify that on-disk tokens.css matches JSON
- *   node packages/tokens/scripts/build-tokens.mjs --help
- *
- * Exit codes: 0 = success / match; 1 = mismatch or invalid data; 2 = usage error
- *
- * ── Output order (DESIGN.md §3.12.2, fixed, diff-readable)────────────────────
- *   :root{palette} → :root{primitive} → :root{semantic.light}
- *   → [data-theme="dark"]{semantic.dark} → @media{responsive}
- *
- * ── designDoc parsing rules (tokens.json.designDoc = "docs/DESIGN.md")──────────
- *  1. Only **repository-relative paths** are accepted; absolute paths or those containing `..` escape → immediate error.
- *  (local absolute paths must not be written into repository source files)
- *  2. Default resolution is from the repository root; repository root = package root up two levels (packages/tokens → repository root).
- *  When the package is placed in `node_modules`, two levels up is `node_modules`; then continue upward to find
- *  `pnpm-workspace.yaml` (max 4 levels) as repository root; `TOKENS_REPO_ROOT` can be explicitly specified.
- *  3. Environment variable `TOKENS_DESIGN_DOC` is a **strict override** (relative to repository root or absolute): when set, only that path is recognized,
- *  errors immediately if wrong, no silent fallback to default docs/DESIGN.md. Used to temporarily validate another DESIGN.md.
- *  4. When env is not set, candidate paths in order: <repoRoot>/docs/DESIGN.md → <repoRoot>/DESIGN.md;
- *  If none exist, error and list attempted paths.
- *  `DESIGN.md` is not bundled (179KB design doc belongs to repo docs/), so resolution must reach the repository root.
- *  `docs/DESIGN.md` in the repository is the sole source of truth for the design contract (gate G-S6 verifies it is parsable).
+ * build-tokens.mjs — tokens.json → tokens.css (zero dependencies · Node ESM); `--check` verifies on-disk output; exit 0 match / 1 mismatch or invalid data / 2 usage error.
+ * designDoc must be repository-relative (no absolute paths or `..`); `TOKENS_DESIGN_DOC` is a strict override, `TOKENS_REPO_ROOT` overrides root discovery.
  */
 
 import { createHash } from "node:crypto";
@@ -54,10 +28,8 @@ export const tokensRel = "packages/tokens/tokens.json";
 export const cssRel = "packages/tokens/tokens.css";
 
 /**
- * Repo root. Default = package root up two levels (packages/tokens → repo root, planned §3.1 convention).
- * When package installed in node_modules (up two levels is node_modules), continue upward to find
- * `pnpm-workspace.yaml` as repo root; `TOKENS_REPO_ROOT` can explicitly override.
- * Used only to resolve `docs/DESIGN.md` (not bundled) and gate G-T4 site directory scan.
+ * Repo root: package root up two levels; inside node_modules walk up to `pnpm-workspace.yaml`; `TOKENS_REPO_ROOT` overrides.
+ * Used only to resolve `docs/DESIGN.md` (not bundled) and scan the site directory.
  */
 function resolveRepoRoot() {
     const env = (process.env.TOKENS_REPO_ROOT ?? "").trim();
@@ -76,10 +48,8 @@ function resolveRepoRoot() {
 
 export const repoRoot = resolveRepoRoot();
 
-/** v1.0 allows only this one token to use responsive override (DESIGN.md §3.12.1 constraint 5) */
+/** v1.0 allows only this one token to use responsive override. */
 const RESPONSIVE_ALLOWED_TOKENS = new Set(["--layout-header-height"]);
-
-/* ─────────────────────────── Tooling ─────────────────────────── */
 
 export function sha256(buf) {
     return createHash("sha256").update(buf).digest("hex");
@@ -102,8 +72,6 @@ function orderedSteps(group) {
     const allNumeric = keys.every((k) => /^\d+$/.test(k));
     return allNumeric ? [...keys].sort((a, b) => Number(a) - Number(b)) : keys;
 }
-
-/* ─────────────────────────── Load / Validate ─────────────────────────── */
 
 export function loadTokens(file = tokensPath) {
     const raw = readFileSync(file);
@@ -175,14 +143,13 @@ export function parseResponsive(tokens) {
         }
     }
 
-    // Wide breakpoints first, narrow after: narrow overrides wide (max-width semantics, consistent with §3.10).
+    // Wide breakpoints first, narrow after: narrow overrides wide (max-width semantics).
     const groups = [...buckets.values()].sort((a, b) => b.px - a.px);
     return { groups, problems };
 }
 
 /**
- * Structure/schema validation (DESIGN.md §3.12.1 six constraints + §3.4 value syntax).
- * Returns [{ id, title, ok, detail, problems }]
+ * Structure/schema validation; returns `[{ id, title, ok, detail, problems }]`.
  */
 export function structureChecks(tokens) {
     const results = [];
@@ -299,8 +266,6 @@ export function structureChecks(tokens) {
     return results;
 }
 
-/* ─────────────────────────── Rendering ─────────────────────────── */
-
 function declList(pairs, indent) {
     return pairs.map(([k, v]) => `${indent}${k}: ${v};`);
 }
@@ -321,7 +286,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("   ========================================================================== */");
     out.push("");
 
-    // 1. palette
     out.push(
         "/* ---------- L0 · palette (only tokens.css self-references --palette-*) ---------- */",
     );
@@ -335,7 +299,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("}");
     out.push("");
 
-    // 2. primitive
     out.push(
         "/* ---------- L2 · primitive (metrics / font families, key names are CSS variable names) ---------- */",
     );
@@ -346,7 +309,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("}");
     out.push("");
 
-    // 3. semantic.light
     out.push(
         "/* ---------- L1 · semantic · light (sole color source for components) ---------- */",
     );
@@ -355,14 +317,12 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     out.push("}");
     out.push("");
 
-    // 4. semantic.dark
     out.push("/* ---------- L1 · semantic · dark (key set identical to light) ---------- */");
     out.push('[data-theme="dark"] {');
     out.push(...declList(Object.entries(tokens.semantic?.dark ?? {}), "  "));
     out.push("}");
     out.push("");
 
-    // 5. responsive
     if (groups.length > 0) {
         out.push(
             "/* ---------- responsive (§3.10 upper-bound semantics: width <= Npx means max-width: Npx) ---------- */",
@@ -384,8 +344,6 @@ export function renderCss(tokens, { sourceSha = "", sourceRel = tokensRel } = {}
     while (out.length > 0 && out[out.length - 1] === "") out.pop();
     return `${out.join("\n")}\n`;
 }
-
-/* ─────────────────────────── Artifact Self-check ─────────────────────────── */
 
 function expectedDeclarations(tokens) {
     const expected = new Map();
@@ -418,8 +376,6 @@ export function declarationCheck(tokens, css) {
     const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0);
     return { ok: problems.length === 0, total: sum(actual), expected: sum(expected), problems };
 }
-
-/* ─────────────────────────── designDoc Parsing ─────────────────────────── */
 
 export function designDocCandidates(tokens, root = repoRoot) {
     const raw = typeof tokens.designDoc === "string" ? tokens.designDoc.trim() : "";
@@ -457,8 +413,6 @@ export function resolveDesignDoc(tokens, root = repoRoot) {
     return { ok: true, path: hit, candidates };
 }
 
-/* ─────────────────────────── Diff Localization ─────────────────────────── */
-
 export function firstDiff(expected, actual) {
     const len = Math.min(expected.length, actual.length);
     let offset = 0;
@@ -492,8 +446,6 @@ export function firstDiff(expected, actual) {
         expectedTotal: expLines.length,
     };
 }
-
-/* ─────────────────────────── CLI ─────────────────────────── */
 
 const USAGE = `tokens.json → tokens.css
 

@@ -4,26 +4,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
-/**
- * C-1 device/game acceptance (M2-7b)
- *
- * Coverage (`19-m2-plan.md` §M2-7 page-level criteria + this card specifics):
- *  1. Route 200: `/devices/`, `/devices/`, `/games/`, `/games/`
- *  2. CN/EN same origin: status / count / group count fully consistent, and EN page h1 is truly English (locale wiring intact)
- * 3. Exactly 1 <h1>; heading levels do not skip (two pages, bilingual)
- *  4. light/dark × 390/768/1440: no horizontal overflow
- * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page body serious=0 critical=0 incomplete=0 (dual theme)
- * 6. Contract:
- *  · Device — card count = `data-devices-total`; group count = category count; each card has name / ≥1 spec / text status; status only from in-use|backup|retired, id unique
- * State only comes from in-use|backup|retired, id is unique
- * · Games — card count = `data-games-total`; group count = `data-games-groups`; each card has title / platform / review;
- * If rated, must have 5-step scale + lit steps = score + "n/5" text; if unrated, must not render 0 score
- *  7. Decorative elements (numbers / status dots / rating scales) all aria-hidden — semantics not reliant on shape
- *  8. Navigation: two new entries fit within desktop/mobile breakpoints without overflow, click 200
- *  9. Empty data: **isolated build** (`PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty`,
- *  `--outDir test-results/devices-games-empty`) proves "empty data buildable", does not overwrite deployment `dist/`
- * 10. 4 evidence screenshots (devices light/dark 1440 + games light 1440 / light 390)
- */
+/** Device/game pages: CN/EN status/count/group parity, one h1, no heading skips or horizontal overflow, axe serious/critical/incomplete=0 in both themes;
+ * card contracts (devices total/categories/status/id; games total/groups/rating scale), aria-hidden decorations, nav fit, and isolated `PUBLIC_DEVICES_STATE=empty` / `PUBLIC_GAMES_STATE=empty` builds (0 cards/groups). */
 
 const ROOT = process.cwd();
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
@@ -110,7 +92,7 @@ test("Entity pages keep their data contract: status / count / group count, h1 in
         const attrs = ["data-" + page_.key + "-status", page_.total, page_.groups];
         const leaf = await read(page_.url, attrs, `${page_.shell} h1`);
 
-        // M8-6-1: Game data source consolidated to real empty set (`games.ts` left empty → status=empty).
+        // Game data uses the real empty set (`games.ts` empty → status=empty).
         // Devices stay ok, games allow empty.
         expect(["ok", "empty"]).toContain(leaf[`data-${page_.key}-status`]);
         expect(leaf.h1).toMatch(/^[A-Za-z][A-Za-z\s&]*$/);
@@ -434,7 +416,7 @@ test("Contract: game card count/group count = data, rating scale and text self-c
     await expect(page.locator(GAMES.card)).toHaveCount(total);
     await expect(page.locator(`${GAMES.shell} .entities-section`)).toHaveCount(groups);
 
-    // M8-6-1: 4 sample entries removed, page goes live with **real empty state** (empty state is designed state, not a defect).
+    // Real empty state is a designed state, not a defect.
     // Assert by status branch here: empty must have 0 cards 0 groups, ok then validates card fields per item.
     if (status === "empty") {
         expect(total, "Empty state total must be 0").toBe(0);
@@ -495,7 +477,7 @@ test("Contract: game card count/group count = data, rating scale and text self-c
         expect(card.note.length, `Games ${card.id} Missing one-line review`).toBeGreaterThan(0);
         expect(card.stateText.length, `Games ${card.id} Status must have text`).toBeGreaterThan(0);
         expect(["playing", "finished", "shelved", "backlog"]).toContain(card.status);
-        // Rated: scale 5 steps, lit count = score, and has "M8-6" text (only count cells, screen reader cannot get)
+        // Rated: 5 scale steps, lit count = score, and visible "n/5" text (screen readers cannot count cells)
         expect(card.images, `Games ${card.id} Must not load cover image`).toBe(0);
         expect(card.progressbars, `Games ${card.id} No progress bar without denominator`).toBe(0);
         // Banner fixed 16:9 (±2% tolerance, avoid sub-pixel error)
@@ -523,7 +505,7 @@ test("Contract: game card count/group count = data, rating scale and text self-c
 test("decorative elements are all aria-hidden (index / status dot / rating scale)", async ({
     page,
 }) => {
-    // `required: false` entries allowed 0 hits: M8-6-1 games page launches with real empty state,
+    // `required: false` entries allow 0 hits: the games page can have a real empty state,
     // no cards means no index/scale to assert — but once cards exist, decorative pieces must be aria-hidden.
     const expectations = [
         {
@@ -592,7 +574,7 @@ test("Nav: two new entries exist, don't overflow, and are clickable", async ({ p
     }
 });
 
-/* ───────────────────────── 8.5 M8-6-1 games page specifics ───────────────────────── */
+/* Games page specifics */
 
 test("M8-6-1 P1-03/P1-07: Hero meta conditional render + streaming topology desktop only", async ({
     page,
@@ -675,7 +657,7 @@ test("Empty data buildable: real build two pages as empty state, routes still 20
 
 test("Evidence screenshots: games 1440 light/dark + 390 light + 375 light", async ({ page }) => {
     if (!existsSync(EVIDENCE_DIR)) mkdirSync(EVIDENCE_DIR, { recursive: true });
-    // M8-6-1: This page ∉ PAGES → V-06 uses evidence instead of gated baseline (acceptance criteria §4.2 / §2.1).
+    // Games page is excluded from PAGES, so visual coverage uses evidence screenshots instead of a gated baseline.
     const shots = [
         { url: GAMES.url, theme: "light" as Theme, width: 1440, name: "games-light-1440.png" },
         { url: GAMES.url, theme: "dark" as Theme, width: 1440, name: "games-dark-1440.png" },

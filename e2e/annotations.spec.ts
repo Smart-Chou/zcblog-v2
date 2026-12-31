@@ -3,17 +3,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-4a · Annotation data layer + highlight rendering foundation
- *
- * This card does not hook article text selection, so all criteria land in two places:
- *  A. **Data layer** (`src/scripts/annotations.ts`, pure logic, no DOM dependency) — via demo page
- *  exposed `window.__annotations` called directly: offset/reposition, blank & out-of-bounds reject, overlap reject,
- *  duplicate dedup, cap, corrupt JSON & legacy version self-healing cleanup, cross-refresh read/write/delete;
- *  B. **Demo page** (`/design/components/annotations/`) — click button add highlight → `<mark>` appears,
- *  text exact no more no less, paragraph height unchanged (zero layout shift), persists after refresh, visible in dark mode,
- *  clear returns to zero; page 0 third-party requests, 390/1440 no horizontal overflow, axe serious/critical = 0.
- *
- * Screenshots (docs/_reviews/annotations/screens) are skipped by default; only `ANNOTATIONS_SHOTS=1` is persisted.
+ * Annotation data layer (`src/scripts/annotations.ts`) and demo page (`/design/components/annotations/`):
+ * no article selection hook; persistence, overflow, a11y; screenshots only with `ANNOTATIONS_SHOTS=1`.
  */
 
 const PAGE_PATH = "/design/components/annotations/";

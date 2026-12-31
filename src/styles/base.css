@@ -238,9 +238,6 @@ main.page-enter {
     }
 }
 
-/* =========================================
-   Accessibility utility classes
-   ========================================= */
 /* Screen reader only: used to provide h1 for pages without visible titles (list pages rely on cards for content;
    visually no large header is needed, but every page must have exactly one h1 — swup's a11y plugin
    checks `main h1` and throws `No main heading found` if missing). */

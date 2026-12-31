@@ -16,7 +16,7 @@ const {
 } = Astro.props;
 const textData = Array.isArray(text) ? JSON.stringify(text) : text;
 const isEmpty = Array.isArray(text) && text.length === 0;
-// First sentence rendered at build time, don't leave to JS (D-0087):
+// First sentence rendered at build time, don't leave to JS:
 // Originally span empty, JS typed from zero; first-screen line empty throughout typing,
 // browser couldn't find "largest contentful element", LCP fell to 64px logo — measured LCP 2.8–3.1s,
 // all time spent in logo load queue (Load Delay 0–535ms, Load Time 0–1936ms).

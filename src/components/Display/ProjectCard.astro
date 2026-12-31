@@ -1,16 +1,7 @@
 ---
 /**
- * ProjectCard — presentation layer (M2-7a) single project card
- *
- * Contract: consumes only `Project` (src/types/entities.ts) + locale, zero data, zero site-private copy.
- * Structure: index / title / period·role / status → summary → highlights → tech stack → external link.
- * `variant="featured"` adds a cover block (C20): uses image when `coverImage` present, otherwise uses
- * Paper layout of "index + start year + status", no fake screenshots for close-ups.
- * Styles in `src/styles/pages/entities.css` (`.project-card*`); this component carries no <style>.
- * Display-layer cards will be arranged in lists; scattered styles in components prevent unified grid rhythm.
- *
- * a11y: index is decorative (aria-hidden); status has both text and color dot, not conveyed by color alone.
- * External links always target=_blank + rel="noopener noreferrer" (asserted in e2e).
+ * ProjectCard — single project card: consumes only `Project` + locale, styles in `src/styles/pages/entities.css` (no <style>), `variant="featured"` cover uses `coverImage` or a Paper layout.
+ * a11y: index decorative (aria-hidden); status uses text plus color dot; external links always target=_blank + rel="noopener noreferrer".
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import Tag from "~/components/UI/atom/Tag.astro";

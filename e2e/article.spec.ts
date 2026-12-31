@@ -43,10 +43,7 @@ test("Article page tags exist", async ({ page }) => {
     expect(count).toBeGreaterThan(0);
 });
 
-/* ─────────────────────────────────────────────────────────────
-   M2-3 (P-02) Append: This card only adds assertions; the 5 original test cases above remain unchanged.
-   Article page redesigned structure/behavior regression grid: TOC, share, copyright, related, progress bar.
-   ───────────────────────────────────────────────────────────── */
+/* Article page redesigned structure/behavior regression grid: TOC, share, copyright, related, progress bar. */
 
 test("Article page structure and design system class names are in place", async ({ page }) => {
     await page.goto("/article/bitwarden/");
@@ -54,7 +51,7 @@ test("Article page structure and design system class names are in place", async 
     await expect(page.locator(".post-masthead .post-title-text")).toHaveCount(1);
     await expect(page.locator(".post-sheet #post-content")).toHaveCount(1);
     await expect(page.locator(".post-sheet .article-content")).toHaveCount(1);
-    // Meta information still includes view count anchor (D-0090)
+    // Meta information still includes view count anchor
     await expect(
         page.locator('.waline-pageview-count[data-path="/article/bitwarden/"]'),
     ).toHaveCount(1);

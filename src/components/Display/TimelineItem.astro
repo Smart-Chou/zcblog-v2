@@ -1,16 +1,7 @@
 ---
 /**
- * TimelineItem — display layer (M2-8a) single timeline event
- *
- * Contract: consumes only `TimelineEvent` (src/types/entities.ts) + locale, zero data, zero site-private copy.
- * Structure: left rail (date + dot) → title · category badge → one-line context → tags / external links.
- * Styles in `src/styles/pages/timeline.css` (`.timeline-item*`); this component carries no <style>.
- * Same criteria as ProjectCard / DeviceCard — entire timeline column aligns to rail; styles scattered into components would misalign rail.
- *
- * a11y:
- * - Dot and vertical line are decorative (aria-hidden), semantics carried by date text and title;
- * - Date written into `<time datetime>`; "month-only" entries supplemented with sr-only text + hidden full date,
- *  so precision differences are not expressed solely by visual format of `11` and `11.02`.
+ * TimelineItem — timeline event: consumes only `TimelineEvent` + locale, styles in `src/styles/pages/timeline.css` (no <style>);
+ * dot/rail decorative (aria-hidden), a11y: date in `<time datetime>`, month-only entries add sr-only full date (`11` vs `11.02`).
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import {

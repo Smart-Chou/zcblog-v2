@@ -17,8 +17,6 @@
    - All rules scoped under `.post*` / `.toc.post-toc`, no changes to shared stylesheets.
    ============================================================ */
 
-/* ── Page Shell ─────────────────────────────────────────────── */
-
 /* Prefix `.content >` overrides `.post` used by list cards inside components.css (flex + gap 3.5rem) */
 .content > .post {
     box-sizing: border-box;
@@ -91,8 +89,6 @@
     text-align: start;
 }
 
-/* ── Breadcrumb ──────────────────────────────────────────────── */
-
 .post-crumbs {
     max-width: 100%;
     font-family: var(--font-mono);
@@ -156,8 +152,6 @@
     color: var(--color-fg-subtle);
 }
 
-/* ── Title ─────────────────────────────────────────────────── */
-
 .post-title-text {
     margin: var(--space-4) 0 0;
     font-family: var(--font-serif);
@@ -180,8 +174,6 @@
     border-radius: var(--radius-pill);
     background-color: var(--color-accent-solid);
 }
-
-/* ── Meta ───────────────────────────────────────────────── */
 
 .post-meta {
     display: flex;
@@ -217,8 +209,6 @@
 .post-meta time {
     font-variant-numeric: tabular-nums;
 }
-
-/* ── Paper ─────────────────────────────────────────────────── */
 
 /* M6-3: main column is no longer a paper card (`toc` body sits directly on canvas),
    radius/border/shadow delegated to sidebar TOC card and author card; `.post-sheet` class name must be kept
@@ -293,8 +283,6 @@
     border-block-start: 1px solid var(--color-border-subtle);
 }
 
-/* ── Cover ─────────────────────────────────────────────────── */
-
 .post-cover {
     margin: 0 0 var(--space-8);
     overflow: hidden;
@@ -309,8 +297,6 @@
     block-size: auto;
 }
 
-/* ── Lead (frontmatter.summary) ───────────────────────────── */
-
 .post-lede {
     max-width: var(--layout-article);
     margin: 0 auto var(--space-8);
@@ -322,8 +308,6 @@
     color: var(--color-fg-muted);
     text-wrap: pretty;
 }
-
-/* ── Body ─────────────────────────────────────────────────── */
 
 /* Reading column width = --layout-article (780); old.article-content 860 narrowed */
 .post-sheet .article-content {
@@ -347,8 +331,6 @@
     max-width: var(--layout-article);
     margin: 0 auto var(--space-6);
 }
-
-/* ── Footer: tags + copyright ─────────────────────────────────────── */
 
 /* Footer two columns stack on narrow screens; prefix `.post-sheet` to override shared article.css's
    `.post-footer` / `.post-card-tags-lists` (that table lives in BaseLayout, loads after this file) */
@@ -432,8 +414,6 @@
     margin-top: var(--space-1);
     color: var(--color-fg-subtle);
 }
-
-/* ── Share Bar ───────────────────────────────────────────────── */
 
 .post-sheet .share-bar {
     display: flex;
@@ -733,8 +713,6 @@
     color: var(--color-fg-heading);
 }
 
-/* ── Prev / Next ───────────────────────────────────────── */
-
 /* Prev / Next: two-column cards; prefix `.post-sheet` overrides shared article.css floating version
    `.post-nav` / `.post-nav-link.prev|next` (that table loads after this file) */
 .post-sheet .post-nav {
@@ -820,8 +798,6 @@
     line-height: var(--leading-snug);
     color: var(--color-fg-heading);
 }
-
-/* ── Related Posts ─────────────────────────────────────────────── */
 
 /* Related posts: three-col Cards; prefix `.post-sheet` overrides shared article.css's
    `.related-posts*` legacy rules (same class names, that table loads after this file) */
@@ -1081,8 +1057,6 @@
     display: none;
 }
 
-/* ── Right column: Table of Contents Card / Author Card / Related Reading ─────────────────────── */
-
 .post-rail__card {
     padding: var(--space-5);
     border: 1px solid var(--color-border-subtle);
@@ -1274,8 +1248,6 @@
     height: 2px;
     background: var(--color-accent-solid);
 }
-
-/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (width <= 1023px) {
     /* Breakpoints must align seamlessly with the above `min-width: 1024px`: when both sides are set to 1024,

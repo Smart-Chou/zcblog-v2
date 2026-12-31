@@ -33,8 +33,6 @@
     min-inline-size: 0;
 }
 
-/* ── Header ─────────────────────────────────────────────────── */
-
 .friends-hero {
     display: flex;
     flex-direction: column;
@@ -123,8 +121,6 @@
     text-underline-offset: var(--space-1);
 }
 
-/* ── Section shell ─────────────────────────────────────────────── */
-
 .friends-section {
     display: flex;
     flex-direction: column;
@@ -172,8 +168,6 @@
     color: var(--color-fg-muted);
     text-align: end;
 }
-
-/* ── Friends Grid ─────────────────────────────────────────────── */
 
 .friends-grid {
     display: grid;
@@ -274,8 +268,6 @@
     color: var(--color-fg-default);
 }
 
-/* ── Empty State / Error State ────────────────────────────────────────── */
-
 .friends-state {
     display: flex;
     flex-direction: column;
@@ -346,8 +338,6 @@
     border-color: var(--color-accent-solid);
 }
 
-/* ── Apply Two-Column ─────────────────────────────────────────────── */
-
 .friends-apply {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -358,8 +348,6 @@
 .friends-panel {
     min-inline-size: 0;
 }
-
-/* ── Site Info ─────────────────────────────────────────────── */
 
 .friends-identity {
     display: flex;
@@ -485,8 +473,6 @@
     display: inline-flex;
 }
 
-/* ── Three-Step Flow ─────────────────────────────────────────────── */
-
 .friends-steps {
     display: flex;
     flex-direction: column;
@@ -533,8 +519,6 @@
     line-height: var(--leading-relaxed);
     color: var(--color-fg-muted);
 }
-
-/* ── Apply Template ─────────────────────────────────────────────── */
 
 .friends-template {
     position: relative;
@@ -589,8 +573,6 @@
     border-color: var(--color-border-strong);
 }
 
-/* ── Notes ─────────────────────────────────────────────── */
-
 .friends-notes {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -628,8 +610,6 @@
     outline: 2px solid var(--color-ring-focus);
     outline-offset: 2px;
 }
-
-/* ── Responsive ───────────────────────────────────────────────── */
 
 @media (min-width: 768px) {
     .friends-notes {

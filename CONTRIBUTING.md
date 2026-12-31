@@ -105,7 +105,7 @@ feat(components): collapse TagList beyond six tags into "+N"
 docs(rules): document P5 ratchet failure meaning and fixes in ci-gates
 ```
 
-- Clean up unnecessary comments before committing: only keep explanations of Why, contract references, tool commands, and test anchors (scope as per `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`).
+- Clean up unnecessary comments before committing: only keep code-adjacent Why, tool commands, and test anchors; drop governance/card/decision metadata (scope as per `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`).
 - A single commit should do one verifiable thing. For gate-related work, split "scripts and spec" and "baseline artifacts" into two commits for easier individual rollback.
 - Do not write untraceable summaries like "Fixed some issues"; nor mix wholesale repo rewrites like `pnpm format` into a single commit.
 

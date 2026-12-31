@@ -3,20 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * P-01 homepage acceptance (M2-2 / D-0110) — 8 page-level criteria for `19-m2-plan.md` §3.0.
- *
- * Coverage:
- *  1. Route 200 (`/` and `/`)
- *  2. Exactly 1 <h1>
- * 3. light/dark × 390/768/1440 no horizontal overflow
- *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa) dual theme: serious=0 critical=0 incomplete=0
- *  5. Tab order = DOM order; each focusable element focus ring ≥2px and matches --color-ring-focus color
- *  6. prefers-reduced-motion: 0 active animations, key element displacement <0.5px
- *  7. Page-level CLS (PerformanceObserver, 2s after load) ≤ 0.05
- *  8. Closed state: 0 DOM/0 requests; no overlay / player / lightbox on this page (N/A, see run instructions)
- *
- * Evidence screenshot: `HOME_SHOTS=1 npx playwright test e2e/pages-home.spec.ts -g evidence`
- * Output to docs/governance/_reviews/home/home-<theme>-<width>.png (skipped by default; CI does not write to disk).
+ * Homepage page-level checks: route, heading, overflow, axe, keyboard, reduced-motion, CLS, and closed-state zero requests.
+ * Evidence screenshots require HOME_SHOTS=1 (skipped by default; CI does not write to disk).
  */
 
 const AXE_SOURCE = readFileSync(
@@ -363,8 +351,8 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
             await openHome(page, theme);
 
             // Two scans:
-            //  ·.home = page content delivered by this card → §3.0 strictly enforces serious/critical=0 and incomplete=0
-            //  · document = includes shared Header/Footer → only requires serious/critical=0 (chrome is out of scope for this card)
+            //  ·.home = page content → strictly enforces serious/critical=0 and incomplete=0
+            //  · document = includes shared Header/Footer → only requires serious/critical=0 (chrome is out of scope)
             const pageScope = await runAxe(page, ".home");
             const docScope = await runAxe(page);
 
@@ -402,8 +390,7 @@ test.describe("axe (WCAG 2.x A/AA)", () => {
                 pageScope.incomplete.map((v) => `${v.id} (${v.nodes.length} node(s))`),
                 `axe could not finish on .home at ${theme}`,
             ).toEqual([]);
-            // Full page scan is for logging only: shared Header/Footer has 2 existing issues (outside this card's file scope,
-            // Belongs to M2-12 / V-01 dark per-page) — dark.pf-trigger-text 3.61:1,
+            // Full page scan is for logging only: shared Header/Footer has 2 existing issues — dark.pf-trigger-text 3.61:1,
             // Both themes.footer-stats aria-label missing role. Page content red lines are above.
         });
     }
@@ -525,8 +512,8 @@ test("Tab order + focus ring", async ({ page }) => {
         }
         if (probe.inHome) {
             if (ringSamples.length < 6) ringSamples.push(probe);
-            // §3.0-5 color requirements apply only to page content delivered by this card;
-            // Header/Footer is shared chrome (global.css's --color-accent), owned by M2-12 / V-01.
+            // Color requirements apply only to page content;
+            // Header/Footer is shared chrome (global.css's --color-accent).
             if (probe.ring.color !== ringToken) {
                 pageColorOffenders.push(`${probe.tag} "${probe.label}" ${probe.ring.color}`);
             }
@@ -684,7 +671,7 @@ test("CLS ≤ 0.05 (2s after load)", async ({ page }) => {
 test("Closed state 0 extra requests (this page has no overlay / player / lightbox)", async ({
     page,
 }) => {
-    // §3.0-8 only applies to pages with overlay / player / lightbox; home page lacks such interactions.
+    // The closed-state overlay check applies only to pages with overlay / player / lightbox; home lacks such interactions.
     // Here it degrades to a hard assertion: "no waline / fancybox / pagefind runtime code loaded on first screen".
     // All three are only imported on demand on corresponding pages; appearance on home page indicates dependency leak.
     const requests: string[] = [];
@@ -708,7 +695,7 @@ test.describe("evidence screenshots", () => {
                 // Disable cursor animation so screenshot doesn't land on half-frame.
                 await page.addStyleTag({ content: ".typewriter::after{display:none!important}" });
                 // Typewriter is JS timer-driven: if not waited to settle, evidence image stops at "half-deleted" half-sentence.
-                // (M6-2 first screenshot captured "Record technology and life"). Here stop instance and rewrite first sentence.
+                // Stop the typewriter instance and rewrite its first sentence so the screenshot is not captured mid-transition.
                 await page.evaluate(() => {
                     document.querySelectorAll<HTMLElement>(".typewriter").forEach((el) => {
                         const instance = (

@@ -18,8 +18,6 @@
      Here **do not touch a single line** (e2e: closed state opacity 0 + pointer-events none).
    ============================================================ */
 
-/* ── Entry bar ─────────────────────────────────────────────── */
-
 .share-bar.post-share[data-post-share] {
     position: relative;
     display: flex;
@@ -193,8 +191,6 @@
     gap: var(--space-5);
 }
 
-/* ── Left column: 3:4 poster preview ─────────────────────────────────── */
-
 .share-poster {
     display: flex;
     flex-direction: column;
@@ -244,8 +240,6 @@
     background: var(--color-accent-solid);
     border-radius: var(--radius-xs);
 }
-
-/* ── Right column: QR / platforms / actions ─────────────────────────── */
 
 .share-panel {
     display: flex;

@@ -1,18 +1,7 @@
 ---
 /**
- * PageHero — DESIGN.md §5.6.13 (molecule, M8-6-0)
- *
- * Unified page header for 6 content pages: kicker (mono uppercase + accent short rule) + h1 + lede + meta row + optional divider.
- * Structure only; no page-specific visuals (chip semantics, section spacing belong to page card).
- *
- * Breakpoint contract (@media only 450 / 768 / 1024):
- *  ≥768 h1 = --text-4xl(44), lede stays --text-base
- *  ≤768 h1 drops to --text-3xl(32), lede unchanged (body readability first)
- *  ≤450 bottom padding --space-6 → --space-4, chip row gap --space-3 → --space-2
- * h1 forbids clamp() / vw (D-0149 / D1).
- *
- * Empty values: kicker empty → short rule also not rendered; lede empty → no empty div; meta empty → entire row not rendered.
- * Dependency allowlist: Icon. JS 0 bytes.
+ * Unified header for content pages: kicker (mono uppercase + accent short rule) + h1 + lede + meta row + optional divider; structure only, no page-specific visuals. Empty kicker hides the rule; empty lede/meta render no element/row. Allowlist Icon; 0 bytes JS.
+ * Breakpoints (`@media` only 450 / 768 / 1024): ≥768 h1 `--text-4xl`(44), lede `--text-base`; ≤768 h1 `--text-3xl`(32), lede unchanged; ≤450 bottom padding `--space-6` → `--space-4`, chip gap `--space-3` → `--space-2`; h1 forbids `clamp()` / `vw`.
  */
 import Icon from "../atom/Icon.astro";
 

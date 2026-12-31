@@ -1,16 +1,7 @@
 ---
 /**
- * P-03 · Tag index (M6-4 / marx_s_blog_archives_tags_1 sidebar + archives_tags_2 Matrix)
- *
- * Stitch has no standalone tag page: this page = full-page rearrangement of desktop archive draft's right-rail "Popular tag cloud",
- * and mobile draft's Matrix view as mobile form — 0 new design, 0 new screenshot deps, data scope unchanged.
- *
- * - 272+ tags **pure CSS multi-column** (`columns` + `break-inside: avoid`), no JS graph / d3;
- *  first paint readable without scripts (this component has no `<script>`, nor writes `<style>`: styles in tags.css,
- *  otherwise 272 elements each carrying data-astro-cid-* would blow list page budget).
- * - `.tag-cloud__item[data-weight]` (3 = top 12 / 2 = top 48 / 1 = long tail) is existing e2e and
- *  visual tiering public contract, retained; first number of `.tags-meta` remains total tag count (e2e assertion).
- * - Mobile "Chrono-space / Tag map" chips same as /archives/ (two existing routes, not new routes).
+ * 272+ tags render as pure CSS multi-column (`columns` + `break-inside: avoid`), no JS graph / d3, no `<script>` or `<style>` (styles in tags.css) to avoid data-astro-cid-* blowing the list page budget.
+ * `.tag-cloud__item[data-weight]` (3 = top 12 / 2 = top 48 / 1 = long tail) and first `.tags-meta` number (total tag count) are e2e contracts; mobile "Chrono-space / Tag map" chips match /archives/.
  */
 import { getAllTags, getAllArticles, normalizeTag } from "~/utils/article-stats";
 import { filterByLang } from "~/utils/article-url";
@@ -28,7 +19,7 @@ interface Props {
 const { locale = "en" } = Astro.props;
 const loc: Locale = getLocale(locale);
 
-// Count only current-language articles (bilingual completion, 2026-10; M2-11a: new language falls back to zh articles)
+// Count only current-language articles; a new language falls back to zh articles.
 const allPosts = filterByLang(await getAllArticles(), articleLangOf(loc));
 
 const allTags = getAllTags(allPosts);

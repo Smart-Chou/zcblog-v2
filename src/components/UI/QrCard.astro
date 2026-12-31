@@ -1,12 +1,7 @@
 ---
 /**
- * QrCard — a payment method (P-07 · M2-6b)
- *
- * Contract (core criteria for this card):
- * - **No image → no <figure>/<img> render**: adapter already drops "empty-string QR",
- *  Component layer guards again to ensure artifact contains no empty `src=""` images.
- * - link type (PayPal) renders as external link button; qr type may also carry link (still navigable when no image).
- * - Account text and description are "render-if-present"; no empty <p> left behind.
+ * QrCard — a payment method. Contract: no image → no `<figure>`/`<img>` render (adapter drops empty-string QR,
+ * component guards against `src=""`); link type (PayPal) renders as external link button and qr type may also carry a link (navigable without image); account text/description render-if-present, no empty `<p>`.
  */
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";

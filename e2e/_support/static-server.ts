@@ -1,15 +1,6 @@
 /**
- * Minimal static file server for the state-level visual baselines (§7.2).
- *
- * The state builds live in `.visual-states/<state>/` (see
- * `scripts/visual/build-state-baseline.mjs`) and are *not* `dist/`, so `astro preview` cannot
- * serve them: it always serves the configured `outDir`. Serving them from inside the worker
- * process (instead of spawning one process per directory) keeps teardown synchronous — the
- * server closes when the file's tests finish, no orphan to leak into the next run and no lock
- * file to trip over.
- *
- * Deliberately dependency-free (stdlib only) and read-only: no caching headers, no ranges, no
- * directory listing, no writes. Directory URLs resolve to `index.html`, missing files are 404.
+ * Minimal read-only static server for `.visual-states/<state>/` (not `dist/`, which `astro preview` serves):
+ * stdlib-only, in-worker for synchronous teardown; no caching headers/ranges/listing/writes; dirs → `index.html`, missing → 404.
  */
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";

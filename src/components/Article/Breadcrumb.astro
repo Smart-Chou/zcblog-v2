@@ -1,11 +1,6 @@
 ---
-/**
- * Article breadcrumb (M2-3 / P-02)
- *
- * Move to above the title (Stitch `toc` / `mobile_article_detail` position), class name changes to
- * `post-crumbs*` scope, does not interfere with old `article.css`'s `.breadcrumb*` rule.
- * Last item is current page (aria-current="page"), narrow screens truncate with ellipsis instead of wrapping three lines.
- */
+/** Article breadcrumb above the title, scoped as `post-crumbs*` so it does not interfere with `article.css`'s `.breadcrumb*` rules.
+ * Last item is current page (`aria-current="page"`); narrow screens truncate with ellipsis instead of wrapping three lines. */
 import { normalizeTag } from "~/utils/article-stats";
 
 interface Props {

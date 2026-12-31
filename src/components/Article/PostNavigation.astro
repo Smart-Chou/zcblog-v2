@@ -1,10 +1,7 @@
 ---
 /**
- * Previous / Next post (M2-3 / P-02).
- *
- * Structural contract: `.post-nav` must exist — Toc.astro uses it for scroll positioning.
- * `document.querySelector(".post-nav")` marks article bottom; without it the TOC won't initialize.
- * Link class `.post-nav-link.prev/.next` retained (fallback for legacy styles / float layout).
+ * Previous / Next post. `.post-nav` must exist — `document.querySelector(".post-nav")` marks article bottom;
+ * without it Toc.astro's TOC won't initialize. `.post-nav-link.prev/.next` retained for legacy styles / float layout.
  */
 import { getLocale, articleLangOf } from "~/utils/i18n";
 import { getAdjacentPosts } from "~/utils/adjacent-posts";
@@ -49,4 +46,4 @@ const nextPost = nextSlug ? (allPosts.find((p) => p.id === nextSlug) ?? null) : 
     )
 }
 
-<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->
+<!-- Styles live in src/styles/pages/article.css (article page's own page-level stylesheet). -->

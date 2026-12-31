@@ -1,14 +1,7 @@
 ---
 /**
- * Gallery card (Gallery layer; M2-8c rework)
- * ------------------------------------------------------------------
- * Why no longer `Card` + overlay slot: card text originally sat in dark gradient over photo,
- * runtime (axe) **cannot determine contrast** — text over image/gradient is always `color-contrast`
- * incomplete, conflicting with "machine-verifiable a11y" gate. Now changed to
- * "cover on top, caption below": text sits on page background, contrast calculable, also more readable.
- *
- * Count badge still pinned top-right of photo, but uses **solid background + default foreground** (semi-transparent background also indeterminate).
- * `data-tags` reserved for `GalleryFilter`: gallery filters by location, not by gallery name itself.
+ * Cover on top, caption below: text sits on page background so axe can calculate contrast (text over image/gradient is `color-contrast` incomplete).
+ * Count badge uses solid background + default foreground (semi-transparent is indeterminate); `data-tags` is reserved for `GalleryFilter` (filters by location, not gallery name).
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 import { getLocale, getLocalePath, t } from "~/utils/i18n";
@@ -64,8 +57,8 @@ const href = getLocalePath(loc, `/albums/${id}/`);
                 location && (
                     <span class="album-card__place">
                         <DynamicIcon name="tabler:map-pin-filled" width="12" height="12" />
-                        {/* Location text occupies its own box: set ellipsis directly on its own block only
-                            Equal-height grid (M8-3a): gallery wall uses grid-auto-rows:1fr + stretch, cards fill row height; */}
+                        {/* Location text occupies its own box: set ellipsis directly on its own block only.
+                            Equal-height grid: gallery wall uses grid-auto-rows:1fr + stretch, cards fill row height. */}
                         <span class="album-card__place-text">{location}</span>
                     </span>
                 )
@@ -79,8 +72,8 @@ const href = getLocalePath(loc, `/albums/${id}/`);
         display: flex;
         flex-direction: column;
         gap: var(--space-2);
-        /* Equal-height cells (M8-3a): gallery wall uses grid-auto-rows:1fr + stretch; cards fill the row height;
-           Aspect lock: 1 / 2 / 3 columns all use 4:3, column count changes without altering ratio (changing ratio = card height jump) */
+        /* Equal-height cells: gallery wall uses grid-auto-rows:1fr + stretch; cards fill the row height.
+           Aspect lock: 1 / 2 / 3 columns all use 4:3, column count changes without altering ratio (changing ratio = card height jump). */
         block-size: 100%;
         text-decoration: none;
         color: inherit;

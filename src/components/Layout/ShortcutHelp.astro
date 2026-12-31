@@ -1,17 +1,7 @@
 ---
 /**
- * M7-5a: site-wide keyboard / gesture quick-access (dialog mode).
- *
- * coexists with M2-5 "quick-access sheet" (overlay-sheets.ts, entry in navigation menu):
- * this component only handles `?` / `Ctrl-Cmd + /` keyboard channel, shell is native `<dialog>`,
- * thus Esc, Tab cycle, `::backdrop`, focus return after close all provided by browser + overlay base (passive).
- *
- * closed-state cost = 0: `<dialog>` not opened means UA is `display: none`, no layout, no chunk requests.
- * copy table in `~/scripts/shortcuts` chunk? No — key map here is static markup (zero JS),
- * chunk only holds open/close logic (downloaded on first keypress).
- *
- * reuse overlays.css's `.ovl__*` primitives (panel / title / close key / keycap), this card adds no overlay base styles.
- * overlays.css usually imported by Search / PostShare; splash template has no Header, here explicit import as fallback.
+ * Site-wide keyboard / gesture quick-access (dialog mode) for `?` / `Ctrl-Cmd + /`; coexists with overlay-sheets.ts quick-access sheet. Native `<dialog>` provides Esc, Tab cycle, `::backdrop` and focus return.
+ * Closed-state cost is 0 (`display: none`, no chunk requests); key map is static markup (zero JS), shortcuts chunk holds only open/close logic downloaded on first keypress. Reuses overlays.css `.ovl__*` primitives; imported explicitly since splash template has no Header.
  */
 import "~/styles/pages/overlays.css";
 

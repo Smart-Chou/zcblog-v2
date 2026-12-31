@@ -1,7 +1,7 @@
 ---
 // Mermaid diagram client-side renderer
 // remarkCodeBlocks has converted ```mermaid code blocks to <pre class="mermaid">
-// D-0055: no longer rely on Scripts.astro sync-loading CDN (3.3MB blocking parse), switch to on-demand dynamic load:
+// Load CDN on demand instead of sync-loading (3.3MB blocking parse):
 // Only download when current page actually has unrendered pre.mermaid, content first, diagrams later.
 ---
 

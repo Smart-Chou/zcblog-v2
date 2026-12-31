@@ -2,23 +2,8 @@
 import { playerCopy } from "~/utils/player-copy";
 
 /**
- * SitePlayer copy carrier (M8-4 later · DESIGN §5.7.1 prohibition #11 / G1).
- *
- * A zero-size `application/json` data block, outputs 14 player copy keys per **page locale**
- * `src/scripts/site-player.ts` reads it on mount; if unreadable (legacy artifacts, CSP
- * stripped, unit test env) falls back to its own built-in zh set.
- *
- * Three design constraints:
- *  1. **Cannot** import dictionary into player chunk: it's a lazy-loaded on-demand block, 10 dictionaries
- *  would directly blow the §7 registered "chunk ≤ 4KB gz" budget. So words fetched server-side, travel with HTML.
- * 2. Place `<head>` instead of body: swup only replaces `main`, but HeadPlugin updates per page
- * merge `head`, so "page change → language changes → copy follows" needs no extra JS wiring
- *  adding nodes in body would clash with `body:has(.site-player)` avoidance rules / pixel baseline.
- *  3. Use `is:inline` (same as `BaseHead/JsonLd.astro`): non-JS `<script>` doesn't need
- *  to be bundled by Astro, bundler shouldn't touch it either.
- *
- * Cost: ~0.4KB raw extra per page HTML (`perf-budget.py` HTML bucket counted in raw bytes).
- * This is the only budget-safe path between "components don't hardcode copy" and "player chunk doesn't carry dictionaries".
+ * SitePlayer copy carrier: zero-size `application/json` block with 14 keys per page locale; `src/scripts/site-player.ts` reads it on mount (falls back to built-in zh).
+ * Must stay `is:inline` in `<head>` (swup only replaces `main`; body nodes clash with `body:has(.site-player)`) and never import dictionaries (chunk ≤ 4KB gz).
  */
 const data = playerCopy(Astro.props.locale as string | undefined);
 ---

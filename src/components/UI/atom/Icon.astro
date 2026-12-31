@@ -1,15 +1,7 @@
 ---
 /**
- * Icon — DESIGN.md §5.6.6 (atom)
- *
- * Dependency whitelist: Icons/DynamicIcon.
- * Color: this component consumes no --color-*; fill/stroke inherits from parent via currentColor in icon data.
- * Size: --space-* (drives DynamicIcon font-size baseline canvas).
- *
- * Semantics: DynamicIcon outputs a non-attribute-injectable <svg>, so aria semantics are carried by the outer span.
- * (aria-hidden applies to entire subtree; role="img" + aria-label expresses meaningful icon).
- * SVG focusable="false" cannot be injected (DynamicIcon does not pass through attributes); in modern browsers <svg>.
- * Default not in tab sequence (attribute only mattered for IE / legacy Edge).
+ * Icon: dependency whitelist Icons/DynamicIcon; consumes no --color-* (fill/stroke inherits currentColor from icon data); size uses --space-* to drive DynamicIcon font-size baseline canvas.
+ * DynamicIcon outputs a non-attribute-injectable <svg>, so the outer span carries aria semantics (`aria-hidden` for decorative; `role="img"` + `aria-label` for meaningful icons); `focusable="false"` cannot be injected, and modern browsers keep <svg> out of the tab sequence.
  */
 import DynamicIcon from "~/components/Icons/DynamicIcon.astro";
 

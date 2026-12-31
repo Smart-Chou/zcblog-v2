@@ -1,43 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-theme-readiness.mjs — Theme exit five gates (P1 installable / P2 configurable / P3 upgradable / P7 quality / P10 customer-zero)
- *
- * Based on `docs/governance/21-m3-plan.md` §6.2 (exit item → executable criteria) + §6.4 (minor upgrade drill).
- * This script only evaluates criteria; does not implement theme/overlay semantics: classification truth comes from `site.manifest.json` +
- * `scripts/gates/verify-overlay.mjs` (same as theme-sync / create-site), assembly and upgrade invoked separately
- * `scripts/create-site.mjs` / `scripts/theme-sync.mjs`.
- *
- *  P1 INSTALLABLE assemble(theme + apps/demo) + real `pnpm install --frozen-lockfile` + `astro build`
- *  Timing scope: fresh out dir (no node_modules) → install deps → build, wall-clock ≤ 30:00; dist HTML ≥ 8.
- *  P2 CONFIGURABLE overlay site.ts change title/domain → reassemble build; `git status --porcelain -- src/components packages`
- *  Must be empty (theme 0 file changes), and new title appears in dist/index.html.
- *  P3 UPGRADABLE 1 dry-run: `theme-sync --from <drill-from> --to <drill-to>` prints
- *                      `theme_changed>0 overlay_changed=0 unclassified_changed=0`;
- *  2 real apply: clean clone on drill-from `pnpm install` + `--apply` + `build:ci`
- *  + check-tokens + perf-budget + verify-overlay, wall-clock ≤ 30:00; O path `git diff` 0 lines;
- *  drill copy into artifact; finally `git reset --hard <drill-from>` rollback and assert clean workspace.
- *  P7 QUALITY clean clone (`git clone file://<repo>`, tracked local articles) `pnpm install --frozen-lockfile`
- *                    + `pnpm build:ci` + verify-overlay + verify-package-boundary + check-tokens
- *  + perf-budget, all exit 0.
- *  P10 CUSTOMER-ZERO `site.manifest.json` `theme.ref` (release tag) must exist;
- *  1 `git diff <ref>..HEAD` T side 0 changes;
- *  2 Every T file in assembly artifact byte-identical to `<ref>` blob
- *  (exception: `package.json` rewritten by create-site per design name/description;
- *  baseline layer `theme-template/{src,public}` covered same-name T files compare against that layer's own blob;
- *  symlinks not compared by content).
- *
- * Usage
- *  node scripts/gates/verify-theme-readiness.mjs --all # run all five (equiv. to no args)
- *  node scripts/gates/verify-theme-readiness.mjs P1 P7 # run only specified items
- *  node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x # temp dir (default os.tmpdir()/dogeared-readiness)
- *  node scripts/gates/verify-theme-readiness.mjs --all --keep # keep temp dir for forensics
- *   node scripts/gates/verify-theme-readiness.mjs P3 --drill-from drill/pre-upgrade --drill-to drill/v2.1.0
- *
- * Env prerequisites: `pnpm` in PATH (script tries `~/.nvm/versions/node/<ver>/bin` fallback and errors explicitly if missing);
- * Require `git` / `node` / `python3`. P3 needs upgrade drill refs (see docs/upgrade.md §6).
- *
- * Exit code: 0 = all PASS; 1 = any FAIL (including individual failures); 2 = argument error.
- * Summary line is fixed as `RESULT PASS  p1=PASS p2=PASS p3=PASS p7=PASS p10=PASS` for card acceptance / CI to grep directly.
+ * Theme readiness gate: five exit criteria — P1 installable, P2 configurable, P3 upgradable, P7 quality, P10 customer-zero.
+ * Evaluates criteria only: classification truth is `site.manifest.json` via `scripts/gates/verify-overlay.mjs`; assembly/upgrade run separately (`scripts/create-site.mjs` / `scripts/theme-sync.mjs`). Needs `pnpm`, `git`, `node`, `python3` (P3 also needs drill refs). Exit 0 = all PASS, 1 = any FAIL, 2 = argument error; summary line `RESULT PASS  p1=PASS p2=PASS p3=PASS p7=PASS p10=PASS` is what CI greps.
  */
 
 import { spawnSync } from "node:child_process";
@@ -87,7 +51,7 @@ const WORK = path.resolve(argValue("--work") ?? path.join(os.tmpdir(), "dogeared
 const KEEP = has("--keep");
 const DRILL_FROM = argValue("--drill-from") ?? "drill/pre-upgrade";
 const DRILL_TO = argValue("--drill-to") ?? "drill/v2.1.0";
-/** One copy string that must be included in the rehearsal branch (step 1 of §6.4: '1 component copy string'), used to assert that the content of to ref actually landed. */
+/** Copy string expected in the rehearsal branch; asserts the `to` ref content actually landed. */
 const DRILL_MARKER = "minor-drill";
 /** Marker value used to change P2 to title/url */
 const P2_TITLE = "DOGEARED-P2 config drill site";
@@ -466,7 +430,7 @@ function checkP3(pnpmVersion) {
     if (elapsed > BUDGET_MS)
         problems.push(`upgrade wall clock ${secs(elapsed)} Exceeds 30-minute budget`);
 
-    /* ③ Rollback criterion (§6.4 step 7): reset back to drill-from; working tree must be clean */
+    /* ③ Rollback criterion: reset back to drill-from; working tree must be clean */
     const reset = run("git", ["reset", "--hard", fromSha], {
         cwd: clone,
         label: "git reset --hard <drill-from> (rollback)",
@@ -631,7 +595,7 @@ function checkP10(classifier) {
             continue;
         }
         if (rel === "package.json") {
-            /* create-site rewrites name/description (§4.4) by design; byte-for-byte comparison is invalid. */
+            /* create-site rewrites name/description by design; byte-for-byte comparison is invalid. */
             skippedRetag += 1;
             continue;
         }

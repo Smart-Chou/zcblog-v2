@@ -1,12 +1,7 @@
 ---
 /**
- * Single series TOC page body (M5-12 · N-1a · D-0145)
- *
- * Display series posts sorted by `seriesOrder` ascending (missing values last, then by pubDate ascending).
- * Card reuses list page's `TagsPostCard` (`.post-card` contract + `.post-card-link` whole-card link),
- * Left side shows two-digit STEP number — series core info is "which part", not reverse date.
- *
- * Empty state not handled here: `collectSeries` only emits groups with posts, routes generated only for those groups.
+ * Single series TOC page body: posts sorted by `seriesOrder` ascending (missing last, then `pubDate`),
+ * reusing `TagsPostCard` (`.post-card` / `.post-card-link`) with two-digit STEP number; empty groups are not rendered.
  */
 import type { SeriesGroup } from "~/utils/series";
 import { seriesStepLabel, seriesIndexHref } from "~/utils/series";

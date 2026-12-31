@@ -15,7 +15,7 @@ const loc = getLocale(Astro.currentLocale);
 const isEn = contentLocaleOf(loc) === "en";
 const rssUrl = "/rss.xml";
 
-// D-0224 decision ②: Statistics use "current language" scope, matching /en/archives/ numbers.
+// Statistics use "current language" scope, matching /en/archives/ numbers.
 // Astro frontmatter re-runs per page, while Footer renders site-wide; reading-time is recalculated per page.
 // Would drag the build to tens of minutes. Here we cache once per body language via globalThis (single process at build time).
 // Same idea as getArticleStats module-level cache.
@@ -175,7 +175,7 @@ const umamiViews =
 </script>
 
 <style>
-    /* M6-1: footer same width as shell (1140), same 24px margin; three sections (stats / tech stack / ICP).
+    /* Footer same width as shell (1140) with 24px margin; three sections (stats / tech stack / ICP).
        All use `--shell-*`; tabular figures and labels unified to `.mono-*` typographic spec. */
     .footer {
         display: flex;

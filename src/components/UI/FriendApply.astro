@@ -1,15 +1,7 @@
 ---
 /**
- * Friend-link application dialog (M8-5c)
- *
- * Does only three things: explain application steps / copy this site's info / open GitHub issue template.
- * Boundaries (intentionally kept): frontend holds no token, calls no GitHub API, submits nothing, auto-merges nothing —
- * CTA is just a regular external link pointing to the repo `.github/ISSUE_TEMPLATE/friend-link.yml`.
- *
- * Semantics: native `<dialog>` (Esc / focus trap /::backdrop handled by browser),
- * Closed state carries `hidden` (explicit display:none in friends.css); behavior in ~/scripts/overlay-sheets.ts.
- * Trigger entry: existing "Apply via GitHub" link on the page (a.friends-gh), script upgrades by class to
- * aria-haspopup=dialog — without JS it remains a direct link, no functional degradation.
+ * Friend-link application dialog: explains steps / copies site info / opens the GitHub issue template; frontend holds no token, calls no GitHub API, submits or merges nothing, and the CTA is a plain external link to `.github/ISSUE_TEMPLATE/friend-link.yml`.
+ * Native `<dialog>` (closed state carries `hidden`, `display:none` in friends.css; behavior in `~/scripts/overlay-sheets.ts`); the `a.friends-gh` trigger gets `aria-haspopup=dialog`, and without JS remains a direct link.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
 import { site, author } from "~/config";
@@ -130,12 +122,8 @@ const fields = [
 
 <script>
     /*
-     * Behavior loaded on demand (M8-9): `overlay-sheets` is the "cheatsheet + friend-link application" shared on-demand subtree,
-     * Cold visitors who never click "Apply via GitHub" shouldn't pay this 2.2KB.
-     *
-     * First paint does only two cheap things: add `aria-haspopup` to the trigger link, and attach a capture-phase
-     * click delegation (sync preventDefault, otherwise the browser navigates first). Real popover logic runs on the first
-     * Only `import()` on click. Without JS the link remains a direct link, no functional regression — same as before the change.
+     * Behavior loads on demand: `overlay-sheets` (cheatsheet + friend-link application) is only `import()`ed on click so cold visitors never pay 2.2KB; without JS the link stays a direct link.
+     * First paint only adds `aria-haspopup` and a capture-phase click delegation that calls `preventDefault` synchronously, otherwise the browser navigates before the import runs.
      */
     const OPENER = ".friends-gh";
 

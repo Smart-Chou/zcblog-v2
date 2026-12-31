@@ -33,8 +33,6 @@
     display: none !important;
 }
 
-/* ── Shell ─────────────────────────────────────────────────── */
-
 .rg__shell {
     inline-size: 100%;
     max-inline-size: 720px;
@@ -139,8 +137,6 @@
     outline-offset: 2px;
 }
 
-/* ── Body ─────────────────────────────────────────────────── */
-
 .rg__body {
     display: grid;
     gap: var(--space-6);
@@ -209,8 +205,6 @@
     line-height: var(--leading-normal);
     color: var(--color-fg-default);
 }
-
-/* ── Target Resolution Card ───────────────────────────────────────────── */
 
 .rg__inspect {
     display: grid;
@@ -351,8 +345,6 @@
     color: var(--color-status-warning-fg);
 }
 
-/* ── Declaration list ──────────────────────────────────────────────── */
-
 .rg__notes {
     display: grid;
     gap: var(--space-3);
@@ -442,8 +434,6 @@
     background-color: var(--color-status-success-bg);
     color: var(--color-status-success-fg);
 }
-
-/* ── Action line ───────────────────────────────────────────────── */
 
 .rg__actions {
     display: flex;
@@ -602,8 +592,6 @@
     gap: var(--space-2);
 }
 
-/* ── Route footer ─────────────────────────────────────────────── */
-
 .rg__foot {
     display: flex;
     flex-wrap: wrap;
@@ -631,8 +619,6 @@
     white-space: nowrap;
 }
 
-/* ── No-JS notice ───────────────────────────────────────────── */
-
 .rg__noscript {
     max-inline-size: 44rem;
     margin: var(--space-8) auto 0;
@@ -644,8 +630,6 @@
     line-height: var(--leading-normal);
     color: var(--color-fg-default);
 }
-
-/* ── Breakpoints ─────────────────────────────────────────────────── */
 
 /* ≤1024: cards fill 1140 content area without overflow; still three columns in practice */
 @media (width <= 1024px) {

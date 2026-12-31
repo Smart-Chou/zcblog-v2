@@ -40,7 +40,7 @@ const { locale = "en", page } = Astro.props;
 const loc = getLocale(locale);
 const postsWithMeta = page.data;
 const latestModified = postsWithMeta[0]?.modifiedTime || new Date();
-// pagination prefix follows language (M2-11a: /ja/blog/2/ can't send prev/next back to /blog/N/).
+// pagination prefix follows language (/ja/blog/2/ can't send prev/next back to /blog/N/).
 const blogPath = getLocalePath(loc, "/blog");
 const prevUrl = page.url.prev ? new URL(page.url.prev, Astro.site).toString() : undefined;
 const nextUrl = page.url.next ? new URL(page.url.next, Astro.site).toString() : undefined;

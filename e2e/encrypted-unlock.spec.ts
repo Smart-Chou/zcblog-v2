@@ -6,22 +6,8 @@ import { buildEncryptedFixture, rehypeEncrypted } from "../src/remark-plugin/reh
 import { encryptContent } from "../src/utils/encrypt";
 
 /**
- * M7-5b · encrypted text unlock modal (visual / a11y acceptance)
- *
- * v2 encrypted text is a **build-time** capability (`:::encrypted` → remark → rehype encrypted into blob),
- * site content currently has no encrypted blocks, so this spec uses "generate identical markup + CSS + inline script"
- * fixture injected into real article page (obtain real tokens / real theme / real fonts), then decrypted by real script in fixture.
- *
- * Criteria:
- *  A. Gate state: only entry button visible, `<dialog>` not open, **0 requests** (900ms silent window);
- *  B. Open state: `role=dialog` / `aria-modal=true` / `aria-labelledby` point to title / focus moves to input;
- *  Esc, close button, click overlay all close; focus returns to trigger button after close;
- *  C. Tab cycles within dialog (last → first, first Shift+Tab → last);
- *  D. Error state: readable copy + `role=alert` + `aria-invalid`, focus stays in input;
- *  E. Success state: decrypted content appears, gate card disappears, dialog closes, focus lands on decrypted content;
- *  F. Visual: desktop centered, 390 bottom-aligned; 0 animation under reduced-motion;
- *  G. axe: open state + error state serious/critical = 0 (light/dark);
- *  H. No leaks: fixture markup has no plaintext password, console has no password output; tests only use fake password.
+ * Encrypted text unlock modal (visual/a11y). Build-time capability (`:::encrypted` → remark → rehype encrypted into blob); site content has no encrypted blocks, so a fixture with identical markup, CSS, and inline script is injected into a real article page (real tokens/theme/fonts) and decrypted by the real script.
+ * Covers: gate state only entry button visible and 0 requests in 900ms; dialog semantics (`role=dialog`, `aria-modal=true`, `aria-labelledby`) and focus in input; Esc/close/overlay close and restore focus to trigger; Tab trap; error `role=alert` + `aria-invalid`; success focus on decrypted content; desktop centered / 390 bottom-aligned, 0 animation under reduced-motion; light/dark axe serious/critical = 0; no password leaks (fixture has no plaintext password; tests use a fake one).
  */
 
 const ARTICLE = "/article/blog-as-a-product/";

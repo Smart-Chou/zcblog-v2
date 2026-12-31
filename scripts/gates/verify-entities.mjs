@@ -1,37 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-entities.mjs — Presentation Layer Entity Contract Gate (M2-7a; M2-7b extended to devices / games)
- *
- * Usage
- *  node scripts/gates/verify-entities.mjs # validate
- *  node scripts/gates/verify-entities.mjs --json # with machine-readable summary (for CI archive)
- *  VERIFY_ENTITIES_TODAY=2027-01-01 node … # pin freshness baseline (negative self-test / demo)
- *
- * Exit codes: 0 = all PASS (warnings don't affect); 1 = any FAIL
- *
- * Gate checklist
- *  E1 data file exists and exports array + meta
- *  E2 schema passes (`src/types/entities.ts` validate for that entity; meta must include owner)
- *  E2b optional fields present-only: `spec.optionalFields` per-field defaults must still be valid (conditional required fields deleted together with trigger fields)
- *  E2c contract version assertion: `ENTITY_CONTRACT_VERSION` must equal gate expected value; `--json` summary includes `contractVersion`
- *  E3 entry id unique (prerequisite for page anchors and dedup)
- *  E4 page route exists (both zh + en required)
- *  E5 nav entry exists (`src/config/ui.ts`'s navLinks)
- *  E6 empty data buildable: [] → empty state, no exception
- *  E7 freshness warning: meta or any entry > 180 days → WARN (**not fail**, rule 3 of 14 §7)
- *  E8 negative self-check (data-driven): auto-generate "per-field deletion" samples from registry + each spec's `requiredFields`,
- *  then layer each spec's built-in `negatives()` value-level bad samples; legacy data must be judged stale and not fail
- *  E9 optional field negative self-check (gate-generated): type error / enum out of range / regex / numeric overflow / cross-field contradiction,
- *  samples assembled from `sample()` + `optionalFields` declarations; no hard-coded samples in gate
- *  E10 referential integrity: `Skill.relatedProjects ⊂ projects.id` dangling = FAIL; `relatedArticles` local articles unavailable → WARN
- *  E11 real data `dropped = 0` hard assertion (per entity into `--json` and report header)
- *
- * E8 why data-driven (M2-7a co-signed): old version hard-coded bad samples in two validators; new entity passed even if
- * validator was a no-op. Now add entity = one line in ENTITIES + spec provides requiredFields
- * and sample(), negative coverage auto-grows; missing → red.
- *
- * Design trade-off: runtime (pages) tolerant of bad entries (drop + error state), CI strict on bad entries (dropped > 0 → red).
- * Both share same validator, avoiding "page runs, gate says ok, data actually rotten".
+ * Entity contract gate: schema, unique ids, routes, nav entries and referential integrity; freshness > 180 days warns only.
+ * Runtime tolerates bad entries, CI fails on dropped > 0, same validator; negative samples are data-driven from `requiredFields` + `sample()`.
  */
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -48,7 +18,7 @@ const asJson = argv.includes("--json");
 const TYPES_REL = "src/types/entities.ts";
 const UI_CONFIG_REL = "src/config/ui.ts";
 const FRESHNESS_DAYS = 180; // Aligned with src/types/entities.ts's ENTITY_FRESHNESS_DAYS (E8 cross-checks)
-const EXPECTED_CONTRACT_VERSION = 2; // M8-1b: contract v2 is prerequisite for data contract v2; downgrade must make gate red first
+const EXPECTED_CONTRACT_VERSION = 2; // Contract v2 is prerequisite for data contract v2; downgrade must make gate red
 
 /** Entity registry: add entity only here + provide corresponding spec in contract. */
 const ENTITIES = [
@@ -531,7 +501,7 @@ function checkNegative(contract) {
         }
     }
 
-    // meta is required (Rule 4 of 14 §7 rules: attribution to person)
+    // meta is required: attribution to person
     const metaRequired = contract.META_REQUIRED_FIELDS ?? [];
     const validMeta = { updated: today, owner: "someone" };
     const metaProblems = contract.validateMeta(validMeta);

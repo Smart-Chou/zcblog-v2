@@ -1,9 +1,7 @@
 ---
 /**
- * Talk — Homepage "Latest Notes" ticker
- *
- * M2-2 (D-0110): wrap section-header (title injected by page), card styles in pages/home.css
- * reduced-motion: render only first item, no rotation start (§3.0-6)
+ * Wrap section-header (title injected by page), card styles in pages/home.css.
+ * reduced-motion: render only first item, no rotation start.
  */
 import { t, defaultLocale, getLocale, type Locale } from "~/utils/i18n";
 import { loadSiteTalks } from "~/data/adapters/talks";
@@ -35,8 +33,7 @@ const items = feed.items.map((item) => ({
     content: item.text || item.time,
 }));
 const itemsJson = JSON.stringify(items);
-/** M6-2: First entry rendered during build — card no longer depends on ticker script for content
- * (Empty card when no JS/script is present); rotation is still managed and replaced by the module script below. */
+/** First entry rendered during build so card content does not depend on ticker script (empty card when no JS); rotation is still managed and replaced by the module script below. */
 const firstTalk = items[0];
 ---
 

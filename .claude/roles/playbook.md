@@ -41,6 +41,23 @@ At minimum, you must ask the owner in these cases:
 - Changing visual baseline, or changing `tokens*`, `site.manifest.json`, `.github/workflows/**`
 - Other irreversible actions, public releases, or actions that change owner expectations
 
+**Exception (D-0310, owner 2026-12-31)**: routine Dependabot patch/minor dependency PRs are exempt from the per-PR needs-you card. The Manager merges directly and reports afterward only when all of the following hold:
+
+- The PR is opened by the `dependabot[bot]` bot (not a human/Dependabot Actions workflow run) and the version bump is patch or minor (major is already ignored in `.github/dependabot.yml`).
+- The diff touches only `package.json` and/or `pnpm-lock.yaml` (GitHub Actions dependency PRs touching `.github/workflows/**` stay owner-approval).
+- The current PR head has all required status checks green and `mergeable=MERGEABLE / CLEAN`.
+- No `@playwright/test` bump (needs Playwright image tag sync and Linux baseline regeneration per D-0304), no merge conflicts, no failed checks.
+- Merge with `gh pr merge <n> --merge --match-head-commit <head>` (merge commit, no squash), then check the main workflows.
+
+**Exception (D-0311, owner 2026-12-31)**: a card batch (for example comment-cleanup-type batches) is exempt from the per-batch needs-you card when merging it to `origin/dev` only. The Manager pushes `origin/dev` and reports afterward only when all of the following hold:
+
+- Every card in the batch has Reviewer PASS and Gate-runner PASS (exit 0) on its current head, and the diff stays within the batch whitelist (the surface-token baseline line-number sync commit authorized by owner e2102 may be included).
+- After cherry-pick onto the main workspace `dev`, `pnpm gates:all`, `pnpm lint` and `pnpm type-check` all exit 0.
+- The merge is a fast-forward push of `origin/dev` only: no `dev` → `main` PR and no deployment.
+- The Manager then cleans the batch worktrees and card branches and reports (batch, cards, commit range, check exit codes, diff stat).
+
+Everything else (dev → main release PRs, pushes to `origin/dev` outside this exception, visual baselines, `tokens*`, `site.manifest.json`, `.github/workflows/**`, new D-xxxx, spec/scope changes) still requires the needs-you card.
+
 Issuing a card (on the corresponding item; if none exists, use `add`; reuse if the same card already has an item):
 
 ```bash
@@ -149,7 +166,7 @@ See `.claude/roles/gates.md` for the gate quick reference (single team-wide refe
 ## 7. Merge
 
 1. Confirm that the worker's commit contains only whitelisted files.
-2. **Get owner approval first**: post a needs-you card (see §0.5) and wait for the owner's affirmative response before continuing.
+2. **Get owner approval first**: post a needs-you card (see §0.5) and wait for the owner's affirmative response before continuing. Exceptions per §0.5: routine Dependabot patch/minor dependency PRs (D-0310), and Reviewer + Gate double PASS card batches merged to `origin/dev` only with the integration tree checks exit 0 (D-0311).
 3. `git cherry-pick <sha>` (same-repo object store) or `git show <sha> | git apply` to the main workspace's `dev` branch; resolve conflicts manually, do not force push. After `dev` pushing to `origin/dev`, open a PR from `dev` → `main` and keep it draft until the batch is ready to release; `main` accepts only PR merges, which trigger automatic deployment (D-0175 / D-0275 / D-0297). `reviewed sha` = head SHA of `origin/dev` when reviewer and gate-runner approval passes (i.e., the PR head at that time for this `dev` → `main` PR); merge uses `gh pr merge <n> --merge --match-head-commit <reviewed sha>` (merge commit, do not squash).
 4. Rerun acceptance tests on the integration tree (`dev`); update `.claude/state/CURRENT.md` only after passing. After merging the PR into `main`, use `git fetch origin && git merge --ff-only origin/main && git push origin dev` to align `dev` with `main` (use merge commits for PRs, no squash; see D-0275). If new commits are pushed to `origin/dev` after opening the PR (changing the PR head), previous review conclusions become invalid; you must rerun reviewer + gate-runner on the new head before merging, and cannot reuse old `reviewed sha`.
 5. Visual baseline: the worker reports only which images changed and why it was intentional; re-rendering requires owner approval via needs-you first, is restricted to Linux, and requires manual confirmation by the Manager for each image.

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// M4-4 · dry-run evidence for publish commands (**never writes to registry**)
+// dry-run evidence for publish commands (**never writes to registry**)
 //
 //   node scripts/release/publish-dry-run.mjs [--out <dir>] [--json]
 //
 // Method: npm pack produces real tarballs → run `npm publish --dry-run` against the same tarballs.
 // dry-run does not initiate write requests; it only proves that the "publish command works, and identifies which files are sent and their size".
-// The real `changeset publish` requires npm login state and registry writes, which this card does not perform (see docs/release.md).
+// The real `changeset publish` requires npm login state and registry writes, which this script does not perform (see docs/release.md).
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -52,7 +52,7 @@ for (const p of packages) {
         `npm pack produced ${tgzName} (${bytes.length} B, sha256 ${sha256.slice(0, 12)}…)`,
     );
 
-    // 2a) Direct publish --dry-run (M4-3 in the package directory. Note: it exits 0 without reporting EPRIVATE when private
+    // 2a) Direct publish --dry-run in the package directory. Note: it exits 0 without reporting EPRIVATE when private
     const inDir = runSync("npm", ["publish", "--dry-run", "--ignore-scripts"], {
         cwd: pkgDir,
         allowFail: true,

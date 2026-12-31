@@ -1,29 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-waline-entry.mjs — @waline/client entry point and component prohibition gate
- *
- * `@waline/client@3.17.0`'s default entry points `.` (dist/slim.js) and `./full` both export list / latest comments
- * and other components; blocking only `./full` misses the default entry points. This gate encodes "sites only use comment and view-count entry points" as a static criterion:
- *
- *  Entry allowlist: only allow module specifiers (after stripping `?query` / `#hash`)
- * `@waline/client`, `@waline/client/pageview`, `@waline/client/waline.css`,
- * `@waline/client/waline-meta.css`, `@waline/client/style`, `@waline/client/meta`;
- *  All other `@waline/client/...` subpaths (including `/full`, `/component`, `/comment`, `/dist/*`) FAIL.
- *  Banned identifiers: list / latest comments component names (uppercase- and lowercase-initial variants) FAIL if present in scanned files,
- *  Also covers `Waline.X` property access and `waline["X"]` subscript access.
- *  CDN script: `<script ... src="...waline...js">` in `.astro` / `.html` counts as FAIL.
- *
- * Scan scope: `src/**`, `e2e/**`, `scripts/**` (excluding this script itself), `packages/**`,
- * `theme-template/**`, `apps/**`, and root `astro.config.mjs`; read-only
- * `.astro` / `.ts` / `.tsx` / `.js` / `.mjs` / `.cjs` / `.html`, skipping node_modules / dist / cache directories.
- * Do not scan dist: the `waline.*.js` in the current build artifact still contains upstream component code (bundled with slim.js), so it is outside this gate's criteria.
- *
- * Usage
- *  node scripts/gates/verify-waline-entry.mjs # validate
- *  node scripts/gates/verify-waline-entry.mjs --root <dir> # run against a temporary copy (for negative testing)
- *
- * Exit code: 0 = all PASS; 1 = violation or parameter / root unavailable.
- * Summary line fixed as `RESULT PASS  files=N violations=0`, for CI / card acceptance grep.
+ * `@waline/client` entry-point and component prohibition gate: sites may only use comment and view-count entry points, because the default `.` and `./full` entries also export list / latest-comments components.
+ * Allows only the six allowlisted specifiers (after stripping `?query`/`#hash`), bans the component names (incl. `Waline.X` / `waline["X"]`) and CDN script tags; scans source files only, never `dist` (its bundle still contains upstream component code). Usage: `node scripts/gates/verify-waline-entry.mjs [--root <dir>]`; exit 0 = PASS, 1 = violation or bad args; summary line `RESULT PASS  files=N violations=0` is what CI greps.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";

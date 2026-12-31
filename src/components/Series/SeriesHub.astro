@@ -1,14 +1,7 @@
 ---
 /**
- * Series index page body (M5-12 · N-1a · D-0145; M8-6-5 visual redo)
- *
- * Render only: data aggregated at build time by route `src/pages/series/[...slug].astro` and passed in
- * (`collectSeries` has dropped drafts and posts without series, sorted by display name).
- * Therefore **no empty-state branch**: sites without series never produce this route (zero shells).
- *
- * Structure (M8-6-5): header = `PageHero` (`divider={false}`, isomorphic to old `.tags-hero`);
- * list area = `SectionHead` + `.series-list` card grid. Semantic class (`.series-*`) and
- * P5-01 / P5-02 selector contract unchanged; styles sourced from `src/styles/pages/series.css`.
+ * Render only: data aggregated at build time by `src/pages/series/[...slug].astro` and passed in (`collectSeries` drops drafts and posts without series, sorted by display name); no empty-state branch since sites without series never produce this route.
+ * Structure: `PageHero` (`divider={false}`) header, `SectionHead` + `.series-list` card grid; `.series-*` selector contract preserved; styles in `src/styles/pages/series.css`.
  */
 import PageHero from "~/components/UI/molecule/PageHero.astro";
 import SectionHead from "~/components/UI/atom/SectionHead.astro";

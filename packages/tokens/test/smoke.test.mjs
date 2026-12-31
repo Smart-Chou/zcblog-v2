@@ -1,13 +1,7 @@
 #!/usr/bin/env node
 /**
- * Package smoke tests (M4-6 · F6 / M4-2 F1)
- *
- *   pnpm --filter ./packages/tokens test
- *
- * This package exports **files** (CSS + JSON) without runtime code; assertions focus on two things:
- *  1. Every entry point in `exports` points to a real file, and `.` resolves to `tokens.css` (not
- * ERR_PACKAGE_PATH_NOT_EXPORTED);
- *  2. `tokens.css` and `tokens.json` compiled results are **byte-for-byte identical** (no artifact drift).
+ * Package smoke tests: every `exports` entry point resolves to a real file (`.` → `tokens.css`, not
+ * ERR_PACKAGE_PATH_NOT_EXPORTED), and `tokens.css` / `tokens.json` compiled results are **byte-for-byte identical**.
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

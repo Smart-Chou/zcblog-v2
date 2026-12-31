@@ -3,10 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-3c · Album lightbox acceptance (complements the pages-albums basic lightbox test case)
- *
- * Covers the four new items in this card: desktop/mobile layout, bottom thumbnail strip, keyboard image switching and focus trap,
- * reduced-motion 0 animation. Basic test case (original image / Esc / focus restoration) stays in pages-albums.spec.ts.
+ * Covers album lightbox desktop/mobile layout, bottom thumbnail strip, keyboard image switching, focus trap, and
+ * reduced-motion 0 animation. Basic coverage (original image / Esc / focus restoration) stays in `pages-albums.spec.ts`.
  */
 
 const ROOT = process.cwd();

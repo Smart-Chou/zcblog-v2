@@ -1,14 +1,7 @@
 ---
 /**
- * FriendCard — Friend Circle article entry card (P-05 / M8-5a)
- *
- * Two consumption slots share one component; DOM shape decided by props:
- *  - Home page "Friend Connections": `name` + `avatar` + `title` + `url` + `updated` (do not pass `site`/`as`;
- *  output is identical to M2-2, and home page visual baseline is unaffected).
- *  - Friend links page "Latest Friend Circle Articles": additionally pass `site` (source site name, shown in card) and `as="li"` (put into <ul>).
- *
- * Avatar: internal site paths mapped to local assets via image-map; external links / data: URIs passed through; default no img rendered.
- * Card makes 0 requests: no onerror / tracking scripts, no third-party images.
+ * FriendCard — Friend Circle article entry card. Two slots share one component, DOM shape decided by props: home "Friend Connections" passes `name`/`avatar`/`title`/`url`/`updated` only (do not pass `site`/`as`; keeps the home visual baseline); friend links "Latest Friend Circle Articles" also passes `site` and `as="li"`.
+ * Avatar maps internal site paths to local assets via image-map, passes external links and `data:` URIs through, and renders no `<img>` by default; the card makes 0 requests (no `onerror`, tracking scripts, or third-party images).
  */
 import { getLocalImage } from "~/utils/image-map";
 

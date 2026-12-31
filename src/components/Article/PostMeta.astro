@@ -1,13 +1,7 @@
 ---
 /**
- * Article meta (M2-3 / P-02)
- *
- * Two layouts, no cross-contamination:
- * - variant="card" (default, list card): preserves pre-M2 original markup and copy, zero change on blog/tag list pages.
- * - variant="article" (article page): new editorial layout, styles in src/styles/pages/article.css.
- *
- * Behavior: view count placeholder remains `.waline-pageview-count[data-path]` — D-0090's
- *  `~/scripts/pageview` backfills by this selector after build; changing class name fails silently.
+ * Two layouts, no cross-contamination: `variant="card"` keeps list markup/copy untouched; `variant="article"` uses the article.css layout.
+ * View count stays `.waline-pageview-count[data-path]` — `~/scripts/pageview` backfills by it; renaming fails silently.
  */
 import { formatDateToYYYYMMDD } from "~/utils";
 import { getLocale } from "~/utils/i18n";
@@ -83,8 +77,8 @@ const isArticle = variant === "article";
             {waline.enable && (
                 <span class="post-meta__item">
                     <span class="post-meta__key">Views</span>
-                    {/* Placeholder uses —: real numbers wait for Waline /article API backfill (~1–3s on SPA entry).
-                        Writing 0 makes people think "no one has read this" (D-0090). */}
+                    {/* Placeholder uses —: real numbers wait for Waline /article API backfill (~1–3s on SPA entry);
+                        writing 0 would read as "no one has read this". */}
                     <span class="waline-pageview-count" data-path={viewPath}>
                         —
                     </span>
@@ -113,4 +107,4 @@ const isArticle = variant === "article";
     )
 }
 
-<!-- Styles moved to src/styles/pages/article.css (M2-3: article page's own page-level stylesheet) -->
+<!-- Styles live in src/styles/pages/article.css (article page's own page-level stylesheet). -->

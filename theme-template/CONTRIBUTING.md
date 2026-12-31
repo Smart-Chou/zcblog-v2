@@ -88,7 +88,7 @@ Use Conventional Commits for commit messages; prefix, scope, and summary must be
 feat|fix|docs|test|chore|style|perf|ci|refactor(scope): summary
 ```
 
-- Clean up unnecessary comments before committing: keep only 'Why' explanations, contract references, tool instructions, and test anchors; remove code repetitions, debugging leftovers, or commented-out dead code.
+- Clean up unnecessary comments before committing: keep only code-adjacent 'Why', tool instructions, and test anchors; remove code repetitions, debugging leftovers, commented-out dead code, and governance/card/decision metadata.
 - One PR per issue; do not mix in unrelated refactors or full-repo formatting.
 - Include verification commands and a summary line at the end of the PR.
 - Attach light/dark theme screenshots for visual changes and specify if visual baselines were regenerated.

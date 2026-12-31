@@ -1,14 +1,7 @@
 ---
 /**
- * CultureRail — display layer (M8-6-2) horizontal swipe rail for cultural life
- *
- * Desktop = "Update Rail" (a horizontal track, scrollable if overflow); ≤768 = one of four snap sections
- * (`scroll-snap-type: x mandatory`, each card `scroll-snap-align: start`).
- * Both forms share the same DOM, pure CSS breakpoint switching — 0 JS (R4: list page adds no script).
- *
- * Contract: consumes `CultureMedia[]` + section title; empty array **does not render at all** (page responsible for not mounting empty rail).
- * Title accessibility: `SectionHead`'s h2 is anchor for `<section aria-labelledby>`.
- * Styles in `src/styles/pages/culture.css` (`.culture-rail*`); this component carries no <style>.
+ * CultureRail — display layer horizontal swipe rail for cultural life: desktop "Update Rail" (horizontal track, scrollable if overflow); ≤768 one of four snap sections (`scroll-snap-type: x mandatory`, each card `scroll-snap-align: start`); both share the same DOM, pure CSS breakpoint switching, 0 JS.
+ * Contract: consumes `CultureMedia[]` + section title, empty array does not render; `SectionHead` h2 anchors `<section aria-labelledby>`; styles in `src/styles/pages/culture.css` (`.culture-rail*`), this component carries no `<style>`.
  */
 import SectionHead from "~/components/UI/atom/SectionHead.astro";
 import CultureItemCard from "~/components/Culture/CultureItemCard.astro";

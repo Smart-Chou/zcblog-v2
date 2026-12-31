@@ -1,38 +1,7 @@
 #!/usr/bin/env node
 /**
- * verify-atoms.mjs — DESIGN.md §5.6 self-check gate (P1–P10) + component landing checks (A1–A8)
- *
- * Usage:
- *   node scripts/gates/verify-atoms.mjs
- *
- * Exit codes: 0 = all PASS; 1 = any FAIL
- *
- * Doc gate (DESIGN.md §5.6.13-C's P1–P10, all reproducible in repo, no worker scratch dependency):
- *  P1 All 12 component sections present
- *  P2 Five fields each appear 12 times
- *  P3 No literal colors in this section
- *  P4 No palette references in this section
- *  P5 Token names all from tokens.json
- *  P6 Size literals only allowlist (1px / 2px)
- *  P7 State words are §5.4 closed set (8 words)
- *  P8 No Tailwind syntax (D-0100)
- *  P9 No utility class names in this section
- *  P10 Allowlist self-consistent (per-component non-prohibited tokens − component allowlist = ∅)
- *
- * Component gate (M1-3 12 landed components, also hard constraints of §5.6.0):
- *  A1 All 12 component files present (10 atom + 2 molecule)
- *  A2 0 literal colors in components (N1)
- *  A3 0 Tailwind syntax in components (N1/D-0100)
- *  A4 Component-referenced --token all exist in tokens.json
- *  A5 0 JS in components (G8: no <script>, no client:* directives)
- *  A6 Interactive components have unified focus ring (G4: outline 2px + ring-focus)
- *  A7 Component size literals only in allowlist (G3: 0 / 1px / 2px / percentage / auto)
- *  A8 No hard-coded natural language in components (G1)
- *
- * Differences from the few shell one-liners in DESIGN.md (all doc bugs, not leniency):
- *  - P2: Full grep yields 13 (§5.1 template also has a set of five fields); this script counts only §5.6.1–§5.6.12 → 12.
- *  - P4: Full grep yields 2, both are the "prohibit palette" rule text (G2 line and P4 self-check line);
- *  This script excludes those two lines, and also prints raw counts for audit.
+ * Atom gate: checks the DESIGN.md component sections (P1–P10) and landed component files (A1–A8)
+ * for fields, colors, tokens, size literals, states, Tailwind, JS, focus rings and hard-coded copy.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -89,9 +58,8 @@ function headingIndex(re, from = 0) {
 }
 
 const start56 = headingIndex(/^###\s+5\.6\s/);
-// §5.6 right boundary must be "next ### subsection" or §6, whichever comes first:
-// M8-4 added §5.7 (organism spec family) after §5.6; if still only recognizing `## 6.`,
-// §5.7's 60px / rgb() would be attributed to §5.6, causing P3/P6 false positives.
+// The 5.6 region must stop at the next ### subsection or ## 6, whichever comes first: a later
+// subsection's 60px / rgb() would otherwise be attributed to 5.6 and cause P3/P6 false positives.
 const end56BySection = start56 < 0 ? -1 : headingIndex(/^###\s+5\.7\s/, start56 + 1);
 const end56ByChapter = start56 < 0 ? -1 : headingIndex(/^##\s+6\./, start56 + 1);
 const end56Candidates = [end56BySection, end56ByChapter].filter((i) => i > start56);
@@ -128,8 +96,8 @@ const tokenKeys = new Set([
 ]);
 
 /**
- * Extract token names. Expand `--space-2 / 3 / 4` per §5.6.13 compact notation convention,
- * And exclude backtick-wrapped `--color-*`-style wildcards (only appear in G2 rule lines) from comparison.
+ * Extract token names. Expand `--space-2 / 3 / 4` compact notation, and exclude backtick-wrapped
+ * `--color-*`-style wildcards (only appear in rule lines) from comparison.
  */
 function extractTokens(text) {
     const out = new Set();

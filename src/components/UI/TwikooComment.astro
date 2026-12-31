@@ -1,19 +1,7 @@
 ---
 /**
- * Twikoo comment area (N-2b).
- *
- * Differences and commonalities with `WalineComment.astro`:
- *  · **Commonalities**: same mobile drawer shell (`~/scripts/comment-drawer`), same
- *  "click to expand then lazy load" discipline, same SPA reset and View Transitions cleanup.
- *  · **Differences**: Twikoo's script comes from npm package not CDN, so CSP only needs `connect-src`.
- *
- * Why dynamic `import("twikoo")` is required, not static import:
- *  `twikoo.min.js` is **359 KB / gzip 121 KB**, while `perf-budget.py`'s article
- *  JS budget is only **40 KB** (current 32.6 KB). This gate's `_static_imports()` only counts
- *  static import (comment original: "`import("./x.js")` is lazy-loaded, not counted in first screen"), so
- *  only dynamic import can have functionality without blowing the budget. This matches Waline's approach.
- *
- * Styles likewise: `twikoo.css` 36 KB uses `?url` to get address, inserts `<link>` only on expand.
+ * Twikoo comment area. Shares WalineComment's mobile drawer shell (`~/scripts/comment-drawer`), click-to-expand lazy load,
+ * SPA reset and View Transitions cleanup; ships via npm not CDN so CSP needs only `connect-src`. Dynamic `import("twikoo")` is required: 359 KB / 121 KB gzip exceeds the 40 KB article JS budget (only static imports counted); `twikoo.css` 36 KB uses `?url` and inserts `<link>` only on expand.
  */
 import "~/styles/comments.css";
 import { twikoo } from "~/config";

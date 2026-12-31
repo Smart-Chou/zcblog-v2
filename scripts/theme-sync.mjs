@@ -1,29 +1,7 @@
 #!/usr/bin/env node
 /**
- * theme-sync.mjs — M3-5 Theme upgrade tool (T overwrite / O unchanged)
- *
- * Based on `docs/governance/21-m3-plan.md` §4.1 (T/O/X three path categories) + §6.2 (P3 upgradable / P10 customer zero).
- * Single source of truth for classification: `site.manifest.json`, compiled and imported by `scripts/gates/verify-overlay.mjs`.
- * Tool does not reimplement glob semantics — mismatch between gate and tool scope is the direct cause of R-47.
- *
- * Usage
- *   node scripts/theme-sync.mjs --from v2.0.0 --to HEAD --dry-run
- *   node scripts/theme-sync.mjs --from v2.0.0 --to v2.1.0 --apply
- *   node scripts/theme-sync.mjs --from v2.0.0 --to drill/v2.1.0 --dry-run --overlay apps/demo
- *   node scripts/theme-sync.mjs --list theme|overlay|exclude
- *
- * Semantic
- *  1. `git diff --name-status -M <from> <to>` gets all changed paths in range, classifies each against manifest.
- *  2. `theme_changed` = count of changes landing in T (to be overwritten on upgrade); `overlay_changed` = count landing in O.
- *  3. dry-run: report only, no writes. `overlay_changed>0` treated as **contract violation** (theme upgrade modified site data),
- *  exit code 1; `unclassified_changed>0` likewise exits 1 (R-47: unclassified changes must not pass silently).
- *  4. apply: write only T-side changes from `<to>` tree into workspace; requires these paths have no local uncommitted changes beforehand.
- *  O side not a single byte written — tool does not modify `site.manifest.json` itself (manifest belongs to O),
- *  post-upgrade `theme.ref` edits require human confirmation (tool only prints NEXT).
- *  5. `--overlay <dir>`: entire directory treated as site overlay (M3-6's `apps/demo`),
- *  all changes under it count as overlay_changed, ignoring manifest rules.
- *
- * Exit codes: 0 = pass / apply succeeded; 1 = contract violation or apply rejected; 2 = parameter or git ref error.
+ * Theme upgrade tool (T overwrite / O unchanged); classifies changed paths against `site.manifest.json`, the same source `scripts/gates/verify-overlay.mjs` imports.
+ * dry-run exits 1 on overlay or unclassified changes; apply writes only T-side paths with no local uncommitted changes, never O or `site.manifest.json`; `--overlay <dir>` counts every path under it as overlay_changed.
  */
 
 import { execFileSync } from "node:child_process";

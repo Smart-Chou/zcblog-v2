@@ -22,9 +22,9 @@ export const PACKAGE_DIRS = ["packages/tokens", "packages/ui", "packages/og-imag
 // Publish manifest (**single source of truth for publish scope**). Semantic and PACKAGE_DIRS differ; do not merge them:
 //   - PACKAGE_DIRS defines the scope for "three-package lockstep / build / pack check" — includes all three packages;
 //   - PUBLISH_DIRS defines "packages actually entering the registry this time/stage" — only packages listed here must be private:false.
-// Background: M4-8 decision D-0120 — M4 initial release only includes tokens + og-image, packages/ui remains private:true
+// Initial release includes only tokens + og-image, packages/ui remains private:true
 //(Continues participating in fixed group version progression but never publishes; changesets automatically filters private packages out of the publish-plan).
-// M5-8 (D-0139): PO authorized ui release, manifest expanded to three packages; initial release scope remains Badge/Button only.
+// ui release authorized, manifest expanded to three packages; initial release scope remains Badge/Button only.
 // Modify only this location when adding/removing publish packages: preflight P1 and verify-guards test cases both derive scope from here.
 export const PUBLISH_DIRS = ["packages/tokens", "packages/ui", "packages/og-image"];
 
