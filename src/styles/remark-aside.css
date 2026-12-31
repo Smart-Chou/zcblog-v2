@@ -120,7 +120,7 @@ html[data-theme="dark"] {
     --cb-color-tip: #2fd39b;
 }
 
-/* M2-13a: aside body links use global a accent, insufficient on both theme tints:
+/* Aside body links need a unified code-accent for sufficient contrast on both theme tints:
    Light accent (#c2413b family) on blue note tint 3.88:1, green tip tint 4.36:1;
    Dark accent (bright coral) on dark green tint 3.9:1. Unified to code-accent (light #8b3a36 = 5.8:1,
    dark #f0a8a2 = 5.97:1). */
