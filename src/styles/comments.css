@@ -1,23 +1,5 @@
-/* =========================================
-   Comments — M7-2a · Mobile comment drawer (≤640)
-   =========================================
-   One DOM, two breakpoints (same implementation as M6-3 TOC drawer):
-
-     Desktop (≥641): Drawer shell is fully `display: contents` — generates no box model footprint,
-                   comments remain inline blocks within the main flow, pixel-perfect with the previous layout;
-                   `#comment-wrapper` / `#waline-toggle` / `#waline` baseline
-                   Rules are provided by `src/styles/article.css` (not redeclared in this file).
-
-     Mobile (≤640): Shell becomes a bottom sheet (88dvh) with a top toolbar + scrollable body.
-                   Closed state `visibility: hidden` + `translateY(100%)`: takes no viewport space,
-                   removed from accessibility tree, and does not block scrolling; open state is set to `data-state="open"` via JS.
-
-   Why not use `display: none` in closed state: the drawer needs a 'slide up from bottom' transition, which display cannot
-   animate; `visibility` can move the subtree out of the accessibility tree and hit testing after closing while preserving the animation.
-
-   Styles only apply to pages where this component is rendered (`import` within WalineComment.astro),
-   without modifying `article.css` or `overlays.css`.
-   ========================================= */
+/* Comments drawer, one DOM at two breakpoints: desktop (≥641) shell is `display: contents` so comments stay inline in the main flow; mobile (≤640) is a
+   bottom sheet (88dvh, toolbar + scrollable body). Closed is `visibility: hidden` + `translateY(100%)` (no layout space, out of the a11y tree, scroll unblocked) so the slide-up can animate; baseline `#comment-wrapper` rules live in article.css. */
 
 .comment-drawer,
 .comment-drawer__sheet,
@@ -30,17 +12,8 @@
     display: none;
 }
 
-/* =========================================
-   Waline skin: all breakpoints (M7-2b)
-   =========================================
-   M7-2a only reskinned mobile drawer; desktop inline comments still Waline default #27ae60 green +
-   #999 gray, 1440 open state has 8 color-contrast (2.7-2.9:1) and 1
-   aria-prohibited-attr (dead upload label). This card promotes same overrides globally: only change color
-   variables, no structure/font-size/spacing/interaction changes.
-
-   Variables declared on `[data-waline]` (Waline's own declarations also here, must use
-   `#comment-wrapper #waline [data-waline]` to stack enough specificity to override). Values all
-   Reference on-site tokens; they auto-flip under `[data-theme="dark"]`. */
+/* Waline skin at all breakpoints: overrides Waline's default #27ae60 / #999 colors (poor contrast) via color variables only, no structure/font-size/spacing/interaction
+   changes. Declared on `[data-waline]`, so `#comment-wrapper #waline [data-waline]` out-specifies Waline's own declarations; values reference on-site tokens and auto-flip under dark mode. */
 
 #comment-wrapper #waline [data-waline] {
     --waline-theme-color: var(--color-accent);
