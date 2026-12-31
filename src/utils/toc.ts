@@ -1,10 +1,6 @@
 /**
- * TOC tree (M6-3)
- *
- * Markdown `headings` is a flat sequence; here folded into a two-level tree of "h2 top-level + h3 nested under previous section".
- * Why a separate module: desktop TOC card (`Toc.astro`) and mobile "TOC N" trigger button
- * (`MarkdownLayout.astro`) must show the **same number**, otherwise each computes its own and the numbers diverge
- * and get flagged as content error (M6-3 caught during review: clause 29 vs TOC card 11).
+ * TOC tree: Markdown `headings` is a flat sequence, folded here into a two-level tree of "h2 top-level + h3 nested under previous section".
+ * Why a separate module: the desktop TOC card (`Toc.astro`) and mobile trigger button (`MarkdownLayout.astro`) must share one number, else each computes its own and the numbers diverge.
  */
 
 export interface TocHeading {
