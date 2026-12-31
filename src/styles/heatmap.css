@@ -30,9 +30,8 @@
 
 .heatmap-months {
     display: grid;
-    /* M6-4: The month row must not hard-code 53 columns — mobile renders only 26 weeks (the <768 window in heatmap.ts); 
-       an implicit grid with 53 hard-coded columns makes this row 300px wider than the grid, so the whole card can scroll horizontally on mobile.
-       Switch to "generate columns on demand": width is determined solely by the actual week count. */
+    /* The month row must not hard-code 53 columns: mobile renders only 26 weeks (the <768 window in heatmap.ts); an implicit 53-column grid makes the row 300px wider than the grid and causes horizontal scrolling on mobile.
+       Generate columns on demand so width is determined solely by the actual week count. */
     grid-auto-columns: var(--heatmap-cell-size);
     gap: var(--heatmap-gap);
     margin-left: 1.25rem;

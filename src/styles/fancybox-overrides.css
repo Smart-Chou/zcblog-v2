@@ -79,16 +79,8 @@
     }
 }
 
-/* ══════════════════════════════════════════════════════════════════════
- * M8-3c · Album lightbox (desktop large image + bottom thumbnail strip / mobile full-screen sheet)
- * ----------------------------------------------------------------------
- * All rules scoped to `.fancybox--album` (fancybox's `mainClass`, only album
- * bind included); post/note lightbox untouched by a single pixel.
- *
- * Selectors uniformly prefixed with `html`: fancybox.css is runtime-appended to <head>
- * (D-0057 injected on demand), always after this file — it loses at equal specificity. The prefix is for
- * one level of specificity via "source order", avoiding!important hard overrides (except the few rules that conflict down to 0).
- */
+/* Album lightbox rules are scoped to `.fancybox--album` (fancybox's `mainClass`, only album bind included); post/note lightbox remains untouched.
+ * Selectors use `html` because fancybox.css is appended after this file; the prefix adds one specificity level and avoids `!important` except for zero-specificity conflicts. */
 
 /* 1 · Desktop: centered large image, max 92% viewport (padding 4vh/4vw = 4% each side) */
 html .fancybox__container.fancybox--album {
