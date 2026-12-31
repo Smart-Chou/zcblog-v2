@@ -1,7 +1,6 @@
 /**
- * Content model contract v7 (G2 finalized v4 → M5-12 adds `series` / `seriesOrder`, D-0145;)
- * M8-7a adds optional `category`, D-0162; v7 adds `features` enum value for `reveal`, D-0211 real fix,
- * compatibility addition, no backfill required; source: docs/governance/schema/article.schema.ts, D-0045)
+ * Content model contract: optional `series`, `seriesOrder`, `category`, and `reveal` feature are compatibility additions;
+ * no backfill is required.
  */
 import { defineCollection } from "astro:content";
 import { z } from "astro/zod";
@@ -10,7 +9,7 @@ import { glob } from "astro/loaders";
 const FEATURE = ["mermaid", "mathjax", "katex", "plantuml", "chart", "markmap", "reveal"] as const;
 
 /**
- * Content directory can be overridden (M5-11): page-level visual baseline must run on **fixed content**,
+ * Content directory can be overridden: page-level visual baseline must run on **fixed content**,
  * Otherwise, the rendering of local articles, home/archives/popular, changes overall,
  * Visual gate will turn red in places unrelated to the theme. Visual operation uses
  * `CONTENT_ARTICLE_BASE=e2e/fixtures/pages-visual/content/article` build,
@@ -26,17 +25,12 @@ export const article = defineCollection({
                 /* ── REQUIRED ───────────────────────────────────────────── */
 
                 // Current 0 articles exceed 60. 60 cap is SERP truncation line; exceeding just looks bad, shouldn't break build.
-                /** Hard constraints only enforce "non-empty". The 60-character limit is a quality spec (SEO/OG truncation), delegated to lint — D-0035 */
+                /** Hard constraints enforce only "non-empty"; the 60-character SEO/OG quality limit is delegated to lint. */
                 title: z.string().min(1),
 
                 /**
-                 * Hard constraints 1–200: only guarantee "non-empty and non-breaking".
-                 * Soft spec 60–160 delegated to lint — **but that lint script never existed**:
-                 * 2026-11-14 verified `git log --all --diff-filter=A -- scripts/lint-frontmatter.mjs` is empty,
-                 * Writing "script is in place" here was wrong (similar to the "claims to exist" in D-0167). Currently, no one checks 60–160.
-                 * v2 used min(20), but testing showed 7 posts were only 4–13 chars (reset-network 4, live2d 5,
-                 * initialize-cloud-disk 6, vps-command 8, meilisearch 11, php-random-picture 11,
-                 * handsome-beautify-record 13) — that was moving content debt into build constraints rather than downgrading to lint.
+                 * Hard constraints 1–200 guarantee only "non-empty and non-breaking". The soft 60–160 quality range is
+                 * delegated to lint, which currently does not check it; tighter build constraints would reject existing content.
                  */
                 description: z.string().min(1).max(200),
 
@@ -53,7 +47,7 @@ export const article = defineCollection({
                 upDate: z.coerce.date().optional(),
 
                 /**
-                 * Series / Column (M5-12 · D-0145). **Values are URL slugs**, not display names:
+                 * Series / Column. **Values are URL slugs**, not display names:
                  * Only lowercase ASCII kebab (`^[a-z0-9]+(-[a-z0-9]+)*$`) is allowed, so
                  * `/series/<slug>/` does not need encodeURI and won't create duplicate routes due to casing/spaces.
                  * Display name is derived from the slug (see `seriesNameOf` of `src/utils/series.ts`),
@@ -71,12 +65,12 @@ export const article = defineCollection({
 
                 /**
                  * Order within series (ascending, starting from 0 or 1); default = after numbered articles,
-                 * then by pubDate ascending. Duplicate numbers won't break the build; pubDate fallback determines order (D-0145).
+                 * then by pubDate ascending. Duplicate numbers won't break the build; pubDate fallback determines order.
                  */
                 seriesOrder: z.number().int().min(0).max(999).optional(),
 
                 /**
-                 * Category (M8-7a · D-0162). **Optional, hidden by default**; existing 85 articles are not backfilled.
+                 * Category. **Optional, hidden by default**; existing articles are not backfilled.
                  * Same slug rules as `series` (lowercase ASCII kebab, ≤24), value is URL slug,
                  * display name is derived from slug; if zero categories, **no** `/categories/` route is generated and no badge is rendered.
                  * Legacy v1 category values are discarded by `scripts/normalize-frontmatter.mjs`,
@@ -100,7 +94,7 @@ export const article = defineCollection({
                 /**
                  * Cover image. Current status: 57 posts with `url: ""`, 3 without image, 16 with relative paths, 10 remote.
                  * Empty strings must be valid (otherwise 60 posts will break); code falls back to site default image;
-                 * Relative paths are **valid** (D-0029: V1 retains 22 instances, relying on build assertions for fallback; only newly added relative images should trigger errors).
+                 * Relative paths are **valid**; build assertions provide fallback checks for newly added relative images.
                  */
                 image: z
                     .object({

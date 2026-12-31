@@ -1,20 +1,13 @@
 /**
- * Radio data (M8-4 sole data source for SitePlayer).
+ * Radio data, the sole SitePlayer data source: add a station by editing only this file; no literal URLs appear in
+ * components or scripts.
  *
- * Spec requires "source must be data; hard-coded URL inside component is a violation" (26-m8-4-player-spec §1.4).
- * This is that data: add a station by editing only this file; no literal URLs appear in components or scripts.
  *
- * `live: true` = infinite stream (no duration, not seekable). Player therefore **does not render progress bar**
- *  — spec §4.3 progress bar contract only holds for tracks with length.
+ * `live` streams render no progress bar.
  *
- * **Empty array is a valid state**: `radioStations = []` means no player rendered site-wide (compliant shutdown,
- * or temporarily no licensed stations). At this point `astro build` must still succeed: `/radio/` renders
- * empty state, 0 `site-player` nodes site-wide, player chunk never requested.
- * Therefore, **any derived value exported from this file must not dereference an empty array** (`radioStations[0].id` was once in
- * Throw `TypeError` on empty array, causing the entire site build to fail during the config module phase — D-0172.
+ * Empty `radioStations` is valid (no player site-wide, build still succeeds); any derived export must not dereference it.
  *
- * Build-time preview empty state: `PUBLIC_RADIO_STATE=empty pnpm build` (same build-time hook as games / culture
- * dataset unchanged, used only for acceptance and screenshots). Regression probe: `pnpm probe:radio-empty`.
+ * Preview with `PUBLIC_RADIO_STATE=empty`; probe `pnpm probe:radio-empty`.
  */
 
 export interface RadioStation {
@@ -60,16 +53,16 @@ export const radioStations: RadioStation[] =
  */
 export const radioHasStations = radioStations.length > 0;
 
-// Nightride FM removed (D-0170 / D-0169): no authorization text found for that station
+// Nightride FM removed: no authorization text found for that station
 //  — /terms, /tos, /terms-of-use, /about all return same 31,011-byte homepage,
 // old terms page nightridefm.creator-spring.com/terms-of-use now HTTP 410 Gone.
 // "Stream reachable" ≠ "licensed to play", so not in data source; CSP also narrowed to only RP origin.
 // To add a new station: first log an approval in decision-log (origin must be exact; no `*` or broad `https:`).
 
 /**
- * Default station id; **empty list yields `null`** (not `undefined`, not non-null assertion).
+ * Default station id; empty list yields `null` (not `undefined`).
  *
- * Contract: caller receiving `null` treats it as "no playable station" — player not mounted, `/radio/`
- * renders empty state. Never use `radioStations[0]!` here to erase this slot (D-0172).
+ * Caller treats `null` as "no playable station": no player mounted, `/radio/` renders empty state. Never use
+ * `radioStations[0]!` here.
  */
 export const radioDefaultStation: string | null = radioStations[0]?.id ?? null;

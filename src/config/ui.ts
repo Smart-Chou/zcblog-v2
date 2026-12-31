@@ -23,7 +23,7 @@ export interface FriendsPageConfig {
     note: string;
     friendLinkApplyUrl?: string; // Friend link application entry (e.g., GitHub Issue form link; leave empty to hide button)
     /**
-     * Friend link data slot (injection point, P-05): Site places its friend link JSON in `src/data/<dataFile>`.
+     * Friend link data slot: site places its friend link JSON in `src/data/<dataFile>`.
      * - Empty string = disable data → page goes to empty state (build still passes)
      * - Missing file = empty state; corrupted file content = error state (see src/data/adapters/friends.ts)
      * Only "slot pointers" are placed here, no friend link content itself.
@@ -46,7 +46,7 @@ export interface TalksPageConfig {
 }
 
 /**
- * Donation payment methods (one from P-07 injection point).
+ * Donation payment methods.
  *
  * Shape consistent with `src/data/adapters/donate.ts`'s `DonateAccountConfig`, but **intentionally not imported**
  * Adapter type: config is the upstream of the data layer, should not depend on the data adapter layer.
@@ -88,19 +88,17 @@ export interface FooterItem {
 export const navLinks: NavLink[] = [
     { label: "Home", href: "/" },
     { label: "Blog", href: "/blog/1/" },
-    // C-1 (M2-7a): Projects / Skills pages.
+    // Projects / Skills pages.
     { label: "Projects", href: "/projects/" },
     { label: "Skills", href: "/skills/" },
-    // C-1 (M2-7b): Devices / Games pages.
+    // Devices / Games pages.
     { label: "Devices", href: "/devices/" },
     { label: "Games", href: "/games/" },
-    // C-2 (M2-8a): Timeline.
     { label: "Timeline", href: "/timeline/" },
-    // C-2 (M2-8b): Music.
     { label: "Music", href: "/music/" },
-    // D-0163: Radio (site-level SitePlayer entry page).
+    // Radio (site-level SitePlayer entry page).
     { label: "Radio", href: "/radio/" },
-    // C-2 (M2-9): Culture aggregation entry (Anime / Douban / Music).
+    // Culture aggregation entry (Anime / Douban / Music).
     { label: "Culture", href: "/culture/" },
     { label: "Talks", href: "/talks/" },
     { label: "Albums", href: "/albums/" },
@@ -188,7 +186,7 @@ export const friendsPage: FriendsPageConfig = {
 };
 
 /**
- * Essay page configuration (P-06): Only slot pointers and source entries, essay content is in site data files
+ * Essay page configuration: only slot pointers and source entries; essay content is in site data files.
  */
 export const talksPage: TalksPageConfig = {
     dataFile: "talks.json",
@@ -197,7 +195,7 @@ export const talksPage: TalksPageConfig = {
 };
 
 /**
- * Donation page configuration (P-07): Ledger slot + payment method injection
+ * Donation page configuration: ledger slot and payment method injection.
  *
  * Payment method display name intentionally left blank: page looks up i18n by id (donate.wechatPay / donate.alipay),
  * Only those passing all languages (PayPal) have a hardcoded label. QR codes only use filenames, parsed by the page (astro:assets).
