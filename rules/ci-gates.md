@@ -23,7 +23,7 @@
 | 10 | `verify-icon-sprite.mjs` | Generated artifacts | 9(S1-S8) | **9/9 PASS** (58 referenced) |
 | 11 | `verify-package-boundary.mjs` | Source + package | 5 (W0 + B1-B4) | PASS `packages=3 violations=0` |
 | 12 | `verify-overlay.mjs` | git + checklist | 8 (O0-O7) | **PASS** `unclassified=0` |
-| 13 | `verify-og.mjs` | dist + behavior probe | 7 (O1-O7) | 5/7: O6/O7 red due to probe module load failure |
+| 13 | `verify-og.mjs` | dist + behavior probe | 7 (O1-O7) | **7/7 PASS** (cover / fallback contract) |
 | 14 | `verify-deploy-artifacts.mjs` | dist | 8 groups (A0–A7) | PASS `stubs=276/276` |
 | 15 | `verify-theme-readiness.mjs` | Assembly + real install | 5(P1/P2/P3/P7/P10) | Not run locally (requires `pnpm`/`git`, per-item wall-clock ≤30:00) |
 | 16 | `check-content-contract.py` | Content (A2b) | 25 allowed keys | PASS (87 pages 0 unknown keys) |
@@ -142,7 +142,7 @@ O0 manifest self-consistency (`manifestVersion`/`theme`/`classes`/`anchors` all 
 
 ### 3.11 Three gates for the dist layer
 
-- `verify-og.mjs [dist]`: `dist/og/*.png` count = post page count; slugs consistent both ways; each is a real 1200×630 PNG (read IHDR); each page's `og:image` points to its own image; in-package `~/` = 0; O6 font contract probe (local font produces the image / wrong file reference must throw, no silent fallback); O7 unknown slug → 404. **O6/O7 requires copying in-package TS into `.astro/og-probe` before import**; if that directory is empty, it reports "probe module load failed" — that is a probe failure, not a broken image. <!-- verify-og.mjs prepareProbeModule -->
+- `verify-og.mjs [dist]`: an article's share card is either its own cover (absolute URL pointing at the original asset Astro emits under `/_astro/`, 1920×1080 webp) or, for cover-less articles, the generated `/og/<slug>.png` (real 1200×630 PNG read from IHDR). O1 every article page has an absolute `og:image` that resolves to a file in `dist`; O2 `og:image:width|height|type` equal the real file's dimensions and MIME (checked with sharp); O3 cover-less pages point to their own `/og` card; O4 `dist/og` PNG set equals the cover-less page set (no missing, no orphan); O5 in-package `~/` = 0; O6 font contract probe (local font produces the image / wrong file reference must throw, no silent fallback); O7 unknown slug → 404. **O6/O7 requires copying in-package TS into `.astro/og-probe` before import** (relative `.js` specifiers are rewritten to `.ts`); if that directory is empty, it reports "probe module load failed" — that is a probe failure, not a broken image. <!-- verify-og.mjs prepareProbeModule -->
 - `verify-deploy-artifacts.mjs <dist> [--target gh-pages|cloudflare|vercel] [--expect-site URL]`: Spec domain injection, `/tag/:tag → /tags/:tag/` three targets' respective capabilities, two sets of platform redirect configs and build-time stubs mirror each other (single hop, no chaining), cache headers, **root-only deployment (artifacts must not contain `<base href>`)**. Summary `stubs=N/N`. It is a blocking item in `demo.yml` and `deploy-matrix.sh`.
 - `perf-budget.py <dist>`: Per article/list/page count HTML raw and JS/CSS gzip, compare with `BUDGET`; `TARGET` only reports, does not block; `--scale`/`PERF_BUDGET_SCALE` only for negative verification of existence. Exit codes: `0` all within budget / `1` over budget / `2` usage or dist missing. **Budget is a ratchet, only allowed to decrease**. <!-- D-0051 · D-0052 -->
 

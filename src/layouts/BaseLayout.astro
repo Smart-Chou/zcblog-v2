@@ -28,6 +28,10 @@ interface Props {
     description: string;
     image?: string;
     imageAlt?: string;
+    /** Intrinsic dimensions / MIME type of `image`, emitted as og:image:width|height|type. */
+    imageWidth?: number;
+    imageHeight?: number;
+    imageType?: string;
     keywords?: string | string[];
     publishedTime?: Date | string;
     modifiedTime?: Date | string;
@@ -56,6 +60,9 @@ const {
     description,
     image,
     imageAlt,
+    imageWidth,
+    imageHeight,
+    imageType,
     keywords = [],
     publishedTime,
     modifiedTime,
@@ -96,6 +103,9 @@ const lang = htmlLangOf(loc);
         description={description}
         image={image}
         imageAlt={imageAlt}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
+        imageType={imageType}
         keywords={keywords}
         publishedTime={publishedTime}
         modifiedTime={modifiedTime}

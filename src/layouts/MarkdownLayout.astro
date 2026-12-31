@@ -28,6 +28,7 @@ import Breadcrumb from "~/components/Article/Breadcrumb.astro";
 import { site, postView, donate, author as siteAuthor } from "~/config";
 import { getRandomImageUrl } from "~/utils";
 import { seriesContextOf } from "~/utils/series";
+import type { ImageMetadata } from "astro";
 
 interface Props {
     frontmatter: Record<string, any>;
@@ -108,10 +109,29 @@ const daysSinceUpdate = Math.floor(
     (today.getTime() - updateTime.getTime()) / (1000 * 60 * 60 * 24),
 );
 
-const imageUrl = frontmatter.image?.url || getRandomImageUrl();
+/**
+ * Share cards reuse the article cover itself: `image()` in the content schema resolves the
+ * relative `image.url` to an ImageMetadata whose `src` is the original 1920×1080 file Astro
+ * emits under `/_astro/`; OG/Twitter need it as an absolute URL. Articles without a cover
+ * keep the generated `/og/<slug>.png` card (1200×630).
+ */
+const cover = frontmatter.image?.url as ImageMetadata | string | undefined;
+const imageUrl = cover || getRandomImageUrl();
 const imageAlt = frontmatter.image?.alt || "Blog Cover";
-const ogImage =
-    import.meta.env.DEV || import.meta.env.PREVIEW ? imageUrl : `${Astro.site}og/${slug}.png`;
+
+const coverSrc = typeof cover === "string" ? cover : cover?.src;
+const isDevOrPreview = import.meta.env.DEV || import.meta.env.PREVIEW;
+const ogImage = coverSrc
+    ? new URL(coverSrc, Astro.site ?? Astro.url.origin).href
+    : isDevOrPreview
+      ? imageUrl
+      : `${Astro.site}og/${slug}.png`;
+const ogImageMeta =
+    cover && typeof cover !== "string"
+        ? { width: cover.width, height: cover.height, type: `image/${cover.format}` }
+        : coverSrc || isDevOrPreview
+          ? null
+          : { width: 1200, height: 630, type: "image/png" };
 
 // Related posts: sorted by tag match count descending, exclude current post, take top 3
 const currentTags: string[] = frontmatter.tags || [];
@@ -146,6 +166,9 @@ const showRail = showToc || showAuthor || relatedPosts.length > 0;
     description={`${frontmatter.title} - ${frontmatter.description}`}
     image={ogImage}
     imageAlt={imageAlt}
+    imageWidth={ogImageMeta?.width}
+    imageHeight={ogImageMeta?.height}
+    imageType={ogImageMeta?.type}
     keywords={frontmatter.tags}
     publishedTime={publishedTime}
     modifiedTime={modifiedTime}

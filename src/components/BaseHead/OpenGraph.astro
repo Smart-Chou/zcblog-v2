@@ -7,10 +7,14 @@ interface Props {
     description: string;
     image: string;
     imageAlt: string;
+    imageWidth?: number;
+    imageHeight?: number;
+    imageType?: string;
     modifiedTime?: Date | string;
 }
 
-const { title, description, image, imageAlt, modifiedTime } = Astro.props;
+const { title, description, image, imageAlt, imageWidth, imageHeight, imageType, modifiedTime } =
+    Astro.props;
 
 const fullUrl = new URL(Astro.url.pathname, Astro.site).toString();
 
@@ -35,8 +39,9 @@ const safeModifiedTime = getSafeModifiedTime(modifiedTime);
         <>
             <meta property="og:image" content={image} />
             {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
-            <meta property="og:image:width" content="1200" />
-            <meta property="og:image:type" content="image/png" />
+            {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
+            {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+            {imageType && <meta property="og:image:type" content={imageType} />}
         </>
     )
 }

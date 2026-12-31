@@ -22,6 +22,9 @@ interface Props {
     description: string;
     image?: string;
     imageAlt?: string;
+    imageWidth?: number;
+    imageHeight?: number;
+    imageType?: string;
     mathjax?: boolean;
     katex?: boolean;
     mermaid?: boolean;
@@ -43,6 +46,9 @@ const {
     description,
     image = "",
     imageAlt = "",
+    imageWidth,
+    imageHeight,
+    imageType,
     mathjax,
     katex,
     mermaid,
@@ -133,6 +139,9 @@ const isArticleRoute = /^\/(en\/)?article\//.test(currentPath) && currentPath.sp
         description={description}
         image={image}
         imageAlt={imageAlt}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
+        imageType={imageType}
         modifiedTime={isArticleRoute ? modifiedTime : undefined}
     />
     <Article
