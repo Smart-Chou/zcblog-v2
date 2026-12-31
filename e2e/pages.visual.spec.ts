@@ -1,59 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Page-level visual baselines — M5-11 (V-0).
- *
- * 7 pages × 2 themes × 3 viewports = 42 tests per platform (Linux set: 48 shots —
- * `/culture/` adds a second segment so its heatmap stays inside the gate):
- *   /                                     home
- *   /article/beszel-server-monitoring-guide/  long-form representative
- *   /archives/  /albums/  /culture/  /projects/  /404/
- *
- * Stored at `e2e/__screenshots__/pages{,-linux}/<page>-<theme>-<width>.png`
- * (the dir is chosen by the Playwright project in `playwright.config.ts`).
- *
- * ## Why the shots are reproducible (read before adding a page)
- *
- * 1. **Fixed content.** The preview server is built from `e2e/fixtures/pages-visual/`
- *    (`pnpm visual:build:pages`), not from the live local articles. Otherwise adding one
- *    article to `src/content/article/` would shift `/`, `/archives/` and every list on the page
- *    and turn the visual gate red for reasons that have nothing to do with the theme.
- *    Every fixture article must carry `upDate` — without it the build falls back to
- *    `new Date()` and the baseline encodes the day it was generated.
- * 2. **Third-party traffic is stubbed.** Any request leaving localhost is either answered
- *    with a 1×1 PNG (images: R2/CF image resizing, random cover API, friend avatars) or
- *    aborted (umami, Waline API, hitokoto, mermaid from cdn.bootcdn.net). Remote photos and
- *    CDN scripts are not part of this theme's contract, and they are the #1 source of
- *    "same code, different pixels".
- * 3. **Self-running JS is frozen.** The home hero rotates its motto with a JS timer
- *    (`TypewriterText`), which `animations: "disabled"` does not stop — the spec destroys
- *    the instance and restores the build-time first sentence.
- * 4. **Lazy images are forced.** `loading="lazy"` below the fold would otherwise render as
- *    blank boxes depending on scroll timing; the spec flips them to eager and waits.
- * 5. **Shot height is capped** at 3600 CSS px, and the same value is the segment size for
- *    pages that need full-height coverage (`SEGMENTED_PAGES`). The long article is ~19k px
- *    tall; beyond a few screens it is the same prose stack repeated, so it stays a single
- *    capped shot. `/culture/` is only ~4–4.4k px and its contribution heatmap sits at the
- *    very bottom — it is captured as `<name>.png` + `<name>-2.png` so no region falls
- *    outside the pixel gate.
- *
- * Thresholds live in `playwright.config.ts` per project (macOS 0.1% ratio, Linux 0 px).
- * Regenerate with:
- *   pnpm visual:build:pages && pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots
- *
- * ## How to judge when full suite red but code unchanged (take 30s, don't rush to rebaseline)
- *
- * First check Playwright reported expected / actual dimensions:
- *
- * - **Dimensions differ** → layout layer actually changed (height changed), treat as regression.
- * - **Dimensions same, diff covers entire page** → almost never theme regression, but **scrollbar presence**:
- *  When scrollbar appears, content width loses ~15px, long lines all reflow, so every line "off by a bit".
- *  Easy to spot: diff forms full-height vertical bar at right edge. Rerun once; if persists check `dist/`
- *  Whether produced by `pnpm visual:build:pages` (wrong full build used, page content differs from fixture
- *  different, also causes full red). **Do not** use `--update-snapshots` to write such false failures into baseline.
- *
- * Provided `playwright.config.ts`'s `workers: 1` not increased: 42 full-size screenshots concurrent will
- * stress preview server and font loading causing timing flakes, failure logs look like real regressions, debug cost far exceeds time saved.
+ * Page-level visual baselines: 7 pages × 2 themes × 3 viewports (42 tests per platform; Linux 48 shots because `/culture/` adds a segment) stored in `e2e/__screenshots__/pages{,-linux}/` (Playwright project picks the dir; thresholds in `playwright.config.ts`: macOS 0.1% ratio, Linux 0 px). Reproducible because content comes from `e2e/fixtures/pages-visual/` (`pnpm visual:build:pages`, every article carries `upDate`), third-party requests are stubbed, typewriter and lazy images are settled, and shots cap at 3600 px with `/culture/` segmented.
+ * Keep `workers: 1`, regenerate with `pnpm visual:build:pages && pnpm exec playwright test e2e/pages.visual.spec.ts --update-snapshots`, and before rebaselining check reported dimensions and scrollbar presence rather than writing false failures.
  */
 
 const PAGES = [
@@ -63,7 +12,7 @@ const PAGES = [
     { name: "albums", path: "/albums/" },
     { name: "culture", path: "/culture/" },
     { name: "projects", path: "/projects/" },
-    // M6-6a: the 404 shell is a user-visible page, so it gets the same baseline treatment.
+    // The 404 shell is a user-visible page, so it gets the same baseline treatment.
     { name: "404", path: "/404/" },
 ] as const;
 
@@ -109,12 +58,8 @@ async function freezePageClock(page: Page): Promise<void> {
 }
 
 /**
- * Known, pre-existing horizontal overflow (px of document-level scrollWidth extra).
- *
- * Empty since M6-3: the article page's long tables/wide code now scroll inside their own
- * `overflow-x: auto` box, so the document no longer exceeds the viewport at 375. Every page
- * and viewport must therefore stay ≤ 1px. (M5-11 had frozen `article@375: 16` as a known
- * responsive gap; M6-3 removed it instead of re-freezing it.)
+ * Known horizontal overflow allowance (px of document-level scrollWidth extra). The article's long tables and wide code
+ * scroll inside their own `overflow-x: auto` box, so every page and viewport must stay ≤ 1px.
  */
 const KNOWN_OVERFLOW: Record<string, number> = {};
 

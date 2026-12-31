@@ -2,20 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * M6-4 · `/tags/` + `/tags/<tag>/` acceptance (archives_tags_1 right column + archives_tags_2 Matrix).
- *
- * Division of labor with `e2e/pages-archives.spec.ts`: Archive card validates timeline / heatmap / year folding;
- * this file focuses only on the tag side:
- *  1. Route 200 (zh / en / single tag), exactly 1 h1
- *  2. Full rendering of local tags, each capsule points to /tags/<tag>/, count matches statistics row
- *  3. Pure CSS columns (computed column-count: 1440+ columns / 390 single column), no JS graph introduced
- * 4. No document-level horizontal overflow at 390/768/1440 × light/dark
- * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa) on page body serious/critical/incomplete = 0
- * 6. Mobile pill (<1024 visible, ≥1024 hidden) with aria-current
- * 7. JS-free readable (tag links remain clickable with JS off)
- * 8. No running animations under prefers-reduced-motion
- */
+/** `/tags/` + `/tags/<tag>/` checks (timeline/heatmap stays in `pages-archives.spec.ts`): route 200 with one h1,
+ * capsules link to `/tags/<tag>/` with counts matching the stats row, pure CSS columns, no overflow, axe 0, mobile pill with aria-current, JS-free links, no reduced-motion animation. */
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),

@@ -1,20 +1,5 @@
-/* ============================================================
-   C-2 · Culture Aggregation (M2-9)
-   ------------------------------------------------------------
-   Layout: index banner. Three per page, not three isolated cards: each is a full row
-   'Index | Source·Title·One-liner | Stats | Category Composition', on wide screens resembles a catalog page,
-   on narrow screens collapses to a single column. This prevents 'three cards floating in a 1200-wide grid' at 1440.
-
-   Why not auto-fill grid: item count fixed at 3 (may become 2 or 1 due to missing data),
-   auto-fill column count is viewport-derived, changing card count leaves gaps; here we simply fix it
-   'One item per row', column count not part of contract (opposite of albums criteria, where items number in dozens).
-
-   Constraints (same criteria as entities.css / entities-b.css):
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - Entire card is title link's::after hit area (stretched link): one card only one
-     Tab stop; screen reader announces title only once.
-   ============================================================ */
+/* Culture rows use a single-column layout at narrow widths and one item per row.
+   Cards expose one stretched title link, one Tab stop, and one screen-reader title. */
 
 .culture-grid {
     display: grid;
@@ -247,7 +232,7 @@
     }
 }
 
-/* ── Cultural life four-track (M8-6-2) ─────────────────────────────── */
+/* Cultural life four-track */
 
 .culture-rails {
     display: flex;
@@ -497,7 +482,7 @@
     color: var(--color-fg-default);
 }
 
-/* ── Douban entry heatmap (M8-6-2) ─────────────────────────────── */
+/* Douban entry heatmap */
 
 .culture-heatmap {
     display: flex;

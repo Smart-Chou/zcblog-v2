@@ -1,14 +1,5 @@
-/*
- * Post page component styles consolidated into global stylesheet (D-0085).
- *
- * These rules originally lived in each component's <style> — Astro scopes selectors with [data-astro-cid-*],
- * and components only appear on post pages, so they were bundled separately into MarkdownLayout.<hash>.css (17KB):
- * First navigation from another page into a post required an extra stylesheet request; on slow connections this is exactly
- * the common "content loaded, styles not yet arrived" scenario.
- *
- * Now unified into the single site-wide CSS (imported by BaseLayout). Prerequisite verified:
- * All top-level selectors in these blocks start with . : [ # and contain no bare tag selectors, so converting to global won't leak into other pages.
- */
+/* Post page component styles live in the global stylesheet (imported by BaseLayout), avoiding an extra component-scoped
+ * stylesheet request on first navigation into a post. Safe because all top-level selectors here start with . : [ # and contain no bare tag selectors. */
 
 /* ---------- from src/layouts/MarkdownLayout.astro ---------- */
 /* Post content area unified width; no longer globally pollutes.content */
@@ -34,16 +25,8 @@
     backface-visibility: hidden;
 }
 
-/*
- * Reading progress bar (D-0089)
- *
- * Progress driven by src/scripts/reading-progress.ts using scroll + rAF writing transform directly.
- * No longer using CSS scroll animation: minifier merges `animation` shorthand with `animation-timeline` into
- * `animation: linear reading-progress scroll(root)`; Chrome deems it illegal and drops the entire rule
- * (computed becomes animation-name: none), progress bar turns into a static 2px solid line;
- * and scroll timeline is inactive in some environments anyway.
- * Initial scaleX(0): prefer invisible when JS hasn't run, rather than showing a "full" progress bar.
- */
+/* Reading progress bar: src/scripts/reading-progress.ts writes transform on scroll + rAF, not CSS scroll animation — the minifier folds
+ * `animation-timeline` into the `animation` shorthand, Chrome drops that rule, and scroll timelines are inactive in some environments. Initial scaleX(0) stays invisible until JS runs. */
 .reading-progress {
     position: fixed;
     left: 0;
@@ -500,7 +483,7 @@
 
 /* ---------- from src/components/Layout/BackToTop.astro ---------- */
 #back-to-top {
-    /* div→button: strip UA default styling, preserve the original div look (D-0149 visually intentional) */
+    /* div→button: strip UA default styling, preserve the original div look (visually intentional) */
     appearance: none;
     background: none;
     border: none;

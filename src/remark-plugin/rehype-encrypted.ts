@@ -6,9 +6,6 @@
  * <div class="encrypted-container-wrapper" data-password="...">, this plugin at rehype
  * stage encrypts after rendering its children to HTML.
  *
- * M7-5b (visual / a11y wrap-up): unlock entry changed from "inline form card in body" to
- * "gate card + native `<dialog>`" —
- *
  *  · Semantics: `<dialog>` provides role=dialog / top-layer modal / Esc close / focus return;
  *  here additionally hard-code `role="dialog" aria-modal="true"` and `aria-labelledby`,
  *  and add Tab loop trap (some browsers don't auto-loop in modal state);

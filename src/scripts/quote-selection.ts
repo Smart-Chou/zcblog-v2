@@ -1,20 +1,5 @@
-/**
- * M7-3d-2 · Article text selection → quote card overlay (behavior)
- *
- * Module bootstrapped by `QuoteSelection.astro` inline bootstrap only after **first non-empty selection in article body**
- * Only after `import()`; the renderer `~/scripts/quote-card` runs one step later — only when clicked
-Only loads when "Make quote card" is clicked. Therefore: *
- *  · Closed: 0 `[data-overlay]`, 0 quote-card requests
- *  · Selected: only this module + overlay base (~2KB gz)
- *  · Opened: renderer fetched
- *
- * Works only in article body: selection must be fully inside `#post-content .article-content`
- * Nav / TOC / comments / share bar / overlay selections all ignored
- *
- * Overlay open/close handled by `overlay.ts` ([data-overlay="quote"] marker, tab trap, scroll lock,
- * Esc, focus return); this module only handles "selection → copy → canvas → download" flow
- * and returns focus to selection's paragraph on close (closer to user's original position than toolbar button)
- */
+/** Article-body text selection → quote card: `QuoteSelection.astro` bootstraps the import() only after the first non-empty selection inside `#post-content .article-content`, and the renderer `~/scripts/quote-card` is fetched one step later on click — closed costs 0 `[data-overlay]` and 0 quote-card requests; nav/TOC/comments/share bar selections are ignored. */
+/** Overlay open/close (marker, tab trap, scroll lock, Esc, focus return) lives in `overlay.ts`; this module runs selection → copy → canvas → download and returns focus to the selection's paragraph on close. */
 
 import { open as openOverlay } from "./overlay";
 

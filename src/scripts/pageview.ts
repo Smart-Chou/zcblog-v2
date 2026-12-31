@@ -1,17 +1,5 @@
-/**
- * Article pageviews (Waline pageview) resident init (D-0090).
- *
- * Previously this util was `import "~/utils/waline-pageview"` by article/list page components individually.
- * On SPA navigation `@swup/astro` head plugin only moves `link[rel=stylesheet] / script[src] / style`,
- * while the same module URL in the same document **executes only once** (module map deduplication),
- * so on "navigate from another page into article" the util never runs:
- * no /article request, `.waline-pageview-count` stuck at build-time rendered 0.
- * Direct open / refresh of article page works (module first execution) — matches user reports exactly.
- *
- * Fix follows D-0080 conclusion: move "per-page init" into BaseLayout resident module,
- * drive via document-level events, stop relying on page scripts re-executing.
- * Added another layer of lazy loading: the waline pageview module is not downloaded on pages without counter elements.
- */
+/** Waline pageview resident init: `@swup/astro` swaps head tags but a module URL executes only once per document, so a
+ *  per-page import never reruns on SPA navigation; registered globally via document-level events and lazy-loaded only when `.waline-pageview-count` exists. */
 
 import { onPageReady } from "~/utils/page-lifecycle";
 

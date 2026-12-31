@@ -10,29 +10,8 @@ import ptBR from "~/data/i18n/pt-BR.json";
 import ru from "~/data/i18n/ru.json";
 
 /**
- * i18n registry (M2-11a established · M2-11b consolidated 10 languages)
- * ------------------------------------------------------------------
- * This layer does only two things: **language registry** + **missing-key fallback**; it does not touch any copy content.
- *
- * 1. registry: `locales` is the single source of truth for languages. Adding a language = add one JSON + one line
- *  import; page routes, language switcher, and gate (verify-i18n.mjs) are all derived from it,
- *  hard-coding `zh | en` anywhere is prohibited.
- * 2. fallback: dictionary lookup follows `[locale, "zh"]` in order. Untranslated keys fall back to Chinese
- *  (`defaultLocale` = zh, its HTML lang tag is `zh-CN`); only if Chinese is also missing does it return
- *  the key itself (legacy behavior, so red team can spot missing keys). Therefore **partial translation is a valid state**: newly added
- *  languages can translate only route-critical keys; the rest fall back to Chinese. `coverage()` will report the ratio
- * Report out; gate judges by "Key 100% + total count".
- *
- * Routing boundary (important):
- * - `en` has its own hand-written static routes (src/pages/en/**, existing card maintenance), `[locale]`
- *  template does not take it over, otherwise same URL two sources;
- * - `defaultLocale` (zh) builds no prefix, `prefixDefaultLocale: false`;
- * - Therefore `templateLocales()` = enabled(k) - {zh, en}, only it will be
- *  consumed by `src/pages/[locale]/**`'s getStaticPaths.
- *
- * Build switch: `I18N_LOCALES=all` (or comma list, e.g. `I18N_LOCALES=ja,ko`)
- * only then writes new language into dist; when unset still builds only zh/en — new language content not ready yet,
- * keep them out of production artifacts, `dist` page count unchanged (this card does not change live page count).
+ * `locales` is the single source of truth for languages; each language needs one JSON import.
+ * Lookups fallback `[locale, zh]`, with defaultLocale=zh/zh-CN, key on Chinese miss, valid partial translation and `coverage()`; `I18N_LOCALES=all`/comma-list controls builds, unset builds only zh/en with unchanged page count.
  */
 
 /** Default site locale: served at the root; other locales are generated under their prefix when enabled. */
@@ -46,7 +25,7 @@ export type Locale = (typeof locales)[number];
 export const contentLocales = ["zh", "en"] as const;
 export type ContentLocale = (typeof contentLocales)[number];
 
-/** Route set built when I18N_LOCALES unset: identical to before this card was introduced. */
+/** Route set built when I18N_LOCALES is unset. */
 const defaultBuildLocales = ["en"] as const;
 
 interface LocaleMeta {
@@ -185,9 +164,7 @@ export function localeLabelOf(locale: Locale): string {
 /* ─────────────────── Routing Capabilities ─────────────────── */
 
 /**
- * Five `[locale]` template routes created by this card: `/`, `/blog/N/`, `/archives/`,
- * `/tags/`, `/culture/`. Language switcher and hreflang both use it to decide "does target language have this page", avoiding 404s.
- * this page" to avoid sending users to 404 pages.
+ * Language switcher and hreflang use these template routes to avoid sending users to 404 pages.
  */
 export function hasLocaleRoute(path: string): boolean {
     const clean = (path.split(/[?#]/)[0] || "/").replace(/\/{2,}/g, "/");

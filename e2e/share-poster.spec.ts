@@ -3,18 +3,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-3c · Share overlay adds poster preview + download / short-link fallback
- *
- * Verifying "integration did not break lazy loading and accessibility":
- *  1. Closed state: `/poster/*.png` 0 requests, `<img>` no src, overlay base still not downloaded;
- *  2. 1440 open: left 3:4 poster (naturalWidth/Height = 1200/1600) + right QR/platform;
- *  Download link points to current slug and has download;
- *  3. 390 open: single-column sheet, poster no horizontal overflow, focus returns to trigger button after close;
- *  4. "Copy short link" no backend: copy canonical URL, status line states fallback explicitly (no fake short link);
- *  5. axe open state serious/critical = 0 (dual theme).
- *
- * Screenshots (docs/_reviews/share-poster/screens) are skipped by default; only `SHARE_POSTER_SHOTS=1` is persisted.
- * Caliber consistent with e2e/share.spec.ts; two files do not import each other (avoid pulling each other into test collection).
+ * Share poster e2e; screenshots are skipped unless `SHARE_POSTER_SHOTS=1`. Does not import `e2e/share.spec.ts` to avoid pulling it into test collection.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -315,7 +304,7 @@ test.describe("Poster overlay evidence screenshots", () => {
             await page.waitForTimeout(300);
             await page.screenshot({ path: path.join(SHOT_DIR, `modal-${theme}-1440.png`) });
 
-            // Include evidence for short link fallback status line (this is the only "copy" artifact of this card)
+            // Include evidence for short link fallback status line
             await page.locator('[data-overlay="share"] [data-share-action="shortlink"]').click();
             await expect(page.locator('[data-overlay="share"] [data-share-note]')).not.toHaveText(
                 "",

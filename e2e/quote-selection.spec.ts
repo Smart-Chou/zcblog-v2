@@ -2,20 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * M7-3d-2 · Article text selection → quote card overlay
- *
- * Criteria grouped into five:
- *  1. Selected state: select a passage in body → toolbar appears near selection and does not exceed viewport;
- *  Selections in nav / title / share bar, empty selections never show toolbar;
- *  2. Open state: click "Make Quote Card" → `[data-overlay="quote"]` opens, canvas intrinsic 1080×1440,
- *  CSS ratio 3:4, download link is blob and click yields real PNG;
- *  3. Close state: Esc / overlay / close key three paths → overlay cleared, focus returns to body, selection cleared;
- *  4. Lazy load: 0 quote-* requests before selection; no quote-card request before open; 0 third-party requests;
- *  5. axe: toolbar state and overlay open state serious/critical = 0 (light/dark).
- *
- * Screenshots (docs/_reviews/quote-selection/screens) are skipped by default; only `QUOTE_SELECTION_SHOTS=1` is persisted.
- */
+/** Quote card overlay e2e; screenshots are skipped unless `QUOTE_SELECTION_SHOTS=1`. */
 
 const ARTICLE = "/article/blog-as-a-product/";
 const AXE_SOURCE = readFileSync(

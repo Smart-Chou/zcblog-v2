@@ -1,14 +1,6 @@
 /**
- * Unified offset for anchor jumps (D-0075).
- *
- * Background: v1 used `html { scroll-padding-top: 100px }` to position titles below the navbar;
- * After switching to swup, in-site `#hash` clicks are handled by the swup scroll plugin, which scrolls
- * directly via element offsetTop and **ignores scroll-padding-top** — causing titles to be obscured
- * `top: 0`, sitting right under the 72px-high nav bar.
- *
- * Approach: take over same-page anchor clicks in the capture phase (before swup's bubble listener),
- * compute the offset yourself, scroll, and update the address bar with replaceState to keep a single history entry.
- * Offset reads `scroll-padding-top` first, keeping a single source of truth with CSS.
+ * Unified offset for anchor jumps: swup's scroll plugin uses element offsetTop and ignores `scroll-padding-top`,
+ * so same-page anchor clicks are taken over in capture phase; offset reads `scroll-padding-top` first (single source of truth with CSS).
  */
 
 function headerOffset(): number {

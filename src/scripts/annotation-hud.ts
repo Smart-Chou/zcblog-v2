@@ -1,18 +1,6 @@
 /**
- * M7-4c · Annotation HUD (list / jump / delete) behavior
- *
- * Lazy-loaded by `AnnotationHud.astro`'s inline bootstrap via on-demand `import()`: never loads when there are no annotations.
- * The data layer (`~/scripts/annotations.ts`) is only consumed; its API is untouched; the list is just
- * a presentation layer over `store.list(docId)`.
- *
- * Three constraints:
- *   · **Delete must remove "list + highlight" together**: first `store.remove(id)`, then flatten the
- *     corresponding `<mark>` back to text in the DOM and sync `[data-annotation-layer]`'s count attribute
- *     — without relying on the annotation layer to re-render (it's not exposed and cannot be changed).
- *   · **No guesswork on jump target**: prefer `mark[data-annotation-id]`; if the body changed and that highlight
- *     did not render, fall back to the paragraph (or announce only); never highlight a different sentence.
- *   · **Narrow-screen drawer is accessible**: overlay, scroll lock, Tab trap, Esc/close key/click overlay, and on close
- *     focus returns to the entry (or to the body heading if the entry is hidden).
+ * Annotation HUD (list / jump / delete), lazy-loaded on demand when annotations exist; data layer is only consumed.
+ * Delete removes list + `<mark>` together; jump prefers `mark[data-annotation-id]` and falls back to the paragraph; narrow-screen drawer is accessible (overlay, scroll lock, Tab trap, Esc/close, focus return).
  */
 
 import { getAnnotationStore, type AnnotationRecord } from "./annotations";

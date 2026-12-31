@@ -4,47 +4,8 @@ import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
 import { startStaticServer, type StaticServer } from "./_support/static-server";
 
-/**
- * State-level visual baselines — M8-2 / §7.2.
- *
- * The page-level suite (`pages.visual.spec.ts`) only ever screenshots the `ok` branch. The
- * three C-1 entity pages each have a user-visible **empty** and **error** branch as well, and
- * until now they were only ever *described* (`docs/_reviews/projects/states/` PNGs, no
- * gate), so a CSS change could break the empty state without anything turning red.
- *
- * 3 pages × 2 states × 2 themes × 3 viewports = 36 shots per platform:
- *
- *   /projects/  /devices/  /skills/   ×   empty | error
- *
- * ## Which states, and which are missing
- *
- * `EntityStatus` is `ok | empty | error` (`src/types/entities.ts`) — the contract defines no
- * `loading` value and the three templates have no loading branch, so there is no loading state
- * here to screenshot. §7.2 also lists `loading` and `filtered-empty`: both need code that lives
- * on the unmerged `m8-wip-20261110` branch (decision-log D-0156 "pending"). Regenerating against
- * `main` would record the `ok` layout under those names, which is why they are absent instead
- * of faked. When that branch lands: add the state to `STATES` below, extend `STATES` in
- * `scripts/visual/build-state-baseline.mjs`, and regenerate — the matrix is derived, not
- * hand-listed.
- *
- * ## Where the pixels come from
- *
- * Those branches exist only in a build made with `PUBLIC_{PROJECTS,DEVICES,SKILLS}_STATE` set,
- * so `scripts/visual/build-state-baseline.mjs` builds one site per state into
- * `.visual-states/<state>/` (fixture article content, so the footer/article count is fixed —
- * same reasoning as the page-level suite). This spec serves those dirs itself on 4401+
- * (`PW_STATES_PORT_BASE` shifts them when another runner holds one) and never touches `dist/`
- * or `astro preview`.
- *
- * Regenerate:
- *   pnpm visual:build:states && pnpm exec playwright test e2e/pages-states.visual.spec.ts \
- *     --update-snapshots
- *
- * The no-JS/no-network/settle rules are the same as `pages.visual.spec.ts` (read its header
- * first); the helpers below are intentional copies — that spec is a landed gate with verified
- * baselines, and refactoring it to share them would have put those pixels at risk for no
- * behavioural gain.
- */
+/** State-level visual baselines for `/projects/`, `/devices/`, `/skills/` × empty|error × 2 themes × 3 viewports (36 shots/platform);
+ * only `ok|empty|error` exist, pixels come from `PUBLIC_*_STATE` builds served on `PW_STATES_PORT_BASE`, regenerate via `pnpm visual:build:states`. */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATES_ROOT = path.join(ROOT, ".visual-states");
@@ -190,8 +151,8 @@ async function openStatePage(
         `${spec.name} renders the "${state}" branch`,
     ).toHaveAttribute(`data-${spec.name}-status`, state);
 
-    // Both non-ok branches must keep the page header: §6 requires it for error, and an empty
-    // list without a header would be a different (worse) page, not the same page with no rows.
+    // Both non-ok branches must keep the page header: an empty list without a header would be a
+    // different (worse) page, not the same page with no rows.
     const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

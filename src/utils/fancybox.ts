@@ -6,9 +6,7 @@
  */
 
 /**
- * Lazy-inject lightbox styles (D-0057)
- * Previously static imports in MarkdownLayout / Gallery / Talks caused all 85 article pages
- * to carry a 1.35s blocking stylesheet — yet it is only useful when the user actually opens an image.
+ * Lazy-inject lightbox styles because they are only useful when the user opens an image.
  */
 async function ensureFancyboxCss(): Promise<void> {
     if (typeof document === "undefined") return;
@@ -22,12 +20,8 @@ async function ensureFancyboxCss(): Promise<void> {
 }
 
 /**
- * Accessible name for lightbox trigger (M2-13b)
- * Body image alts are mostly empty (decorative); after wrapping with <a> the link has no readable text (axe link-name).
- * Use alt when present; otherwise use a label like "View larger image".
- *
- * Keep only en: this code lives in BaseLayout's common chunk, leaving just 0.2KB for list-page JS budget,
- * Ten language copy pushes the blog list page beyond budget (+0.2KB gz).
+ * Body image alts are mostly empty (decorative), so use a label when an image has no alt text.
+ * Keep only en because this code lives in BaseLayout's common chunk and must stay within the list-page JS budget.
  */
 function viewImageLabel(): string {
     return "View full-size image";

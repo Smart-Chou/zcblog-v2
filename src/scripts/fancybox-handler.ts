@@ -1,10 +1,6 @@
 /**
- * Initialize Fancybox support for article content images
- *
- * M2-5: lightbox must also receive the open-state marker of the overlay base `[data-overlay="lightbox"]`
- * The base loads **on demand** (closed state: 0 requests / 0 initialization), so a capture-phase click listener is used here to warm it up:
- * When user clicks an image, first `import()` the base; after Fancybox is ready <dialog>, watchLightbox() sets the marker
- * (watchLightbox has a built-in "if already open, backfill marker" fallback to avoid races)
+ * Initialize Fancybox for article images and mark the on-demand overlay base `[data-overlay="lightbox"]` open-state:
+ * a capture-phase click listener warms the base via `import()` so `watchLightbox()` sets the marker (with an already-open backfill fallback) without loading it on page load.
  */
 
 import { initArticleFancybox } from "~/utils/fancybox";

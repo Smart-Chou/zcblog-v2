@@ -1,13 +1,6 @@
 /**
- * Main navigation parsing (M6-1 / header inline navigation)
- *
- * The same `navLinks` now has two outlets:
- * - Header inline navigation (≥1280) only places 8 high-frequency entries to avoid 17 links overflowing the 1140 container;
- * - Dropdown retains all 17 entries, accessible on small screens and for low-frequency pages.
- *
- * Centralize build-time href / copy / highlight logic here; Nav.astro and Header.astro
- * no longer duplicate. Runtime re-highlight after page change remains in Nav.astro script,
- * criteria consistent with `isNavActive`.
+ * Build-time href, copy, and highlight logic for inline navigation (8 high-frequency entries) and full dropdown navigation (all 17 entries).
+ * Keep runtime re-highlighting in Nav.astro consistent with `isNavActive`; centralization avoids duplicate logic.
  */
 import { navLinks, type NavLink } from "~/config";
 import { t, hasLocaleRoute, defaultLocale, type Locale } from "~/utils/i18n";
@@ -55,12 +48,8 @@ export const primaryNavHrefs = [
 ] as const;
 
 /**
- * Parse navigation links for current language (M2-11a).
- * - zh: as-is;
- * - en: always add `/en` prefix (manual routes exist, all site pages have English versions);
- * - Other languages: only prefix the 5 routes actually built for `[locale]` template; the rest (Gallery /
- *  Friends / Anime...) have no pages in that language — **keep Chinese routes** — prefer language inconsistency over sending users to 404.
- *
+ * Parse navigation links for the current language: keep the default locale unchanged, prefix every English route, and prefix only the five built `[locale]` routes for other locales.
+ * Keep Chinese routes for unbuilt pages in other locales to avoid sending users to 404s.
  */
 export function navHref(href: string, loc: Locale): string {
     if (loc === defaultLocale) return href;
@@ -71,12 +60,11 @@ export function navHref(href: string, loc: Locale): string {
 // Pagination route match: /blog/1/ → base=/blog/, matches /blog/2/, /blog/3/, etc.
 export function isNavActive(href: string, pathname: string): boolean {
     // Single-segment links ("/", "/en/", "/ja/"...) must match exactly: otherwise "/ja/" would
-    // also count /ja/blog/1/ as home highlight (M2-11a)
+    // /ja/blog/1/ must not count as a home highlight
     //
-    // M6-1 fix: old logic `/^\/[^/]*\/$/.test("/")` was **false** ("only 1 slash"),
+    // The old logic `/^\/[^/]*\/$/.test("/")` was **false** ("only 1 slash"),
     // causing "/" to fall into the prefix branch `currentPath.startsWith("/")` — every page on the site
-    // treated "Home" as current. Previously only showed as extra color highlight; M6-1 made navigation capsules so current page is
-    // full fill + aria-current="page", two "current page" items appear on same screen, screen readers announce twice.
+    // Treating "Home" as current gives two full-fill `aria-current="page"` items, which screen readers announce twice.
     const isSingleSegment = href === "/" || /^\/[^/]*\/$/.test(href);
     if (isSingleSegment && !href.startsWith("/blog/")) return pathname === href;
     const base = href.replace(/\/\d+\/$/, "/");

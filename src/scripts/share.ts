@@ -1,14 +1,5 @@
-/**
- * Share client enhancement (maps to PostShare.astro).
- * - WeChat QR overlay toggle (outside click / Esc to close)
- * - Copy link (Clipboard API, fallback execCommand)
- * - System share (navigator.share; button only on touch devices)
- * - In-app WeChat browser: change WeChat entry to "tap top-right" hint; hide system share
- * - Umami tracking (share event)
- * View Transitions compat: document-level event delegation + single module registration.
- * M2-5: WeChat overlay plugged into overlay base ([data-overlay="share"] / focus return / Tab trap / scrim).
- *  Base lazy import(): never clicked share = no overlay module download = zero init.
- */
+/** Share client enhancement for PostShare.astro: WeChat QR overlay toggle (outside click/Esc to close), copy link (Clipboard API, fallback execCommand), system share (navigator.share, touch devices only), in-app WeChat browser hint and Umami share tracking. */
+/** The WeChat overlay uses the overlay base (`[data-overlay="share"]` / focus return / Tab trap / scrim), lazy import()ed, so never clicking share downloads no overlay module and costs zero init; View Transitions rely on document-level event delegation + a single module registration. */
 
 type OverlayModule = typeof import("./overlay");
 let overlayModule: OverlayModule | null = null;
@@ -40,13 +31,7 @@ async function renderQr(pop: HTMLElement, root: HTMLElement) {
 
 const isWeChatBrowser = /MicroMessenger/i.test(navigator.userAgent);
 
-/**
- * M7-3c: Poster preview lazy-loaded.
- *
- * `<img data-share-poster="<slug>">` has **no src** in HTML (otherwise closed state would fetch
- * ~1MB 1200×1600 PNG). Src written on overlay open; on failure (article lacks poster artifact)
- * mark pop posterState=missing; CSS hides preview, card falls back to single column — no broken image.
- */
+/** Poster preview lazy-loaded: `<img data-share-poster="<slug>">` has no src in HTML (closed state would otherwise fetch ~1MB); src is written on overlay open, and on failure (article lacks poster artifact) sets `posterState=missing` so CSS hides the preview and the card falls back to a single column. */
 function setPoster(pop: HTMLElement) {
     const img = pop.querySelector<HTMLImageElement>("[data-share-poster]");
     if (!img || img.dataset.posterState === "loading" || img.dataset.posterState === "ready")
@@ -173,13 +158,7 @@ function resetShortlinkNote(root: HTMLElement) {
     note.removeAttribute("data-tone");
 }
 
-/**
- * M7-3c: "Copy short link".
- *
- * This site has no short-link service (this card explicitly uses no third-party services), so **do not fabricate short links**: what gets copied is
- * canonical URL, and the status line explicitly says "No short-link service; full article link copied".
- * When clipboard access is denied, there is visible feedback too (prompting manual copy) — no silent failure.
- */
+/** "Copy short link": the site has no short-link service, so do not fabricate short links — the canonical URL is copied and the status says the full article link was copied; denied clipboard access also gets visible feedback (prompt to copy manually) instead of a silent failure. */
 function handleShortlink(actionEl: Element, root: HTMLElement) {
     const url = root.dataset.shareUrl || location.href;
     const note = root.querySelector<HTMLElement>("[data-share-note]");
@@ -284,7 +263,7 @@ function initShareUi() {
         const wechatWrap = root.querySelector<HTMLElement>(".share-wechat-wrap");
         const nativeBtn = root.querySelector<HTMLElement>(".share-icon--native");
 
-        // M2-5: Shortcut cheatsheet dialog interaction layer.
+        // Shortcut cheatsheet dialog interaction layer.
         root.querySelectorAll<HTMLElement>(".share-pop").forEach((pop) => {
             if (pop.dataset.ovlSync) return;
             pop.dataset.ovlSync = "1";

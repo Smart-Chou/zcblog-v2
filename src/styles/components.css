@@ -1,14 +1,5 @@
-/* =========================================
-   Components — Editorial cards & layout
-
-   M6-1: unify atomic surface language to `--shell-*` (semantic tokens first,
-   legacy names as fallback, see base.css top). Four surface types:
-     · Card.card /.card--interactive /.card--plain /.card--flush
-     · Badge.badge-section /.badge-status-dot
-     · Pill.tag-pill /.post-tags-link
-     · Mono label.mono-label /.mono-metric
-   No color literals in this file: all colors from tokens.
-   ========================================= */
+/* Components — Editorial cards & layout. Atomic surfaces read `--shell-*` (semantic tokens first, legacy names as fallback; see base.css):
+   Card (.card / --interactive / --plain / --flush), Badge (.badge-section / .badge-status-dot), Pill (.tag-pill / .post-tags-link), Mono (.mono-label / .mono-metric). No color literals in this file. */
 
 /* ---- Containers ---- */
 .content-box {
@@ -188,7 +179,7 @@
     border-radius: var(--shell-radius-pill);
 }
 
-/* M6-4: in dark mode #f0745b on accent-subtle #3d2f31 is only 4.45:1 (axe short by 0.05).
+/* In dark mode #f0745b on accent-subtle #3d2f31 is only 4.45:1 (axe short by 0.05).
    Lower the badge's own background instead of changing the global accent; light mode unaffected. */
 html[data-theme="dark"] .badge-section {
     background-color: var(--color-bg-sunken, #1a1819);

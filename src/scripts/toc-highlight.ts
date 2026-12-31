@@ -1,19 +1,6 @@
 /**
- * TOC highlight (N-7 / M5-14)
- *
- * `Toc.astro`'s inline bootstrap loads `import()` on demand:
- *  - TOC below fold and never entered viewport → **never loads**, 0 requests;
- *  - TOC enters viewport (or UA lacks IntersectionObserver) → load this module.
- *
- * Why worth moving: originally `import tocbot from "tocbot"` was static import, tocbot
- * uncompressed 44KB / bundled 4.6KB gz, **always** counted in article page JS graph, while here it only does
- * two things: ① add `is-active-link` to current heading on scroll; ② rewrite on TOC link click
- * `history.pushState` (see below). TOC structure itself is build-time rendered (`<ol class="toc-list">`
- * already has `is-collapsible`), tocbot default still `innerHTML = ""` clears and rebuilds it.
- *
- * Behavior **fully equivalent** to pre-move: tocbot.init params unchanged, none added.
- * (Once considered using `skipRendering: true` to preserve build-time DOM, but measured it makes tocbot directly
- * `return this`, highlight all lost — see comment at init below.)
+ * `Toc.astro`'s inline bootstrap loads this module via `import()` on demand when the TOC
+ * enters the viewport (or UA lacks IntersectionObserver); it only adds `is-active-link` on scroll.
  */
 
 import { onPageReady } from "~/utils/page-lifecycle";
@@ -75,8 +62,7 @@ export function initTocHighlight(): void {
             });
 
             // ---- Active path management: highlight only the current active heading and its ancestors ----
-            // M6-3 TOC now uses CSS sticky (no longer script-calculated fixed/absolute bottom-stick):
-            // Layout moves to stylesheet, script only manages state; SPA navigation no longer needs to clear inline styles.
+            // TOC uses CSS sticky; layout lives in the stylesheet and the script only manages state.
             function updateActivePath() {
                 const activeLink = tocRoot?.querySelector(".is-active-link") as HTMLElement | null;
 

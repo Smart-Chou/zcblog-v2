@@ -3,18 +3,8 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-3a · Share entry bar + WeChat QR code popup (visual shell change, behavior unchanged)
- *
- * This card only changes skin: platform count/order/links, QR lazy loading, copy link, external link/Esc, focus return all unchanged
- * src/scripts/share.ts (This card unchanged). Therefore the assertions here are divided into four groups:
- *  1. Structural contract: 10 hook node order unchanged, external links still point to the real share domain;
- *  2. Lazy loading spec: closed state has 0 [data-overlay] / 0 QR pack requests / [data-share-qr] empty;
- *  3. Open state: 1 [data-overlay="share"], axe serious/critical=0 (dual theme), click outside + Esc
- *  closing restores focus to the button;
- *  4. Dual breakpoints: 390 has no horizontal overflow, same DOM is usable, overlay sticks to bottom and can be closed.
- *
- * Scope matches e2e/overlays.spec.ts (that file asserts full six-piece set, this file asserts only the share piece)
- * Two files do not import each other: spec helper reuse would drag in the other's test collection.
+ * Share entry bar + WeChat QR popup: hook node order and share-domain links, lazy loading, open-state axe/focus return, and 390 dual-breakpoint overflow.
+ * Does not import e2e/overlays.spec.ts: spec helper reuse would drag in the other file's test collection.
  */
 
 const AXE_SOURCE = readFileSync(
@@ -278,7 +268,7 @@ for (const theme of THEMES) {
             "QR codes must be generated locally.",
         ).toEqual([]);
 
-        // Post-reskin card structure (selection §4.17 shell: eyebrow / title / viewfinder / help / footnote)
+        // Share card shell: eyebrow / title / viewfinder / help / footnote
         for (const sel of [
             ".share-card",
             ".share-card-head",

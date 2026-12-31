@@ -1,20 +1,6 @@
 /**
- * Music page player (M2-8b) — the lazy-loaded half
- * ------------------------------------------------------------------
- * This module is **not above the fold**: the page script `import("./music-player")` only on the first "Preview" click,
- * So when opening `/music/` there is no player code, no `<audio>`, and no audio requests
- *
- * Three hard constraints (matching 14 §6 "zero requests when closed"):
- *  1. All DOM in the module is created only after click: in closed state `document.querySelector("audio")` = null
- * 2. `<audio>` only created when the entry **actually contains an http(s) source**; `preload="none"`, once the source arrives, `play()`
- *  — request triggered by user gesture, not by page load
- *  3. On close: `pause()` + remove `src` + `load()`, cut buffer and subsequent requests together, then remove from DOM
- *
- * Copy is not hard-coded in this module: language is decided by the page; module reads from mount point's `data-copy-*`
- * (close / playing / no preview source / load failed / external link copy). This keeps the player language-agnostic,
- * and avoids stuffing an i18n dictionary into the lazy chunk
- *
- * Page remains readable without JS: list, external links, descriptions are SSR; player is progressive enhancement
+ * Music page player, lazy-loaded only on the first "Preview" click: no player code, `<audio>`, or audio requests on `/music/` load; DOM created after click, `<audio>` only for http(s) sources, and close does `pause()` + remove `src` + `load()` then removes from DOM.
+ * Copy comes from mount point `data-copy-*` (keeps the lazy chunk language-agnostic); list/links/descriptions are SSR so the page works without JS.
  */
 
 export interface PlayerTrack {

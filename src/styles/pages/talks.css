@@ -1,16 +1,5 @@
-/* ============================================================
-   P-06 · Essays (M2-6b v1; M8-6-3 visual redo talks_blinko_1 / _2)
-   ------------------------------------------------------------
-   Layout: PageHero (kicker + h1 + lede + stats row)
-        Two-column (left sticky filter / right timeline: date column + rail + cards)
-        Empty/error states handled by DataState.
-   Constraints:
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px.
-   Breakpoints allowed: 450 / 768 / 1024 only (DESIGN.md §5.6; mobile-first, two-column upgrade at 1024).
-   - All rules are scoped to `.talks` (plus two:has() rules to cap page width).
-   Zero client JS: sticky and top horizontal scroll are pure CSS.
-   ============================================================ */
+/* Talks use a PageHero, a two-column filter/timeline layout, and DataState for empty or error states.
+   Rules use semantic tokens, approved breakpoints, and pure CSS for sticky behavior and horizontal scrolling. */
 
 /* Default.content is article body width; essays page needs 1200 outer frame + narrower reading rail.
    `.main` uses margin-inline:auto (auto margins consume stretch), causing width to revert to fit-content,
@@ -210,7 +199,7 @@
         box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-/* External link hit area: desktop 32, mobile ≥44 (acceptance "external link hit area ≥44" only for 375/390) */
+/* External link hit area is at least 44px on mobile. */
 .talks .talks-entry .essay-card .essay-card__source {
     inline-size: var(--space-8);
     block-size: var(--space-8);

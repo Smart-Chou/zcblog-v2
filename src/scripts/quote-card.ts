@@ -1,24 +1,5 @@
-/**
- * Quote Card Canvas Renderer (M7-3d-1)
- *
- * Goal: Render a "quote + article title + author" as a 1080×1440 (3:4) PNG locally in the browser.
- * No third-party libraries, no new fonts, no network requests—every pixel on the canvas is calculated by
- * drawing instructions here, and all colors are read from CSS tokens (see `readToken`), so the card follows the theme.
- *
- * Relationship with `/poster/<slug>.png` (build-time Satori, 1200×1600): that is an **article-level** poster,
- * content determined by frontmatter and fixed at build time; this file is a **runtime** renderer, taking any text
- * selected by the user on the page as input. Both share the same design language (terracotta vertical bar on the left, decorative circle on the top right, accent color separator,
- * site identity at the top + small label on the top right, hairline at the bottom + signature), but they are **independent**: this file does not import
- * `packages/og-image` and is not loaded by article pages (only `/design/components/quote-card/` imports it).
- *
- * Typography principles (the implementation of acceptance criterion 1: "no clipping, no overflow"):
- *  1. Line breaks follow "minimum typographic units": Chinese breaks character by character, Latin by word;
- *  2. Punctuation must not start a line (line-start prohibition), and opening quotes/parentheses must not end a line (line-end prohibition). These rules only implement
- *  a "one-character retreat" policy; if still non-compliant after retreating, the current state is accepted rather than pushing text off the canvas;
- *  3. If the quote block height is insufficient, **reduce font size first** (60→36, step 2). Only if the lower limit is reached is it truncated and placed
- *  at `truncated: true`; regardless of the path, `overflow` is only true when actual overflow occurs,
- *  while `maxLineWidth` in metrics must be ≤ text area width—test by directly comparing these two values.
- */
+/** Canvas quote card renderer (1080×1440 PNG, browser-local): no third-party libs/fonts/network, colors read from CSS tokens so the card follows the theme; independent of the build-time `/poster` renderer (no `packages/og-image` import), only `/design/components/quote-card/` imports it. */
+/** Typography: Chinese breaks per character, Latin per word; no line-start punctuation; shrink font size before truncating and setting `truncated: true`, `overflow` true only on real overflow. */
 
 /* ───────────────────────── Constants ───────────────────────── */
 

@@ -1,16 +1,5 @@
-/* ============================================================
-   C-2 · Music (M2-8b)
-   ------------------------------------------------------------
-   Layout: editorial header (reuse entities.css) → work list (ordinal / cover / body / action)
-        → player mount area (closed state only one line of copy, panel grows only after "Preview" click).
-   Constraints:
-   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - Rules scoped to `.music-*` / `.music-player*`, **do not copy** entities.css header/three-state shell.
-   - Closed state must not have any "placeholder audio controls": container gets no height when empty, avoids CLS,
-     Also lets e2e directly assert `document.querySelector("audio") === null`.
-   - Player DOM created by ~/scripts/music-player.ts on click, here only styles.
-   ============================================================ */
+/* Music: editorial header → work list → player mount area that stays closed until "Preview" is clicked, so the
+   empty container has no height and avoids CLS; rules scoped to .music-*, player DOM from ~/scripts/music-player.ts. */
 
 .music-list {
     display: flex;
@@ -220,10 +209,8 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    /* §3.8 Border Ground Rule paper edge: decorative 1px, only responsible for "this is an elevated surface",
-       Does not carry "identify control" duty → use border-subtle (registered exemption, no 3:1 threshold).
-       Previously used border-default on bg-raised(dark=ink-800) only 2.59, even below its own
-       3:1 contract; control boundary see __close below. */
+    /* Paper edge: decorative 1px that only marks the raised surface, not a control border, so border-subtle
+       applies (no 3:1 threshold); control boundary uses the __close rule below. */
     border: 1px solid var(--color-border-subtle);
     border-radius: var(--radius-lg);
     background-color: var(--color-bg-raised);

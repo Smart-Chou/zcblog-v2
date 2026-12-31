@@ -5,33 +5,10 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-2 Music acceptance (M2-8b)
- *
- * Coverage (`19-m2-plan.md` §M2-8 page-level criteria + this card specifics):
- *  1. Route 200: `/music/`, `/music/`
- * 2. Chinese-English parity: status / count / artist / decade span consistent, en page h1 is actually English
- * 3. Exactly 1 h1; heading levels do not skip
- *  4. light/dark × 390/768/1440: no horizontal overflow
- * 5. axe (wcag2a/aa + wcag21a/aa + wcag22aa): main serious/critical=0, incomplete=0 (dual theme)
- * 6. **Closed state 0 requests** (core of this card): page in post-load window has neither player chunk nor audio requests,
- *  DOM has no `<audio>`; `performance` resource timeline likewise clean
- * 7. **On-demand load**: after clicking a "Preview", player chunk requested exactly once (module cache),
- *  sourceless entry still 0 audio requests, panel shows "no preview source" + external link; Esc closes and returns focus
- * 8. **Sourced path**: inject audio URL into entry (production data has no source — this site does not self-host audio),
- *  Click triggers 1 audio request; close `<audio>` and buffer disconnect together, no new requests
- *  9. No JS: list, external links, descriptions all in SSR HTML, page contains no `<audio>`
- * 10. Empty data: **isolated build** (`PUBLIC_MUSIC_STATE=empty`, `--outDir test-results/music-empty`)
- *  Prove buildability without overwriting deployment `dist/`
- * 11. Navigation: new entry exists, no overflow, clickable
- * 12. Evidence screenshots (light/dark 1440 + light 390)
- *
- * Why item 8 injects source: M2 boundary is "no Meting/NetEase Cloud, no self-hosted audio", four sample items
- * all lack `audio`. To prove "request only after click" chain, must supplement one in browser
- * test address (caught by route(), no network), still follows production code path reading `data-music-audio`.
- * Address deliberately **same-origin** (`/fixture/…`): site CSP is `default-src 'self'` and lacks `media-src`,
- * cross-origin audio blocked by browser (observed hits error state). So "external preview source" to work,
- * platform must add `media-src` to CSP — that's M3 concern, this card doesn't touch CSP, only records boundary in data comments.
- * Add source to production data = only change data files (plus that CSP decision).
+ * Music page: route/parity, single h1, 390/768/1440 overflow, dual-theme axe, closed-state 0 requests, on-demand player chunk,
+ * no-source/error panels with Esc focus return, sourced path 1 audio request, SSR no-JS, isolated empty-data build, navigation.
+ * Test audio is same-origin (`/fixture/…`) because CSP is `default-src 'self'` without `media-src`; injecting a source only
+ * exercises `data-music-audio` and production data carries no audio (external preview sources require adding `media-src`).
  */
 
 const ROOT = process.cwd();
@@ -329,7 +306,7 @@ for (const theme of THEMES) {
     });
 }
 
-/* ───────────────────────── 6. Closed state 0 requests (core of this card) ───────────────────────── */
+/* ───────────────────────── 6. Closed state 0 requests ───────────────────────── */
 
 test("Closed state: 0 player chunks, 0 audio requests, 0 <audio>", async ({ page }) => {
     const requests: Array<{ url: string; type: string }> = [];

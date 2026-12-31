@@ -1,15 +1,5 @@
-/* ============================================================
-   C-1 · Project / Skill (M2-7a)
-   ------------------------------------------------------------
-   Layout: Editorial header (mono kicker + serif title + accent short rule).
-        → Project card two-column grid / Skill grouping (group header + scale row).
-   Constraints:
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - All rules are scoped to `.entities` (plus two:has() rules to cap page width).
-   - Empty and error states are page states, not exceptions: both retain the header.
-   - The scale bar is purely decorative (aria-hidden); the level semantics are handled by text labels.
-   ============================================================ */
+/* Project / Skill page: editorial header -> project card grid / skill groups; all rules scoped to `.entities`
+   (plus two:has() width caps). Tokens only, px only 1px/2px and breakpoints; empty/error states keep the header; scale bar decorative. */
 
 /* By default,.content matches article body width; these two pages require a 1200px outer container.
    `.main` uses margin-inline:auto (auto margins consume stretch), causing width to revert to fit-content,
@@ -98,8 +88,8 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
-    /* 12px small text overlaid on --color-bg-muted: --color-fg-muted tested at 4.17/4.34, less than 4.5 →
-       use default foreground color; hierarchy is managed via font size and weight (same criteria as P-06/P-07). */
+    /* 12px text on --color-bg-muted: --color-fg-muted is 4.17/4.34 < 4.5 -> use default foreground color;
+       hierarchy via font size and weight. */
     color: var(--color-fg-default);
     white-space: nowrap;
 }

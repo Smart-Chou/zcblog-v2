@@ -14,8 +14,7 @@ import {
 } from "../series";
 
 /**
- * Series data layer (M5-12 · D-0145).
- * These assertions are the contract itself: slug → display name, three-tier sorting fallback, zero series zero groups.
+ * These assertions cover slug → display name, three-tier sorting fallback, and zero series zero groups.
  */
 
 type Article = CollectionEntry<"article">;

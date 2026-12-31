@@ -1,25 +1,7 @@
 ---
 /**
- * C-2 cultural aggregation (M2-9, Chinese routing)
- * ------------------------------------------------------------------
- * This page has one purpose: arrange the three existing collection pages into an entry directory.
- * It is not a fourth data source, nor does it move subpage content — Anime / Douban / Playlists content remains at original routes,
- * it only provides signposts (deliberately avoiding 301: old addresses are the content addresses; moving them would break external links).
- *
- * Three criteria (core of this card, e2e assertions):
- * 1. **Do not render if entity is missing**: If item count is 0 or data shape is invalid (bangumi/douban static JSON
- * fails shape probe, or music entity fails normalizeCollection), the entire card is hidden,
- * rather than rendering an "0 items" empty card.
- * 2. **Link only existing routes**: `routeExists()` checks `src/pages/<href>/index.astro` directly
- * to see if it exists in the repo; if the target page is deleted, the entry disappears instead of leaving a 404 link.
- * English pages check `/en/...`, as Chinese and English use separate files.
- * 3. **Single source for counts**: Item counts / category composition / year ranges are all calculated from data in this file;
- * the card only handles layout. Deduplicate the 4 overlapping items from Playlists and Douban Music here, allowing the page to report
- * both "Original 45 / Deduplicated 41".
- *
- * Build-time flags (for acceptance and screenshots only, does not modify data):
- *  PUBLIC_CULTURE_OMIT=music,douban Exclude sources by id (simulates "missing entity")
- *  PUBLIC_CULTURE_STATE=empty Exclude all three sources (triggers empty state)
+ * Cultural entry directory for the existing collection pages: not a data source and no 301 (original routes are the content addresses; moving them breaks external links); entities with 0 items or invalid shape are hidden, and entries render only when `routeExists()` finds the page (`src/pages/<href>/index.astro`, `/en/...` for English).
+ * Counts, category composition, year ranges and Playlist/Douban dedupe are computed in this file; build-time `PUBLIC_CULTURE_OMIT=music,douban` / `PUBLIC_CULTURE_STATE=empty` simulate missing sources without mutating data.
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -235,7 +217,7 @@ const ledeDedupe =
 /** Order description only lists entries actually on the page: if a source is missing, do not mention it in the title. */
 const orderLabel = entries.map((entry) => entry.title).join(" → ");
 
-/* ───────────────────── 7. Culture & Life Tracks (M8-6-2) ─────────── */
+/* ───────────────────── 7. Culture & Life Tracks ─────────── */
 
 /**
  * Tracks only consume real fields: Title / Year / Episode or Volume / My Rating / Category Tags.
@@ -392,7 +374,7 @@ const cultureRails: CultureRailData[] = [
     },
 ].filter((rail) => rail.items.length > 0);
 
-/* ───────────────────── 8. Douban Activity Heatmap (M8-6-2) ─────────── */
+/* ───────────────────── 8. Douban Activity Heatmap ─────────── */
 
 /** Only consumes `douban.json`'s `date` (entry/fetch timestamp); **no** bangumi `updated_at`. */
 const doubanDayCounts = doubanItems.reduce<Record<string, number>>((acc, item) => {

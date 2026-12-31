@@ -1,22 +1,8 @@
 import { getLocale, t } from "~/utils/i18n";
 
 /**
- * SitePlayer UI copy (server-side lookup, M8-4 / DESIGN §5.7.1 prohibition item 11).
- *
- * Why this layer:
- *  1. Player static copy must come from i18n dictionary, not hard-coded in component (G1); see
- *  `docs/governance/decision-log.md`'s D-0172.
- *  2. **Cannot import dictionary in client chunk** (`src/scripts/site-player.ts` is lazy-loaded on-demand
- *  import block, stuffing 10 dictionaries would blow the 4KB gz budget registered by §7), so copy
- *  resolved server-side, written as 13+1 key JSON onto page mount marker, script reads.
- *  3. Same idea as `music-player.ts`'s `data-copy-*` (page provides copy, module locale-agnostic), just all 14 keys at once, saves 14 attrs.
- *  unrelated), just supplies all 14 keys here at once, saving 14 attributes.
- *
- * Key set matches item 9 of `docs/26-m8-4-player-spec.md` §7; `seek` currently has no consumers
- * (live streams do not render a progress bar), reserved for future on-demand sources.
- *
- * Runs only on the server (build time): referenced by `SitePlayerCopy.astro`'s frontmatter,
- * never enters any client bundle.
+ * Resolve 14 SitePlayer strings from i18n server-side and serialize them into the page marker; importing dictionaries into the lazy client chunk would exceed the 4KB gzipped budget.
+ * Keep the module locale-agnostic like `music-player.ts`; `seek` is reserved for future on-demand sources, and this utility must remain server-only.
  */
 export const playerCopyKeys = [
     "player",

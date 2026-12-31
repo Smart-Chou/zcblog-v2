@@ -20,7 +20,7 @@ describe("getLocale", () => {
         expect(getLocale("en")).toBe("en");
     });
 
-    // M2-11a: registry expanded to 10 languages, fr/ja/zh-TW no longer falls back to zh (M2-11b adds 4 more)
+    // The registry covers 10 languages; fr/ja/zh-TW no longer fall back to zh.
     it("returns the new registry locales as-is", () => {
         expect(getLocale("fr")).toBe("fr");
         expect(getLocale("ja")).toBe("ja");
@@ -113,7 +113,7 @@ describe("fallback chain", () => {
     });
 
     it("falls back to the default locale for keys the locale has not translated", () => {
-        // friends.* not in scope for this card translation (gate judged by "all critical keys translated + coverage reported")
+        // friends.* is outside the translation scope; coverage reports critical-key completeness.
         expect(t("ja", "friends.title")).toBe(t(defaultLocale, "friends.title"));
         expect(tSource("ja", "friends.title")).toBe(defaultLocale);
     });

@@ -1,9 +1,6 @@
 /**
- * M7-2a: interaction layer for sliding comment drawer.
- *
- * Dynamically imported only on first click of 'Expand comments' at ≤640; desktop inline comments never download this code.
- * Shell, breakpoint, and Waline lazy-load remain owned by WalineComment.astro; this only handles open/close,
- * overlay/Esc, scroll lock/restore, focus restore/trap. Keeps comment component's initial JS from growing due to drawer.
+ * Sliding comment drawer interaction layer, dynamically imported on first 'Expand comments' click at ≤640 (desktop never downloads it);
+ * WalineComment.astro owns shell/breakpoint/Waline lazy-load, this module owns open/close, overlay/Esc, scroll lock/restore, focus trap.
  */
 
 const MOBILE_QUERY = "(max-width: 640px)";

@@ -1,11 +1,6 @@
 ---
-/**
- * P-03 archive ([locale] template route, M2-11a)
- *
- * Only two things: language param + routing. Layout, stats scope, heatmap, timeline all reuse
- * `ArchivesContent` (same component as zh/en, avoids three markups drifting apart).
- * New language has no articles yet → component-internal `contentLocaleOf()` falls back to zh articles.
- */
+/* Language param + routing only; layout, stats scope, heatmap, timeline reuse `ArchivesContent` (avoids
+   three markups drifting apart); no articles in a new language falls back to zh via `contentLocaleOf()`. */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/archives.css";
 import ArchivesContent from "~/components/Pages/ArchivesContent.astro";

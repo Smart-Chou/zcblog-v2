@@ -1,14 +1,10 @@
 ---
 /**
- * P-01 homepage (canonical)
- *
- * M2-2 / D-0110: marx_s_blog_2 8/4 two-column layout (desktop), mobile single column.
- * `en/index.astro` and `[locale]/index.astro` only handle routing, render this file;
- * locale unified via `Astro.currentLocale`.
+ * Canonical homepage: 8/4 two-column layout on desktop, single column on mobile; `en/index.astro` and `[locale]/index.astro` only route here, with locale unified via `Astro.currentLocale`.
  */
 import BaseLayout from "~/layouts/BaseLayout.astro";
 // Design token table (M1 artifact) previously only on /design/atoms; production page first atom consumption must self-provide.
-// Loaded only on this page, not BaseLayout (M2-11 unified global injection).
+// Loaded only on this page, not BaseLayout.
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/home.css";
 import { getCollection } from "astro:content";
@@ -46,7 +42,7 @@ const toMediaItem = (item: (typeof doubanData)[number]) => ({
 const booksItems = doubanData.filter((d) => d.type === "book").map(toMediaItem);
 const moviesItems = doubanData.filter((d) => d.type === "movie").map(toMediaItem);
 
-// Only count/display current language articles (bilingual completion, 2026-10; M2-11a: new language no body → fallback zh)
+// Only count/display current-language articles; a new language without a body falls back to zh.
 const allArticles = filterByLang(
     await getCollection("article", ({ data }) => !data.draft),
     articleLangOf(loc),

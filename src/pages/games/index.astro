@@ -1,20 +1,7 @@
 ---
 /**
- * C-1 games (M2-7b; M8-6-1 visual redesign = desktop `gaming_hub_2` / mobile `gaming_hub_1`)
- * ------------------------------------------------------------------
- * Structure (M8-6-1):
- *  1. Header — `PageHero` (kicker / h1 `#games-title` / lede / stats row)
- *  2. Groups — `SectionHead` (fixed order: Playing → Completed → Backlog → On Hold) + card grid
- *  3. Empty/error states — `DataState` (error state built-in Alert warning + mono reason code)
- *  4. Stream topology — desktop only (≤767 hidden): nodes from real device list records
- *
- * Three honesty red lines:
- *  - Data only from real records: when `games.ts` is empty, follow the **design empty state** — no sample entries, no 0 hours / 0 minutes.
- *  - Cards no cover field, no progress denominator → color block banner + duration text, no `role="progressbar"` rendered.
- *  - Topology no parameter encoding: role, model, spec lines from `devices.ts` (same site data); missing device → whole node not rendered.
- *
- * 0 client JS: group order, card grid, topology hide all pure CSS (list page JS budget 28 KB).
- * Build-time preview of other two states via `PUBLIC_GAMES_STATE=empty|error` (acceptance/screenshots, no data file changes).
+ * Three honesty constraints: data comes only from real records (no sample entries or 0 hours/minutes when `games.ts` is empty); cards have no cover or progress denominator, so render a color banner + duration with no `role="progressbar"`; topology specs come from `devices.ts` and a missing device drops the whole node.
+ * Group order, card grid, and topology hide are pure CSS with 0 client JS (list page JS budget 28 KB); `PUBLIC_GAMES_STATE=empty|error` previews the other states at build time without changing data files.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";

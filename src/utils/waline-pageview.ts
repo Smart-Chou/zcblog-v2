@@ -22,4 +22,4 @@ export function initWalinePageview(): void {
 }
 
 // Not auto-run here: invoked via dynamic import from ~/scripts/pageview (BaseLayout resident module) on demand,
-// otherwise SPA navigation won't re-execute the module and count stays at 0 (D-0090).
+// otherwise SPA navigation won't re-execute the module and count stays at 0.

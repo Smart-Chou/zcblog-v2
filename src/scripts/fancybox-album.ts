@@ -1,31 +1,6 @@
 /**
- * Gallery lightbox (M8-3c · third cut)
- * ------------------------------------------------------------------
- * Dependency remains only `@fancyapps/ui` 6.1.15 (card explicitly prohibits pulling a second lightbox library).
- * This card wraps gallery lightbox into "desktop large image + bottom thumbnail strip / mobile fullscreen sheet",
- * and hard-codes keyboard · focus · reduced-motion concerns in one place.
- *
- * Why gallery no longer uses `~/utils/fancybox.ts`'s `initStaticFancybox`:
- * That entry is shared by posts/notes, only exposes legacy options like transition/counter;
- * Gallery needs Thumbs (scrollable horizontal strip), dialog aria decoration, reduced-motion branch
- * all added would burden post lightbox with these behaviors. So gallery binds once itself,
- * shared module unchanged (`initAlbumFancybox` retained but no longer called by this page).
- *
- * Implementation locations for four acceptance points:
- *  1. Layout (92% viewport / thumbnail strip / mobile sheet) all in `fancybox-overrides.css`,
- *  scope `.fancybox--album`, post lightbox styles unaffected.
- *  2. Keyboard ←/→/Esc uses fancybox built-in keyboard table (explicitly hard-coded here, not eating defaults);
- *  container is `div.fancybox__container[tabindex=0]`, not native `<dialog>`; this file adds
- *  `role="dialog"` / `aria-modal` / accessible name, and moves focus into container on open so keyboard table takes effect.
- *  3. Focus returns to thumbnail on close: fancybox's `placeFocusBack` (default true) focuses back
- * The current slide's triggerEl, i.e., the clicked `<a>`; this file does not change this path.
- * 4. reduced-motion: Check once during bind to disable fade/zoom/show/hide and carousel transitions,
- * combined with CSS animation/transition:none, ensuring zero running animations inside the lightbox (same logic for M7 modal).
- *
- * The thumbnail bar's horizontal scroll uses `type:"scrollable"` + CSS to override it into a native `overflow-x:auto`
- *  to horizontal strip (default scrollable is vertical sidebar). fancybox 6.1.15 Thumbs calculates
- *  target position by `scrollLeft` on image change (only valid for vertical), horizontal strip miscalculates, so we patch once here
- * "scroll selected item to center" — we don't reimplement the thumbnail bar, only fix which cell scrolls.
+ * Gallery lightbox on `@fancyapps/ui` 6.1.15 only (desktop large image + bottom thumbnail strip, mobile fullscreen sheet): binds its own instance because shared `initStaticFancybox` lacks Thumbs, dialog aria and reduced-motion, with layout in `fancybox-overrides.css` scoped `.fancybox--album`.
+ * Keyboard/focus/reduced-motion handled here; horizontal `type:"scrollable"` strip needs a one-off scroll-to-center patch because Thumbs computes target position via `scrollLeft` (vertical-only).
  */
 
 /** Album grid container (AlbumGrid.astro holds this id, `a[href]` enters the lightbox as a group). */
@@ -51,7 +26,7 @@ const prefersReducedMotion = (): boolean =>
 
 const isZh = (): boolean => (document.documentElement.lang || "").toLowerCase().startsWith("zh");
 
-/** Inject lightbox styles on demand (D-0057): uses the same CSS as utils/fancybox.ts, inserted once per href. */
+/** Inject lightbox styles on demand: uses the same CSS as utils/fancybox.ts, inserted once per href. */
 async function ensureFancyboxCss(): Promise<void> {
     const { default: fancyboxCssUrl } =
         await import("@fancyapps/ui/dist/fancybox/fancybox.css?url");

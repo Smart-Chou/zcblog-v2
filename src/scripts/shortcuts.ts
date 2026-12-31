@@ -1,13 +1,5 @@
-/**
- * M7-5a: interaction layer for the keyboard shortcut quick-reference dialog.
- *
- * It is `import()` only on the first press of `?` / `Ctrl-Cmd + /` (see ShortcutHelp.astro's persistent listener),
- * In the closed state, it downloads neither this chunk nor the overlay base.
- *
- * M2-5, close broadcast `[data-overlay="shortcuts"]`, focus restore all handled by base; dialog native provides
- * `aria-modal`, close broadcast `ovl:close`, and focus restoration are all handled by the base; dialog natively provides
- * Esc / Tab cycling / `::backdrop`; this module only handles open/close, scroll lock, and initial focus.
- */
+/** Keyboard shortcut quick-reference dialog: `import()`ed only on first `?` / `Ctrl-Cmd + /`; the overlay base owns close +
+ *  focus restore and the native dialog handles `aria-modal`/Esc/Tab/`::backdrop`, so this module only does open/close, scroll lock, initial focus. */
 
 import { open as openOverlay, close as closeOverlay } from "./overlay";
 

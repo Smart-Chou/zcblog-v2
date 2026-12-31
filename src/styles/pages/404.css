@@ -1,25 +1,11 @@
-/* ============================================================
- P-04 · 404 (M6-5a · Stitch v2 · marx_s_blog_404_2 + 404_1)
-   ------------------------------------------------------------
-   One narrative, two breakpoints (selection.md §4.16):
-     ≥1025 404_2: Large 404 numeral + coordinate bar + terminal diagnostic card + 3-column beacon cards + broken-link reporting
-     ≤640 404_1: 404 becomes a translucent watermark behind the title, beacon cards go single-column, terminal narrows
-   Visual language carries over M6-1/M6-4: white card + 1px --color-border-subtle + --shadow-1;
-   Section header = terracotta vertical bar + small sans-serif heading + small right-aligned monospace link; metadata is always monospace at 12px.
-
-   Constraints:
-   - Only consume tokens (semantic layer of the tokens package); 0 hex / rgb() / hsl() in this file.
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - All rules stay within the `.not-found` scope.
-   - Zero bitmaps, zero runtime: command lines in the terminal are visual only, not wired to real commands.
-   ============================================================ */
+/* 404 page, one narrative at two breakpoints (≥1025 / ≤640); semantic tokens only (no hex / rgb() / hsl(); px only for 1px / 2px and breakpoints);
+   all rules scoped under `.not-found`; zero bitmaps and runtime (terminal command lines are visual only). */
 
 .main:has(> .content > .not-found) {
     width: 100%;
 }
 
-/* `.main` already has a 1140px outer frame + 24px padding (M6-1 base.css): 404 no longer applies a second width cap,
-   Otherwise, the terminal card and header brand block are 30px off on each side. */
+/* `.main` already has a 1140px outer frame + 24px padding; a second width cap here offsets the terminal card and header brand block by 30px per side. */
 .main > .content:has(> .not-found) {
     max-width: none;
 }

@@ -1,21 +1,6 @@
 /**
- * Initialization running on both first load and SPA page changes.
- *
- * Background (D-0070): ClientRouter era `astro:page-load` also fired on **first load**,
- * after switching to @swup/astro, first `page:view` fires before our component modules execute
- * (swup initializes in head, module scripts are deferred). Result: components listening to this event
- *  — TOC, mermaid, comments, tabs, back-to-top, a11y scroll area — none initialized on first paint:
- * empty TOC, charts not rendered, page looks "missing stuff", refresh same.
- *
- * Convention consistent with ~10 existing components in repo: `DOMContentLoaded` run once on first paint,
- * `astro:page-load` run on every page change. Don't only listen page-load.
- *
- * Background 2 (D-0080): `@swup/astro` with `reloadScripts` enabled, **every page change will [affect] the page's
- * scripts in the page** (including bundled module scripts, module scope thus reset to initial values).
- * So each component's `onPageReady` call attaches another `astro:page-load`
- * listener to document; N page changes = N copies; each event runs all N init logic, slower over time.
- * Using "function body text" as dedup key: when module re-executes, same component passes fn with identical source,
- * so only register once from second time on. The fn that truly needs to run on every page change is still the same one, run uniformly at dispatch.
+ * Run `DOMContentLoaded` once for first paint and `astro:page-load` on every page change: @swup/astro initializes `page:view` before deferred component modules, so page-load alone misses first-paint initialization.
+ * With `reloadScripts`, modules re-execute on each transition; deduplicate listeners by function body while still dispatching each registered callback on every page change.
  */
 
 type ReadyFn = () => void;
@@ -39,12 +24,8 @@ function registry(): Registry {
 }
 
 /**
- * Page-transition entrance animation (D-0084).
- *
- * Don't use @swup/fade-theme: it chains fade-out and fade-in in the page-change chain, swup waits for fade-out before replacing content,
- * measured 0.7–2.4s extra per change. Changed to "replace first, then fade-in" — animation not in page-change timing.
- * Only animate opacity, no transform: any transform on `main` creates new containing block for fixed TOC / back-to-top,
- * they jump on scroll.
+ * Replace content before fading in; @swup/fade-theme waits for fade-out and adds 0.7–2.4s per transition.
+ * Animate opacity only because transforming `main` creates a containing block that makes fixed TOC and back-to-top jump during scroll.
  */
 function playEnterAnimation(): void {
     const main = document.querySelector("main");

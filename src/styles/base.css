@@ -2,15 +2,8 @@
    Base — Editorial defaults
    ========================================= */
 
-/* =========================================
-   Shell aliases -- semantic tokens first, legacy names as fallback (M6-1)
-   -----------------------------------------
-   tokens package imported per page (`src/styles/tokens/tokens.css`), so not every route can
-   resolve `--color-*` semantic layer. Shell (header/nav/footer/atoms) uniformly reads `--shell-*`:
-   Semantic layer present -> use D-0148 frozen palette; semantic layer absent -> fall back to variables.css legacy values,
-   no "transparent canvas / invisible text". M6-1 boundary must not modify `src/pages/**`
-   import list, so this indirection stays inside base.css.
-   ========================================= */
+/* Shell (header/nav/footer/atoms) uniformly reads `--shell-*`: the semantic `--color-*` layer when the page imports
+   the tokens package, otherwise legacy variables.css values — no invisible shell text. Kept in base.css instead of changing `src/pages/**` import lists. */
 :root {
     --shell-canvas: var(--color-bg-canvas, var(--color-bg));
     --shell-surface: var(--color-bg-surface, var(--color-surface));
@@ -43,8 +36,8 @@
     --shell-control-h: var(--space-8, 32px);
 }
 
-/* M6-3: shell muted text on the dark translucent header is only 4.24:1 (#8c867a on #22252c),
-   axe site-wide dark smoke would flag it as serious. Only propose a shell alias; do not change palette / body text tokens. */
+/* Shell muted text on the dark translucent header is only 4.24:1 (#8c867a on #22252c) and axe flags it as serious;
+   fix via a shell alias only, do not change palette / body text tokens. */
 html[data-theme="dark"] {
     --shell-fg-muted: var(--color-fg-subtle, #a39d91);
 }
@@ -140,8 +133,8 @@ hr:before {
 .main {
     margin: 0 auto;
     width: 100%;
-    /* M6-1: Header and body share 1140 outer frame + 24 padding (design max-w-[1140px] px-gutter),
-       otherwise header brand sits one gutter right of body left edge. */
+    /* Header and body share the 1140 outer frame + 24 padding (design max-w-[1140px] px-gutter),
+       otherwise the header brand sits one gutter right of the body's left edge. */
     max-width: var(--layout-content-wide, var(--content-width-max));
     /* After header becomes full-width sticky bar, body start = header height + one 24px beat;
        Old calc(3.5vw + header) at 1440 ~114px, left dead space under header. */
@@ -154,8 +147,8 @@ hr:before {
     margin-inline: 0;
 }
 
-/* Section rhythm (M6-1): Adjacent sections default to 48px beat.
-   This file at @layer base; page's own margin still takes priority. */
+/* Section rhythm: adjacent sections default to a 48px beat. This file is at @layer base,
+   so a page's own margin still takes priority. */
 .content > section + section,
 .content > .section + .section {
     margin-block-start: var(--space-12, 3rem);
@@ -176,10 +169,7 @@ hr:before {
 }
 
 /* ---- Mobile ----
-   M6-1: Mobile horizontal padding **keeps legacy values** (<=768 12px / <=450 10px).
-   Design spec is 20px, but `e2e/pages.visual.spec.ts` freezes article@375 horizontal overflow at
-   16px (wide tables, M6-3 page card); widening padding pushes to 21px, visual gate fails.
-   Table line break fix is outside the M6-1 10-file boundary, so only vertical rhythm is tightened here. */
+   Horizontal padding keeps legacy values (<=768 12px / <=450 10px): the design spec is 20px, but `e2e/pages.visual.spec.ts` freezes article@375 horizontal overflow at 16px, so widening to 21px fails the visual gate. */
 @media screen and (max-width: 768px) {
     .main {
         padding: calc(var(--shell-header-h) + var(--space-4, 16px)) 12px 0;
@@ -214,8 +204,8 @@ hr:before {
     }
 }
 
-/* Page transition animation (D-0084) — opacity only, no transform:
-   Any transform on main creates new containing blocks for fixed TOC / Back to Top, causing jumps during scroll. */
+/* Page transition animation — opacity only, no transform: any transform on main creates new containing blocks
+   for the fixed TOC / Back to Top, causing jumps during scroll. */
 /* Start value is not 0: if the animation is throttled/paused by the browser (background tabs, power saving),
    the page would freeze on the first frame — starting from 0 means the whole page is invisible. Starting at 0.55 ensures it is only slightly dimmed at worst. */
 @keyframes page-enter {

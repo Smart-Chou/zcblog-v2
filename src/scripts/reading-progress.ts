@@ -1,18 +1,5 @@
-/**
- * Reading progress bar (D-0089).
- *
- * Originally used CSS scroll-driven animation (`animation-timeline: scroll(root)`). Two unstable links in that chain:
- *
- * 1. Minifier (lightningcss) merges `animation` shorthand and `animation-timeline` into
- *  `animation: linear reading-progress scroll(root)`; Chrome rejects "timeline inside shorthand" syntax,
- *  entire declaration dropped → computed becomes `animation-name: none`, progress bar reduces to static 2px line, never moves.
- * 2. Even if declaration survives, scroll timeline inactive in some envs (tested headless Chrome:
- *  `getAnimations()[0].currentTime` always null; page scrolls but animation doesn't run).
- *
- * So revert to simplest, most stable approach: document-level scroll + rAF, write transform directly.
- * Cost: one passive scroll listener + one style write per frame; no layout thrash.
- * Use resident module + event delegation (D-0080); SPA navigation swaps elements, not listeners.
- */
+/** Reading progress bar: CSS scroll-driven animation was dropped because lightningcss merges `animation-timeline` into the `animation` shorthand (Chrome then rejects the declaration, leaving `animation-name: none`) and the scroll timeline stays inactive in some environments; instead document-level scroll + rAF writes transform directly (one passive listener, one style write per frame, no layout thrash). */
+/** Resident module + event delegation: SPA navigation swaps elements, not listeners. */
 
 import { onPageReady } from "~/utils/page-lifecycle";
 

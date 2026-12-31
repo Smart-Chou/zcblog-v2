@@ -1,13 +1,5 @@
-/**
- * In-page tab switching (Douban page: Books/Movies/Music; Bangumi page: Anime/Books/Music/Games/Movies).
- *
- * Why not put it in the component (D-0080):
- * Astro will inline `<script type="module">` from the component into `<head>`, while swup's head plugin
- * Only carry `link[rel=stylesheet] / script[src] / style` — **inline module scripts on SPA navigation
- * It will neither insert a new head nor execute**. So clicking the tab after navigating to /douban/ from another page does nothing
- * (Direct open or hard refresh works fine — this is the reported "Douban page tabs don't switch" issue.)
- * Put it in BaseLayout as a resident module with event delegation; direct open, navigation, and back navigation all work.
- */
+/** In-page tab switching (Douban/Bangumi), kept in BaseLayout as a resident delegated module: Astro inlines a component's
+ *  `<script type="module">` and swup's head plugin only transfers stylesheet/external script, so it would never run after SPA navigation. */
 
 const BTN = "[data-tab]";
 

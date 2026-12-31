@@ -5,7 +5,7 @@
    ========================================= */
 
 /* ---- Wrapper ---- */
-/* M6-3: Positioning is handled by page styles — on desktop, it is a card in the 8/4 right sidebar (sticky via `.post-rail__sticky`
+/* Positioning is handled by page styles — on desktop, it is a card in the 8/4 right sidebar (sticky via `.post-rail__sticky`
    handled centrally), on mobile, it is a popover drawer sliding from the right. Only layout-agnostic baselines are kept here,
    to prevent toc.css and pages/article.css from conflicting on position / left / top / display. */
 .toc {

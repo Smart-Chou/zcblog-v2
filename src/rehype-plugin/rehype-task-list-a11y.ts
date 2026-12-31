@@ -1,5 +1,5 @@
 /**
- * rehype-task-list-a11y — add accessible name to Markdown task list checkboxes (M2-13b).
+ * rehype-task-list-a11y — add accessible name to Markdown task list checkboxes.
  *
  * GFM (remark-gfm) renders `- [ ] text` as:
  *  <li class="task-list-item"><input type="checkbox" disabled> text...</li>

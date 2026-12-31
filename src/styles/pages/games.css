@@ -1,21 +1,6 @@
-/* ============================================================
-   C-1 · game page (M8-6-1: desktop `gaming_hub_2` / mobile `gaming_hub_1`)
-   ------------------------------------------------------------
-   This file only serves `/games/`: grouped containers, card grids, cards (no-image banner), streaming topology.
-   `.device-*` stays in `entities-b.css`; two pages share the outer shell (`.entities` root, `.entities-section`,
-   `.entities-notice`, `.main:has()` fixed-width) in `entities.css` — not copying them here.
-
-   Layout (per design, omit parts without data):
-   - Card = 16:9 color banner (index + platform·year) → title + rating → one-line review → status + duration.
-     `Game` has no `cover` field → no third-party cover, no empty `<img>` placeholder.
-   - Card has no denominator (only `hours`, no total) → no progress bar, only duration text.
-   - Streaming topology = desktop-only; nodes from device list, ≤767 entire block hidden.
-
-   Constraints (same criteria as entities.css / entities-b.css):
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   - Sizes use --space-* / --text-* / --radius-*; px only 1px / 2px, aspect-ratio and breakpoints.
-   - Ticks, indices, status dots are decorative (aria-hidden), semantics carried by text.
-   ============================================================ */
+/* Serves `/games/`: grouped containers, card grids, no-image banner cards, desktop-only streaming topology.
+   `.device-*` and the shared outer shell stay in `entities-b.css` / `entities.css`. No `cover` field → no empty `<img>`;
+   no denominator → no progress bar, duration text only. Tokens only, px only 1px/2px and breakpoints; decorative parts aria-hidden. */
 
 /* ── Group Container ─────────────────────────────────────────────── */
 
@@ -310,7 +295,7 @@
 
 /* ── Responsive ───────────────────────────────────────────────── */
 
-/* Topology is showpiece, not content: ≤767 entire block not rendered (selection.md §4.10). */
+/* Topology is showpiece, not content: ≤767 entire block not rendered. */
 @media (max-width: 767px) {
     .game-topology {
         display: none;

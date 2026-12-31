@@ -1,13 +1,7 @@
 ---
 /**
- * C-1 Device (M2-7b, Chinese-language route)
- * ------------------------------------------------------------------
- * The page does only three things: fetch data (entity contract normalization) → group by category → hand off to display-layer cards.
- * Empty state / error state are both page states: the route always returns 200; navigation and other pages are unaffected.
- * Build-time `PUBLIC_DEVICES_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
- *
- * The shell (page header / sections / three states / dropped notice) reuses `pages/entities.css`;
- * This page only includes one additional `pages/entities-b.css` (two card systems: devices and games).
+ * Device page: fetch data (entity contract normalization) → group by category → display-layer cards; empty/error are page states (route always 200, navigation unaffected); build-time `PUBLIC_DEVICES_STATE=empty|error` previews them without mutating data.
+ * Shell (page header / sections / three states / dropped notice) reuses `pages/entities.css`; this page adds only `pages/entities-b.css` (devices and games card systems).
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";

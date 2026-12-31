@@ -48,6 +48,7 @@ At minimum, you must ask the owner in these cases:
 - The current PR head has all required status checks green and `mergeable=MERGEABLE / CLEAN`.
 - No `@playwright/test` bump (needs Playwright image tag sync and Linux baseline regeneration per D-0304), no merge conflicts, no failed checks.
 - Merge with `gh pr merge <n> --merge --match-head-commit <head>` (merge commit, no squash), then check the main workflows.
+- **Rollback trigger**: if after a Manager-exempt merge any main workflow on the merged head fails (CI / Deploy / Deploy matrix / Perf / A11y PR smoke / Demo site), or production shows an anomaly, or an after-the-fact gate blind spot is found, the Manager immediately reverts the merge commit (`git revert`), reports to the owner, and pauses the D-0310 exception until the owner re-authorizes.
 
 **Exception (D-0311, owner 2026-12-31)**: a card batch (for example comment-cleanup-type batches) is exempt from the per-batch needs-you card when merging it to `origin/dev` only. The Manager pushes `origin/dev` and reports afterward only when all of the following hold:
 
@@ -55,6 +56,7 @@ At minimum, you must ask the owner in these cases:
 - After cherry-pick onto the main workspace `dev`, `pnpm gates:all`, `pnpm lint` and `pnpm type-check` all exit 0.
 - The merge is a fast-forward push of `origin/dev` only: no `dev` → `main` PR and no deployment.
 - The Manager then cleans the batch worktrees and card branches and reports (batch, cards, commit range, check exit codes, diff stat).
+- **Rollback trigger**: if after a batch push to `origin/dev` the integration tree checks fail, or an after-the-fact gate blind spot is found, the Manager immediately reverts the batch commits on `dev`, reports to the owner, and pauses the D-0311 exception until the owner re-authorizes.
 
 Everything else (dev → main release PRs, pushes to `origin/dev` outside this exception, visual baselines, `tokens*`, `site.manifest.json`, `.github/workflows/**`, new D-xxxx, spec/scope changes) still requires the needs-you card.
 

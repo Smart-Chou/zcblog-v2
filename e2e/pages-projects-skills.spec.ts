@@ -5,21 +5,8 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * C-1 Project / Skills acceptance (M2-7a)
- *
- * Coverage (`19-m2-plan.md` §M2-7 page-level criteria + this card specifics):
- *  1. Route 200: `/projects/`, `/projects/`, `/skills/`, `/skills/`
- *  2. Exactly 1 <h1>; no skipping heading levels (two pages, bilingual)
- *  3. light/dark × 390/768/1440: no horizontal overflow
- *  4. axe (wcag2a/aa + wcag21a/aa + wcag22aa): page main serious=0 critical=0 incomplete=0 (dual theme)
- *  5. Keyboard: Tab is accessible; project external link focus ring ≥2px and color = --color-ring-focus
- * 6. Contract:
- *  · Projects — card count = `data-projects-total`; each card includes title/period/tech stack; external links use target=_blank + rel noopener
- *  · Skills — group count = `data-skills-groups`, skill count = `data-skills-total`; each row includes text levels + decorative scales
- *  7. Navigation: two new entries do not overflow at desktop/mobile breakpoints; click test 200
- *  8. Empty Data: **Isolated build** (`PUBLIC_PROJECTS_STATE=empty` / `PUBLIC_SKILLS_STATE=empty`,
- *  `--outDir test-results/projects-skills-empty`) proves "empty data buildable", does not overwrite deployment `dist/`
- *  9. 4 evidence screenshots (two pages × light 1440 + projects dark 1440 + skills light 390)
+ * Projects/Skills page: route, single h1, 390/768/1440 overflow, dual-theme axe, keyboard focus ring ≥2px with --color-ring-focus,
+ * Projects/Skills data contracts, navigation, isolated empty-data build, and screenshots.
  */
 
 const ROOT = process.cwd();

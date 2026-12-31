@@ -1,14 +1,5 @@
-/* ============================================================
-   P-05 · Series (`/series/` + `/series/<slug>/`)
-   ------------------------------------------------------------
-   M8-6-5 Phase a: This file copies `.series-*` rules verbatim from `tags.css`.
-   Move motivation: `.series-*` originally lived parasitically in `tags.css` shared by 7 routes,
-   changing the series would affect `/tags/`; after extraction both sides are independent (zero rule changes,
-   `/tags/` visual 0 diff is the acceptance criterion for this phase).
-
-   Constraints consistent with tags.css: only consume tokens.css semantic tokens; 0 hex / rgb() / hsl();
-   Sizes use --space-* / --text-*; px only for 1px / 2px and breakpoints.
-   ============================================================ */
+/* Series pages (`/series/` and `/series/<slug>/`): `.series-*` rules extracted verbatim from the shared `tags.css`
+   so series and tags evolve independently; same constraints — semantic tokens only, px only for 1px/2px and breakpoints. */
 
 /* `.main` has margin-inline:auto (auto margin eats flex stretch) → width is fit-content,
    series page must explicitly stretch to 1200. */
@@ -34,7 +25,7 @@
     min-inline-size: 0;
 }
 
-/* ── Series Index (M5-12 → M8-6-5 Card Grid)────────────────────── */
+/* ── Series Index (card grid) ──────────────────────────────────── */
 
 .series-index {
     display: flex;
@@ -108,7 +99,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* ── Series TOC (M5-12): Number + Card ───────────────────────── */
+/* ── Series TOC: number + card ─────────────────────────────────── */
 
 .series-posts {
     display: flex;

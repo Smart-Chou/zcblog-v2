@@ -1,10 +1,7 @@
 ---
 /**
- * C-1 project (M2-7a, Chinese routes)
- * ------------------------------------------------------------------
- * Page does three things: fetch data (entity contract normalize) → hand to display-layer cards → provide page-level state.
- * Empty/error states are page states: route always 200, navigation and comments unaffected.
- * Build-time `PUBLIC_PROJECTS_STATE=empty|error` can preview the other two states (acceptance/screenshots, no data mutation).
+ * Fetches data (entity contract normalize) → hands to display-layer cards → provides page-level state; empty/error are
+ * page states (route always 200). `PUBLIC_PROJECTS_STATE=empty|error` previews them.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/entities.css";

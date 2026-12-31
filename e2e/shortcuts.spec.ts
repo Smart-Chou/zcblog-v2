@@ -3,13 +3,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M7-5a acceptance: site-wide shortcuts cheatsheet dialog (`?` / Ctrl-Cmd + /).
- *
- * Definitions (fixed, do not reinterpret during review):
- *  · Open state sole criterion = `[data-overlay="shortcuts"]` exists and is this native `#shortcut-help` dialog;
- *  · "Closed state 0 requests" = no `_astro/(overlay|shortcuts)*.js` requests within 900ms silent window after load;
- *  · "0 layout shift" = PerformanceObserver layout-shift cumulative (excluding recentInput) < 0.01;
- *  · axe scans open-state subtree, serious/critical = 0 and incomplete = 0 (overlay defects only detectable when open).
+ * Shortcuts cheatsheet dialog (`?` / Ctrl-Cmd + /): open state = `[data-overlay="shortcuts"]` is this native `#shortcut-help` dialog;
+ * closed state = no `_astro/(overlay|shortcuts)*.js` requests within 900ms; layout shift < 0.01 excluding recentInput; open-state axe serious/critical/incomplete = 0.
  */
 
 const AXE_SOURCE = readFileSync(

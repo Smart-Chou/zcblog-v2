@@ -1,11 +1,7 @@
 ---
 /**
- * P-06 notes (Chinese route)
- * M2-6b: Page visuals all go through src/styles/pages/talks.css + tokens.css; this file only does "data retrieval + handing over to components".
- *
- * Data injection: `src/data/<talksPage.dataFile>` (default talks.json) → talks adapter.
- * Missing slot file / empty content → empty state; bad content → error state; both are page states, routing always 200.
- * Build-time preview of other two states via `PUBLIC_TALKS_STATE=empty|error` (acceptance/screenshots, no data file changes).
+ * Page visuals all go through `src/styles/pages/talks.css` + `tokens.css`; this file only does data retrieval (`src/data/<talksPage.dataFile>` via talks adapter) and hands off to components.
+ * Missing/empty slot data → empty state, bad content → error state, route always 200; `PUBLIC_TALKS_STATE=empty|error` previews both at build time.
  */
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/talks.css";

@@ -1,5 +1,4 @@
-/* ============================================
-   Pagefind Component UI — Search spotlight (M7-1a)
+/* Pagefind Component UI — Search spotlight
    Desktop ≥641: 680px command panel; Mobile ≤640: same overlay full-screen narrow variant
    ------------------------------------------------------------
    Conventions:
@@ -9,7 +8,7 @@
    · Pagefind's bundled CSS uses `:is(*,#\#):is(*,#\#):is(*,#\#)` to raise specificity to
      (3,0,0), so rules overriding its internal class names must use the same prefix, or they silently fail.
    · Zero behavioral changes: scripts, component structure, and CJK tokenization are untouched; this file handles appearance only.
-   ============================================ */
+ */
 
 :root {
     --search-primary: var(--color-accent);
@@ -45,9 +44,7 @@
    Pagefind custom properties (overridden per pagefind-* element)
    ============================================ */
 pagefind-modal-trigger {
-    /* Size/radius kept at original values: the header trigger is handled by Header.astro's scoped rules
- (`[data-astro-cid-…] pagefind-modal-trigger{--pf-border-radius:var(--shell-radius-md)}`, 
-       (higher specificity than here); this card only changes colors, not its geometry in the header */
+    /* The header trigger's scoped rules have higher specificity; this only changes colors, not geometry. */
     --pf-border-radius: 40px;
     --pf-input-height: 38px;
     --pf-background: var(--search-modal-bg);
@@ -673,9 +670,7 @@ pagefind-modal-header pagefind-input {
     }
 }
 
-/* ============================================
-   First-screen placeholder (D-0066 / D-0071) — static trigger before upgrade
-   ============================================ */
+/* First-screen placeholder: static trigger before upgrade. */
 /* Before component upgrade, the modal renders light DOM inline and hides the entire block */
 pagefind-modal:not(:defined),
 pagefind-modal-footer:not(:defined) {

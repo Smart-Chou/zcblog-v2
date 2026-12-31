@@ -1,21 +1,6 @@
 /**
- * M7-4b · Article selection highlight + annotation toolbar (behavior)
- *
- * This module is lazy-loaded via `AnnotationLayer.astro`'s inline bootstrap on demand `import()`: when historical annotations exist,
- * or on first non-empty selection in the body. Data layer (`~/scripts/annotations.ts`) is only consumed,
- * The API is not changed at all.
- *
- * a few non-negotiable constraints:
- *  · **Body paragraphs only** (`<p>` inside `#post-content .article-content`): navigation, TOC,
- *  share bar, comments, toolbar's own selections are all ignored; cross-paragraph selections also ignored — one annotation
- *  must land in a single paragraph; cross-paragraph means the user intent isn't "highlight".
- *   · **No text mutation**: offsets are measured with `Range` from the paragraph start to the selection endpoints (UTF-16 code units, same
- *  `Selection` / `slice` same scope), render by only `extractContents()` then wrap with
- *  `<mark>`, no `replaceChildren`, no reflow of original text; links/emphasis/code blocks inside paragraph preserved as-is.
- *  · **Zero layout shift**: `<mark>` is inline, appearance (background + inset shadow) from
- *  `mark.annotation-mark`, does not touch padding/margin/font.
- *  · **Reversible**: when selection intersects existing annotation, same button becomes "Remove highlight"; click already highlighted
- *     clicking the highlighted text re-selects it and shows a cancel button (no direct deletion, to avoid accidental removal).
+ * Article selection highlight + annotation toolbar, lazy-loaded when historical annotations exist or on first body selection.
+ * Body paragraphs only (`#post-content .article-content`), no text mutation (offsets via `Range`, `extractContents()` + `<mark>`), zero layout shift, reversible remove-highlight.
  */
 
 import {
@@ -119,11 +104,8 @@ function offsetIn(block: HTMLElement, node: Node, offset: number): number {
 /* ───────────────────────── Selection → Annotation ───────────────────────── */
 
 /**
- * The first range inside the current `Selection`.
- *
- * `Selection` existing does not imply a range: overlay/drawer open, after `removeAllRanges()`
- * `rangeCount` will be 0, then `getRangeAt(0)` throws `IndexSizeError`. `?.` only blocks `null`,
- * It doesn't guard against empty ranges — all read sites go through here uniformly (pageerror for H-13 / M7-4c).
+ * The first range inside the current `Selection`: a non-null `Selection` may still have `rangeCount === 0` after `removeAllRanges()`,
+ * and `getRangeAt(0)` throws `IndexSizeError`; all read sites go through here.
  */
 export function firstRange(selection: Selection | null): Range | null {
     if (!selection || selection.rangeCount === 0) return null;

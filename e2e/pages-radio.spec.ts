@@ -3,22 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * M8-4 · Dogeared Radio / SitePlayer Acceptance (Deterministic Part)
- *
- * Coverage:
- *  1. Route 200: `/radio/`, `/radio/`
- *  2. Navigation entry: main menu has 'Radio' → `/radio/` (en is `/radio/`), click 200
- *  3. **arm-on-play**: cold visitor (no localStorage) has 0 `.site-player` nodes on homepage,
- *  and does not request player chunk, no media requests (spec §2.2 S0 'not hidden, but non-existent')
- *  4. `/radio/` page has built-in summon button → page mounts player
- *  5. Collapse/expand, Esc dismiss, close unloads (after close 0 nodes + markers cleared)
- *  6. ARIA contract: play button name flips with state, **without** `aria-pressed`; mute key `aria-pressed` flips
- *  7. light/dark × 390/768/1440 no horizontal overflow; player does not intersect BottomTabs (≤640)
- *  8. axe (wcag2a/aa + wcag21a/aa + wcag22aa): serious/critical = 0
- *
- * True audio output (`readyState` / `currentTime` monotonic increase / swup cross-page continuous playback) requires external broadcast stream,
- * Unsure on CI, so run locally via `docs/_reviews/radio-dock/site-player-check.cjs`,
- * or open with `RADIO_LIVE=1 pnpm exec playwright test e2e/pages-radio.spec.ts` this time.
+ * Radio/SitePlayer deterministic acceptance: route, nav, arm-on-play (cold visitor has 0 `.site-player` nodes and no player chunk or media requests),
+ * radio summon, collapse/Esc/close unload, ARIA labelling, overflow/BottomTabs and axe. Live-audio assertions require RADIO_LIVE=1 (external stream is not CI-stable).
  */
 
 const ROOT = process.cwd();
@@ -180,11 +166,11 @@ test("Play button label toggles without aria-pressed; Mute button toggles aria-p
     const play = page.locator("[data-player-play]");
     const mute = page.locator("[data-player-mute]");
 
-    // §4.2 A2/A3: Label is verb + radio name, not a toggle button
+    // Play button: aria-label is verb + radio name; it is not a toggle (no aria-pressed)
     await expect(play).toHaveAttribute("aria-label", /^Play: /);
     await expect(play).not.toHaveAttribute("aria-pressed", /.+/);
 
-    // §4.2 A4: Only Mute button is a true toggle
+    // Mute button is the only true toggle (aria-pressed flips)
     await expect(mute).toHaveAttribute("aria-pressed", "false");
     const muteName = await mute.getAttribute("aria-label");
     await mute.click();
@@ -223,12 +209,8 @@ test("Announcement node stays in accessibility tree (sr-only, not hidden)", asyn
 });
 
 /**
- * M8-4 follow-up · copy 10-locale (DESIGN §5.7.1 prohibits item 11 G1).
- *
- * Player UI copy is output by `BaseHead/SitePlayerCopy.astro` per-page locale server-side to
- * `<script type="application/json" id="site-player-copy">`, script reads, missing blocks fallback to zh.
- * Here we assert "the actual a11y name read on the page" — not asserting the literal content of that JSON:
- * Copy must ultimately be attached to control's `aria-label` / `title` to count.
+ * Player UI copy comes per page locale from `BaseHead/SitePlayerCopy.astro`
+ * (`#site-player-copy`; missing blocks fall back to zh). Assertions check the rendered `aria-label`/`title`, not the JSON payload.
  */
 test("Copy follows page language: en page player all English, zh page all Chinese", async ({
     page,
@@ -306,7 +288,7 @@ test("≤640: player does not intersect bottom nav", async ({ page }) => {
     // `.site-player` provided by `void import("~/scripts/site-player")` inside SitePlayerGate.astro
     // Async injection — goto() returns after HTML parsed, but chunk may not have finished executing.
     // Calling evaluate directly returns null before the element appears; this is a test-side race (main was previously affected by this in
-    // axe: dual-theme D-0194 = 0 (player content introduces no new violations)
+    // axe: dual-theme 0 (player content introduces no new violations)
     await page.waitForSelector(".site-player", { state: "attached", timeout: 10000 });
     const layout = await page.evaluate(() => {
         const player = document.querySelector(".site-player")?.getBoundingClientRect();

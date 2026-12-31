@@ -1,10 +1,5 @@
-/**
- * Cheat Sheet (Shortcuts / Gestures) — overlay base's **on-demand subtree** (M2-5 · O-01)
- *
- * Requested only when user presses `?` or clicks "Shortcuts / Gestures" in nav (`import()` at overlay.ts)
- * Therefore closed state = 0 requests; module produces no DOM; panel close → `root.remove()` returns to zero
- * Split rationale: base (overlay.ts) must keep <2KB gz behavior budget; copy table must not sit on critical path
- */
+/** Shortcut/gesture cheatsheet, lazy-loaded from overlay.ts only on `?` or nav click: closed state = 0 requests, no DOM,
+ *  `root.remove()` returns to zero; base keeps its <2KB gz budget so the copy table stays off the critical path. */
 
 import { close, open } from "./overlay";
 
@@ -76,16 +71,8 @@ export function render(name: "shortcuts" | "gestures", opener: HTMLElement): voi
     open(root, name, { returnTo: opener, focus: root.querySelector<HTMLElement>(".ovl__close") });
 }
 
-/* ───────────────── Friend link application dialog (M8-5c) ─────────────────
- *
- * Native `<dialog>`: Esc close, Tab focus trap, `::backdrop` all handled by browser
- * This module only adds three things the browser does not provide:
- *  1. Open / close + scroll lock (`[hidden]` explicitly hidden, see friends.css)
- *  2. Focus return: on close go back to triggering link (overlay base passive mode + local returnTo double safety)
- *  3. Copy: clipboard API → fallback "select text + visible copy", never silent
- * All via document-level delegation: swup page swap changes DOM but no rebind needed
- * Boundary: no token storage, no GitHub API calls — CTA just points to .github/ISSUE_TEMPLATE/friend-link.yml
- */
+/** Friend link application dialog: native `<dialog>` handles Esc, Tab trap, and `::backdrop`; this module adds scroll lock
+ *  (`[hidden]` hidden in friends.css), focus return, and clipboard copy with visible-text fallback via document-level delegation; no token storage or GitHub API calls. */
 
 const FA = { dialog: "#friend-apply", opener: ".friends-gh", status: "[data-fa-status]" } as const;
 

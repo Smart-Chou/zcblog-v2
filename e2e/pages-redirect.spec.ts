@@ -2,21 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-/**
- * P-RD · redirect guard single-page visual acceptance (M6-5b · Stitch v2 · redirect_guard_modal desktop / redirect_guard mobile)
- *
- * Criteria (card §acceptance):
- *  1. `/redirect/` 200; exactly 1 <h1>, heading levels do not skip
- *  2. Valid target: `[data-overlay="redirect"]` count = 1, countdown chip appears, CTA clickable
- * 5. Zero JS: title + "Stay on site" link + noscript notice readable, CTA does not appear (dead button = click bait)
- * 6. Keyboard: Esc / close key both cancel and stop timer, focus returns to "Back to home"
- *  5. Zero JS: heading + 'Stay on this site' link + noscript note readable, CTA absent (dead button = clickbait)
- * 8. prefers-reduced-motion: running animations 0
- * Screenshots skipped by default (write to serious/critical/ on light/dark).
- *  8. prefers-reduced-motion: 0 running animations
- *
- * Screenshots skipped by default (write to docs/_reviews/redirects/screens/ when `RG_SHOTS=1`).
- */
+/** Redirect guard single-page checks: `/redirect/` 200 with one h1, valid target renders overlay + countdown + CTA, zero-JS keeps
+ * title/link/noscript without CTA, Esc/close cancels and restores focus, no reduced-motion animation; screenshots require `RG_SHOTS=1`. */
 
 const AXE_SOURCE = readFileSync(
     path.join(process.cwd(), "node_modules/axe-core/axe.min.js"),
@@ -245,8 +232,8 @@ test.describe("redirect · Layout and accessibility", () => {
                 ).toBeLessThanOrEqual(1);
             }
 
-            // axe scope = gate card `.rg`: contrast of shell header/footer and brand block share layer M6-1,
-            // not within the file boundary of this card (same scope as M6-5a).
+            // axe scope = `.rg` only: shell header/footer and brand block contrast share the global layer,
+            // outside this file's scope.
             await open(page, UNLISTED, theme, VIEWPORTS[0]);
             await page.addScriptTag({ content: AXE_SOURCE });
             const result = await page.evaluate(async () => {
