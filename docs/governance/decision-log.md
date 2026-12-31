@@ -5251,3 +5251,43 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Verification**: `npx prettier --check` on the 7 changed Markdown files → `All matched files use Prettier code style!` (exit 0); `rg` for the old "contract references" wording across tracked docs (excluding `docs/_reviews/**` and the append-only decision log) → 0 hits; `diff -q .claude/roles/souls/bot-5.md ~/.orca/bots/bot-5/SOUL.md` → identical. Source code not modified, so build/e2e not run.
 - **Reversibility**: Reversible. Revert the 7 Markdown changes and this entry; no code, gate, baseline, or workflow change.
 - **References**: `.claude/skills/zcblog-orchestration/references/comment-cleanup.md`, `.claude/roles/souls/bot-5.md`, `AGENTS.md`, `rules/project-rules.md` §5, `CONTRIBUTING.md`, `theme-template/AGENTS.md`, `theme-template/CONTRIBUTING.md`, D-0295, `.claude/roles/bin/soul-sync.py`.
+
+## D-0310 · Routine Dependabot patch/minor dependency PRs merge without a per-PR needs-you card; Manager merges and reports afterward (2026-12-31)
+
+- **Date**: 2026-12-31
+- **Gate**: Governance (owner approval tiering)
+- **Status**: Decided; playbook §0.5/§7 and souls/bot-6.md updated
+- **Background**: Owner proposed on 2026-12-31 14:18 CST that not every merge should require a per-PR needs-you card. Recent Dependabot PRs #97 (minimatch), #98 (glob), #99 (js-yaml) each went through needs-you; the fix window for security alerts #35/#36/#37 stretched ~10 hours from PR open to merge. The main branch protection already enforces 10 required status checks with `strict=true`, `enforce_admins=true`, `required_approving_review_count=0`.
+- **Decision**:
+  - Routine Dependabot patch/minor dependency PRs are exempt from the per-PR needs-you card, and only when all hold: opened by `dependabot[bot]`; patch or minor bump (major is ignored in `.github/dependabot.yml`); diff touches only `package.json` and/or `pnpm-lock.yaml` (GitHub Actions PRs touching `.github/workflows/**` excluded); current head has all required checks green and `mergeable=MERGEABLE / CLEAN`; not a `@playwright/test` bump (D-0304); no conflict or failed check.
+  - The Manager executes `gh pr merge <n> --merge --match-head-commit <head>` directly and reports afterward (no GitHub auto-merge, no owner merge click).
+  - Everything else still requires a needs-you card: `dev → main` release PRs, pushes to `origin/dev`, visual baselines, `tokens*`, `site.manifest.json`, `.github/workflows/**`, new D-xxxx, spec/scope changes, and any Dependabot PR that fails the conditions above.
+  - Changes comment-cleanup batch merges to `origin/dev` or other merges are not included; owner chose "仅 Dependabot 例行 patch/minor 依赖 PR" and "主管按规则执行 gh pr merge 并事后报告" (item 255 e2379).
+- **Alternatives**:
+  - Also exempting double-PASS comment-cleanup batch merges to `origin/dev`: not chosen; they stay on the per-batch card.
+  - Keeping all merges on per-PR needs-you: rejected; delays security fix windows.
+  - GitHub auto-merge for qualifying Dependabot PRs: not chosen; Manager keeps explicit `--match-head-commit` merge and post-merge workflow check.
+- **Rationale**: Dependabot PRs are mechanically generated, have narrow lockfile-only diffs, and are already gated by the required checks and branch protection; a content-free approval step only delays security fixes.
+- **Cost / What was given up**: Owner loses per-PR visibility before merge for these PRs; mitigated by the Manager's post-merge report (PR number, merge commit SHA, alert state, main workflow result).
+- **Verification**: `.claude/roles/playbook.md` §0.5 and §7.2 updated; `.claude/roles/souls/bot-6.md` iron rule and §4 updated; `python3 .claude/roles/bin/soul-sync.py --check` bot-6 no longer drifted (planner/builder/content-ops drift is from owner's commit `c83a6302`, untouched).
+- **Reversibility**: Reversible. Revert the playbook/soul lines and this entry; no code, gate, workflow or baseline change.
+- **References**: item 255 (e2379), `.claude/roles/playbook.md` §0.5/§7, `.claude/roles/souls/bot-6.md`, `.github/dependabot.yml`, PR #97/#98/#99, D-0275, D-0304, D-0280.
+
+## D-0311 · Comment-cleanup-type card batches with Reviewer + Gate double PASS merge to `origin/dev` without a per-batch needs-you card; overturns the D-0310 exclusion for these batches (2026-12-31)
+
+- **Date**: 2026-12-31
+- **Gate**: Governance (owner approval tiering)
+- **Status**: Decided; playbook §0.5/§7 and souls/bot-6.md updated
+- **Background**: D-0310 (item 255 e2379) exempted only routine Dependabot patch/minor dependency PRs and kept comment-cleanup batch merges to `origin/dev` on the per-batch needs-you card. On 2026-12-31 14:48 CST the owner stated in chat that comment-cleanup-type card batches whose cards are Reviewer + Gate double PASS, and whose integration tree passes `pnpm gates:all` / `pnpm lint` / `pnpm type-check` (exit 0), may be merged to `origin/dev` without a per-batch card, because they only change `dev` and do not trigger deployment.
+- **Decision**:
+  - A card batch (for example the comment-cleanup-governance cards) is exempt from the per-batch needs-you card when all hold: every card in the batch has Reviewer PASS and Gate-runner PASS (exit 0) on its current head; the diff stays within the batch whitelist (plus the surface-token baseline line-number sync commit authorized by owner e2102); after cherry-pick onto the main workspace `dev`, `pnpm gates:all`, `pnpm lint` and `pnpm type-check` all exit 0; the merge is a fast-forward push of `origin/dev` only (no `dev → main` PR, no deploy).
+  - The Manager pushes `origin/dev`, cleans the batch worktrees and card branches, and reports afterward (batch, cards, commit range, check exit codes, layout delta).
+  - Still requires a needs-you card: `dev → main` release PRs, visual baselines, `tokens*`, `site.manifest.json`, `.github/workflows/**`, new D-xxxx, spec/scope changes, and any batch with a card missing Reviewer or Gate PASS or an integration check not exit 0.
+- **Alternatives**:
+  - Keep the per-batch card: rejected; the card repeated checks already enforced by Reviewer, Gate-runner and the integration tree, and only delayed a dev-only change.
+  - Exempt all card-batch merges to `origin/dev` regardless of batch type: not stated by the owner; scope is limited to Reviewer + Gate double PASS batches with integration checks green.
+- **Rationale**: Reviewer PASS, Gate-runner PASS and the integration tree checks already gate the batch; the remaining step was a content-free approval for a change that stays on `dev` and deploys nothing.
+- **Cost / What was given up**: Owner loses per-batch pre-visibility for these `dev`-only merges; mitigated by the Manager's post-merge report.
+- **Verification**: `.claude/roles/playbook.md` §0.5 and §7.2 updated; `.claude/roles/souls/bot-6.md` iron rule and §4 updated and synced to `~/.orca/bots/bot-6/SOUL.md`; `npx prettier --check` on the updated Markdown files exit 0.
+- **Reversibility**: Reversible. Revert the playbook/soul lines and this entry; no code, gate, workflow or baseline change.
+- **References**: D-0310, item 232, item 255, `.claude/roles/playbook.md` §0.5/§7, `.claude/roles/souls/bot-6.md`, D-0275, D-0309.
