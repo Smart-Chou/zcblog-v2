@@ -1,17 +1,4 @@
-/* ============================================================
-   P-03 · Tag (M2-4 / M6-4)
-   ------------------------------------------------------------
-   Three pages share this file (same "badge + serif title + lede" header language,
-   list page visuals have single source):
-   - `.tags-hub` Tag index (M6-4: reflow archive sidebar tag cloud into full page —
-                      272+ tags pure CSS columns, no JS graph / d3)
-   - `.tag-detail` Single tag post list (reuses TagsPostCard)
-   - `.tag-detail__hero` Single tag header variant
-   Series (P-05) `.series-*` moved to `series.css` in M8-6-5 — previously lived here,
-   changing series would affect tag page; split keeps both sides independent
-   Constraint: consume only tokens.css semantic tokens; no hex / rgb() / hsl()
-   Sizes use --space-* / --text-*; px only for 1px / 2px and breakpoints.
-   ============================================================ */
+/* Shared tag page header and list styles. Consume only semantic tokens; sizes use --space-* / --text-* with px limited to 1px, 2px, and breakpoints. */
 
 .tags-hub,
 .tag-detail {
@@ -350,8 +337,7 @@
     width: 100%;
 }
 
-/* axe color-contrast on content-visibility:auto cards is incomplete (background indeterminate,
-   same root as M2-3 TOC scroll clipping). Tag page has limited cards (≤37), disable render skip to make contrast testable. */
+/* axe color-contrast cannot test cards with indeterminate backgrounds; disable render skipping on this small tag page. */
 .tag-detail .post-card {
     content-visibility: visible;
 }
@@ -425,8 +411,7 @@
     }
 }
 
-/* Dark mode: `.badge-section` accent-400 on accent-subtle is 4.25:1 (axe critical)
-   Raise to accent-300 (5.37:1); only for tag page, does not change M6-1 shared atom. */
+/* Dark mode uses accent-300 on accent-subtle to meet the contrast requirement without changing the shared atom. */
 html[data-theme="dark"] .tags-hub .badge-section,
 html[data-theme="dark"] .tag-detail .badge-section {
     color: var(--color-accent-solid-hover);

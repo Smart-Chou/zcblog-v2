@@ -1,22 +1,5 @@
-/* ============================================================
-   M7-3a · Share Bar + WeChat QR Modal (selection §4.17 shell)
-
-   Visual only: behavior remains in ~/scripts/share.ts (lazy QR / copy / system share /
-   outside click + Esc / Umami), modal base remains overlays.css [data-overlay="share"].
-
-   Specificity scope: legacy skeleton written in src/styles/article.css (`.post-sheet .share-*`) and
- src/styles/pages/overlays.css (`.share-pop[data-overlay="share"]`). 
-   this file **does not modify those two files**, all overrides go through
-     `.share-bar.post-share[data-post-share] …` → at least (0,3,0)
-     `.share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] …` → (0,4,0)
-   Therefore, it is unrelated to the packaging order and does not rely on!important.
-
-   Constraints:
-   · Zero color literals (only two exceptions: QR white bg #fff and accompanying dark ink block — QR must be on
-     on a light background to be scannable, and the same applies to dark themes, hence no semantic token is used);
-   · Closed state opacity / visibility / pointer-events controlled by article.css's `.share-pop`.
-     Here **do not touch a single line** (e2e: closed state opacity 0 + pointer-events none).
-   ============================================================ */
+/* Share styles only; behavior remains in ~/scripts/share.ts and the modal base remains in overlays.css.
+   Overrides target `.share-bar.post-share[data-post-share]` and its share overlay; preserve closed-state opacity, visibility, and pointer-events from article.css. */
 
 .share-bar.post-share[data-post-share] {
     position: relative;
@@ -147,7 +130,7 @@
     border-radius: var(--radius-pill);
 }
 
-/* ── WeChat QR modal: desktop centered card (selection §4.17's modal base) ──── */
+/* WeChat QR modal: desktop centered card. */
 
 /* When modal is in place, do not play transform transition: base is fixed + inset:0 (full viewport),
    while article.css's `.share-pop` carries translateX(-50%) closed-state offset,
@@ -160,7 +143,7 @@
 }
 
 .share-bar.post-share[data-post-share] .share-pop[data-overlay="share"] .share-card {
-    /* M7-3c: two columns (left poster preview + right QR/platform/actions); single column narrow card when no poster. */
+    /* Two columns with a single-column narrow card when no poster. */
     inline-size: min(52rem, 100%);
     max-block-size: min(84dvh, 44rem);
     overflow-y: auto;
@@ -569,8 +552,7 @@
         background: var(--color-border-default);
     }
 
-    /* M7-3c: sheet single column — poster → download/short-link → platform → QR code/hint → footnote
-       Mobile first gives "get the thing" (poster, download); QR code below (on real device the whole block can collapse) */
+    /* Mobile puts the poster and download before the QR code, which can collapse on a real device. */
     .share-bar.post-share[data-post-share] .share-modal {
         display: flex;
         flex-direction: column;

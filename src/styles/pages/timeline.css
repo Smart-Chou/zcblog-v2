@@ -1,15 +1,5 @@
-/* ============================================================
-   C-2 · Timeline (M2-8a)
-   ------------------------------------------------------------
-   Layout: editorial page header (reuse entities.css) → year groups (left year, right entries)
-        Each entry: left rail date + dot → title · category badge → one fact sentence → tags/external links.
-   Constraints:
-   - Only consume semantic tokens from tokens.css; 0 hex / rgb() / hsl() / --palette-*.
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   Rules scoped inside `.timeline*`, **no copy** of entities.css header/section/three-state shell.
-   Years decided only by `groupTimeline()` (descending); this file does not sort, only aligns.
-   Dot and vertical line are decorative (aria-hidden); date in <time datetime>, "only to month" has extra screen-reader text.
-   ============================================================ */
+/* Timeline aligns year groups and entries inside `.timeline*`; grouping and sorting remain in `groupTimeline()`.
+   Decorative rails stay aria-hidden, while dates use `<time datetime>` with screen-reader detail when needed. */
 
 .timeline {
     /* Left rail fixed width: date column right edge must align on same vertical line,
