@@ -1,21 +1,5 @@
-/* ============================================================
-   P-02 · Article detail (M2-3 / P-02)
-   ------------------------------------------------------------
-   Layout source: Stitch `mobile_article_detail` + `toc` (editorial long-read).
-   Contract between structure and existing behavior (no changes allowed):
-   - `.post-title-text` Article page h1 (e2e/article.spec)
-   - `.reading-progress` D-0089 progress bar, ~ / scripts/reading-progress picks element by it
-   - `.waline-pageview-count[data-path]` D-0090 view count backfill
-   - `.post-nav` Toc.astro scroll positioning relies on it to compute article bottom
-   - `.share-bar[data-post-share]` / `.share-wechat-wrap` / `.share-pop`
-                             ~/scripts/share all hooks
-   - `.toc` / `.toc-content` / `.toc-list(-item)` / `.toc-link`
-                             D-0082 build-time TOC + tocbot takeover
-   Conventions:
-   - Only consumes tokens/tokens.css semantic tokens; this file 0 hex / 0 rgb() / 0 hsl().
-   - px only for 0 / 1px / 2px and @media breakpoints; everything else uses --space-* / --radius-*.
-   - All rules scoped under `.post*` / `.toc.post-toc`, no changes to shared stylesheets.
-   ============================================================ */
+/* Article detail layout and hook contract. Rules stay scoped under `.post*` / `.toc.post-toc`.
+   Uses semantic tokens and approved px values only; shared stylesheets remain unchanged. */
 
 /* Prefix `.content >` overrides `.post` used by list cards inside components.css (flex + gap 3.5rem) */
 .content > .post {
@@ -27,7 +11,7 @@
     padding-bottom: var(--space-12);
 }
 
-/* ── 8/4 Typography (M6-3, selection §4.2 `marx_s_blog_toc`) ────── */
+/* Typography */
 
 /* Desktop: 8/4 in 12-col grid (1440 content width 1092 → main 707 / sidebar 353);
    Mobile: single column, three sidebar blocks drop after body (TOC becomes right slide-out drawer, out of flow). */
@@ -210,9 +194,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* M6-3: main column is no longer a paper card (`toc` body sits directly on canvas),
-   radius/border/shadow delegated to sidebar TOC card and author card; `.post-sheet` class name must be kept
-   (e2e `route-zh` asserts exactly 1), so only surface collected, not structure. */
+/* The `.post-sheet` class name must be kept; only its surface is styled here. */
 .post-sheet {
     box-sizing: border-box;
     width: 100%;
@@ -223,7 +205,7 @@
     box-shadow: none;
 }
 
-/* ── Mobile TOC Entry (M6-3) ───────────────────────────────── */
+/* Mobile TOC entry */
 
 .post-toolbar {
     display: none;
@@ -274,7 +256,7 @@
     outline-offset: 2px;
 }
 
-/* ── Comments (M6-3 only moves position: bottom of main column; interaction still owned by M7-2) ───────── */
+/* Comments remain at the bottom of the main column; interaction is handled elsewhere. */
 
 .post-comments {
     max-width: var(--layout-article);
@@ -527,8 +509,6 @@
     color: var(--color-fg-on-accent);
     background-color: var(--color-accent-solid);
 }
-
-/* ── Series Nav (M5-13 · N-1b)───────────────────────────────── */
 
 /* Series nav: after footer (tags/copyright), before share bar.
    Deliberately **no background**: `--color-fg-muted` on `--color-bg-sunken` only 4.41 (light) /
@@ -898,11 +878,10 @@
     color: var(--color-fg-default);
 }
 
-/* ── TOC (D-0082: build-time structure + tocbot enhancement) ─────────────── */
+/* TOC */
 
-/* M6-3: TOC changed from "fixed floating on viewport right" to 8/4 card inside right column;
-   sticky handled by `.post-rail__sticky` whole column (see above), this file only paints surface.
-   The .toc.post-toc selector prefix outweighs the .toc-* chain in toc.css, so restyling doesn't depend on bundle order. */
+/* The TOC is a card in the right column; `.post-rail__sticky` handles the sticky column.
+   The `.toc.post-toc` prefix keeps this surface override independent of bundle order. */
 .toc.post-toc {
     box-sizing: border-box;
     position: static;
@@ -1033,7 +1012,7 @@
     color: var(--color-fg-link);
 }
 
-/* ── TOC drawer (M6-3): Desktop = normal block, Mobile = slide out from right ─────── */
+/* TOC drawer: normal block on desktop and a right-side slide-out on mobile. */
 
 /* `popover` UA styles default `display:none` + fixed/inset/margin auto; desktop needs it as a regular block.
    Card participates in right-rail grid, so revert UA layer entirely to static block (selector includes [popover] for semantics). */
@@ -1224,8 +1203,7 @@
 
 /* ── Keyboard accessibility: focus ring for TOC links (tocbot generates a[href]; browsers removed the default ring in newer versions) ── */
 .toc.post-toc .toc-link:focus-visible,
-/* Focus ring consolidation: global.css's `:focus-visible` uses old --color-accent (loads after this file).
-   Elements inside `.post` / `.toc` all switch to --color-ring-focus (§3.0-5 criteria). */
+/* Elements inside `.post` / `.toc` use `--color-ring-focus`; global focus styles load after this file. */
 .post a[href]:focus-visible,
 .post button:focus-visible,
 .post summary:focus-visible,
@@ -1242,8 +1220,7 @@
     border-radius: var(--radius-xs);
 }
 
-/* Reading progress (D-0089; throttle strategy in JS, don't touch here).
-   `.content` prefix overrides shared article.css's same-named `.reading-progress` (loads after this file). */
+/* Throttling belongs in JS. The `.content` prefix overrides the shared `.reading-progress` rule. */
 .content .reading-progress {
     height: 2px;
     background: var(--color-accent-solid);
@@ -1513,7 +1490,7 @@
     }
 }
 
-/* ── Reduced motion (§3.0-6): only disables animation, doesn't hide content ─────────────── */
+/* Reduced motion disables animation without hiding content. */
 
 @media (prefers-reduced-motion: reduce) {
     .post-crumbs__link,

@@ -1,16 +1,16 @@
 /**
- * Encrypted text unlock (M7-5b)
+ * Encrypted text unlock.
  *
  * Render two states: **gate card** (entry button when locked) and **unlock dialog** (native `<dialog>`).
- * Structure is generated at build time by `src/remark-plugin/rehype-encrypted.ts`; this file only handles appearance.
+ * Build-time markup supplies a gate card and native unlock dialog; this file handles appearance.
  *
- * Three hard constraints:
- *   1. 0 color literals — everything goes through semantic tokens (`--color-*` / `--color-status-danger-*`),
+ * Constraints:
+ *   1. Use semantic tokens (`--color-*` / `--color-status-danger-*`),
  *      light/dark follows `[data-theme]` automatically, no new theme branches.
  *  2. Don't touch globals: don't change tokens or existing `overlays.css` rules; only style the `.enc-*` namespace.
  *   3. Motion can be disabled: under `prefers-reduced-motion: reduce`, dialog and panels have 0 animations / 0 transitions.
  *
- * Layout: centered on desktop (native dialog `margin: auto`), bottom-aligned full-width at ≤768px (bottom sheet).
+ * Layout centers the dialog on desktop and uses a full-width bottom sheet on narrow screens.
  */
 
 /* ---------- Gate card (entry) ---------- */

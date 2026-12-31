@@ -1,17 +1,5 @@
-/* ============================================================
-   P-07 · Donations (M2-6b initial version; M8-6-4 visual redesign = donate_supporters_2)
-
-   Layout: PageHero header → 3-column payment cards → annual ledger → donor roster → sponsorship FAQ → acknowledgments.
-   Constraints:
-   - Only consume tokens.css semantic tokens; this file 0 hex / rgb() / hsl().
-   - Sizing uses --space-* / --text-* / --radius-*; px only for 1px / 2px and breakpoints.
-   - All rules are scoped to `.donations` (plus two:has() rules to cap page width).
-     Use `.donations` for the shell name, not `.donate`: the latter is already the post-page tip modal
-     (src/styles/article.css), so the same name would pull in the modal styles.
-   - Page header / section header / empty-error state structure and typography belong to PageHero / SectionHead / DataState;
-     This file only keeps page-level layout; do not duplicate a second visual language (G-05).
-   ============================================================ */
-
+/* Donation page layout. Rules use `.donations`, which is distinct from the post-page tip modal.
+   Shared PageHero, SectionHead, and DataState components own their structure and typography. */
 .main:has(> .content > .donations) {
     width: 100%;
 }
