@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // Guards for code scanning #18/#19 (search data-url) and #17 (bangumi data-src).
-// Not wired into CI/deploy spec lists; run locally or per card acceptance.
+// Not wired into CI/deploy spec lists; run locally or per card.
 
 async function waitForSearchDelegate(page: Page) {
     await page.waitForFunction(
