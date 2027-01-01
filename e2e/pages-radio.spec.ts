@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Radio/SitePlayer deterministic acceptance: route, nav, arm-on-play (cold visitor has 0 `.site-player` nodes and no player chunk or media requests),
+ * Radio/SitePlayer deterministic checks: route, nav, arm-on-play (cold visitor has 0 `.site-player` nodes and no player chunk or media requests),
  * radio summon, collapse/Esc/close unload, ARIA labelling, overflow/BottomTabs and axe. Live-audio assertions require RADIO_LIVE=1 (external stream is not CI-stable).
  */
 

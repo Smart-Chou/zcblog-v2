@@ -5,7 +5,7 @@ import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
 
 /**
- * Gallery acceptance: direct image-host URLs (no `/cdn-cgi/image/` transform), column counts 390→1 / 768→2 / 1440→3,
+ * Gallery checks: direct image-host URLs (no `/cdn-cgi/image/` transform), column counts 390→1 / 768→2 / 1440→3,
  * Fancybox lightbox with focus return, no overflow, axe clean; images routed to 1×1 PNG to prove address shape/count only.
  */
 

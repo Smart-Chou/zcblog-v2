@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Article details acceptance: single h1, no overflow, axe on `.post`/`.toc`, tab order + focus ring ≥2px, reduced-motion,
+ * Article details checks: single h1, no overflow, axe on `.post`/`.toc`, tab order + focus ring ≥2px, reduced-motion,
  * CLS ≤0.05, no extra requests when share modal closed; TOC rendered into build artifact and links navigate, reading progress advances, view-count placeholder present.
  */
 

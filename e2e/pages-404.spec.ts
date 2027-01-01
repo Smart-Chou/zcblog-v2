@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-/* 404 acceptance: `/404/` 200, exactly one h1 with no skipped heading levels; 1440/1024/390 × light/dark no overflow; axe WCAG 2.x A/AA serious/critical 0;
+/* 404 page checks: `/404/` 200, exactly one h1 with no skipped heading levels; 1440/1024/390 × light/dark no overflow; axe WCAG 2.x A/AA serious/critical 0;
    zero-JS diagnostic copy + 3 beacons + home/archive/search hints; no <img>; reduced-motion 0 animations; ≥1025 beacons 3-col, ≤640 watermark behind title. */
 
 const AXE_SOURCE = readFileSync(
