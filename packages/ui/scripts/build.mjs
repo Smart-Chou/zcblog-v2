@@ -74,9 +74,7 @@ if (missing.length) fail(`manifest declared entry missing:${missing.join(", ")}`
 
 // 4) Barrel files must point to actual components in dist (to prevent tsc from silently stripping.astro files).
 const barrel = readFileSync(path.join(dist, "index.js"), "utf8");
-const notReexported = components.filter(
-    (file) => !barrel.includes(`./${file.replace(/\.astro$/, ".astro")}`),
-);
+const notReexported = components.filter((file) => !barrel.includes(`./${file}`));
 if (notReexported.length) fail(`dist/index.js does not re-export:${notReexported.join(", ")}`);
 
 const size = (dir) =>
