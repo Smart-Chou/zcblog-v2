@@ -5303,3 +5303,98 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Acceptance boundary**: Only `docs/markdown-plugin-order.md` may be added as a new `T.rules` entry. The corresponding `changeLog` entry uses this decision number. Existing classifications, rule precedence, validation logic, and all other allowlists remain unchanged.
 - **Prohibition**: Do not add any other docs, Markdown, theme, overlay, or exclude allowlist entries as part of this decision.
 - **Reversibility**: Reversible. Remove this exact `T.rules` entry and its `changeLog` record if the document is no longer a theme contract.
+
+## D-0313 · HTML tag sanitization does a single replacement pass; strip nested tags in a loop until stable and remove residual `<>`; `rules/pitfalls.md` §4.11 (2027-01-01)
+
+- **Date**: 2027-01-01
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Decided.
+- **Background**: Daily retrospective 2027-01-01, suggestion 1 (Orca item 267). `2b46cd72` added `sanitizeComment` in `scripts/fetch-douban.mjs` with a single `.replace(/<[^>]*>/g, "").replace(/[<>]/g, "").trim()` pass; follow-up `c3fe2be4` changed it to `while (/<[^>]*>/.test(out)) { out = out.replace(/<[^>]*>/g, ""); }` before the same `<>` strip and trim (`scripts/fetch-douban.mjs:72-78`). One global `<[^>]*>` pass already produces the same output as the loop for the current pattern; the loop makes the fixed point explicit.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.11` "HTML tag sanitization does a single replacement pass; strip nested tags in a loop until stable and remove residual `<>`" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2027-01-01)`; no promotion); header count at `:6` becomes `10 chapters, 42 items`.
+  - Rule: sanitize untrusted HTML fragments by stripping tags in a loop until the intermediate output contains no tag, then remove any residual `<`/`>`; add a regression case with nested tag input (`<scr<script>ipt>`).
+  - Card `gov-daily-review-20270101-pitfalls`.
+- **Alternatives**:
+  - Keep the single replacement pass on the strength of the current `<[^>]*>` pattern: rejected; the invariant is neither documented nor covered by a test, so narrowing the pattern later would reopen nested-tag bypass.
+  - Replace tag stripping with a parser-based sanitizer: not adopted in this record; the fetcher extracts a plain-text comment field, so the loop is the minimal guard in place.
+- **Rationale**: Looping until no tag remains makes the sanitizer idempotent and keeps the guarantee explicit if the tag pattern or regex engine changes; today the single pass yields the same output, so the risk is future pattern drift.
+- **Cost / What was given up**: One extra regex test per loop iteration on short comment strings; nested inputs are evaluated until stable instead of once.
+- **Verification**: `rules/pitfalls.md` §4.11 text recorded in the same commit; base `60e46794`: `scripts/fetch-douban.mjs:72-78` holds `sanitizeComment`, `c3fe2be4` diff shows the `while` loop; `pnpm lint`, `pnpm type-check` and `pnpm gates:all` pass.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.11 entry and header count; no code or baseline change.
+- **References**: `rules/pitfalls.md` §4.11, `scripts/fetch-douban.mjs:72-78`, `2b46cd72`, `c3fe2be4`, item 267, `.claude/state/cards/gov-daily-review-20270101-pitfalls.md`.
+
+## D-0314 · URL validation checks only protocol and same-origin; the returned URL still needs `<>` stripping before it enters a DOM sink; `rules/pitfalls.md` §4.12 (2027-01-01)
+
+- **Date**: 2027-01-01
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Decided.
+- **Background**: Daily retrospective 2027-01-01, suggestion 2 (Orca item 267). `774505f0` added `safeResultUrl` in `src/utils/search-template.js:125-134` and `e2e/security-url-guard.spec.ts` (guards for the search `data-url` and bangumi `data-src` flows); follow-up `8580fc87` changed the return at `src/utils/search-template.js:131` to `(target.pathname + target.search + target.hash).replace(/[<>]/g, "")`. `new URL` percent-encodes literal `<`/`>` in `pathname`/`search`; the `js/xss-through-dom` flow remained because scheme and origin checks are not recognized sanitizers for the `window.location.href` / `window.open` assignments.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.12` "URL validation checks only protocol and same-origin; the returned URL still needs `<>` stripping before it enters a DOM sink" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2027-01-01)`; no promotion); header count at `:6` becomes `10 chapters, 42 items`.
+  - Rule: when a validator's output is written into HTML attributes or DOM sinks, besides scheme and same-origin checks strip or encode attribute-breaking characters (`<`, `>`, quotes) in the returned string itself so callers can splice it without extra escaping; keep the guard spec covering the search `data-url` and bangumi `data-src` paths.
+  - Card `gov-daily-review-20270101-pitfalls`.
+- **Alternatives**:
+  - Rely on `new URL` normalizing the input and on scheme/origin checks alone: rejected; those checks do not sanitize the returned string for HTML/JS sinks and the code scanning flow stayed open.
+  - Escape at each call site instead of inside `safeResultUrl`: rejected; `safeResultUrl` is called from click, auxclick and sub-result paths, and a single sanitized return value keeps every caller safe.
+- **Rationale**: The return value is spliced into DOM attributes and assigned to navigation sinks; sanitizing inside the validator lets every caller treat the result as safe and matches the metacharacter sanitizer recognized by code scanning.
+- **Cost / What was given up**: Every call to `safeResultUrl` runs one extra global regex replace; the guard spec is not wired into CI/deploy lists and stays a local check.
+- **Verification**: `rules/pitfalls.md` §4.12 text recorded in the same commit; base `60e46794`: `src/utils/search-template.js:125-134` holds `safeResultUrl` with the `<>` strip at `:131`; `8580fc87` diff shows the replace; `pnpm lint`, `pnpm type-check` and `pnpm gates:all` pass.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.12 entry and header count; no code or test change.
+- **References**: `rules/pitfalls.md` §4.12, `src/utils/search-template.js:125-134`, `e2e/security-url-guard.spec.ts`, `774505f0`, `8580fc87`, item 267, `.claude/state/cards/gov-daily-review-20270101-pitfalls.md`.
+
+## D-0315 · Escaping separators in generated Markdown or JS text without escaping backslashes first; `rules/pitfalls.md` §4.13 (2027-01-01)
+
+- **Date**: 2027-01-01
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Decided.
+- **Background**: Daily retrospective 2027-01-01, suggestion 3 (Orca item 267). `04feda66` fixed three generators in one commit: `scripts/export-public.mjs:2380` escapes `\` before `|`; `scripts/generate-icons.js:283` escapes `\` before `'`; `scripts/report-data-freshness.mjs:155-159` `mdCell` escapes `\` at `:157` before `|` at `:158`.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.13` "Escaping separators in generated Markdown or JS text without escaping backslashes first" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2027-01-01)`; no promotion); header count at `:6` becomes `10 chapters, 42 items`.
+  - Rule: when writing a value into generated Markdown or a JS string literal, escape backslashes first (`\` → `\\`) and then the delimiter (`|` → `\|`, `'` → `\'`); verify generators with a sample containing backslashes and check the decoded output.
+  - Card `gov-daily-review-20270101-pitfalls`.
+- **Alternatives**:
+  - Escape only the delimiter as before: rejected; an existing backslash combines with the inserted escape into `\\|` or `\\'`, changing rendered or literal values.
+  - Rely on gates to catch the corruption: rejected; current gates check generated file structure and counts, not decoded text semantics.
+- **Rationale**: Escaping order is the difference between the delimiter being escaped and the backslash itself being doubled; fixing `\` first makes the generated output match the input text when parsed.
+- **Cost / What was given up**: Generated tables and icon string literals add one more replace pass per value; no test pins a backslash-containing sample yet.
+- **Verification**: `rules/pitfalls.md` §4.13 text recorded in the same commit; base `60e46794`: `scripts/export-public.mjs:2380`, `scripts/generate-icons.js:283`, `scripts/report-data-freshness.mjs:157-158` show the backslash-first replace order; `pnpm lint`, `pnpm type-check` and `pnpm gates:all` pass.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.13 entry and header count; no script or output change.
+- **References**: `rules/pitfalls.md` §4.13, `scripts/export-public.mjs:2380`, `scripts/generate-icons.js:283`, `scripts/report-data-freshness.mjs:155-159`, `04feda66`, item 267, `.claude/state/cards/gov-daily-review-20270101-pitfalls.md`.
+
+## D-0316 · `actions/cache` in a `contents: write` workflow caches default-branch-scoped files, triggering cache poisoning alerts; `rules/pitfalls.md` §4.14 (2027-01-01)
+
+- **Date**: 2027-01-01
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Decided.
+- **Background**: Daily retrospective 2027-01-01, suggestion 4 (Orca item 267). `0f17ba76` removed the 12-line `Cache OG image fonts` step (`actions/cache@v6`, `path: .astro/fonts`, `key: og-fonts-v1-${{ hashFiles('packages/og-image/src/route.ts') }}`, `restore-keys: og-fonts-v1-`) from `.github/workflows/visual-baseline-linux.yml`; the workflow declares `permissions: contents: write` at `:27-28`; the step was added by `34754ce7` and code scanning alert #1 (`actions/cache-poisoning/direct-cache`) pointed at it. The tree still caches `.astro/fonts` with `actions/cache@v6` in `a11y-nightly.yml`, `a11y-pr.yml`, `ci.yml`, `deploy-matrix.yml`, `deploy.yml` and `perf.yml`, none of which has `contents: write`.
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.14` "`actions/cache` in a `contents: write` workflow caches default-branch-scoped files, triggering cache poisoning alerts" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2027-01-01)`; no promotion); header count at `:6` becomes `10 chapters, 42 items`.
+  - Rule: do not use `actions/cache` to restore default-branch-scoped writable cache directories (such as `.astro/fonts`) in a workflow or job with `contents: write`; fetch the files from a fixed source, verify them read-only, or move the cache use to a job without write permission; check the workflow's `permissions` block before adding `actions/cache`.
+  - Card `gov-daily-review-20270101-pitfalls`.
+- **Alternatives**:
+  - Keep the cache step with a narrower key: rejected; `restore-keys` prefix restore and cross-branch cache writes are the poisoning vector, and removing the step is the fix that closed alert #1.
+  - Scope the cache to the default branch only via a workflow condition: not adopted; it is still a cache in a `contents: write` workflow, and the workflow does not need cached fonts enough to keep the risk.
+- **Rationale**: Cache entries can be written from low-privilege branches and restored by privileged workflows; a `contents: write` workflow that restores writable cache files trusts attacker-influenced input, which is the cache-poisoning pattern code scanning flags.
+- **Cost / What was given up**: `visual-baseline-linux.yml` fetches `.astro/fonts` from `raw.githubusercontent.com` on first use again, so the run depends on that host and can hit the HTTP 503 flake the cache originally mitigated; the other six workflows keep the cache because they have no write permission.
+- **Verification**: `rules/pitfalls.md` §4.14 text recorded in the same commit; base `60e46794`: `.github/workflows/visual-baseline-linux.yml:27-28` has `permissions: contents: write` and no `actions/cache` step; `grep -n 'contents: write' .github/workflows/*.yml` matches only `friend-link.yml:41`, `release.yml:240` and `visual-baseline-linux.yml:28`; `0f17ba76` diff removes the 12-line cache step; `pnpm lint`, `pnpm type-check` and `pnpm gates:all` pass.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.14 entry and header count; no workflow change in this commit.
+- **References**: `rules/pitfalls.md` §4.14, `.github/workflows/visual-baseline-linux.yml:27-28`, `.github/workflows/{a11y-nightly,a11y-pr,ci,deploy-matrix,deploy,perf}.yml`, `0f17ba76`, `34754ce7`, item 267, `.claude/state/cards/gov-daily-review-20270101-pitfalls.md`.
+
+## D-0317 · Gate regexes parsing HTML miss whitespace/attributes in closing tags and case variants, undercounting inline script bytes; `rules/pitfalls.md` §4.15 (2027-01-01)
+
+- **Date**: 2027-01-01
+- **Gate**: Governance (pitfalls record · CI gates and probes)
+- **Status**: Decided.
+- **Background**: Daily retrospective 2027-01-01, suggestion 5 (Orca item 267). `986023cf` changed the inline script regex in `scripts/gates/perf-budget.py` (now `:116`) from `</script>` to `</script[^>]*>`, and follow-up `a543b8f5` added `re.I` to the same line; in the same PR `cab98bae` replaced the dynamic status-marker regex in `scripts/visual/build-state-baseline.mjs` with literal matching (`hasUnquotedMarker` at `:76-83`, `hasStateMarker` at `:85-91`, called at `:128`).
+- **Decision**:
+  - `rules/pitfalls.md` §4 gains `### 4.15` "Gate regexes parsing HTML miss whitespace/attributes in closing tags and case variants, undercounting inline script bytes" (Phenomenon / Root Cause / Solution; `Seen: 1 time (2027-01-01)`; no promotion); header count at `:6` becomes `10 chapters, 42 items`.
+  - Rule: when a gate script parses HTML with regex (for example counting inline `<script>` content), allow attributes and whitespace in the closing tag (`</script[^>]*>`) and add the case-insensitive flag (`re.I`); prefer an HTML parser when the measurement is load-bearing, or pin fixtures for uppercase, attribute-bearing and whitespace-bearing closing tags.
+  - Card `gov-daily-review-20270101-pitfalls`.
+- **Alternatives**:
+  - Match only the exact lowercase `</script>`: rejected; whitespace, attributes and uppercase end tags are skipped, undercounting inline JS bytes and loosening the budget gate.
+  - Rewrite `perf-budget.py` to use an HTML parser: not part of this change; broader scope left as a separate proposal.
+- **Rationale**: HTML end tags allow whitespace/attributes and case-insensitive names, so a literal closing tag is a false-precision pattern; allowing `[^>]*` and `re.I`, or using a parser, makes the measured payload match the real one.
+- **Cost / What was given up**: None beyond the one-line regex change; the gate still uses regex rather than a parser and other gates parsing HTML with regex remain unaudited.
+- **Verification**: `rules/pitfalls.md` §4.15 text recorded in the same commit; base `60e46794`: `scripts/gates/perf-budget.py:116` holds `</script[^>]*>` with `re.I`; `986023cf` and `a543b8f5` diffs show the two edits; `scripts/visual/build-state-baseline.mjs:76-91,128` show literal matching; `pnpm lint`, `pnpm type-check` and `pnpm gates:all` pass.
+- **Reversibility**: Reversible. Revert the `rules/pitfalls.md` §4.15 entry and header count; no gate script change in this commit.
+- **References**: `rules/pitfalls.md` §4.15, `scripts/gates/perf-budget.py:116`, `scripts/visual/build-state-baseline.mjs:76-91`, `986023cf`, `a543b8f5`, `cab98bae`, item 267, `.claude/state/cards/gov-daily-review-20270101-pitfalls.md`.

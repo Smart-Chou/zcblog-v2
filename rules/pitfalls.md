@@ -3,7 +3,7 @@
 > The sole source of truth for this document is code repository `rules/pitfalls.md`; the archived governance-repository copy is no longer maintained.
 > Fixed order for adding pitfalls: first append `docs/governance/decision-log.md` (get `D-xxxx`), then categorize—reversing leaves pitfalls without decision numbers.
 > When referencing, cite the decision number, not the section number (section numbers shift with categorization).
-> Full text: 10 chapters, 37 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
+> Full text: 10 chapters, 42 items: Visual Baseline / Content Contract / Astro Build / CI Gates & Probes / Containers / Deployment Domains / macOS & Git Toolchain / Service Credentials / Retrospectives & Promotions / Governance Documents.
 > The commonality among these pitfalls is not "wrong commands," but that **the verification methods themselves are deceptive** (false green / false red / false success); confirm the criteria are not broken before fixing business logic. <!-- D-0178 -->
 
 > This document is the retrieval layer for `decision-log.md`, not its replacement. The decision-log appends by timestamp to answer "why was this decided then"; this document categorizes by domain to answer "what should I check when I encounter X now".
@@ -218,6 +218,56 @@ Seen: 1 time (2026-12-25).
 **Solution**: When axe reports `color-contrast incomplete` for HTML labels inside an SVG `foreignObject`, set the label background to the computed fill of the node shape underneath. This does not change the rendering, and do not use site tokens (they conflict with mermaid's default light nodes in dark theme); skip shapes whose fill is empty, `none` or `transparent`.
 
 Seen: 1 time (2026-12-25).
+
+### 4.11 HTML tag sanitization does a single replacement pass; strip nested tags in a loop until stable and remove residual `<>`
+
+**Phenomenon**: `2b46cd72` added `sanitizeComment` in `scripts/fetch-douban.mjs` with one `.replace(/<[^>]*>/g, "").replace(/[<>]/g, "").trim()` pass; follow-up `c3fe2be4` changed it (`scripts/fetch-douban.mjs:72-78`) to `while (/<[^>]*>/.test(out)) { out = out.replace(/<[^>]*>/g, ""); }` before `.replace(/[<>]/g, "").trim()`.
+
+**Root Cause**: A single replacement pass states no fixed-point guarantee: sanitization is only safe when re-running the pattern on the output changes nothing. With the current `<[^>]*>` global pattern one pass already happens to produce the same output as the loop, so the loop guards against future pattern narrowing (for example stripping only known tag names) or regex-engine differences that let nested input like `<scr<script>ipt>` leave a fragment that re-forms into a tag; no regression case pins nested input today.
+
+**Solution**: Sanitize untrusted HTML fragments by stripping tags in a loop until the intermediate output contains no match, then remove any residual `<`/`>` characters; add a regression case with nested tag input (`<scr<script>ipt>`) so a later pattern change cannot silently reopen the bypass. (D-0313)
+
+Seen: 1 time (2027-01-01).
+
+### 4.12 URL validation checks only protocol and same-origin; the returned URL still needs `<>` stripping before it enters a DOM sink
+
+**Phenomenon**: `774505f0` added `safeResultUrl` in `src/utils/search-template.js:125-134` (checks `http:`/`https:` and same origin, then returns `target.pathname + target.search + target.hash`) and `e2e/security-url-guard.spec.ts`; follow-up `8580fc87` changed the return at `src/utils/search-template.js:131` to `(target.pathname + target.search + target.hash).replace(/[<>]/g, "")`.
+
+**Root Cause**: Scheme and origin checks reject `javascript:` and cross-origin URLs, but they are not HTML/JS sanitizers: `safeResultUrl` results come from DOM `data-url` attributes and are assigned to `window.location.href` / `window.open`, so code scanning `js/xss-through-dom` kept flagging the flow even though `new URL` percent-encodes literal `<`/`>` in `pathname`/`search`. Adding the global `<>` strip on the return value gives the query the metacharacter sanitizer it recognizes and makes the returned string safe to splice into attributes.
+
+**Solution**: When a validator's output is written into HTML attributes or DOM sinks, besides scheme and same-origin checks strip or encode attribute-breaking characters (`<`, `>`, quotes) in the returned string itself, so callers can splice it without extra escaping; keep the guard spec covering the search `data-url` and bangumi `data-src` paths (`e2e/security-url-guard.spec.ts`). (D-0314)
+
+Seen: 1 time (2027-01-01).
+
+### 4.13 Escaping separators in generated Markdown or JS text without escaping backslashes first
+
+**Phenomenon**: `04feda66` fixed three generators in one commit: `scripts/export-public.mjs:2380` runs `e.sample.replace(/\\/g, "\\\\")` before `.replace(/\|/g, "\\|")`; `scripts/generate-icons.js:283` runs `svg.replace(/\\/g, "\\\\")` before `.replace(/'/g, "\\'")`; `scripts/report-data-freshness.mjs:155-159` `mdCell` runs `.replace(/\\/g, "\\\\")` at `:157` before `.replace(/\|/g, "\\|")` at `:158`.
+
+**Root Cause**: Escaping only the delimiter (`|` in a Markdown table cell, `'` in a JS string literal) turns an existing backslash plus the newly inserted escape into `\\|` or `\\'`, which changes the rendered table cell or the string literal value; gates check generated files' structure and counts, not the decoded text semantics, so the corruption is invisible.
+
+**Solution**: When writing a value into generated Markdown or a JS string literal, escape backslashes first (`\` → `\\`) and then the delimiter (`|` → `\|`, `'` → `\'`); verify generators with a sample containing backslashes and check the decoded output. (D-0315)
+
+Seen: 1 time (2027-01-01).
+
+### 4.14 `actions/cache` in a `contents: write` workflow caches default-branch-scoped files, triggering cache poisoning alerts
+
+**Phenomenon**: `0f17ba76` removed the `Cache OG image fonts` step (`actions/cache@v6`, `path: .astro/fonts`, `key: og-fonts-v1-${{ hashFiles('packages/og-image/src/route.ts') }}`, `restore-keys: og-fonts-v1-`) from `.github/workflows/visual-baseline-linux.yml`, which declares `permissions: contents: write` at `:27-28`; the step had been added by `34754ce7` and was the target of code scanning alert #1 (`actions/cache-poisoning/direct-cache`).
+
+**Root Cause**: `actions/cache` entries can be written from a low-privilege branch or PR and restored by a privileged workflow; in a `contents: write` workflow the restored cache content (here fonts under `.astro/fonts`) becomes trusted input to a job that can write to the repository, and the `restore-keys` prefix widens restore beyond the exact key. The tree still caches `.astro/fonts` with `actions/cache@v6` in `a11y-nightly.yml`, `a11y-pr.yml`, `ci.yml`, `deploy-matrix.yml`, `deploy.yml` and `perf.yml`, none of which has `contents: write`.
+
+**Solution**: Do not use `actions/cache` to restore default-branch-scoped writable cache directories (such as `.astro/fonts`) in a workflow or job with `contents: write`; fetch the files from a fixed source, verify them read-only, or move the cache use to a job without write permission. Check the workflow's `permissions` block before adding `actions/cache`. (D-0316)
+
+Seen: 1 time (2027-01-01).
+
+### 4.15 Gate regexes parsing HTML miss whitespace/attributes in closing tags and case variants, undercounting inline script bytes
+
+**Phenomenon**: `986023cf` changed the inline script regex in `scripts/gates/perf-budget.py` (now `:116`) from `</script>` to `</script[^>]*>`, and follow-up `a543b8f5` added `re.I` to the same line; in the same PR `cab98bae` replaced the dynamic status-marker regex in `scripts/visual/build-state-baseline.mjs` with literal matching (`hasUnquotedMarker` / `hasStateMarker` at `:76-91`, called at `:128`).
+
+**Root Cause**: HTML end tags may carry whitespace or attributes (`</script >`) and tag names are case-insensitive (`</SCRIPT>`); a pattern matching only the exact lowercase `</script>` skips those closing tags, so the measured `inline_js` bytes are undercounted and the perf-budget gate runs looser than the real payload.
+
+**Solution**: When a gate script parses HTML with regex (for example counting inline `<script>` content), allow attributes and whitespace in the closing tag (`</script[^>]*>`) and add the case-insensitive flag (`re.I`); prefer an HTML parser when the measurement is load-bearing, or at least pin fixtures for uppercase, attribute-bearing and whitespace-bearing closing tags so the regex cannot silently loosen. (D-0317)
+
+Seen: 1 time (2027-01-01).
 
 ---
 
