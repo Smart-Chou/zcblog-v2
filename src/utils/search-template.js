@@ -128,7 +128,7 @@ function safeResultUrl(raw) {
         var target = new URL(raw, window.location.href);
         if (target.protocol !== "http:" && target.protocol !== "https:") return "";
         if (target.origin !== window.location.origin) return "";
-        return target.pathname + target.search + target.hash;
+        return (target.pathname + target.search + target.hash).replace(/[<>]/g, "");
     } catch (e) {
         return "";
     }
