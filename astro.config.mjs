@@ -10,6 +10,8 @@ import icon from "astro-icon";
 import mdx from "@astrojs/mdx";
 import remarkDirective from "remark-directive";
 import remarkGfm from "remark-gfm"; // GitHub Flavored Markdown
+import remarkCjkFriendly from "remark-cjk-friendly/parseOnly";
+import remarkCjkFriendlyGfmStrikethrough from "remark-cjk-friendly-gfm-strikethrough/parseOnly";
 import rehypeSlug from "rehype-slug"; // Add ID to heading
 import rehypeAutolinkHeadings from "rehype-autolink-headings"; // Add anchor to heading
 import rehypeComponents from "rehype-components"; /* Render the custom directive content */
@@ -294,6 +296,8 @@ export default defineConfig({
                 remarkAlign,
                 remarkAsides({}),
                 remarkGfm,
+                remarkCjkFriendly,
+                remarkCjkFriendlyGfmStrikethrough,
                 remarkImageGrid,
                 remarkGithubCard,
                 remarkTabs,

@@ -181,6 +181,28 @@ describe("rehype-encrypted", () => {
         expect(id.startsWith("/")).toBe(false);
     });
 
+    it("Deterministic block ids: ec-1, ec-2 per tree, stable across builds", () => {
+        const buildTree = () => {
+            const first = treeWithWrapper("pw", "First secret");
+            const second = treeWithWrapper("pw", "Second secret");
+            return { type: "root", children: [first.children[0], second.children[0]] };
+        };
+        const collectIds = () => {
+            const tree: any = buildTree();
+            run(tree);
+            return findAll(
+                tree,
+                (n) =>
+                    typeof n.properties?.id === "string" &&
+                    n.properties.id.startsWith("encrypted-container-"),
+            ).map((n) => n.properties.id);
+        };
+
+        const firstIds = collectIds();
+        expect(firstIds).toEqual(["encrypted-container-ec-1", "encrypted-container-ec-2"]);
+        expect(collectIds()).toEqual(firstIds);
+    });
+
     it("Regular nodes unaffected", () => {
         const tree: any = {
             type: "root",

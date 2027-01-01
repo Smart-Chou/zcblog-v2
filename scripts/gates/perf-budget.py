@@ -113,7 +113,7 @@ def stats(dist, page):
                 missing.append(u)      # Missing reference = failure, not 0 (red team G3-round1 I-03)
         return b
 
-    inline_js = sum(len(x) for x in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", text, re.S))
+    inline_js = sum(len(x) for x in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script[^>]*>", text, re.S | re.I))
     html_bytes = os.path.getsize(html_path)
     return {
         "page": page,

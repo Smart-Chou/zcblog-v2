@@ -83,8 +83,9 @@ export async function startStaticServer(root: string, port: number): Promise<Sta
                 }
                 createReadStream(target).pipe(response);
             } catch (error) {
+                console.error("[static-server] request failed:", error);
                 response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
-                response.end(String(error));
+                response.end("internal server error");
             }
         })();
     });

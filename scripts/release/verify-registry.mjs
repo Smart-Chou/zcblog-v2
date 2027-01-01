@@ -76,7 +76,7 @@ const publishNames = new Set(
 const publishTimes = [];
 
 for (const p of packages.filter((x) => publishNames.has(x.name))) {
-    const meta = await getJson(`${REGISTRY}/${encodeURIComponent(p.name).replace("%40", "@")}`);
+    const meta = await getJson(`${REGISTRY}/${encodeURIComponent(p.name).replaceAll("%40", "@")}`);
     const key = `${p.name}@${p.version}`;
     const f = (facts.packages[p.name] = {
         localVersion: p.version,
@@ -173,7 +173,7 @@ for (const p of packages.filter((x) => publishNames.has(x.name))) {
         if (
             bundle.status === 200 &&
             f.provenance === EXPECTED_PROVENANCE &&
-            types.includes(EXPECTED_PROVENANCE)
+            types.some((t) => t === EXPECTED_PROVENANCE)
         ) {
             c.pass("R6", `${p.name}@${latest} Provenance = SLSA v1 (attestation bundle reachable)`);
         } else {
@@ -208,7 +208,7 @@ for (const p of packages.filter((x) => publishNames.has(x.name))) {
 
 // ---- R9: Off-manifest packs must remain 404 (UI does not publish) ----
 for (const p of packages.filter((x) => !publishNames.has(x.name))) {
-    const probe = await getJson(`${REGISTRY}/${encodeURIComponent(p.name).replace("%40", "@")}`);
+    const probe = await getJson(`${REGISTRY}/${encodeURIComponent(p.name).replaceAll("%40", "@")}`);
     facts.nonPublish[p.name] = { httpStatus: probe.status, private: p.private };
     if (probe.status === 404) {
         c.pass("R9", `${p.name} Registry 404 (outside publish manifest, expected)`);
@@ -226,7 +226,7 @@ for (const p of packages.filter((x) => !publishNames.has(x.name))) {
 
 // ---- R10: 0.0.0-stage placeholder read-only check (unpublish requires PO approval) ----
 for (const name of publishNames) {
-    const meta = await getJson(`${REGISTRY}/${encodeURIComponent(name).replace("%40", "@")}`);
+    const meta = await getJson(`${REGISTRY}/${encodeURIComponent(name).replaceAll("%40", "@")}`);
     if (meta.status !== 200) continue;
     const exists = Boolean(meta.body.versions?.[PLACEHOLDER]);
     const at = meta.body.time?.[PLACEHOLDER] ?? null;

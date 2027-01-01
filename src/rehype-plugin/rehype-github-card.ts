@@ -1,6 +1,17 @@
 /// <reference types="mdast" />
 import { h } from "hastscript";
 
+const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
+
+function repoCardUuid(repo: string): string {
+    let hash = 2166136261;
+    for (let i = 0; i < repo.length; i++) {
+        hash ^= repo.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return `GC${(hash >>> 0).toString(36)}`;
+}
+
 /**
  * GitHub repo card component
  * Syntax:::github[owner/repo]
@@ -15,11 +26,11 @@ export function GithubCardComponent(properties: any, children: any) {
         if (labelChild) repo = labelChild.value.trim();
     }
 
-    if (!repo || !repo.includes("/"))
+    if (!repo || typeof repo !== "string" || !REPO_PATTERN.test(repo))
         return h("div", { class: "hidden" }, [
             'Invalid repository. ("repo" must be in format "owner/repo")',
         ]);
-    const cardUuid = `GC${Math.random().toString(36).slice(-6)}`;
+    const cardUuid = repoCardUuid(repo);
 
     const nAvatar = h(`div#${cardUuid}-avatar`, { class: "gc-avatar" });
     const nLanguage = h(`span#${cardUuid}-language`, { class: "gc-language" }, "Waiting...");

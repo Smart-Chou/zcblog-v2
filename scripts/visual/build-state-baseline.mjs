@@ -73,6 +73,23 @@ const nodeOptions = [process.env.NODE_OPTIONS, `--require=${freezeClock}`]
     .join(" ");
 const started = Date.now();
 
+function hasUnquotedMarker(html, marker) {
+    let idx = -1;
+    while ((idx = html.indexOf(marker, idx + 1)) !== -1) {
+        const next = html[idx + marker.length];
+        if (next === ">" || (next !== undefined && /\s/.test(next))) return true;
+    }
+    return false;
+}
+
+function hasStateMarker(html, pageName, state) {
+    return (
+        html.includes(`data-${pageName}-status="${state}"`) ||
+        html.includes(`data-${pageName}-status='${state}'`) ||
+        hasUnquotedMarker(html, `data-${pageName}-status=${state}`)
+    );
+}
+
 for (const state of states) {
     const outDir = path.join(OUT_ROOT, state);
     const env = {
@@ -107,11 +124,8 @@ for (const state of states) {
         }
         const html = readFileSync(file, "utf8");
         // The postbuild step collapses/minifies HTML, so the attribute may come back unquoted
-        // (`data-projects-status=empty`); match both forms instead of a single literal.
-        const marker = new RegExp(
-            `data-${page.name}-status=(?:"${state}"|'${state}'|${state}(?=[\\s>]))`,
-        );
-        if (!marker.test(html)) {
+        // (`data-projects-status=empty`).
+        if (!hasStateMarker(html, page.name, state)) {
             console.error(
                 `✗ ${state}: ${page.html} has no data-${page.name}-status="${state}"` +
                     `— build-time switch not effective, refuse to record ok state as status baseline`,

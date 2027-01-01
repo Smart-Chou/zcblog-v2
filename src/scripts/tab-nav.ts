@@ -10,6 +10,17 @@ function syncTabIndex(root: ParentNode): void {
     });
 }
 
+function safeImageSrc(raw: string | null): string {
+    if (!raw) return "";
+    try {
+        const url = new URL(raw, location.href);
+        if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+        return url.href;
+    } catch {
+        return "";
+    }
+}
+
 function doubanActivate(root: ParentNode, id: string): void {
     root.querySelectorAll<HTMLElement>(".tab-btn[data-tab]").forEach((btn) => {
         const on = btn.getAttribute("data-tab") === id;
@@ -35,7 +46,7 @@ function bangumiActivate(root: ParentNode, id: string): void {
         if (!on) return;
         // Card images are lazy-loaded (data-src); they are only fetched when the tab is switched to
         sec.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((img) => {
-            const src = img.getAttribute("data-src");
+            const src = safeImageSrc(img.getAttribute("data-src"));
             if (src) {
                 img.src = src;
                 img.removeAttribute("data-src");

@@ -5,9 +5,9 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import fg from "fast-glob";
-import { minify } from "html-minifier-terser";
 import { JSDOM } from "jsdom";
 import type { AstroIntegration } from "astro";
+import { collapseHtml } from "../../scripts/postbuild/collapse-html-whitespace.mjs";
 import { config, site } from "../config/index.ts";
 import {
     REDIRECT_PAGE,
@@ -85,11 +85,7 @@ const redirectIntegration = (): AstroIntegration => ({
                         }
 
                         html = dom.serialize();
-                        html = await minify(html, {
-                            removeComments: true,
-                            preserveLineBreaks: true,
-                            collapseWhitespace: true,
-                        });
+                        html = collapseHtml(html).html;
                         await fs.writeFile(file, html);
                     } catch (err: any) {
                         if (err.code === "ENOENT") {
