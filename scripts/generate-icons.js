@@ -278,7 +278,10 @@ async function formatInMemory(content, filepath) {
 function generateIconsFile(iconsMap) {
     const iconEntries = Array.from(iconsMap.entries())
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([name, svg]) => `\t"${name}":\n\t\t'${svg.replace(/'/g, "\\'")}'`)
+        .map(
+            ([name, svg]) =>
+                `\t"${name}":\n\t\t'${svg.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`,
+        )
         .join(",\n");
 
     const content = `/**

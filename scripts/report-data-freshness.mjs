@@ -154,6 +154,7 @@ function truncate(text, max) {
 /** `|` cannot appear directly in markdown tables */
 const mdCell = (text) =>
     String(text ?? "")
+        .replace(/\\/g, "\\\\")
         .replace(/\|/g, "\\|")
         .replace(/\n/g, " ");
 

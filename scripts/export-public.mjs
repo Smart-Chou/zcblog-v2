@@ -2377,7 +2377,7 @@ push("| Category | Files | Lines | Example |");
 push("| --- | --- | --- | --- |");
 for (const [id, e] of residuals) {
     push(
-        `| ${id} | ${e.files.size} | ${e.lines} | ${e.sample ? `\`${e.sample.replace(/\|/g, "\\|")}\`` : "—"} |`,
+        `| ${id} | ${e.files.size} | ${e.lines} | ${e.sample ? `\`${e.sample.replace(/\\/g, "\\\\").replace(/\|/g, "\\|")}\`` : "—"} |`,
     );
 }
 push("");
