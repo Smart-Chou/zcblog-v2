@@ -53,6 +53,11 @@
             "decision": "D-0276",
             "date": "2026-12-21",
             "summary": "Merge governance-repository docs into docs/governance/, make DESIGN.md the sole source of truth, delete docs/DESIGN.vendor.json, and add docs/governance/** to the X rule"
+        },
+        {
+            "decision": "D-0312",
+            "date": "2027-01-01",
+            "summary": "Add docs/markdown-plugin-order.md to the T rules as a tracked Markdown pipeline contract; no other allowlist entries or classification rules change."
         }
     ],
     "classes": {
@@ -87,6 +92,7 @@
                 "docs/package-boundary.md",
                 "docs/overlay-contract.md",
                 "docs/06-performance-budget.md",
+                "docs/markdown-plugin-order.md",
                 "docs/deploy-matrix.md",
                 "docs/upgrade.md",
                 "docs/npm-consumer.md",

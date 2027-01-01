@@ -5293,3 +5293,13 @@ otherwise, the next person seeing "why not Giscus" might mistake it for an omiss
 - **Reversibility**: Reversible. Revert the playbook/soul lines and this entry; no code, gate, workflow or baseline change.
 - **Rollback trigger**: if the integration tree checks fail after a batch push to `origin/dev`, or an after-the-fact gate blind spot is found, the Manager reverts the batch commits on `dev` immediately, reports to the owner, and pauses the D-0311 exception until the owner re-authorizes.
 - **References**: D-0310, item 232, item 255, `.claude/roles/playbook.md` §0.5/§7, `.claude/roles/souls/bot-6.md`, D-0275, D-0309.
+
+## D-0312 · Classify the Markdown plugin order contract as a theme document (2027-01-01)
+
+- **Date**: 2027-01-01
+- **Gate**: Governance (overlay manifest classification)
+- **Decision**: Add the exact tracked path `docs/markdown-plugin-order.md` to `site.manifest.json` `classes.T.rules`.
+- **Background**: The document records the Markdown processor plugin order and parse-only boundary for the theme. `verify-overlay` reported it as `O1 unclassified`, so the manifest classification did not match the repository's tracked theme contract.
+- **Acceptance boundary**: Only `docs/markdown-plugin-order.md` may be added as a new `T.rules` entry. The corresponding `changeLog` entry uses this decision number. Existing classifications, rule precedence, validation logic, and all other allowlists remain unchanged.
+- **Prohibition**: Do not add any other docs, Markdown, theme, overlay, or exclude allowlist entries as part of this decision.
+- **Reversibility**: Reversible. Remove this exact `T.rules` entry and its `changeLog` record if the document is no longer a theme contract.
