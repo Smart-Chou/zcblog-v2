@@ -9,6 +9,7 @@
  */
 
 import { writeFile, mkdir, readdir, unlink, access } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { loadEnvFile } from "./lib/env.mjs";
 import { emptyFetch, failFetch, okFetch, skipFetch } from "./lib/fetch-status.mjs";
@@ -55,11 +56,24 @@ function extractSubjectId(url) {
     return m?.[1] ?? null;
 }
 
-function getType(url) {
-    if (url.includes("movie.douban.com")) return "movie";
-    if (url.includes("book.douban.com")) return "book";
-    if (url.includes("music.douban.com")) return "music";
+export function getType(url) {
+    let hostname = "";
+    try {
+        hostname = new URL(url).hostname;
+    } catch {
+        return "unknown";
+    }
+    if (hostname === "movie.douban.com") return "movie";
+    if (hostname === "book.douban.com") return "book";
+    if (hostname === "music.douban.com") return "music";
     return "unknown";
+}
+
+export function sanitizeComment(raw) {
+    return String(raw ?? "")
+        .replace(/<[^>]*>/g, "")
+        .replace(/[<>]/g, "")
+        .trim();
 }
 
 /** Extract status and clean title from title */
@@ -93,7 +107,7 @@ function parseDescription(descHtml) {
     const commentMatch = descHtml.match(/\u5907\u6ce8:\s*([\s\S]+?)(?:<\/p>|$)/);
     let comment = "";
     if (commentMatch) {
-        comment = commentMatch[1].replace(/<[^>]+>/g, "").trim();
+        comment = sanitizeComment(commentMatch[1]);
     }
 
     return { coverUrl, rating, comment };
@@ -280,4 +294,4 @@ async function main() {
     );
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
