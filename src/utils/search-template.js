@@ -122,20 +122,34 @@ customElements.whenDefined("pagefind-modal").then(applyResultTemplate);
 
 // ── Click event delegation ──
 
+function safeResultUrl(raw) {
+    if (!raw) return "";
+    try {
+        var target = new URL(raw, window.location.href);
+        if (target.protocol !== "http:" && target.protocol !== "https:") return "";
+        if (target.origin !== window.location.origin) return "";
+        return target.pathname + target.search + target.hash;
+    } catch (e) {
+        return "";
+    }
+}
+
 function handleResultClick(e) {
     if (e.target.closest("a")) return;
 
     var sub = e.target.closest(".custom-sub");
     if (sub) {
         var subUrl = sub.getAttribute("data-url");
-        if (subUrl) window.location.href = subUrl;
+        var safeSubUrl = safeResultUrl(subUrl);
+        if (safeSubUrl) window.location.href = safeSubUrl;
         return;
     }
 
     var item = e.target.closest(".custom-result-item");
     if (!item) return;
     var url = item.getAttribute("data-url");
-    if (url) window.location.href = url;
+    var safeUrl = safeResultUrl(url);
+    if (safeUrl) window.location.href = safeUrl;
 }
 
 function handleResultAuxClick(e) {
@@ -145,9 +159,10 @@ function handleResultAuxClick(e) {
     var sub = e.target.closest(".custom-sub");
     var item = e.target.closest(".custom-result-item");
     var url = (sub && sub.getAttribute("data-url")) || (item && item.getAttribute("data-url"));
-    if (url) {
+    var safeUrl = safeResultUrl(url);
+    if (safeUrl) {
         e.preventDefault();
-        window.open(url, "_blank");
+        window.open(safeUrl, "_blank");
     }
 }
 
