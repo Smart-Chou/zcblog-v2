@@ -103,6 +103,7 @@ export function rehypeEncrypted(options: RehypeEncryptedOptions = {}) {
 
     return (tree: any, file: any) => {
         let styleInjected = false;
+        let blockIndex = 0;
 
         visit(tree, "element", (node, index, parent) => {
             if (!parent || index === undefined) return;
@@ -154,7 +155,7 @@ export function rehypeEncrypted(options: RehypeEncryptedOptions = {}) {
 
             const encryptedData = encryptContent(innerHtml, password, slug);
 
-            const uid = "ec-" + Math.random().toString(36).slice(2, 8);
+            const uid = `ec-${++blockIndex}`;
 
             parent.children[index] = buildEncryptedBlock(encryptedData, slug, hint, uid);
 
