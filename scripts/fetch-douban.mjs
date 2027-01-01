@@ -70,10 +70,11 @@ export function getType(url) {
 }
 
 export function sanitizeComment(raw) {
-    return String(raw ?? "")
-        .replace(/<[^>]*>/g, "")
-        .replace(/[<>]/g, "")
-        .trim();
+    let out = String(raw ?? "");
+    while (/<[^>]*>/.test(out)) {
+        out = out.replace(/<[^>]*>/g, "");
+    }
+    return out.replace(/[<>]/g, "").trim();
 }
 
 /** Extract status and clean title from title */
