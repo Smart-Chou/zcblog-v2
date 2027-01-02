@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const SOURCE = readFileSync(new URL("../../../scripts/export-public.mjs", import.meta.url), "utf8");
@@ -73,5 +73,23 @@ describe("export-public 源码守卫", () => {
         expect(entryEnd).toBeGreaterThan(-1);
         const entry = block.slice(entryStart, entryEnd);
         expect(entry).toContain("src/remark-plugin/__tests__/remark-cjk-friendly.test.ts");
+    });
+
+    it("不再对 i18n 词典做逐文件改写", () => {
+        expect(SOURCE).not.toContain("FILE_REWRITES");
+        expect(SOURCE).not.toMatch(/file:\s*["']src\/data\/i18n\//);
+        for (const id of ["i18n-title", "i18n-cover-alt", "i18n-description"]) {
+            expect(SOURCE).not.toContain(`id: "${id}"`);
+        }
+    });
+
+    it("10 份 i18n 词典的 site.subtitle 均为中性英文默认", () => {
+        const dir = new URL("../../data/i18n/", import.meta.url);
+        const files = readdirSync(dir).filter((name) => name.endsWith(".json"));
+        expect(files).toHaveLength(10);
+        for (const name of files) {
+            const dict = JSON.parse(readFileSync(new URL(name, dir), "utf8"));
+            expect(dict.site.subtitle, name).toBe("Write your thoughts, fold this corner.");
+        }
     });
 });

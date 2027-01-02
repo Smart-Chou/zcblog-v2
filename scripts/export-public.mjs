@@ -175,58 +175,6 @@ const TEMPLATE_ALLOW = [
 
 /* ───────────────────────── Text Sanitization ───────────────────────── */
 
-// Per-file replacements (i18n site copy)
-const FILE_REWRITES = [
-    {
-        file: "src/data/i18n/zh.json",
-        id: "i18n-zh-title",
-        from: /"title": "Marx's Blog"/g,
-        to: '"title": "Dogeared"',
-    },
-    {
-        file: "src/data/i18n/zh.json",
-        id: "i18n-zh-subtitle",
-        from: /"subtitle": "这里没有答案，但有同路人。"/g,
-        to: '"subtitle": "写下你的想法，折起这一角。"',
-    },
-    {
-        file: "src/data/i18n/zh.json",
-        id: "i18n-zh-description",
-        from: /"description": "MarxChou 的个人博客。非科班独立开发者，记录工具调研、踩坑解法、想法验证与收入数据。"/g,
-        to: '"description": "Dogeared 主题的演示站点：记录工具、教程与想法。"',
-    },
-    {
-        file: "src/data/i18n/zh.json",
-        id: "i18n-zh-cover-alt",
-        from: /"coverImageAlt": "Marx's Blog Cover"/g,
-        to: '"coverImageAlt": "Dogeared Cover"',
-    },
-    {
-        file: "src/data/i18n/en.json",
-        id: "i18n-en-title",
-        from: /"title": "Marx's Blog"/g,
-        to: '"title": "Dogeared"',
-    },
-    {
-        file: "src/data/i18n/en.json",
-        id: "i18n-en-subtitle",
-        from: /"subtitle": "No answers here, just fellow travelers."/g,
-        to: '"subtitle": "Write it down, fold the corner."',
-    },
-    {
-        file: "src/data/i18n/en.json",
-        id: "i18n-en-description",
-        from: /"description": "Personal blog of MarxChou — a non-CS indie developer in Shenzhen, building SaaS products from scratch with AI-assisted coding\. Documenting tool explorations, pitfalls, idea validation, and revenue data\."/g,
-        to: '"description": "Demo site for Dogeared — notes on tools, tutorials, and ideas."',
-    },
-    {
-        file: "src/data/i18n/en.json",
-        id: "i18n-en-cover-alt",
-        from: /"coverImageAlt": "Marx's Blog Cover"/g,
-        to: '"coverImageAlt": "Dogeared Cover"',
-    },
-];
-
 // Per-file replacements: public repo keeps release-chain docs but removes personal npm account and bare scope references
 const PATH_REWRITES = [
     {
@@ -1850,28 +1798,6 @@ function applyRewrites(rel, buf, stats) {
     };
     for (const rule of PATH_REWRITES) {
         if (rule.file === rel) apply(rule);
-    }
-    if (rel.startsWith("src/data/i18n/")) {
-        for (const rule of FILE_REWRITES) {
-            if (rule.file === rel) apply(rule);
-        }
-        if (rel !== "src/data/i18n/zh.json" && rel !== "src/data/i18n/en.json") {
-            apply({
-                id: "i18n-title",
-                from: /"title": "Marx's Blog"/g,
-                to: '"title": "Dogeared"',
-            });
-            apply({
-                id: "i18n-cover-alt",
-                from: /"coverImageAlt": "[^"\n]*Marx's Blog[^"\n]*"/g,
-                to: '"coverImageAlt": "Dogeared Cover"',
-            });
-            apply({
-                id: "i18n-description",
-                from: /"description": "[^"\n]*"/g,
-                to: '"description": "Dogeared — a warm editorial blog theme for Astro."',
-            });
-        }
     }
     for (const rule of GLOBAL_REWRITES) apply(rule);
     for (const rule of DANGLING_REWRITES) apply(rule);
