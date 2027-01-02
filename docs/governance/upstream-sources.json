@@ -272,30 +272,44 @@
       "name": "VuePress Theme Hope",
       "repo": "vuepress-theme-hope/vuepress-theme-hope",
       "url": "https://github.com/vuepress-theme-hope/vuepress-theme-hope",
-      "defaultBranch": "master",
+      "defaultBranch": "main",
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "VuePress Theme Architecture",
-        "SSR & Vite integration",
-        "Component design and theming"
+        "Monorepo package layout with client/node/shared boundaries and no cross-environment imports",
+        "Theme options separated from behavior options: check, compact legacy migration, checkVuePress, debug, hotReload",
+        "Plugin aggregation with per-feature switches and official ecosystem delegation instead of duplicate implementations",
+        "Blog plugin information model: excerpt, filter, encrypted-page exclusion, reading-time injection, categories/tags/custom types",
+        "Option types organized by feature and layout domains (appearance, blog, encrypt, footer, info, meta, navbar, route, sidebar, locales)",
+        "Appearance settings and global/local encryption components split into dedicated modules",
+        "Reusable small ts + scss presets for optional enhancements",
+        "Sass-based style system with vp- class prefix and -c- color variable naming conventions",
+        "Bilingual JSDoc requirements for user-visible exports, OxLint/Oxfmt/Stylelint/Markdownlint, Vitest coverage and Conventional Commits hook"
       ],
       "watchPaths": [
         "packages/theme/src/",
-        "packages/theme/docs/",
-        "packages/theme/.github/"
+        "packages/md-enhance/src/",
+        "packages/components/src/",
+        "packages/shared/src/",
+        "docs/theme/src/",
+        "AGENTS.md",
+        "scripts/"
       ],
       "watchTopics": [
-        "Theme architecture",
-        "SSR & Vite build",
-        "Component design"
+        "Architecture & Package Boundaries",
+        "Theme Options & Behavior Contract",
+        "Plugin Aggregation & Ecosystem Delegation",
+        "Blog Information Model",
+        "Appearance & Encryption",
+        "Style Conventions & Sass",
+        "Docs & Engineering Standards"
       ],
       "ignore": [
-        "Tailwind CSS",
-        "Svelte",
-        "Stylus"
+        "Vue 3 and VuePress runtime implementation approaches",
+        "Vite/Webpack bundler configuration",
+        "Tailwind CSS and Stylus implementation approaches"
       ],
-      "attribution": "MIT; README requires attribution to VuePress Theme Hope when referencing or using its component designs and related code; direct code ports must retain original copyright notices and update NOTICE."
+      "attribution": "MIT; direct code ports must retain original copyright notices and update NOTICE."
     },
     {
       "id": "momo",
