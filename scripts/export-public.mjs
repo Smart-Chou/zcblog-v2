@@ -143,7 +143,6 @@ const PUBLIC_DENY = [
     // Private repo tools / personal deploy
     "scripts/check-personalization.mjs",
     "scripts/export-public.mjs",
-    "scripts/snapshot-theme.mjs",
     "scripts/paid-admin.mjs",
     "scripts/paid-codes.mjs",
     "scripts/paid-import.mjs",
@@ -176,7 +175,7 @@ const TEMPLATE_ALLOW = [
 
 /* ───────────────────────── Text Sanitization ───────────────────────── */
 
-// Per-file replacements (i18n site copy, following snapshot-theme.mjs terminology)
+// Per-file replacements (i18n site copy)
 const FILE_REWRITES = [
     {
         file: "src/data/i18n/zh.json",
@@ -1914,7 +1913,7 @@ function rewritePackageJson(buf, droppedScripts) {
     pkg.name = "dogeared";
     pkg.description =
         "Dogeared — a warm editorial blog theme for Astro: Pagefind search, optional Waline comments, PWA, 10-locale i18n with English default.";
-    for (const key of ["check:personal", "snapshot:theme", "test:roles", "preview:deploy"]) {
+    for (const key of ["check:personal", "test:roles", "preview:deploy"]) {
         if (pkg.scripts && key in pkg.scripts) {
             delete pkg.scripts[key];
             droppedScripts.push(key);
@@ -2402,7 +2401,7 @@ push(
     "- `CONTRIBUTING.md` / `AGENTS.md` / root `README.md`: taken from the public version in `theme-template/`.",
 );
 push(
-    "- `theme-template/package.json` is stale (includes `tailwindcss` dependency) and not exported; the public repo exports only `theme-template/{src,public}` as the overlay baseline.",
+    "- The public repo exports only `theme-template/{src,public}` as the overlay baseline; `theme-template/package.json` is not part of assembly or export.",
 );
 push(
     '- The secrets/credentials residual scan covers text files in the export tree (binary files skipped), matching private key blocks, GitHub/npm/AWS/Slack/Google/sk-/JWT tokens, connection strings with usernames, URL basic auth, and hardcoded credential assignments; hardcoded assignments cover `[A-Z][A-Z0-9]*_` PASSWORD/TOKEN/SECRET/KEY/PAT constants and skip placeholder values, test fixtures, `pnpm-lock.yaml` (to avoid integrity hash false positives), quoted values shorter than 12 characters consisting only of letters (e.g. `token: "primary"`), and non-credential key names such as `STORAGE_KEY` / `CACHE_KEY` / `STATION_KEY` / `VOLUME_KEY`.',

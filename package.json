@@ -30,7 +30,6 @@
         "report:freshness": "node scripts/report-data-freshness.mjs",
         "links": "node scripts/link-check.mjs",
         "check:personal": "node scripts/check-personalization.mjs",
-        "snapshot:theme": "node scripts/snapshot-theme.mjs",
         "release": "standard-version",
         "release:dry": "standard-version --dry-run",
         "release:packages": "changeset publish",

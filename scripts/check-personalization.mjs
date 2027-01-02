@@ -94,7 +94,6 @@ const ALLOWLIST = [
     "package.json",
     ".github/workflows/deploy.yml",
     "theme-template/",
-    "scripts/snapshot-theme.mjs",
 ];
 
 const isAllowed = (file) =>
