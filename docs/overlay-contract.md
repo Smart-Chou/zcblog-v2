@@ -116,7 +116,7 @@ Summary row fixed to `RESULT PASS  classified=<N> unclassified=0 theme=… overl
 | `vercel.json`、`public/_headers` | O | §4.2 "Deploy" row: platform config belongs to site adaptation layer (`deploy/<platform>/` counterpart). M3-7 adding `public/_redirects` likewise goes to O (already in `reserved`) |
 | `packages/**`（34） | T | §4.1 original; pkg-internal boundaries separately governed by M3-1 B1–B4 |
 | `e2e/**`（398） | T | §4.1 Original |
-| `theme-template/**`（40） | T | §4.1 original + D-E ①: it's demo overlay baseline, but baseline itself moves with theme version |
+| `theme-template/**` | T | Assembly overlay baseline distributed with the theme; counts printed by `verify-overlay --report`; root T source remains the sole source of truth |
 | `docs/{DESIGN.md,component-inventory.json,surface-token-baseline.json}` | T | §4.1 Original |
 | `docs/package-boundary.md`、`docs/overlay-contract.md` | T | Theme's criteria doc, distributed with theme |
 | `docs/release.md` | T | Same class as above: it's the three-pkg release chain criteria doc (preflight gates, four-layer rollback, credential requirements), upgrades with `scripts/release/**` when theme upgrades. It does **not** describe any single site's publish targets — site's own deploy in `docs/deploy-matrix.md` (also T, because it records matrix capability) and `deploy.yml` (O) |
@@ -128,6 +128,19 @@ Summary row fixed to `RESULT PASS  classified=<N> unclassified=0 theme=… overl
 | Root `NOTICE` (M4-7 judgment: **T**, not O) | T | Three reasons, strongest first: ① **It's theme's legal material, not site's** — content says "Dogeared theme and companion pkgs" MIT license, Shirone mechanism attribution, `astro`/`satori`/`sharp` three deps' licenses, not a word about site owner's articles/images ownership; ② **It's byte-for-byte identical to pkg-internal copies** (`shasum -a 256`: root `NOTICE` and `packages/{tokens,ui,og-image}/NOTICE` are both `9ad03bd5f8aa9190…`, three pkgs' `files` allowlists all list `NOTICE`) — if root judged O, theme upgrade updates pkg copies with T, root stays, two legal texts diverge; ③ It pairs with `LICENSE`, while `LICENSE` already T (prev line). Reverse cost: judging O means "site can edit this declaration" — but site has no right to edit theme's third-party attribution |
 | `site.manifest.json` | O | Site's own manifest (declares which theme version this site follows). Tool does **not** author it, see §7 |
 | Build/cache dirs `dist/`, `node_modules/`, `.astro/`, `.vite-cache/`, `playwright-report/`, `test-results/`, `.git/` | X | §4.1 original; they were never in `git ls-files`, written as `reserved` for doc completeness |
+
+### Repository ownership
+
+The root repository T files are the sole source of truth for theme source. The following locations have fixed roles:
+
+| Location | Class | Role | Boundary |
+|---|---|---|---|
+| Root repository | T | Theme source and toolchain | Sole source of truth for theme code, configuration glue, i18n dictionaries, packages, and tooling |
+| `theme-template/` | T | Public export and assembly overlay baseline | Four O-class placeholder config files, placeholder data/content/assets/public, and distribution docs, screenshots, and workflow templates; excludes the T-layer `src/config/{index,radio,radio-flags}.ts` files, `src/data/i18n/**`, and `package.json` |
+| `apps/demo/` | O | Minimal example overlay | Used by `demo.yml`, `create-site --overlay apps/demo`, and `verify-theme-readiness` P1/P10 |
+| Public repository `smart-chou/dogeared` | Generated output | Public distribution | Generated only by `scripts/export-public.mjs`; manual edits are prohibited |
+
+`theme-template/`, `apps/demo/`, and the public repository are distributed, example, or generated layers derived from the root repository T source. None of these three locations serves as a second source of truth for theme source. Drift in the baseline and example overlay from the root repository is blocked by the theme-template drift gate test.
 
 ## 5. Actions when adding/removing paths
 

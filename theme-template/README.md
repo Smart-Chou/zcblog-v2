@@ -36,7 +36,7 @@ Repo URL: <https://github.com/smart-chou/dogeared>
 - **Data Pages**: Notes, Douban, Bangumi, Gallery, Friend Links, Projects, Skills, Devices, Games, Timeline, Music, Radio, Culture, Service Pages.
 - **Design System**: Design contract, token system, component specs, and performance budget centralized in `docs/`.
 - **Publishable Subpackages**: `@marxchou/dogeared-tokens`, `@marxchou/dogeared-ui`, `@marxchou/dogeared-og-image`.
-- **Overlay Workflow**: `theme-template/` provides site baseline, `apps/demo/` provides minimal example, `create-site` handles assembly, `theme-sync` handles upgrades.
+- **Overlay Workflow**: The root repository T tree is the sole source of truth for theme source; `theme-template/` is the assembly overlay baseline, `apps/demo/` is the minimal example overlay, `create-site` handles assembly, and `theme-sync` handles upgrades.
 
 ## Environment Requirements
 
@@ -83,7 +83,7 @@ Classification source of truth is root `site.manifest.json`. The following tools
 - `scripts/theme-sync.mjs`: Previews or applies theme upgrade, writes only to T paths.
 - `scripts/create-site.mjs`: Assembles buildable site per `theme → baseline → shim → overlay` four layers.
 
-`theme-template/` exports overlay baseline `src/` and `public/`; `apps/demo/` is minimal example overlay. Assemble and build site with example overlay:
+`theme-template/` is the assembly overlay baseline distributed with the theme. It carries four placeholder `src/config/*` files, placeholder data/content/assets/public, and distribution docs, screenshots, and workflow templates. The T-layer files `src/config/index.ts`, `src/config/radio.ts`, `src/config/radio-flags.ts`, and `src/data/i18n/**` are supplied by the root repository and do not belong in the baseline. The baseline has no `package.json`. `apps/demo/` is the minimal example overlay. The root repository T tree remains the sole source of truth for theme source; drift from it is blocked by the theme-template drift gate test. Assemble and build a site with the example overlay:
 
 ```bash
 node scripts/create-site.mjs --overlay apps/demo --out ../my-site --build

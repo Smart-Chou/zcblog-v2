@@ -61,6 +61,8 @@ Category truth has **exactly one source**: root `site.manifest.json`. `verify-ov
 | **O · overlay** | Site identity/content/data/assets | **Never touch** | `src/config/{site,feature,ui,services}.ts`, `src/content/**`, `src/data/**` (except `i18n/`), `src/assets/**`, `public/assets/note/**`, `public/images/**`, `vercel.json`, `public/_headers`, `site.manifest.json`, `apps/demo/**`, `CHANGELOG.md` |
 | **X · Excluded** | Build/cache/review artifacts | Unchanged | `dist/`、`node_modules/`、`.astro/`、`docs/_reviews/**`、`.claude/**` |
 
+`apps/demo/` is the minimal example overlay and `theme-template/` is the assembly overlay baseline. Both are derived usage layers; the root repository T files remain the sole source of truth for theme source.
+
 Two self-checks:
 
 ```bash
@@ -173,7 +175,7 @@ node scripts/gates/verify-theme-readiness.mjs --all --work /tmp/x --keep   # Swa
 | **P2 configurable** | Re-assemble build after changing overlay copy's `site.ts` title/domain: `git status --porcelain -- src/components packages` blank lines, new title appears in `dist/index.html` | PASS · theme side 0 lines · new title hits 11 times |
 | **P3 upgradable** | ① dry-run prints `theme_changed>0 overlay_changed=0 unclassified_changed=0`; ② clean clone `install + --apply + build:ci + check-tokens + perf-budget + verify-overlay` all exit 0, wall-clock ≤ 30:00, O side `git diff` 0 lines, drill copy into artifact; ③ `git reset --hard` workspace 0 lines | PASS · `theme_changed=3 overlay_changed=0` · O side 0 lines · rollback 0 lines |
 | **P7 quality** | clean clone (`git clone --depth 1 file://<repo>`, tracked local articles) `install + build:ci + verify-overlay + verify-package-boundary + check-tokens + perf-budget` all exit 0 | PASS · local articles · 4 gates all green |
-| **P10 Client Zero** | `theme.ref` (release tag) exists; `git diff <ref>..HEAD` T side 0 changes; every T file in assembly artifact **byte-identical** to that tag's blob (exception: `package.json` rewritten by assembly by design name/description; baseline-layer `theme-template/{src,public}` covered same-name T files compared to that layer's own blob; symlinks not content-compared) | PASS · compared=453 mismatch=0 |
+| **P10 Client Zero** | `theme.ref` (release tag) exists; `git diff <ref>..HEAD` T side 0 changes; every T file in assembly artifact **byte-identical** to that tag's blob (exception: `package.json` rewritten by assembly by design name/description; baseline-layer `theme-template/{src,public}` covered same-name T files compared to that layer's own blob; symlinks not content-compared). `apps/demo/` supplies the minimal example overlay and `theme-template/` supplies the assembly baseline; drift from root repository T source is checked by the theme-template drift gate test | PASS · compared=453 mismatch=0 |
 
 > Wall clock not part of the verdict: multiple local runs per item land in **25s–2m13s** (longest was P1 assembly+install+build), verdict always **≤30:00**. Exact numbers from `docs/_reviews/M3-exit/report.md` raw output — single-run seconds aren't the baseline (R-51).
 

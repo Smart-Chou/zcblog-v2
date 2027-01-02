@@ -100,6 +100,5 @@ alias remains <https://demo.zcblog-v2.pages.dev> (deployment `6ca30ded`).
   The line npm scope of published packages still appears in the artifacts (`@marxchou/dogeared-*`, all lowercase), all are package name links,
   not site identity—the dist mode counts these hits separately and does not flag them as errors.
 - **`src/data/i18n/**` list cleared to T**: The current example does not match the author identity string; when adding i18n copy, it still needs to be reviewed.
-- **Shape truth value configured in overlay takes the current theme version** (`src/config/*.ts`); `theme-template/src/config/*` has been supplemented
-  exports for `comments` / `twikoo` / `talksPage` / `donatePage`, etc., isomorphic with the current theme configuration. When adding new theme configuration exports,
-  it is still necessary to synchronize and update `apps/demo` and `theme-template` to avoid the recurrence of R-50 "demo and theme configuration drift".
+- **Overlay config shape follows root theme config**: The placeholder config shape in `theme-template/src/config/*` is determined by root `src/config/*` (`comments` / `twikoo` / `talksPage` / `donatePage`, etc.).
+  When a new theme configuration export is added, update the root config and run the theme-template drift gate test. The gate catches drift across the baseline and example overlay, so manual synchronization of `theme-template` and `apps/demo` is unnecessary.
