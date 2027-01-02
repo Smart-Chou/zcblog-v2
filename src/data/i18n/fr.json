@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "Ici, pas de réponses — mais des gens sur le même chemin.",
-        "description": "Le blog personnel de MarxChou. Développeur indépendant autodidacte : enquêtes sur les outils, solutions aux problèmes rencontrés, validation d'idées et chiffres de revenus.",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Couverture de Marx's Blog"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "Accueil",

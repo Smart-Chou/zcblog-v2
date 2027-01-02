@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "Aquí no hay respuestas, solo gente en el mismo camino.",
-        "description": "Blog personal de MarxChou, desarrollador indie autodidacta en Shenzhen que crea productos SaaS desde cero con ayuda de IA. Documento exploraciones de herramientas, tropiezos, validación de ideas y datos de ingresos.",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Portada de Marx's Blog"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "Inicio",

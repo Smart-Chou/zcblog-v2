@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "Hier gibt es keine Antworten — nur Leute auf demselben Weg.",
-        "description": "Persönlicher Blog von MarxChou — Autodidakt ohne Informatikstudium aus Shenzhen, der mit KI-Unterstützung SaaS-Produkte von Grund auf baut. Dokumentiert Werkzeug-Experimente, Stolperfallen, Ideenvalidierung und Umsatzzahlen.",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Titelbild von Marx's Blog"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "Start",

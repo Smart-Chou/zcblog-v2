@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "여기엔 정답은 없지만, 같은 길을 걷는 사람은 있습니다.",
-        "description": "MarxChou의 개인 블로그. 비전공 인디 개발자가 도구 조사, 문제 해결 기록, 아이디어 검증과 수익 데이터를 남깁니다.",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Marx's Blog 커버"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "홈",
