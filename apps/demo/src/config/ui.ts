@@ -221,6 +221,6 @@ export const footerList: FooterItem[] = [
         logo: "astro",
         logoColor: "var(--color-fg-muted)",
         labelColor: "var(--color-bg-muted)",
-        url: "//github.com/Smart-Chou/zcblog",
+        url: "//github.com/smart-chou/dogeared",
     },
 ];
