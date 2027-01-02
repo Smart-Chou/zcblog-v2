@@ -117,7 +117,7 @@ if (siteOrigin && sitemapIdx) {
 if (EXPECT_SITE) {
     // Only assert injection points owned by this layer; no full-site domain scan:
     //   · <link rel="sitemap"> currently hard-coded in layout component (src layer)
-    //   · https://marxchou.com/cdn-cgi/image/... in posts/galleries are content-side CDN assets
+    //   · https://example.com/cdn-cgi/image/... in posts/galleries are content-side CDN assets
     // Neither is affected by SITE_URL; see docs/deploy-matrix.md.
     const expected = new URL(EXPECT_SITE).origin;
     siteOrigin === expected

@@ -317,7 +317,7 @@ for (const pkg of REQUIRED.keys()) {
                 b3.push(
                     `packages/${pkg}: ${field}.${name}=${specifier} not in whitelist [${allowed[field].join(", ") || "empty"}]`,
                 );
-            if (/^@marxchou\/zcblog-/.test(name) && !String(specifier).startsWith("workspace:"))
+            if (/^@marxchou\/dogeared-/.test(name) && !String(specifier).startsWith("workspace:"))
                 b3.push(
                     `packages/${pkg}: ${field}.${name}=${specifier}, internal references must be workspace:*`,
                 );
