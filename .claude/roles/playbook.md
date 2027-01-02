@@ -82,7 +82,7 @@ Issuing a card (on the corresponding item; if none exists, use `add`; reuse if t
 
 ## 0.6 Reference Upstream Candidates
 
-- 'Reference Project Tracking' patrols Shirone, Fuwari, and Firefly every Thursday at 10:00 (source registry `docs/governance/upstream-sources.json`), writes results to bot home, and submits at most 1 functional candidate to the Manager per round.
+- 'Reference Project Tracking' patrols Shirone, Fuwari, Firefly, VuePress Theme Hope, and Momo every Thursday at 10:00 (source registry `docs/governance/upstream-sources.json`), writes results to bot home, and submits at most 1 functional candidate to the Manager per round.
 - Upon receiving a candidate, first check for duplicates: existing open items / suggestions, `docs/governance/decision-log.md`, and check `docs/governance/14-feature-parity.md` for Shirone; do not dispatch tasks for already implemented, rejected, or duplicate topics.
 - If a candidate remains worth adopting, the Manager creates or reuses an item and sets `needs-you`, using `--comment-file` to clearly document upstream version and links, problems solved, current Dogeared state, mechanisms to borrow, conflicts with existing constraints, licensing/attribution requirements, and suggested priority; `--ask` asks the owner if they agree to hand it to the Planner for spec writing.
 - Only after owner approval should you use `orca orchestration send --to bot:Planner --type handoff` to hand off to the Planner to write the card; if the owner rejects, record the reason and end. Implementation, review, and gatekeeping after the Planner writes the card follow §1–§9.

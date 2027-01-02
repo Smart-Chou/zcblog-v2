@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2027-01-02",
   "timezone": "Asia/Shanghai",
   "schedule": "0 10 * * 4",
   "maxManagerCandidatesPerRun": 1,
@@ -127,6 +127,83 @@
         "Tailwind CSS Utility Implementation Approaches"
       ],
       "attribution": "MIT; README requires attribution to Firefly when referencing or using Firefly's component designs and related code; direct code ports must retain original copyright notices and update NOTICE."
+    },
+    {
+      "id": "vuepress-theme-hope",
+      "name": "VuePress Theme Hope",
+      "repo": "vuepress-theme-hope/vuepress-theme-hope",
+      "url": "https://github.com/vuepress-theme-hope/vuepress-theme-hope",
+      "defaultBranch": "main",
+      "license": "MIT",
+      "enabled": true,
+      "borrowFocus": [
+        "Blog page organization, navigation and reading experience",
+        "Markdown enhancement plugins and article typography",
+        "Theme components and interactive feature design",
+        "Theme configuration, i18n and accessibility conventions"
+      ],
+      "watchPaths": [
+        "packages/theme/src/",
+        "packages/components/src/",
+        "packages/md-enhance/src/",
+        "packages/shared/src/"
+      ],
+      "watchTopics": [
+        "Blog Theme & Navigation",
+        "Markdown Rendering & Typography",
+        "Components & Interactions",
+        "Configuration & Internationalization",
+        "Accessibility & Responsive"
+      ],
+      "ignore": [
+        "Skins, Color Schemes, Sample Content & Site Assets",
+        "VuePress, Vue & Sass Implementation Approaches"
+      ],
+      "attribution": "MIT; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
+    },
+    {
+      "id": "momo",
+      "name": "Momo",
+      "repo": "Motues/Momo",
+      "url": "https://github.com/Motues/Momo",
+      "defaultBranch": "main",
+      "license": "MIT",
+      "enabled": true,
+      "borrowFocus": [
+        "Astro blog page organization and navigation",
+        "Markdown rendering plugins, article typography and reading experience",
+        "Search, comments, content encryption and interactive reading components",
+        "Configuration, i18n and build conventions"
+      ],
+      "watchPaths": [
+        "src/components/",
+        "src/layouts/",
+        "src/pages/",
+        "src/plugins/",
+        "src/utils/",
+        "src/types/",
+        "src/i18n/",
+        "src/config.ts",
+        "src/content.config.ts",
+        "src/styles/markdown.css",
+        "src/styles/markdown-special/",
+        "astro.config.mjs",
+        "package.json"
+      ],
+      "watchTopics": [
+        "Blog IA & Navigation",
+        "Markdown Rendering & Typography",
+        "Search & Reading Experience",
+        "Comments & Content Encryption",
+        "Components & Interactions",
+        "Internationalization & Accessibility",
+        "Config & Build Conventions"
+      ],
+      "ignore": [
+        "Skins, Color Schemes, Sample Content & Site Assets",
+        "Tailwind CSS, Svelte 5, Local CMS & Deployment Backend Implementation Approaches"
+      ],
+      "attribution": "MIT; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
     }
   ]
 }
