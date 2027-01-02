@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "ここに答えはないが、同じ道を歩く人がいる。",
-        "description": "MarxChou の個人ブログ。非エンジニア出身のインディー開発者が、ツール調査、つまずきの解決策、アイデアの検証、収益データを記録しています。",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Marx's Blog のカバー"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "ホーム",

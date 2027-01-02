@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "這裡沒有答案，但有同路人。",
-        "description": "MarxChou 的個人部落格。非科班獨立開發者，記錄工具調研、踩坑解法、想法驗證與收入數據。",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Marx's Blog Cover"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "首頁",
