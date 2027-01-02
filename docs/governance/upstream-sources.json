@@ -48,7 +48,6 @@
         "id": "implementation-stack",
         "match": [
           "Tailwind CSS",
-          "Svelte 5",
           "Stylus",
           "VuePress Vite SSR bundler"
         ],
@@ -132,6 +131,7 @@
         "On-demand loading and zero-burden rule for optional features (zero external requests, DOM, bundle growth, and style pollution when disabled)",
         "Markdown plugin order specification, syntax manifest, and content-driven feature probes",
         "Remote data dual-plane model (build-time snapshot vs runtime on-demand)",
+        "Svelte 5 interactive islands and component implementation approaches (Dogeared plans to adopt Svelte 5)",
         "Release, Docs & AI Skills Engineering Conventions",
         "Site Feature Modules & Page Mapping and accessibility testing"
       ],
@@ -157,8 +157,7 @@
       ],
       "ignore": [
         "Anime Skins, Color Schemes, Copy, Sample Content & Site Assets",
-        "Tailwind CSS 4 and Stylus implementation approaches (Dogeared uses Sass/SCSS)",
-        "Svelte 5 implementation approaches"
+        "Tailwind CSS 4 and Stylus implementation approaches (Dogeared uses Sass/SCSS)"
       ],
       "attribution": "Primary benchmark. NOTICE Existing Mechanism Attribution; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
     },
