@@ -2108,6 +2108,45 @@ function buildPublicManifest(files) {
     };
 }
 
+/* ───────────────────────── Export Meta ───────────────────────── */
+
+const EXPORT_META_GENERATOR = "scripts/export-public.mjs";
+const EXPORT_META_KEYS = [
+    "classes",
+    "files",
+    "generator",
+    "sourceCommit",
+    "sourceTag",
+    "sourceVersion",
+];
+
+function readGitValue(args) {
+    try {
+        return execFileSync("git", args, {
+            cwd: ROOT,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+        }).trim();
+    } catch {
+        return null;
+    }
+}
+
+function buildExportMeta({ files, classes }) {
+    const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const sourceCommit = readGitValue(["rev-parse", "HEAD"]) || null;
+    const exactTag = readGitValue(["describe", "--exact-match", "--tags", "HEAD"]);
+    const sourceTag = exactTag && exactTag.startsWith("pkg-v") ? exactTag : null;
+    return {
+        classes,
+        files,
+        generator: EXPORT_META_GENERATOR,
+        sourceCommit,
+        sourceTag,
+        sourceVersion: pkg.version,
+    };
+}
+
 /* ───────────────────────── Main Flow ───────────────────────── */
 
 const allowRes = matchers(PUBLIC_ALLOW);
@@ -2241,6 +2280,21 @@ for (const rel of [
 const exportedFiles = [...outBuffers.keys()].sort();
 const residuals = scanResiduals(exportedFiles, (rel) => outBuffers.get(rel));
 
+const exportMeta = buildExportMeta({
+    files: exportedFiles.length,
+    classes: {
+        exclude: deniedByRule.length,
+        overlay: overlay.length,
+        theme: selected.length,
+    },
+});
+if (!DRY_RUN) {
+    writeFileSync(
+        path.join(OUT, "export-meta.json"),
+        Buffer.from(`${JSON.stringify(exportMeta, null, 2)}\n`, "utf8"),
+    );
+}
+
 // Summary statistics
 const topCounts = new Map();
 for (const rel of exportedFiles) {
@@ -2267,6 +2321,9 @@ push(
 );
 push(`- Output directory: ${DRY_RUN ? "(dry-run, nothing written)" : OUT}`);
 push(`- Template directory: ${TEMPLATE_DIR}/`);
+push(
+    `- Export meta: version ${exportMeta.sourceVersion}, commit ${exportMeta.sourceCommit ?? "null"}, tag ${exportMeta.sourceTag ?? "null"}`,
+);
 push("");
 push("## Top-level directories");
 push("");

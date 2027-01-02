@@ -92,4 +92,48 @@ describe("export-public 源码守卫", () => {
             expect(dict.site.subtitle, name).toBe("Write your thoughts, fold this corner.");
         }
     });
+
+    it("export-meta.json 写入逻辑存在且不参与计数", () => {
+        expect(SOURCE).toContain("export-meta.json");
+        expect(SOURCE).toContain("function buildExportMeta(");
+        expect(SOURCE).toContain("files: exportedFiles.length");
+    });
+
+    it("export-meta 字段名集合固定", () => {
+        const block = extractBlock("EXPORT_META_KEYS", "[", "\n];");
+        const keys = [...block.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+        const expected = [
+            "classes",
+            "files",
+            "generator",
+            "sourceCommit",
+            "sourceTag",
+            "sourceVersion",
+        ];
+        expect(keys).toEqual(expected);
+        const start = SOURCE.indexOf("function buildExportMeta(");
+        expect(start).toBeGreaterThan(-1);
+        const end = SOURCE.indexOf("\n}\n", start);
+        const body = SOURCE.slice(start, end === -1 ? undefined : end);
+        const objStart = body.indexOf("return {");
+        expect(objStart).toBeGreaterThan(-1);
+        const objEnd = body.indexOf("};", objStart);
+        const literal = body.slice(objStart, objEnd);
+        const returned = literal
+            .split("\n")
+            .map((line) => line.match(/^\s+([A-Za-z]+)\b/))
+            .filter((match): match is RegExpMatchArray => Boolean(match))
+            .map((match) => match[1])
+            .sort();
+        expect(returned).toEqual(expected);
+    });
+
+    it("export-meta 不写入时间戳", () => {
+        const start = SOURCE.indexOf("function buildExportMeta(");
+        expect(start).toBeGreaterThan(-1);
+        const end = SOURCE.indexOf("\n}\n", start);
+        const body = SOURCE.slice(start, end === -1 ? undefined : end);
+        expect(body).not.toMatch(/\bDate\b/);
+        expect(body).not.toContain("toISOString");
+    });
 });

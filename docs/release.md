@@ -635,4 +635,31 @@ npm unpublish @marxchou/dogeared-ui@0.0.0-stage
   (no provenance, path B expected); INFO is ui's `R10` placeholder. tokens/og-image still all green.
 - Reproduction and evidence: `docs/_reviews/M5-8/report.md` §11.
 
+## Public theme export and tags
+
+The public theme repository `smart-chou/dogeared` is a source export of the theme code, not a manual copy.
+Pushing a root repository tag `pkg-v<version>` triggers `.github/workflows/export-public.yml`, which runs
+`scripts/export-public.mjs` and compares the export against the public tree (diff gate). The same commit is
+tagged in the public repository as `v<version>`, so a root tag maps to a public tag by stripping the `pkg-`
+prefix, for example `pkg-v2.1.2` maps to `v2.1.2`.
+
+Each export writes a deterministic `export-meta.json` at the export root so the public snapshot can be traced
+back to the source commit. The file has no timestamp, so exporting the same commit twice produces
+byte-identical output and the diff gate stays quiet. Fields:
+
+| Field | Meaning |
+| --- | --- |
+| `generator` | Exporter identifier (`scripts/export-public.mjs`). |
+| `sourceVersion` | `version` from the root `package.json`. |
+| `sourceCommit` | Source commit (`git rev-parse HEAD`), or `null` outside a git checkout. |
+| `sourceTag` | Root tag matching `pkg-v*` at HEAD (`git describe --exact-match --tags HEAD`), or `null`. |
+| `files` | Total exported files, excluding `.git` and `export-meta.json` itself. |
+| `classes` | Export category counts: `theme`, `overlay`, `exclude`. |
+
+The export report (stdout and `--report`) prints the same version, commit, and tag summary. `--dry-run`
+computes the same metadata and prints it in the report without writing any file.
+
+Current state: the root tag `pkg-v2.1.2` does not exist yet and the public repository has 0 tags. How to
+create the missing root tag and the corresponding public `v<version>` tags is pending an owner decision.
+
 
