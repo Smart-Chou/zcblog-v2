@@ -22,7 +22,7 @@ function isCommentTraffic(url: string): boolean {
     if (/twikoo\.min\./i.test(url)) return true;
     if (/waline(?:[-.][\w-]+)?\.(?:js|css)(?:\?|$)/i.test(url)) return true;
     // Comment zone's true interface is `/api/comment`
-    return /waline\.marxchou\.com\/api\/comment/i.test(url);
+    return /\/api\/comment(?:\?|$)/i.test(url);
 }
 
 /**

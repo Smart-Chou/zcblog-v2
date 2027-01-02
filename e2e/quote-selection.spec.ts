@@ -164,7 +164,7 @@ for (const viewport of [
         // scroll anchoring triggers scroll, quote-selection's onViewportChange immediately hides toolbar
         // (rect zeroed → vertical becomes selection y, or toBeVisible times out). Route layer blocks that API,
         // keeping layout stable during assertions.
-        await page.route("https://waline.marxchou.com/**", (route) => route.abort());
+        await page.route(/\/api\/(?:article|comment)(?:\?|$)/, (route) => route.abort());
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto(ARTICLE, { waitUntil: "load" });
         await settle(page);
