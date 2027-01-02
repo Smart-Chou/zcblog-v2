@@ -2,7 +2,7 @@
 
 ## Summary
 
-Astro theme/component system for Chinese content personal sites (theme Dogeared, package `@marxchou/dogeared-*`; first customer marxchou.com; production https://zcblog-v2.pages.dev, auto-deploy on `push main`, D-0175). Daily integration on `dev` in main workspace; release merges `dev` → PR → `main`, then deploys (D-0275).
+Astro theme/component system for Chinese content personal sites (theme Dogeared, package `@marxchou/dogeared-*`; first customer site; production https://zcblog-v2.pages.dev, auto-deploy on `push main`, D-0175). Daily integration on `dev` in main workspace; release merges `dev` → PR → `main`, then deploys (D-0275).
 Stack: **Astro 7 + native CSS (`tokens.json` → `tokens.css` + `src/styles/`) + pnpm**. No Tailwind (no utility class / `@apply` / `@theme`, D-0100), no Svelte (no `.svelte`, no framework `client:*`).
 Article source of truth: `src/content/article/` tracked in this repository; production deploy builds directly from local articles. Governance: in-repo `docs/governance/`; `docs/DESIGN.md` is the sole design contract.
 Guidance tiers: this file (master) → `rules/` + `docs/` (hard rules/contracts) → `.claude/skills/` (task entry points; no lower-level repetition; `.agents/skills/` symlinks to it). `.claude/roles/`: Orca bot team (role definitions, playbook, `gates.md`, `souls/`, `soul-sync.py`).

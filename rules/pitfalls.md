@@ -47,7 +47,7 @@ Seen: 1 time (2026-12-24).
 
 ### 2.1 Adding undeclared fields to the content repo can cause production builds to fail silently for days.
 
-**Phenomenon**: `marxchou.com` scheduled deployments failed 4 consecutive times since 2026-11-10; site content is frozen at the 11-09 artifact; errors `InvalidContentEntryDataError`, `Unrecognized keys: "series", "seriesOrder"`.
+**Phenomenon**: The source site's scheduled deployments failed 4 consecutive times since 2026-11-10; site content is frozen at the 11-09 artifact; errors `InvalidContentEntryDataError`, `Unrecognized keys: "series", "seriesOrder"`.
 
 **Root Cause**: Content repo `9af2c09` wrote `series` / `seriesOrder` to 6 articles, but the production repo `src/content.config.ts` still uses the v4 contract, which does not recognize these two keys under `.strict()`. `normalize-frontmatter.mjs` only deletes the 6 boolean keys and `category` from v1, without handling `series`, causing the build to crash. CI did not catch this because it builds using fixed fixtures and never touches the real content repo.
 
@@ -57,7 +57,7 @@ Seen: 1 time (2026-12-24).
 
 **Symptom**: After adding a `1panel-v1-to-v2-cli-migration.md` from content repo, `pnpm build` reports `InvalidContentEntryDataError`, scattered fields `mathjax`/`mermaid`/`plantuml`/`katex`/`chart`/`markmap` judged as unknown keys by `.strict()`.
 
-**Root cause**: `scripts/normalize-frontmatter.mjs` existed in v2 repo, but `build` / `build:ci` never called it; prod repo `Smart-Chou/zcblog`'s `deploy.yml` ran same-named script long ago. v2's `src/content/article/` is gitignored, existing 89 posts happened to be normalized, creating a latent gap where "first sync of new content explodes".
+**Root cause**: `scripts/normalize-frontmatter.mjs` existed in v2 repo, but `build` / `build:ci` never called it; prod repo `smart-chou/zcblog`'s `deploy.yml` ran same-named script long ago. v2's `src/content/article/` is gitignored, existing 89 posts happened to be normalized, creating a latent gap where "first sync of new content explodes".
 
 **Fix**: `package.json` adds `normalize:content`, prepended to `build` / `build:ci` start; tolerable fetches each wrapped in `(fetch:all || true)`, normalize keeps hard fail — it guards content format contract, silent fail equals pushing schema error to astro build. Verify by running twice to confirm idempotent (90 posts changed 4, second run 0). (D-0174 addendum)
 
@@ -119,7 +119,7 @@ Seen: 1 time (2026-12-24).
 
 ### 3.4 CSP and script loading methods are not maintained in sync, causing analytics scripts to be silently blocked.
 
-**Phenomenon**: Two CSP violations appear in the console on both the home and article pages; `umami.marxchou.com/script.js` and `www.googletagmanager.com/gtag/js` are both blocked by `script-src`. The production site v1 CSP is identical, meaning analytics for both sites are likely empty.
+**Phenomenon**: Two CSP violations appear in the console on both the home and article pages; the Umami script (`UMAMI_API_URL/script.js`) and `www.googletagmanager.com/gtag/js` are both blocked by `script-src`. The production site v1 CSP is identical, meaning analytics for both sites are likely empty.
 
 **Root Cause**: `Analytics.astro` uses `type="text/partytown"`, but partytown still initiates requests on the main thread, which must be added to `script-src`; however, the CSP component only added umami to `connect-src`. When changing loading methods (standard → partytown/dynamic injection), `script-src` is easily missed.
 
@@ -305,9 +305,9 @@ Seen: 1 time (2027-01-01).
 
 ### 6.1 `SITE_URL` set only for IndexNow not for Build, canonical/sitemap silently points to old site
 
-**Symptom**: After site switches to `zcblog-v2.pages.dev`, every page's `<link rel="canonical">`, `robots.txt` Sitemap, `sitemap-0.xml` 114 `<loc>` all point to `marxchou.com`; pages themselves accessible, HTTP all 200.
+**Symptom**: After site switches to `zcblog-v2.pages.dev`, every page's `<link rel="canonical">`, `robots.txt` Sitemap, `sitemap-0.xml` 114 `<loc>` all point to the canonical origin; pages themselves accessible, HTTP all 200.
 
-**Root cause**: In `deploy.yml` `SITE_URL` only set in IndexNow step, **Build step didn't pass it**; `astro.config` canonical / sitemap / robots all read it, fallback to `src/config/site.ts:78` default `https://marxchou.com` when missing. `demo.yml` is actually correct (`SITE_URL: ${{ env.DEMO_URL }}`).
+**Root cause**: In `deploy.yml` `SITE_URL` only set in IndexNow step, **Build step didn't pass it**; `astro.config` canonical / sitemap / robots all read it, fallback to `src/config/site.ts:78` default `https://example.com` when missing. `demo.yml` is actually correct (`SITE_URL: ${{ env.DEMO_URL }}`).
 
 **Solution**: Build step explicitly add `SITE_URL: https://zcblog-v2.pages.dev`; acceptance checklist must include `<head>` meta (canonical / og:url / robots / sitemap), not just HTTP 200 and DOM nodes. Consequence is not "wrong links" but "new site actively hands authority to old site", search engines treat as duplicate content and don't index. (D-0175 supplement)
 
@@ -371,7 +371,7 @@ Seen: 1 time (2027-01-01).
 
 **Symptom**: After adding `notify.yml` to article repo, dispatching `repository_dispatch` to `zcblog-v2` fails; v2 auto-sync never actually triggered.
 
-**Root cause**: `DISPATCH_PAT` (created 2026-05-30) only covers `Smart-Chou/zcblog`, lacks `zcblog-v2` permissions; `notify.yml` only dispatched to old repo. Superficially "auto-notify configured", but target repo receives nothing.
+**Root cause**: `DISPATCH_PAT` (created 2026-05-30) only covers `smart-chou/zcblog`, lacks `zcblog-v2` permissions; `notify.yml` only dispatched to old repo. Superficially "auto-notify configured", but target repo receives nothing.
 
 **Fix (2026-12-19 done)**: Owner creates fine-grained PAT `DISPATCH_PAT_V2` (only `zcblog-v2`, Contents: Read and write), sets as content repo `zcblog-articles` secret; content repo `notify.yml` restores zcblog-v2 dispatch step (content repo commit `5a9da39`, token uses `secrets.DISPATCH_PAT_V2`), step `exit 1` if secret empty or dispatch fails (failure now visible post-fix, no longer swallowed by warning). Verified content repo re-run `Notify sites` succeeds, zcblog-v2 `repository_dispatch (articles-updated)` Deploy run publishes to `zcblog-v2.pages.dev`. Historically (D-0175) v2 could only rely on its own `push main` auto-deploy, manual `gh workflow run deploy.yml` after article updates; that's now covered by above fix; an article repo push now also dispatches the legacy site and zcblog-v2.
 

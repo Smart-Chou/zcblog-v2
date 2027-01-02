@@ -8,10 +8,10 @@
 
 ## 1. Project Positioning
 
-zcblog-v2 = a publishable Astro blog theme "Dogeared", package name `@marxchou/dogeared-*`. `marxchou.com` is the first customer, not the only customer.
+zcblog-v2 = a publishable Astro blog theme "Dogeared", package name `@marxchou/dogeared-*`. The source site is the first customer, not the only customer.
 
 - Three forms share one codebase: **source site** (this repo `pnpm build`), **overlay assembly site** (`scripts/create-site.mjs` + `apps/<site>/`), **npm consumer** (only install `@marxchou/dogeared-tokens` / `og-image`. All three must run when theme source changes. <!-- docs/overlay-contract.md · docs/npm-consumer.md -->
-- Current production site = `https://zcblog-v2.pages.dev` (CF Pages production). `marxchou.com` code is frozen at `83747e1` and only updated for articles. <!-- D-0174 · D-0175 -->
+- Current production site = `https://zcblog-v2.pages.dev` (CF Pages production). The source site code is frozen at `83747e1` and only updated for articles. <!-- D-0174 · D-0175 -->
 - The design language is "dogeared paper + semantic tokens," not a component library assembly: colors, sizes, and animations must all be pulled from tokens; components only consume tokens.
 
 ## 2. Tech stack: Astro 7 + native CSS + pnpm, nothing else.

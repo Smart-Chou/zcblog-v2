@@ -4,15 +4,15 @@
 > Do not duplicate lower-level docs: hard constraints are in `AGENTS.md` and `rules/`, mechanism details are in `docs/`, and task-based workflows are in `.agents/skills/`.
 
 zcblog-v2 (theme name Dogeared, package `@marxchou/dogeared-*`) is built on Astro 7 + native CSS + pnpm Chinese content blog theme.
-`marxchou.com` is the first customer, not the only one — therefore "fitting my site" does not mean "valid for the theme." Changes to public parts must accommodate three forms: source site, overlay-assembled site, and npm consumption.
+The source site is the first customer, not the only one — therefore "fitting my site" does not mean "valid for the theme." Changes to public parts must accommodate three forms: source site, overlay-assembled site, and npm consumption.
 Code is MIT licensed; see `LICENSE` and `NOTICE`.
 
 ## 1. How to participate
 
 | What you want to do | Entry points | Note |
 | --- | --- | --- |
-| Report a bug | [Create Bug Report](https://github.com/Smart-Chou/zcblog-v2/issues/new?template=bug_report.yml) | One issue per phenomenon; include reproduction steps and error logs. |
-| Request a feature | [Create Feature Request](https://github.com/Smart-Chou/zcblog-v2/issues/new?template=feature_request.yml) | Clearly state "what problem is being solved"; do not just write "I want X." |
+| Report a bug | [Create Bug Report](https://github.com/smart-chou/zcblog-v2/issues/new?template=bug_report.yml) | One issue per phenomenon; include reproduction steps and error logs. |
+| Request a feature | [Create Feature Request](https://github.com/smart-chou/zcblog-v2/issues/new?template=feature_request.yml) | Clearly state "what problem is being solved"; do not just write "I want X." |
 | Modify code | Fork → Create branch → Submit PR | Read Section 2 and Section 5 first. |
 | Modify your own articles / site configuration | See Section 4. | Edit `src/content/article/` in this repo and follow the content contract. |
 
@@ -34,7 +34,7 @@ Why this requirement exists: Changes in this repo carry cascading costs — modi
 Node 22 or 24 is required (CI uses 24 for the `test` / `contract` job, and 22 for `gates` / `deploy`; do not verify using older versions, as results will desynchronize from CI). The only supported package manager is **pnpm**: running `npx only-allow pnpm` with `preinstall` from `package.json` works, but installing dependencies with npm / yarn will fail directly.
 
 ```bash
-git clone https://github.com/Smart-Chou/zcblog-v2.git
+git clone https://github.com/smart-chou/zcblog-v2.git
 cd zcblog-v2
 corepack enable
 pnpm install --frozen-lockfile
