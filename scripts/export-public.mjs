@@ -1678,7 +1678,9 @@ const RESIDUAL_CHECKS = [
             rel.startsWith("src/data/i18n/") ||
             rel === "src/utils/i18n.ts" ||
             rel === "e2e/i18n.spec.ts" ||
-            rel === "src/utils/__tests__/i18n.test.ts",
+            rel === "src/utils/__tests__/i18n.test.ts" ||
+            // Fixture tests how full-width punctuation parses emphasis; its CJK punctuation cannot be normalized or translated.
+            rel === "src/remark-plugin/__tests__/remark-cjk-friendly.test.ts",
     },
     ...SECRET_RESIDUAL_CHECKS,
 ];
@@ -1888,7 +1890,11 @@ function applyRewrites(rel, buf, stats) {
     }
     for (const rule of ACCEPTANCE_REF_REWRITES) apply(rule);
     const restored = guarded.restore(text);
-    const preserveCjk = rel.startsWith("src/data/i18n/") || rel === "src/utils/i18n.ts";
+    // Fixture tests how full-width punctuation parses emphasis; its CJK punctuation cannot be normalized.
+    const preserveCjk =
+        rel.startsWith("src/data/i18n/") ||
+        rel === "src/utils/i18n.ts" ||
+        rel === "src/remark-plugin/__tests__/remark-cjk-friendly.test.ts";
     if (!preserveCjk && rel !== "pnpm-lock.yaml" && CJK_PUNCTUATION.test(restored)) {
         const normalized = normalizeCjkPunctuation(restored);
         if (normalized !== restored) record("cjk-punctuation", 1);

@@ -56,4 +56,22 @@ describe("export-public 源码守卫", () => {
     it("出口判定包含残留命中", () => {
         expect(SOURCE).toContain("residualFiles.size > 0");
     });
+
+    it("preserveCjk 豁免 remark-cjk-friendly 夹具", () => {
+        const start = SOURCE.indexOf("const preserveCjk =");
+        expect(start).toBeGreaterThan(-1);
+        const end = SOURCE.indexOf(";", start);
+        const block = SOURCE.slice(start, end);
+        expect(block).toContain("src/remark-plugin/__tests__/remark-cjk-friendly.test.ts");
+    });
+
+    it("Chinese/CJK characters 残留守卫豁免 remark-cjk-friendly 夹具", () => {
+        const block = extractBlock("RESIDUAL_CHECKS", "[", "\n];");
+        const entryStart = block.indexOf('"Chinese/CJK characters"');
+        expect(entryStart).toBeGreaterThan(-1);
+        const entryEnd = block.indexOf("\n    },", entryStart);
+        expect(entryEnd).toBeGreaterThan(-1);
+        const entry = block.slice(entryStart, entryEnd);
+        expect(entry).toContain("src/remark-plugin/__tests__/remark-cjk-friendly.test.ts");
+    });
 });
