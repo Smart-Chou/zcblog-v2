@@ -222,11 +222,17 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "Configurable Modules: Single Sidebar, Dual Sidebar, List, Grid & Masonry Post Layouts",
-        "Fonts, Theme Colors, Wallpaper Modes, Navbar & Footer Config",
-        "i18n & Multilingual Routing Configuration",
-        "Content Modules & Component Design atop Fuwari",
-        "Build, Deploy & Docs Configuration"
+        "File-level config modularity: per-feature config files with matching types and barrel export",
+        "Page toggles wired to routing and navigation: disabling a page returns 404 and hides its nav entry",
+        "Array-driven sidebar composition: component order, enable, top/sticky position, per-page visibility, breakpoint side selection",
+        "Display settings panel with explicit bundle-size budget notes, per-option switches, and env-var override",
+        "Wallpaper/appearance mode abstraction (banner/fullscreen/overlay/none) with desktop/mobile image sources and path-source rules",
+        "Unified font config entry (Astro Font API definitions plus selection) with build-time local font subsetting",
+        "Svelte interactive islands alongside Astro static components; component README inventory and category directories",
+        "Markdown/diagram plugin pipeline (directive to rehype, GitHub card, image grid, wiki-link, Mermaid/PlantUML panzoom, external links, email protection) with on-demand feature managers",
+        "Build-time generators for LQIP, font subsets, GitHub card data, search index, inline script minification and bad-post quarantine",
+        "Extended page and content types: dynamic feed, gallery, projects, series, encrypted posts, immersive reading, floating lyrics",
+        "i18nKey enum with per-language files, Biome formatting/lint, check/type-check/build verification chain and AGENTS.md conventions"
       ],
       "watchPaths": [
         "src/config/",
@@ -235,6 +241,11 @@
         "src/pages/",
         "src/utils/",
         "src/types/",
+        "src/plugins/",
+        "src/styles/",
+        "src/constants/",
+        "src/i18n/",
+        "scripts/",
         "docs/",
         "astro.config.mjs",
         "package.json"
@@ -242,14 +253,17 @@
       "watchTopics": [
         "Layout and Sidebar",
         "Appearance Configuration",
+        "Page Toggles & Navigation",
+        "Fonts & Build-time Subsetting",
         "Internationalization",
         "Content module",
         "Component design",
+        "Markdown Plugins",
         "Build and deployment"
       ],
       "ignore": [
         "Wallpapers, images, demo content, and AI-translated copy in other languages",
-        "Tailwind CSS Utility Implementation Approaches"
+        "Tailwind CSS Utility Implementation Approaches (Dogeared uses Sass/SCSS)"
       ],
       "attribution": "MIT; README requires attribution to Firefly when referencing or using Firefly's component designs and related code; direct code ports must retain original copyright notices and update NOTICE."
     },
