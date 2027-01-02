@@ -8,14 +8,14 @@
         "access": "public"
     },
     "license": "MIT",
-    "homepage": "https://github.com/Smart-Chou/zcblog-v2/tree/main/packages/tokens#readme",
+    "homepage": "https://github.com/smart-chou/zcblog-v2/tree/main/packages/tokens#readme",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/Smart-Chou/zcblog-v2.git",
         "directory": "packages/tokens"
     },
     "bugs": {
-        "url": "https://github.com/Smart-Chou/zcblog-v2/issues"
+        "url": "https://github.com/smart-chou/zcblog-v2/issues"
     },
     "files": [
         "tokens.json",
