@@ -1,0 +1,62 @@
+{
+    "zh": {
+        "title": "Marx's Blog",
+        "subtitle": "这里没有答案，但有同路人。",
+        "description": "MarxChou 的个人博客。非科班独立开发者，记录工具调研、踩坑解法、想法验证与收入数据。",
+        "coverImageAlt": "Marx's Blog Cover"
+    },
+    "en": {
+        "title": "Marx's Blog",
+        "subtitle": "No answers here, just fellow travelers.",
+        "description": "Personal blog of MarxChou — a non-CS indie developer in Shenzhen, building SaaS products from scratch with AI-assisted coding. Documenting tool explorations, pitfalls, idea validation, and revenue data.",
+        "coverImageAlt": "Marx's Blog Cover"
+    },
+    "zh-TW": {
+        "title": "Marx's Blog",
+        "subtitle": "這裡沒有答案，但有同路人。",
+        "description": "MarxChou 的個人部落格。非科班獨立開發者，記錄工具調研、踩坑解法、想法驗證與收入數據。",
+        "coverImageAlt": "Marx's Blog Cover"
+    },
+    "ja": {
+        "title": "Marx's Blog",
+        "subtitle": "ここに答えはないが、同じ道を歩く人がいる。",
+        "description": "MarxChou の個人ブログ。非エンジニア出身のインディー開発者が、ツール調査、つまずきの解決策、アイデアの検証、収益データを記録しています。",
+        "coverImageAlt": "Marx's Blog のカバー"
+    },
+    "ko": {
+        "title": "Marx's Blog",
+        "subtitle": "여기엔 정답은 없지만, 같은 길을 걷는 사람은 있습니다.",
+        "description": "MarxChou의 개인 블로그. 비전공 인디 개발자가 도구 조사, 문제 해결 기록, 아이디어 검증과 수익 데이터를 남깁니다.",
+        "coverImageAlt": "Marx's Blog 커버"
+    },
+    "fr": {
+        "title": "Marx's Blog",
+        "subtitle": "Ici, pas de réponses — mais des gens sur le même chemin.",
+        "description": "Le blog personnel de MarxChou. Développeur indépendant autodidacte : enquêtes sur les outils, solutions aux problèmes rencontrés, validation d'idées et chiffres de revenus.",
+        "coverImageAlt": "Couverture de Marx's Blog"
+    },
+    "de": {
+        "title": "Marx's Blog",
+        "subtitle": "Hier gibt es keine Antworten — nur Leute auf demselben Weg.",
+        "description": "Persönlicher Blog von MarxChou — Autodidakt ohne Informatikstudium aus Shenzhen, der mit KI-Unterstützung SaaS-Produkte von Grund auf baut. Dokumentiert Werkzeug-Experimente, Stolperfallen, Ideenvalidierung und Umsatzzahlen.",
+        "coverImageAlt": "Titelbild von Marx's Blog"
+    },
+    "es": {
+        "title": "Marx's Blog",
+        "subtitle": "Aquí no hay respuestas, solo gente en el mismo camino.",
+        "description": "Blog personal de MarxChou, desarrollador indie autodidacta en Shenzhen que crea productos SaaS desde cero con ayuda de IA. Documento exploraciones de herramientas, tropiezos, validación de ideas y datos de ingresos.",
+        "coverImageAlt": "Portada de Marx's Blog"
+    },
+    "pt-BR": {
+        "title": "Marx's Blog",
+        "subtitle": "Aqui não há respostas, só gente no mesmo caminho.",
+        "description": "Blog pessoal de MarxChou — desenvolvedor indie autodidata em Shenzhen que constrói produtos SaaS do zero com apoio de IA. Documentando descobertas de ferramentas, armadilhas, validação de ideias e dados de receita.",
+        "coverImageAlt": "Capa do Marx's Blog"
+    },
+    "ru": {
+        "title": "Marx's Blog",
+        "subtitle": "Здесь нет ответов — только попутчики.",
+        "description": "Личный блог MarxChou — инди-разработчика-самоучки из Шэньчжэня, который с нуля делает SaaS-продукты с помощью ИИ. Записываю опыты с инструментами, подводные камни, проверку идей и данные о доходах.",
+        "coverImageAlt": "Обложка Marx's Blog"
+    }
+}

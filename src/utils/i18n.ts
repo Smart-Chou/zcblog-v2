@@ -8,6 +8,7 @@ import de from "~/data/i18n/de.json";
 import es from "~/data/i18n/es.json";
 import ptBR from "~/data/i18n/pt-BR.json";
 import ru from "~/data/i18n/ru.json";
+import siteCopy from "~/data/site-copy.json";
 
 /**
  * `locales` is the single source of truth for languages; each language needs one JSON import.
@@ -58,7 +59,7 @@ type DeepPartial<T> = {
 };
 
 /** Dictionary: new languages allow partial translations (DeepPartial); missing keys follow fallback chain. */
-const translations: Record<Locale, DeepPartial<Dict>> = {
+const dictionaries: Record<Locale, DeepPartial<Dict>> = {
     zh,
     en,
     "zh-TW": zhTW,
@@ -70,6 +71,14 @@ const translations: Record<Locale, DeepPartial<Dict>> = {
     "pt-BR": ptBR,
     ru,
 };
+
+/** Site identity copy (O-class) overrides the dictionary's `site` block per locale. */
+const translations: Record<Locale, DeepPartial<Dict>> = Object.fromEntries(
+    locales.map((locale) => {
+        const dict = dictionaries[locale];
+        return [locale, { ...dict, site: { ...dict.site, ...siteCopy[locale] } }];
+    }),
+) as Record<Locale, DeepPartial<Dict>>;
 
 /* ─────────────────── Build Switches ─────────────────── */
 
