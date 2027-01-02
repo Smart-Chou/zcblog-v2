@@ -1,9 +1,119 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-21",
+  "updatedAt": "2027-01-02",
   "timezone": "Asia/Shanghai",
   "schedule": "0 10 * * 4",
   "maxManagerCandidatesPerRun": 1,
+  "rules": {
+    "version": 1,
+    "effectiveDate": "2027-01-02",
+    "sourceLifecycle": {
+      "activitySignal": "Activity is a quarterly review reminder signal only; never automatically remove a source for inactivity.",
+      "reviewCadence": "Quarterly review produces suggestions only; registry changes require owner confirmation via PR.",
+      "additionCriteria": [
+        "Borrowable focus matches Dogeared's blog/reading/architecture concerns",
+        "License is compatible with MIT attribution and NOTICE requirements",
+        "Stack or mechanism relevance is explicitly documented in borrowFocus"
+      ],
+      "technologyStackFitness": "Astro > VuePress > Svelte ordering applies only to ranking competing sources for the same feature, not to excluding sources."
+    },
+    "borrowFocus": {
+      "reviewCadence": "Quarterly review proposes additions, removals, and rewrites of borrowFocus per source; no automatic edits."
+    },
+    "candidateGate": [
+      "Dogeared status is missing (partial or existing needs explicit justification)",
+      "Non-breaking: does not delete or change existing URLs, content contracts, frontmatter schemas, or existing user-visible behavior; new opt-in features disabled by default are acceptable",
+      "Breaking changes are not excluded outright, but must be marked 'needs owner decision' with a separate impact section",
+      "License compatible: MIT / Apache / BSD may borrow mechanisms and code with copyright retention and NOTICE update; GPL / AGPL / unlicensed may borrow design ideas only and must state the restriction",
+      "Deduplicate against orca bot item list --all --json and existing open candidates",
+      "At most one candidate per round; cross-source same-topic competition ranks by technology stack fitness (Astro > VuePress > Svelte), then implementation completeness and maintenance activity"
+    ],
+    "ignoreCategories": [
+      {
+        "id": "visual-skins",
+        "match": [
+          "skin",
+          "color scheme",
+          "theme color",
+          "wallpaper",
+          "banner",
+          "sample content",
+          "site assets",
+          "images",
+          "copy"
+        ],
+        "action": "skip"
+      },
+      {
+        "id": "implementation-stack",
+        "match": [
+          "Tailwind CSS",
+          "Svelte 5",
+          "Stylus",
+          "VuePress Vite SSR bundler"
+        ],
+        "action": "skip"
+      },
+      {
+        "id": "maintenance",
+        "match": [
+          "dependabot",
+          "dependency bump",
+          "CI workflow",
+          "branch sync",
+          "version bump without release"
+        ],
+        "action": "record-only"
+      },
+      {
+        "id": "unwatched-comments",
+        "match": [
+          "comments",
+          "stars",
+          "forks"
+        ],
+        "action": "skip"
+      }
+    ],
+    "digest": {
+      "classifications": [
+        "new feature",
+        "fix",
+        "refactor",
+        "docs & release",
+        "maintenance"
+      ],
+      "relevanceLevels": [
+        "极高",
+        "高",
+        "中",
+        "低"
+      ],
+      "relevanceEvidence": "Each item must state which borrowFocus item or ignoreCategory determined its relevance.",
+      "zeroUpdatesLiteral": "0 updates"
+    },
+    "managerHandoffContract": {
+      "requiredFields": [
+        "上游版本与链接",
+        "解决的问题",
+        "Dogeared 现状",
+        "值得借鉴的机制",
+        "冲突约束",
+        "许可证与署名",
+        "建议优先级"
+      ],
+      "priorityScale": {
+        "P0": "破坏性或安全相关，需 owner 决策",
+        "P1": "高价值低风险",
+        "P2": "可选优化"
+      },
+      "effortEstimateScale": [
+        "S",
+        "M",
+        "L"
+      ]
+    }
+  },
   "sources": [
     {
       "id": "shirone",
@@ -127,6 +237,66 @@
         "Tailwind CSS Utility Implementation Approaches"
       ],
       "attribution": "MIT; README requires attribution to Firefly when referencing or using Firefly's component designs and related code; direct code ports must retain original copyright notices and update NOTICE."
+    },
+    {
+      "id": "vuepress-theme-hope",
+      "name": "VuePress Theme Hope",
+      "repo": "vuepress-theme-hope/vuepress-theme-hope",
+      "url": "https://github.com/vuepress-theme-hope/vuepress-theme-hope",
+      "defaultBranch": "master",
+      "license": "MIT",
+      "enabled": true,
+      "borrowFocus": [
+        "VuePress Theme Architecture",
+        "SSR & Vite integration",
+        "Component design and theming"
+      ],
+      "watchPaths": [
+        "packages/theme/src/",
+        "packages/theme/docs/",
+        "packages/theme/.github/"
+      ],
+      "watchTopics": [
+        "Theme architecture",
+        "SSR & Vite build",
+        "Component design"
+      ],
+      "ignore": [
+        "Tailwind CSS",
+        "Svelte",
+        "Stylus"
+      ],
+      "attribution": "MIT; README requires attribution to VuePress Theme Hope when referencing or using its component designs and related code; direct code ports must retain original copyright notices and update NOTICE."
+    },
+    {
+      "id": "momo",
+      "name": "Momo",
+      "repo": "Motues/Momo",
+      "url": "https://github.com/Motues/Momo",
+      "defaultBranch": "main",
+      "license": "MIT",
+      "enabled": true,
+      "borrowFocus": [
+        "Reading Experience & Typography",
+        "Reading Settings Panel",
+        "Markdown Extensions"
+      ],
+      "watchPaths": [
+        "src/content/",
+        "src/components/",
+        "src/layouts/",
+        "src/styles/"
+      ],
+      "watchTopics": [
+        "Reading settings",
+        "Markdown extensions",
+        "Content architecture"
+      ],
+      "ignore": [
+        "Skins",
+        "Images"
+      ],
+      "attribution": "MIT; README requires attribution to Momo when referencing or using its components and related code; direct code ports must retain original copyright notices and update NOTICE."
     }
   ]
 }
