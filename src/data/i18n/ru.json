@@ -1,10 +1,10 @@
 {
     "site": {
-        "title": "Marx's Blog",
-        "subtitle": "Здесь нет ответов — только попутчики.",
-        "description": "Личный блог MarxChou — инди-разработчика-самоучки из Шэньчжэня, который с нуля делает SaaS-продукты с помощью ИИ. Записываю опыты с инструментами, подводные камни, проверку идей и данные о доходах.",
+        "title": "Dogeared",
+        "subtitle": "Write your thoughts, fold this corner.",
+        "description": "A warm editorial blog theme for Astro.",
         "coverImage": "avatar.png",
-        "coverImageAlt": "Обложка Marx's Blog"
+        "coverImageAlt": "Dogeared Cover"
     },
     "nav": {
         "home": "Главная",
