@@ -9,7 +9,7 @@ import Icon from "~/components/UI/atom/Icon.astro";
 import QrCard from "~/components/UI/QrCard.astro";
 import DonatorsList from "~/components/UI/DonatorsList.astro";
 import Comments from "~/components/UI/Comments.astro";
-import { site, comments } from "~/config";
+import { site, comments, contactZh, contactEn } from "~/config";
 import { t, getLocale, type Locale } from "~/utils/i18n";
 import type { DonateFeed } from "~/data/adapters/donate";
 import type { ImageMetadata } from "astro";
@@ -24,6 +24,7 @@ interface Props {
 
 const { locale = "en", feed, qr = {} } = Astro.props;
 const loc: Locale = getLocale(locale);
+const contactEmail = loc.startsWith("zh") ? contactZh.email : contactEn.email;
 
 const resolved: DonateFeed = feed ?? {
     status: "empty",
@@ -111,7 +112,7 @@ const faq = {
         },
         {
             q: "How do I get onto the supporters list?",
-            a: "Leave your nickname and a message in the WeChat / Alipay transfer note, or email hi@marxchou.com. Every Monday a local build script updates the repository and redeploys.",
+            a: `Leave your nickname and a message in the WeChat / Alipay transfer note, or email ${contactEmail}. Every Monday a local build script updates the repository and redeploys.`,
             foot: "Updated once a week by script",
         },
         {
