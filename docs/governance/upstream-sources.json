@@ -320,24 +320,46 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "Reading Experience & Typography",
-        "Reading Settings Panel",
-        "Markdown Extensions"
+        "Single config file with matching types and per-feature opt-in switches (readingPrefs, readingMemory, memos, relatedPosts, analytics zero-script when off)",
+        "Reading preferences as a pure module: ranges/step/precision, per-field fallback, versioned localStorage migration, first-paint inline script restoring CSS variables and data-reading-* attributes",
+        "Reading progress memory: normalized path keys, entry cap with eviction, completion threshold, save throttling, pure module without top-level DOM access",
+        "Single Markdown pipeline definition shared by site and preview modes with mode-tagged steps and isolated plugin imports",
+        "On-demand Markdown special styles split per syntax plus Typst build-time SVG, KaTeX, Mermaid, video embed, image collage/stack gallery, inline encryption and Expressive Code",
+        "Self-built local search: build-time per-language index, CJK segmentation, pinyin/initials lookup, simplified BM25 scoring, snippet anchors and semantic related-post fallback",
+        "Private posts: AES-GCM body encryption, neutral title/excerpt, excluded from search/RSS/sitemap, restored after unlock",
+        "Memos dual data source (local Markdown or runtime Memos API) with provider/runtime/cards/pager split",
+        "Same-site external link detection via registrable-domain approximation without public suffix list",
+        "Build-time disk cache keyed by content hash with silent fallback on write failure",
+        "Client runtime helper modules (dialog focus, scroll lock/bus/restore, loading overlay, notify, page init/runtime, hash anchor) and i18n key enum with per-language files",
+        "CLI tooling: config backup/restore, release-based self-update, environment check, build artifact audit and content check"
       ],
       "watchPaths": [
-        "src/content/",
         "src/components/",
         "src/layouts/",
-        "src/styles/"
+        "src/pages/",
+        "src/plugins/",
+        "src/styles/",
+        "src/utils/",
+        "src/types/",
+        "src/i18n/",
+        "src/config.ts",
+        "src/content.config.ts",
+        "doc/",
+        "scripts/"
       ],
       "watchTopics": [
-        "Reading settings",
-        "Markdown extensions",
-        "Content architecture"
+        "Reading settings & progress memory",
+        "Markdown pipeline & extensions",
+        "Local search",
+        "Private posts & encryption",
+        "Memos & content modules",
+        "Client runtime helpers",
+        "Build cache & CLI tooling"
       ],
       "ignore": [
-        "Skins",
-        "Images"
+        "Skins and sample images",
+        "Local CMS admin and self-hosted comment backend (not applicable to Dogeared)",
+        "Music card and floating player platform implementations"
       ],
       "attribution": "MIT; README requires attribution to Momo when referencing or using its components and related code; direct code ports must retain original copyright notices and update NOTICE."
     }
