@@ -213,7 +213,7 @@ test("Exactly 1 h1", async ({ page }) => {
     expect(skips, "heading levels must not skip").toEqual([]);
 });
 
-/* ───────────────────────── 2b. Mobile first screen (marx_s_blog_mobile_home) ───────── */
+/* ───────────────────────── 2b. Mobile first screen (mobile home) ───────── */
 
 test("Mobile first screen: author row + 3 grid metrics, large h1 only for screen reader", async ({
     page,

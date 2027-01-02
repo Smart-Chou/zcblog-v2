@@ -21,7 +21,7 @@ const formatCompact = (value: number): string => {
     return String(value);
 };
 
-// Title in "X's Y" structure splits into emphasized word + 's + rest (e.g., Marx's Blog → Marx / Blog)
+// Title in "X's Y" structure splits into emphasized word + 's + rest (e.g., "Writer's Blog" → Writer / Blog)
 // Title without that structure (e.g., "Dogeared") shows whole as emphasized word, no extra "'s"
 const hasPossessive = site.title.includes("'s ");
 const [titleAccent, titleRest] = hasPossessive ? site.title.split("'s ") : [site.title, null];

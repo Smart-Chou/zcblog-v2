@@ -1229,7 +1229,7 @@
 @media (width <= 1023px) {
     /* Breakpoints must align seamlessly with the above `min-width: 1024px`: when both sides are set to 1024,
        a 1024-wide viewport gets both the two-column layout and the mobile drawer, causing the TOC card to vanish. */
-    /* TOC drawer: on desktop it's a right-column card; at ≤1023 it becomes a right-side slide-out overlay (`marx_s_blog_slide_over_toc_sheet`) */
+    /* TOC drawer: on desktop it's a right-column card; at ≤1023 it becomes a right-side slide-out overlay (`slide-over TOC sheet`) */
     .post-toolbar {
         display: block;
         position: sticky;

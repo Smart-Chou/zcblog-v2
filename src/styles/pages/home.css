@@ -104,7 +104,7 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Word count metric only goes into mobile three-grid; desktop hero still keeps two items (marx_s_blog_2) */
+/* Word count metric only goes into mobile three-grid; desktop hero still keeps two items (two-item desktop hero) */
 .home-hero .hero-stat--words {
     display: none;
 }
@@ -973,7 +973,7 @@
     }
 }
 
-/* Mobile comp (marx_s_blog_mobile_home) has only 4 content blocks: Trending / Friend Links hidden,
+/* Mobile comp (mobile home comp) has only 4 content blocks: Trending / Friend Links hidden,
    Footer keeps two entries. Use display:none not DOM split — static site has no server-side breakpoints. */
 @media (max-width: 767px) {
     /* Specificity must beat Card.astro scoped `.card[data-astro-cid-*] { display:flex }` */
