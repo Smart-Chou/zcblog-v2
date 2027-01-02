@@ -170,11 +170,16 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "Blog IA & Organization of Home, Post, Archive, Tag, About Pages",
-        "Post Frontmatter, Content Collections & Config Conventions",
-        "Pagefind Search, TOC, RSS, Theme Color & Banner Reading Experience",
-        "Markdown Extensions: Admonition, GitHub Repo Card, Expressive Code",
-        "Build, Dev & Deploy Script Conventions"
+        "Single config file as site contract: src/config.ts with matching src/types/config.ts and LinkPreset enums",
+        "Minimal theme-color contract: single --hue CSS variable with localStorage persistence, ConfigCarrier default and fixed picker toggle",
+        "Svelte islands for interactive UI with Astro static components elsewhere; ConfigCarrier data-* injection for client reads",
+        "Swup partial container replacement (main, #toc), preload/cache/accessibility, and hooks for layout state changes",
+        "Markdown extension pipeline: remark-directive -> directive-to-hast -> rehype components (Admonition, GitHub repo card), Expressive Code plugins",
+        "Derived frontmatter from remark plugins (first paragraph excerpt, reading time minutes/words)",
+        "Zod content collections schema with optional draft/lang and prev/next fields",
+        "i18nKey enum plus per-language files and translation lookup",
+        "Page/component directory layering (widget, control, misc) and Pagefind/TOC/RSS/Banner reading experience",
+        "Build, dev and deploy script conventions (new-post, Biome, pagefind config, frontmatter schema)"
       ],
       "watchPaths": [
         "src/config.ts",
@@ -184,6 +189,10 @@
         "src/utils/",
         "src/types/",
         "src/content/",
+        "src/plugins/",
+        "src/i18n/",
+        "src/styles/",
+        "src/constants/",
         "docs/",
         "astro.config.mjs",
         "package.json"
@@ -193,12 +202,14 @@
         "Post Model",
         "Search & Table of Contents",
         "Markdown Extensions",
+        "Config & Theme Contract",
+        "i18n",
         "Config & Build Conventions",
         "Accessibility & Responsive"
       ],
       "ignore": [
         "Skins, Images & Sample Copy",
-        "Tailwind CSS Utility Implementation Approaches"
+        "Tailwind CSS and Stylus implementation approaches (Dogeared uses Sass/SCSS)"
       ],
       "attribution": "MIT; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
     },
