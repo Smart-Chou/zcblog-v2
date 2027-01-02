@@ -124,12 +124,16 @@
       "license": "MIT",
       "enabled": true,
       "borrowFocus": [
-        "Design token and layered style organization",
-        "Boundary between content and configuration contracts",
-        "Component extraction and package boundary rules",
-        "On-demand loading constraints for zero requests when closed",
+        "Primary benchmark for Dogeared: borrow most design concepts, architecture, and engineering conventions unless excluded by ignore",
+        "HCT dynamic color palette, semantic design tokens, and layered token organization (M3E concepts; Sass/SCSS implementation in Dogeared)",
+        "Atomic component hierarchy and strict one-way dependency rules (atoms/molecules/organisms/layouts/pages/system/content)",
+        "Configuration vs content data separation, withUserConfig defaults and YAML user overlay contract",
+        "Dual-repository content separation and build-time materialization workflow",
+        "On-demand loading and zero-burden rule for optional features (zero external requests, DOM, bundle growth, and style pollution when disabled)",
+        "Markdown plugin order specification, syntax manifest, and content-driven feature probes",
+        "Remote data dual-plane model (build-time snapshot vs runtime on-demand)",
         "Release, Docs & AI Skills Engineering Conventions",
-        "Site Feature Modules & Page Mapping"
+        "Site Feature Modules & Page Mapping and accessibility testing"
       ],
       "watchPaths": [
         "src/config/",
@@ -153,9 +157,10 @@
       ],
       "ignore": [
         "Anime Skins, Color Schemes, Copy, Sample Content & Site Assets",
-        "Tailwind CSS, Svelte 5, Stylus Implementation Approaches"
+        "Tailwind CSS 4 and Stylus implementation approaches (Dogeared uses Sass/SCSS)",
+        "Svelte 5 implementation approaches"
       ],
-      "attribution": "NOTICE Existing Mechanism Attribution; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
+      "attribution": "Primary benchmark. NOTICE Existing Mechanism Attribution; Direct Code Ports Must Retain Original Copyright & Update NOTICE"
     },
     {
       "id": "fuwari",
