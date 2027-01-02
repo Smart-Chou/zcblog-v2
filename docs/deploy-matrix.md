@@ -144,7 +144,7 @@ Content is read from the local `src/content/article/` committed in this reposito
    Moving the immutable rules of `/assets/*` and `/_astro/*` to Vercel as well is platform tuning — separate card.
 3. Platform-side project settings (build commands, environment variables, domains) are never automated in this repo: this card doesn't touch CF/Vercel
    project settings, nor performs any actual deploys.
-4. `<link rel="sitemap" href="https://marxchou.com/sitemap-index.xml">` currently hard-coded in layout
-   component (`src/` layer), not covered by `SITE_URL` overlay; article's `https://marxchou.com/cdn-cgi/image/...`
+4. `<link rel="sitemap" href="https://example.com/sitemap-index.xml">` currently hard-coded in layout
+   component (`src/` layer), not covered by `SITE_URL` overlay; article's `https://example.com/cdn-cgi/image/...`
    Same applies to content-side CDN resources. Neither affects whether the artifact can meet the three targets, but after switching to a custom domain
    sitemap links will point back to the production domain — belongs to the subsequent card of layer `src/`, not within this card's file boundary.

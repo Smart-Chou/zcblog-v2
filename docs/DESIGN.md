@@ -37,7 +37,7 @@
 
 > **A well-worn, warm-toned notebook: vermilion ink, serif titles, ample whitespace. Both light and dark shades resemble the same object under different lighting.**
 
-The existing "warm paper + vermilion + serif" aesthetic of "Marx's Blog" is an asset. v1.0 **will not change the skin**, only upgrade it from "a set of nice CSS" to "a reusable, checkable, upgradable contract." After productization, this aesthetic will serve not just one person's blog, but "Chinese personal sites with 50–500 articles" (`docs/governance/12-product-charter.md` §3.2).
+The existing "warm paper + vermilion + serif" aesthetic of the original site (theme "Dogeared") is an asset. v1.0 **will not change the skin**, only upgrade it from "a set of nice CSS" to "a reusable, checkable, upgradable contract." After productization, this aesthetic will serve not just one person's blog, but "Chinese personal sites with 50–500 articles" (`docs/governance/12-product-charter.md` §3.2).
 
 ### 1.2 What content to serve
 

@@ -34,7 +34,7 @@ Any step red → `git reset --hard upgrade/rollback-<timestamp>` return (`node_m
 
 | Item | Values (2.1.0 measured) |
 |---|---|
-| Theme package | `@marxchou/zcblog` (`private: true`, not published to npm) |
+| Theme package | `@marxchou/dogeared-*` (`private: true`, not published to npm) |
 | Package manager | `pnpm@12.10.1` (`packageManager` field locked, `.npmrc` only holds `minimum-release-age=0`) |
 | Node | 22.x (this run measured `v22.22.0`) |
 | Astro | `^7.3.6` |

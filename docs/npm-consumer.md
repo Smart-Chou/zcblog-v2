@@ -353,6 +353,6 @@ then use `--include=/path/to/cell.json --skip-local=true` to merge.
   `npm view @marxchou/dogeared-ui version` (M5-8 origin data ready, but first release needs PO approval).
 - `2.2.x` has no registry version yet: §5 minor upgrade path verified by local dry-run pkgs (§5.5), after release swap §5.1
   's `npm view ...@2.2.0` to real query and rerun once.
-- Whether prod site switches is unrelated to npm consumption; `marxchou.com` stays old (D-0125). Demo site
+- Whether prod site switches is unrelated to npm consumption; `example.com` stays old (D-0125). Demo site
   <https://demo.zcblog-v2.pages.dev> uses pkg content **byte-for-byte identical** to `2.1.2` tarball in repo
   (see `docs/_reviews/M5-6/report.md` hash diff), not a separate codebase.
