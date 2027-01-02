@@ -1,9 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { imageService } from "../src/config/site";
 
 /* Gallery detail grid: <768→1, 768→2, ≥1280→3 columns (check 767/768, 1279/1280; CSS breakpoint driven, no masonry stagger); tiles lock 4:3 with equal row dimensions;
-   zero layout shift when images load (box height independent of image); 375/768/1280 × light/dark no overflow (scrollWidth + out-of-bounds); lightbox original image + Esc focus return; direct pic-api.marxchou.com URLs count = photos.length; 1×1 PNG routes avoid host dependency. */
+   zero layout shift when images load (box height independent of image); 375/768/1280 × light/dark no overflow (scrollWidth + out-of-bounds); lightbox original image + Esc focus return; direct image-host URLs count = photos.length; 1×1 PNG routes avoid host dependency. */
 
 const ROOT = process.cwd();
 
@@ -25,7 +26,10 @@ const SCREENS =
     process.env.ALBUMS_DETAIL_EVIDENCE_DIR ??
     path.resolve(ROOT, "test-results/reviews/albums-detail/screens");
 
-const PIC_URL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
+const PIC_ROUTE = `${imageService.baseUrl}/**`;
+const PIC_URL = new RegExp(
+    `^${imageService.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${imageService.picPath}/`,
+);
 
 const PIXEL = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/wFz0q1kAAAAAElFTkSuQmCC",
@@ -33,7 +37,7 @@ const PIXEL = Buffer.from(
 );
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://pic-api.marxchou.com/**", (route) =>
+    await page.route(PIC_ROUTE, (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
 }
@@ -253,7 +257,7 @@ test("Zero layout shift: tile position and size must be pixel-perfect between im
             await gate;
             await route.fulfill({ status: 200, contentType: "image/png", body: PIXEL });
         };
-        await page.route("https://pic-api.marxchou.com/**", hold);
+        await page.route(PIC_ROUTE, hold);
 
         const response = await page.goto(DETAIL, { waitUntil: "domcontentloaded" });
         expect(response?.status(), `GET ${DETAIL} @${width}`).toBe(200);
@@ -329,7 +333,7 @@ test("Zero layout shift: tile position and size must be pixel-perfect between im
                 `page height ${before.height} → ${after.height} · ${before.tiles.length} tiles shift 0`,
         );
 
-        await page.unroute("https://pic-api.marxchou.com/**");
+        await page.unroute(PIC_ROUTE);
     }
 });
 

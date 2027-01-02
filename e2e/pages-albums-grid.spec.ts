@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { imageService } from "../src/config/site";
 
 /* Album index grid: <768→1, 768→2, ≥1280→3 columns (not auto-fill; CSS breakpoint driven); 375/768/1280 × light/dark no overflow (scrollWidth + overflowing elements);
    filtering matches data-tags and "All" restores all; card height stays fixed with long title/place truncation; empty-data build shows `[data-albums-empty]`; 1×1 PNG routes avoid host dependency. */
@@ -23,13 +24,15 @@ const SCREENS =
     process.env.ALBUMS_GRID_EVIDENCE_DIR ??
     path.resolve(ROOT, "test-results/reviews/albums-grid/screens");
 
+const PIC_ROUTE = `${imageService.baseUrl}/**`;
+
 const PIXEL = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwB/wFz0q1kAAAAASUVORK5CYII=",
     "base64",
 );
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://pic-api.marxchou.com/**", (route) =>
+    await page.route(PIC_ROUTE, (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
 }

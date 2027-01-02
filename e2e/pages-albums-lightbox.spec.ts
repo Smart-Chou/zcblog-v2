@@ -1,6 +1,7 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { imageService } from "../src/config/site";
 
 /**
  * Album lightbox: desktop centered lightbox with scrollable thumbnail bar; mobile full-screen sheet with swipe;
@@ -20,12 +21,14 @@ const SCREENS =
     path.resolve(ROOT, "test-results/reviews/albums-lightbox/screens");
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
 
+const PIC_ROUTE = `${imageService.baseUrl}/**`;
+
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#c1440e"/></svg>`;
 
 type Theme = "light" | "dark";
 
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://pic-api.marxchou.com/**", (route) =>
+    await page.route(PIC_ROUTE, (route) =>
         route.fulfill({ status: 200, contentType: "image/svg+xml", body: SVG }),
     );
 }

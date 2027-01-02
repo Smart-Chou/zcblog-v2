@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./_support/static-server";
+import { imageService } from "../src/config/site";
 
 /**
  * Gallery checks: direct image-host URLs (no `/cdn-cgi/image/` transform), column counts 390→1 / 768→2 / 1440→3,
@@ -38,7 +39,10 @@ const GRID = {
 } as const;
 
 /** Direct image host prefix (site transform disabled). */
-const PIC_URL = /^https:\/\/pic-api\.marxchou\.com\/api\/pic\//;
+const PIC_ROUTE = `${imageService.baseUrl}/**`;
+const PIC_URL = new RegExp(
+    `^${imageService.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${imageService.picPath}/`,
+);
 
 const EVIDENCE_DIR = process.env.ALBUMS_EVIDENCE_DIR ?? path.resolve(ROOT, "test-results/albums");
 
@@ -54,7 +58,7 @@ const PIXEL = Buffer.from(
 
 /** Image host covered: e2e does not depend on external network (see file header). */
 async function stubImages(page: Page): Promise<void> {
-    await page.route("https://pic-api.marxchou.com/**", (route) =>
+    await page.route(PIC_ROUTE, (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
 }
