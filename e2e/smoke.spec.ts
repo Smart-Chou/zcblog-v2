@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { site } from "../src/config/site";
 
 const PAGES = [
     { name: "home", path: "/" },
@@ -61,16 +62,12 @@ test("Atom feed's updated uses upDate, not earlier than published", async ({ req
     expect(new Date(feedUpdated!).getTime()).toBe(maxUpdated);
 });
 
-test("Umami data-domains overlays production site zcblog-v2.pages.dev", async ({ page }) => {
+test("Umami data-domains covers every configured site domain", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const raw = (await page.locator("script[data-website-id]").getAttribute("data-domains")) ?? "";
     const hosts = raw
         .split(",")
         .map((host) => host.trim())
         .filter(Boolean);
-    // Online is zcblog-v2.pages.dev; if host isn't in this list, Umami script drops events on client.
-    expect(hosts, "Umami domain whitelist must include the production site host.").toContain(
-        "zcblog-v2.pages.dev",
-    );
-    expect(hosts, "Existing domains must not be lost.").toContain("marxchou.com");
+    expect(hosts).toEqual(expect.arrayContaining(site.domains));
 });

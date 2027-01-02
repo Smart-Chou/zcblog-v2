@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { site } from "../src/config/site";
 
 /** Redirect guard single-page checks: `/redirect/` 200 with one h1, valid target renders overlay + countdown + CTA, zero-JS keeps
  * title/link/noscript without CTA, Esc/close cancels and restores focus, no reduced-motion animation; screenshots require `RG_SHOTS=1`. */
@@ -12,12 +13,13 @@ const AXE_SOURCE = readFileSync(
 
 const b64 = (url: string) => Buffer.from(url).toString("base64url");
 
-const TRUSTED = `/redirect/?url=${b64("https://github.com/Smart-Chou/zcblog")}`;
+const TRUSTED_URL = "https://github.com/smart-chou/dogeared";
+const TRUSTED = `/redirect/?url=${b64(TRUSTED_URL)}`;
 const BLACKLISTED = `/redirect/?url=${b64("https://item.taobao.com/item.htm?id=1")}`;
 const UNLISTED = `/redirect/?url=${b64("https://example.com/some/path")}`;
 const BROKEN = "/redirect/?url=bbb";
 const JAVASCRIPT = `/redirect/?url=${b64("javascript:alert(document.domain)")}`;
-const EVIL_DOMAIN = `/redirect/?url=${b64("https://evilmarxchou.com/")}`;
+const EVIL_DOMAIN = `/redirect/?url=${b64(`https://evil${site.domains[0]}/`)}`;
 const EVIL_SUBDOMAIN = `/redirect/?url=${b64("https://github.com.evil.net/")}`;
 const EVIL_TAOBAO = `/redirect/?url=${b64("https://eviltaobao.com/")}`;
 const TAOBAO_ROOT = `/redirect/?url=${b64("https://taobao.com/")}`;
@@ -88,7 +90,7 @@ test.describe("redirect · structure and protocol", () => {
     test("Stop timer, don't let real navigation happen after 5s", async ({ page }) => {
         await open(page, TRUSTED, "light", VIEWPORTS[0]);
         await expect(page.locator('[data-overlay="redirect"]')).toHaveCount(1);
-        await expect(page.locator("#url")).toHaveText("https://github.com/Smart-Chou/zcblog");
+        await expect(page.locator("#url")).toHaveText(TRUSTED_URL);
         await expect(page.locator("#rg-host")).toHaveText("github.com");
         await expect(page.locator("#rg-verdict")).toHaveText("Verified");
         await expect(page.locator("#site-info")).toContainText("trusted");
