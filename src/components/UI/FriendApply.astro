@@ -4,7 +4,7 @@
  * Native `<dialog>` (closed state carries `hidden`, `display:none` in friends.css; behavior in `~/scripts/overlay-sheets.ts`); the `a.friends-gh` trigger gets `aria-haspopup=dialog`, and without JS remains a direct link.
  */
 import Icon from "~/components/UI/atom/Icon.astro";
-import { site, author } from "~/config";
+import { site, author, friendsPage } from "~/config";
 import { t, getLocale } from "~/utils/i18n";
 
 interface Props {
@@ -14,10 +14,7 @@ interface Props {
 const { locale = "en" } = Astro.props;
 const loc = getLocale(locale);
 
-/** Pinned to the template file itself: changing the template only requires a repo change, no second field definition left in the frontend */
-const REPO = "Smart-Chou/zcblog";
-const ISSUE_TEMPLATE = "friend-link.yml";
-const issueUrl = `https://github.com/${REPO}/issues/new?template=${ISSUE_TEMPLATE}`;
+const issueUrl = friendsPage.friendLinkApplyUrl ?? "";
 
 const copy = {
     title: "Apply for a friend link",
@@ -34,7 +31,7 @@ const copy = {
         ["Copy our info", "Use the copy button next to a field, or copy all four lines at once."],
         [
             "Submit the form",
-            `The issue form comes from .github/ISSUE_TEMPLATE/${ISSUE_TEMPLATE}. Paste the info, submit, and the site owner reviews it by hand.`,
+            "The issue form comes from .github/ISSUE_TEMPLATE/friend-link.yml. Paste the info, submit, and the site owner reviews it by hand.",
         ],
     ] as const,
 };
@@ -110,10 +107,14 @@ const fields = [
                 <Icon name="tabler:copy" size="xs" />
                 {copy.copyAll}
             </button>
-            <a class="fa__cta" href={issueUrl} target="_blank" rel="noopener noreferrer">
-                {copy.cta}
-                <Icon name="tabler:external-link" size="xs" />
-            </a>
+            {
+                issueUrl && (
+                    <a class="fa__cta" href={issueUrl} target="_blank" rel="noopener noreferrer">
+                        {copy.cta}
+                        <Icon name="tabler:external-link" size="xs" />
+                    </a>
+                )
+            }
         </div>
 
         <p class="fa__status" role="status" aria-live="polite" data-fa-status></p>

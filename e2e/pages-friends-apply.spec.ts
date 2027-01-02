@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { friendsPage } from "../src/config/ui";
 
 /**
  * Friend link application modal: open/close/copy flows. Frontend never persists a token or calls an API;
@@ -10,7 +11,7 @@ import path from "node:path";
 const ROOT = process.cwd();
 const AXE_SOURCE = readFileSync(path.join(ROOT, "node_modules/axe-core/axe.min.js"), "utf8");
 const SHOTS = path.resolve(ROOT, "docs/governance/_reviews/friends-apply/screens");
-const TEMPLATE_URL = "https://github.com/Smart-Chou/zcblog/issues/new?template=friend-link.yml";
+const TEMPLATE_URL = friendsPage.friendLinkApplyUrl ?? "";
 
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];

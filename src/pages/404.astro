@@ -4,7 +4,7 @@
 import BaseLayout from "~/layouts/BaseLayout.astro";
 import "~/styles/tokens/tokens.css";
 import "~/styles/pages/404.css";
-import { site, popular as popularConfig } from "~/config";
+import { site, popular as popularConfig, friendsPage } from "~/config";
 import popularData from "~/data/popular.json";
 import { t, getLocale } from "~/utils/i18n";
 import { getAllArticles, normalizeTag } from "~/utils/article-stats";
@@ -65,7 +65,7 @@ const paths = {
 
 const siteHost = new URL(site.url).hostname;
 
-const issueUrl = "https://github.com/Smart-Chou/zcblog/issues/new";
+const issueUrl = (friendsPage.friendLinkApplyUrl ?? "").split("?")[0];
 
 const terminalLines = [
     "# edge-node diagnostic probe · edge → origin",
@@ -242,7 +242,13 @@ const terminalLines = [
                     batch will fix it.
                 </p>
             </div>
-            <a class="nf-report__link" href={issueUrl} rel="noopener">{"Report the dead link ↗"}</a>
+            {
+                issueUrl && (
+                    <a class="nf-report__link" href={issueUrl} rel="noopener">
+                        {"Report the dead link ↗"}
+                    </a>
+                )
+            }
         </aside>
     </div>
 </BaseLayout>
