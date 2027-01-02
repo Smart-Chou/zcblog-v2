@@ -276,13 +276,9 @@ export function validateOverlay(root, overlayRel) {
             continue;
         }
         summary.configs += 1;
-        // Shape truth value takes the current theme version (`src/config/<name>`, the theme code is imported from it);
-        // `theme-template/` is a distribution snapshot, possibly older than the theme code (drift source of R-50), used only as a fallback when the root file is missing.
-        const baseline = [
-            path.join(root, "src/config", name),
-            path.join(root, "theme-template/src/config", name),
-        ].find((candidate) => existsSync(candidate));
-        if (!baseline) continue; // The theme side also has no = not an overlay error
+        // Overlay shape truth comes from the root `src/config/*`, which the theme code imports.
+        const baseline = path.join(root, "src/config", name);
+        if (!existsSync(baseline)) continue; // Theme side also missing = not an overlay error
         const want = exportNames(readFileSync(baseline, "utf8"));
         const got = new Set(exportNames(readFileSync(abs, "utf8")));
         const missing = want.filter((symbol) => !got.has(symbol));
