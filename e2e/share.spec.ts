@@ -50,7 +50,7 @@ async function settle(page: Page): Promise<void> {
 
 /**
  * Third-party QR service detection: match hostname/pathname only, never the query string.
- * Article HTML embeds random cover URLs `pic-api.marxchou.com/api/random?<10 chars>`; a random
+ * Article HTML embeds random cover URLs `pic-api.example.com/api/random?<10 chars>`; a random
  * query containing "qr" is a cover image, not a QR service request.
  */
 const QR_URL_PATTERN = /qr|qrcode|chart\.googleapis|api\.qrserver/i;
@@ -248,7 +248,7 @@ for (const theme of THEMES) {
         // Random cover URL query must not be classified as a QR request (deterministic guard; the
         // build-time random suffix makes the live requests check fail only ~1% of builds).
         expect(
-            isThirdPartyQrRequest("https://pic-api.marxchou.com/api/random?ncXQRHQSzC", origin),
+            isThirdPartyQrRequest("https://pic-api.example.com/api/random?ncXQRHQSzC", origin),
             "random cover image query containing qr is not a QR request",
         ).toBe(false);
         expect(

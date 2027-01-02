@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { imageService } from "../src/config/site";
 
 /**
  * Covers album lightbox desktop/mobile layout, bottom thumbnail strip, keyboard image switching, focus trap, and
@@ -25,7 +26,7 @@ async function openLightbox(
     url: string = DETAIL,
 ): Promise<void> {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.route("https://pic-api.marxchou.com/**", (route) =>
+    await page.route(`${imageService.baseUrl}/**`, (route) =>
         route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
     );
     await page.goto(url, { waitUntil: "load" });
