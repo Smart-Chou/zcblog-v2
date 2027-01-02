@@ -105,7 +105,7 @@ function walkFiles(dir: string, relBase = ""): string[] {
 }
 
 describe("theme-template drift gate", () => {
-    it("theme-template 与 apps/demo overlay 字段完整", () => {
+    it("theme-template and apps/demo overlay fields are complete", () => {
         for (const overlay of OVERLAYS) {
             const result = validateOverlay(repoRoot, overlay);
             expect(
@@ -117,7 +117,7 @@ describe("theme-template drift gate", () => {
     });
 
     for (const file of CONFIG_FILES) {
-        it(`${file} config 导出符号三方一致`, () => {
+        it(`${file} config exported symbols match across all three sources`, () => {
             const root = exportedSymbols(parseConfig(`src/config/${file}`));
             const rootNames = [...root.keys()].sort();
             for (const overlay of OVERLAYS) {
@@ -132,7 +132,7 @@ describe("theme-template drift gate", () => {
             }
         });
 
-        it(`${file} interface 字段与 const 顶层键不漂移`, () => {
+        it(`${file} interface fields and const top-level keys do not drift`, () => {
             const root = parseConfig(`src/config/${file}`);
             for (const overlay of OVERLAYS) {
                 const copy = parseConfig(`${overlay}/src/config/${file}`);
@@ -173,7 +173,7 @@ describe("theme-template drift gate", () => {
         });
     }
 
-    it("baseline 不遮蔽 T 类主题文件", () => {
+    it("baseline does not shadow theme-template files", () => {
         for (const rel of [
             "theme-template/src/config/index.ts",
             "theme-template/src/config/radio.ts",
@@ -186,7 +186,7 @@ describe("theme-template drift gate", () => {
         }
     });
 
-    it("占位目录无死 manifest 且不提 tailwindcss", () => {
+    it("placeholder dirs have no dead manifest and do not mention tailwindcss", () => {
         expect(
             existsSync(path.join(repoRoot, "theme-template/package.json")),
             "theme-template/package.json must not exist",
